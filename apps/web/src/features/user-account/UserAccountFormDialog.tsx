@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { UserCircle } from '@phosphor-icons/react';
+import { Key, UserCircle } from '@phosphor-icons/react';
 import type { UserAccountGender, UserAccountSummary } from '@nexamed/shared';
 import { Combobox, withLegacyValueOption, type ComboboxOption } from '../../shared/ui/Combobox';
 import { DateInput } from '../../shared/ui/DateInput';
 import { MultiSelectCombobox } from '../../shared/ui/MultiSelectCombobox';
-import { PasswordInput } from '../../shared/ui/PasswordInput';
 import { Button } from '../../shared/ui/Button';
 import { SaveFlashBanner } from '../../shared/ui/SaveFlashBanner';
 import { useSaveFlash } from '../../shared/hooks/useSaveFlash';
@@ -60,7 +59,6 @@ function Field({
 
 export interface UserAccountFormValues {
   username: string;
-  password: string;
   fullName: string;
   displayName: string;
   phone: string;
@@ -75,7 +73,6 @@ export interface UserAccountFormValues {
   licenseIssuedAt: string;
   licenseIssuedPlace: string;
   canSignMedicalRecord: boolean;
-  mustChangePassword: boolean;
   departmentId: string;
   defaultRoomId: string;
   isActive: boolean;
@@ -87,7 +84,6 @@ export interface UserAccountFormValues {
 function toFormValues(item: UserAccountSummary | undefined): UserAccountFormValues {
   return {
     username: item?.username ?? '',
-    password: '',
     fullName: item?.fullName ?? '',
     displayName: item?.displayName ?? '',
     phone: item?.phone ?? '',
@@ -102,7 +98,6 @@ function toFormValues(item: UserAccountSummary | undefined): UserAccountFormValu
     licenseIssuedAt: item?.licenseIssuedAt ?? '',
     licenseIssuedPlace: item?.licenseIssuedPlace ?? '',
     canSignMedicalRecord: item?.canSignMedicalRecord ?? false,
-    mustChangePassword: item?.mustChangePassword ?? false,
     departmentId: item?.departmentId ?? '',
     defaultRoomId: item?.defaultRoomId ?? '',
     isActive: item?.isActive ?? true,
@@ -271,7 +266,7 @@ export function UserAccountFormDialog({
     (mode === 'edit' || values.displayName.trim() !== '') &&
     values.roleIds.length > 0 &&
     (!showBranchField || values.branchIds.length > 0) &&
-    (mode === 'edit' || (values.username.trim().length >= 3 && values.password.length >= 8));
+    (mode === 'edit' || values.username.trim().length >= 3);
 
   // Bọc `<form>` để Enter trong ô nhập tự submit — bắt buộc cho mọi form Thêm/Sửa (`.claude/docs/
   // ui-guidelines.md` mục 4.4). `Combobox`/`PasswordInput` đã tự `preventDefault()` trên Enter
@@ -430,14 +425,15 @@ export function UserAccountFormDialog({
                 </Field>
 
                 {mode === 'create' ? (
-                  <Field id="ua-password" label="Mật khẩu" required>
-                    <PasswordInput
+                  // Mật khẩu tạm do hệ thống sinh sau khi lưu (#305) — không có ô nhập; hiện một lần ở hộp kết quả.
+                  <Field id="ua-password" label="Mật khẩu">
+                    <div
                       id="ua-password"
-                      value={values.password}
-                      onChange={(v) => set('password', v)}
-                      autoComplete="new-password"
-                      placeholder="Tối thiểu 8 ký tự"
-                    />
+                      className="flex h-[42px] items-center gap-2 rounded-md border border-dashed border-slate-300 bg-slate-50 px-3 text-sm font-normal text-slate-600"
+                    >
+                      <Key size={16} weight="bold" className="flex-none text-slate-500" aria-hidden="true" />
+                      Tạo sau khi lưu
+                    </div>
                   </Field>
                 ) : (
                   <div>
@@ -481,16 +477,7 @@ export function UserAccountFormDialog({
               </div>
 
               {mode === 'create' && (
-                <div className="mt-4 border-t border-slate-100 pt-4">
-                  <label className="flex items-center gap-2 text-sm font-semibold text-slate-800">
-                    <input
-                      type="checkbox"
-                      checked={values.mustChangePassword}
-                      onChange={(e) => set('mustChangePassword', e.target.checked)}
-                    />
-                    Thay đổi mật khẩu lần đầu
-                  </label>
-                </div>
+                <p className="mt-3 text-xs text-slate-500">Mật khẩu tạm hiện một lần sau khi lưu. Nhân viên đổi mật khẩu ở lần đăng nhập đầu.</p>
               )}
               {statusDeactivatesAccount && (
                 <p className="mt-2 text-xs font-medium text-amber-600">

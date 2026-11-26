@@ -719,7 +719,7 @@ export function ReceptionIntakeForm({
       <div className={sectionBoxClassName}>
         <span className={sectionBadgeClassName}>Thông tin tiếp nhận</span>
         <div className="flex flex-wrap items-start gap-3">
-          <div className="w-28 flex-none">
+          <div className="w-36 flex-none">
             <label htmlFor="intake-date" className={labelClassName}>
               Ngày tiếp nhận
             </label>

@@ -6,6 +6,7 @@ import type {
   UnlockUserAccountRequest,
   UpdateUserAccountRequest,
   UserAccountSummary,
+  UserAccountWithTemporaryPassword,
 } from '@nexamed/shared';
 import { getApiClient, unwrap, uploadFile } from '../../shared/api/client';
 
@@ -23,18 +24,20 @@ export async function updateMyProfile(body: UpdateOwnProfileRequest): Promise<Us
   return unwrap(await getApiClient().PATCH('/api/v1/users/me', { body })) as UserAccountSummary;
 }
 
-export async function createUserAccount(body: CreateUserAccountRequest): Promise<UserAccountSummary> {
-  return unwrap(await getApiClient().POST('/api/v1/users', { body })) as UserAccountSummary;
+/** Bỏ trống `password` (giao diện luôn thế) → máy chủ sinh mật khẩu tạm, trả một lần ở `temporaryPassword` (#305). */
+export async function createUserAccount(body: CreateUserAccountRequest): Promise<UserAccountWithTemporaryPassword> {
+  return unwrap(await getApiClient().POST('/api/v1/users', { body })) as UserAccountWithTemporaryPassword;
 }
 
 export async function updateUserAccount(id: string, body: UpdateUserAccountRequest): Promise<UserAccountSummary> {
   return unwrap(await getApiClient().PATCH('/api/v1/users/{id}', { params: { path: { id } }, body })) as UserAccountSummary;
 }
 
-export async function resetUserPassword(id: string, body: ResetUserPasswordRequest): Promise<UserAccountSummary> {
+/** Bỏ trống `newPassword` (giao diện luôn thế) → máy chủ sinh mật khẩu tạm, trả một lần ở `temporaryPassword` (#305). */
+export async function resetUserPassword(id: string, body: ResetUserPasswordRequest): Promise<UserAccountWithTemporaryPassword> {
   return unwrap(
     await getApiClient().POST('/api/v1/users/{id}/reset-password', { params: { path: { id } }, body }),
-  ) as UserAccountSummary;
+  ) as UserAccountWithTemporaryPassword;
 }
 
 /** Mở khoá tài khoản bị khoá do đăng nhập sai (docs/DECISIONS.md #239) — cần quyền `user_account.unlock`, chỉ tài khoản chung chi nhánh. */

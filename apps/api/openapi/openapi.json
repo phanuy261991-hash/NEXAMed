@@ -633,6 +633,13 @@
                       "properties": {
                         "success": {
                           "type": "boolean"
+                        },
+                        "accessToken": {
+                          "type": "string"
+                        },
+                        "expiresIn": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
                         }
                       },
                       "required": [
@@ -31500,7 +31507,6 @@
                 },
                 "required": [
                   "username",
-                  "password",
                   "fullName",
                   "displayName",
                   "roleIds"
@@ -34063,7 +34069,6 @@
                   }
                 },
                 "required": [
-                  "newPassword",
                   "version"
                 ]
               }

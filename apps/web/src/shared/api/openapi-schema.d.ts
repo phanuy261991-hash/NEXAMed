@@ -336,6 +336,8 @@ export interface paths {
                         "application/json": {
                             data: {
                                 success: boolean;
+                                accessToken?: string;
+                                expiresIn?: number;
                             };
                             meta: Record<string, never>;
                         };
@@ -11690,7 +11692,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         username: string;
-                        password: string;
+                        password?: string;
                         fullName: string;
                         displayName: string;
                         phone?: string;
@@ -12478,7 +12480,7 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        newPassword: string;
+                        newPassword?: string;
                         mustChangePassword?: boolean;
                         version: number;
                     };

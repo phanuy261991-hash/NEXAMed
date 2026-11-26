@@ -27,8 +27,9 @@ export class TokenService {
   }
 
   /** `branchId` = chi nhánh đang làm việc của phiên (docs/DECISIONS.md #231); `null` = chưa chọn (được gán nhiều chi nhánh) → không có claim `bid`. */
-  signAccessToken(userId: string, tenantId: string, branchId: string | null = null): IssuedToken {
-    const payload: JwtPayload = { sub: userId, tenantId, typ: 'access', ...(branchId ? { bid: branchId } : {}) };
+  signAccessToken(userId: string, tenantId: string, branchId: string | null = null, mustChangePassword = false): IssuedToken {
+    // `mcp` (#305): tài khoản còn phải đổi mật khẩu → `JwtAuthGuard` chặn mọi route khác ngoài `/auth/me` + `/auth/change-password`.
+    const payload: JwtPayload = { sub: userId, tenantId, typ: 'access', ...(branchId ? { bid: branchId } : {}), ...(mustChangePassword ? { mcp: true } : {}) };
     const token = this.jwtService.sign(payload, { secret: this.secret, expiresIn: ACCESS_TOKEN_TTL_SECONDS });
     return { token, expiresIn: ACCESS_TOKEN_TTL_SECONDS };
   }

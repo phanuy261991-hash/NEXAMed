@@ -3,13 +3,15 @@ import { useNavigate } from 'react-router-dom';
 import { Check, CloudSun, Lock, LockKey, MoonStars, Sun, SunHorizon, Warning, WifiSlash } from '@phosphor-icons/react';
 import { useAppConfig } from '../../app/AppConfigProvider';
 import { getVietnamDayPeriod, getVietnamGreeting, type DayPeriod } from '../../shared/format/greeting';
+import type { CurrentUser } from '@nexamed/shared';
 import { Button } from '../../shared/ui/Button';
 import { WEB_BUILD_ID, WEB_VERSION, formatDisplayVersion } from '../../shared/version/app-version';
-import { login } from './auth.api';
+import { login, logout } from './auth.api';
 import { clearSessionExpiredNotice, peekSessionExpiredNotice } from './session-expired-notice';
 import { useAuthStore } from './auth.store';
 import { LoginBackdrop } from './LoginBackdrop';
 import { LoginPasswordField, LoginUsernameField } from './LoginFields';
+import { LoginSetPasswordForm } from './LoginSetPasswordForm';
 import { classifyLoginError, formatCountdown, secondsRemaining, type LoginFailure } from './login-error';
 
 /**
@@ -53,7 +55,10 @@ export function LoginPage() {
   const company = config.company;
   const suspended = company?.suspended === true;
   const setSession = useAuthStore((s) => s.setSession);
+  const clearSession = useAuthStore((s) => s.clear);
   const navigate = useNavigate();
+  // Đăng nhập bằng mật khẩu tạm (#305): thẻ chuyển sang bước đặt mật khẩu mới ngay tại đây. Mật khẩu tạm chỉ giữ trong bộ nhớ của màn này.
+  const [mustSetPassword, setMustSetPassword] = useState<{ user: CurrentUser; accessToken: string; currentPassword: string } | null>(null);
 
   // Câu chào đổi theo khung giờ (giờ Việt Nam), cập nhật mỗi phút để trang mở lâu vẫn chào đúng buổi.
   const [greeting, setGreeting] = useState(() => ({ text: getVietnamGreeting(), period: getVietnamDayPeriod() }));
@@ -102,6 +107,10 @@ export function LoginPage() {
     try {
       const result = await login(config.tenantId, username, password);
       setSession(result.accessToken, result.user);
+      if (result.user.mustChangePassword) {
+        setMustSetPassword({ user: result.user, accessToken: result.accessToken, currentPassword: password });
+        return;
+      }
       navigate('/', { replace: true });
     } catch (err) {
       setFailure(classifyLoginError(err));
@@ -175,6 +184,15 @@ export function LoginPage() {
 
   const version = `NEXAMed ${formatDisplayVersion(WEB_VERSION, WEB_BUILD_ID)}`;
 
+  /** "Đăng nhập bằng tài khoản khác" ở bước đặt mật khẩu: đăng xuất phiên vừa mở rồi về bước 1 với ô mật khẩu trống. */
+  function switchAccount() {
+    void logout().catch(() => undefined);
+    clearSession();
+    setMustSetPassword(null);
+    setPassword('');
+    setFailure(null);
+  }
+
   return (
     <div className="relative flex min-h-dvh justify-center bg-white min-[480px]:bg-slate-100 desktop:items-center desktop:p-10 [@media(max-height:720px)]:desktop:p-4">
       <LoginBackdrop />
@@ -229,6 +247,16 @@ export function LoginPage() {
             </div>
           )}
 
+          {mustSetPassword ? (
+            <LoginSetPasswordForm
+              user={mustSetPassword.user}
+              accessToken={mustSetPassword.accessToken}
+              currentPassword={mustSetPassword.currentPassword}
+              companyName={company?.name ?? null}
+              onDone={() => navigate('/', { replace: true })}
+              onSwitchAccount={switchAccount}
+            />
+          ) : (
           <form onSubmit={handleSubmit} noValidate className="mb-auto mt-6 w-full max-w-[420px] desktop:my-auto">
             {company && (
               <div className="mb-4 border-b border-slate-300 pb-3.5">
@@ -260,8 +288,9 @@ export function LoginPage() {
 
             <p className="mt-4 text-[13px] leading-relaxed text-slate-600">Quên mật khẩu? Liên hệ quản trị viên để được đặt lại.</p>
           </form>
+          )}
 
-          <div className="mt-auto hidden w-full max-w-[420px] border-t border-slate-200 pt-3 text-xs text-slate-600 desktop:block">Nhấn Enter để đăng nhập</div>
+          <div className="mt-auto hidden w-full max-w-[420px] border-t border-slate-200 pt-3 text-xs text-slate-600 desktop:block">{mustSetPassword ? 'Nhấn Enter để xác nhận' : 'Nhấn Enter để đăng nhập'}</div>
           <p className="mt-2 text-center text-xs tabular-nums text-slate-600 desktop:hidden">{version}</p>
         </main>
       </div>

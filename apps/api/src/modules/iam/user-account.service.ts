@@ -1,4 +1,4 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as argon2 from 'argon2';
 import { randomUUID } from 'node:crypto';
@@ -30,7 +30,9 @@ import type {
   UpdateUserAccountRequest,
   UserAccountGender,
   UserAccountSummary,
+  UserAccountWithTemporaryPassword,
 } from '@nexamed/shared';
+import { generateTempPassword } from '../../infrastructure/crypto/temp-password';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
 import { signFileToken } from '../../infrastructure/storage/signed-url';
@@ -123,8 +125,10 @@ export class UserAccountService {
     currentBranchId: string | null,
     dto: CreateUserAccountRequest,
     meta: RequestMeta,
-  ): Promise<UserAccountSummary> {
-    const passwordHash = await argon2.hash(dto.password, { type: argon2.argon2id });
+  ): Promise<UserAccountWithTemporaryPassword> {
+    // Không có `password` (giao diện luôn thế) → máy chủ tự sinh mật khẩu tạm, trả MỘT lần và luôn buộc đổi ở lần đăng nhập đầu (#305).
+    const temporaryPassword = dto.password === undefined ? generateTempPassword() : undefined;
+    const passwordHash = await argon2.hash(dto.password ?? temporaryPassword!, { type: argon2.argon2id });
 
     // Tra Trạng thái làm việc TRƯỚC khi mở transaction ghi — `ReferenceCatalogReaderPort` tự mở
     // transaction riêng của chính nó (đúng khuôn DoctorDirectoryPort/ClinicConfigReaderPort, luôn
@@ -171,7 +175,7 @@ export class UserAccountService {
           employmentStatusCode: dto.employmentStatusCode ?? null,
           employmentTypeCode: dto.employmentTypeCode ?? null,
           canSignMedicalRecord: dto.canSignMedicalRecord ?? false,
-          mustChangePassword: dto.mustChangePassword ?? false,
+          mustChangePassword: temporaryPassword !== undefined ? true : (dto.mustChangePassword ?? false),
           isActive,
         });
       } catch (err) {
@@ -197,7 +201,8 @@ export class UserAccountService {
         userAgent: meta.userAgent,
       });
 
-      return this.toSummary(created, roleNames, branchIds);
+      const summary = this.toSummary(created, roleNames, branchIds);
+      return temporaryPassword === undefined ? summary : { ...summary, temporaryPassword };
     });
   }
 
@@ -412,8 +417,14 @@ export class UserAccountService {
     id: string,
     dto: ResetUserPasswordRequest,
     meta: RequestMeta,
-  ): Promise<UserAccountSummary> {
-    const passwordHash = await argon2.hash(dto.newPassword, { type: argon2.argon2id });
+  ): Promise<UserAccountWithTemporaryPassword> {
+    // Không có `newPassword` (giao diện luôn thế) → mật khẩu tạm do máy chủ sinh, trả MỘT lần, luôn buộc đổi ở lần đăng nhập kế tiếp (#305).
+    const temporaryPassword = dto.newPassword === undefined ? generateTempPassword() : undefined;
+    // Tự cấp lại cho chính mình bằng mật khẩu tạm sẽ khoá chính mình ngoài hệ thống (mọi phiên bị thu hồi) — dùng "Đổi mật khẩu".
+    if (temporaryPassword !== undefined && id === actorId) {
+      throw new BadRequestException('Hãy dùng chức năng "Đổi mật khẩu" cho tài khoản của chính bạn.');
+    }
+    const passwordHash = await argon2.hash(dto.newPassword ?? temporaryPassword!, { type: argon2.argon2id });
 
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const existing = await this.userAccountRepository.findById(tx, tenantId, id);
@@ -428,7 +439,7 @@ export class UserAccountService {
         passwordHash,
         ...resetStaffLoginAttempts(),
         ...resetFamiliarLoginAttempts(),
-        ...(dto.mustChangePassword !== undefined ? { mustChangePassword: dto.mustChangePassword } : {}),
+        ...(temporaryPassword !== undefined ? { mustChangePassword: true } : dto.mustChangePassword !== undefined ? { mustChangePassword: dto.mustChangePassword } : {}),
       });
       if (count === 0) {
         throw new ConcurrentModificationError();
@@ -452,7 +463,8 @@ export class UserAccountService {
         throw new NotFoundException();
       }
       const roleNames = await this.userAccountAuthRepository.findRoleNamesForUser(tx, tenantId, id);
-      return this.toSummary(updated, roleNames, await this.effectiveBranchIds(tx, tenantId, id));
+      const summary = this.toSummary(updated, roleNames, await this.effectiveBranchIds(tx, tenantId, id));
+      return temporaryPassword === undefined ? summary : { ...summary, temporaryPassword };
     });
   }
 

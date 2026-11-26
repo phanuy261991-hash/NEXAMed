@@ -28,7 +28,11 @@ export type UserAccountGender = z.infer<typeof userAccountGenderSchema>;
  */
 export const createUserAccountRequestSchema = z.object({
   username: z.string().min(3).max(50),
-  password: z.string().min(8),
+  /**
+   * Mật khẩu do quản trị tự đặt — CHỈ cho script/tích hợp (#305). Giao diện KHÔNG gửi trường này: bỏ trống thì máy chủ tự sinh mật khẩu tạm, trả MỘT lần ở
+   * `temporaryPassword` của phản hồi và luôn buộc đổi ở lần đăng nhập đầu.
+   */
+  password: z.string().min(8).optional(),
   fullName: z.string().min(1),
   displayName: z.string().min(1),
   phone: z.string().optional(),
@@ -110,7 +114,8 @@ export const unlockUserAccountRequestSchema = z.object({ version: z.number().int
 export type UnlockUserAccountRequest = z.infer<typeof unlockUserAccountRequestSchema>;
 
 export const resetUserPasswordRequestSchema = z.object({
-  newPassword: z.string().min(8),
+  /** Bỏ trống = máy chủ tự sinh mật khẩu tạm (trả một lần ở `temporaryPassword`) và luôn buộc đổi ở lần đăng nhập kế tiếp (#305). Giao diện không gửi trường này. */
+  newPassword: z.string().min(8).optional(),
   /** Admin đặt lại mật khẩu kèm bắt đổi lại ở lần đăng nhập kế tiếp — mặc định giữ nguyên cờ cũ. */
   mustChangePassword: z.boolean().optional(),
   version: z.number().int().positive(),
@@ -161,6 +166,12 @@ export const userAccountSummarySchema = z.object({
   updatedAt: z.string(),
 });
 export type UserAccountSummary = z.infer<typeof userAccountSummarySchema>;
+
+/**
+ * Phản hồi của `POST /users` và `POST /users/:id/reset-password` (#305): hồ sơ tài khoản + `temporaryPassword` khi MÁY CHỦ tự sinh mật khẩu tạm. Giá trị này chỉ có trong
+ * đúng phản hồi của lần gọi đó (không lưu dạng rõ, không ghi log/audit) — web hiện một lần rồi bỏ. Vắng mặt khi quản trị truyền mật khẩu qua API (script).
+ */
+export type UserAccountWithTemporaryPassword = UserAccountSummary & { temporaryPassword?: string };
 
 /** Phân trang cursor — không dùng offset, xem .claude/docs/architecture.md. */
 export const listUserAccountsResponseSchema = z.object({

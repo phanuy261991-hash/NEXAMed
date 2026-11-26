@@ -126,7 +126,7 @@ describe('HTTP e2e — /api/v1/users', () => {
     expect(res.body.error.code).toBe('PERMISSION_DENIED');
   });
 
-  it('thiếu trường bắt buộc (password) → 400 VALIDATION_ERROR', async () => {
+  it('thiếu trường bắt buộc (displayName) → 400 VALIDATION_ERROR', async () => {
     const res = await request(app.getHttpServer())
       .post('/api/v1/users')
       .set(authed(clinicAdminToken))
@@ -378,6 +378,223 @@ describe('HTTP e2e — /api/v1/users', () => {
 
       const passwordOk = await argon2.verify(row.passwordHash, anotherNewPassword);
       expect(passwordOk).toBe(true);
+    });
+  });
+
+  // Mật khẩu tạm do máy chủ sinh (#305). Không gọi /auth/login ở đây (throttle `login` đã gần cạn ở các `it` phía trên) — kiểm thẳng ở DB.
+  describe('mật khẩu tạm do máy chủ sinh (#305)', () => {
+    const TEMP_FORMAT = /^[A-Za-z0-9]{4}-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}$/;
+    let userId: string;
+    let temporaryPassword: string;
+
+    it('tạo tài khoản KHÔNG gửi password → 200, trả temporaryPassword một lần, hash khớp, buộc đổi lần đầu', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/users')
+        .set(authed(clinicAdminToken))
+        .send({ username: `e2e-temp-${randomUUID()}`, fullName: 'Nhân viên mật khẩu tạm', displayName: 'Nhân viên mật khẩu tạm', roleIds: [await roleId(fixture.tenantA.id, 'nurse')] });
+      expect(res.status).toBe(200);
+      temporaryPassword = res.body.data.temporaryPassword;
+      expect(temporaryPassword).toMatch(TEMP_FORMAT);
+      expect(/[A-Za-z]/.test(temporaryPassword) && /\d/.test(temporaryPassword)).toBe(true);
+      expect(res.body.data.mustChangePassword).toBe(true);
+      expect(res.body.data.passwordHash).toBeUndefined();
+      userId = res.body.data.id;
+
+      const row = await privileged.userAccount.findUniqueOrThrow({ where: { id: userId } });
+      expect(row.mustChangePassword).toBe(true);
+      expect(await argon2.verify(row.passwordHash, temporaryPassword)).toBe(true);
+    });
+
+    it('mật khẩu tạm KHÔNG nằm trong audit log và không lộ khi đọc lại tài khoản', async () => {
+      const audits = await privileged.auditLog.findMany({ where: { tenantId: fixture.tenantA.id, entityId: userId } });
+      expect(audits.length).toBeGreaterThan(0);
+      expect(JSON.stringify(audits)).not.toContain(temporaryPassword);
+
+      const read = await request(app.getHttpServer()).get(`/api/v1/users/${userId}`).set(authed(clinicAdminToken));
+      expect(read.status).toBe(200);
+      expect(JSON.stringify(read.body)).not.toContain(temporaryPassword);
+      expect(read.body.data.temporaryPassword).toBeUndefined();
+    });
+
+    it('cấp lại KHÔNG gửi newPassword → mật khẩu tạm mới, khác lần trước, buộc đổi, xoá khoá tạm', async () => {
+      await privileged.userAccount.update({ where: { id: userId }, data: { mustChangePassword: false, failedLoginCount: 5, lockedUntil: new Date(Date.now() + 10 * 60 * 1000) } });
+      const res = await request(app.getHttpServer())
+        .post(`/api/v1/users/${userId}/reset-password`)
+        .set(authed(clinicAdminToken))
+        .send({ version: await currentVersion(clinicAdminToken, userId) });
+      expect(res.status).toBe(200);
+      const next: string = res.body.data.temporaryPassword;
+      expect(next).toMatch(TEMP_FORMAT);
+      expect(next).not.toBe(temporaryPassword);
+
+      const row = await privileged.userAccount.findUniqueOrThrow({ where: { id: userId } });
+      expect(row.mustChangePassword).toBe(true);
+      expect(row.lockedUntil).toBeNull();
+      expect(await argon2.verify(row.passwordHash, next)).toBe(true);
+      expect(await argon2.verify(row.passwordHash, temporaryPassword)).toBe(false);
+    });
+
+    it('cấp lại mật khẩu tạm cho CHÍNH MÌNH → 400, không đổi gì', async () => {
+      const me = await request(app.getHttpServer()).get('/api/v1/auth/me').set(authed(clinicAdminToken));
+      const before = await privileged.userAccount.findUniqueOrThrow({ where: { id: me.body.data.id } });
+      const res = await request(app.getHttpServer())
+        .post(`/api/v1/users/${me.body.data.id}/reset-password`)
+        .set(authed(clinicAdminToken))
+        .send({ version: before.version });
+      expect(res.status).toBe(400);
+      const after = await privileged.userAccount.findUniqueOrThrow({ where: { id: me.body.data.id } });
+      expect(after.passwordHash).toBe(before.passwordHash);
+    });
+
+    it('cách ly tenant: tenant B cấp lại mật khẩu tạm cho tài khoản tenant A → 404, mật khẩu không đổi', async () => {
+      const before = await privileged.userAccount.findUniqueOrThrow({ where: { id: userId } });
+      const res = await request(app.getHttpServer())
+        .post(`/api/v1/users/${userId}/reset-password`)
+        .set(authed(tenantBAdminToken))
+        .send({ version: before.version });
+      expect(res.status).toBe(404);
+      const after = await privileged.userAccount.findUniqueOrThrow({ where: { id: userId } });
+      expect(after.passwordHash).toBe(before.passwordHash);
+    });
+
+    describe('cách ly tenant của mật khẩu tạm (#305)', () => {
+      const sharedUsername = `e2e-iso-${randomUUID()}`;
+      let aTemp: string;
+      let aUserId: string;
+      let bTemp: string;
+      let bUserId: string;
+      const createBody = async (tenantId: string) => ({
+        username: sharedUsername,
+        fullName: 'Trùng tên đăng nhập',
+        displayName: 'Trùng tên đăng nhập',
+        roleIds: [await roleId(tenantId, 'nurse')],
+      });
+
+      it('CÙNG tên đăng nhập ở hai công ty: mỗi bên sinh mật khẩu tạm riêng, khác nhau, mỗi hash chỉ khớp mật khẩu của chính nó', async () => {
+        const a = await request(app.getHttpServer()).post('/api/v1/users').set(authed(clinicAdminToken)).send(await createBody(fixture.tenantA.id));
+        const b = await request(app.getHttpServer()).post('/api/v1/users').set(authed(tenantBAdminToken)).send(await createBody(fixture.tenantB.id));
+        expect(a.status).toBe(200);
+        expect(b.status).toBe(200);
+        aTemp = a.body.data.temporaryPassword;
+        bTemp = b.body.data.temporaryPassword;
+        aUserId = a.body.data.id;
+        bUserId = b.body.data.id;
+        expect(aTemp).not.toBe(bTemp);
+        expect(aUserId).not.toBe(bUserId);
+
+        const aRow = await privileged.userAccount.findUniqueOrThrow({ where: { id: aUserId } });
+        const bRow = await privileged.userAccount.findUniqueOrThrow({ where: { id: bUserId } });
+        expect(aRow.tenantId).toBe(fixture.tenantA.id);
+        expect(bRow.tenantId).toBe(fixture.tenantB.id);
+        expect(await argon2.verify(aRow.passwordHash, aTemp)).toBe(true);
+        expect(await argon2.verify(aRow.passwordHash, bTemp)).toBe(false);
+        expect(await argon2.verify(bRow.passwordHash, bTemp)).toBe(true);
+        expect(await argon2.verify(bRow.passwordHash, aTemp)).toBe(false);
+        // Phản hồi của công ty này không chứa gì của công ty kia.
+        expect(JSON.stringify(a.body)).not.toContain(bTemp);
+        expect(JSON.stringify(b.body)).not.toContain(aTemp);
+        expect(JSON.stringify(b.body)).not.toContain(aUserId);
+      });
+
+      it('cấp lại mật khẩu tạm ở công ty A KHÔNG đụng tới tài khoản cùng tên của công ty B (hash, phiên, cờ, version)', async () => {
+        // Phiên đang mở của B (tạo thẳng ở DB, tránh tốn quota throttle đăng nhập).
+        await privileged.userSession.create({
+          data: {
+            tenantId: fixture.tenantB.id,
+            userId: bUserId,
+            refreshTokenHash: `iso-${randomUUID()}`,
+            issuedAt: new Date(),
+            expiresAt: new Date(Date.now() + 3600_000),
+            createdBy: SYSTEM_TEST_ACTOR,
+            updatedBy: SYSTEM_TEST_ACTOR,
+          },
+        });
+        const bBefore = await privileged.userAccount.findUniqueOrThrow({ where: { id: bUserId } });
+        const bSessionsBefore = await privileged.userSession.count({ where: { tenantId: fixture.tenantB.id, deletedAt: null } });
+
+        const res = await request(app.getHttpServer())
+          .post(`/api/v1/users/${aUserId}/reset-password`)
+          .set(authed(clinicAdminToken))
+          .send({ version: await currentVersion(clinicAdminToken, aUserId) });
+        expect(res.status).toBe(200);
+        expect(res.body.data.temporaryPassword).not.toBe(aTemp);
+
+        const bAfter = await privileged.userAccount.findUniqueOrThrow({ where: { id: bUserId } });
+        expect(bAfter.passwordHash).toBe(bBefore.passwordHash);
+        expect(bAfter.version).toBe(bBefore.version);
+        expect(bAfter.mustChangePassword).toBe(bBefore.mustChangePassword);
+        expect(await privileged.userSession.count({ where: { tenantId: fixture.tenantB.id, deletedAt: null } })).toBe(bSessionsBefore);
+      });
+
+      it('quản trị công ty B không thấy, không đọc, không cấp lại được tài khoản của A (404, không lộ mật khẩu tạm)', async () => {
+        const list = await request(app.getHttpServer()).get('/api/v1/users?limit=100').set(authed(tenantBAdminToken));
+        expect(JSON.stringify(list.body)).not.toContain(aUserId);
+        const read = await request(app.getHttpServer()).get(`/api/v1/users/${aUserId}`).set(authed(tenantBAdminToken));
+        expect(read.status).toBe(404);
+        const before = await privileged.userAccount.findUniqueOrThrow({ where: { id: aUserId } });
+        const reset = await request(app.getHttpServer())
+          .post(`/api/v1/users/${aUserId}/reset-password`)
+          .set(authed(tenantBAdminToken))
+          .send({ version: before.version });
+        expect(reset.status).toBe(404);
+        expect(JSON.stringify(reset.body)).not.toContain('temporaryPassword');
+        const after = await privileged.userAccount.findUniqueOrThrow({ where: { id: aUserId } });
+        expect(after.passwordHash).toBe(before.passwordHash);
+      });
+
+      it('khoá chống ghi trùng: cùng khoá + cùng người gửi lại → ĐÚNG mật khẩu tạm cũ; công ty khác / người khác dùng CÙNG khoá thì KHÔNG nhận lại phản hồi này', async () => {
+        const key = randomUUID();
+        const username2 = `e2e-idem-${randomUUID()}`;
+        const body = { username: username2, fullName: 'Khoá chống trùng', displayName: 'Khoá chống trùng', roleIds: [await roleId(fixture.tenantA.id, 'nurse')] };
+        const first = await request(app.getHttpServer()).post('/api/v1/users').set(authed(clinicAdminToken)).set('Idempotency-Key', key).send(body);
+        expect(first.status).toBe(200);
+        const replay = await request(app.getHttpServer()).post('/api/v1/users').set(authed(clinicAdminToken)).set('Idempotency-Key', key).send(body);
+        expect(replay.headers['idempotent-replayed']).toBe('true');
+        expect(replay.body.data.temporaryPassword).toBe(first.body.data.temporaryPassword);
+        expect(await privileged.userAccount.count({ where: { tenantId: fixture.tenantA.id, username: username2 } })).toBe(1);
+
+        // Công ty B, cùng khoá, cùng tên đăng nhập: tạo tài khoản CỦA B (mật khẩu khác), không phải phát lại phản hồi của A.
+        const bBody = { ...body, roleIds: [await roleId(fixture.tenantB.id, 'nurse')] };
+        const fromB = await request(app.getHttpServer()).post('/api/v1/users').set(authed(tenantBAdminToken)).set('Idempotency-Key', key).send(bBody);
+        expect(fromB.status).toBe(200);
+        expect(fromB.headers['idempotent-replayed']).toBeUndefined();
+        expect(fromB.body.data.id).not.toBe(first.body.data.id);
+        expect(fromB.body.data.temporaryPassword).not.toBe(first.body.data.temporaryPassword);
+        expect(JSON.stringify(fromB.body)).not.toContain(first.body.data.temporaryPassword);
+        expect(await privileged.userAccount.count({ where: { tenantId: fixture.tenantB.id, username: username2 } })).toBe(1);
+        expect(await privileged.userAccount.count({ where: { tenantId: fixture.tenantA.id, username: username2 } })).toBe(1);
+
+        // Quản trị KHÁC của chính công ty A dùng cùng khoá + cùng nội dung: khoá gắn theo người gửi → không nhận lại mật khẩu của người kia.
+        const otherAdmin = (await createUserWithRole(fixture.tenantA.id, 'clinic_admin')).token;
+        const fromOther = await request(app.getHttpServer()).post('/api/v1/users').set(authed(otherAdmin)).set('Idempotency-Key', key).send(body);
+        expect(fromOther.headers['idempotent-replayed']).toBeUndefined();
+        expect(JSON.stringify(fromOther.body)).not.toContain(first.body.data.temporaryPassword);
+      });
+
+      it('phản hồi có mật khẩu tạm được lưu MÃ HOÁ trong bảng khoá chống ghi trùng (không có bản rõ ở CSDL)', async () => {
+        const key = randomUUID();
+        const body = { username: `e2e-enc-${randomUUID()}`, fullName: 'Kiểm mã hoá', displayName: 'Kiểm mã hoá', roleIds: [await roleId(fixture.tenantA.id, 'nurse')] };
+        const res = await request(app.getHttpServer()).post('/api/v1/users').set(authed(clinicAdminToken)).set('Idempotency-Key', key).send(body);
+        expect(res.status).toBe(200);
+        const rows = await privileged.$queryRawUnsafe<Array<{ response_body_enc: Buffer | null }>>(
+          `SELECT response_body_enc FROM idempotency_key WHERE tenant_id = $1::uuid AND request_key = $2`,
+          fixture.tenantA.id,
+          key.toLowerCase(),
+        );
+        expect(rows.length).toBe(1);
+        expect(rows[0]!.response_body_enc).not.toBeNull();
+        expect(Buffer.from(rows[0]!.response_body_enc!).toString('utf8')).not.toContain(res.body.data.temporaryPassword);
+      });
+    });
+
+    it('vẫn tương thích: gửi password tường minh (script) → không có temporaryPassword, giữ cờ theo mustChangePassword', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/users')
+        .set(authed(clinicAdminToken))
+        .send({ username: `e2e-explicit-${randomUUID()}`, password: staffPassword, fullName: 'Có mật khẩu sẵn', displayName: 'Có mật khẩu sẵn', roleIds: [await roleId(fixture.tenantA.id, 'nurse')] });
+      expect(res.status).toBe(200);
+      expect(res.body.data.temporaryPassword).toBeUndefined();
+      expect(res.body.data.mustChangePassword).toBe(false);
     });
   });
 });

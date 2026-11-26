@@ -10,11 +10,15 @@ const GROUP_LENGTH = 4;
  * Chỉ hiện đúng một lần cho người vận hành; tài khoản bị buộc đổi ở lần đăng nhập đầu (`mustChangePassword`).
  */
 export function generateTempPassword(): string {
-  const groups: string[] = [];
-  for (let g = 0; g < GROUPS; g += 1) {
-    let part = '';
-    for (let i = 0; i < GROUP_LENGTH; i += 1) part += ALPHABET[randomInt(ALPHABET.length)];
-    groups.push(part);
+  for (;;) {
+    const groups: string[] = [];
+    for (let g = 0; g < GROUPS; g += 1) {
+      let part = '';
+      for (let i = 0; i < GROUP_LENGTH; i += 1) part += ALPHABET[randomInt(ALPHABET.length)];
+      groups.push(part);
+    }
+    const text = groups.join('-');
+    // Luôn có cả chữ và số (đạt chính sách mật khẩu `validateNewPassword`, #305) — bốc lại ngẫu nhiên nếu chưa đủ (xác suất ~15%).
+    if (/[A-Za-z]/.test(text) && /\d/.test(text)) return text;
   }
-  return groups.join('-');
 }

@@ -5,6 +5,7 @@ import { TenantThrottlerGuard } from '../../common/tenant-throttler.guard';
 import type { Request, Response } from 'express';
 import { changePasswordRequestSchema, loginRequestSchema, switchBranchRequestSchema } from '@nexamed/shared';
 import { RefreshTokenInvalidError } from '@nexamed/core';
+import { AllowPasswordChange } from '../../common/allow-password-change.decorator';
 import { JwtAuthGuard } from '../../common/jwt-auth.guard';
 import { TenantHostService } from '../tenant-context/tenant-host.service';
 import { AuthService, type RequestMeta } from './auth.service';
@@ -70,6 +71,7 @@ export class AuthController {
    */
   @Get('me')
   @UseGuards(JwtAuthGuard)
+  @AllowPasswordChange()
   @HttpCode(200)
   async me(@Req() req: Request) {
     // req.user luôn có giá trị ở đây — JwtAuthGuard đã throw UnauthorizedException trước đó nếu thiếu.
@@ -98,12 +100,15 @@ export class AuthController {
    */
   @Post('change-password')
   @UseGuards(JwtAuthGuard)
+  @AllowPasswordChange()
   @HttpCode(200)
-  async changePassword(@Body() body: unknown, @Req() req: Request) {
+  async changePassword(@Body() body: unknown, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const dto = changePasswordRequestSchema.parse(body);
     const { userId, tenantId } = req.user!;
-    await this.authService.changePassword(tenantId, userId, dto, this.requestMeta(req));
-    return { success: true };
+    const result = await this.authService.changePassword(tenantId, userId, dto, this.requestMeta(req));
+    // Mọi phiên cũ đã bị thu hồi — thiết bị này nhận phiên mới (#305) để người dùng không bị đăng xuất giữa chừng.
+    this.setRefreshCookie(res, result.refreshToken, result.refreshExpiresIn);
+    return { success: true, accessToken: result.accessToken, expiresIn: result.expiresIn };
   }
 
   private readRefreshCookie(req: Request): string | undefined {

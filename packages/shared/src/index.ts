@@ -41,6 +41,7 @@ export * from './report-system';
 export * from './follow-up';
 export * from './patient-wallet';
 export * from './business-code';
+export * from './password-policy';
 export * from './prescription-kind-mapping';
 export * from './prescription-interop';
 export * from './audit-log';

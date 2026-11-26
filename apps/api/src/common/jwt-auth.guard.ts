@@ -1,8 +1,10 @@
-import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
+import { CanActivate, ExecutionContext, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
 import type { Request } from 'express';
 import { ConfigService } from '@nestjs/config';
+import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { jwtPayloadSchema } from '@nexamed/shared';
+import { ALLOW_PASSWORD_CHANGE_KEY } from './allow-password-change.decorator';
 
 /**
  * Guard xác thực tối thiểu: có access token hợp lệ hay không. Chưa kiểm data_scope/permission
@@ -15,6 +17,7 @@ export class JwtAuthGuard implements CanActivate {
   constructor(
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
+    private readonly reflector: Reflector,
   ) {}
 
   canActivate(context: ExecutionContext): boolean {
@@ -26,6 +29,7 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException();
     }
 
+    let mustChangePassword = false;
     try {
       const decoded: unknown = this.jwtService.verify(token, {
         secret: this.configService.getOrThrow<string>('JWT_SECRET'),
@@ -35,9 +39,16 @@ export class JwtAuthGuard implements CanActivate {
         throw new UnauthorizedException();
       }
       request.user = { userId: parsed.data.sub, tenantId: parsed.data.tenantId, branchId: parsed.data.bid ?? null };
-      return true;
+      mustChangePassword = parsed.data.mcp === true;
     } catch {
       throw new UnauthorizedException();
     }
+
+    // Tài khoản còn phải đổi mật khẩu (#305): chặn ở MÁY CHỦ mọi route trừ route gắn `@AllowPasswordChange()` — không chỉ chuyển hướng ở giao diện.
+    // Nằm NGOÀI `try` để 403 không bị đổi thành 401.
+    if (mustChangePassword && !this.reflector.getAllAndOverride<boolean | undefined>(ALLOW_PASSWORD_CHANGE_KEY, [context.getHandler(), context.getClass()])) {
+      throw new ForbiddenException({ code: 'PASSWORD_CHANGE_REQUIRED', message: 'Bạn cần đổi mật khẩu trước khi tiếp tục.' });
+    }
+    return true;
   }
 }

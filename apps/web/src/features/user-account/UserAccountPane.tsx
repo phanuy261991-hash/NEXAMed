@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ArrowCounterClockwise, Key, LockKeyOpen, MagnifyingGlass, PencilSimple, Plus, Prohibit } from '@phosphor-icons/react';
-import type { UserAccountSummary } from '@nexamed/shared';
+import type { UserAccountSummary, UserAccountWithTemporaryPassword } from '@nexamed/shared';
 import { ACTION_CONFLICT_MESSAGE, describeSaveError, isConflictError } from '../../shared/api/save-error';
 import { useEditedRecordGuard } from '../../shared/hooks/useStaleRecordWatch';
 import { Button } from '../../shared/ui/Button';
@@ -10,7 +10,7 @@ import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
-import { PasswordInput } from '../../shared/ui/PasswordInput';
+import { TemporaryPasswordDialog } from '../../shared/ui/TemporaryPasswordDialog';
 import { SelectionCheckbox } from '../../shared/ui/SelectionCheckbox';
 import { SelectionToolbar } from '../../shared/ui/SelectionToolbar';
 import { useRowSelection } from '../../shared/hooks/useRowSelection';
@@ -56,6 +56,8 @@ export function UserAccountPane() {
   const [resetPasswordTarget, setResetPasswordTarget] = useState<UserAccountSummary | null>(null);
   const [deactivateTarget, setDeactivateTarget] = useState<UserAccountSummary | null>(null);
   const [unlockTarget, setUnlockTarget] = useState<UserAccountSummary | null>(null);
+  // Mật khẩu tạm vừa được máy chủ sinh (tạo tài khoản / cấp lại, #305) — hiện MỘT lần trong `TemporaryPasswordDialog` rồi bỏ.
+  const [issued, setIssued] = useState<{ kind: 'create' | 'reset'; account: UserAccountSummary; password: string } | null>(null);
   // Nút "Mở khoá" chỉ hiện với người được phân quyền (docs/DECISIONS.md #239); phạm vi chi nhánh do máy chủ kiểm.
   const canUnlock = useHasPermission('user_account', 'unlock');
   const [actionError, setActionError] = useState<string | null>(null);
@@ -126,9 +128,8 @@ export function UserAccountPane() {
     setActionError(null);
     try {
       if (modal?.mode === 'create') {
-        await createMutation.mutateAsync({
+        const created: UserAccountWithTemporaryPassword = await createMutation.mutateAsync({
           username: values.username.trim(),
-          password: values.password,
           fullName: values.fullName.trim(),
           displayName: values.displayName.trim(),
           phone: values.phone.trim() || undefined,
@@ -143,12 +144,14 @@ export function UserAccountPane() {
           employmentStatusCode: values.employmentStatusCode || undefined,
           employmentTypeCode: values.employmentTypeCode || undefined,
           canSignMedicalRecord: values.canSignMedicalRecord,
-          mustChangePassword: values.mustChangePassword,
+          // Kiểu chung bắt có trường này; máy chủ vốn luôn buộc đổi khi tự sinh mật khẩu tạm (#305).
+          mustChangePassword: true,
           departmentId: values.departmentId || undefined,
           defaultRoomId: values.defaultRoomId || undefined,
           roleIds: values.roleIds,
           branchIds: values.branchIds.length > 0 ? values.branchIds : undefined,
         });
+        if (created.temporaryPassword) setIssued({ kind: 'create', account: created, password: created.temporaryPassword });
       } else if (modal?.item) {
         // Trạng thái làm việc tự-vô-hiệu-hoá (toggle "Đang hoạt động" đã bị khoá/disabled trong
         // form, xem UserAccountFormDialog) — KHÔNG gửi `isActive` trong trường hợp này. Form React
@@ -346,10 +349,42 @@ export function UserAccountPane() {
         <ResetPasswordDialog
           item={resetPasswordTarget}
           onCancel={() => setResetPasswordTarget(null)}
-          onDone={() => {
+          onDone={(result) => {
             setResetPasswordTarget(null);
             setModal(null);
+            if (result.temporaryPassword) setIssued({ kind: 'reset', account: result, password: result.temporaryPassword });
           }}
+        />
+      )}
+
+      {issued && (
+        <TemporaryPasswordDialog
+          title={issued.kind === 'create' ? 'Đã tạo tài khoản' : 'Đã cấp lại mật khẩu'}
+          rows={[
+            { label: 'Nhân viên', value: issued.account.fullName, sub: issued.account.roleNames.map((name) => roleLabel(name)).join(', ') || undefined },
+            { label: 'Tên đăng nhập', value: issued.account.username },
+          ]}
+          secret={issued.password}
+          oneTimeNote={
+            issued.kind === 'create'
+              ? 'Đóng hộp này là không xem lại được. Mất mật khẩu thì cấp lại từ danh sách tài khoản.'
+              : 'Mọi phiên đang mở của tài khoản này đã bị đăng xuất.'
+          }
+          footnote={issued.kind === 'create' ? 'Nhân viên đổi mật khẩu khi đăng nhập lần đầu.' : undefined}
+          // "Thêm tài khoản khác" chỉ khi hộp Thêm tài khoản đã đóng (nút "Lưu"); "Lưu và nhập tiếp" thì form vẫn mở sẵn phía sau.
+          secondaryAction={
+            issued.kind === 'create' && modal === null
+              ? {
+                  label: 'Thêm tài khoản khác',
+                  onClick: () => {
+                    setIssued(null);
+                    setModal({ mode: 'create' });
+                  },
+                }
+              : undefined
+          }
+          closeWarningTarget={issued.account.username}
+          onClose={() => setIssued(null)}
         />
       )}
 
@@ -379,6 +414,10 @@ export function UserAccountPane() {
   );
 }
 
+/**
+ * "Cấp lại mật khẩu" (#305) — máy chủ tự sinh mật khẩu tạm, KHÔNG có ô nhập: kết quả đi tiếp sang `TemporaryPasswordDialog` (hiện một lần). Luôn buộc đổi ở lần đăng nhập kế tiếp,
+ * thu hồi mọi phiên đang mở và xoá khoá đăng nhập sai.
+ */
 function ResetPasswordDialog({
   item,
   onCancel,
@@ -386,20 +425,14 @@ function ResetPasswordDialog({
 }: {
   item: UserAccountSummary;
   onCancel: () => void;
-  onDone: () => void;
+  onDone: (result: UserAccountWithTemporaryPassword) => void;
 }) {
-  const [newPassword, setNewPassword] = useState('');
-  const [mustChangePassword, setMustChangePassword] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const resetMutation = useResetUserPasswordMutation();
 
   function submit() {
-    if (newPassword.length < 8) return;
     setError(null);
-    resetMutation.mutate(
-      { id: item.id, body: { newPassword, mustChangePassword, version: item.version } },
-      { onSuccess: onDone, onError: (err) => setError(errorMessage(err)) },
-    );
+    resetMutation.mutate({ id: item.id, body: { version: item.version } }, { onSuccess: onDone, onError: (err) => setError(errorMessage(err)) });
   }
 
   return (
@@ -411,9 +444,9 @@ function ResetPasswordDialog({
     >
       <ConfirmDialog
         icon={Key}
-        title="Đặt lại mật khẩu"
+        title="Cấp lại mật khẩu"
         rows={[{ label: 'Tài khoản', value: item.fullName, sub: item.username }]}
-        note="Đăng xuất mọi phiên đang mở của tài khoản này."
+        note="Đăng xuất mọi phiên đang mở. Nhân viên phải đổi mật khẩu khi đăng nhập lại."
         error={error}
         onClose={onCancel}
         actions={
@@ -421,23 +454,12 @@ function ResetPasswordDialog({
             <Button type="button" variant="secondary" onClick={onCancel}>
               Huỷ
             </Button>
-            <Button type="submit" loading={resetMutation.isPending} disabled={newPassword.length < 8}>
-              Đặt lại mật khẩu
+            <Button type="submit" loading={resetMutation.isPending}>
+              Cấp mật khẩu tạm
             </Button>
           </>
         }
-      >
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="reset-new-password" className="text-sm font-semibold text-slate-800">
-            Mật khẩu mới
-          </label>
-          <PasswordInput id="reset-new-password" value={newPassword} onChange={setNewPassword} autoComplete="new-password" />
-        </div>
-        <label className="mt-3 flex items-center gap-2 text-sm font-semibold text-slate-800">
-          <input type="checkbox" checked={mustChangePassword} onChange={(e) => setMustChangePassword(e.target.checked)} />
-          Thay đổi mật khẩu lần đầu
-        </label>
-      </ConfirmDialog>
+      />
     </form>
   );
 }

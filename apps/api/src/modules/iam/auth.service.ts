@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import * as argon2 from 'argon2';
 import {
   AccountDisabledError,
@@ -17,7 +17,7 @@ import {
   resolveLoginBlock,
   type TenantAccessPort,
 } from '@nexamed/core';
-import type { BranchLite, ChangePasswordRequest, DataScope, LoginRequest, SwitchBranchRequest } from '@nexamed/shared';
+import { validateNewPassword, type BranchLite, type ChangePasswordRequest, type DataScope, type LoginRequest, type SwitchBranchRequest } from '@nexamed/shared';
 import type { Prisma, UserSession } from '@prisma/client';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { findAllPermissionsForUser } from '../../infrastructure/persistence/permission-lookup.helper';
@@ -59,6 +59,9 @@ export interface LoginResult {
   /** Dấu hiệu "máy quen" cấp sau khi đăng nhập ĐÚNG (#259) — controller đặt thành cookie. */
   deviceCookie: DeviceCookie;
 }
+
+/** Phiên mới cấp sau khi tự đổi mật khẩu (#305) — controller đặt refresh token thành cookie và trả access token. */
+export type ChangePasswordResult = RefreshResult;
 
 export interface RefreshResult {
   accessToken: string;
@@ -233,7 +236,7 @@ export class AuthService {
         userAgent: meta.userAgent,
       });
 
-      const accessToken = this.tokenService.signAccessToken(user.id, request.tenantId, currentBranchId);
+      const accessToken = this.tokenService.signAccessToken(user.id, request.tenantId, currentBranchId, user.mustChangePassword);
 
       return {
         kind: 'success',
@@ -355,7 +358,7 @@ export class AuthService {
       // xảy ra mỗi 15 phút/phiên đang mở, thuần vận hành kỹ thuật, không phải một lượt truy cập mới
       // theo nghĩa Thông tư 46 (đã có `auth.login_success` đánh dấu điểm bắt đầu phiên). Phát hiện
       // dùng lại refresh token (`auth.refresh_reuse_detected`, sự cố bảo mật thật) VẪN ghi như cũ.
-      const accessToken = this.tokenService.signAccessToken(session.userId, payload.tenantId, currentBranchId);
+      const accessToken = this.tokenService.signAccessToken(session.userId, payload.tenantId, currentBranchId, user.mustChangePassword);
 
       return {
         kind: 'success',
@@ -486,19 +489,22 @@ export class AuthService {
   /**
    * Tự đổi mật khẩu (mở rộng ADM-01) — dùng cho luồng bắt buộc lần đầu (`mustChangePassword`) lẫn
    * đổi mật khẩu tự nguyện sau này. Xác thực lại `currentPassword` (cùng cách break-glass #014
-   * làm — không tin phiên đã đăng nhập là đủ cho thao tác nhạy cảm). Thu hồi toàn bộ phiên khác
-   * đúng khuôn `resetPassword` (`user-account.service.ts`) — phiên hiện tại (access token 15
-   * phút) vẫn dùng được tới khi hết hạn tự nhiên, không đăng xuất ngay giữa chừng thao tác.
+   * làm — không tin phiên đã đăng nhập là đủ cho thao tác nhạy cảm). Thu hồi MỌI phiên (kể cả phiên đang dùng, vì access token cũ còn claim `mcp` — #305)
+   * rồi cấp ngay một phiên MỚI cho thiết bị này: người dùng không bị đăng xuất giữa chừng, các thiết bị khác bị đăng xuất. Mật khẩu mới phải đạt chính sách
+   * (`validateNewPassword`) và khác mật khẩu hiện tại.
    */
-  async changePassword(tenantId: string, userId: string, dto: ChangePasswordRequest, meta: RequestMeta): Promise<void> {
+  async changePassword(tenantId: string, userId: string, dto: ChangePasswordRequest, meta: RequestMeta): Promise<ChangePasswordResult> {
     // Băm mật khẩu NGOÀI transaction (cùng lý do với `login` — #244): cả phòng khám buộc đổi mật khẩu lần đầu cùng lúc cũng không giữ kết nối Postgres trong lúc băm.
     const current = await this.unitOfWork.runInTenantScope(tenantId, (tx) => this.userAccountAuthRepository.findById(tx, tenantId, userId));
     if (!current || !current.isActive) throw new AccountDisabledError();
     const passwordOk = await argon2.verify(current.passwordHash, dto.currentPassword);
     if (!passwordOk) throw new InvalidCredentialsError();
+    // Kiểm chính sách SAU khi xác thực mật khẩu hiện tại (không để người lạ dò chính sách bằng tài khoản người khác).
+    const policyMessage = dto.newPassword === dto.currentPassword ? 'Mật khẩu mới phải khác mật khẩu hiện tại.' : validateNewPassword(dto.newPassword, current.username);
+    if (policyMessage) throw new BadRequestException(policyMessage);
     const newPasswordHash = await argon2.hash(dto.newPassword, { type: argon2.argon2id });
 
-    const outcome = await this.unitOfWork.runInTenantScope<'success' | 'invalid_credentials' | 'account_disabled'>(
+    const outcome = await this.unitOfWork.runInTenantScope<'invalid_credentials' | 'account_disabled' | { kind: 'success'; result: ChangePasswordResult }>(
       tenantId,
       async (tx) => {
         // Đọc lại: tài khoản có thể vừa bị vô hiệu hoá, hoặc mật khẩu vừa đổi ở nơi khác, trong lúc băm.
@@ -523,18 +529,24 @@ export class AuthService {
           userAgent: meta.userAgent,
         });
 
-        return 'success';
+        // Phiên mới cho thiết bị này (cùng cách chọn chi nhánh như `refresh`), access token KHÔNG còn claim `mcp`.
+        const assignedBranches = await this.branchAccess.resolveAssigned(tx, tenantId, userId);
+        const currentBranchId = resolveBranchId(
+          assignedBranches.map((b) => b.id),
+          { lastBranchId: user.lastBranchId },
+        );
+        const issued = await this.issueSession(tx, tenantId, userId, currentBranchId, meta);
+        const accessToken = this.tokenService.signAccessToken(userId, tenantId, currentBranchId, false);
+        return {
+          kind: 'success',
+          result: { accessToken: accessToken.token, expiresIn: accessToken.expiresIn, refreshToken: issued.rawRefreshToken, refreshExpiresIn: issued.expiresIn },
+        };
       },
     );
 
-    switch (outcome) {
-      case 'success':
-        return;
-      case 'account_disabled':
-        throw new AccountDisabledError();
-      case 'invalid_credentials':
-        throw new InvalidCredentialsError();
-    }
+    if (outcome === 'account_disabled') throw new AccountDisabledError();
+    if (outcome === 'invalid_credentials') throw new InvalidCredentialsError();
+    return outcome.result;
   }
 
   private async recordFailedAttempt(

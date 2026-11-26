@@ -113,6 +113,12 @@ export type ChangePasswordRequest = z.infer<typeof changePasswordRequestSchema>;
 
 export const changePasswordResponseSchema = z.object({
   success: z.boolean(),
+  /**
+   * Phiên MỚI cho thiết bị vừa đổi mật khẩu (#305): mọi phiên cũ đã bị thu hồi nên access token cũ (còn claim `mcp`) không dùng tiếp được; refresh token mới đặt qua cookie.
+   * Vắng mặt ở phản hồi cũ (tương thích ngược).
+   */
+  accessToken: z.string().optional(),
+  expiresIn: z.number().int().positive().optional(),
 });
 export type ChangePasswordResponse = z.infer<typeof changePasswordResponseSchema>;
 
@@ -132,6 +138,11 @@ export const jwtPayloadSchema = z.object({
   jti: z.string().uuid().optional(),
   /** Chi nhánh đang làm việc (chỉ access token, #231) — vắng = phiên chưa chọn chi nhánh. */
   bid: z.string().uuid().optional(),
+  /**
+   * "Phải đổi mật khẩu" (chỉ access token, #305): tài khoản còn `mustChangePassword` thì token mang claim này và `JwtAuthGuard` chặn MỌI route trừ
+   * `GET /auth/me` + `POST /auth/change-password` (403 `PASSWORD_CHANGE_REQUIRED`) — không chỉ chuyển hướng ở giao diện.
+   */
+  mcp: z.boolean().optional(),
 });
 
 export type JwtPayload = z.infer<typeof jwtPayloadSchema>;
