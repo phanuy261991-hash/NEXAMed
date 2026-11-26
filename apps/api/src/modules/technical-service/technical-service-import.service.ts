@@ -18,6 +18,7 @@ import {
   TECHNICAL_SERVICE_IMPORT_EXAMPLE_PREFIX,
   TECHNICAL_SERVICE_IMPORT_MAX_ROWS,
   type CreateTechnicalServiceRequest,
+  type ImportInspectResponse,
   type TechnicalServiceImportCommitResponse,
   type TechnicalServiceImportPreviewResponse,
   type TechnicalServiceImportRow,
@@ -29,12 +30,12 @@ import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper
 import { findScopesForUserPermission } from '../../infrastructure/persistence/permission-lookup.helper';
 import type { RequestMeta } from '../../common/request-meta';
 import { CatalogNameResolver, createNewCatalogItems, neededNewItems, replaceTemporaryCode, type NewCatalogItem } from '../../common/excel-import/catalog-name-resolver';
-import { cellText, collapseSpaces, loadWorkbook, readSheetRows, type Cell, type ImportRecord } from '../../common/excel-import/excel-import';
+import { cellText, collapseSpaces, inspectImportFile, loadWorkbook, readSheetRows, type Cell, type ImportRecord } from '../../common/excel-import/excel-import';
 import { ReferenceCatalogRepository } from '../reference-catalog/reference-catalog.repository';
 import { ReferenceCatalogService } from '../reference-catalog/reference-catalog.service';
 import { TechnicalServiceRepository } from './technical-service.repository';
 import { TechnicalServiceService } from './technical-service.service';
-import { COLUMN, SERVICE_COLUMNS, SHEET_SERVICES } from './technical-service-import.columns';
+import { COLUMN, SERVICE_COLUMNS, SHEET_CATALOG, SHEET_GUIDE, SHEET_SERVICES } from './technical-service-import.columns';
 import {
   buildServiceExportWorkbook,
   buildServiceImportTemplate,
@@ -161,15 +162,20 @@ export class TechnicalServiceImportService {
     });
   }
 
-  async preview(tenantId: string, actorId: string, fileBuffer: Buffer): Promise<TechnicalServiceImportPreviewResponse> {
-    return this.unitOfWork.runInTenantScope(tenantId, async (tx) => this.toPreview(await this.analyze(tx, tenantId, actorId, fileBuffer)));
+  /** Bước 1 của hộp thoại nhập: liệt kê sheet + nhận diện cột (chỉ đọc file, không chạm CSDL). */
+  inspect(fileBuffer: Buffer, sheetName?: string): Promise<ImportInspectResponse> {
+    return inspectImportFile(fileBuffer, { selectable: true, main: { name: SHEET_SERVICES, columns: SERVICE_COLUMNS }, ignoredSheets: [SHEET_GUIDE, SHEET_CATALOG], selected: sheetName });
   }
 
-  async commit(tenantId: string, actorId: string, fileBuffer: Buffer, meta: RequestMeta): Promise<TechnicalServiceImportCommitResponse> {
+  async preview(tenantId: string, actorId: string, fileBuffer: Buffer, sheetName?: string): Promise<TechnicalServiceImportPreviewResponse> {
+    return this.unitOfWork.runInTenantScope(tenantId, async (tx) => this.toPreview(await this.analyze(tx, tenantId, actorId, fileBuffer, sheetName)));
+  }
+
+  async commit(tenantId: string, actorId: string, fileBuffer: Buffer, meta: RequestMeta, sheetName?: string): Promise<TechnicalServiceImportCommitResponse> {
     return this.unitOfWork.runInTenantScope(
       tenantId,
       async (tx) => {
-        const analysis = await this.analyze(tx, tenantId, actorId, fileBuffer);
+        const analysis = await this.analyze(tx, tenantId, actorId, fileBuffer, sheetName);
         const preview = this.toPreview(analysis);
         const valid = analysis.drafts.filter((d) => d.parsed);
 
@@ -233,10 +239,10 @@ export class TechnicalServiceImportService {
   }
 
   /** Đọc + đối chiếu toàn file (CHỈ đọc DB). `preview` và `commit` dùng chung nên 2 bước luôn cho cùng kết quả. */
-  private async analyze(tx: Prisma.TransactionClient, tenantId: string, actorId: string, fileBuffer: Buffer): Promise<Analysis> {
+  private async analyze(tx: Prisma.TransactionClient, tenantId: string, actorId: string, fileBuffer: Buffer, sheetName?: string): Promise<Analysis> {
     const workbook = await loadWorkbook(fileBuffer);
-    const sheet = workbook.getWorksheet(SHEET_SERVICES) ?? workbook.worksheets[0];
-    const rows = readSheetRows(sheet, SHEET_SERVICES, SERVICE_COLUMNS, TECHNICAL_SERVICE_IMPORT_MAX_ROWS + 1_000);
+    const sheet = workbook.getWorksheet(sheetName ?? SHEET_SERVICES) ?? workbook.getWorksheet(SHEET_SERVICES) ?? workbook.worksheets[0];
+    const rows = readSheetRows(sheet, sheet?.name ?? SHEET_SERVICES, SERVICE_COLUMNS, TECHNICAL_SERVICE_IMPORT_MAX_ROWS + 1_000);
     const realRows = rows.filter((r) => !isExampleName(cellText(r.cells.name)));
     if (realRows.length > TECHNICAL_SERVICE_IMPORT_MAX_ROWS) {
       throw new BadRequestException(`File có ${realRows.length.toLocaleString('vi-VN')} dịch vụ — tối đa ${TECHNICAL_SERVICE_IMPORT_MAX_ROWS.toLocaleString('vi-VN')} dịch vụ mỗi lần nhập, hãy chia nhỏ file.`);
@@ -264,7 +270,8 @@ export class TechnicalServiceImportService {
       const draft: ServiceDraft = { rowNumber: r.rowNumber, name: collapseSpaces(cellText(c.name)), serviceKind: null, existing: false, errors: [], newKeys: new Set(), price: null };
       drafts.push(draft);
       const fail = (column: string, message: string): void => {
-        draft.errors.push({ sheet: SHEET_SERVICES, rowNumber: r.rowNumber, name: draft.name || '(trống)', reason: `Cột "${column}": ${message}` });
+        const key = Object.entries(COLUMN).find(([, label]) => label === column)?.[0];
+        draft.errors.push({ sheet: sheet?.name ?? SHEET_SERVICES, rowNumber: r.rowNumber, name: draft.name || '(trống)', reason: message, column, value: key ? cellText(c[key]) : '' });
       };
 
       // ---- Loại + Tên: khoá nhận diện dịch vụ ----

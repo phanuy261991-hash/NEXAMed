@@ -614,6 +614,20 @@ describe('HTTP e2e — Gói dịch vụ + Bảng giá có thời hạn', () => {
       expect(catalogCodes).toContain(examCode);
     });
 
+    it('xem trước nhập Excel: cột đảo thứ tự + dòng ghi chú phía trên vẫn nhận được, số dòng báo đúng số dòng thật trong file', async () => {
+      const wb = new ExcelJS.Workbook();
+      const ws = wb.addWorksheet('Mặt hàng');
+      ws.addRow(['Bảng giá khuyến mại Tết']);
+      ws.addRow(['Giá trị', 'Cách tính', 'Mã mặt hàng', 'Loại mặt hàng']);
+      ws.addRow(['15', 'Giảm %', examCode, 'Dịch vụ khám']);
+      ws.addRow(['10', 'Giảm %', 'KHONG-CO-MA', 'Dịch vụ khám']);
+      const res = await preview(Buffer.from(await wb.xlsx.writeBuffer()));
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      expect(res.body.data.rows).toHaveLength(1);
+      expect(res.body.data.rows[0]).toMatchObject({ rowNumber: 3, mode: 'PERCENT_OFF', value: 15 });
+      expect(res.body.data.errors).toEqual([expect.objectContaining({ rowNumber: 4 })]);
+    });
+
     it('xem trước nhập Excel: dòng hợp lệ (Giảm %, Giá mới theo Loại giá/Đơn vị), dòng ví dụ bị bỏ qua, lỗi từng dòng có số dòng', async () => {
       const medicineCode = (await http().get(`${LISTS}/items/search`).query({ q: 'Paracetamol bang gia', kind: 'DRUG' }).set(authed(adminToken))).body.data.items[0].code as string;
       const buffer = await buildXlsx([

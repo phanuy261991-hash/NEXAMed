@@ -18,13 +18,13 @@ import { PriceListExportService } from './price-list-export.service';
 import { PriceListImportService } from './price-list-import.service';
 import { PriceListService } from './price-list.service';
 import { PricingService } from './pricing.service';
+import { MAX_IMPORT_FILE_SIZE_BYTES } from '../../common/excel-import/excel-import';
 
 /**
  * Bảng giá có thời hạn + tính giá áp dụng (Cận lâm sàng GĐ2, docs/DECISIONS.md #212). `price_list.read` mở cho mọi vai trò
  * cần tra giá (lễ tân lúc tiếp nhận, bác sĩ lúc chỉ định, "Tra thử giá"); tạo/sửa/ngừng chỉ clinic_admin.
  * Các route tĩnh (`items/search`, `lookup`, `resolve`) khai báo TRƯỚC `:id` — Express khớp theo thứ tự khai báo.
  */
-const MAX_IMPORT_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 const EXCEL_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 @Controller('price-lists')

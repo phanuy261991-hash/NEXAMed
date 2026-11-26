@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CreateDrugRequest, DrugItemType, UpdateDrugRequest } from '@nexamed/shared';
 import { useAppConfig } from '../../app/AppConfigProvider';
+import type { ImportInput } from '../../shared/api/import-file';
 import { queryKey } from '../../shared/api/query-keys';
 import { commitDrugImport, createDrug, getDrug, listDrugs, updateDrug } from './drug.api';
 
@@ -58,7 +59,7 @@ export function useCommitDrugImportMutation() {
   const { tenantId } = useAppConfig();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (file: File) => commitDrugImport(file),
+    mutationFn: (input: ImportInput) => commitDrugImport(input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'drug') });
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'reference-catalog') });

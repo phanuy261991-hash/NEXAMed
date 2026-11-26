@@ -6,8 +6,8 @@ import { PermissionGuard } from '../../common/permission.guard';
 import { RequirePermission } from '../../common/require-permission.decorator';
 import { extractRequestMeta } from '../../common/request-meta';
 import { LabPartnerPriceImportService } from './lab-partner-price-import.service';
+import { MAX_IMPORT_FILE_SIZE_BYTES } from '../../common/excel-import/excel-import';
 
-const MAX_IMPORT_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 const EXCEL_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 /**

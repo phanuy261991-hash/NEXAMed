@@ -1,0 +1,596 @@
+import { useRef, useState, type ReactNode } from 'react';
+import { CheckCircle, DownloadSimple, FileXls, UploadSimple, Warning, X, Check } from '@phosphor-icons/react';
+import type { ImportColumnInfo, ImportInspectResponse } from '@nexamed/shared';
+import { ApiError } from '../api/client';
+import { downloadCsv } from '../format/csv';
+import type { ImportInput } from '../api/import-file';
+import { Button } from './Button';
+import { ModalHeader } from './ModalHeader';
+import { TabBar } from './TabBar';
+
+type Step = 1 | 3 | 4;
+type TabId = 'existing' | 'errors' | 'valid' | 'newCatalog';
+
+const STEPS = ['File và cột', 'Ghép tên', 'Xem trước', 'Kết quả'];
+const TH = 'px-3 py-2.5 text-left';
+const TD = 'px-3 py-2 text-slate-900';
+const CHIP = 'inline-block rounded-full px-2 py-px text-[11.5px] font-semibold';
+
+const FILE_TOO_LARGE_MESSAGE = 'File quá lớn — tối đa 5 MB. Hãy chia nhỏ file (xoá bớt dòng, xoá ảnh/định dạng thừa) rồi chọn lại.';
+
+function describeUploadError(err: unknown, fallback: string): string {
+  if (err instanceof ApiError) return err.code === 'PAYLOAD_TOO_LARGE' ? FILE_TOO_LARGE_MESSAGE : err.message;
+  return fallback;
+}
+
+function formatFileSize(bytes: number): string {
+  return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+/** Một dòng lỗi từ máy chủ: sheet, số dòng thật trong Excel, cột lỗi, giá trị gốc ở ô đó, lý do kèm cách sửa. */
+export interface ImportErrorRowLike {
+  sheet: string;
+  rowNumber: number;
+  reason: string;
+  column?: string;
+  value?: string;
+}
+
+export interface ImportPreviewLike<Row, ErrorRow> {
+  validRows: Row[];
+  /** Đã có sẵn trong hệ thống — luôn bị bỏ qua (không ghi đè). */
+  duplicateRows: Row[];
+  errorRows: ErrorRow[];
+  newCatalogItems: { category: string; name: string }[];
+  exampleRowCount: number;
+}
+
+export interface ImportCommitLike {
+  createdCount: number;
+  duplicateCount: number;
+  errorCount: number;
+  newCatalogItemCount: number;
+}
+
+export interface ImportRowColumn<Row> {
+  header: string;
+  /** Lớp chỉnh độ rộng/căn lề của cột (ví dụ `w-24 text-center`); mặc định căn trái. */
+  className?: string;
+  render: (row: Row) => ReactNode;
+}
+
+/**
+ * Hộp thoại "Nhập Excel" nhiều bước dùng chung (docs/DECISIONS.md #306, mockup đã duyệt 26/11/2026): 1 File và cột (chọn file, sheet, nhận diện cột) → 2 Ghép tên (làm ở giai đoạn 3,
+ * hiện bỏ qua) → 3 Xem trước (chưa ghi gì: ba ô số, tab Đã có sẵn/Lỗi/Hợp lệ/Danh mục mới, tải danh sách dòng lỗi) → 4 Kết quả. Dòng lỗi và dòng đã có sẵn luôn bị bỏ qua, không ghi đè.
+ * Mọi chữ và cột riêng của từng chức năng truyền qua props; hộp thoại không biết gì về nghiệp vụ.
+ */
+export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow extends ImportErrorRowLike, Commit extends ImportCommitLike>({
+  onClose,
+  title,
+  itemNoun,
+  templateHint,
+  fileHint,
+  exampleHint,
+  emptyFileHint,
+  downloadTemplate,
+  inspectFile,
+  previewFile,
+  commit,
+  rowColumns,
+  categoryLabels,
+  rejectsFileName,
+}: {
+  onClose: () => void;
+  title: string;
+  /** Danh từ đếm được: "mặt hàng", "dịch vụ". */
+  itemNoun: string;
+  templateHint: ReactNode;
+  /** Mô tả file hợp lệ dưới ô chọn file (số sheet, giới hạn dòng/dung lượng). */
+  fileHint: string;
+  /** Cách nhận ra dòng ví dụ, ví dụ "mã bắt đầu bằng VD-". */
+  exampleHint: string;
+  /** Gợi ý khi file không có dòng dữ liệu nào (tên sheet cần điền). */
+  emptyFileHint: string;
+  downloadTemplate: () => Promise<void>;
+  inspectFile: (input: ImportInput) => Promise<ImportInspectResponse>;
+  previewFile: (input: ImportInput) => Promise<ImportPreviewLike<Row, ErrorRow>>;
+  commit: { mutateAsync: (input: ImportInput) => Promise<Commit>; isPending: boolean };
+  /** Cột của bảng "Hợp lệ" và "Đã có sẵn" (sau cột "Dòng"). */
+  rowColumns: ImportRowColumn<Row>[];
+  categoryLabels: Record<string, string>;
+  /** Tên file CSV khi tải danh sách dòng lỗi. */
+  rejectsFileName: string;
+}) {
+  const [step, setStep] = useState<Step>(1);
+  const [file, setFile] = useState<File | null>(null);
+  const [inspection, setInspection] = useState<ImportInspectResponse | null>(null);
+  const [sheet, setSheet] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [preview, setPreview] = useState<ImportPreviewLike<Row, ErrorRow> | null>(null);
+  const [result, setResult] = useState<Commit | null>(null);
+  const [tab, setTab] = useState<TabId>('valid');
+  const picker = useRef<HTMLInputElement>(null);
+  const titleId = 'excel-import-title';
+
+  const sheetInfo = inspection?.sheets.find((s) => s.name === inspection.sheet) ?? null;
+  const canContinue = !!file && !!inspection && inspection.sheet !== null && inspection.missing.length === 0 && (sheetInfo?.usable ?? false);
+
+  async function runInspect(chosen: File, wantedSheet: string | null) {
+    setBusy(true);
+    setError(null);
+    try {
+      const data = await inspectFile({ file: chosen, sheet: wantedSheet });
+      setInspection(data);
+      setSheet(data.sheet);
+    } catch (err) {
+      setInspection(null);
+      setSheet(null);
+      setError(describeUploadError(err, 'Không đọc được file, kiểm tra lại đúng file mẫu.'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function handleFileChange(input: HTMLInputElement) {
+    const selected = input.files?.[0];
+    // Xoá giá trị ô chọn file: sửa file xong rồi chọn lại ĐÚNG tên file cũ vẫn kích hoạt sự kiện (trình duyệt bỏ qua nếu giá trị không đổi).
+    input.value = '';
+    setPreview(null);
+    setResult(null);
+    setFile(selected ?? null);
+    setInspection(null);
+    setError(null);
+    if (selected) void runInspect(selected, null);
+  }
+
+  async function handleContinue() {
+    if (!file) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const data = await previewFile({ file, sheet });
+      setPreview(data);
+      setTab(data.errorRows.length > 0 ? 'errors' : data.validRows.length > 0 ? 'valid' : data.duplicateRows.length > 0 ? 'existing' : 'valid');
+      setStep(3);
+    } catch (err) {
+      setError(describeUploadError(err, 'Không đọc được file, kiểm tra lại đúng file mẫu.'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleConfirm() {
+    if (!file) return;
+    setError(null);
+    try {
+      setResult(await commit.mutateAsync({ file, sheet }));
+      setStep(4);
+    } catch (err) {
+      setError(describeUploadError(err, 'Nhập thất bại, vui lòng thử lại. Chưa có dữ liệu nào được ghi.'));
+    }
+  }
+
+  function downloadRejects() {
+    if (!preview) return;
+    downloadCsv(
+      rejectsFileName,
+      ['Sheet', 'Dòng', 'Cột', 'Giá trị', 'Lý do'],
+      preview.errorRows.map((r) => [r.sheet, String(r.rowNumber), r.column ?? '', r.value ?? '', r.reason]),
+    );
+  }
+
+  const validCount = preview?.validRows.length ?? 0;
+  const errorCount = preview?.errorRows.length ?? 0;
+  const existingCount = preview?.duplicateRows.length ?? 0;
+  const fileIsEmpty = preview !== null && validCount + existingCount + errorCount + preview.exampleRowCount === 0;
+  const manySheets = new Set(preview?.errorRows.map((r) => r.sheet)).size > 1;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <div className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-lg bg-white shadow-xl">
+        <div className="shrink-0 px-6 pt-5">
+          <ModalHeader
+            icon={step === 4 ? CheckCircle : FileXls}
+            tone={step === 4 ? 'success' : 'primary'}
+            title={step === 4 ? 'Đã nhập xong' : title}
+            subtitle={step === 4 ? undefined : step === 3 && sheet ? `Sheet ${sheet} · ${(sheetInfo?.rowCount ?? 0).toLocaleString('vi-VN')} dòng` : 'Chưa ghi gì vào hệ thống'}
+            onClose={onClose}
+          />
+          <h2 id={titleId} className="sr-only">
+            {title}
+          </h2>
+          {step !== 4 && <Stepper current={step} />}
+        </div>
+
+        <div className="scroll-hover min-h-0 flex-1 overflow-y-auto px-6 pb-4 pt-3.5">
+          {step === 1 && (
+            <>
+              <div className="flex flex-wrap items-center gap-3 border-l-4 border-l-blue-600 bg-blue-50/70 px-4 py-3">
+                <p className="min-w-[200px] flex-1 text-[13px] text-slate-700">{templateHint}</p>
+                <Button type="button" variant="secondary" className="px-3 py-1.5 text-[13px]" onClick={() => void downloadTemplate()}>
+                  <DownloadSimple size={15} weight="bold" aria-hidden="true" />
+                  Tải file mẫu
+                </Button>
+              </div>
+
+              <input ref={picker} type="file" accept=".xlsx" className="hidden" aria-label="Chọn file Excel" onChange={(e) => handleFileChange(e.target)} />
+              {file ? (
+                <div className="mt-3.5 flex flex-wrap items-center gap-3 rounded-lg border border-slate-300 px-3.5 py-3">
+                  <span className="flex h-10 w-10 flex-none items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+                    <FileXls size={22} weight="fill" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-40 flex-1">
+                    <p className="truncate text-sm font-semibold text-slate-900">{file.name}</p>
+                    <p className="text-xs text-slate-500">
+                      {formatFileSize(file.size)}
+                      {inspection ? ` · ${inspection.sheets.length} sheet` : ''}
+                    </p>
+                  </div>
+                  <Button type="button" variant="secondary" className="px-3 py-1.5 text-[13px]" disabled={busy} onClick={() => picker.current?.click()}>
+                    Chọn file khác
+                  </Button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => picker.current?.click()}
+                  className="mt-3.5 flex w-full flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-slate-300 px-6 py-5 text-center transition-colors hover:border-blue-300 hover:bg-slate-50"
+                >
+                  <UploadSimple size={26} weight="bold" className="text-slate-400" aria-hidden="true" />
+                  <span className="text-[13.5px] font-semibold text-slate-700">Bấm để chọn file .xlsx</span>
+                  <span className="text-[11.5px] text-slate-500">{fileHint}</span>
+                </button>
+              )}
+
+              {busy && !preview && <p className="mt-4 text-center text-[13px] text-slate-500">Đang đọc file...</p>}
+              {error && <ImportAlert title={error} />}
+              {inspection && inspection.missing.length > 0 && inspection.sheet !== null && (
+                <ImportAlert
+                  title={`Sheet "${inspection.sheet}" thiếu cột bắt buộc: ${inspection.missing.join(', ')}`}
+                  detail={`Thêm cột còn thiếu vào file (hoặc đổi tên cột đang có), rồi chọn lại file. Cột bắt buộc: ${inspection.required.join(', ')}.`}
+                />
+              )}
+              {inspection && inspection.sheet === null && <ImportAlert title="File không có sheet nào đọc được" detail={`Cần có dòng tiêu đề với các cột bắt buộc: ${inspection.required.join(', ')}.`} />}
+
+              {inspection && inspection.sheets.length > 0 && (
+                <SheetList inspection={inspection} sheet={sheet} busy={busy} onPick={(name) => file && void runInspect(file, name)} />
+              )}
+              {inspection && inspection.columns.length > 0 && <ColumnTable columns={inspection.columns} sheet={inspection.sheet} />}
+            </>
+          )}
+
+          {step === 3 && preview && (
+            <>
+              {error && <ImportAlert title={error} />}
+              {fileIsEmpty ? (
+                <div role="alert" className="flex items-start gap-2.5 border-l-4 border-l-amber-500 bg-amber-50 px-4 py-3 text-[13px] font-semibold text-amber-800">
+                  <Warning size={18} weight="fill" className="mt-0.5 shrink-0" aria-hidden="true" />
+                  <span>File không có dòng dữ liệu nào để nhập. {emptyFileHint}</span>
+                </div>
+              ) : (
+                <>
+                  <div className="mb-3.5 grid gap-2.5 [grid-template-columns:repeat(auto-fit,minmax(190px,1fr))]">
+                    <StatTile tone="ok" value={validCount} label="Dòng hợp lệ" />
+                    <StatTile tone="warn" value={existingCount} label="Đã có sẵn, bỏ qua" />
+                    <StatTile tone="bad" value={errorCount} label="Dòng lỗi, không nhập" />
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <TabBar
+                      tabs={[
+                        { id: 'existing', label: `Đã có sẵn (${existingCount})` },
+                        { id: 'errors', label: `Lỗi (${errorCount})` },
+                        { id: 'valid', label: `Hợp lệ (${validCount})` },
+                        { id: 'newCatalog', label: `Danh mục mới (${preview.newCatalogItems.length})` },
+                      ]}
+                      active={tab}
+                      onChange={setTab}
+                    />
+                    {preview.exampleRowCount > 0 && <span className="text-xs text-slate-500">Đã bỏ qua {preview.exampleRowCount} dòng ví dụ ({exampleHint})</span>}
+                  </div>
+
+                  <div className="scroll-hover mt-2 max-h-[38vh] overflow-auto rounded-md border border-slate-200">
+                    {tab === 'valid' && <RowTable rows={preview.validRows} columns={rowColumns} accent="border-l-emerald-500" empty={`Không có ${itemNoun} hợp lệ nào để nhập.`} />}
+                    {tab === 'existing' && <RowTable rows={preview.duplicateRows} columns={rowColumns} accent="border-l-slate-300" empty={`Không có ${itemNoun} nào đã tồn tại.`} />}
+                    {tab === 'errors' && <ErrorTable rows={preview.errorRows} showSheet={manySheets} />}
+                    {tab === 'newCatalog' && <NewCatalogTable items={preview.newCatalogItems} labels={categoryLabels} />}
+                  </div>
+                  {errorCount > 0 && (
+                    <p className="mt-2.5 flex items-start gap-2 border-l-4 border-l-blue-600 bg-blue-50/70 px-3.5 py-2 text-[13px] text-slate-700">
+                      <Warning size={16} weight="fill" className="mt-0.5 shrink-0 text-blue-600" aria-hidden="true" />
+                      Dòng lỗi không được nhập. Tải danh sách này, sửa ngay trong Excel rồi nhập lại đúng các dòng đó.
+                    </p>
+                  )}
+                </>
+              )}
+            </>
+          )}
+
+          {step === 4 && result && <ResultView result={result} itemNoun={itemNoun} sheet={sheet} fileName={file?.name ?? ''} />}
+        </div>
+
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2.5 border-t border-slate-200 bg-slate-50 px-6 py-3.5">
+          {step === 1 && <span className="mr-auto text-[12.5px] text-slate-500">Bước 1 / 3</span>}
+          {step === 3 && preview && !fileIsEmpty && (
+            <span className="mr-auto text-[12.5px] text-slate-500">
+              {validCount > 0 ? `Sẽ nhập ${validCount.toLocaleString('vi-VN')} ${itemNoun}` : `Không có ${itemNoun} nào để nhập`}
+              {errorCount > 0 ? `, bỏ ${errorCount} dòng lỗi` : ''}
+              {existingCount > 0 ? `, bỏ ${existingCount} đã có sẵn` : ''}
+            </span>
+          )}
+          {step === 1 && (
+            <>
+              <Button type="button" variant="secondary" onClick={onClose}>
+                Huỷ
+              </Button>
+              <Button type="button" loading={busy && !!inspection} disabled={!canContinue || busy} onClick={() => void handleContinue()}>
+                Tiếp tục →
+              </Button>
+            </>
+          )}
+          {step === 3 && (
+            <>
+              <Button type="button" variant="secondary" disabled={commit.isPending} onClick={() => setStep(1)}>
+                ← Quay lại
+              </Button>
+              {errorCount > 0 && (
+                <Button type="button" variant="secondary" onClick={downloadRejects}>
+                  <DownloadSimple size={15} weight="bold" aria-hidden="true" />
+                  Tải danh sách dòng lỗi
+                </Button>
+              )}
+              <Button type="button" loading={commit.isPending} disabled={validCount === 0} onClick={() => void handleConfirm()}>
+                <Check size={15} weight="bold" aria-hidden="true" />
+                Nhập{validCount > 0 ? ` ${validCount.toLocaleString('vi-VN')} ${itemNoun}` : ''}
+              </Button>
+            </>
+          )}
+          {step === 4 && (
+            <>
+              {errorCount > 0 && (
+                <Button type="button" variant="secondary" onClick={downloadRejects}>
+                  <DownloadSimple size={15} weight="bold" aria-hidden="true" />
+                  Tải danh sách chưa nhập
+                </Button>
+              )}
+              <Button type="button" onClick={onClose}>
+                Đóng
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Bốn bước theo mockup; bước 2 (Ghép tên) chỉ hiện khi có tên chưa khớp — chưa có ở giai đoạn này nên luôn bỏ qua. */
+function Stepper({ current }: { current: Step }) {
+  return (
+    <ol className="mt-3.5 flex flex-wrap items-center gap-y-1" aria-label="Các bước nhập">
+      {STEPS.map((label, i) => {
+        const n = i + 1;
+        const done = n < current;
+        const on = n === current;
+        return (
+          <li key={label} className={`mr-2 flex items-center gap-2 text-[13px] font-semibold ${on ? 'text-blue-600' : done ? 'text-emerald-600' : 'text-slate-500'}`} aria-current={on ? 'step' : undefined}>
+            <span className={`flex h-[22px] w-[22px] items-center justify-center rounded-full border-[1.5px] text-xs ${on ? 'border-blue-600 bg-blue-600 text-white' : done ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-current'}`}>
+              {done ? <Check size={12} weight="bold" aria-hidden="true" /> : n}
+            </span>
+            {label}
+            {n < STEPS.length && <span className="ml-1 h-px w-7 bg-slate-200" aria-hidden="true" />}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function ImportAlert({ title, detail }: { title: string; detail?: string }) {
+  return (
+    <div role="alert" className="mt-3.5 flex items-start gap-2.5 border-l-4 border-l-rose-500 bg-rose-50 px-3.5 py-2.5 text-[13px] text-rose-800">
+      <Warning size={18} weight="fill" className="mt-0.5 shrink-0" aria-hidden="true" />
+      <div>
+        <p className="font-semibold">{title}</p>
+        {detail && <p className="mt-0.5 text-slate-700">{detail}</p>}
+      </div>
+    </div>
+  );
+}
+
+function SheetList({ inspection, sheet, busy, onPick }: { inspection: ImportInspectResponse; sheet: string | null; busy: boolean; onPick: (name: string) => void }) {
+  return (
+    <section>
+      <h3 className="mb-1.5 mt-4 text-[13px] font-semibold text-slate-900">
+        {inspection.selectable ? 'Sheet cần nhập ' : 'Sheet đã nhận diện '}
+        <span className="font-normal text-slate-500">{inspection.selectable ? '— mỗi lần nhập một sheet' : '— đọc cùng nhau'}</span>
+      </h3>
+      <div role={inspection.selectable ? 'radiogroup' : undefined} aria-label="Sheet">
+        {inspection.sheets.map((s) => {
+          const selected = s.name === sheet;
+          return (
+            <label
+              key={s.name}
+              className={`mb-2 flex items-center gap-3 rounded-md border px-3.5 py-2.5 ${
+                selected && inspection.selectable ? 'border-blue-600 bg-blue-50 ring-1 ring-inset ring-blue-600' : 'border-slate-300'
+              } ${!s.usable ? 'cursor-not-allowed bg-slate-50 opacity-70' : inspection.selectable ? 'cursor-pointer' : ''}`}
+            >
+              {inspection.selectable ? (
+                <input type="radio" name="import-sheet" className="h-[18px] w-[18px] accent-blue-600" checked={selected} disabled={!s.usable || busy} onChange={() => onPick(s.name)} />
+              ) : (
+                <Check size={16} weight="bold" className={s.usable ? 'text-emerald-600' : 'text-slate-400'} aria-hidden="true" />
+              )}
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-slate-900">{s.name}</span>
+                {s.note && <span className="block text-xs text-slate-500">{s.note}</span>}
+              </span>
+              <span className="text-sm tabular-nums text-slate-500">{s.rowCount.toLocaleString('vi-VN')} dòng</span>
+            </label>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function ColumnTable({ columns, sheet }: { columns: ImportColumnInfo[]; sheet: string | null }) {
+  return (
+    <section>
+      <h3 className="mb-1.5 mt-4 text-[13px] font-semibold text-slate-900">
+        Cột đã nhận diện {sheet && <span className="font-normal text-slate-500">— sheet {sheet}</span>}
+      </h3>
+      <div className="scroll-hover max-h-[30vh] overflow-auto rounded-md border border-slate-200">
+        <table className="w-full border-collapse text-sm">
+          <thead className="sticky top-0 z-10">
+            <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
+              <th className={TH}>Cột trong file</th>
+              <th className={TH}>Nhập vào</th>
+              <th className={`${TH} w-28`}>Tình trạng</th>
+            </tr>
+          </thead>
+          <tbody>
+            {columns.map((c, i) => (
+              <tr key={`${c.header}-${i}`} className="border-b border-slate-200 last:border-0">
+                <td className={TD}>{c.header}</td>
+                <td className={c.target ? TD : `${TD} text-slate-500`}>{c.target ?? 'Không có cột tương ứng'}</td>
+                <td className={TD}>{c.target ? <span className={`${CHIP} bg-emerald-50 text-emerald-700`}>Nhận diện</span> : <span className={`${CHIP} bg-slate-100 text-slate-500`}>Bỏ qua</span>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+function StatTile({ tone, value, label }: { tone: 'ok' | 'warn' | 'bad'; value: number; label: string }) {
+  const style = { ok: 'bg-emerald-50 text-emerald-600', warn: 'bg-amber-50 text-amber-600', bad: 'bg-rose-50 text-rose-600' }[tone];
+  const Icon = tone === 'ok' ? Check : tone === 'warn' ? Warning : X;
+  return (
+    <div className="flex items-center gap-3 rounded-lg border border-slate-200 px-3.5 py-2.5">
+      <span className={`flex h-9 w-9 flex-none items-center justify-center rounded-lg ${style}`}>
+        <Icon size={18} weight="bold" aria-hidden="true" />
+      </span>
+      <div>
+        <b className="block text-[22px] font-semibold leading-none tabular-nums text-slate-900">{value.toLocaleString('vi-VN')}</b>
+        <span className="text-[12.5px] text-slate-500">{label}</span>
+      </div>
+    </div>
+  );
+}
+
+function RowTable<Row extends { rowNumber: number }>({ rows, columns, accent, empty }: { rows: Row[]; columns: ImportRowColumn<Row>[]; accent: string; empty: string }) {
+  if (rows.length === 0) return <p className="px-4 py-6 text-center text-sm text-slate-500">{empty}</p>;
+  return (
+    <table className="w-full border-collapse text-sm">
+      <thead className="sticky top-0 z-10">
+        <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
+          <th className={`${TH} w-16`}>Dòng</th>
+          {columns.map((c) => (
+            <th key={c.header} className={`px-3 py-2.5 ${c.className ?? 'text-left'}`}>
+              {c.header}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.rowNumber} className="border-b border-slate-200 last:border-0">
+            <td className={`${TD} border-l-4 tabular-nums ${accent}`}>{r.rowNumber}</td>
+            {columns.map((c) => (
+              <td key={c.header} className={`${TD} ${c.className?.includes('text-center') ? 'text-center' : ''}`}>
+                {c.render(r)}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function ErrorTable({ rows, showSheet }: { rows: ImportErrorRowLike[]; showSheet: boolean }) {
+  if (rows.length === 0) return <p className="px-4 py-6 text-center text-sm text-slate-500">Không có lỗi.</p>;
+  return (
+    <table className="w-full min-w-[560px] border-collapse text-sm">
+      <thead className="sticky top-0 z-10">
+        <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
+          <th className={`${TH} w-20`}>Dòng</th>
+          <th className={TH}>Cột</th>
+          <th className={TH}>Giá trị</th>
+          <th className={TH}>Lý do và cách sửa</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r, i) => (
+          <tr key={`${r.sheet}-${r.rowNumber}-${i}`} className="border-b border-slate-200 last:border-0">
+            <td className={`${TD} border-l-4 border-l-rose-500 align-top tabular-nums`}>
+              {r.rowNumber}
+              {showSheet && <span className="block text-xs text-slate-500">{r.sheet}</span>}
+            </td>
+            <td className={`${TD} align-top`}>{r.column ?? '—'}</td>
+            <td className={`${TD} align-top tabular-nums text-rose-700`}>{r.value === undefined ? '—' : r.value === '' ? '(trống)' : r.value}</td>
+            <td className={`${TD} align-top`}>{r.reason}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function NewCatalogTable({ items, labels }: { items: { category: string; name: string }[]; labels: Record<string, string> }) {
+  if (items.length === 0) return <p className="px-4 py-6 text-center text-sm text-slate-500">Mọi tên trong file đều đã có trong danh mục.</p>;
+  return (
+    <>
+      <p className="border-b border-slate-200 bg-amber-50 px-4 py-2 text-[12.5px] font-semibold text-amber-800">Các mục dưới đây chưa có trong danh mục dùng chung — sẽ được TẠO MỚI khi bạn xác nhận nhập.</p>
+      <table className="w-full border-collapse text-sm">
+        <thead className="sticky top-0 z-10">
+          <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
+            <th className={TH}>Danh mục</th>
+            <th className={TH}>Tên sẽ tạo</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((c, i) => (
+            <tr key={i} className="border-b border-slate-200 last:border-0">
+              <td className={`${TD} border-l-4 border-l-amber-500`}>{labels[c.category] ?? c.category}</td>
+              <td className={`${TD} font-semibold`}>{c.name}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  );
+}
+
+function ResultView<Commit extends ImportCommitLike>({ result, itemNoun, sheet, fileName }: { result: Commit; itemNoun: string; sheet: string | null; fileName: string }) {
+  const rows: [string, number, boolean?][] = [
+    ['Nhập thành công', result.createdCount],
+    [`Bỏ qua, đã có sẵn`, result.duplicateCount],
+    ['Dòng lỗi, không nhập', result.errorCount, true],
+    ['Mục danh mục tạo mới', result.newCatalogItemCount],
+  ];
+  return (
+    <div className="mx-auto mt-2 max-w-[520px] text-center">
+      <span className="mx-auto mb-3 flex h-[60px] w-[60px] items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+        <Check size={30} weight="bold" aria-hidden="true" />
+      </span>
+      <h3 className="text-xl font-semibold text-slate-900">
+        Đã nhập {result.createdCount.toLocaleString('vi-VN')} {itemNoun}
+      </h3>
+      <p className="mb-3.5 mt-0.5 text-sm text-slate-500">{[sheet && `Sheet ${sheet}`, fileName].filter(Boolean).join(' · ')}</p>
+      <div className="overflow-hidden rounded-md border border-slate-200">
+        <table className="w-full border-collapse text-sm" aria-label="Kết quả nhập">
+          <tbody>
+            {rows.map(([label, value, bad]) => (
+              <tr key={label} className="border-b border-slate-200 last:border-0">
+                <td className={`${TD} text-left`}>{label}</td>
+                <td className={`${TD} text-right font-semibold tabular-nums ${bad && value > 0 ? 'text-rose-700' : ''}`}>{value.toLocaleString('vi-VN')}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

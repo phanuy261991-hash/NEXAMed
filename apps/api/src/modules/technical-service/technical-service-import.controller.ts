@@ -1,4 +1,4 @@
-import { BadRequestException, Controller, Get, HttpCode, Post, Req, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, HttpCode, Post, Req, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Request, Response } from 'express';
 import { JwtAuthGuard } from '../../common/jwt-auth.guard';
@@ -6,8 +6,8 @@ import { PermissionGuard } from '../../common/permission.guard';
 import { RequirePermission } from '../../common/require-permission.decorator';
 import { extractRequestMeta } from '../../common/request-meta';
 import { TechnicalServiceImportService } from './technical-service-import.service';
+import { MAX_IMPORT_FILE_SIZE_BYTES } from '../../common/excel-import/excel-import';
 
-const MAX_IMPORT_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 const EXCEL_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 /**
@@ -41,15 +41,25 @@ export class TechnicalServiceImportController {
     res.send(buffer);
   }
 
+  /** Bước 1 của hộp thoại nhập: liệt kê sheet + nhận diện cột (`sheet` = sheet đang chọn), KHÔNG chạm CSDL. */
+  @Post('import/inspect')
+  @RequirePermission('technical_service', 'create')
+  @HttpCode(200)
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_IMPORT_FILE_SIZE_BYTES } }))
+  inspectImport(@UploadedFile() file: Express.Multer.File | undefined, @Body('sheet') sheet?: string) {
+    if (!file) throw new BadRequestException('Thiếu file Excel.');
+    return this.importService.inspect(file.buffer, sheet);
+  }
+
   /** Đọc + đối chiếu file, KHÔNG ghi gì — trả các nhóm (hợp lệ/đã có sẵn/lỗi từng dòng/danh mục sẽ tạo mới) để người dùng xem trước và sửa file. */
   @Post('import/preview')
   @RequirePermission('technical_service', 'create')
   @HttpCode(200)
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_IMPORT_FILE_SIZE_BYTES } }))
-  async previewImport(@UploadedFile() file: Express.Multer.File | undefined, @Req() req: Request) {
+  async previewImport(@UploadedFile() file: Express.Multer.File | undefined, @Req() req: Request, @Body('sheet') sheet?: string) {
     if (!file) throw new BadRequestException('Thiếu file Excel.');
     const { userId, tenantId } = req.user!;
-    return this.importService.preview(tenantId, userId, file.buffer);
+    return this.importService.preview(tenantId, userId, file.buffer, sheet);
   }
 
   /** Đọc lại ĐÚNG file đã xem trước rồi ghi tất cả dịch vụ hợp lệ trong MỘT transaction; trùng/lỗi luôn bị bỏ qua. */
@@ -57,9 +67,9 @@ export class TechnicalServiceImportController {
   @RequirePermission('technical_service', 'create')
   @HttpCode(200)
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_IMPORT_FILE_SIZE_BYTES } }))
-  async commitImport(@UploadedFile() file: Express.Multer.File | undefined, @Req() req: Request) {
+  async commitImport(@UploadedFile() file: Express.Multer.File | undefined, @Req() req: Request, @Body('sheet') sheet?: string) {
     if (!file) throw new BadRequestException('Thiếu file Excel.');
     const { userId, tenantId } = req.user!;
-    return this.importService.commit(tenantId, userId, file.buffer, extractRequestMeta(req));
+    return this.importService.commit(tenantId, userId, file.buffer, extractRequestMeta(req), sheet);
   }
 }

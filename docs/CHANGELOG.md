@@ -2,6 +2,17 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 26/11/2026 — Mật khẩu tạm do hệ thống sinh, chặn ở máy chủ khi chưa đổi mật khẩu; ô "Ngày tiếp nhận" hết bị cắt chữ (`docs/DECISIONS.md` #305)
+
+- Tạo tài khoản và cấp lại mật khẩu: hệ thống tự sinh mật khẩu tạm, hiện một lần trong hộp có nút Sao chép (đóng khi chưa sao chép thì hỏi lại), luôn buộc đổi ở lần đăng nhập đầu. Bỏ ô gõ mật khẩu và ô tích "Thay đổi mật khẩu lần đầu" ở form Thêm tài khoản.
+- Máy chủ chặn mọi API (403 `PASSWORD_CHANGE_REQUIRED`) cho tới khi tài khoản đổi xong mật khẩu, trừ xem thông tin phiên và đổi mật khẩu. Trước đây chỉ giao diện chuyển hướng.
+- Tự đổi mật khẩu: chính sách mới (≥ 8 ký tự, có chữ và số, không chứa tên đăng nhập, không phổ biến, khác mật khẩu cũ) kèm danh sách điều kiện lúc gõ; đổi xong thiết bị hiện tại nhận phiên mới, không bị đăng xuất.
+- API cũ vẫn nhận `password`/`newPassword` tường minh (script, tích hợp). Test cô lập tenant bổ sung; Chrome thật qua IP LAN HTTP 33/33.
+- Đăng nhập bằng mật khẩu tạm: thẻ đăng nhập chuyển luôn sang bước "Đặt mật khẩu mới" (không hỏi lại mật khẩu hiện tại, có ô nhập lại); trang `/change-password` còn cho phiên khôi phục sau F5.
+- Nhập Excel (giai đoạn 1 của `docs/product/excel-import-plan.md`): bộ đọc chung dò dòng tiêu đề trong 10 dòng đầu và nhận cột theo TÊN (bỏ dấu, không cần đúng thứ tự, có dòng ghi chú phía trên vẫn nhận); thiếu cột bắt buộc thì báo rõ tên cột; file không phải .xlsx báo câu tiếng Việt; Bảng giá dùng bộ đọc chung; Lịch làm việc báo 400 (thay vì 500) khi file hỏng. Giao diện chưa đổi.
+- Nhập Excel Thuốc & Vật tư và Dịch vụ kỹ thuật (giai đoạn 2, mockup đã duyệt): hộp thoại 4 bước (File và cột → Ghép tên → Xem trước → Kết quả) — chọn file, chọn sheet (Dịch vụ kỹ thuật), bảng nhận diện cột, ba ô số, tab Đã có sẵn/Lỗi/Hợp lệ/Danh mục mới, bảng lỗi có Cột + Giá trị, nút Tải danh sách dòng lỗi (CSV), bước Kết quả có bảng tóm tắt. Bước Ghép tên làm ở giai đoạn 3 nên hiện chưa có. Máy chủ thêm `import/inspect`.
+- Form Tiếp nhận: ô "Ngày tiếp nhận" rộng 112px → 144px, chữ "dd/mm/yyyy" không còn bị cắt ở 1280–1920px.
+
 ## 23/11/2026 — Script dựng dữ liệu mẫu để chụp ảnh giới thiệu (`scripts/demo-data/`)
 
 - `seed-demo-clinic.mjs`: dựng công ty "Phòng khám Đa khoa Hòa Hưng" bằng API (170 bệnh nhân, 5 bác sĩ, ca làm việc, hơn 100 lịch hẹn mỗi ngày với đủ trạng thái, danh sách tiếp nhận và hàng chờ khám của hôm nay theo giờ chạy). `seed-demo-pharmacy.mjs`: thêm ~60 thuốc, 12 vật tư, 4 nhà cung cấp và nhập kho nhiều lô (có lô sắp hết hạn, mặt hàng tồn thấp). Chạy lại được, chỉ gọi API; hướng dẫn ở `scripts/demo-data/README.md`. Tài khoản toàn quyền `giamdoc` (vai trò "Quản trị toàn quyền" + `clinic_admin`: "Hàng đợi khám" khoá theo TÊN vai trò, không theo quyền).

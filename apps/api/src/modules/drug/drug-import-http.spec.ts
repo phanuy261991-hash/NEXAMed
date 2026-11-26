@@ -119,7 +119,7 @@ describe('HTTP e2e — /api/v1/drugs/import-template|export|import', () => {
 
   const xlsx = (items: ImportRecord[], ingredients: ImportRecord[] = [], units: ImportRecord[] = []) => buildDrugExportWorkbook(items, ingredients, units);
 
-  function upload(path: 'preview' | 'commit', token: string, file: Buffer | null) {
+  function upload(path: 'inspect' | 'preview' | 'commit', token: string, file: Buffer | null) {
     const req = request(app.getHttpServer()).post(`/api/v1/drugs/import/${path}`).set(authed(token));
     return file ? req.attach('file', file, { filename: 'thuoc.xlsx' }) : req;
   }
@@ -198,6 +198,21 @@ describe('HTTP e2e — /api/v1/drugs/import-template|export|import', () => {
       expect(res.body.data.validRows.map((r: { code: string }) => r.code)).toEqual([`OK${tag}-THUOC-01`, `OK${tag}-THUOC-02`, `OK${tag}-VATTU-01`]);
       expect(res.body.data.validRows[1]).toMatchObject({ ingredientCount: 2, unitCount: 2, itemType: 'MEDICINE' });
       expect(res.body.data.exampleRowCount).toBe(0);
+    });
+
+    it('inspect (bước 1): liệt kê 3 sheet đi kèm (không chọn), mọi cột của sheet chính nhận diện, không thiếu cột; bác sĩ → 403, không token → 401', async () => {
+      const template = (await download('/api/v1/drugs/import-template', clinicAdminToken)).body as Buffer;
+      const res = await upload('inspect', clinicAdminToken, template);
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      const d = res.body.data;
+      expect(d.selectable).toBe(false);
+      expect(d.sheets.map((x: { name: string }) => x.name)).toEqual(['Thuốc & Vật tư', 'Hoạt chất', 'Quy đổi đơn vị']);
+      expect(d.sheets.every((x: { usable: boolean }) => x.usable)).toBe(true);
+      expect(d.sheet).toBe('Thuốc & Vật tư');
+      expect(d.missing).toEqual([]);
+      expect(d.columns.every((c: { target: string | null }) => c.target !== null)).toBe(true);
+      expect((await upload('inspect', doctorToken, template)).status).toBe(403);
+      expect((await request(app.getHttpServer()).post('/api/v1/drugs/import/inspect')).status).toBe(401);
     });
 
     it('bác sĩ/lễ tân (không có drug.create) tải file mẫu → 403; không token → 401', async () => {

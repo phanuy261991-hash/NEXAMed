@@ -23,6 +23,7 @@ export * from './currency';
 export * from './timezone';
 export * from './drug';
 export * from './drug-import';
+export * from './excel-import';
 export * from './prescription';
 export * from './prescription-template';
 export * from './advice-template';

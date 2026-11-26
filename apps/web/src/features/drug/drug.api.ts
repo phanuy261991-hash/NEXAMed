@@ -6,8 +6,10 @@ import type {
   ListDrugsQuery,
   ListDrugsResponse,
   UpdateDrugRequest,
+  ImportInspectResponse,
 } from '@nexamed/shared';
-import { downloadFile, getApiClient, unwrap, uploadFile } from '../../shared/api/client';
+import { downloadFile, getApiClient, unwrap } from '../../shared/api/client';
+import { uploadImportFile, type ImportInput } from '../../shared/api/import-file';
 
 export async function listDrugs(query: ListDrugsQuery): Promise<ListDrugsResponse> {
   return unwrap(
@@ -47,14 +49,6 @@ export async function exportDrugs(): Promise<void> {
   await downloadFile('/api/v1/drugs/export', 'danh-muc-thuoc-vat-tu.xlsx');
 }
 
-export async function previewDrugImport(file: File): Promise<DrugImportPreviewResponse> {
-  const formData = new FormData();
-  formData.append('file', file);
-  return uploadFile<DrugImportPreviewResponse>('/api/v1/drugs/import/preview', formData);
-}
-
-export async function commitDrugImport(file: File): Promise<DrugImportCommitResponse> {
-  const formData = new FormData();
-  formData.append('file', file);
-  return uploadFile<DrugImportCommitResponse>('/api/v1/drugs/import/commit', formData);
-}
+export const inspectDrugImport = ({ file }: ImportInput) => uploadImportFile<ImportInspectResponse>('/api/v1/drugs/import/inspect', file);
+export const previewDrugImport = ({ file }: ImportInput) => uploadImportFile<DrugImportPreviewResponse>('/api/v1/drugs/import/preview', file);
+export const commitDrugImport = ({ file }: ImportInput) => uploadImportFile<DrugImportCommitResponse>('/api/v1/drugs/import/commit', file);

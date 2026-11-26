@@ -118,8 +118,9 @@ describe('HTTP e2e — /api/v1/technical-services/import-template|export|import'
 
   const xlsx = (rows: ImportRecord[]) => buildServiceExportWorkbook(rows);
 
-  function upload(path: 'preview' | 'commit', token: string, file: Buffer | null) {
+  function upload(path: 'inspect' | 'preview' | 'commit', token: string, file: Buffer | null, sheet?: string) {
     const req = request(app.getHttpServer()).post(`/api/v1/technical-services/import/${path}`).set(authed(token));
+    if (sheet) req.field('sheet', sheet);
     return file ? req.attach('file', file, { filename: 'dich-vu.xlsx' }) : req;
   }
 
@@ -202,6 +203,84 @@ describe('HTTP e2e — /api/v1/technical-services/import-template|export|import'
       expect(res.body.data.validRows).toHaveLength(3);
     });
 
+    describe('inspect (bước 1: sheet + nhận diện cột)', () => {
+      const twoSheets = async (serviceName = `INS-${tag}`) => {
+        const wb = new ExcelJS.Workbook();
+        const data = wb.addWorksheet('Dữ liệu');
+        data.addRow(['Sổ dịch vụ năm 2026']);
+        data.addRow(['Giá bán', 'Tên', 'Loại', 'Đơn vị tính', 'Ghi chú nội bộ']);
+        data.addRow([80000, serviceName, 'Xét nghiệm', 'Lần', 'x']);
+        wb.addWorksheet('Ghi chú').addRow(['Không phải dữ liệu']);
+        return Buffer.from(await wb.xlsx.writeBuffer());
+      };
+
+      it('file mẫu: chọn được sheet, không liệt kê Hướng dẫn/Danh mục, mọi cột nhận diện, không thiếu cột', async () => {
+        const template = (await download('/api/v1/technical-services/import-template', clinicAdminToken)).body as Buffer;
+        const res = await upload('inspect', clinicAdminToken, template);
+        expect(res.status, JSON.stringify(res.body)).toBe(200);
+        const d = res.body.data;
+        expect(d.selectable).toBe(true);
+        expect(d.sheets.map((x: { name: string }) => x.name)).toEqual(['Dịch vụ kỹ thuật']);
+        expect(d.sheet).toBe('Dịch vụ kỹ thuật');
+        expect(d.missing).toEqual([]);
+        expect(d.columns).toEqual(expect.arrayContaining([{ header: 'Loại', target: 'Loại', required: true }, { header: 'Tên', target: 'Tên', required: true }]));
+        expect(d.columns.every((c: { target: string | null }) => c.target !== null)).toBe(true);
+      });
+
+      it('file nhiều sheet, cột đảo thứ tự, có dòng ghi chú: liệt kê từng sheet kèm số dòng, sheet không dùng được có lý do, cột lạ báo "bỏ qua"', async () => {
+        const res = await upload('inspect', clinicAdminToken, await twoSheets());
+        const d = res.body.data;
+        expect(d.sheets).toEqual([
+          { name: 'Dữ liệu', rowCount: 1, usable: true },
+          expect.objectContaining({ name: 'Ghi chú', rowCount: 0, usable: false, note: expect.stringContaining('Không thấy dòng tiêu đề') }),
+        ]);
+        expect(d.sheet).toBe('Dữ liệu');
+        expect(d.columns).toEqual(expect.arrayContaining([{ header: 'Giá bán', target: 'Giá bán', required: false }, { header: 'Ghi chú nội bộ', target: null, required: false }]));
+      });
+
+      it('thiếu cột bắt buộc: sheet không dùng được, nêu đúng cột thiếu', async () => {
+        const wb = new ExcelJS.Workbook();
+        wb.addWorksheet('Dữ liệu').addRow(['Tên', 'Giá bán']);
+        const res = await upload('inspect', clinicAdminToken, Buffer.from(await wb.xlsx.writeBuffer()));
+        expect(res.body.data.missing).toEqual(['Loại']);
+        expect(res.body.data.sheets[0]).toMatchObject({ usable: false, note: 'Thiếu cột bắt buộc: Loại.' });
+      });
+
+      it('xem trước đọc ĐÚNG sheet được chọn (tham số sheet) và báo số dòng thật trong file', async () => {
+        const res = await upload('preview', clinicAdminToken, await twoSheets(), 'Dữ liệu');
+        expect(res.status, JSON.stringify(res.body)).toBe(200);
+        expect(res.body.data.validRows.map((r: { name: string; rowNumber: number }) => [r.name, r.rowNumber])).toEqual([[`INS-${tag}`, 3]]);
+      });
+
+      it('cách ly công ty: A nhập xong sheet đã chọn thì A thấy "đã có sẵn", B xem trước cùng file vẫn thấy dịch vụ MỚI và không thấy gì của A', async () => {
+        // Tên riêng (không chứa `tag`) để không làm lệch các ca khác đếm dịch vụ theo `tag`.
+        const isoName = `ISO-${randomUUID()}`;
+        const file = await twoSheets(isoName);
+        const committed = await upload('commit', clinicAdminToken, file, 'Dữ liệu');
+        expect(committed.status, JSON.stringify(committed.body)).toBe(200);
+        expect(committed.body.data.createdCount).toBe(1);
+
+        const a = await upload('preview', clinicAdminToken, file, 'Dữ liệu');
+        expect(a.body.data.duplicateRows).toHaveLength(1);
+        const b = await upload('preview', tenantBAdminToken, file, 'Dữ liệu');
+        expect(b.status, JSON.stringify(b.body)).toBe(200);
+        expect(b.body.data.duplicateRows).toHaveLength(0);
+        expect(b.body.data.validRows.map((r: { name: string }) => r.name)).toEqual([isoName]);
+        expect(await privileged.technicalService.count({ where: { tenantId: fixture.tenantB.id, name: isoName } })).toBe(0);
+      });
+
+      it('lỗi từng dòng có cột + giá trị gốc ở ô lỗi', async () => {
+        const res = await upload('preview', clinicAdminToken, await xlsx([lab(`BADK ${tag}`, { kind: 'Siêu âm' })]));
+        expect(res.body.data.errorRows[0]).toMatchObject({ column: 'Loại', value: 'Siêu âm' });
+      });
+
+      it('không phải xlsx → 400 tiếng Việt; bác sĩ (không có quyền) → 403; không token → 401', async () => {
+        expect((await upload('inspect', clinicAdminToken, Buffer.from('không phải excel'))).status).toBe(400);
+        expect((await upload('inspect', doctorToken, await twoSheets())).status).toBe(403);
+        expect((await request(app.getHttpServer()).post('/api/v1/technical-services/import/inspect')).status).toBe(401);
+      });
+    });
+
     it('bác sĩ (không có technical_service.create) → 403 ở file mẫu, preview, commit; không token → 401', async () => {
       expect((await download('/api/v1/technical-services/import-template', doctorToken)).status).toBe(403);
       expect((await upload('preview', doctorToken, await xlsx([lab(`X${tag}`)]))).status).toBe(403);
@@ -251,13 +330,13 @@ describe('HTTP e2e — /api/v1/technical-services/import-template|export|import'
       ];
       const res = await upload('preview', clinicAdminToken, await xlsx(rows));
       expect(res.status).toBe(200);
-      const errors = res.body.data.errorRows as { sheet: string; rowNumber: number; name: string; reason: string }[];
-      const reasonOf = (namePart: string) => errors.filter((e) => e.name.includes(namePart)).map((e) => e.reason).join(' | ');
+      const errors = res.body.data.errorRows as { sheet: string; rowNumber: number; name: string; reason: string; column?: string; value?: string }[];
+      const reasonOf = (namePart: string) => errors.filter((e) => e.name.includes(namePart)).map((e) => `Cột "${e.column}": ${e.reason}`).join(' | ');
 
       expect(reasonOf('E01')).toContain('Cột "Loại": phải là Xét nghiệm, Chẩn đoán hình ảnh hoặc Thăm dò chức năng');
       expect(reasonOf('E02')).toContain('Cột "Loại": bắt buộc');
-      expect(errors.find((e) => e.name === '(trống)')?.reason).toContain('Cột "Tên": bắt buộc');
-      expect(errors.some((e) => e.reason.includes('Cột "Tên": tối đa 200 ký tự (hiện 201)'))).toBe(true);
+      expect(errors.find((e) => e.name === '(trống)')).toMatchObject({ column: 'Tên', reason: expect.stringContaining('bắt buộc') });
+      expect(errors.some((e) => e.column === 'Tên' && e.reason.includes('tối đa 200 ký tự (hiện 201)'))).toBe(true);
       expect(reasonOf('E05')).toContain('Cột "Loại mẫu": chỉ dùng cho Xét nghiệm');
       expect(reasonOf('E06')).toContain('Cột "Khoa/Phòng thực hiện": không có khoa/phòng');
       expect(reasonOf('E07')).toContain('Cột "Làm tại phòng khám": phải là Có hoặc Không');
@@ -309,7 +388,7 @@ describe('HTTP e2e — /api/v1/technical-services/import-template|export|import'
       const res = await upload('preview', noManageToken, await xlsx([lab(`NM ${tag}`, { category: `Nhóm mới NM-${tag}` })]));
       expect(res.status).toBe(200);
       expect(res.body.data.validRows).toEqual([]);
-      expect(res.body.data.errorRows[0].reason).toContain('Cột "Nhóm dịch vụ"');
+      expect(res.body.data.errorRows[0]).toMatchObject({ column: 'Nhóm dịch vụ', value: expect.stringContaining('Nhóm mới') });
       expect(res.body.data.errorRows[0].reason).toContain('không có quyền tạo mới danh mục dùng chung');
       expect(res.body.data.newCatalogItems).toEqual([]);
     });

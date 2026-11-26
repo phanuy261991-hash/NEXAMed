@@ -24,6 +24,9 @@ export const drugImportRowErrorSchema = z.object({
   rowNumber: z.number().int(),
   code: z.string(),
   reason: z.string(),
+  /** Cột bị lỗi (nhãn cột trong file) và giá trị gốc ở ô đó — để bảng lỗi chỉ đúng ô cần sửa; vắng khi lỗi ở mức cả dòng. */
+  column: z.string().optional(),
+  value: z.string().optional(),
 });
 export type DrugImportRowError = z.infer<typeof drugImportRowErrorSchema>;
 

@@ -14,6 +14,7 @@ import { WorkShiftService } from '../clinic/work-shift.service';
 import { assertMonthWritable, canBypassMonthLock } from './month-lock.guard';
 import { WorkShiftAssignmentRepository } from './work-shift-assignment.repository';
 import { filterUserIdsInBranch } from '../../infrastructure/persistence/branch-membership.helper';
+import { loadWorkbook } from '../../common/excel-import/excel-import';
 
 const WEEKDAY_ABBR = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
@@ -194,9 +195,8 @@ export class WorkShiftAssignmentImportService {
     fileBuffer: Buffer,
   ): Promise<{ validCells: ResolvedCell[]; duplicateCells: ResolvedCell[]; errorCells: ImportWorkShiftAssignmentRowError[] }> {
     const dayCount = daysInMonth(month);
-    const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(fileBuffer as unknown as ExcelJS.Buffer);
-    const sheet = workbook.worksheets[0];
+    // Bộ nạp chung: file hỏng/không phải .xlsx trả 400 tiếng Việt thay vì lỗi 500.
+    const sheet = (await loadWorkbook(fileBuffer)).worksheets[0];
 
     type RawCell = { rowNumber: number; employeeCode: string; day: number; workShiftCode: string };
     const rawCells: RawCell[] = [];

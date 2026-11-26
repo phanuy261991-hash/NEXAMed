@@ -11,6 +11,7 @@ import {
   type PriceListItemKind,
 } from '@nexamed/shared';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
+import { loadWorkbook, readSheetRows, type Cell, type ImportColumnBase } from '../../common/excel-import/excel-import';
 import { DrugRepository } from '../drug/drug.repository';
 import { ReferenceCatalogRepository } from '../reference-catalog/reference-catalog.repository';
 import { TechnicalServiceRepository } from '../technical-service/technical-service.repository';
@@ -31,14 +32,16 @@ const KIND_LABELS: Record<PriceListItemKind, string> = {
 const MODE_PERCENT = 'Giảm %';
 const MODE_NEW_PRICE = 'Giá mới';
 
-/** Cột của sheet "Mặt hàng" theo đúng thứ tự — tiêu đề (không kèm dấu * bắt buộc) dùng để kiểm file có đúng mẫu không. */
+/** Cột của sheet "Mặt hàng" theo thứ tự trong file mẫu; bộ đọc chung nhận cột theo TÊN nên file nhập không cần đúng thứ tự. */
 const COLUMNS = [
-  { header: 'Loại mặt hàng', required: true, width: 22 },
-  { header: 'Mã mặt hàng', required: true, width: 22 },
-  { header: 'Loại giá / Đơn vị', required: false, width: 24 },
-  { header: 'Cách tính', required: true, width: 16 },
-  { header: 'Giá trị', required: true, width: 16 },
+  { key: 'kind', header: 'Loại mặt hàng', required: true, width: 22 },
+  { key: 'code', header: 'Mã mặt hàng', required: true, width: 22 },
+  { key: 'scope', header: 'Loại giá / Đơn vị', required: false, width: 24 },
+  { key: 'mode', header: 'Cách tính', required: true, width: 16 },
+  { key: 'value', header: 'Giá trị', required: true, width: 16 },
 ] as const;
+
+const READER_COLUMNS: ImportColumnBase[] = COLUMNS.map((c) => ({ key: c.key, label: c.header, width: c.width, guide: '', requirement: c.required ? 'required' : undefined }));
 
 const HEADER_FILL: ExcelJS.Fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDBEAFE' } };
 const EXAMPLE_FONT: Partial<ExcelJS.Font> = { italic: true, color: { argb: 'FF94A3B8' } };
@@ -51,20 +54,6 @@ const KIND_BY_NAME = new Map<string, PriceListItemKind>([
   [norm('Vật tư'), 'MEDICAL_SUPPLY'],
   [norm('Dịch vụ kỹ thuật (cận lâm sàng)'), 'TECHNICAL_SERVICE'],
 ]);
-
-type Cell = string | number | null;
-
-function readCell(cell: ExcelJS.Cell): Cell {
-  const v = cell.value;
-  if (v === null || v === undefined) return null;
-  if (typeof v === 'number') return v;
-  if (typeof v === 'string') {
-    const t = v.trim();
-    return t === '' ? null : t;
-  }
-  const t = String(cell.text ?? '').trim();
-  return t === '' ? null : t;
-}
 
 /** "50", "1.500.000", "1,500,000", 50 → số nguyên; sai định dạng → null. */
 function parseWholeNumber(raw: Cell): number | null {
@@ -164,18 +153,9 @@ export class PriceListImportService {
   }
 
   async preview(tenantId: string, fileBuffer: Buffer): Promise<PriceListImportPreviewResponse> {
-    const workbook = new ExcelJS.Workbook();
-    try {
-      await workbook.xlsx.load(fileBuffer as unknown as ExcelJS.Buffer);
-    } catch {
-      throw new BadRequestException('Không đọc được file. Hãy dùng file .xlsx theo đúng file mẫu.');
-    }
+    const workbook = await loadWorkbook(fileBuffer);
     const sheet = workbook.getWorksheet(SHEET_ITEMS) ?? workbook.worksheets[0];
     if (!sheet) throw new BadRequestException('File không có sheet nào.');
-    COLUMNS.forEach((c, i) => {
-      const got = String(sheet.getCell(1, i + 1).text ?? '').replace(/\(\*\)/g, '');
-      if (norm(got) !== norm(c.header)) throw new BadRequestException(`Cột ${i + 1} phải là "${headerText(c)}" — file không đúng mẫu, hãy tải lại file mẫu.`);
-    });
 
     interface RawRow {
       rowNumber: number;
@@ -185,13 +165,14 @@ export class PriceListImportService {
       mode: Cell;
       value: Cell;
     }
-    const raw: RawRow[] = [];
-    sheet.eachRow({ includeEmpty: false }, (row, rowNumber) => {
-      if (rowNumber === 1) return;
-      const cells = COLUMNS.map((_, i) => readCell(row.getCell(i + 1)));
-      if (cells.every((c) => c === null)) return;
-      raw.push({ rowNumber, kind: cells[0]!, code: cells[1]!, scope: cells[2]!, mode: cells[3]!, value: cells[4]! });
-    });
+    const raw: RawRow[] = readSheetRows(sheet, SHEET_ITEMS, READER_COLUMNS, PRICE_LIST_IMPORT_MAX_ROWS + 1_000).map(({ rowNumber, cells }) => ({
+      rowNumber,
+      kind: cells.kind!,
+      code: cells.code!,
+      scope: cells.scope!,
+      mode: cells.mode!,
+      value: cells.value!,
+    }));
 
     const isExample = (r: RawRow) => typeof r.code === 'string' && r.code.toLowerCase().startsWith(PRICE_LIST_IMPORT_EXAMPLE_CODE_PREFIX.toLowerCase());
     const real = raw.filter((r) => !isExample(r));

@@ -8,6 +8,7 @@ import type {
   UpdateTechnicalServiceRequest,
 } from '@nexamed/shared';
 import { useAppConfig } from '../../app/AppConfigProvider';
+import type { ImportInput } from '../../shared/api/import-file';
 import { queryKey } from '../../shared/api/query-keys';
 import {
   commitTechnicalServiceImport,
@@ -92,7 +93,7 @@ export function useCommitTechnicalServiceImportMutation() {
   const { tenantId } = useAppConfig();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (file: File) => commitTechnicalServiceImport(file),
+    mutationFn: (input: ImportInput) => commitTechnicalServiceImport(input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'technical-service') });
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'reference-catalog') });

@@ -6,8 +6,8 @@ import { PermissionGuard } from '../../common/permission.guard';
 import { RequirePermission } from '../../common/require-permission.decorator';
 import { extractRequestMeta } from '../../common/request-meta';
 import { DrugImportService } from './drug-import.service';
+import { MAX_IMPORT_FILE_SIZE_BYTES } from '../../common/excel-import/excel-import';
 
-const MAX_IMPORT_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 const EXCEL_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 /**
@@ -40,6 +40,16 @@ export class DrugImportController {
     res.setHeader('Content-Type', EXCEL_CONTENT_TYPE);
     res.setHeader('Content-Disposition', 'attachment; filename="danh-muc-thuoc-vat-tu.xlsx"');
     res.send(buffer);
+  }
+
+  /** Bước 1 của hộp thoại nhập: liệt kê sheet + nhận diện cột, KHÔNG đọc dữ liệu nghiệp vụ, không chạm CSDL. */
+  @Post('import/inspect')
+  @RequirePermission('drug', 'create')
+  @HttpCode(200)
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_IMPORT_FILE_SIZE_BYTES } }))
+  inspectImport(@UploadedFile() file: Express.Multer.File | undefined) {
+    if (!file) throw new BadRequestException('Thiếu file Excel.');
+    return this.importService.inspect(file.buffer);
   }
 
   /** Đọc + đối chiếu file, KHÔNG ghi gì — trả các nhóm (hợp lệ/đã có sẵn/lỗi/danh mục sẽ tạo mới) để người dùng xem trước. */

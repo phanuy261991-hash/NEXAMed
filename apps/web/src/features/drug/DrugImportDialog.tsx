@@ -1,6 +1,6 @@
 import type { DrugImportCommitResponse, DrugImportPreviewResponse } from '@nexamed/shared';
-import { CatalogImportDialog, type ImportRowColumn } from '../../shared/ui/CatalogImportDialog';
-import { downloadDrugImportTemplate, previewDrugImport } from './drug.api';
+import { ExcelImportDialog, type ImportRowColumn } from '../../shared/ui/ExcelImportDialog';
+import { downloadDrugImportTemplate, inspectDrugImport, previewDrugImport } from './drug.api';
 import { useCommitDrugImportMutation } from './drug.queries';
 
 const CATEGORY_LABEL: Record<string, string> = {
@@ -26,30 +26,29 @@ const ROW_COLUMNS: ImportRowColumn<DrugRow>[] = [
   { header: 'Quy đổi', className: 'w-24 text-center', render: (r) => r.unitCount },
 ];
 
-/** Nhập Excel "Thuốc & Vật tư" (docs/DECISIONS.md #210) — hộp thoại dùng chung `CatalogImportDialog`, chỉ khai báo chữ và cột riêng của thuốc/vật tư. */
+/** Nhập Excel "Thuốc & Vật tư" (docs/DECISIONS.md #210) — hộp thoại dùng chung `ExcelImportDialog`, chỉ khai báo chữ và cột riêng của thuốc/vật tư. */
 export function DrugImportDialog({ onClose }: { onClose: () => void }) {
   const commit = useCommitDrugImportMutation();
   return (
-    <CatalogImportDialog<DrugRow, DrugImportPreviewResponse['errorRows'][number], DrugImportCommitResponse>
+    <ExcelImportDialog<DrugRow, DrugImportPreviewResponse['errorRows'][number], DrugImportCommitResponse>
       onClose={onClose}
       title="Nhập Thuốc & Vật tư từ Excel"
-      subtitle="Chỉ nhập danh mục mặt hàng, không nhập tồn kho"
       itemNoun="mặt hàng"
       templateHint={
         <>
-          Chưa có file? Tải <strong>file mẫu</strong> — có sẵn dữ liệu ví dụ và hướng dẫn điền từng cột. Mã đã có trong hệ thống được <strong>bỏ qua</strong>, không ghi đè.
+          Chưa có file? Tải <strong>file mẫu</strong> — có sẵn dữ liệu ví dụ và hướng dẫn điền từng cột. Mã đã có trong hệ thống được <strong>bỏ qua</strong>, không ghi đè. Chỉ nhập danh mục mặt hàng, không nhập tồn kho.
         </>
       }
       fileHint="3 sheet: Thuốc & Vật tư · Hoạt chất · Quy đổi đơn vị — tối đa 2.000 mặt hàng, 5 MB"
       exampleHint="mã bắt đầu bằng VD-"
       emptyFileHint='Kiểm tra đã điền vào sheet "Thuốc & Vật tư" (xoá dòng ví dụ rồi nhập mặt hàng thật) và lưu file trước khi chọn lại.'
       downloadTemplate={downloadDrugImportTemplate}
+      inspectFile={inspectDrugImport}
       previewFile={previewDrugImport}
       commit={commit}
       rowColumns={ROW_COLUMNS}
-      errorRefHeader="Mã"
-      errorRef={(r) => r.code}
       categoryLabels={CATEGORY_LABEL}
+      rejectsFileName="danh-sach-dong-loi-thuoc-vat-tu.csv"
     />
   );
 }

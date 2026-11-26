@@ -9,6 +9,7 @@ import type {
   ListTechnicalServicesResponse,
   ResultTemplateItem,
   TechnicalServiceDetail,
+  ImportInspectResponse,
   TechnicalServiceImportCommitResponse,
   TechnicalServiceImportPreviewResponse,
   TechnicalServiceKind,
@@ -16,7 +17,8 @@ import type {
   UpdateResultTemplateRequest,
   UpdateTechnicalServiceRequest,
 } from '@nexamed/shared';
-import { downloadFile, getApiClient, unwrap, uploadFile } from '../../shared/api/client';
+import { downloadFile, getApiClient, unwrap } from '../../shared/api/client';
+import { uploadImportFile, type ImportInput } from '../../shared/api/import-file';
 
 /** Cận lâm sàng GĐ1 — Danh mục (docs/DECISIONS.md #212). */
 
@@ -29,17 +31,11 @@ export async function exportTechnicalServices(): Promise<void> {
   await downloadFile('/api/v1/technical-services/export', 'danh-muc-dich-vu-ky-thuat.xlsx');
 }
 
-export async function previewTechnicalServiceImport(file: File): Promise<TechnicalServiceImportPreviewResponse> {
-  const formData = new FormData();
-  formData.append('file', file);
-  return uploadFile<TechnicalServiceImportPreviewResponse>('/api/v1/technical-services/import/preview', formData);
-}
-
-export async function commitTechnicalServiceImport(file: File): Promise<TechnicalServiceImportCommitResponse> {
-  const formData = new FormData();
-  formData.append('file', file);
-  return uploadFile<TechnicalServiceImportCommitResponse>('/api/v1/technical-services/import/commit', formData);
-}
+export const inspectTechnicalServiceImport = ({ file, sheet }: ImportInput) => uploadImportFile<ImportInspectResponse>('/api/v1/technical-services/import/inspect', file, sheet);
+export const previewTechnicalServiceImport = ({ file, sheet }: ImportInput) =>
+  uploadImportFile<TechnicalServiceImportPreviewResponse>('/api/v1/technical-services/import/preview', file, sheet);
+export const commitTechnicalServiceImport = ({ file, sheet }: ImportInput) =>
+  uploadImportFile<TechnicalServiceImportCommitResponse>('/api/v1/technical-services/import/commit', file, sheet);
 
 export interface TechnicalServiceListParams {
   kind?: TechnicalServiceKind;

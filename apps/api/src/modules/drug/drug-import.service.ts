@@ -25,13 +25,14 @@ import {
   type DrugImportValidRow,
   type DrugIngredientInput,
   type DrugUnitInput,
+  type ImportInspectResponse,
 } from '@nexamed/shared';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
 import { findScopesForUserPermission } from '../../infrastructure/persistence/permission-lookup.helper';
 import type { RequestMeta } from '../../common/request-meta';
 import { CatalogNameResolver, createNewCatalogItems, neededNewItems, replaceTemporaryCode, type NewCatalogItem } from '../../common/excel-import/catalog-name-resolver';
-import { cellText, collapseSpaces, loadWorkbook, readSheetRows, type Cell } from '../../common/excel-import/excel-import';
+import { cellText, collapseSpaces, inspectImportFile, loadWorkbook, readSheetRows, type Cell } from '../../common/excel-import/excel-import';
 import { ReferenceCatalogService } from '../reference-catalog/reference-catalog.service';
 import { DrugRepository } from './drug.repository';
 import { DrugService } from './drug.service';
@@ -42,6 +43,7 @@ import {
   SHEET_ITEMS,
   SHEET_UNITS,
   UNIT_COLUMNS,
+  type ImportColumn,
   type ImportRecord,
 } from './drug-import.columns';
 import {
@@ -191,6 +193,18 @@ export class DrugImportService {
     });
   }
 
+  /** Bước 1 của hộp thoại nhập: liệt kê sheet + nhận diện cột (chỉ đọc file, không chạm CSDL). */
+  inspect(fileBuffer: Buffer): Promise<ImportInspectResponse> {
+    return inspectImportFile(fileBuffer, {
+      selectable: false,
+      main: { name: SHEET_ITEMS, columns: ITEM_COLUMNS },
+      companions: [
+        { name: SHEET_INGREDIENTS, columns: INGREDIENT_COLUMNS },
+        { name: SHEET_UNITS, columns: UNIT_COLUMNS },
+      ],
+    });
+  }
+
   async preview(tenantId: string, actorId: string, fileBuffer: Buffer): Promise<DrugImportPreviewResponse> {
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const analysis = await this.analyze(tx, tenantId, actorId, fileBuffer);
@@ -312,15 +326,20 @@ export class DrugImportService {
     const drafts: ItemDraft[] = [];
     const byCode = new Map<string, ItemDraft>();
 
-    const err = (draft: ItemDraft | null, sheet: string, rowNumber: number, code: string, reason: string): void => {
-      (draft ? draft.errors : looseErrors).push({ sheet, rowNumber, code: code || '(trống)', reason });
+    const err = (draft: ItemDraft | null, sheet: string, rowNumber: number, code: string, reason: string, where?: { column: string; value: string }): void => {
+      (draft ? draft.errors : looseErrors).push({ sheet, rowNumber, code: code || '(trống)', reason, ...where });
     };
+    /** Cột lỗi + giá trị gốc ở ô đó, tra theo khoá cột của sheet. */
+    const at = (columns: ImportColumn[], key: string, cells: Record<string, Cell>): { column: string; value: string } => ({
+      column: columns.find((c) => c.key === key)?.label ?? key,
+      value: text(cells[key]),
+    });
 
     /** Tên → mã danh mục. Trả `undefined` (và ghi lỗi) khi tên đang bị ẩn hoặc chưa có mà không có quyền tạo. */
     const resolve = (draft: ItemDraft, category: DrugImportCategory, raw: Cell | undefined, sheet: string, rowNumber: number): string | undefined => {
       const result = resolver.resolve(category, text(raw));
       if (!result.ok) {
-        err(draft, sheet, rowNumber, draft.code, result.reason);
+        err(draft, sheet, rowNumber, draft.code, result.reason, { column: DRUG_IMPORT_CATEGORY_LABELS[category], value: text(raw) });
         return undefined;
       }
       if (result.newKey !== null) draft.newKeys.add(result.newKey);
@@ -329,7 +348,7 @@ export class DrugImportService {
 
     const requiredCatalog = (draft: ItemDraft, category: DrugImportCategory, raw: Cell | undefined, columnLabel: string, sheet: string, rowNumber: number): string | undefined => {
       if (text(raw) === '') {
-        err(draft, sheet, rowNumber, draft.code, `Thiếu ${columnLabel}.`);
+        err(draft, sheet, rowNumber, draft.code, `Thiếu ${columnLabel}.`, { column: columnLabel, value: '' });
         return undefined;
       }
       return resolve(draft, category, raw, sheet, rowNumber);
@@ -356,22 +375,22 @@ export class DrugImportService {
         fields: {},
       };
       drafts.push(draft);
-      const itemErr = (reason: string): void => err(draft, SHEET_ITEMS, r.rowNumber, code, reason);
+      const itemErr = (reason: string, key?: string): void => err(draft, SHEET_ITEMS, r.rowNumber, code, reason, key ? at(ITEM_COLUMNS, key, r.cells) : undefined);
 
       if (code === '') {
-        itemErr('Thiếu Mã.');
+        itemErr('Thiếu Mã.', 'code');
         continue;
       }
       const dup = byCode.get(code);
       if (dup) {
-        itemErr(`Mã bị lặp trong file (đã có ở dòng ${dup.rowNumber}).`);
+        itemErr(`Mã bị lặp trong file (đã có ở dòng ${dup.rowNumber}).`, 'code');
         continue;
       }
       byCode.set(code, draft);
 
       const type = parseImportItemType(r.cells.itemType);
-      if (!type.ok) itemErr('Loại phải là "Thuốc" hoặc "Vật tư".');
-      else if (type.value === null) itemErr('Thiếu Loại (Thuốc hoặc Vật tư).');
+      if (!type.ok) itemErr('Loại phải là "Thuốc" hoặc "Vật tư".', 'itemType');
+      else if (type.value === null) itemErr('Thiếu Loại (Thuốc hoặc Vật tư).', 'itemType');
       else draft.itemType = type.value;
 
       if (existingCodes.has(code)) {
@@ -379,7 +398,7 @@ export class DrugImportService {
         draft.errors = [];
         continue;
       }
-      if (draft.name === '') itemErr('Thiếu Tên.');
+      if (draft.name === '') itemErr('Thiếu Tên.', 'name');
       if (draft.itemType === null) continue;
       const medicine = draft.itemType === 'MEDICINE';
       const c = r.cells;
@@ -389,23 +408,23 @@ export class DrugImportService {
       const manufacturer = requiredCatalog(draft, 'MANUFACTURER', c.manufacturer, 'Hãng sản xuất', SHEET_ITEMS, r.rowNumber);
 
       const internal = parseImportYesNo(c.internalUseOnly);
-      if (!internal.ok) itemErr('"Chỉ dùng nội bộ" phải là Có hoặc Không.');
+      if (!internal.ok) itemErr('"Chỉ dùng nội bộ" phải là Có hoặc Không.', 'internalUseOnly');
       const internalUseOnly = internal.ok ? (internal.value ?? false) : false;
 
       const price = parseImportInteger(c.price);
-      if (!price.ok) itemErr('Giá bán phải là số nguyên không âm (đồng).');
-      else if (price.value === null && !internalUseOnly) itemErr('Thiếu Giá bán (hoặc đặt "Chỉ dùng nội bộ" = Có).');
+      if (!price.ok) itemErr('Giá bán phải là số nguyên không âm (đồng).', 'price');
+      else if (price.value === null && !internalUseOnly) itemErr('Thiếu Giá bán (hoặc đặt "Chỉ dùng nội bộ" = Có).', 'price');
 
       const batch = parseImportYesNo(c.isBatchManaged);
-      if (!batch.ok) itemErr('"Quản lý theo lô" phải là Có hoặc Không.');
+      if (!batch.ok) itemErr('"Quản lý theo lô" phải là Có hoặc Không.', 'isBatchManaged');
       const minAlert = parseImportInteger(c.minStockAlert);
-      if (!minAlert.ok) itemErr('Tồn tối thiểu phải là số nguyên không âm.');
+      if (!minAlert.ok) itemErr('Tồn tối thiểu phải là số nguyên không âm.', 'minStockAlert');
       const maxAlert = parseImportInteger(c.maxStockAlert);
-      if (!maxAlert.ok) itemErr('Tồn tối đa phải là số nguyên không âm.');
+      if (!maxAlert.ok) itemErr('Tồn tối đa phải là số nguyên không âm.', 'maxStockAlert');
 
       const optionalText = (v: Cell | undefined): string | undefined => (text(v) === '' ? undefined : text(v));
       const shortcut = optionalText(c.shortcutCode)?.toLowerCase();
-      if (shortcut !== undefined && shortcut.length > 20) itemErr('Gõ tắt tối đa 20 ký tự.');
+      if (shortcut !== undefined && shortcut.length > 20) itemErr('Gõ tắt tối đa 20 ký tự.', 'shortcutCode');
 
       const fields: Record<string, unknown> = {
         code,
@@ -434,7 +453,7 @@ export class DrugImportService {
 
       if (!medicine) {
         const nature = parseImportSupplyUsageNature(c.supplyUsageNature);
-        if (!nature.ok) itemErr('"Tính chất sử dụng" phải là Dùng 1 lần hoặc Tái sử dụng.');
+        if (!nature.ok) itemErr('"Tính chất sử dụng" phải là Dùng 1 lần hoặc Tái sử dụng.', 'supplyUsageNature');
         Object.assign(fields, {
           drugGroupCode: requiredCatalog(draft, 'SUPPLY_GROUP', c.supplyGroup, 'Phân nhóm VTYT', SHEET_ITEMS, r.rowNumber),
           // Để trống → giữ "chưa phân loại" (null), KHÔNG tự điền "Dùng 1 lần" (chủ dự án chốt 12/11/2026, #297 bổ sung 4).
@@ -444,11 +463,11 @@ export class DrugImportService {
 
       if (medicine) {
         const control = parseImportControlType(c.controlType);
-        if (!control.ok) itemErr('Phân loại kiểm soát phải là Thường, Độc, Gây nghiện, Hướng thần hoặc Tiền chất.');
+        if (!control.ok) itemErr('Phân loại kiểm soát phải là Thường, Độc, Gây nghiện, Hướng thần hoặc Tiền chất.', 'controlType');
         const rx = parseImportYesNo(c.isPrescriptionOnly);
-        if (!rx.ok) itemErr('"Chỉ bán theo đơn" phải là Có hoặc Không.');
+        if (!rx.ok) itemErr('"Chỉ bán theo đơn" phải là Có hoặc Không.', 'isPrescriptionOnly');
         const traditional = parseImportYesNo(c.isTraditional);
-        if (!traditional.ok) itemErr('"Đông y" phải là Có hoặc Không.');
+        if (!traditional.ok) itemErr('"Đông y" phải là Có hoặc Không.', 'isTraditional');
         Object.assign(fields, {
           controlType: control.ok ? (control.value ?? 'NORMAL') : 'NORMAL',
           isPrescriptionOnly: rx.ok ? (rx.value ?? true) : true,
@@ -466,8 +485,9 @@ export class DrugImportService {
 
     // ---- Sheet 2/3: dòng con theo Mã thuốc ----
     const childParent = (rowCode: string, sheet: string, rowNumber: number): ItemDraft | null | undefined => {
+      const where = { column: 'Mã thuốc', value: rowCode };
       if (rowCode === '') {
-        err(null, sheet, rowNumber, '', 'Thiếu Mã thuốc.');
+        err(null, sheet, rowNumber, '', 'Thiếu Mã thuốc.', where);
         return undefined;
       }
       const parent = byCode.get(rowCode);
@@ -480,6 +500,7 @@ export class DrugImportService {
           existingCodes.has(rowCode)
             ? 'Mã thuốc này đã có sẵn trong hệ thống — hoạt chất/quy đổi chỉ nhập kèm mặt hàng mới (sửa trực tiếp ở Danh mục).'
             : `Mã thuốc không có ở sheet "${SHEET_ITEMS}".`,
+          where,
         );
         return undefined;
       }
@@ -502,19 +523,19 @@ export class DrugImportService {
         continue;
       }
       target.ingredientRowCount++;
-      const e = (reason: string): void => err(target, SHEET_INGREDIENTS, r.rowNumber, code, reason);
+      const e = (reason: string, key?: string): void => err(target, SHEET_INGREDIENTS, r.rowNumber, code, reason, key ? at(INGREDIENT_COLUMNS, key, r.cells) : undefined);
       if (target.itemType === 'SUPPLY') {
-        e('Vật tư y tế không có hoạt chất/hàm lượng.');
+        e('Vật tư y tế không có hoạt chất/hàm lượng.', 'ingredient');
         continue;
       }
       const ingredient = requiredCatalog(target, 'ACTIVE_INGREDIENT', r.cells.ingredient, 'Hoạt chất', SHEET_INGREDIENTS, r.rowNumber);
       const strength = parseImportStrength(r.cells.strength);
-      if (!strength.ok) e('Hàm lượng phải là số không âm (tối đa 3 chữ số thập phân).');
-      else if (strength.value === null) e('Thiếu Hàm lượng.');
+      if (!strength.ok) e('Hàm lượng phải là số không âm (tối đa 3 chữ số thập phân).', 'strength');
+      else if (strength.value === null) e('Thiếu Hàm lượng.', 'strength');
       const strengthUnit = requiredCatalog(target, 'UNIT', r.cells.strengthUnit, 'Đơn vị hàm lượng', SHEET_INGREDIENTS, r.rowNumber);
       if (ingredient !== undefined && strength.ok && strength.value !== null && strengthUnit !== undefined) {
         if (target.ingredients.some((i) => i.activeIngredientCode === ingredient)) {
-          e(`Hoạt chất "${collapse(text(r.cells.ingredient))}" bị lặp ở cùng mã thuốc.`);
+          e(`Hoạt chất "${collapse(text(r.cells.ingredient))}" bị lặp ở cùng mã thuốc.`, 'ingredient');
         } else {
           target.ingredients.push({ activeIngredientCode: ingredient, strengthValue: strength.value, strengthUnitCode: strengthUnit });
         }
@@ -535,18 +556,18 @@ export class DrugImportService {
         continue;
       }
       parent.unitRowCount++;
-      const e = (reason: string): void => err(parent, SHEET_UNITS, r.rowNumber, code, reason);
+      const e = (reason: string, key?: string): void => err(parent, SHEET_UNITS, r.rowNumber, code, reason, key ? at(UNIT_COLUMNS, key, r.cells) : undefined);
       const unit = requiredCatalog(parent, 'UNIT', r.cells.unit, 'Đơn vị lớn hơn', SHEET_UNITS, r.rowNumber);
       const factor = parseImportInteger(r.cells.factor);
-      if (!factor.ok || (factor.value !== null && factor.value < 1)) e('Quy đổi phải là số nguyên dương.');
-      else if (factor.value === null) e('Thiếu Quy đổi ra đơn vị ngay bên dưới.');
+      if (!factor.ok || (factor.value !== null && factor.value < 1)) e('Quy đổi phải là số nguyên dương.', 'factor');
+      else if (factor.value === null) e('Thiếu Quy đổi ra đơn vị ngay bên dưới.', 'factor');
       const price = parseImportInteger(r.cells.price);
-      if (!price.ok) e('Giá bán phải là số nguyên không âm (đồng).');
+      if (!price.ok) e('Giá bán phải là số nguyên không âm (đồng).', 'price');
       if (unit !== undefined && factor.ok && factor.value !== null && factor.value >= 1 && price.ok) {
         if (unit === parent.baseUnitCode) {
-          e('Đơn vị lớn hơn không được trùng đơn vị cơ sở.');
+          e('Đơn vị lớn hơn không được trùng đơn vị cơ sở.', 'unit');
         } else if (parent.units.some((u) => u.unitCode === unit)) {
-          e(`Đơn vị "${collapse(text(r.cells.unit))}" bị lặp ở cùng mã thuốc.`);
+          e(`Đơn vị "${collapse(text(r.cells.unit))}" bị lặp ở cùng mã thuốc.`, 'unit');
         } else {
           parent.units.push({ unitCode: unit, sortOrder: parent.units.length, factorToUnitBelow: factor.value, sellPrice: price.value });
           parent.unitPrices.push(price.value);
@@ -558,17 +579,18 @@ export class DrugImportService {
     const seenShortcuts = new Map<string, number>();
     for (const draft of drafts) {
       if (draft.existing || draft.itemType === null || draft.errors.length > 0) continue;
-      const e = (sheet: string, reason: string): void => err(draft, sheet, draft.rowNumber, draft.code, reason);
+      const e = (sheet: string, reason: string, where?: { column: string; value: string }): void => err(draft, sheet, draft.rowNumber, draft.code, reason, where);
 
       const priced = draft.unitPrices.filter((p) => p !== null).length;
       if (priced > 0 && priced < draft.unitPrices.length) {
-        e(SHEET_UNITS, 'Giá bán các bậc quy đổi phải điền đủ cho tất cả các bậc của mã này hoặc để trống hết.');
+        e(SHEET_UNITS, 'Giá bán các bậc quy đổi phải điền đủ cho tất cả các bậc của mã này hoặc để trống hết.', { column: 'Giá bán', value: '' });
       }
       const shortcut = draft.fields.shortcutCode as string | undefined;
       if (shortcut !== undefined) {
         const firstRow = seenShortcuts.get(shortcut);
-        if (existingShortcuts.has(shortcut)) e(SHEET_ITEMS, `Gõ tắt "${shortcut}" đã được mặt hàng khác trong hệ thống dùng.`);
-        else if (firstRow !== undefined) e(SHEET_ITEMS, `Gõ tắt "${shortcut}" trùng với mặt hàng ở dòng ${firstRow} trong file.`);
+        const where = { column: 'Gõ tắt', value: shortcut };
+        if (existingShortcuts.has(shortcut)) e(SHEET_ITEMS, `Gõ tắt "${shortcut}" đã được mặt hàng khác trong hệ thống dùng.`, where);
+        else if (firstRow !== undefined) e(SHEET_ITEMS, `Gõ tắt "${shortcut}" trùng với mặt hàng ở dòng ${firstRow} trong file.`, where);
       }
       if (draft.errors.length > 0) continue;
 
