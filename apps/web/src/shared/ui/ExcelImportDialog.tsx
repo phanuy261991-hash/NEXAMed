@@ -9,9 +9,13 @@ import { ModalHeader } from './ModalHeader';
 import { TabBar } from './TabBar';
 
 type Step = 1 | 3 | 4;
-type TabId = 'existing' | 'errors' | 'valid' | 'newCatalog';
+export type ImportTabId = 'existing' | 'errors' | 'valid' | 'newCatalog';
+type TabId = ImportTabId;
 
 const STEPS = ['File và cột', 'Ghép tên', 'Xem trước', 'Kết quả'];
+
+const DEFAULT_TABS: Record<TabId, string> = { existing: 'Đã có sẵn', errors: 'Lỗi', valid: 'Hợp lệ', newCatalog: 'Danh mục mới' };
+const DEFAULT_TILES: [string, string, string] = ['Dòng hợp lệ', 'Đã có sẵn, bỏ qua', 'Dòng lỗi, không nhập'];
 const TH = 'px-3 py-2.5 text-left';
 const TD = 'px-3 py-2 text-slate-900';
 const CHIP = 'inline-block rounded-full px-2 py-px text-[11.5px] font-semibold';
@@ -43,6 +47,8 @@ export interface ImportPreviewLike<Row, ErrorRow> {
   errorRows: ErrorRow[];
   newCatalogItems: { category: string; name: string }[];
   exampleRowCount: number;
+  /** Chức năng tự quyết định: có cho nhập không (mặc định: có dòng hợp lệ) và ghi chú ngắn ở chân hộp thoại. */
+  meta?: { confirmable?: boolean; note?: string };
 }
 
 export interface ImportCommitLike {
@@ -50,6 +56,12 @@ export interface ImportCommitLike {
   duplicateCount: number;
   errorCount: number;
   newCatalogItemCount: number;
+}
+
+/** Nội dung bước Kết quả: tiêu đề và các dòng tóm tắt (nhãn, số, đỏ khi > 0). */
+export interface ImportResultView {
+  title: string;
+  rows: [string, number, boolean?][];
 }
 
 export interface ImportRowColumn<Row> {
@@ -79,6 +91,13 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
   rowColumns,
   categoryLabels,
   rejectsFileName,
+  tabOrder = ['existing', 'errors', 'valid', 'newCatalog'],
+  tabLabels,
+  tileLabels = DEFAULT_TILES,
+  columnsNote,
+  confirmLabel,
+  errorNote = 'Dòng lỗi không được nhập. Tải danh sách này, sửa ngay trong Excel rồi nhập lại đúng các dòng đó.',
+  describeResult,
 }: {
   onClose: () => void;
   title: string;
@@ -100,6 +119,17 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
   categoryLabels: Record<string, string>;
   /** Tên file CSV khi tải danh sách dòng lỗi. */
   rejectsFileName: string;
+  /** Thứ tự và tập tab ở bước xem trước (mặc định đủ bốn tab). */
+  tabOrder?: TabId[];
+  tabLabels?: Partial<Record<TabId, string>>;
+  /** Nhãn ba ô số: hợp lệ / đã có sẵn / lỗi. */
+  tileLabels?: [string, string, string];
+  /** Ghi chú cạnh tiêu đề bảng nhận diện cột (mặc định: tên sheet). */
+  columnsNote?: string;
+  /** Chữ nút xác nhận (mặc định "Nhập N <danh từ>"). */
+  confirmLabel?: string;
+  errorNote?: string;
+  describeResult?: (result: Commit) => ImportResultView;
 }) {
   const [step, setStep] = useState<Step>(1);
   const [file, setFile] = useState<File | null>(null);
@@ -151,7 +181,8 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
     try {
       const data = await previewFile({ file, sheet });
       setPreview(data);
-      setTab(data.errorRows.length > 0 ? 'errors' : data.validRows.length > 0 ? 'valid' : data.duplicateRows.length > 0 ? 'existing' : 'valid');
+      const first = data.errorRows.length > 0 ? 'errors' : data.validRows.length > 0 ? 'valid' : data.duplicateRows.length > 0 ? 'existing' : 'valid';
+      setTab(tabOrder.includes(first) ? first : tabOrder[0]!);
       setStep(3);
     } catch (err) {
       setError(describeUploadError(err, 'Không đọc được file, kiểm tra lại đúng file mẫu.'));
@@ -185,6 +216,9 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
   const existingCount = preview?.duplicateRows.length ?? 0;
   const fileIsEmpty = preview !== null && validCount + existingCount + errorCount + preview.exampleRowCount === 0;
   const manySheets = new Set(preview?.errorRows.map((r) => r.sheet)).size > 1;
+  const confirmable = preview?.meta?.confirmable ?? validCount > 0;
+  const label = (id: TabId) => tabLabels?.[id] ?? DEFAULT_TABS[id];
+  const tabCount: Record<TabId, number> = { existing: existingCount, errors: errorCount, valid: validCount, newCatalog: preview?.newCatalogItems.length ?? 0 };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4" role="dialog" aria-modal="true" aria-labelledby={titleId}>
@@ -253,10 +287,10 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
               )}
               {inspection && inspection.sheet === null && <ImportAlert title="File không có sheet nào đọc được" detail={`Cần có dòng tiêu đề với các cột bắt buộc: ${inspection.required.join(', ')}.`} />}
 
-              {inspection && inspection.sheets.length > 0 && (
+              {inspection && (inspection.selectable || inspection.sheets.length > 1) && (
                 <SheetList inspection={inspection} sheet={sheet} busy={busy} onPick={(name) => file && void runInspect(file, name)} />
               )}
-              {inspection && inspection.columns.length > 0 && <ColumnTable columns={inspection.columns} sheet={inspection.sheet} />}
+              {inspection && inspection.columns.length > 0 && <ColumnTable columns={inspection.columns} note={columnsNote ?? (inspection.sheet ? `sheet ${inspection.sheet}` : undefined)} />}
             </>
           )}
 
@@ -271,18 +305,13 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
               ) : (
                 <>
                   <div className="mb-3.5 grid gap-2.5 [grid-template-columns:repeat(auto-fit,minmax(190px,1fr))]">
-                    <StatTile tone="ok" value={validCount} label="Dòng hợp lệ" />
-                    <StatTile tone="warn" value={existingCount} label="Đã có sẵn, bỏ qua" />
-                    <StatTile tone="bad" value={errorCount} label="Dòng lỗi, không nhập" />
+                    <StatTile tone="ok" value={validCount} label={tileLabels[0]} />
+                    <StatTile tone="warn" value={existingCount} label={tileLabels[1]} />
+                    <StatTile tone="bad" value={errorCount} label={tileLabels[2]} />
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <TabBar
-                      tabs={[
-                        { id: 'existing', label: `Đã có sẵn (${existingCount})` },
-                        { id: 'errors', label: `Lỗi (${errorCount})` },
-                        { id: 'valid', label: `Hợp lệ (${validCount})` },
-                        { id: 'newCatalog', label: `Danh mục mới (${preview.newCatalogItems.length})` },
-                      ]}
+                      tabs={tabOrder.map((id) => ({ id, label: `${label(id)} (${tabCount[id]})` }))}
                       active={tab}
                       onChange={setTab}
                     />
@@ -298,7 +327,7 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
                   {errorCount > 0 && (
                     <p className="mt-2.5 flex items-start gap-2 border-l-4 border-l-blue-600 bg-blue-50/70 px-3.5 py-2 text-[13px] text-slate-700">
                       <Warning size={16} weight="fill" className="mt-0.5 shrink-0 text-blue-600" aria-hidden="true" />
-                      Dòng lỗi không được nhập. Tải danh sách này, sửa ngay trong Excel rồi nhập lại đúng các dòng đó.
+                      {errorNote}
                     </p>
                   )}
                 </>
@@ -306,16 +335,15 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
             </>
           )}
 
-          {step === 4 && result && <ResultView result={result} itemNoun={itemNoun} sheet={sheet} fileName={file?.name ?? ''} />}
+          {step === 4 && result && <ResultView view={describeResult ? describeResult(result) : defaultResultView(result, itemNoun)} sheet={sheet} fileName={file?.name ?? ''} />}
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-2.5 border-t border-slate-200 bg-slate-50 px-6 py-3.5">
           {step === 1 && <span className="mr-auto text-[12.5px] text-slate-500">Bước 1 / 3</span>}
           {step === 3 && preview && !fileIsEmpty && (
             <span className="mr-auto text-[12.5px] text-slate-500">
-              {validCount > 0 ? `Sẽ nhập ${validCount.toLocaleString('vi-VN')} ${itemNoun}` : `Không có ${itemNoun} nào để nhập`}
-              {errorCount > 0 ? `, bỏ ${errorCount} dòng lỗi` : ''}
-              {existingCount > 0 ? `, bỏ ${existingCount} đã có sẵn` : ''}
+              {preview.meta?.note ??
+                `${validCount > 0 ? `Sẽ nhập ${validCount.toLocaleString('vi-VN')} ${itemNoun}` : `Không có ${itemNoun} nào để nhập`}${errorCount > 0 ? `, bỏ ${errorCount} dòng lỗi` : ''}${existingCount > 0 ? `, bỏ ${existingCount} đã có sẵn` : ''}`}
             </span>
           )}
           {step === 1 && (
@@ -339,9 +367,9 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
                   Tải danh sách dòng lỗi
                 </Button>
               )}
-              <Button type="button" loading={commit.isPending} disabled={validCount === 0} onClick={() => void handleConfirm()}>
+              <Button type="button" loading={commit.isPending} disabled={!confirmable} onClick={() => void handleConfirm()}>
                 <Check size={15} weight="bold" aria-hidden="true" />
-                Nhập{validCount > 0 ? ` ${validCount.toLocaleString('vi-VN')} ${itemNoun}` : ''}
+                {confirmLabel ?? `Nhập${validCount > 0 ? ` ${validCount.toLocaleString('vi-VN')} ${itemNoun}` : ''}`}
               </Button>
             </>
           )}
@@ -433,11 +461,11 @@ function SheetList({ inspection, sheet, busy, onPick }: { inspection: ImportInsp
   );
 }
 
-function ColumnTable({ columns, sheet }: { columns: ImportColumnInfo[]; sheet: string | null }) {
+function ColumnTable({ columns, note }: { columns: ImportColumnInfo[]; note?: string }) {
   return (
     <section>
       <h3 className="mb-1.5 mt-4 text-[13px] font-semibold text-slate-900">
-        Cột đã nhận diện {sheet && <span className="font-normal text-slate-500">— sheet {sheet}</span>}
+        Cột đã nhận diện {note && <span className="font-normal text-slate-500">— {note}</span>}
       </h3>
       <div className="scroll-hover max-h-[30vh] overflow-auto rounded-md border border-slate-200">
         <table className="w-full border-collapse text-sm">
@@ -452,7 +480,7 @@ function ColumnTable({ columns, sheet }: { columns: ImportColumnInfo[]; sheet: s
             {columns.map((c, i) => (
               <tr key={`${c.header}-${i}`} className="border-b border-slate-200 last:border-0">
                 <td className={TD}>{c.header}</td>
-                <td className={c.target ? TD : `${TD} text-slate-500`}>{c.target ?? 'Không có cột tương ứng'}</td>
+                <td className={c.target ? TD : `${TD} text-slate-500`}>{c.target ?? c.note ?? 'Không có cột tương ứng'}</td>
                 <td className={TD}>{c.target ? <span className={`${CHIP} bg-emerald-50 text-emerald-700`}>Nhận diện</span> : <span className={`${CHIP} bg-slate-100 text-slate-500`}>Bỏ qua</span>}</td>
               </tr>
             ))}
@@ -494,8 +522,8 @@ function RowTable<Row extends { rowNumber: number }>({ rows, columns, accent, em
         </tr>
       </thead>
       <tbody>
-        {rows.map((r) => (
-          <tr key={r.rowNumber} className="border-b border-slate-200 last:border-0">
+        {rows.map((r, i) => (
+          <tr key={`${r.rowNumber}-${i}`} className="border-b border-slate-200 last:border-0">
             <td className={`${TD} border-l-4 tabular-nums ${accent}`}>{r.rowNumber}</td>
             {columns.map((c) => (
               <td key={c.header} className={`${TD} ${c.className?.includes('text-center') ? 'text-center' : ''}`}>
@@ -563,26 +591,30 @@ function NewCatalogTable({ items, labels }: { items: { category: string; name: s
   );
 }
 
-function ResultView<Commit extends ImportCommitLike>({ result, itemNoun, sheet, fileName }: { result: Commit; itemNoun: string; sheet: string | null; fileName: string }) {
-  const rows: [string, number, boolean?][] = [
-    ['Nhập thành công', result.createdCount],
-    [`Bỏ qua, đã có sẵn`, result.duplicateCount],
-    ['Dòng lỗi, không nhập', result.errorCount, true],
-    ['Mục danh mục tạo mới', result.newCatalogItemCount],
-  ];
+function defaultResultView(result: ImportCommitLike, itemNoun: string): ImportResultView {
+  return {
+    title: `Đã nhập ${result.createdCount.toLocaleString('vi-VN')} ${itemNoun}`,
+    rows: [
+      ['Nhập thành công', result.createdCount],
+      ['Bỏ qua, đã có sẵn', result.duplicateCount],
+      ['Dòng lỗi, không nhập', result.errorCount, true],
+      ['Mục danh mục tạo mới', result.newCatalogItemCount],
+    ],
+  };
+}
+
+function ResultView({ view, sheet, fileName }: { view: ImportResultView; sheet: string | null; fileName: string }) {
   return (
     <div className="mx-auto mt-2 max-w-[520px] text-center">
       <span className="mx-auto mb-3 flex h-[60px] w-[60px] items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
         <Check size={30} weight="bold" aria-hidden="true" />
       </span>
-      <h3 className="text-xl font-semibold text-slate-900">
-        Đã nhập {result.createdCount.toLocaleString('vi-VN')} {itemNoun}
-      </h3>
+      <h3 className="text-xl font-semibold text-slate-900">{view.title}</h3>
       <p className="mb-3.5 mt-0.5 text-sm text-slate-500">{[sheet && `Sheet ${sheet}`, fileName].filter(Boolean).join(' · ')}</p>
       <div className="overflow-hidden rounded-md border border-slate-200">
         <table className="w-full border-collapse text-sm" aria-label="Kết quả nhập">
           <tbody>
-            {rows.map(([label, value, bad]) => (
+            {view.rows.map(([label, value, bad]) => (
               <tr key={label} className="border-b border-slate-200 last:border-0">
                 <td className={`${TD} text-left`}>{label}</td>
                 <td className={`${TD} text-right font-semibold tabular-nums ${bad && value > 0 ? 'text-rose-700' : ''}`}>{value.toLocaleString('vi-VN')}</td>

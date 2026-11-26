@@ -309,6 +309,79 @@ describe('HTTP e2e — /api/v1/lab-partners/price-import (Excel giá trả đố
     expect(prices.some((p) => p.supplierId === stoppedPartner.id)).toBe(false); // đối tác đã ngưng không nhận giá từ file
   });
 
+  describe('nhận diện cột (bước 1) và đọc tiêu đề linh hoạt', () => {
+    const inspect = (file: Buffer, token = adminToken) => http().post(`${BASE}/inspect`).set(authed(token)).attach('file', file, 'gia-tra.xlsx');
+    const loose = async (header: string[], rows: (string | number | null)[][], noteRows: string[] = []): Promise<Buffer> => {
+      const wb = new ExcelJS.Workbook();
+      const ws = wb.addWorksheet(SHEET);
+      noteRows.forEach((n) => ws.addRow([n]));
+      ws.addRow(header);
+      rows.forEach((r) => ws.addRow(r));
+      return Buffer.from(await wb.xlsx.writeBuffer());
+    };
+
+    it('file mẫu: một sheet dùng được, ba cột cố định + từng cột đối tác nhận diện đúng, không thiếu cột', async () => {
+      const template = (await download('template', adminToken)).body as Buffer;
+      const res = await inspect(template);
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      const d = res.body.data;
+      expect(d).toMatchObject({ selectable: false, sheet: SHEET, missing: [] });
+      expect(d.sheets).toEqual([expect.objectContaining({ name: SHEET, usable: true })]);
+      expect(d.columns).toEqual(expect.arrayContaining([{ header: 'Loại', target: 'Loại', required: true }, { header: 'Tên dịch vụ', target: 'Tên dịch vụ', required: true }]));
+      expect(d.columns.find((c: { target: string | null }) => c.target === `Đối tác ${p1.name}`)).toBeTruthy();
+    });
+
+    it('cột đối tác nhận theo TÊN gần giống khi không có mã; đối tác đã ngừng / không tồn tại bị bỏ qua kèm lý do; cột lạ bỏ qua', async () => {
+      const file = await loose(['Tên dịch vụ *', 'Loại *', `Giá trả ${p2.name}`, 'Giá trả [DT9999999] Phòng cũ', 'Ghi chú nội bộ'], [[svcA.name, 'Xét nghiệm', 1000, 2000, 'x']], ['Bảng giá đối tác tháng 11']);
+      const d = (await inspect(file)).body.data;
+      expect(d.missing).toEqual([]);
+      expect(d.columns).toEqual(
+        expect.arrayContaining([
+          { header: `Giá trả ${p2.name}`, target: `Đối tác ${p2.name}`, required: false },
+          { header: 'Giá trả [DT9999999] Phòng cũ', target: null, required: false, note: 'Đối tác đã ngừng dùng hoặc không tồn tại' },
+          { header: 'Ghi chú nội bộ', target: null, required: false },
+        ]),
+      );
+      expect(d.sheets[0]).toMatchObject({ rowCount: 1, usable: true });
+    });
+
+    it('thiếu cột bắt buộc → sheet không dùng được, nêu đúng cột thiếu; không phải xlsx → 400; bác sĩ 403; không token 401', async () => {
+      const missing = (await inspect(await loose(['Loại *', 'Đối tác mặc định'], [['Xét nghiệm', null]]))).body.data;
+      expect(missing.missing).toEqual(['Tên dịch vụ']);
+      expect(missing.sheets[0].usable).toBe(false);
+      expect((await inspect(Buffer.from('không phải excel'))).status).toBe(400);
+      const file = await loose(['Loại *', 'Tên dịch vụ *'], []);
+      expect((await inspect(file, doctorToken)).status).toBe(403);
+      expect((await http().post(`${BASE}/inspect`).attach('file', file, 'x.xlsx')).status).toBe(401);
+    });
+
+    it('cách ly công ty: công ty B nhận diện cùng file mẫu của A → cột đối tác của A KHÔNG nhận được (bị bỏ qua), không lộ tên đối tác của A', async () => {
+      await setToggle(tenantBAdminToken, true);
+      const template = (await download('template', adminToken)).body as Buffer;
+      const d = (await inspect(template, tenantBAdminToken)).body.data;
+      const partnerCols = (d.columns as { header: string; target: string | null }[]).filter((c) => c.header.startsWith('Giá trả'));
+      expect(partnerCols.length).toBeGreaterThan(0);
+      expect(partnerCols.every((c) => c.target === null)).toBe(true);
+      expect(JSON.stringify(d.columns)).not.toContain(`Đối tác ${p1.name}`);
+    });
+
+    it('xem trước: cột đối tác theo tên + dòng ghi chú phía trên vẫn đọc được; dòng đúng vẫn liệt kê thay đổi khi dòng khác còn lỗi', async () => {
+      const file = await loose(
+        ['Tên dịch vụ *', 'Loại *', `Giá trả ${p2.name}`],
+        [
+          [svcA.name, 'Xét nghiệm', 140_000],
+          ['Dịch vụ không tồn tại', 'Xét nghiệm', 1000],
+        ],
+        ['Bảng giá đối tác tháng 11'],
+      );
+      const res = await preview(file);
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      expect(res.body.data.changes).toEqual([expect.objectContaining({ rowNumber: 3, partnerCode: p2.code, newAmount: 140_000, result: 'CHANGE' })]);
+      expect(res.body.data.errorRows).toEqual([expect.objectContaining({ rowNumber: 4, column: 'Tên dịch vụ', value: 'Dịch vụ không tồn tại' })]);
+      expect((await commit(file)).status).toBe(422); // còn lỗi → không ghi gì
+    });
+  });
+
   it('lỗi mức file: không phải .xlsx, sai tiêu đề ba cột đầu, cột đối tác bị lặp, thiếu tệp → 400', async () => {
     const notExcel = await http().post(`${BASE}/preview`).set(authed(adminToken)).attach('file', Buffer.from('không phải excel'), 'x.xlsx');
     expect(notExcel.status).toBe(400);

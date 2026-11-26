@@ -1,5 +1,6 @@
 import type {
   ApproveLabPartnerResultRequest,
+  ImportInspectResponse,
   LabPartnerPendingSummary,
   LabPartnerPriceImportCommitResponse,
   LabPartnerPriceImportPreviewResponse,
@@ -19,6 +20,7 @@ import type {
   SendLabPartnerSamplesResponse,
 } from '@nexamed/shared';
 import { downloadFile, getApiClient, unwrap, uploadFile } from '../../shared/api/client';
+import { uploadImportFile, type ImportInput } from '../../shared/api/import-file';
 
 /** Gửi mẫu xét nghiệm cho đối tác (docs/DECISIONS.md #291): hàng đợi "Chờ gửi" / "Đã gửi, chờ kết quả" và thao tác gửi một đợt cho MỘT đối tác. */
 
@@ -48,17 +50,11 @@ export async function exportLabPartnerPrices(): Promise<void> {
   await downloadFile('/api/v1/lab-partners/price-import/export', 'gia-tra-doi-tac.xlsx');
 }
 
-export async function previewLabPartnerPriceImport(file: File): Promise<LabPartnerPriceImportPreviewResponse> {
-  const formData = new FormData();
-  formData.append('file', file);
-  return uploadFile<LabPartnerPriceImportPreviewResponse>('/api/v1/lab-partners/price-import/preview', formData);
-}
-
-export async function commitLabPartnerPriceImport(file: File): Promise<LabPartnerPriceImportCommitResponse> {
-  const formData = new FormData();
-  formData.append('file', file);
-  return uploadFile<LabPartnerPriceImportCommitResponse>('/api/v1/lab-partners/price-import/commit', formData);
-}
+export const inspectLabPartnerPriceImport = ({ file, sheet }: ImportInput) => uploadImportFile<ImportInspectResponse>('/api/v1/lab-partners/price-import/inspect', file, sheet);
+export const previewLabPartnerPriceImport = ({ file, sheet }: ImportInput) =>
+  uploadImportFile<LabPartnerPriceImportPreviewResponse>('/api/v1/lab-partners/price-import/preview', file, sheet);
+export const commitLabPartnerPriceImport = ({ file, sheet }: ImportInput) =>
+  uploadImportFile<LabPartnerPriceImportCommitResponse>('/api/v1/lab-partners/price-import/commit', file, sheet);
 
 export async function sendLabPartnerSamples(body: SendLabPartnerSamplesRequest): Promise<SendLabPartnerSamplesResponse> {
   return unwrap(await getApiClient().POST('/api/v1/lab-partner-dispatch', { body })) as SendLabPartnerSamplesResponse;

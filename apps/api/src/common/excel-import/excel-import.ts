@@ -76,7 +76,7 @@ export async function loadWorkbook(fileBuffer: Buffer): Promise<ExcelJS.Workbook
   return workbook;
 }
 
-interface HeaderMatch {
+export interface HeaderMatch {
   row: number;
   /** Khoá cột → số cột trong file. */
   index: Map<string, number>;
@@ -85,7 +85,7 @@ interface HeaderMatch {
 }
 
 /** Tìm dòng tiêu đề: cột khớp nhãn (bỏ dấu, không phân biệt hoa/thường) — khớp đúng trước, rồi khớp phần đầu ("Họ và tên KH" → "Họ và tên"). Thứ tự cột trong file tuỳ ý. */
-function findHeader(sheet: ExcelJS.Worksheet, columns: readonly ImportColumnBase[]): HeaderMatch | null {
+export function findHeader(sheet: ExcelJS.Worksheet, columns: readonly ImportColumnBase[]): HeaderMatch | null {
   const labels = columns.map((c) => ({ key: c.key, label: normalizeImportName(c.label) }));
   const minMatches = Math.min(2, columns.length);
   for (let row = 1; row <= Math.min(sheet.rowCount, HEADER_SCAN_ROWS); row++) {

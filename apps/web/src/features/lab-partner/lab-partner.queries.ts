@@ -4,6 +4,8 @@ import { useAppConfig } from '../../app/AppConfigProvider';
 import { queryKey } from '../../shared/api/query-keys';
 import { commitLabPartnerPriceImport, downloadLabPartnerPriceTemplate, exportLabPartnerPrices, getLabPartnerPendingSummary, getLabPartnerStatement, listLabPartnerAwaiting, approveLabPartnerResult, getLabPartnerCounts, listLabPartnerDone, listLabPartnerPending, listLabPartnerSent, receiveLabPartnerResult, rejectLabPartnerItem, returnLabPartnerResult, sendLabPartnerSamples } from './lab-partner.api';
 import { STALE_COUNTER_MS } from '../../shared/api/stale-time';
+import type { ImportInput } from '../../shared/api/import-file';
+import { toImportCommit } from './lab-partner-price-import-model';
 
 /** Hàng đợi gửi mẫu là màn "treo" ở quầy kỹ thuật — tự làm mới 30 giây để thấy mẫu vừa lấy, như hàng đợi Xét nghiệm. */
 const QUEUE_REFRESH_MS = 30_000;
@@ -52,7 +54,7 @@ export function useCommitLabPartnerPriceImportMutation() {
   const { tenantId } = useAppConfig();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (file: File) => commitLabPartnerPriceImport(file),
+    mutationFn: async (input: ImportInput) => toImportCommit(await commitLabPartnerPriceImport(input)),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'lab-partner') });
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'technical-service') });

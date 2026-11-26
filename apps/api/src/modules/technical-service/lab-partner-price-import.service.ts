@@ -4,6 +4,8 @@ import { CLINIC_CONFIG_READER_PORT, LabPartnerDisabledError, normalizeImportName
 import {
   LAB_PARTNER_PRICE_IMPORT_MAX_ROWS,
   TECHNICAL_SERVICE_IMPORT_EXAMPLE_PREFIX,
+  type ImportColumnInfo,
+  type ImportInspectResponse,
   type LabPartnerPriceImportChange,
   type LabPartnerPriceImportCommitResponse,
   type LabPartnerPriceImportError,
@@ -12,7 +14,7 @@ import {
 } from '@nexamed/shared';
 import ExcelJS from 'exceljs';
 import type { RequestMeta } from '../../common/request-meta';
-import { cellText, collapseSpaces, headerLabelOf, loadWorkbook, readCell, type Cell, type ImportColumnBase, type ImportRecord } from '../../common/excel-import/excel-import';
+import { cellText, collapseSpaces, findHeader, loadWorkbook, readCell, type Cell, type ImportColumnBase, type ImportRecord } from '../../common/excel-import/excel-import';
 import { addCatalogSheet, addDataSheet, IMPORT_HEADER_FILL, workbookToBuffer } from '../../common/excel-import/excel-import-workbook';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
@@ -26,7 +28,9 @@ const FIXED_COLUMNS = [
   { key: 'name', label: 'Tên dịch vụ', required: true, width: 40 },
   { key: 'defaultPartner', label: 'Đối tác mặc định', required: false, width: 32 },
 ] as const;
-const PARTNER_HEADER = /^Giá trả\s*\[([^\]]+)\]/i;
+/** Cột giá của một đối tác: `Giá trả [mã] tên`; mã trong ngoặc vuông và tên đều tuỳ chọn. */
+const PARTNER_HEADER = /^Giá trả(?:\s*\[([^\]]+)\])?\s*(.*)$/i;
+const FIXED_READER_COLUMNS: ImportColumnBase[] = FIXED_COLUMNS.map((c) => ({ key: c.key, label: c.label, width: c.width, guide: '', requirement: c.required ? 'required' : undefined }));
 
 interface Partner {
   id: string;
@@ -59,6 +63,40 @@ const isExampleName = (name: string): boolean => name.toLowerCase().startsWith(T
 const serviceKey = (kind: TechnicalServiceKind, name: string): string => `${kind}|${normalizeImportName(name)}`;
 /** Tên đối tác ghi vào tiêu đề cột: bỏ `*` và `(` vì bộ đọc cắt tiêu đề từ ký tự đó trở đi. */
 const headerSafe = (name: string): string => collapseSpaces(name.replace(/[*()]/g, ' '));
+
+interface PartnerColumn {
+  col: number;
+  header: string;
+  /** `null` = không khớp đối tác đang dùng nào (cột bị bỏ qua). */
+  partner: Partner | null;
+  note: string;
+}
+
+/**
+ * Cột đối tác trong file: nhận theo mã trong ngoặc vuông, hoặc theo tên (đúng tên, rồi tên gần giống nếu chỉ khớp MỘT đối tác). Cột "Giá trả ..." không khớp đối tác đang dùng thì bị bỏ qua kèm lý do.
+ * `claimed` = số cột đã là cột cố định (Loại, Tên dịch vụ, Đối tác mặc định).
+ */
+function matchPartnerColumns(heads: readonly { col: number; text: string }[], claimed: ReadonlySet<number>, partners: readonly Partner[]): PartnerColumn[] {
+  const byCode = new Map(partners.map((p) => [p.code.toUpperCase(), p]));
+  const named = partners.map((p) => ({ partner: p, key: normalizeImportName(p.name) }));
+  const out: PartnerColumn[] = [];
+  for (const h of heads) {
+    const header = collapseSpaces(h.text);
+    const m = claimed.has(h.col) ? null : PARTNER_HEADER.exec(header);
+    if (!m) continue;
+    const code = m[1]?.trim().toUpperCase();
+    const nameKey = normalizeImportName(m[2] ?? '');
+    let partner: Partner | null = null;
+    if (code) partner = byCode.get(code) ?? null;
+    else if (nameKey.length >= 3) {
+      const exact = named.filter((n) => n.key === nameKey);
+      const near = exact.length > 0 ? exact : named.filter((n) => n.key.length >= 3 && (n.key.includes(nameKey) || nameKey.includes(n.key)));
+      partner = near.length === 1 ? near[0]!.partner : null;
+    }
+    out.push({ col: h.col, header, partner, note: partner ? '' : code ? 'Đối tác đã ngừng dùng hoặc không tồn tại' : 'Không nhận ra đối tác' });
+  }
+  return out;
+}
 
 /**
  * Nhập/Xuất Excel "Giá trả đối tác" (docs/DECISIONS.md #291 GĐ4, mockup đã chốt 10/11/2026): file RIÊNG, mỗi dòng một dịch vụ đã bật "Gửi đối tác", mỗi đối tác ĐANG DÙNG một cột `Giá trả [mã] tên`,
@@ -165,6 +203,36 @@ export class LabPartnerPriceImportService {
     return buffer;
   }
 
+  /** Bước 1 của hộp thoại nhập: liệt kê sheet + nhận diện cột (3 cột cố định + từng cột đối tác). Chỉ đọc tiêu đề, không đọc giá, không ghi gì. */
+  async inspect(tenantId: string, fileBuffer: Buffer): Promise<ImportInspectResponse> {
+    await this.assertEnabled(tenantId);
+    const workbook = await loadWorkbook(fileBuffer);
+    const sheet = workbook.getWorksheet(SHEET_PRICES) ?? workbook.worksheets.find((w) => w.name !== SHEET_GUIDE && w.name !== SHEET_CATALOG);
+    const required = FIXED_COLUMNS.filter((c) => c.required).map((c) => c.label);
+    if (!sheet) return { selectable: false, sheets: [], sheet: null, columns: [], missing: required, required };
+    const header = findHeader(sheet, FIXED_READER_COLUMNS);
+    if (!header) {
+      const note = `Không thấy dòng tiêu đề có ${required.join(' và ')}, sheet này không nhập được.`;
+      return { selectable: false, sheets: [{ name: sheet.name, rowCount: 0, usable: false, note }], sheet: sheet.name, columns: [], missing: required, required };
+    }
+    const partners = await this.unitOfWork.runInTenantScope(tenantId, (tx) => this.repository.listActivePartners(tx, tenantId));
+    const fixedByCol = new Map(FIXED_COLUMNS.flatMap((c) => (header.index.has(c.key) ? [[header.index.get(c.key)!, c] as const] : [])));
+    const partnerByCol = new Map(matchPartnerColumns(header.heads, new Set(fixedByCol.keys()), partners).map((p) => [p.col, p]));
+    const columns: ImportColumnInfo[] = header.heads.map(({ col, text }) => {
+      const fixed = fixedByCol.get(col);
+      if (fixed) return { header: text, target: fixed.label, required: fixed.required };
+      const pc = partnerByCol.get(col);
+      if (pc?.partner) return { header: pc.header, target: `Đối tác ${pc.partner.name}`, required: false };
+      return { header: pc?.header ?? text, target: null, required: false, ...(pc ? { note: pc.note } : {}) };
+    });
+    const missing = FIXED_COLUMNS.filter((c) => c.required && !header.index.has(c.key)).map((c) => c.label);
+    let rowCount = 0;
+    sheet.eachRow({ includeEmpty: false }, (row, n) => {
+      if (n > header.row && FIXED_COLUMNS.some((c) => header.index.has(c.key) && readCell(row.getCell(header.index.get(c.key)!)) !== null)) rowCount++;
+    });
+    return { selectable: false, sheets: [{ name: sheet.name, rowCount, usable: missing.length === 0 }], sheet: sheet.name, columns, missing, required };
+  }
+
   async preview(tenantId: string, fileBuffer: Buffer): Promise<LabPartnerPriceImportPreviewResponse> {
     await this.assertEnabled(tenantId);
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => this.toPreview(await this.analyze(tx, tenantId, fileBuffer)));
@@ -203,10 +271,10 @@ export class LabPartnerPriceImportService {
 
   private toPreview(analysis: Analysis): LabPartnerPriceImportPreviewResponse {
     const errorRows = analysis.drafts.flatMap((d) => d.errors).sort((a, b) => a.rowNumber - b.rowNumber);
-    const valid = errorRows.length === 0;
+    const clean = analysis.drafts.filter((d) => d.errors.length === 0);
     return {
-      changes: valid ? analysis.drafts.flatMap((d) => d.changes) : [],
-      defaultChangeCount: valid ? analysis.drafts.filter((d) => d.defaultChanged).length : 0,
+      changes: clean.flatMap((d) => d.changes),
+      defaultChangeCount: clean.filter((d) => d.defaultChanged).length,
       blankCellCount: analysis.drafts.reduce((n, d) => n + d.blankCells, 0),
       serviceRowCount: analysis.serviceRowCount,
       errorRows,
@@ -221,41 +289,31 @@ export class LabPartnerPriceImportService {
     const sheet = workbook.getWorksheet(SHEET_PRICES) ?? workbook.worksheets[0];
     if (!sheet) throw new BadRequestException('File không có sheet nào — hãy dùng file mẫu.');
 
-    FIXED_COLUMNS.forEach((c, i) => {
-      const got = headerLabelOf(String(sheet.getCell(1, i + 1).text ?? ''));
-      if (normalizeImportName(got) !== normalizeImportName(c.label)) throw new BadRequestException(`Sheet "${SHEET_PRICES}": cột ${i + 1} phải là "${c.label}" — file không đúng mẫu, hãy tải lại file mẫu.`);
-    });
+    const header = findHeader(sheet, FIXED_READER_COLUMNS);
+    if (!header) throw new BadRequestException(`Sheet "${sheet.name}": không thấy dòng tiêu đề có các cột Loại, Tên dịch vụ — file không đúng mẫu, hãy tải lại file mẫu.`);
+    const missing = FIXED_COLUMNS.filter((c) => c.required && !header.index.has(c.key)).map((c) => c.label);
+    if (missing.length > 0) throw new BadRequestException(`Sheet "${sheet.name}" thiếu cột bắt buộc: ${missing.join(', ')} — file không đúng mẫu, hãy tải lại file mẫu.`);
 
     const partners = await this.repository.listActivePartners(tx, tenantId);
-    const partnerByCode = new Map(partners.map((p) => [p.code.toUpperCase(), p]));
     const partnerByName = new Map(partners.map((p) => [normalizeImportName(p.name), p]));
+    const fixedCols = new Set(header.index.values());
+    const matched = matchPartnerColumns(header.heads, fixedCols, partners);
     const partnerColumns: { index: number; partner: Partner }[] = [];
-    const ignoredColumns: string[] = [];
-    const seenCodes = new Set<string>();
-    for (let col = FIXED_COLUMNS.length + 1; col <= sheet.columnCount; col++) {
-      const text = collapseSpaces(String(sheet.getCell(1, col).text ?? ''));
-      if (text === '') continue;
-      const match = PARTNER_HEADER.exec(text);
-      if (!match) {
-        ignoredColumns.push(text);
-        continue;
-      }
-      const code = match[1]!.trim().toUpperCase();
-      if (seenCodes.has(code)) throw new BadRequestException(`Sheet "${SHEET_PRICES}": cột đối tác [${match[1]}] bị lặp — mỗi đối tác chỉ một cột giá.`);
-      seenCodes.add(code);
-      const partner = partnerByCode.get(code);
-      if (!partner) ignoredColumns.push(text);
-      else partnerColumns.push({ index: col, partner });
+    const seenPartners = new Set<string>();
+    for (const m of matched) {
+      if (!m.partner) continue;
+      if (seenPartners.has(m.partner.id)) throw new BadRequestException(`Sheet "${sheet.name}": cột đối tác "${m.partner.name}" bị lặp — mỗi đối tác chỉ một cột giá.`);
+      seenPartners.add(m.partner.id);
+      partnerColumns.push({ index: m.col, partner: m.partner });
     }
+    const usedCols = new Set([...fixedCols, ...partnerColumns.map((p) => p.index)]);
+    const ignoredColumns = header.heads.filter((h) => !usedCols.has(h.col)).map((h) => collapseSpaces(h.text));
 
     const rows: { rowNumber: number; cells: Record<string, Cell> }[] = [];
     sheet.eachRow({ includeEmpty: false }, (row, rowNumber) => {
-      if (rowNumber === 1) return;
-      const cells: Record<string, Cell> = {
-        kind: readCell(row.getCell(1)),
-        name: readCell(row.getCell(2)),
-        defaultPartner: readCell(row.getCell(3)),
-      };
+      if (rowNumber <= header.row) return;
+      const at = (key: string): Cell => (header.index.has(key) ? readCell(row.getCell(header.index.get(key)!)) : null);
+      const cells: Record<string, Cell> = { kind: at('kind'), name: at('name'), defaultPartner: at('defaultPartner') };
       for (const pc of partnerColumns) cells[`p:${pc.partner.id}`] = readCell(row.getCell(pc.index));
       if (Object.values(cells).some((v) => v !== null)) rows.push({ rowNumber, cells });
     });
@@ -284,8 +342,9 @@ export class LabPartnerPriceImportService {
       const c = r.cells;
       const draft: Draft = { rowNumber: r.rowNumber, name: collapseSpaces(cellText(c.name)), errors: [], changes: [], blankCells: 0, newAmounts: new Map(), defaultSupplierId: null, defaultChanged: false, serviceId: null };
       drafts.push(draft);
-      const fail = (column: string, message: string): void => {
-        draft.errors.push({ sheet: SHEET_PRICES, rowNumber: r.rowNumber, name: draft.name || '(trống)', reason: `Cột "${column}": ${message}` });
+      const fixedValue: Record<string, string> = { Loại: cellText(c.kind), 'Tên dịch vụ': cellText(c.name), 'Đối tác mặc định': cellText(c.defaultPartner) };
+      const fail = (column: string, message: string, value = fixedValue[column] ?? ''): void => {
+        draft.errors.push({ sheet: sheet.name, rowNumber: r.rowNumber, name: draft.name || '(trống)', reason: `Cột "${column}": ${message}`, column, value });
       };
 
       const kind = parseImportServiceKind(c.kind);
@@ -323,7 +382,7 @@ export class LabPartnerPriceImportService {
         }
         const amount = parseImportInteger(raw);
         if (!amount.ok || amount.value === null || amount.value < 0 || amount.value > 2_000_000_000) {
-          fail(column, `"${cellText(raw)}" không phải số hợp lệ. Nhập số nguyên không âm, đơn vị đồng, ví dụ 135000.`);
+          fail(column, `"${cellText(raw)}" không phải số hợp lệ. Nhập số nguyên không âm, đơn vị đồng, ví dụ 135000.`, cellText(raw));
           continue;
         }
         const existing = current.find((x) => x.supplierId === pc.partner.id);

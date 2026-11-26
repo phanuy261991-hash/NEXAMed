@@ -19,6 +19,8 @@ export const importColumnInfoSchema = z.object({
   header: z.string(),
   target: z.string().nullable(),
   required: z.boolean(),
+  /** Giải thích ngắn khi `target=null` (ví dụ đối tác đã ngừng dùng); vắng = "không có cột tương ứng". */
+  note: z.string().optional(),
 });
 export type ImportColumnInfo = z.infer<typeof importColumnInfoSchema>;
 

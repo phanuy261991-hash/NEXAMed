@@ -27,6 +27,9 @@ export const labPartnerPriceImportErrorSchema = z.object({
   rowNumber: z.number().int().positive(),
   name: z.string(),
   reason: z.string(),
+  /** Cột lỗi (nhãn cột trong file) và giá trị gốc ở ô đó. */
+  column: z.string().optional(),
+  value: z.string().optional(),
 });
 export type LabPartnerPriceImportError = z.infer<typeof labPartnerPriceImportErrorSchema>;
 

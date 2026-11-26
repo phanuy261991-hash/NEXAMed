@@ -40,6 +40,16 @@ export class LabPartnerPriceImportController {
     res.send(buffer);
   }
 
+  /** Bước 1 của hộp thoại nhập: liệt kê sheet + nhận diện cột (cả cột từng đối tác), KHÔNG đọc giá, không ghi gì. */
+  @Post('inspect')
+  @RequirePermission('technical_service', 'update')
+  @HttpCode(200)
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_IMPORT_FILE_SIZE_BYTES } }))
+  async inspect(@UploadedFile() file: Express.Multer.File | undefined, @Req() req: Request) {
+    if (!file) throw new BadRequestException('Thiếu file Excel.');
+    return this.service.inspect(req.user!.tenantId, file.buffer);
+  }
+
   /** Đọc + đối chiếu file, KHÔNG ghi gì — trả các ô giá sẽ đổi/thêm/giữ và lỗi từng dòng. */
   @Post('preview')
   @RequirePermission('technical_service', 'update')
