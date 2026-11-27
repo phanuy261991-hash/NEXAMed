@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { CheckCircle, DownloadSimple, FileXls, UploadSimple, Warning, X, Check } from '@phosphor-icons/react';
-import type { ImportColumnInfo, ImportInspectResponse, ImportMappings, ImportMappingView } from '@nexamed/shared';
+import type { ImportColumnInfo, ImportDecisions, ImportInspectResponse, ImportMappings, ImportMappingView, ImportSuspectGroup } from '@nexamed/shared';
 import { ApiError } from '../api/client';
 import { downloadCsv } from '../format/csv';
 import type { ImportInput } from '../api/import-file';
@@ -11,12 +11,14 @@ import { ModalHeader } from './ModalHeader';
 import { TabBar } from './TabBar';
 
 type Step = 1 | 2 | 3 | 4;
-export type ImportTabId = 'existing' | 'errors' | 'valid' | 'newCatalog';
+export type ImportTabId = 'existing' | 'suspect' | 'errors' | 'valid' | 'newCatalog';
 type TabId = ImportTabId;
 
 const STEPS = ['File và cột', 'Ghép tên', 'Xem trước', 'Kết quả'];
 
-const DEFAULT_TABS: Record<TabId, string> = { existing: 'Đã có sẵn', errors: 'Lỗi', valid: 'Hợp lệ', newCatalog: 'Danh mục mới' };
+const DEFAULT_TABS: Record<TabId, string> = { existing: 'Đã có sẵn', suspect: 'Nghi trùng', errors: 'Lỗi', valid: 'Hợp lệ', newCatalog: 'Danh mục mới' };
+/** Số nhóm nghi trùng hiện sẵn trước khi bấm "Xem tất cả" (đúng mockup). */
+const SUSPECT_PREVIEW_GROUPS = 2;
 const DEFAULT_TILES: [string, string, string] = ['Dòng hợp lệ', 'Đã có sẵn, bỏ qua', 'Dòng lỗi, không nhập'];
 const TH = 'px-3 py-2.5 text-left';
 const TD = 'px-3 py-2 text-slate-900';
@@ -51,6 +53,8 @@ export interface ImportPreviewLike<Row, ErrorRow> {
   exampleRowCount: number;
   /** Bước "Ghép tên": tên trong file chưa khớp danh mục (vắng = chức năng không có bước này). */
   mapping?: ImportMappingView;
+  /** Nhóm "nghi trùng" người nhập tự chọn cách xử lý (vắng = chức năng không có tab này). Có mặt thì ô số "đã có sẵn" đếm số nhóm. */
+  suspectGroups?: ImportSuspectGroup[];
   /** Chức năng tự quyết định: có cho nhập không (mặc định: có dòng hợp lệ) và ghi chú ngắn ở chân hộp thoại. */
   meta?: { confirmable?: boolean; note?: string };
 }
@@ -66,6 +70,10 @@ export interface ImportCommitLike {
 export interface ImportResultView {
   title: string;
   rows: [string, number, boolean?][];
+  /** Ghi chú dưới bảng tóm tắt (ví dụ khoảng mã vừa cấp). */
+  note?: string;
+  /** Nút tải thêm ở chân hộp thoại (ví dụ bảng đối chiếu mã cũ → mã mới). */
+  actions?: { label: string; onClick: () => void }[];
 }
 
 export interface ImportRowColumn<Row> {
@@ -99,6 +107,7 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
   tabLabels,
   tileLabels = DEFAULT_TILES,
   columnsNote,
+  suspectHint,
   confirmLabel,
   errorNote = 'Dòng lỗi không được nhập. Tải danh sách này, sửa ngay trong Excel rồi nhập lại đúng các dòng đó.',
   describeResult,
@@ -130,6 +139,8 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
   tileLabels?: [string, string, string];
   /** Ghi chú cạnh tiêu đề bảng nhận diện cột (mặc định: tên sheet). */
   columnsNote?: string;
+  /** Câu mặc định ở chân hộp thoại khi đang xem tab "Nghi trùng". */
+  suspectHint?: string;
   /** Chữ nút xác nhận (mặc định "Nhập N <danh từ>"). */
   confirmLabel?: string;
   errorNote?: string;
@@ -145,6 +156,8 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
   const [result, setResult] = useState<Commit | null>(null);
   const [tab, setTab] = useState<TabId>('valid');
   const [choices, setChoices] = useState<ImportMappings>({});
+  /** Cách xử lý từng nhóm nghi trùng (khoá nhóm → mã phương án); chưa chọn = phương án mặc định của nhóm. */
+  const [decisions, setDecisions] = useState<ImportDecisions>({});
   /** Đã từng hiện bước Ghép tên cho file này — để "← Quay lại" từ bước 3 về đúng bước 2. */
   const [mappingShown, setMappingShown] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
@@ -176,6 +189,7 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
     setPreview(null);
     setResult(null);
     setChoices({});
+    setDecisions({});
     setMappingShown(false);
     setFile(selected ?? null);
     setInspection(null);
@@ -189,7 +203,7 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
     setBusy(true);
     setError(null);
     try {
-      const data = await previewFile({ file, sheet, mappings: choices });
+      const data = await previewFile({ file, sheet, mappings: choices, decisions });
       setPreview(data);
       if (data.mapping && data.mapping.pendingCount > 0) {
         setChoices(initialChoices(data.mapping.items));
@@ -197,7 +211,16 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
         setStep(2);
         return;
       }
-      const first = data.errorRows.length > 0 ? 'errors' : data.validRows.length > 0 ? 'valid' : data.duplicateRows.length > 0 ? 'existing' : 'valid';
+      const first =
+        data.errorRows.length > 0
+          ? 'errors'
+          : (data.suspectGroups?.length ?? 0) > 0
+            ? 'suspect'
+            : data.validRows.length > 0
+              ? 'valid'
+              : data.duplicateRows.length > 0
+                ? 'existing'
+                : 'valid';
       setTab(tabOrder.includes(first) ? first : tabOrder[0]!);
       setStep(3);
     } catch (err) {
@@ -211,7 +234,7 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
     if (!file) return;
     setError(null);
     try {
-      setResult(await commit.mutateAsync({ file, sheet, mappings: choices }));
+      setResult(await commit.mutateAsync({ file, sheet, mappings: choices, decisions }));
       setStep(4);
     } catch (err) {
       setError(describeUploadError(err, 'Nhập thất bại, vui lòng thử lại. Chưa có dữ liệu nào được ghi.'));
@@ -231,12 +254,21 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
   const pendingNames = countPending(mappingItems, choices);
   const validCount = preview?.validRows.length ?? 0;
   const errorCount = preview?.errorRows.length ?? 0;
-  const existingCount = preview?.duplicateRows.length ?? 0;
+  const suspectGroups = preview?.suspectGroups ?? [];
+  const hasSuspectTab = preview?.suspectGroups !== undefined;
+  // Số dòng của file SẼ được nhập thêm theo lựa chọn hiện tại ở từng nhóm nghi trùng, và số dòng bị bỏ qua.
+  const chosenOption = (g: ImportSuspectGroup) => g.options.find((o) => o.id === (decisions[g.key] ?? g.defaultOptionId)) ?? g.options[0]!;
+  const suspectFileRows = (g: ImportSuspectGroup) => g.items.filter((i) => !i.existing).length;
+  const suspectCreateCount = suspectGroups.reduce((n, g) => n + chosenOption(g).createRows.length, 0);
+  const suspectSkippedCount = suspectGroups.reduce((n, g) => n + suspectFileRows(g) - chosenOption(g).createRows.length, 0);
+  const existingCount = hasSuspectTab ? suspectGroups.length : (preview?.duplicateRows.length ?? 0);
+  const toCreateCount = validCount + suspectCreateCount;
   const fileIsEmpty = preview !== null && validCount + existingCount + errorCount + preview.exampleRowCount === 0;
   const manySheets = new Set(preview?.errorRows.map((r) => r.sheet)).size > 1;
-  const confirmable = preview?.meta?.confirmable ?? validCount > 0;
+  const confirmable = preview?.meta?.confirmable ?? toCreateCount > 0;
+  const resultView = step === 4 && result ? (describeResult ? describeResult(result) : defaultResultView(result, itemNoun)) : null;
   const label = (id: TabId) => tabLabels?.[id] ?? DEFAULT_TABS[id];
-  const tabCount: Record<TabId, number> = { existing: existingCount, errors: errorCount, valid: validCount, newCatalog: preview?.newCatalogItems.length ?? 0 };
+  const tabCount: Record<TabId, number> = { existing: existingCount, suspect: suspectGroups.length, errors: errorCount, valid: validCount, newCatalog: preview?.newCatalogItems.length ?? 0 };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4" role="dialog" aria-modal="true" aria-labelledby={titleId}>
@@ -346,6 +378,7 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
                   <div className="scroll-hover mt-2 max-h-[38vh] overflow-auto rounded-md border border-slate-200">
                     {tab === 'valid' && <RowTable rows={preview.validRows} columns={rowColumns} accent="border-l-emerald-500" empty={`Không có ${itemNoun} hợp lệ nào để nhập.`} />}
                     {tab === 'existing' && <RowTable rows={preview.duplicateRows} columns={rowColumns} accent="border-l-slate-300" empty={`Không có ${itemNoun} nào đã tồn tại.`} />}
+                    {tab === 'suspect' && <SuspectList groups={suspectGroups} decisions={decisions} onChange={(key, id) => setDecisions((prev) => ({ ...prev, [key]: id }))} />}
                     {tab === 'errors' && <ErrorTable rows={preview.errorRows} showSheet={manySheets} />}
                     {tab === 'newCatalog' && <NewCatalogTable items={preview.newCatalogItems} labels={categoryLabels} />}
                   </div>
@@ -360,7 +393,7 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
             </>
           )}
 
-          {step === 4 && result && <ResultView view={describeResult ? describeResult(result) : defaultResultView(result, itemNoun)} sheet={sheet} fileName={file?.name ?? ''} />}
+          {step === 4 && resultView && <ResultView view={resultView} sheet={sheet} fileName={file?.name ?? ''} />}
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-2.5 border-t border-slate-200 bg-slate-50 px-6 py-3.5">
@@ -368,7 +401,9 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
           {step === 3 && preview && !fileIsEmpty && (
             <span className="mr-auto text-[12.5px] text-slate-500">
               {preview.meta?.note ??
-                `${validCount > 0 ? `Sẽ nhập ${validCount.toLocaleString('vi-VN')} ${itemNoun}` : `Không có ${itemNoun} nào để nhập`}${errorCount > 0 ? `, bỏ ${errorCount} dòng lỗi` : ''}${existingCount > 0 ? `, bỏ ${existingCount} đã có sẵn` : ''}`}
+                (tab === 'suspect' && suspectHint
+                  ? suspectHint
+                  : `${toCreateCount > 0 ? `Sẽ nhập ${toCreateCount.toLocaleString('vi-VN')} ${itemNoun}` : `Không có ${itemNoun} nào để nhập`}${errorCount > 0 ? `, bỏ ${errorCount} dòng lỗi` : ''}${hasSuspectTab ? (suspectSkippedCount > 0 ? `, bỏ ${suspectSkippedCount} nghi trùng` : '') : existingCount > 0 ? `, bỏ ${existingCount} đã có sẵn` : ''}`)}
             </span>
           )}
           {step === 1 && (
@@ -407,7 +442,7 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
               )}
               <Button type="button" loading={commit.isPending} disabled={!confirmable} onClick={() => void handleConfirm()}>
                 <Check size={15} weight="bold" aria-hidden="true" />
-                {confirmLabel ?? `Nhập${validCount > 0 ? ` ${validCount.toLocaleString('vi-VN')} ${itemNoun}` : ''}`}
+                {confirmLabel ?? `Nhập${toCreateCount > 0 ? ` ${toCreateCount.toLocaleString('vi-VN')} ${itemNoun}` : ''}`}
               </Button>
             </>
           )}
@@ -419,6 +454,12 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
                   Tải danh sách chưa nhập
                 </Button>
               )}
+              {resultView?.actions?.map((action) => (
+                <Button key={action.label} type="button" variant="secondary" onClick={action.onClick}>
+                  <DownloadSimple size={15} weight="bold" aria-hidden="true" />
+                  {action.label}
+                </Button>
+              ))}
               <Button type="button" onClick={onClose}>
                 Đóng
               </Button>
@@ -637,6 +678,62 @@ function NewCatalogTable({ items, labels }: { items: { category: string; name: s
   );
 }
 
+/** Tab "Nghi trùng": mỗi nhóm cho xem các bên giống nhau cạnh nhau và chọn cách xử lý. Mặc định chỉ hiện vài nhóm đầu, "Xem tất cả" mở hết. */
+function SuspectList({ groups, decisions, onChange }: { groups: ImportSuspectGroup[]; decisions: ImportDecisions; onChange: (key: string, optionId: string) => void }) {
+  const [showAll, setShowAll] = useState(false);
+  if (groups.length === 0) return <p className="px-4 py-6 text-center text-sm text-slate-500">Không có dòng nào nghi trùng.</p>;
+  const shown = showAll ? groups : groups.slice(0, SUSPECT_PREVIEW_GROUPS);
+  return (
+    <div className="p-3">
+      {shown.map((g, index) => (
+        <section key={g.key} className="mb-3 rounded-lg border border-amber-300 px-3.5 py-3">
+          <h4 className="mb-2.5 flex items-start gap-2 text-[13px] font-semibold text-amber-700">
+            <Warning size={16} weight="fill" className="mt-0.5 shrink-0" aria-hidden="true" />
+            <span>
+              Nghi trùng {index + 1} / {groups.length} · {g.title}
+            </span>
+          </h4>
+          <div className="grid gap-2.5 [grid-template-columns:repeat(auto-fit,minmax(240px,1fr))]">
+            {g.items.map((item, i) => (
+              <div key={i} className={`rounded-md px-3 py-2.5 text-[13px] ${item.existing ? 'border border-blue-600 bg-blue-50' : 'bg-slate-100'}`}>
+                <small className="block text-xs text-slate-500">{item.label}</small>
+                <b className="block font-semibold text-slate-900">{item.title}</b>
+                {item.lines.map((line, k) => (
+                  <small key={k} className="block text-xs text-slate-500">
+                    {line}
+                  </small>
+                ))}
+              </div>
+            ))}
+          </div>
+          <div role="radiogroup" aria-label={`Cách xử lý nhóm nghi trùng ${index + 1}`} className="mt-2.5 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-slate-700">
+            {g.options.map((option) => (
+              <label key={option.id} className="flex cursor-pointer items-center gap-2">
+                <input
+                  type="radio"
+                  name={`suspect-${g.key}`}
+                  className="h-4 w-4 accent-blue-600"
+                  checked={(decisions[g.key] ?? g.defaultOptionId) === option.id}
+                  onChange={() => onChange(g.key, option.id)}
+                />
+                {option.label}
+              </label>
+            ))}
+          </div>
+        </section>
+      ))}
+      {groups.length > SUSPECT_PREVIEW_GROUPS && (
+        <p className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+          Hiển thị {shown.length} trong {groups.length} nhóm.
+          <Button type="button" variant="info" className="px-2.5 py-1 text-xs" onClick={() => setShowAll((v) => !v)}>
+            {showAll ? 'Thu gọn' : 'Xem tất cả'}
+          </Button>
+        </p>
+      )}
+    </div>
+  );
+}
+
 function defaultResultView(result: ImportCommitLike, itemNoun: string): ImportResultView {
   return {
     title: `Đã nhập ${result.createdCount.toLocaleString('vi-VN')} ${itemNoun}`,
@@ -669,6 +766,7 @@ function ResultView({ view, sheet, fileName }: { view: ImportResultView; sheet: 
           </tbody>
         </table>
       </div>
+      {view.note && <p className="mt-3 border-l-4 border-l-blue-600 bg-blue-50/70 px-3.5 py-2 text-left text-[13px] text-slate-700">{view.note}</p>}
     </div>
   );
 }

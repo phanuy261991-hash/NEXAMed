@@ -90,63 +90,82 @@ export class PatientService {
     if (dto.nationalId) await this.encryptionKeyGuard.assertWritable(tenantId);
 
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
-      const patientCode = await this.businessCodeService.generate(tx, tenantId, actorId, 'PATIENT', new Date());
-
-      let created: Patient;
-      try {
-        created = await this.patientRepository.create(tx, tenantId, actorId, {
-          patientCode,
-          fullName: dto.fullName,
-          dob: new Date(dto.dob),
-          gender: dto.gender,
-          phone: dto.phone,
-          nationalIdEnc: dto.nationalId ? encryptPii(dto.nationalId, encryptionKey) : null,
-          nationalIdHash: dto.nationalId ? hashForLookup(dto.nationalId, encryptionKey) : null,
-          addressJson: dto.address ?? Prisma.JsonNull,
-          allergyNote: dto.allergyNote ?? null,
-          personalHistory: dto.personalHistory ?? null,
-          nationalIdIssuedAt: dto.nationalIdIssuedAt ? new Date(dto.nationalIdIssuedAt) : null,
-          nationalIdIssuedPlace: dto.nationalIdIssuedPlace ?? null,
-          ethnicity: dto.ethnicity ?? null,
-          nationality: dto.nationality ?? null,
-          occupation: dto.occupation ?? null,
-          insuranceNumber: dto.insuranceNumber ?? null,
-          relativeFullName: dto.relativeFullName ?? null,
-          relativeRelationship: dto.relativeRelationship ?? null,
-          relativePhone: dto.relativePhone ?? null,
-          relativeAddress: dto.relativeAddress ?? null,
-        });
-      } catch (err) {
-        if (isNationalIdHashConflict(err)) {
-          throw new PatientDuplicateNationalIdError();
-        }
-        throw err;
-      }
-
-      if (dto.allergenIds !== undefined && dto.allergenIds.length > 0) {
-        await this.patientAllergenRepository.replaceForPatient(tx, tenantId, created.id, actorId, dto.allergenIds);
-      }
-      if (dto.conditionCodes !== undefined && dto.conditionCodes.length > 0) {
-        await this.patientConditionRepository.replaceForPatient(tx, tenantId, created.id, actorId, dto.conditionCodes);
-      }
-      if (dto.familyHistoryRows !== undefined && dto.familyHistoryRows.length > 0) {
-        await this.patientFamilyHistoryRepository.replaceForPatient(tx, tenantId, created.id, actorId, dto.familyHistoryRows);
-      }
-
-      await writeAuditLog(tx, tenantId, {
-        actorId,
-        action: 'patient.created',
-        entityType: 'patient',
-        entityId: created.id,
-        ip: meta.ip,
-        userAgent: meta.userAgent,
-      });
-
+      const created = await this.createInTx(tx, tenantId, actorId, dto, meta, encryptionKey);
       const allergens = await this.patientAllergenRepository.listForPatient(tx, tenantId, created.id);
       const conditions = await this.patientConditionRepository.listForPatient(tx, tenantId, created.id);
       const familyHistoryRows = await this.patientFamilyHistoryRepository.listForPatient(tx, tenantId, created.id);
       return this.toDetail(created, encryptionKey, allergens, conditions, familyHistoryRows);
     });
+  }
+
+  /**
+   * Tạo MỘT hồ sơ trong transaction của người gọi (cấp mã, mã hoá/băm CCCD, dị nguyên/bệnh nền/tiền sử gia đình, nhật ký `patient.created`) — dùng chung cho form thêm tay và Nhập Excel
+   * (#308) để hai đường luôn cùng luật. Người gọi tự kiểm khoá mã hoá (`assertWritable`) TRƯỚC khi mở transaction (một request = một transaction, #264) và truyền `encryptionKey`.
+   * `legacyCode` (mã trong sổ cũ) chỉ có ở Nhập Excel.
+   */
+  async createInTx(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    actorId: string,
+    dto: CreatePatientRequest,
+    meta: RequestMeta,
+    encryptionKey: string,
+    extra: { legacyCode?: string | null } = {},
+  ): Promise<Patient> {
+    const patientCode = await this.businessCodeService.generate(tx, tenantId, actorId, 'PATIENT', new Date());
+
+    let created: Patient;
+    try {
+      created = await this.patientRepository.create(tx, tenantId, actorId, {
+        patientCode,
+        legacyCode: extra.legacyCode ?? null,
+        fullName: dto.fullName,
+        dob: new Date(dto.dob),
+        gender: dto.gender,
+        phone: dto.phone,
+        nationalIdEnc: dto.nationalId ? encryptPii(dto.nationalId, encryptionKey) : null,
+        nationalIdHash: dto.nationalId ? hashForLookup(dto.nationalId, encryptionKey) : null,
+        addressJson: dto.address ?? Prisma.JsonNull,
+        allergyNote: dto.allergyNote ?? null,
+        personalHistory: dto.personalHistory ?? null,
+        nationalIdIssuedAt: dto.nationalIdIssuedAt ? new Date(dto.nationalIdIssuedAt) : null,
+        nationalIdIssuedPlace: dto.nationalIdIssuedPlace ?? null,
+        ethnicity: dto.ethnicity ?? null,
+        nationality: dto.nationality ?? null,
+        occupation: dto.occupation ?? null,
+        insuranceNumber: dto.insuranceNumber ?? null,
+        relativeFullName: dto.relativeFullName ?? null,
+        relativeRelationship: dto.relativeRelationship ?? null,
+        relativePhone: dto.relativePhone ?? null,
+        relativeAddress: dto.relativeAddress ?? null,
+      });
+    } catch (err) {
+      if (isNationalIdHashConflict(err)) {
+        throw new PatientDuplicateNationalIdError();
+      }
+      throw err;
+    }
+
+    if (dto.allergenIds !== undefined && dto.allergenIds.length > 0) {
+      await this.patientAllergenRepository.replaceForPatient(tx, tenantId, created.id, actorId, dto.allergenIds);
+    }
+    if (dto.conditionCodes !== undefined && dto.conditionCodes.length > 0) {
+      await this.patientConditionRepository.replaceForPatient(tx, tenantId, created.id, actorId, dto.conditionCodes);
+    }
+    if (dto.familyHistoryRows !== undefined && dto.familyHistoryRows.length > 0) {
+      await this.patientFamilyHistoryRepository.replaceForPatient(tx, tenantId, created.id, actorId, dto.familyHistoryRows);
+    }
+
+    await writeAuditLog(tx, tenantId, {
+      actorId,
+      action: 'patient.created',
+      entityType: 'patient',
+      entityId: created.id,
+      ip: meta.ip,
+      userAgent: meta.userAgent,
+    });
+
+    return created;
   }
 
   async getPatient(tenantId: string, id: string): Promise<PatientDetail> {
@@ -355,6 +374,7 @@ export class PatientService {
   ): PatientDetail {
     return {
       ...this.toSummary(patient, encryptionKey),
+      legacyCode: patient.legacyCode,
       nationalId: this.readNationalId(patient, encryptionKey),
       nationalIdIssuedAt: patient.nationalIdIssuedAt ? this.formatDob(patient.nationalIdIssuedAt) : null,
       nationalIdIssuedPlace: patient.nationalIdIssuedPlace,

@@ -2516,6 +2516,7 @@ export interface paths {
                                     province?: string;
                                 } | null;
                                 version: number;
+                                legacyCode: string | null;
                                 nationalId: string | null;
                                 nationalIdIssuedAt: string | null;
                                 nationalIdIssuedPlace: string | null;
@@ -2750,6 +2751,7 @@ export interface paths {
                                     province?: string;
                                 } | null;
                                 version: number;
+                                legacyCode: string | null;
                                 nationalId: string | null;
                                 nationalIdIssuedAt: string | null;
                                 nationalIdIssuedPlace: string | null;
@@ -2923,6 +2925,7 @@ export interface paths {
                                     province?: string;
                                 } | null;
                                 version: number;
+                                legacyCode: string | null;
                                 nationalId: string | null;
                                 nationalIdIssuedAt: string | null;
                                 nationalIdIssuedPlace: string | null;
@@ -3087,6 +3090,7 @@ export interface paths {
                                     province?: string;
                                 } | null;
                                 version: number;
+                                legacyCode: string | null;
                                 nationalId: string | null;
                                 nationalIdIssuedAt: string | null;
                                 nationalIdIssuedPlace: string | null;

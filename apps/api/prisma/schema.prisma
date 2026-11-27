@@ -1344,6 +1344,8 @@ model Patient {
   id                    String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
   tenantId              String    @map("tenant_id") @db.Uuid
   patientCode           String    @map("patient_code")
+  // Mã trong sổ/phần mềm cũ của phòng khám (#308, Nhập Excel Bệnh nhân) — chỉ để tra cứu/đối chiếu, KHÔNG thay `patientCode`, không duy nhất.
+  legacyCode            String?   @map("legacy_code")
   fullName              String    @map("full_name")
   dob                   DateTime  @db.Date
   gender                String
@@ -1420,6 +1422,7 @@ model Patient {
   // Đích của composite FK (tenant_id, id) từ appointment/encounter (S2-05, S3) sau này.
   @@unique([tenantId, id])
   @@unique([tenantId, patientCode])
+  @@index([tenantId, legacyCode], map: "patient_tenant_id_legacy_code_idx")
   @@map("patient")
 }
 

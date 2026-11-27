@@ -3,7 +3,9 @@ import type { CreatePatientRequest, UpdatePatientRequest } from '@nexamed/shared
 import { useAppConfig } from '../../app/AppConfigProvider';
 import { queryKey } from '../../shared/api/query-keys';
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
+import type { ImportInput } from '../../shared/api/import-file';
 import {
+  commitPatientImport,
   createPatient,
   exportPatientMedicalRecord,
   findPatientsByNationalId,
@@ -144,6 +146,19 @@ export function useCreatePatientMutation() {
     mutationFn: (body: CreatePatientRequest) => createPatient(body),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'patient', 'list') });
+    },
+  });
+}
+
+/** Commit nhập Excel — làm mới danh sách bệnh nhân VÀ mọi danh mục dùng chung (có thể vừa tạo mới Dân tộc/Quốc tịch/Nghề nghiệp). */
+export function useCommitPatientImportMutation() {
+  const { tenantId } = useAppConfig();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: ImportInput) => commitPatientImport(input),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'patient', 'list') });
+      void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'reference-catalog') });
     },
   });
 }

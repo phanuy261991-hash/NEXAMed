@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { IdentificationBadge, Phone, MapPin, CalendarBlank, UsersThree, type Icon } from '@phosphor-icons/react';
+import { IdentificationBadge, Phone, MapPin, CalendarBlank, ClockCounterClockwise, UsersThree, type Icon } from '@phosphor-icons/react';
 import type { PatientDetail } from '@nexamed/shared';
 import { Button } from '../../shared/ui/Button';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
@@ -78,6 +78,7 @@ export function PatientProfileHeader({
               <IdentityPill icon={IdentificationBadge} accent>
                 {patient.patientCode}
               </IdentityPill>
+              {patient.legacyCode && <IdentityPill icon={ClockCounterClockwise}>Mã cũ {patient.legacyCode}</IdentityPill>}
               <IdentityPill icon={UsersThree} accent>
                 {GENDER_LABEL[patient.gender] ?? patient.gender}
               </IdentityPill>

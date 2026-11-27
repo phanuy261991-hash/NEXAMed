@@ -213,6 +213,8 @@ export const patientFamilyHistoryItemSchema = z.object({
 export type PatientFamilyHistoryItem = z.infer<typeof patientFamilyHistoryItemSchema>;
 
 export const patientDetailSchema = patientSummarySchema.extend({
+  /** Mã trong sổ/phần mềm cũ (nhập từ Excel, #308) — chỉ để tra cứu/đối chiếu; `null` nếu không có. */
+  legacyCode: z.string().nullable(),
   nationalId: z.string().nullable(),
   nationalIdIssuedAt: z.string().nullable(),
   nationalIdIssuedPlace: z.string().nullable(),

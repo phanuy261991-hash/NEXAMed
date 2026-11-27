@@ -63,6 +63,7 @@ export * from './technical-service';
 export * from './lab-partner-dispatch';
 export * from './lab-partner-price-import';
 export * from './technical-service-import';
+export * from './patient-import';
 export * from './pricing';
 export * from './clinical-order';
 export * from './paraclinical-result';

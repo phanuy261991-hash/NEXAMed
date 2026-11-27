@@ -1,7 +1,7 @@
 import { UNREADABLE_LABEL } from '../encryption-key/encryption-key-view';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MagnifyingGlass, Users } from '@phosphor-icons/react';
+import { MagnifyingGlass, UploadSimple, Users } from '@phosphor-icons/react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import type { PatientSummary } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
@@ -18,6 +18,7 @@ import { useHasPermission } from '../auth/usePermission';
 import { usePatientsQuery } from './patient.queries';
 import { computeBirthYear, formatAddressLine, GENDER_LABEL } from './patient-form.utils';
 import { MergePatientsDialog } from './MergePatientsDialog';
+import { PatientImportDialog } from './PatientImportDialog';
 import { useAllWardsQuery, useProvincesQuery } from '../geo/geo.queries';
 
 /**
@@ -51,6 +52,9 @@ export function PatientListPage() {
   const query = usePatientsQuery(debouncedQ);
   const [merging, setMerging] = useState(false);
   const canMerge = useHasPermission('patient', 'merge');
+  // Nhập Excel (#308): cùng quyền thêm hồ sơ tay.
+  const canImport = useHasPermission('patient', 'create');
+  const [importOpen, setImportOpen] = useState(false);
 
   // Bảng tra code→tên cho cột Địa chỉ (docs/DECISIONS.md #038) — `patient.address.province`/
   // `.ward` lưu mã, không lưu tên. Tải 1 lần, cache mãi (`staleTime: Infinity`), memo hoá thành
@@ -113,8 +117,8 @@ export function PatientListPage() {
     <div className="mx-auto flex h-full w-full max-w-[1800px] flex-col gap-3 p-4">
       <h1 className="sr-only">Danh sách bệnh nhân</h1>
 
-      <div className="flex-shrink-0 px-1">
-        <div className="relative max-w-md">
+      <div className="flex flex-shrink-0 flex-wrap items-center gap-3 px-1">
+        <div className="relative w-full max-w-md">
           <MagnifyingGlass
             size={18}
             className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
@@ -124,10 +128,16 @@ export function PatientListPage() {
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Tìm theo tên, số điện thoại, hoặc mã bệnh nhân..."
+            placeholder="Tìm theo tên, số điện thoại, mã bệnh nhân hoặc mã cũ..."
             className="w-full rounded-md border border-slate-300 py-2 pl-10 pr-3 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
           />
         </div>
+        {canImport && (
+          <Button type="button" variant="secondary" className="ml-auto" onClick={() => setImportOpen(true)}>
+            <UploadSimple size={15} weight="bold" aria-hidden="true" />
+            Nhập Excel
+          </Button>
+        )}
       </div>
 
       {query.isPending && (
@@ -256,6 +266,8 @@ export function PatientListPage() {
           </Button>
         )}
       </SelectionToolbar>
+
+      {importOpen && <PatientImportDialog onClose={() => setImportOpen(false)} />}
 
       {merging && mergeCandidates && (
         <MergePatientsDialog

@@ -1,9 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { Patient } from '@prisma/client';
+import { escapeLikePattern } from '../../common/like-pattern';
 
 export interface CreatePatientData {
   patientCode: string;
+  /** Mã trong sổ/phần mềm cũ (Nhập Excel, #308); vắng = không có. */
+  legacyCode?: string | null;
   fullName: string;
   dob: Date;
   gender: string;
@@ -70,10 +73,14 @@ export class PatientRepository {
   ): Promise<Patient[]> {
     const where: Prisma.PatientWhereInput = { tenantId, deletedAt: null };
     if (params.search) {
+      // Prisma KHÔNG tự thoát ký tự đại diện của LIKE: gõ "%" hay "_" sẽ khớp mọi hồ sơ nếu không thoát.
+      const raw = escapeLikePattern(params.search.raw);
       where.OR = [
-        { patientCode: { startsWith: params.search.raw, mode: 'insensitive' } },
-        { phone: { startsWith: params.search.raw } },
-        { searchKey: { contains: params.search.normalized } },
+        { patientCode: { startsWith: raw, mode: 'insensitive' } },
+        { phone: { startsWith: raw } },
+        // Mã hồ sơ cũ (Nhập Excel, #308) — gõ từ đầu mã như `patientCode`.
+        { legacyCode: { startsWith: raw, mode: 'insensitive' } },
+        { searchKey: { contains: escapeLikePattern(params.search.normalized) } },
         // Số thẻ BHYT khớp chính xác (S2-04, #243) — id đã tra qua mã băm ở service.
         ...(params.search.cardPatientIds && params.search.cardPatientIds.length > 0 ? [{ id: { in: params.search.cardPatientIds } }] : []),
       ];
@@ -176,6 +183,38 @@ export class PatientRepository {
       where: { tenantId, id: { in: ids } },
       select: { id: true, fullName: true, patientCode: true },
     });
+  }
+
+  /**
+   * Hồ sơ ĐÃ CÓ có thể trùng với các dòng của file nhập (#308): cùng họ tên đã chuẩn hoá (`searchKey`, như PAT-03), cùng băm CCCD hoặc cùng Mã hồ sơ cũ. MỘT truy vấn cho cả file;
+   * ngày sinh/điều kiện còn lại do người gọi lọc tiếp. Bỏ hồ sơ đã gộp (`mergedIntoId`) — chúng không còn là hồ sơ sống.
+   */
+  findPossibleDuplicatesForImport(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    params: { searchKeys: string[]; nationalIdHashes: string[]; legacyCodes: string[] },
+  ): Promise<Pick<Patient, 'id' | 'patientCode' | 'fullName' | 'dob' | 'gender' | 'phone' | 'searchKey' | 'nationalIdHash' | 'legacyCode'>[]> {
+    const or: Prisma.PatientWhereInput[] = [];
+    if (params.searchKeys.length > 0) or.push({ searchKey: { in: params.searchKeys } });
+    if (params.nationalIdHashes.length > 0) or.push({ nationalIdHash: { in: params.nationalIdHashes } });
+    if (params.legacyCodes.length > 0) or.push({ legacyCode: { in: params.legacyCodes } });
+    if (or.length === 0) return Promise.resolve([]);
+    return tx.patient.findMany({
+      where: { tenantId, deletedAt: null, mergedIntoId: null, OR: or },
+      select: { id: true, patientCode: true, fullName: true, dob: true, gender: true, phone: true, searchKey: true, nationalIdHash: true, legacyCode: true },
+      orderBy: { id: 'asc' },
+    });
+  }
+
+  /** Lần khám gần nhất (giờ tiếp nhận) của từng bệnh nhân — hiện ở thẻ "đã có hồ sơ" khi nhập Excel. Mọi chi nhánh (hồ sơ bệnh nhân dùng chung cả công ty). */
+  async lastVisitByPatient(tx: Prisma.TransactionClient, tenantId: string, patientIds: string[]): Promise<Map<string, Date>> {
+    if (patientIds.length === 0) return new Map();
+    const rows = await tx.encounter.groupBy({
+      by: ['patientId'],
+      where: { tenantId, patientId: { in: patientIds }, deletedAt: null },
+      _max: { checkedInAt: true },
+    });
+    return new Map(rows.flatMap((r) => (r._max.checkedInAt ? [[r.patientId, r._max.checkedInAt] as const] : [])));
   }
 
   async updateIfVersionMatches(

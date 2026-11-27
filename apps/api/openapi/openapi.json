@@ -5391,6 +5391,12 @@
                         "version": {
                           "type": "integer"
                         },
+                        "legacyCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "nationalId": {
                           "type": [
                             "string",
@@ -5581,6 +5587,7 @@
                         "nationalIdUnreadable",
                         "address",
                         "version",
+                        "legacyCode",
                         "nationalId",
                         "nationalIdIssuedAt",
                         "nationalIdIssuedPlace",
@@ -6266,6 +6273,12 @@
                         "version": {
                           "type": "integer"
                         },
+                        "legacyCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "nationalId": {
                           "type": [
                             "string",
@@ -6456,6 +6469,7 @@
                         "nationalIdUnreadable",
                         "address",
                         "version",
+                        "legacyCode",
                         "nationalId",
                         "nationalIdIssuedAt",
                         "nationalIdIssuedPlace",
@@ -6843,6 +6857,12 @@
                         "version": {
                           "type": "integer"
                         },
+                        "legacyCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "nationalId": {
                           "type": [
                             "string",
@@ -7033,6 +7053,7 @@
                         "nationalIdUnreadable",
                         "address",
                         "version",
+                        "legacyCode",
                         "nationalId",
                         "nationalIdIssuedAt",
                         "nationalIdIssuedPlace",
@@ -7317,6 +7338,12 @@
                         "version": {
                           "type": "integer"
                         },
+                        "legacyCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "nationalId": {
                           "type": [
                             "string",
@@ -7507,6 +7534,7 @@
                         "nationalIdUnreadable",
                         "address",
                         "version",
+                        "legacyCode",
                         "nationalId",
                         "nationalIdIssuedAt",
                         "nationalIdIssuedPlace",

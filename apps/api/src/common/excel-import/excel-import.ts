@@ -25,6 +25,10 @@ export interface ImportColumnBase {
   text?: boolean;
   /** `'required'` = cột bắt buộc phải có trong file; giá trị khác (hoặc vắng) = tuỳ chọn. */
   requirement?: string;
+  /** Tên gọi khác của cột trong file người dùng (ví dụ "Phái" cho "Giới tính") — nhận diện như nhãn chính, không dùng ở file mẫu. */
+  aliases?: readonly string[];
+  /** Cột ngày: ô định dạng ngày của Excel được đọc thành `yyyy-mm-dd` (không phụ thuộc kiểu hiển thị của ô). */
+  date?: boolean;
 }
 
 /** Dung lượng tối đa của file nhập Excel (đồng bộ ở mọi controller nhập). */
@@ -52,9 +56,11 @@ export function headerLabelOf(headerText: string): string {
   return headerText.replace(/\s*[*(].*$/, '').trim();
 }
 
-export function readCell(cell: ExcelJS.Cell): Cell {
+export function readCell(cell: ExcelJS.Cell, asDate = false): Cell {
   const v = cell.value;
   if (v === null || v === undefined) return null;
+  // Ô ngày thật: ExcelJS trả mốc UTC của ngày đó — lấy phần ngày theo UTC để không lệch múi giờ.
+  if (asDate && v instanceof Date) return Number.isNaN(v.getTime()) ? null : v.toISOString().slice(0, 10);
   if (typeof v === 'number') return v;
   if (typeof v === 'string') {
     const t = v.trim();
@@ -89,7 +95,7 @@ export interface HeaderMatch {
 
 /** Tìm dòng tiêu đề: cột khớp nhãn (bỏ dấu, không phân biệt hoa/thường) — khớp đúng trước, rồi khớp phần đầu ("Họ và tên KH" → "Họ và tên"). Thứ tự cột trong file tuỳ ý. */
 export function findHeader(sheet: ExcelJS.Worksheet, columns: readonly ImportColumnBase[]): HeaderMatch | null {
-  const labels = columns.map((c) => ({ key: c.key, label: normalizeImportName(c.label) }));
+  const labels = columns.flatMap((c) => [c.label, ...(c.aliases ?? [])].map((label) => ({ key: c.key, label: normalizeImportName(label) })));
   const minMatches = Math.min(2, columns.length);
   for (let row = 1; row <= Math.min(sheet.rowCount, HEADER_SCAN_ROWS); row++) {
     const heads: { col: number; text: string; norm: string }[] = [];
@@ -129,7 +135,7 @@ function collectRows(sheet: ExcelJS.Worksheet, columns: readonly ImportColumnBas
     let any = false;
     for (const c of columns) {
       const col = header.index.get(c.key);
-      const v = col === undefined ? null : readCell(row.getCell(col));
+      const v = col === undefined ? null : readCell(row.getCell(col), c.date);
       cells[c.key] = v;
       if (v !== null) any = true;
     }

@@ -1,14 +1,29 @@
 import type {
   CheckPatientDuplicateResponse,
   CreatePatientRequest,
+  ImportInspectResponse,
   ListPatientsResponse,
   PatientByNationalIdResponse,
   PatientByPhoneResponse,
   PatientClinicalSummaryResponse,
   PatientDetail,
+  PatientImportCommitResponse,
+  PatientImportPreviewResponse,
   UpdatePatientRequest,
 } from '@nexamed/shared';
-import { apiErrorFromResponse, getAccessToken, getApiClient, resolveApiUrl, unwrap } from '../../shared/api/client';
+import { apiErrorFromResponse, downloadFile, getAccessToken, getApiClient, resolveApiUrl, unwrap } from '../../shared/api/client';
+import { uploadImportFile, type ImportInput } from '../../shared/api/import-file';
+
+/** Nhập Excel Bệnh nhân (docs/DECISIONS.md #308) — file nhị phân/multipart nên gọi `downloadFile`/`uploadFile`, không qua client sinh từ OpenAPI. */
+export async function downloadPatientImportTemplate(): Promise<void> {
+  await downloadFile('/api/v1/patients/import-template', 'mau-nhap-benh-nhan.xlsx');
+}
+
+export const inspectPatientImport = ({ file, sheet }: ImportInput) => uploadImportFile<ImportInspectResponse>('/api/v1/patients/import/inspect', file, sheet);
+export const previewPatientImport = ({ file, sheet, mappings, decisions }: ImportInput) =>
+  uploadImportFile<PatientImportPreviewResponse>('/api/v1/patients/import/preview', file, sheet, mappings, decisions);
+export const commitPatientImport = ({ file, sheet, mappings, decisions }: ImportInput) =>
+  uploadImportFile<PatientImportCommitResponse>('/api/v1/patients/import/commit', file, sheet, mappings, decisions);
 
 export async function listPatients(params: {
   q?: string;

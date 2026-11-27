@@ -129,6 +129,7 @@ const ACTION_LABELS: Record<string, string> = {
   // patient
   'patient.created': 'Tạo hồ sơ bệnh nhân',
   'patient.updated': 'Sửa hồ sơ bệnh nhân',
+  'patient.imported': 'Nhập hồ sơ bệnh nhân từ Excel',
   'patient.photo_updated': 'Đổi ảnh đại diện',
   'patient.merged': 'Gộp hồ sơ trùng',
   'patient.viewed': 'Xem hồ sơ bệnh nhân',

@@ -76,3 +76,40 @@ export const importMappingViewSchema = z.object({
   pendingCount: z.number().int(),
 });
 export type ImportMappingView = z.infer<typeof importMappingViewSchema>;
+
+/**
+ * Nhóm "nghi trùng" ở bước xem trước (docs/DECISIONS.md #308, Nhập Excel Bệnh nhân): một nhóm gồm các bên giống nhau (dòng trong file và/hoặc hồ sơ đã có) và các lựa chọn xử lý.
+ * Hệ thống không tự xoá hay gộp gì: người nhập chọn, mặc định là phương án an toàn (`defaultOptionId`). Chưa chọn thì dùng mặc định. Khoá nhóm do máy chủ đặt, web gửi lại nguyên văn.
+ */
+export const importSuspectItemSchema = z.object({
+  /** Nhãn nhỏ phía trên: "Dòng 25 trong file", "Hồ sơ có sẵn BN2611000025". */
+  label: z.string(),
+  /** Dòng đậm: tên người/mặt hàng. */
+  title: z.string(),
+  /** Các dòng chi tiết bên dưới (ngày sinh, giới tính, số điện thoại, lần khám cuối...). */
+  lines: z.array(z.string()),
+  /** `true` = bên đã có trong hệ thống (tô nhấn); `false` = dòng trong file. */
+  existing: z.boolean(),
+});
+export type ImportSuspectItem = z.infer<typeof importSuspectItemSchema>;
+
+export const importSuspectOptionSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  /** Số dòng trong file SẼ được nhập nếu chọn phương án này — để hộp thoại tính "Nhập N" khi người dùng đổi lựa chọn. */
+  createRows: z.array(z.number().int()),
+});
+export type ImportSuspectOption = z.infer<typeof importSuspectOptionSchema>;
+
+export const importSuspectGroupSchema = z.object({
+  key: z.string(),
+  title: z.string(),
+  items: z.array(importSuspectItemSchema),
+  options: z.array(importSuspectOptionSchema).min(1),
+  defaultOptionId: z.string(),
+});
+export type ImportSuspectGroup = z.infer<typeof importSuspectGroupSchema>;
+
+/** Lựa chọn xử lý nghi trùng: khoá nhóm → mã phương án. */
+export const importDecisionsSchema = z.record(z.string().max(100), z.string().max(60));
+export type ImportDecisions = z.infer<typeof importDecisionsSchema>;
