@@ -1,4 +1,5 @@
 import type { Prisma } from '@prisma/client';
+import { resolveAuditIp } from '../network/client-ip';
 
 export interface AuditLogEntry {
   actorId: string | null;
@@ -37,7 +38,8 @@ export function writeAuditLog(
       entityId: entry.entityId,
       beforeJson: entry.beforeJson,
       afterJson: entry.afterJson,
-      ip: entry.ip ?? null,
+      // IP cổng Docker (che IP thật) ghi là null = "không xác định" — xem `infrastructure/network/client-ip.ts`.
+      ip: resolveAuditIp(entry.ip),
       userAgent: entry.userAgent ?? null,
     },
     select: { id: true },

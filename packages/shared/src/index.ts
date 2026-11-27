@@ -9,6 +9,7 @@ export * from './patient-document';
 export * from './appointment';
 export * from './encounter';
 export * from './user-account';
+export * from './login-history';
 export * from './role';
 export * from './department';
 export * from './clinic';

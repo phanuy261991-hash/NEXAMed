@@ -96,6 +96,7 @@ const LOGIN_ONLY_ROUTES = new Set<string>([
   'POST /api/v1/auth/switch-branch',
   'POST /api/v1/break-glass',
   'GET /api/v1/users/me',
+  'GET /api/v1/users/me/login-history',
   'PATCH /api/v1/users/me',
   // Cấu hình tối thiểu tự-phục vụ (mọi nhân viên cần đọc để UI hoạt động đúng, không lộ dữ liệu nghiệp vụ).
   'GET /api/v1/clinic-settings/deferred-payment-enabled',

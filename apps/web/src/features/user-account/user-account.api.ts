@@ -1,6 +1,7 @@
 import type {
   CreateUserAccountRequest,
   ListUserAccountsResponse,
+  LoginHistoryResponse,
   ResetUserPasswordRequest,
   UpdateOwnProfileRequest,
   UnlockUserAccountRequest,
@@ -56,4 +57,13 @@ export async function uploadUserAccountSignature(id: string, file: File, version
 /** Một tài khoản theo id — dùng cho `useEditedRecordGuard`. */
 export async function getUserAccount(id: string): Promise<UserAccountSummary> {
   return unwrap(await getApiClient().GET('/api/v1/users/{id}', { params: { path: { id } } })) as UserAccountSummary;
+}
+
+/** Lịch sử đăng nhập (docs/DECISIONS.md #306 bổ sung): của một tài khoản (quyền sửa tài khoản, phân trang con trỏ) và của chính mình (10 lần gần nhất). */
+export async function getUserLoginHistory(id: string, query: { filter: 'all' | 'failed'; cursor?: string }): Promise<LoginHistoryResponse> {
+  return unwrap(await getApiClient().GET('/api/v1/users/{id}/login-history', { params: { path: { id }, query } })) as LoginHistoryResponse;
+}
+
+export async function getMyLoginHistory(): Promise<LoginHistoryResponse> {
+  return unwrap(await getApiClient().GET('/api/v1/users/me/login-history')) as LoginHistoryResponse;
 }

@@ -18,6 +18,8 @@ export * from './errors';
 export * from './iam/lockout';
 export * from './iam/constants';
 export * from './iam/break-glass';
+export * from './iam/user-agent';
+export * from './iam/client-ip';
 export * from './iam/employment-status';
 export * from './ports';
 export * from './entity';

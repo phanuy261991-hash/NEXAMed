@@ -1,10 +1,12 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CreateUserAccountRequest, ResetUserPasswordRequest, UnlockUserAccountRequest, UpdateOwnProfileRequest, UpdateUserAccountRequest } from '@nexamed/shared';
 import { useAppConfig } from '../../app/AppConfigProvider';
 import { queryKey } from '../../shared/api/query-keys';
 import {
   createUserAccount,
+  getMyLoginHistory,
   getMyProfile,
+  getUserLoginHistory,
   listUserAccounts,
   resetUserPassword,
   unlockUserAccount,
@@ -97,4 +99,21 @@ export function useUpdateMyProfileMutation() {
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'users', 'me') });
     },
   });
+}
+
+/** Lịch sử đăng nhập của MỘT tài khoản (tab ở Sửa tài khoản): 50 dòng/trang, tải thêm bằng con trỏ; đổi bộ lọc là một truy vấn mới. */
+export function useUserLoginHistoryQuery(userId: string, filter: 'all' | 'failed') {
+  const { tenantId } = useAppConfig();
+  return useInfiniteQuery({
+    queryKey: queryKey(tenantId, 'login-history', userId, filter),
+    queryFn: ({ pageParam }: { pageParam: string | undefined }) => getUserLoginHistory(userId, { filter, cursor: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+  });
+}
+
+/** 10 lần đăng nhập gần nhất của chính mình. */
+export function useMyLoginHistoryQuery() {
+  const { tenantId } = useAppConfig();
+  return useQuery({ queryKey: queryKey(tenantId, 'login-history', 'me'), queryFn: getMyLoginHistory });
 }

@@ -12029,6 +12029,194 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/v1/users/me/login-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 10 lần đăng nhập gần nhất của chính mình (thời điểm, kết quả, địa chỉ máy, trình duyệt) — không cần quyền riêng */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    occurredAt: string;
+                                    /** @enum {string} */
+                                    result: "SUCCESS" | "FAILED" | "LOCKED" | "UNLOCKED_TRUSTED_DEVICE";
+                                    ip: string | null;
+                                    browser: string | null;
+                                }[];
+                                /** Format: uuid */
+                                nextCursor: string | null;
+                                counts: {
+                                    all: number;
+                                    failed: number;
+                                };
+                                lastSuccess: {
+                                    occurredAt: string;
+                                    ip: string | null;
+                                    browser: string | null;
+                                } | null;
+                                failedLast7Days: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{id}/login-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lịch sử đăng nhập của một tài khoản (50 dòng/trang, lọc Thất bại) — quyền user_account.manage */
+        get: {
+            parameters: {
+                query?: {
+                    filter?: "all" | "failed";
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    occurredAt: string;
+                                    /** @enum {string} */
+                                    result: "SUCCESS" | "FAILED" | "LOCKED" | "UNLOCKED_TRUSTED_DEVICE";
+                                    ip: string | null;
+                                    browser: string | null;
+                                }[];
+                                /** Format: uuid */
+                                nextCursor: string | null;
+                                counts: {
+                                    all: number;
+                                    failed: number;
+                                };
+                                lastSuccess: {
+                                    occurredAt: string;
+                                    ip: string | null;
+                                    browser: string | null;
+                                } | null;
+                                failedLast7Days: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền user_account.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại hoặc thuộc tenant khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/{id}": {
         parameters: {
             query?: never;
@@ -36148,12 +36336,40 @@ export interface paths {
                                     rowNumber: number;
                                     code: string;
                                     reason: string;
+                                    column?: string;
+                                    value?: string;
                                 }[];
                                 newCatalogItems: {
                                     /** @enum {string} */
                                     category: "ETHNICITY" | "NATIONALITY" | "PATIENT_SOURCE" | "EXAM_TYPE" | "RECEPTION_TYPE" | "EXAM_FORM" | "PRIORITY_REASON" | "PRICE_TYPE" | "OCCUPATION" | "ACADEMIC_TITLE" | "STAFF_POSITION" | "EMPLOYMENT_STATUS" | "EMPLOYMENT_TYPE" | "UNIT" | "PAYMENT_METHOD" | "INCOME_EXPENSE_TYPE" | "ACTIVE_INGREDIENT" | "DRUG_GROUP" | "DRUG_ROUTE" | "DOSAGE_FORM" | "STORAGE_CONDITION" | "MANUFACTURER" | "COUNTRY_OF_ORIGIN" | "STORAGE_LOCATION" | "DRUG_USAGE_TIMING" | "ICD10_ABBREVIATION" | "TECH_SERVICE_CATEGORY" | "SPECIMEN_TYPE" | "LAB_RESULT_UNIT" | "TREATMENT_FORM" | "SERVICE_DECLINE_REASON" | "SUPPLY_GROUP";
                                     name: string;
                                 }[];
+                                mapping: {
+                                    items: {
+                                        key: string;
+                                        category: string;
+                                        categoryLabel: string;
+                                        name: string;
+                                        rowCount: number;
+                                        choice: {
+                                            /** @enum {string} */
+                                            action: "MAP";
+                                            code: string;
+                                        } | {
+                                            /** @enum {string} */
+                                            action: "CREATE";
+                                        } | null;
+                                        remembered: boolean;
+                                    }[];
+                                    options: {
+                                        [key: string]: {
+                                            code: string;
+                                            name: string;
+                                        }[];
+                                    };
+                                    canCreate: boolean;
+                                    pendingCount: number;
+                                };
                                 exampleRowCount: number;
                             };
                             meta: Record<string, never>;

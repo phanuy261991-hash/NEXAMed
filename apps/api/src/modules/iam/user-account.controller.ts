@@ -18,6 +18,7 @@ import type { Request } from 'express';
 import { z } from 'zod';
 import {
   createUserAccountRequestSchema,
+  listLoginHistoryQuerySchema,
   listUserAccountsQuerySchema,
   resetUserPasswordRequestSchema,
   unlockUserAccountRequestSchema,
@@ -28,6 +29,7 @@ import { JwtAuthGuard } from '../../common/jwt-auth.guard';
 import { PermissionGuard } from '../../common/permission.guard';
 import { RequirePermission } from '../../common/require-permission.decorator';
 import { extractRequestMeta } from '../../common/request-meta';
+import { LoginHistoryService } from './login-history.service';
 import { MAX_SIGNATURE_SIZE_BYTES, UserAccountService } from './user-account.service';
 
 /** `version` đến từ multipart field dạng text (multer đặt vào `req.body` như mọi field không phải file), cùng khuôn `uploadPatientPhotoFormSchema`. */
@@ -37,7 +39,10 @@ const uploadSignatureFormSchema = z.object({ version: z.coerce.number().int().po
 @Controller('users')
 @UseGuards(JwtAuthGuard, PermissionGuard)
 export class UserAccountController {
-  constructor(private readonly userAccountService: UserAccountService) {}
+  constructor(
+    private readonly userAccountService: UserAccountService,
+    private readonly loginHistoryService: LoginHistoryService,
+  ) {}
 
   @Post()
   @RequirePermission('user_account', 'manage')
@@ -69,6 +74,13 @@ export class UserAccountController {
     return this.userAccountService.getUserAccount(tenantId, userId);
   }
 
+  /** 10 lần đăng nhập gần nhất CỦA CHÍNH MÌNH (hộp "Thông tin tài khoản") — mọi vai trò xem được, id lấy từ token. Khai TRƯỚC `:id/...`. */
+  @Get('me/login-history')
+  async getMyLoginHistory(@Req() req: Request) {
+    const { userId, tenantId } = req.user!;
+    return this.loginHistoryService.getOwn(tenantId, userId);
+  }
+
   /** Tự sửa 4 trường liên hệ của chính mình — xem docstring `updateOwnProfileRequestSchema`. */
   @Patch('me')
   async updateMyProfile(@Body() body: unknown, @Req() req: Request) {
@@ -82,6 +94,15 @@ export class UserAccountController {
   async getById(@Param('id') id: string, @Req() req: Request) {
     const { tenantId } = req.user!;
     return this.userAccountService.getUserAccount(tenantId, id);
+  }
+
+  /** Lịch sử đăng nhập của MỘT tài khoản (tab "Lịch sử đăng nhập" ở Sửa tài khoản) — cần quyền sửa tài khoản đó; 50 dòng/trang, lọc "Thất bại". */
+  @Get(':id/login-history')
+  @RequirePermission('user_account', 'manage', { entityIdParam: 'id' })
+  async getLoginHistory(@Param('id') id: string, @Query() query: unknown, @Req() req: Request) {
+    const dto = listLoginHistoryQuerySchema.parse(query);
+    const { tenantId } = req.user!;
+    return this.loginHistoryService.getForAdmin(tenantId, id, dto);
   }
 
   @Patch(':id')

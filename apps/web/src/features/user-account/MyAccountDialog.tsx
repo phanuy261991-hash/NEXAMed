@@ -14,6 +14,7 @@ import { getInitials } from '../../shared/format/initials';
 import { useDepartmentOptionsQuery } from '../department/department.queries';
 import { useReferenceCatalogQuery } from '../reference-catalog/reference-catalog.queries';
 import { roleLabel } from '../role/role-labels';
+import { MyLoginHistorySection } from './MyLoginHistorySection';
 import { useMyProfileQuery, useUpdateMyProfileMutation } from './user-account.queries';
 
 const SECTION_BADGE_CLASS =
@@ -399,6 +400,11 @@ export function MyAccountDialog({ onClose }: { onClose: () => void }) {
                   </Button>
                 </div>
               </form>
+
+              <div className="relative rounded-lg border border-slate-200 p-6 pt-8">
+                <span className={SECTION_BADGE_CLASS}>Đăng nhập gần đây</span>
+                <MyLoginHistorySection />
+              </div>
             </div>
           )}
         </div>

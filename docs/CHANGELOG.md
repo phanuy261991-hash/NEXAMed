@@ -2,6 +2,12 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 27/11/2026 (phần 2) — Lịch sử đăng nhập theo tài khoản; IP cổng Docker ghi "Không xác định" (`docs/DECISIONS.md` #307, chưa push)
+
+- Tab "Lịch sử đăng nhập" ở Sửa tài khoản (thời điểm, kết quả, địa chỉ máy, trình duyệt; Tất cả/Thất bại; 50 dòng + Tải thêm) và khung "Đăng nhập gần đây" (10 lần) trong Thông tin tài khoản của tôi. Quyền xem tài khoản khác: `user_account.manage`. Không migration.
+- Nhật ký kiểm toán không còn ghi IP cổng Docker như IP máy (ghi null, hiện "Không xác định"). IP thật ở NAS cần DSM Reverse Proxy — chưa làm.
+- Chưa kiểm Chrome tab quản trị (xem #307).
+
 ## 27/11/2026 — Nhập Excel: bước "Ghép tên" có nhớ cho Thuốc & Vật tư và Dịch vụ kỹ thuật; sửa lỗi xem trước file lớn trên máy chủ yếu (`docs/DECISIONS.md` #306 bổ sung)
 
 - Tên chưa khớp danh mục không còn tự tạo ngầm: bước 2 "Ghép tên" cho chọn mục có sẵn (được nhớ, lần nhập sau tự ghép) hoặc "Tạo mới". Bảng mới `import_alias` (migration `20261127100000_import_alias`; môi trường khác cần `db:deploy`), chung cả công ty.

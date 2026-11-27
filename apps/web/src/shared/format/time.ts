@@ -33,3 +33,13 @@ export function vnDateAndTimeToIso(date: string, time: string): string | null {
   const ms = Date.UTC(Number(d[1]), Number(d[2]) - 1, Number(d[3]), Number(t[1]) - 7, Number(t[2]));
   return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
 }
+
+/** Giờ "HH:mm:ss" và ngày "dd/MM/yyyy" theo giờ Việt Nam — hai dòng của cột Thời điểm trong lịch sử đăng nhập. */
+export function splitDateTimeVn(iso: string): { time: string; date: string } {
+  const vn = new Date(new Date(iso).getTime() + 7 * 3_600_000);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return {
+    time: `${pad(vn.getUTCHours())}:${pad(vn.getUTCMinutes())}:${pad(vn.getUTCSeconds())}`,
+    date: `${pad(vn.getUTCDate())}/${pad(vn.getUTCMonth() + 1)}/${vn.getUTCFullYear()}`,
+  };
+}

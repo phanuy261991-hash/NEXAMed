@@ -13,6 +13,8 @@ import { UserAccountAuthRepository } from './user-account-auth.repository';
 import { BreakGlassController } from './break-glass.controller';
 import { BreakGlassService } from './break-glass.service';
 import { BreakGlassRepository } from './break-glass.repository';
+import { LoginHistoryRepository } from './login-history.repository';
+import { LoginHistoryService } from './login-history.service';
 import { UserAccountController } from './user-account.controller';
 import { UserAccountService } from './user-account.service';
 import { UserAccountRepository } from './user-account.repository';
@@ -122,6 +124,8 @@ function loginIpLimitOverride(value: unknown): number | null {
     BreakGlassService,
     BreakGlassRepository,
     UserAccountService,
+    LoginHistoryRepository,
+    LoginHistoryService,
     UserAccountRepository,
     RoleService,
     RoleRepository,

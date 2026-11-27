@@ -287,7 +287,9 @@ import {
   listRoomOptionsResponseSchema,
   listRoomsResponseSchema,
   listWardsResponseSchema,
+  listLoginHistoryQuerySchema,
   listUserAccountsQuerySchema,
+  loginHistoryResponseSchema,
   listUserAccountsResponseSchema,
   loginRequestSchema,
   loginResponseSchema,
@@ -2103,6 +2105,33 @@ registry.registerPath({
   responses: {
     200: jsonResponse('Thành công', envelope(userAccountSummarySchema)),
     401: errorResponse('Thiếu hoặc sai access token'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/users/me/login-history',
+  tags: ['user-account'],
+  summary: '10 lần đăng nhập gần nhất của chính mình (thời điểm, kết quả, địa chỉ máy, trình duyệt) — không cần quyền riêng',
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: jsonResponse('Thành công', envelope(loginHistoryResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/users/{id}/login-history',
+  tags: ['user-account'],
+  summary: 'Lịch sử đăng nhập của một tài khoản (50 dòng/trang, lọc Thất bại) — quyền user_account.manage',
+  security: [{ bearerAuth: [] }],
+  request: { params: userIdParams, query: listLoginHistoryQuerySchema },
+  responses: {
+    200: jsonResponse('Thành công', envelope(loginHistoryResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền user_account.manage'),
+    404: errorResponse('Không tìm thấy (không tồn tại hoặc thuộc tenant khác)'),
   },
 });
 

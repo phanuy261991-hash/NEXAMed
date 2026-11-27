@@ -32784,6 +32784,459 @@
         }
       }
     },
+    "/api/v1/users/me/login-history": {
+      "get": {
+        "tags": [
+          "user-account"
+        ],
+        "summary": "10 lần đăng nhập gần nhất của chính mình (thời điểm, kết quả, địa chỉ máy, trình duyệt) — không cần quyền riêng",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "occurredAt": {
+                                "type": "string"
+                              },
+                              "result": {
+                                "type": "string",
+                                "enum": [
+                                  "SUCCESS",
+                                  "FAILED",
+                                  "LOCKED",
+                                  "UNLOCKED_TRUSTED_DEVICE"
+                                ]
+                              },
+                              "ip": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "browser": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "occurredAt",
+                              "result",
+                              "ip",
+                              "browser"
+                            ]
+                          }
+                        },
+                        "nextCursor": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
+                        },
+                        "counts": {
+                          "type": "object",
+                          "properties": {
+                            "all": {
+                              "type": "integer"
+                            },
+                            "failed": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "all",
+                            "failed"
+                          ]
+                        },
+                        "lastSuccess": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "occurredAt": {
+                              "type": "string"
+                            },
+                            "ip": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "browser": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "occurredAt",
+                            "ip",
+                            "browser"
+                          ]
+                        },
+                        "failedLast7Days": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "items",
+                        "nextCursor",
+                        "counts",
+                        "lastSuccess",
+                        "failedLast7Days"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{id}/login-history": {
+      "get": {
+        "tags": [
+          "user-account"
+        ],
+        "summary": "Lịch sử đăng nhập của một tài khoản (50 dòng/trang, lọc Thất bại) — quyền user_account.manage",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "failed"
+              ],
+              "default": "all"
+            },
+            "required": false,
+            "name": "filter",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "occurredAt": {
+                                "type": "string"
+                              },
+                              "result": {
+                                "type": "string",
+                                "enum": [
+                                  "SUCCESS",
+                                  "FAILED",
+                                  "LOCKED",
+                                  "UNLOCKED_TRUSTED_DEVICE"
+                                ]
+                              },
+                              "ip": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "browser": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "occurredAt",
+                              "result",
+                              "ip",
+                              "browser"
+                            ]
+                          }
+                        },
+                        "nextCursor": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
+                        },
+                        "counts": {
+                          "type": "object",
+                          "properties": {
+                            "all": {
+                              "type": "integer"
+                            },
+                            "failed": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "all",
+                            "failed"
+                          ]
+                        },
+                        "lastSuccess": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "occurredAt": {
+                              "type": "string"
+                            },
+                            "ip": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "browser": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "occurredAt",
+                            "ip",
+                            "browser"
+                          ]
+                        },
+                        "failedLast7Days": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "items",
+                        "nextCursor",
+                        "counts",
+                        "lastSuccess",
+                        "failedLast7Days"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền user_account.manage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy (không tồn tại hoặc thuộc tenant khác)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/users/{id}": {
       "get": {
         "tags": [
@@ -91519,6 +91972,12 @@
                               },
                               "reason": {
                                 "type": "string"
+                              },
+                              "column": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
                               }
                             },
                             "required": [
@@ -91581,6 +92040,120 @@
                             ]
                           }
                         },
+                        "mapping": {
+                          "type": "object",
+                          "properties": {
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "category": {
+                                    "type": "string"
+                                  },
+                                  "categoryLabel": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "rowCount": {
+                                    "type": "integer"
+                                  },
+                                  "choice": {
+                                    "oneOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "action": {
+                                            "type": "string",
+                                            "enum": [
+                                              "MAP"
+                                            ]
+                                          },
+                                          "code": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 100
+                                          }
+                                        },
+                                        "required": [
+                                          "action",
+                                          "code"
+                                        ]
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "action": {
+                                            "type": "string",
+                                            "enum": [
+                                              "CREATE"
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "action"
+                                        ]
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "remembered": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "category",
+                                  "categoryLabel",
+                                  "name",
+                                  "rowCount",
+                                  "choice",
+                                  "remembered"
+                                ]
+                              }
+                            },
+                            "options": {
+                              "type": "object",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "code": {
+                                      "type": "string"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "code",
+                                    "name"
+                                  ]
+                                }
+                              }
+                            },
+                            "canCreate": {
+                              "type": "boolean"
+                            },
+                            "pendingCount": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "items",
+                            "options",
+                            "canCreate",
+                            "pendingCount"
+                          ]
+                        },
                         "exampleRowCount": {
                           "type": "integer"
                         }
@@ -91590,6 +92163,7 @@
                         "duplicateRows",
                         "errorRows",
                         "newCatalogItems",
+                        "mapping",
                         "exampleRowCount"
                       ]
                     },

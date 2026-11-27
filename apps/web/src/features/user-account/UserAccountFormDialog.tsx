@@ -9,6 +9,7 @@ import { SaveFlashBanner } from '../../shared/ui/SaveFlashBanner';
 import { useSaveFlash } from '../../shared/hooks/useSaveFlash';
 import { useSaveAttempt } from '../../shared/hooks/useSaveAttempt';
 import { RecordFormNotice } from '../../shared/ui/RecordFormNotice';
+import { LoginHistoryPane } from './LoginHistoryPane';
 import { useAuthStore } from '../auth/auth.store';
 import { useHasPermission } from '../auth/usePermission';
 import { useBranchesQuery } from '../branch/branch.queries';
@@ -32,7 +33,9 @@ const TABS = [
   { id: 'professional', label: 'Chuyên môn và Pháp lý' },
   { id: 'config', label: 'Cấu hình và Vai trò' },
 ] as const;
-type TabId = (typeof TABS)[number]['id'];
+/** Tab chỉ xem, chỉ có khi SỬA tài khoản đã tồn tại (docs/DECISIONS.md #306 bổ sung, mockup chốt 27/11/2026). */
+const HISTORY_TAB = { id: 'history', label: 'Lịch sử đăng nhập' } as const;
+type TabId = (typeof TABS)[number]['id'] | typeof HISTORY_TAB.id;
 
 function Field({
   id,
@@ -320,7 +323,7 @@ export function UserAccountFormDialog({
             <h2 className="text-[17px] font-semibold text-slate-900">{mode === 'create' ? 'Thêm tài khoản' : 'Sửa tài khoản'}</h2>
           </div>
           <nav className="mt-3 flex gap-1" role="tablist" aria-label="Nhóm thông tin tài khoản">
-            {TABS.map((tab) => (
+            {(mode === 'edit' && item ? [...TABS, HISTORY_TAB] : TABS).map((tab) => (
               <button
                 key={tab.id}
                 type="button"
@@ -654,6 +657,9 @@ export function UserAccountFormDialog({
               </div>
             </div>
           </div>
+
+          {/* ============ TAB 4 — LỊCH SỬ ĐĂNG NHẬP (chỉ xem) ============ */}
+          {mode === 'edit' && item && activeTab === 'history' && <LoginHistoryPane userId={item.id} />}
         </div>
 
         {(stale || saveError) && (
@@ -666,16 +672,18 @@ export function UserAccountFormDialog({
             <SaveFlashBanner visible={flashVisible} />
           </div>
           <Button type="button" variant="secondary" onClick={onCancel}>
-            Huỷ
+            {activeTab === 'history' ? 'Đóng' : 'Huỷ'}
           </Button>
           {mode === 'create' && (
             <Button type="button" variant="secondary" loading={submitting} disabled={!canSubmit} onClick={handleSaveAndContinue}>
               Lưu và nhập tiếp
             </Button>
           )}
-          <Button type="submit" loading={submitting} disabled={!canSubmit}>
-            {mode === 'create' ? 'Tạo tài khoản' : 'Lưu thay đổi'}
-          </Button>
+          {activeTab !== 'history' && (
+            <Button type="submit" loading={submitting} disabled={!canSubmit}>
+              {mode === 'create' ? 'Tạo tài khoản' : 'Lưu thay đổi'}
+            </Button>
+          )}
         </div>
       </form>
     </div>
