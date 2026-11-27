@@ -2,6 +2,13 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 27/11/2026 (phần 3) — Nhập Excel Bệnh nhân + Mã hồ sơ cũ; danh sách tài khoản tìm ở máy chủ; sửa file mẫu (`docs/DECISIONS.md` #308, #309, chưa push)
+
+- **Nhập bệnh nhân từ Excel** (nút ở danh sách bệnh nhân): nhận cột theo tên gọi khác ("Phái", "Mã BN"...), ghép tên Dân tộc/Quốc tịch/Nghề nghiệp có nhớ, tab "Nghi trùng" tự chọn (đã có hồ sơ / trùng trong file; không tự xoá hay gộp), kết quả có khoảng mã mới cấp + bảng đối chiếu mã cũ → mã mới. Cột mới `patient.legacy_code` ("Mã hồ sơ cũ", tìm được, hiện ở đầu hồ sơ); cần `db:deploy`. Câu hỏi mở: người ≥ 18 tuổi vẫn bắt buộc CCCD khi nhập (xem #308).
+- Danh sách "Quản lý tài khoản": tìm + tải theo lô 50 ở máy chủ (công ty > 100 tài khoản không còn bị bỏ sót); các màn chọn nhân sự gom đủ mọi trang. Tìm kiếm tài khoản/bệnh nhân thoát `%` và `_`.
+- File mẫu: Lịch làm việc dùng mã ca thật + dòng ví dụ tự bỏ qua; hướng dẫn Bảng giá đúng #268; Thuốc & Vật tư thêm 4 cột kê liều/chia nhỏ (sửa lỗi lưu mã tạm cho đơn vị liều mới).
+- Kiểm tab "Lịch sử đăng nhập" quản trị trên Docker: 22/22. Test: API/core/shared/web/setup xanh (xem #308).
+
 ## 27/11/2026 (phần 2) — Lịch sử đăng nhập theo tài khoản; IP cổng Docker ghi "Không xác định" (`docs/DECISIONS.md` #307, chưa push)
 
 - Tab "Lịch sử đăng nhập" ở Sửa tài khoản (thời điểm, kết quả, địa chỉ máy, trình duyệt; Tất cả/Thất bại; 50 dòng + Tải thêm) và khung "Đăng nhập gần đây" (10 lần) trong Thông tin tài khoản của tôi. Quyền xem tài khoản khác: `user_account.manage`. Không migration.

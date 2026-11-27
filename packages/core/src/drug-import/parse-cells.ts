@@ -138,3 +138,19 @@ export function parseImportStrength(raw: string | number | null | undefined): Im
   const fraction = Number((match[2] ?? '').padEnd(3, '0') || '0');
   return { ok: true, value: whole * 1000 + fraction };
 }
+
+export type ImportDoseMode = 'SCHEDULED' | 'AS_NEEDED';
+
+/** "Cách kê liều" của thuốc (#267) — đúng chữ hiện ở form thuốc; một nơi cho file mẫu, file xuất và bộ đọc. */
+export const IMPORT_DOSE_MODE_LABELS: Record<ImportDoseMode, string> = { SCHEDULED: 'Theo buổi', AS_NEEDED: 'Khi cần' };
+
+const DOSE_MODE_TABLE: Record<string, ImportDoseMode> = {
+  'theo buoi': 'SCHEDULED',
+  scheduled: 'SCHEDULED',
+  'khi can': 'AS_NEEDED',
+  as_needed: 'AS_NEEDED',
+};
+
+export function parseImportDoseMode(raw: string | number | null | undefined): ImportParseResult<ImportDoseMode> {
+  return lookup(raw, DOSE_MODE_TABLE);
+}

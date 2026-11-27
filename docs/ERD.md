@@ -579,7 +579,7 @@ erDiagram
 
 | Bảng | Vai trò | Ghi chú |
 |---|---|---|
-| `patient` | Hồ sơ hành chính | `national_id_enc` mã hoá AES-256-GCM; `national_id_hash` để tra trùng; `address_json` lưu địa chỉ (PAT-01) |
+| `patient` | Hồ sơ hành chính | `national_id_enc` mã hoá AES-256-GCM; `national_id_hash` để tra trùng; `address_json` lưu địa chỉ (PAT-01); **`legacy_code` (v2.03, #308)**: mã trong sổ/phần mềm cũ, nullable, KHÔNG duy nhất, chỉ tra cứu/đối chiếu, index `(tenant_id, legacy_code)` |
 | `insurance_card` | Thẻ BHYT | **Đã làm (v1.82, S2-04, `docs/DECISIONS.md` #243)**, chi tiết ở `docs/ERD-2.md` mục 3.14. v1 chỉ lưu và hiển thị, không tính chi trả; chung cả công ty (không `branch_id`); số thẻ mã hoá |
 | `patient_allergen` | Dị nguyên đã biết | **Mới (Sprint 4, `docs/DECISIONS.md` 2026-08-25)** — bảng NỐI `patient` ↔ `allergen` (danh mục "Dị nguyên" toàn hệ thống, #069), phục vụ PRE-03 chính xác hơn `patient.allergyNote` tự do. Đủ 8 cột bắt buộc (dữ liệu nghiệp vụ chạm bệnh nhân, khác danh mục hệ thống). `allergenId` FK thường (không composite) tới `allergen.id` — cùng khuôn `diagnosis.icd10Code`. `patient.allergyNote` GIỮ NGUYÊN làm ghi chú bổ sung tự do, không đổi/xoá |
 | `patient_condition` | Bệnh lý nền + thói quen/lối sống có cấu trúc | **Mới (Sprint 5, 25/08/2026)** — mảng mã ICD-10 (bệnh lý nền VÀ thói quen dùng chung, thói quen mã hoá Chương XXI Z72.x), thay khối chip "Tiền sử bản thân" text tự do cũ. `icd10Code` FK thường tới `icd10_catalog.code`. Đủ 8 cột bắt buộc, partial unique `(tenant_id, patient_id, icd10_code) WHERE deleted_at IS NULL` (C19) |
@@ -798,6 +798,7 @@ Khi thêm, các bảng này vẫn phải đủ 8 cột bắt buộc và tuân th
 
 | Version | Ngày | Thay đổi |
 |---|---|---|
+| v2.03 | 27/11/2026 | Nhập Excel Bệnh nhân (`docs/DECISIONS.md` #308). Migration `20261127120000_patient_legacy_code`: cột `patient.legacy_code` (nullable, không duy nhất) + index `(tenant_id, legacy_code)`. |
 | v2.02 | 27/11/2026 | Nhập Excel — Ghép tên có nhớ (`docs/DECISIONS.md` #306 giai đoạn 3). Migration `20261127100000_import_alias`: bảng mới `import_alias` (chung cả công ty, RLS bật ngay trong migration); chi tiết ở `docs/ERD-3.md` mục 3.27. |
 | v2.01 | 16/11/2026 | Hình ảnh & Tài liệu giai đoạn 3 (`docs/DECISIONS.md` #299 bổ sung 4). Migration `20261114150000_patient_document_thumbnail`: `patient_document.thumbnail_key` TEXT NULL (ảnh thu nhỏ); công tắc ở `tenant_setting` key `patient_documents_enabled`; chi tiết ở `docs/ERD-3.md` mục 3.26. |
 | v2.00 | 14/11/2026 | Hình ảnh & Tài liệu giai đoạn 2 (`docs/DECISIONS.md` #299 bổ sung 3). Migration `20261114120000_patient_document_reference_unique`: chỉ mục duy nhất một phần `patient_document_reference_key` (mỗi tệp gốc một dòng tham chiếu/bệnh nhân); không đổi cột; chi tiết ở `docs/ERD-3.md` mục 3.26. |

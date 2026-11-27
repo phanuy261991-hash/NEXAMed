@@ -6,6 +6,7 @@ import cookieParser from 'cookie-parser';
 import request from 'supertest';
 import { PrismaClient } from '@prisma/client';
 import * as argon2 from 'argon2';
+import ExcelJS from 'exceljs';
 import { AppModule } from '../../app.module';
 import { ResponseInterceptor } from '../../common/response.interceptor';
 import { DomainExceptionFilter } from '../../common/domain-exception.filter';
@@ -360,6 +361,46 @@ describe('HTTP e2e — /api/v1/work-shift-assignments', () => {
         .set(authed(doctorAToken));
       expect(res.status).toBe(403);
       expect(res.body.error.code).toBe('PERMISSION_SCOPE_DENIED'); // mã chuẩn (#260) để giao diện hiện màn "Không có quyền"
+    });
+  });
+
+  describe('File mẫu nhập Excel (GET /work-shift-assignments/import-template)', () => {
+    async function downloadTemplate(month: string): Promise<Buffer> {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/work-shift-assignments/import-template')
+        .query({ month })
+        .set(authed(clinicAdminToken))
+        .buffer(true)
+        .parse((r, callback) => {
+          const chunks: Buffer[] = [];
+          r.on('data', (c: Buffer) => chunks.push(c));
+          r.on('end', () => callback(null, Buffer.concat(chunks)));
+        });
+      expect(res.status).toBe(200);
+      return res.body as Buffer;
+    }
+
+    it('nhập lại NGUYÊN file mẫu: dòng ví dụ (mã nhân viên VD-…) tự bỏ qua — không ô hợp lệ, không trùng, không lỗi', async () => {
+      const template = await downloadTemplate('2026-12');
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/work-shift-assignments/import/preview')
+        .set(authed(clinicAdminToken))
+        .field('month', '2026-12')
+        .attach('file', template, { filename: 'mau.xlsx' });
+      expect(res.status).toBe(200);
+      expect(res.body.data).toEqual({ validRows: [], duplicateRows: [], errorRows: [] });
+    });
+
+    it('ví dụ và hướng dẫn dùng mã ca dạng thật (CA00001), không còn mã giả WO-…', async () => {
+      const template = await downloadTemplate('2026-12');
+      // .xlsx nén ZIP nên không đọc thẳng được chữ — mở bằng exceljs để kiểm nội dung.
+      const wb = new ExcelJS.Workbook();
+      await wb.xlsx.load(template as unknown as ExcelJS.Buffer);
+      const all: string[] = [];
+      wb.eachSheet((sheet) => sheet.eachRow((row) => row.eachCell((cell) => all.push(String(cell.text)))));
+      const content = all.join(' | ');
+      expect(content).toContain('CA00001');
+      expect(content).not.toContain('WO-');
     });
   });
 

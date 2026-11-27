@@ -113,7 +113,7 @@ export class PriceListImportService {
         ['Mục đích', 'Thêm số lượng lớn mặt hàng vào bảng giá. Sau khi nhập, các dòng được đưa vào danh sách đang soạn — kiểm tra lại rồi bấm "Lưu bảng giá".'],
         ['Loại mặt hàng (*)', `Một trong: ${Object.values(KIND_LABELS).join(', ')}.`],
         ['Mã mặt hàng (*)', 'Mã đúng như trong danh mục (xem sheet "Danh mục hiện có"). Không phân biệt hoa/thường. Mã bắt đầu bằng "VD-" là dòng ví dụ, tự bị bỏ qua.'],
-        ['Loại giá / Đơn vị', 'Dịch vụ khám/kỹ thuật: tên Loại giá dịch vụ (VD "Dịch vụ"); thuốc/vật tư: tên Đơn vị (VD "Hộp", "Viên"); gói dịch vụ: để trống. "Giảm %" có thể để trống (áp mọi Loại giá/mọi bậc đơn vị). "Giá mới" bắt buộc khi mặt hàng có nhiều Loại giá/bậc đơn vị; chỉ có một mức thì có thể để trống.'],
+        ['Loại giá / Đơn vị', 'Dịch vụ khám: tên Loại giá dịch vụ (VD "Dịch vụ"); dịch vụ kỹ thuật: để trống (chỉ có một giá gốc); thuốc/vật tư: tên Đơn vị (VD "Hộp", "Viên"); gói dịch vụ: để trống. "Giảm %" có thể để trống (áp mọi Loại giá/mọi bậc đơn vị). "Giá mới" bắt buộc khi mặt hàng có nhiều Loại giá/bậc đơn vị; chỉ có một mức thì có thể để trống.'],
         ['Cách tính (*)', `"${MODE_PERCENT}" hoặc "${MODE_NEW_PRICE}".`],
         ['Giá trị (*)', `${MODE_PERCENT}: số nguyên từ 1 đến 100. ${MODE_NEW_PRICE}: số tiền đồng (VD 150000 hoặc 150.000).`],
         ['Mặt hàng đã có trong bảng', 'File THẮNG: dòng của mặt hàng đó trong danh sách đang soạn được thay bằng dòng trong file.'],

@@ -55,6 +55,8 @@ function addListValidations(sheet: ExcelJS.Worksheet): void {
     supplyUsageNature: '"Dùng 1 lần,Tái sử dụng"',
     isPrescriptionOnly: '"Có,Không"',
     isTraditional: '"Có,Không"',
+    isSplittable: '"Có,Không"',
+    doseMode: '"Theo buổi,Khi cần"',
     controlType: '"Thường,Độc,Gây nghiện,Hướng thần,Tiền chất"',
   };
   ITEM_COLUMNS.forEach((c, i) => {

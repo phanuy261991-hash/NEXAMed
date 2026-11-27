@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  IMPORT_DOSE_MODE_LABELS,
   normalizeImportName,
   parseImportControlType,
+  parseImportDoseMode,
   parseImportInteger,
   parseImportItemType,
   parseImportStrength,
@@ -73,5 +75,15 @@ describe('parseImportStrength', () => {
     expect(parseImportStrength('1.000,5')).toEqual({ ok: false });
     expect(parseImportStrength(-5)).toEqual({ ok: false });
     expect(parseImportStrength('abc')).toEqual({ ok: false });
+  });
+});
+
+describe('parseImportDoseMode', () => {
+  it('Theo buổi / Khi cần không phân biệt hoa thường và dấu; trống → null; lạ → lỗi', () => {
+    expect(parseImportDoseMode('Theo buổi')).toEqual({ ok: true, value: 'SCHEDULED' });
+    expect(parseImportDoseMode('KHI CẦN')).toEqual({ ok: true, value: 'AS_NEEDED' });
+    expect(parseImportDoseMode('')).toEqual({ ok: true, value: null });
+    expect(parseImportDoseMode('Mỗi ngày')).toEqual({ ok: false });
+    expect(IMPORT_DOSE_MODE_LABELS).toEqual({ SCHEDULED: 'Theo buổi', AS_NEEDED: 'Khi cần' });
   });
 });

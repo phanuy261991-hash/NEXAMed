@@ -5,8 +5,10 @@ import {
   IMPORT_ITEM_TYPE_LABELS,
   IMPORT_NO_LABEL,
   IMPORT_YES_LABEL,
+  IMPORT_DOSE_MODE_LABELS,
   maxDataScope,
   parseImportControlType,
+  parseImportDoseMode,
   parseImportInteger,
   parseImportItemType,
   parseImportStrength,
@@ -158,6 +160,10 @@ export class DrugImportService {
           controlType: medicine ? IMPORT_CONTROL_TYPE_LABELS[d.controlType] : '',
           isPrescriptionOnly: medicine ? yesNo(d.isPrescriptionOnly) : '',
           isTraditional: medicine ? yesNo(d.isTraditional) : '',
+          isSplittable: medicine ? yesNo(d.isSplittable) : '',
+          doseMode: medicine ? IMPORT_DOSE_MODE_LABELS[d.doseMode] : '',
+          doseUnit: medicine ? nameOf('UNIT', d.doseUnitCode) : '',
+          dosePerBaseUnit: medicine && d.dosePerBaseUnit !== null ? Number(d.dosePerBaseUnit) : '',
           nationalCode: d.nationalCode ?? '',
           barcode: d.barcode ?? '',
           shortcutCode: d.shortcutCode ?? '',
@@ -251,6 +257,7 @@ export class DrugImportService {
               countryOfOrigin: fixOptional(dto.countryOfOrigin),
               storageConditions: fixOptional(dto.storageConditions),
               storageLocation: fixOptional(dto.storageLocation),
+              doseUnitCode: dto.doseUnitCode == null ? dto.doseUnitCode : fixCode(dto.doseUnitCode),
               ingredients: dto.ingredients.map((i) => ({ ...i, activeIngredientCode: fixCode(i.activeIngredientCode), strengthUnitCode: fixCode(i.strengthUnitCode) })),
               units: dto.units.map((u) => ({ ...u, unitCode: fixCode(u.unitCode) })),
             },
@@ -483,10 +490,21 @@ export class DrugImportService {
         if (!rx.ok) itemErr('"Chỉ bán theo đơn" phải là Có hoặc Không.', 'isPrescriptionOnly');
         const traditional = parseImportYesNo(c.isTraditional);
         if (!traditional.ok) itemErr('"Đông y" phải là Có hoặc Không.', 'isTraditional');
+        const splittable = parseImportYesNo(c.isSplittable);
+        if (!splittable.ok) itemErr('"Cho phép chia nhỏ" phải là Có hoặc Không.', 'isSplittable');
+        const doseMode = parseImportDoseMode(c.doseMode);
+        if (!doseMode.ok) itemErr('"Cách kê liều" phải là Theo buổi hoặc Khi cần.', 'doseMode');
+        // Mỗi đơn vị cơ sở chứa: số thật (bội của ¼) — bộ đọc hàm lượng trả số ×1000, chia lại. Đơn vị liều và dung tích phải đi cùng nhau (schema chung kiểm).
+        const perUnit = parseImportStrength(c.dosePerBaseUnit);
+        if (!perUnit.ok) itemErr('"Mỗi đơn vị cơ sở chứa" phải là số dương (ví dụ 60 hoặc 2,5).', 'dosePerBaseUnit');
         Object.assign(fields, {
           controlType: control.ok ? (control.value ?? 'NORMAL') : 'NORMAL',
           isPrescriptionOnly: rx.ok ? (rx.value ?? true) : true,
           isTraditional: traditional.ok ? (traditional.value ?? false) : false,
+          isSplittable: splittable.ok ? (splittable.value ?? true) : true,
+          doseMode: doseMode.ok ? (doseMode.value ?? 'SCHEDULED') : 'SCHEDULED',
+          doseUnitCode: optionalCatalog('UNIT', c.doseUnit),
+          dosePerBaseUnit: perUnit.ok && perUnit.value !== null ? perUnit.value / 1000 : undefined,
           drugGroupCode: optionalCatalog('DRUG_GROUP', c.drugGroup),
           routeCode: optionalCatalog('DRUG_ROUTE', c.route),
           dosageForm: optionalCatalog('DOSAGE_FORM', c.dosageForm),

@@ -17,6 +17,8 @@ import { filterUserIdsInBranch } from '../../infrastructure/persistence/branch-m
 import { loadWorkbook } from '../../common/excel-import/excel-import';
 
 const WEEKDAY_ABBR = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+/** Mã nhân viên bắt đầu bằng tiền tố này là DÒNG VÍ DỤ của file mẫu — bộ đọc bỏ qua (cùng quy ước `VD-` của các file mẫu nhập khác). */
+const IMPORT_EXAMPLE_PREFIX = 'VD-';
 
 interface ResolvedCell {
   rowNumber: number;
@@ -81,7 +83,8 @@ export class WorkShiftAssignmentImportService {
     for (let i = 2; i <= headerRow.length; i++) sheet.getColumn(i).width = 9;
     for (let i = 1; i <= headerRow.length; i++) sheet.getColumn(i).numFmt = '@';
 
-    const exampleRow = ['NV2608000001', ...Array.from({ length: dayCount }, (_, i) => (i === 0 ? 'WO-XXXXXXXX' : ''))];
+    // Mã nhân viên bắt đầu bằng `VD-` là DÒNG VÍ DỤ: bộ đọc tự bỏ qua (cùng quy ước các file mẫu nhập khác). `CA00001` là dạng mã ca thật của hệ thống.
+    const exampleRow = [`${IMPORT_EXAMPLE_PREFIX}NV0001`, ...Array.from({ length: dayCount }, (_, i) => (i === 0 ? 'CA00001' : i === 1 ? 'CA00001,CA00002' : ''))];
     sheet.addRow(exampleRow);
     sheet.getRow(3).font = { italic: true, color: { argb: 'FF94A3B8' } };
 
@@ -90,11 +93,11 @@ export class WorkShiftAssignmentImportService {
     noteSheet.addRows([
       ['Mỗi dòng ở sheet "Lịch làm việc" là 1 nhân viên; mỗi cột (từ cột thứ 2) là 1 ngày trong tháng đã chọn.'],
       ['Gõ Mã ca vào đúng ô giao giữa dòng nhân viên và cột ngày cần đăng ký. Để trống nếu không có ca hôm đó.'],
-      ['1 ngày có nhiều ca thì gõ nhiều Mã ca cách nhau bằng dấu phẩy, ví dụ: WO-AAAAAAA,WO-BBBBBBB'],
+      ['1 ngày có nhiều ca thì gõ nhiều Mã ca cách nhau bằng dấu phẩy, ví dụ: CA00001,CA00002'],
       ['Mã nhân viên: lấy ở trang Danh mục Tổ chức và Nhân sự → Quản lý tài khoản.'],
       ['Mã ca: lấy ở Cấu hình hệ thống → Cấu hình phòng khám → Ca làm việc.'],
       [`File này dành riêng cho tháng ${month} (${dayCount} ngày) — lúc nhập lên hệ thống, nhớ chọn đúng tháng này ở màn hình Nhập Excel.`],
-      ['Xoá dòng ví dụ (dòng 3) trước khi nhập dữ liệu thật.'],
+      [`Dòng ví dụ (mã nhân viên bắt đầu bằng ${IMPORT_EXAMPLE_PREFIX}, chữ nghiêng xám) được hệ thống TỰ BỎ QUA — có thể giữ hoặc xoá, nhưng đừng đặt mã nhân viên thật bắt đầu bằng ${IMPORT_EXAMPLE_PREFIX}.`],
     ]);
 
     const buffer = await workbook.xlsx.writeBuffer();
@@ -205,6 +208,7 @@ export class WorkShiftAssignmentImportService {
       if (rowNumber <= 2) return;
       const employeeCode = cellToText(row.getCell(1));
       if (!employeeCode) return; // dòng trống hoàn toàn
+      if (employeeCode.toLowerCase().startsWith(IMPORT_EXAMPLE_PREFIX.toLowerCase())) return; // dòng ví dụ của file mẫu
       for (let day = 1; day <= dayCount; day++) {
         const raw = cellToText(row.getCell(1 + day));
         if (!raw) continue;

@@ -641,4 +641,66 @@ describe('HTTP e2e — /api/v1/drugs/import-template|export|import', () => {
       expect(groupB.name).toBe(`Nhóm mới-${tag}`);
     });
   });
+
+  describe('#267 — Cho phép chia nhỏ + Cách kê liều (file mẫu Thuốc & Vật tư)', () => {
+    const code = `DS${tag}`;
+
+    it('commit đọc 4 cột mới: Không chia nhỏ, Khi cần, đơn vị liều ml + 60 ml/đơn vị; để trống → chia nhỏ được + Theo buổi, không đơn vị liều', async () => {
+      const file = await xlsx(
+        [medicine(`${code}-A`, { isSplittable: 'Không', doseMode: 'Khi cần', doseUnit: `ml-${tag}`, dosePerBaseUnit: 60 }), medicine(`${code}-B`)],
+        [ingredient(`${code}-A`), ingredient(`${code}-B`)],
+      );
+      const res = await upload('commit', clinicAdminToken, file);
+      expect(res.status).toBe(200);
+      expect(res.body.data).toMatchObject({ createdCount: 2, errorCount: 0 });
+
+      const list = await request(app.getHttpServer()).get('/api/v1/drugs').query({ q: code }).set(authed(clinicAdminToken));
+      const items = list.body.data.items as { code: string; isSplittable: boolean; doseMode: string; doseUnitCode: string | null; dosePerBaseUnit: number | null }[];
+      const a = items.find((i) => i.code === `${code}-A`)!;
+      const b = items.find((i) => i.code === `${code}-B`)!;
+      expect(a).toMatchObject({ isSplittable: false, doseMode: 'AS_NEEDED', dosePerBaseUnit: 60 });
+      expect(a.doseUnitCode).toBeTruthy();
+      expect(b).toMatchObject({ isSplittable: true, doseMode: 'SCHEDULED', doseUnitCode: null, dosePerBaseUnit: null });
+    });
+
+    it('file xuất có đủ 4 cột với đúng giá trị (nhập lại được)', async () => {
+      const exported = await download('/api/v1/drugs/export', clinicAdminToken);
+      expect(exported.status).toBe(200);
+      const wb = await loadWorkbook(exported.body as Buffer);
+      const sheet = wb.getWorksheet('Thuốc & Vật tư')!;
+      const head: Record<string, number> = {};
+      sheet.getRow(1).eachCell((cell, col) => {
+        head[String(cell.value).replace(/\s*[*(].*$/, '').trim()] = col;
+      });
+      let row: ExcelJS.Row | undefined;
+      sheet.eachRow((r, n) => {
+        if (n > 1 && String(r.getCell(1).value) === `${code}-A`) row = r;
+      });
+      expect(row).toBeDefined();
+      expect(String(row!.getCell(head['Cho phép chia nhỏ']!).value)).toBe('Không');
+      expect(String(row!.getCell(head['Cách kê liều']!).value)).toBe('Khi cần');
+      expect(String(row!.getCell(head['Đơn vị liều']!).value)).toBe(`ml-${tag}`);
+      expect(Number(row!.getCell(head['Mỗi đơn vị cơ sở chứa']!).value)).toBe(60);
+    });
+
+    it('báo đúng cột khi giá trị sai: chia nhỏ, cách kê liều, dung tích chữ, đơn vị liều thiếu dung tích, dung tích không bội của ¼', async () => {
+      const items = [
+        medicine(`${code}-E1`, { isSplittable: 'có lẽ' }),
+        medicine(`${code}-E2`, { doseMode: 'Mỗi ngày' }),
+        medicine(`${code}-E3`, { dosePerBaseUnit: 'abc' }),
+        medicine(`${code}-E4`, { doseUnit: `ml-${tag}` }),
+        medicine(`${code}-E5`, { doseUnit: `ml-${tag}`, dosePerBaseUnit: 2.3 }),
+      ];
+      const res = await upload('preview', clinicAdminToken, await xlsx(items, items.map((i) => ingredient(String(i.code)))));
+      expect(res.status).toBe(200);
+      const errors = res.body.data.errorRows as { code: string; column?: string; reason: string }[];
+      const forCode = (suffix: string) => errors.filter((e) => e.code === `${code}-${suffix}`);
+      expect(forCode('E1').some((e) => e.column === 'Cho phép chia nhỏ' && e.reason.includes('Có hoặc Không'))).toBe(true);
+      expect(forCode('E2').some((e) => e.column === 'Cách kê liều' && e.reason.includes('Theo buổi hoặc Khi cần'))).toBe(true);
+      expect(forCode('E3').some((e) => e.column === 'Mỗi đơn vị cơ sở chứa')).toBe(true);
+      expect(forCode('E4').length).toBeGreaterThan(0);
+      expect(forCode('E5').some((e) => e.reason.includes('¼'))).toBe(true);
+      expect(res.body.data.validRows).toEqual([]);
+    });
+  });
 });
