@@ -67,7 +67,7 @@ Menu con "Hẹn tái khám" ở "Tiếp nhận và Đặt lịch": 4 tab, tìm k
 
 ## Bàn giao mới nhất
 
-**`docs/handoffs/HANDOFF-LichSuDangNhap-IPThat-2026-11-27.md`** (chốt 27/11/2026, ĐỌC TRƯỚC): nhập Excel GĐ1–GĐ3 đã commit cục bộ (chưa push); Lịch sử đăng nhập + IP đã code, chờ kiểm Docker + commit; việc kế (IP NAS/DSM, GĐ4 nhập Bệnh nhân), bẫy, việc chờ chủ dự án.
+**`docs/handoffs/HANDOFF-NhapBenhNhan-DanhSachTaiKhoan-2026-11-27.md`** (chốt 27/11/2026 phần 2, ĐỌC TRƯỚC): 10 commit cục bộ chưa push; xong Lịch sử đăng nhập (kiểm Docker), danh sách tài khoản tìm/phân trang ở máy chủ, GĐ4 nhập Bệnh nhân + Mã hồ sơ cũ, GĐ7 sửa file mẫu; câu hỏi mở về CCCD; việc kế: GĐ5 Bảng giá, GĐ6 Lịch làm việc, IP thật ở NAS, bảng "Liều mẫu".
 
 Các bản bàn giao cũ đã được gỡ khỏi thư mục làm việc (chủ dự án chốt chỉ giữ bản mới nhất; không đọc lại). Khi cần tra một việc cũ: tìm theo số quyết định/ngày trong `docs/DECISIONS.md` và `docs/CHANGELOG.md` trước; cần đúng bản bàn giao thì `git log --all --diff-filter=D --name-only -- docs/handoffs` để tìm commit gỡ rồi `git show <commit>^:docs/handoffs/<tên tệp>`.
 
