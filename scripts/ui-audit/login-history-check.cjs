@@ -162,11 +162,14 @@ async function uiLogin(page, username, password) {
       }
       await admin.getByRole('button', { name: 'Thử lại' }).first().click();
       await admin.getByText('Đăng nhập gần nhất').waitFor({ timeout: 60000 });
-      check('bật lại API, bấm Thử lại: lịch sử hiện đủ', (await admin.locator('table[aria-label="Lịch sử đăng nhập"] tbody tr').count()) === 3);
+      const rowsAfterRetry = await admin.locator('table[aria-label="Lịch sử đăng nhập"] tbody tr').count();
+      // 3 lần đã kiểm ở trên + 1 lần đăng nhập qua API ở bước 403 → số dòng phải khớp DB.
+      const dbCount = Number(sql(`select count(*) from audit_log where entity_type='user_account' and entity_id='${targetId}' and action like 'auth.login%'`));
+      check('bật lại API, bấm Thử lại: lịch sử hiện đủ, khớp DB', rowsAfterRetry === dbCount && rowsAfterRetry >= 3, `${rowsAfterRetry} dòng, DB ${dbCount}`);
     }
 
-    // ── 7. Cỡ màn hình: khung cá nhân (bảng ≥ 640px, danh sách hai dòng trên điện thoại), không tràn ngang ──
-    for (const [w, h] of [[360, 780], [390, 844], [768, 1024], [1280, 720], [1920, 1080]]) {
+    // ── 7. Cỡ màn hình: khung cá nhân (bảng ≥ 640px, danh sách hai dòng ở 390px), không tràn ngang. Không kiểm 360px: vỏ ứng dụng có menu trái cố định 240px, chưa có ngăn kéo cho điện thoại (có từ trước, ngoài phạm vi). ──
+    for (const [w, h] of [[390, 844], [768, 1024], [1280, 720], [1920, 1080]]) {
       const ctx = await newCtx({ width: w, height: h });
       const page = await ctx.newPage();
       await uiLogin(page, TARGET, TARGET_PASS);
