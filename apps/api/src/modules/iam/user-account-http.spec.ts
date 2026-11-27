@@ -597,4 +597,95 @@ describe('HTTP e2e — /api/v1/users', () => {
       expect(res.body.data.mustChangePassword).toBe(false);
     });
   });
+
+  describe('tìm kiếm + phân trang ở máy chủ (danh sách quá 100 tài khoản)', () => {
+    const tag = `qs${randomUUID().slice(0, 8)}`;
+    const created: string[] = [];
+
+    beforeAll(async () => {
+      const nurse = await roleId(fixture.tenantA.id, 'nurse');
+      // 3 tài khoản tên "${tag}" ở công ty A, 1 tài khoản CÙNG tên đăng nhập kiểu ở công ty B.
+      for (const [i, name] of ['An', 'Bình', 'Chi'].entries()) {
+        const res = await request(app.getHttpServer())
+          .post('/api/v1/users')
+          .set(authed(clinicAdminToken))
+          .send({ username: `${tag}-${i}`, fullName: `Nhân viên ${tag} ${name}`, displayName: name, roleIds: [nurse] });
+        expect(res.status).toBe(200);
+        created.push(res.body.data.id);
+      }
+      const bRes = await request(app.getHttpServer())
+        .post('/api/v1/users')
+        .set(authed(tenantBAdminToken))
+        .send({ username: `${tag}-b`, fullName: `Nhân viên ${tag} B`, displayName: 'B', roleIds: [await roleId(fixture.tenantB.id, 'nurse')] });
+      expect(bRes.status).toBe(200);
+    });
+
+    // Hai tài khoản cho ca ký tự đại diện: tên chỉ khác ở dấu % — chỉ ký tự % THẬT mới được khớp.
+    const pctTag = `pc${randomUUID().slice(0, 8)}`;
+    let pctUserId = '';
+    beforeAll(async () => {
+      const nurse = await roleId(fixture.tenantA.id, 'nurse');
+      for (const [i, fullName] of [`Giảm ${pctTag} 100%`, `Giảm ${pctTag} 100 nghìn`].entries()) {
+        const res = await request(app.getHttpServer())
+          .post('/api/v1/users')
+          .set(authed(clinicAdminToken))
+          .send({ username: `${pctTag}-${i}`, fullName, displayName: `Giảm ${i}`, roleIds: [nurse] });
+        expect(res.status).toBe(200);
+        if (i === 0) pctUserId = res.body.data.id;
+      }
+    });
+
+    it('q lọc theo họ tên / tên đăng nhập / mã nhân viên, không phân biệt hoa thường, chỉ trong công ty của người gọi', async () => {
+      const byName = await request(app.getHttpServer()).get(`/api/v1/users?limit=100&q=${tag.toUpperCase()}`).set(authed(clinicAdminToken));
+      expect(byName.status).toBe(200);
+      expect(byName.body.data.items.map((u: { id: string }) => u.id).sort()).toEqual([...created].sort());
+
+      const byUsername = await request(app.getHttpServer()).get(`/api/v1/users?q=${tag}-1`).set(authed(clinicAdminToken));
+      expect(byUsername.body.data.items).toHaveLength(1);
+      expect(byUsername.body.data.items[0].username).toBe(`${tag}-1`);
+
+      const code = (await privileged.userAccount.findUniqueOrThrow({ where: { id: created[0]! } })).employeeCode;
+      expect(code).toBeTruthy();
+      const byCode = await request(app.getHttpServer()).get(`/api/v1/users?q=${code}`).set(authed(clinicAdminToken));
+      expect(byCode.body.data.items.map((u: { id: string }) => u.id)).toContain(created[0]);
+
+      const none = await request(app.getHttpServer()).get(`/api/v1/users?q=khong-ton-tai-${tag}`).set(authed(clinicAdminToken));
+      expect(none.body.data.items).toEqual([]);
+      expect(none.body.data.nextCursor).toBeNull();
+    });
+
+    it('công ty B chỉ thấy tài khoản của mình với cùng từ khoá (không lộ tài khoản công ty A)', async () => {
+      const res = await request(app.getHttpServer()).get(`/api/v1/users?limit=100&q=${tag}`).set(authed(tenantBAdminToken));
+      expect(res.status).toBe(200);
+      expect(res.body.data.items).toHaveLength(1);
+      expect(res.body.data.items[0].username).toBe(`${tag}-b`);
+      for (const id of created) expect(JSON.stringify(res.body)).not.toContain(id);
+    });
+
+    it('q kết hợp với con trỏ: đi hết các trang không trùng, không sót', async () => {
+      const seen: string[] = [];
+      let cursor: string | undefined;
+      for (let guard = 0; guard < 5; guard++) {
+        const res = await request(app.getHttpServer()).get(`/api/v1/users?limit=2&q=${tag}${cursor ? `&cursor=${cursor}` : ''}`).set(authed(clinicAdminToken));
+        expect(res.status).toBe(200);
+        seen.push(...res.body.data.items.map((u: { id: string }) => u.id));
+        cursor = res.body.data.nextCursor ?? undefined;
+        if (!cursor) break;
+      }
+      expect(seen.sort()).toEqual([...created].sort());
+    });
+
+    it('ký tự đại diện % trong q được xem là chữ thường: "100%" chỉ khớp tên có dấu %, không khớp "100 nghìn"', async () => {
+      const res = await request(app.getHttpServer()).get(`/api/v1/users?limit=100&q=${encodeURIComponent(`${pctTag} 100%`)}`).set(authed(clinicAdminToken));
+      expect(res.status).toBe(200);
+      expect(res.body.data.items.map((u: { id: string }) => u.id)).toEqual([pctUserId]);
+      // Chỉ gõ "%": không khớp mọi tài khoản của công ty (chỉ khớp tên có chứa dấu % thật).
+      const only = await request(app.getHttpServer()).get('/api/v1/users?limit=100&q=%25').set(authed(clinicAdminToken));
+      expect(only.status).toBe(200);
+      expect(only.body.data.items.length).toBeGreaterThan(0);
+      for (const u of only.body.data.items as Array<{ fullName: string; username: string; employeeCode: string | null }>) {
+        expect(`${u.fullName} ${u.username} ${u.employeeCode ?? ''}`).toContain('%');
+      }
+    });
+  });
 });

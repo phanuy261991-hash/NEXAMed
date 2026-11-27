@@ -3,6 +3,9 @@ import { ArrowCounterClockwise, Key, LockKeyOpen, MagnifyingGlass, PencilSimple,
 import type { UserAccountSummary, UserAccountWithTemporaryPassword } from '@nexamed/shared';
 import { ACTION_CONFLICT_MESSAGE, describeSaveError, isConflictError } from '../../shared/api/save-error';
 import { useEditedRecordGuard } from '../../shared/hooks/useStaleRecordWatch';
+import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
+import { useInfiniteScrollSentinel } from '../../shared/hooks/useInfiniteScrollSentinel';
+import { InfiniteScrollTail } from '../../shared/ui/InfiniteListFooter';
 import { Button } from '../../shared/ui/Button';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
@@ -25,7 +28,7 @@ import {
   useResetUserPasswordMutation,
   useUnlockUserAccountMutation,
   useUpdateUserAccountMutation,
-  useUserAccountsQuery,
+  useUserAccountsInfiniteQuery,
 } from './user-account.queries';
 import { getUserAccount } from './user-account.api';
 import { getLockBadge } from './user-account-lock';
@@ -46,9 +49,8 @@ function nullableText(value: string): string | null {
 /**
  * "Quản lý tài khoản" (mở rộng ADM-01) — bảng danh sách + modal Thêm/Sửa (`UserAccountFormDialog`)
  * + dialog "Đặt lại mật khẩu" riêng. Đặt trong pill cùng trang với "Vai trò & Phân quyền"
- * (`RolePermissionPage.tsx`). Quy mô nhân sự nhỏ — không virtualization/cuộn vô hạn như
- * `PatientListPage` (`.claude/docs/ui-guidelines.md` mục 9, lý do bắt buộc virtualization không
- * áp dụng ở đây).
+ * (`RolePermissionPage.tsx`). Danh sách tải THEO LÔ 50 dòng khi cuộn, tìm kiếm chạy ở máy chủ
+ * (công ty có hơn 100 tài khoản vẫn tìm được mọi người) — cùng khuôn `InvoiceListPage`/`ReceptionListPage`.
  */
 export function UserAccountPane() {
   const [search, setSearch] = useState('');
@@ -62,7 +64,9 @@ export function UserAccountPane() {
   const canUnlock = useHasPermission('user_account', 'unlock');
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const accountsQuery = useUserAccountsQuery();
+  // Tìm ở máy chủ trên TOÀN BỘ tài khoản (không chỉ lô đã tải), tải từng lô khi cuộn.
+  const debouncedSearch = useDebouncedValue(search, 400);
+  const accountsQuery = useUserAccountsInfiniteQuery(debouncedSearch.trim());
   const departmentsQuery = useDepartmentsQuery();
   // Tra cứu phụ chỉ gọi khi có quyền đọc — vai trò `system_admin` mặc định quản lý tài khoản/mở khoá nhưng không đọc được danh mục dùng chung và danh sách vai trò (máy chủ trả 403).
   const canReadReferenceCatalog = useHasPermission('reference_catalog', 'read');
@@ -96,17 +100,16 @@ export function UserAccountPane() {
     return map;
   }, [rolesQuery.data]);
 
-  const items = useMemo(() => {
-    const all = accountsQuery.data?.items ?? [];
-    const q = search.trim().toLowerCase();
-    if (q === '') return all;
-    return all.filter(
-      (u) =>
-        u.fullName.toLowerCase().includes(q) ||
-        u.username.toLowerCase().includes(q) ||
-        (u.employeeCode ?? '').toLowerCase().includes(q),
-    );
-  }, [accountsQuery.data, search]);
+  const items = useMemo(() => accountsQuery.data?.pages.flatMap((p) => p.items) ?? [], [accountsQuery.data]);
+  // Có dữ liệu thì luôn giữ bảng: lô tải thêm lỗi chỉ hiện dải báo cuối bảng, không làm mất các dòng đã có.
+  const hasData = accountsQuery.data !== undefined;
+  const hasNextPage = accountsQuery.hasNextPage;
+  const isLoadMoreError = accountsQuery.isFetchNextPageError;
+  const sentinelRef = useInfiniteScrollSentinel({
+    enabled: hasNextPage && !accountsQuery.isFetchingNextPage && !isLoadMoreError,
+    onReach: () => void accountsQuery.fetchNextPage(),
+    watchKey: items.length,
+  });
 
   const itemIds = useMemo(() => items.map((u) => u.id), [items]);
   const rowSelection = useRowSelection(itemIds);
@@ -241,7 +244,7 @@ export function UserAccountPane() {
       </div>
 
       {actionError && <ErrorBanner message={actionError} />}
-      {accountsQuery.isError && <ErrorBanner message="Không tải được danh sách tài khoản." onRetry={() => accountsQuery.refetch()} />}
+      {accountsQuery.isError && !hasData && <ErrorBanner message="Không tải được danh sách tài khoản." onRetry={() => accountsQuery.refetch()} />}
 
       {accountsQuery.isLoading && (
         <div className="space-y-2">
@@ -251,11 +254,11 @@ export function UserAccountPane() {
         </div>
       )}
 
-      {accountsQuery.isSuccess && items.length === 0 && (
+      {hasData && items.length === 0 && (
         <EmptyState icon={MagnifyingGlass} title="Không tìm thấy tài khoản nào" description="Thử từ khoá khác hoặc thêm tài khoản mới." />
       )}
 
-      {accountsQuery.isSuccess && items.length > 0 && (
+      {hasData && items.length > 0 && (
         <div className="min-h-0 flex-1 overflow-y-auto rounded-lg border border-slate-200 bg-white scroll-hover">
           <table className="w-full border-collapse text-sm">
             <thead className="sticky top-0 z-10">
@@ -325,7 +328,12 @@ export function UserAccountPane() {
               ))}
             </tbody>
           </table>
+          <InfiniteScrollTail sentinelRef={sentinelRef} hasNextPage={hasNextPage} isFetchingNextPage={accountsQuery.isFetchingNextPage} />
         </div>
+      )}
+      {/* Ngoài vùng cuộn của bảng (ui-guidelines mục 9: chân bảng không đặt trong vùng cuộn) nên luôn thấy ngay khi lô kế tiếp lỗi. */}
+      {hasData && isLoadMoreError && (
+        <ErrorBanner message="Không tải thêm được. Các tài khoản đã có vẫn giữ nguyên." onRetry={() => void accountsQuery.fetchNextPage()} />
       )}
 
       <SelectionToolbar count={rowSelection.selectedCount} onClear={rowSelection.clear} />

@@ -11,7 +11,7 @@ import type {
 } from '@nexamed/shared';
 import { getApiClient, unwrap, uploadFile } from '../../shared/api/client';
 
-export async function listUserAccounts(params: { cursor?: string; limit?: number }): Promise<ListUserAccountsResponse> {
+export async function listUserAccounts(params: { cursor?: string; limit?: number; q?: string }): Promise<ListUserAccountsResponse> {
   return unwrap(await getApiClient().GET('/api/v1/users', { params: { query: params } })) as ListUserAccountsResponse;
 }
 

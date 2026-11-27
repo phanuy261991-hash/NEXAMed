@@ -183,5 +183,7 @@ export type ListUserAccountsResponse = z.infer<typeof listUserAccountsResponseSc
 export const listUserAccountsQuerySchema = z.object({
   cursor: z.string().uuid().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(20),
+  /** Tìm theo mã nhân viên, họ tên, tên đăng nhập (không phân biệt hoa thường) — lọc ở máy chủ trên TOÀN BỘ tài khoản. */
+  q: z.string().trim().max(100).optional(),
 });
 export type ListUserAccountsQuery = z.infer<typeof listUserAccountsQuerySchema>;

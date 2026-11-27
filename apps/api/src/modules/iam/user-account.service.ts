@@ -219,7 +219,7 @@ export class UserAccountService {
 
   async listUserAccounts(tenantId: string, query: ListUserAccountsQuery): Promise<ListUserAccountsResponse> {
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
-      const rows = await this.userAccountRepository.list(tx, tenantId, { cursor: query.cursor, take: query.limit + 1 });
+      const rows = await this.userAccountRepository.list(tx, tenantId, { cursor: query.cursor, take: query.limit + 1, q: query.q });
       const hasMore = rows.length > query.limit;
       const items = hasMore ? rows.slice(0, query.limit) : rows;
       const lastItem = items[items.length - 1];

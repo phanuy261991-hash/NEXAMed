@@ -1,6 +1,7 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { CreateUserAccountRequest, ResetUserPasswordRequest, UnlockUserAccountRequest, UpdateOwnProfileRequest, UpdateUserAccountRequest } from '@nexamed/shared';
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { CreateUserAccountRequest, ListUserAccountsResponse, ResetUserPasswordRequest, UnlockUserAccountRequest, UpdateOwnProfileRequest, UpdateUserAccountRequest } from '@nexamed/shared';
 import { useAppConfig } from '../../app/AppConfigProvider';
+import { collectAllPages } from '../../shared/api/collect-pages';
 import { queryKey } from '../../shared/api/query-keys';
 import {
   createUserAccount,
@@ -16,17 +17,38 @@ import {
 } from './user-account.api';
 import { STALE_OPTIONS_MS } from '../../shared/api/stale-time';
 
+const USER_ACCOUNT_PAGE_SIZE = 100;
+/** Lô tải mỗi lần cuộn ở màn Quản lý tài khoản. */
+const USER_ACCOUNT_LIST_BATCH = 50;
+
+/** Gom MỌI trang thành một danh sách — cho các chỗ cần đủ nhân sự để chọn/tra tên (không bị cắt ở 100 tài khoản đầu). */
+async function listAllUserAccounts(): Promise<ListUserAccountsResponse> {
+  const items = await collectAllPages((cursor) => listUserAccounts({ limit: USER_ACCOUNT_PAGE_SIZE, cursor }));
+  return { items, nextCursor: null };
+}
+
 /**
- * Quy mô nhân sự một phòng khám 1-3 bác sĩ rất nhỏ (khác bệnh nhân, mục tiêu 50.000 hồ sơ) — lấy
- * 1 trang lớn (limit tối đa backend cho phép), không cần cuộn vô hạn/virtualization như
- * `PatientListPage` (`.claude/docs/ui-guidelines.md` mục 9 — lý do bắt buộc virtualization không
- * áp dụng ở đây).
+ * Danh sách ĐẦY ĐỦ nhân sự (mọi trang) — dùng để chọn người/tra tên ở Nhật ký hoạt động, Ca thu ngân,
+ * Đơn nghỉ, Lịch nhân viên. Màn "Quản lý tài khoản" dùng `useUserAccountsInfiniteQuery` (tìm + cuộn tải thêm ở máy chủ).
  */
 export function useUserAccountsQuery() {
   const { tenantId } = useAppConfig();
   return useQuery({
     queryKey: queryKey(tenantId, 'users'),
-    queryFn: () => listUserAccounts({ limit: 100 }),
+    queryFn: listAllUserAccounts,
+    staleTime: STALE_OPTIONS_MS,
+  });
+}
+
+/** Màn "Quản lý tài khoản": tìm theo `q` ở máy chủ trên TOÀN BỘ tài khoản, tải từng lô khi cuộn (cùng khuôn danh sách tiếp nhận/thu ngân, docs/DECISIONS.md #251). */
+export function useUserAccountsInfiniteQuery(q: string) {
+  const { tenantId } = useAppConfig();
+  return useInfiniteQuery({
+    queryKey: queryKey(tenantId, 'users', 'paged', q),
+    queryFn: ({ pageParam }) => listUserAccounts({ limit: USER_ACCOUNT_LIST_BATCH, cursor: pageParam, q: q || undefined }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    placeholderData: keepPreviousData,
     staleTime: STALE_OPTIONS_MS,
   });
 }

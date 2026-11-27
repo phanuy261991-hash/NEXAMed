@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma, UserAccount } from '@prisma/client';
 import { userBranchWhere } from '../../infrastructure/persistence/branch-membership.helper';
+import { escapeLikePattern } from '../../common/like-pattern';
 
 export interface CreateUserAccountData {
   username: string;
@@ -106,10 +107,23 @@ export class UserAccountRepository {
   list(
     tx: Prisma.TransactionClient,
     tenantId: string,
-    params: { cursor?: string; take: number },
+    params: { cursor?: string; take: number; q?: string },
   ): Promise<UserAccount[]> {
+    const q = params.q?.trim() ? escapeLikePattern(params.q.trim()) : undefined;
     return tx.userAccount.findMany({
-      where: { tenantId, deletedAt: null },
+      where: {
+        tenantId,
+        deletedAt: null,
+        ...(q
+          ? {
+              OR: [
+                { fullName: { contains: q, mode: 'insensitive' } },
+                { username: { contains: q, mode: 'insensitive' } },
+                { employeeCode: { contains: q, mode: 'insensitive' } },
+              ],
+            }
+          : {}),
+      },
       orderBy: { id: 'asc' },
       take: params.take,
       ...(params.cursor ? { cursor: { id: params.cursor }, skip: 1 } : {}),
