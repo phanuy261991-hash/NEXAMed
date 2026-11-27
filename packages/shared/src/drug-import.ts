@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { importMappingViewSchema } from './excel-import';
 import { referenceCatalogCategorySchema } from './reference-catalog';
 
 /**
@@ -53,6 +54,8 @@ export const drugImportPreviewResponseSchema = z.object({
   duplicateRows: z.array(drugImportValidRowSchema),
   errorRows: z.array(drugImportRowErrorSchema),
   newCatalogItems: z.array(drugImportNewCatalogItemSchema),
+  /** Bước "Ghép tên": các tên chưa khớp danh mục và lựa chọn hiện có (#306 GĐ3). */
+  mapping: importMappingViewSchema,
   /** Số dòng ví dụ (Mã bắt đầu bằng `VD-`) đã bỏ qua, cộng cả 3 sheet. */
   exampleRowCount: z.number().int(),
 });

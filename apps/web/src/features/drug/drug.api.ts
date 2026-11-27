@@ -50,5 +50,5 @@ export async function exportDrugs(): Promise<void> {
 }
 
 export const inspectDrugImport = ({ file }: ImportInput) => uploadImportFile<ImportInspectResponse>('/api/v1/drugs/import/inspect', file);
-export const previewDrugImport = ({ file }: ImportInput) => uploadImportFile<DrugImportPreviewResponse>('/api/v1/drugs/import/preview', file);
-export const commitDrugImport = ({ file }: ImportInput) => uploadImportFile<DrugImportCommitResponse>('/api/v1/drugs/import/commit', file);
+export const previewDrugImport = ({ file, mappings }: ImportInput) => uploadImportFile<DrugImportPreviewResponse>('/api/v1/drugs/import/preview', file, null, mappings);
+export const commitDrugImport = ({ file, mappings }: ImportInput) => uploadImportFile<DrugImportCommitResponse>('/api/v1/drugs/import/commit', file, null, mappings);

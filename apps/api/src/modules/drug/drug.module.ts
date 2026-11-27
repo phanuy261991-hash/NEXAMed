@@ -1,6 +1,7 @@
 import { forwardRef, Module } from '@nestjs/common';
 import { ClinicModule } from '../clinic/clinic.module';
 import { InventoryModule } from '../inventory/inventory.module';
+import { ImportAliasModule } from '../import-alias/import-alias.module';
 import { ReferenceCatalogModule } from '../reference-catalog/reference-catalog.module';
 import { DrugController } from './drug.controller';
 import { DrugImportController } from './drug-import.controller';
@@ -43,7 +44,7 @@ import { PrescriptionTemplateRepository } from './prescription-template.reposito
  * khai báo TRƯỚC `DrugController` (route tĩnh `drugs/export`/`drugs/import-template` phải khớp trước `drugs/:id`).
  */
 @Module({
-  imports: [forwardRef(() => InventoryModule), ReferenceCatalogModule, ClinicModule],
+  imports: [forwardRef(() => InventoryModule), ReferenceCatalogModule, ClinicModule, ImportAliasModule],
   controllers: [DrugImportController, DrugController, SupplierController, WarehouseController, PrescriptionTemplateController],
   providers: [
     DrugService,

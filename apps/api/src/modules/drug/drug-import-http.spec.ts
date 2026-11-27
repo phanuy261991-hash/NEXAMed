@@ -119,9 +119,17 @@ describe('HTTP e2e — /api/v1/drugs/import-template|export|import', () => {
 
   const xlsx = (items: ImportRecord[], ingredients: ImportRecord[] = [], units: ImportRecord[] = []) => buildDrugExportWorkbook(items, ingredients, units);
 
-  function upload(path: 'inspect' | 'preview' | 'commit', token: string, file: Buffer | null) {
-    const req = request(app.getHttpServer()).post(`/api/v1/drugs/import/${path}`).set(authed(token));
-    return file ? req.attach('file', file, { filename: 'thuoc.xlsx' }) : req;
+  /** Gửi file tới `import/<path>`. Mặc định (`'create-all'`) mô phỏng người dùng chọn "Tạo mới" cho MỌI tên chưa khớp ở bước Ghép tên (#306 GĐ3); truyền JSON/`null` để tự quyết lựa chọn. */
+  async function upload(path: 'inspect' | 'preview' | 'commit', token: string, file: Buffer | null, mappings: 'create-all' | string | null = 'create-all') {
+    const send = (to: string, m: string | null) => {
+      const req = request(app.getHttpServer()).post(`/api/v1/drugs/import/${to}`).set(authed(token));
+      if (m) req.field('mappings', m);
+      return file ? req.attach('file', file, { filename: 'thuoc.xlsx' }) : req;
+    };
+    if (mappings !== 'create-all' || path === 'inspect' || !file) return send(path, mappings === 'create-all' ? null : mappings);
+    const probe = await send('preview', null);
+    const items: { key: string }[] = probe.status === 200 ? (probe.body.data.mapping?.items ?? []) : [];
+    return send(path, items.length > 0 ? JSON.stringify(Object.fromEntries(items.map((i) => [i.key, { action: 'CREATE' }]))) : null);
   }
 
   beforeAll(async () => {

@@ -1,9 +1,10 @@
-import { BadRequestException, Controller, Get, HttpCode, Post, Req, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, HttpCode, Post, Req, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Request, Response } from 'express';
 import { JwtAuthGuard } from '../../common/jwt-auth.guard';
 import { PermissionGuard } from '../../common/permission.guard';
 import { RequirePermission } from '../../common/require-permission.decorator';
+import { parseImportMappings } from '../../common/excel-import/import-mappings';
 import { extractRequestMeta } from '../../common/request-meta';
 import { DrugImportService } from './drug-import.service';
 import { MAX_IMPORT_FILE_SIZE_BYTES } from '../../common/excel-import/excel-import';
@@ -57,10 +58,10 @@ export class DrugImportController {
   @RequirePermission('drug', 'create')
   @HttpCode(200)
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_IMPORT_FILE_SIZE_BYTES } }))
-  async previewImport(@UploadedFile() file: Express.Multer.File | undefined, @Req() req: Request) {
+  async previewImport(@UploadedFile() file: Express.Multer.File | undefined, @Req() req: Request, @Body('mappings') mappings?: string) {
     if (!file) throw new BadRequestException('Thiếu file Excel.');
     const { userId, tenantId } = req.user!;
-    return this.importService.preview(tenantId, userId, file.buffer);
+    return this.importService.preview(tenantId, userId, file.buffer, parseImportMappings(mappings));
   }
 
   /** Đọc lại ĐÚNG file đã xem trước rồi ghi tất cả mặt hàng hợp lệ trong MỘT transaction; trùng/lỗi luôn bị bỏ qua. */
@@ -68,9 +69,9 @@ export class DrugImportController {
   @RequirePermission('drug', 'create')
   @HttpCode(200)
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_IMPORT_FILE_SIZE_BYTES } }))
-  async commitImport(@UploadedFile() file: Express.Multer.File | undefined, @Req() req: Request) {
+  async commitImport(@UploadedFile() file: Express.Multer.File | undefined, @Req() req: Request, @Body('mappings') mappings?: string) {
     if (!file) throw new BadRequestException('Thiếu file Excel.');
     const { userId, tenantId } = req.user!;
-    return this.importService.commit(tenantId, userId, file.buffer, extractRequestMeta(req));
+    return this.importService.commit(tenantId, userId, file.buffer, extractRequestMeta(req), parseImportMappings(mappings));
   }
 }

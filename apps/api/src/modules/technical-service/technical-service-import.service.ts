@@ -19,6 +19,8 @@ import {
   TECHNICAL_SERVICE_IMPORT_MAX_ROWS,
   type CreateTechnicalServiceRequest,
   type ImportInspectResponse,
+  type ImportMappingChoice,
+  type ImportMappingView,
   type TechnicalServiceImportCommitResponse,
   type TechnicalServiceImportPreviewResponse,
   type TechnicalServiceImportRow,
@@ -30,7 +32,8 @@ import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper
 import { findScopesForUserPermission } from '../../infrastructure/persistence/permission-lookup.helper';
 import type { RequestMeta } from '../../common/request-meta';
 import { CatalogNameResolver, createNewCatalogItems, neededNewItems, replaceTemporaryCode, type NewCatalogItem } from '../../common/excel-import/catalog-name-resolver';
-import { cellText, collapseSpaces, inspectImportFile, loadWorkbook, readSheetRows, type Cell, type ImportRecord } from '../../common/excel-import/excel-import';
+import { cellText, collapseSpaces, IMPORT_TRANSACTION_TIMEOUT_MS, inspectImportFile, loadWorkbook, readSheetRows, type Cell, type ImportRecord } from '../../common/excel-import/excel-import';
+import { ImportAliasService } from '../import-alias/import-alias.service';
 import { ReferenceCatalogRepository } from '../reference-catalog/reference-catalog.repository';
 import { ReferenceCatalogService } from '../reference-catalog/reference-catalog.service';
 import { TechnicalServiceRepository } from './technical-service.repository';
@@ -44,7 +47,6 @@ import {
   type TechnicalServiceImportCategory,
 } from './technical-service-import.workbook';
 
-const IMPORT_TIMEOUT_MS = 120_000;
 const MAX_NAME_LENGTH = 200;
 const MAX_SHORT_NAME_LENGTH = 100;
 const MAX_NATIONAL_CODE_LENGTH = 50;
@@ -81,6 +83,9 @@ interface ServiceDraft {
 interface Analysis {
   drafts: ServiceDraft[];
   newItems: ReadonlyMap<string, NewCatalogItem<TechnicalServiceImportCategory>>;
+  /** Bước "Ghép tên" (#306 GĐ3) và các lựa chọn "mục có sẵn" cần nhớ cho lần nhập sau. */
+  mapping: ImportMappingView;
+  aliasesToRemember: { key: string; label: string; code: string }[];
   exampleRowCount: number;
 }
 
@@ -106,6 +111,7 @@ export class TechnicalServiceImportService {
     private readonly technicalServiceRepository: TechnicalServiceRepository,
     private readonly referenceCatalogService: ReferenceCatalogService,
     private readonly referenceCatalogRepository: ReferenceCatalogRepository,
+    private readonly importAliasService: ImportAliasService,
   ) {}
 
   async buildTemplate(tenantId: string): Promise<Buffer> {
@@ -167,15 +173,17 @@ export class TechnicalServiceImportService {
     return inspectImportFile(fileBuffer, { selectable: true, main: { name: SHEET_SERVICES, columns: SERVICE_COLUMNS }, ignoredSheets: [SHEET_GUIDE, SHEET_CATALOG], selected: sheetName });
   }
 
-  async preview(tenantId: string, actorId: string, fileBuffer: Buffer, sheetName?: string): Promise<TechnicalServiceImportPreviewResponse> {
-    return this.unitOfWork.runInTenantScope(tenantId, async (tx) => this.toPreview(await this.analyze(tx, tenantId, actorId, fileBuffer, sheetName)));
+  async preview(tenantId: string, actorId: string, fileBuffer: Buffer, sheetName?: string, mappings: ReadonlyMap<string, ImportMappingChoice> = new Map()): Promise<TechnicalServiceImportPreviewResponse> {
+    return this.unitOfWork.runInTenantScope(tenantId, async (tx) => this.toPreview(await this.analyze(tx, tenantId, actorId, fileBuffer, sheetName, mappings)), {
+      timeoutMs: IMPORT_TRANSACTION_TIMEOUT_MS,
+    });
   }
 
-  async commit(tenantId: string, actorId: string, fileBuffer: Buffer, meta: RequestMeta, sheetName?: string): Promise<TechnicalServiceImportCommitResponse> {
+  async commit(tenantId: string, actorId: string, fileBuffer: Buffer, meta: RequestMeta, sheetName?: string, mappings: ReadonlyMap<string, ImportMappingChoice> = new Map()): Promise<TechnicalServiceImportCommitResponse> {
     return this.unitOfWork.runInTenantScope(
       tenantId,
       async (tx) => {
-        const analysis = await this.analyze(tx, tenantId, actorId, fileBuffer, sheetName);
+        const analysis = await this.analyze(tx, tenantId, actorId, fileBuffer, sheetName, mappings);
         const preview = this.toPreview(analysis);
         const valid = analysis.drafts.filter((d) => d.parsed);
 
@@ -199,6 +207,9 @@ export class TechnicalServiceImportService {
           );
         }
 
+        // Nhớ các tên đã được người dùng ghép với mục có sẵn để lần nhập sau tự ghép.
+        await this.importAliasService.saveCatalogAliases(tx, tenantId, actorId, analysis.aliasesToRemember);
+
         const result: TechnicalServiceImportCommitResponse = {
           createdCount: valid.length,
           duplicateCount: preview.duplicateRows.length,
@@ -210,13 +221,13 @@ export class TechnicalServiceImportService {
           action: 'technical_service.imported',
           entityType: 'technical_service',
           entityId: tenantId,
-          afterJson: { ...result },
+          afterJson: { ...result, rememberedMappingCount: analysis.aliasesToRemember.length },
           ip: meta.ip,
           userAgent: meta.userAgent,
         });
         return result;
       },
-      { timeoutMs: IMPORT_TIMEOUT_MS },
+      { timeoutMs: IMPORT_TRANSACTION_TIMEOUT_MS },
     );
   }
 
@@ -234,12 +245,20 @@ export class TechnicalServiceImportService {
       duplicateRows: duplicates.map(toRow),
       errorRows: analysis.drafts.flatMap((d) => d.errors).sort((a, b) => a.rowNumber - b.rowNumber),
       newCatalogItems: neededNewItems(analysis.newItems, neededKeys, TECHNICAL_SERVICE_IMPORT_CATEGORIES),
+      mapping: analysis.mapping,
       exampleRowCount: analysis.exampleRowCount,
     };
   }
 
   /** Đọc + đối chiếu toàn file (CHỈ đọc DB). `preview` và `commit` dùng chung nên 2 bước luôn cho cùng kết quả. */
-  private async analyze(tx: Prisma.TransactionClient, tenantId: string, actorId: string, fileBuffer: Buffer, sheetName?: string): Promise<Analysis> {
+  private async analyze(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    actorId: string,
+    fileBuffer: Buffer,
+    sheetName: string | undefined,
+    mappings: ReadonlyMap<string, ImportMappingChoice>,
+  ): Promise<Analysis> {
     const workbook = await loadWorkbook(fileBuffer);
     const sheet = workbook.getWorksheet(sheetName ?? SHEET_SERVICES) ?? workbook.getWorksheet(SHEET_SERVICES) ?? workbook.worksheets[0];
     const rows = readSheetRows(sheet, sheet?.name ?? SHEET_SERVICES, SERVICE_COLUMNS, TECHNICAL_SERVICE_IMPORT_MAX_ROWS + 1_000);
@@ -250,7 +269,8 @@ export class TechnicalServiceImportService {
 
     const canCreateCatalog = maxDataScope(await findScopesForUserPermission(tx, tenantId, actorId, 'reference_catalog', 'manage')) !== 'none';
     const catalogRows = await this.referenceCatalogService.listAllForImport(tx, tenantId, [...TECHNICAL_SERVICE_IMPORT_CATEGORIES]);
-    const resolver = new CatalogNameResolver<TechnicalServiceImportCategory>(catalogRows, canCreateCatalog, TECHNICAL_SERVICE_IMPORT_CATEGORY_LABELS);
+    const aliases = await this.importAliasService.catalogAliases(tx, tenantId);
+    const resolver = new CatalogNameResolver<TechnicalServiceImportCategory>(catalogRows, canCreateCatalog, TECHNICAL_SERVICE_IMPORT_CATEGORY_LABELS, { aliases, choices: mappings });
 
     const departments = new Map((await this.technicalServiceRepository.listActiveDepartmentOptions(tx, tenantId)).map((d) => [normalizeImportName(d.name), d.id]));
     const priceTypes = await this.referenceCatalogRepository.listByCategory(tx, tenantId, 'PRICE_TYPE', false);
@@ -388,6 +408,6 @@ export class TechnicalServiceImportService {
       draft.parsed = parsed.data;
     }
 
-    return { drafts, newItems: resolver.newItems, exampleRowCount };
+    return { drafts, newItems: resolver.newItems, mapping: resolver.mappingView(TECHNICAL_SERVICE_IMPORT_CATEGORIES), aliasesToRemember: resolver.aliasesToRemember(), exampleRowCount };
   }
 }

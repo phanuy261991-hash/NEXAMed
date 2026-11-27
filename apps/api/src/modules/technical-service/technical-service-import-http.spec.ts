@@ -118,10 +118,18 @@ describe('HTTP e2e — /api/v1/technical-services/import-template|export|import'
 
   const xlsx = (rows: ImportRecord[]) => buildServiceExportWorkbook(rows);
 
-  function upload(path: 'inspect' | 'preview' | 'commit', token: string, file: Buffer | null, sheet?: string) {
-    const req = request(app.getHttpServer()).post(`/api/v1/technical-services/import/${path}`).set(authed(token));
-    if (sheet) req.field('sheet', sheet);
-    return file ? req.attach('file', file, { filename: 'dich-vu.xlsx' }) : req;
+  /** Gửi file tới `import/<path>`. Mặc định (`'create-all'`) mô phỏng người dùng chọn "Tạo mới" cho MỌI tên chưa khớp ở bước Ghép tên (#306 GĐ3); truyền JSON/`null` để tự quyết lựa chọn. */
+  async function upload(path: 'inspect' | 'preview' | 'commit', token: string, file: Buffer | null, sheet?: string, mappings: 'create-all' | string | null = 'create-all') {
+    const send = (to: string, m: string | null) => {
+      const req = request(app.getHttpServer()).post(`/api/v1/technical-services/import/${to}`).set(authed(token));
+      if (sheet) req.field('sheet', sheet);
+      if (m) req.field('mappings', m);
+      return file ? req.attach('file', file, { filename: 'dich-vu.xlsx' }) : req;
+    };
+    if (mappings !== 'create-all' || path === 'inspect' || !file) return send(path, mappings === 'create-all' ? null : mappings);
+    const probe = await send('preview', null);
+    const items: { key: string }[] = probe.status === 200 ? (probe.body.data.mapping?.items ?? []) : [];
+    return send(path, items.length > 0 ? JSON.stringify(Object.fromEntries(items.map((i) => [i.key, { action: 'CREATE' }]))) : null);
   }
 
   beforeAll(async () => {
@@ -531,5 +539,162 @@ describe('HTTP e2e — /api/v1/technical-services/import-template|export|import'
       expect(await privileged.technicalService.count({ where: { tenantId: fixture.tenantB.id, name: `Công thức máu ${tag}` } })).toBe(0);
       expect(res.body.data.errorCount).toBeGreaterThanOrEqual(1);
     }, 120_000);
+  });
+
+  describe('ghép tên có nhớ (bước 2, #306 GĐ3)', () => {
+    let unitCode: string;
+    let groupA: { code: string; name: string };
+    let groupB: { code: string; name: string };
+
+    async function addCatalog(tenantId: string, category: 'TECH_SERVICE_CATEGORY' | 'UNIT', code: string, name: string) {
+      await privileged.referenceCatalog.create({ data: { tenantId, category, code, name, createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR } });
+      return { code, name };
+    }
+
+    const fileWith = (names: string[], category: string) => xlsx(names.map((n) => imaging(n, { category, unit: `Lượt-${tag}` })));
+    const choose = (key: string, code: string) => JSON.stringify({ [key]: { action: 'MAP', code } });
+
+    beforeAll(async () => {
+      unitCode = (await addCatalog(fixture.tenantA.id, 'UNIT', `LG3${tag}`.slice(0, 12), `Lượt-${tag}`)).code;
+      groupA = await addCatalog(fixture.tenantA.id, 'TECH_SERVICE_CATEGORY', `GA${tag}`.slice(0, 12), `Nhóm A-${tag}`);
+      groupB = await addCatalog(fixture.tenantA.id, 'TECH_SERVICE_CATEGORY', `GB${tag}`.slice(0, 12), `Nhóm B-${tag}`);
+      await addCatalog(fixture.tenantB.id, 'UNIT', `LG3${tag}`.slice(0, 12), `Lượt-${tag}`);
+    });
+
+    it('tên chưa khớp danh mục: KHÔNG tự tạo, dòng báo lỗi nhắc bước Ghép tên; tên vào danh sách kèm số dòng và các mục để chọn', async () => {
+      const file = await fileWith([`G3a1 ${tag}`, `G3a2 ${tag}`], `Siêu âm tim-${tag}`);
+      const res = await upload('preview', clinicAdminToken, file, undefined, null);
+      expect(res.status).toBe(200);
+      const { mapping, validRows, errorRows } = res.body.data;
+      expect(validRows).toEqual([]);
+      expect(errorRows).toHaveLength(2);
+      expect(errorRows[0].reason).toContain('Ghép tên');
+      expect(mapping.pendingCount).toBe(1);
+      expect(mapping.canCreate).toBe(true);
+      expect(mapping.items).toHaveLength(1);
+      expect(mapping.items[0]).toMatchObject({ category: 'TECH_SERVICE_CATEGORY', name: `Siêu âm tim-${tag}`, rowCount: 2, choice: null, remembered: false });
+      expect((mapping.options.TECH_SERVICE_CATEGORY as { code: string }[]).map((o) => o.code)).toEqual(expect.arrayContaining([groupA.code, groupB.code]));
+      expect(await privileged.referenceCatalog.count({ where: { tenantId: fixture.tenantA.id, name: `Siêu âm tim-${tag}` } })).toBe(0);
+
+      const commit = await upload('commit', clinicAdminToken, file, undefined, null);
+      expect(commit.status).toBe(200);
+      expect(commit.body.data).toMatchObject({ createdCount: 0, errorCount: 2, newCatalogItemCount: 0 });
+      expect(await privileged.technicalService.count({ where: { tenantId: fixture.tenantA.id, name: { in: [`G3a1 ${tag}`, `G3a2 ${tag}`] } } })).toBe(0);
+    });
+
+    it('chọn MỘT MỤC CÓ SẴN: dùng đúng mã đó, không tạo danh mục; commit NHỚ lựa chọn; lần nhập sau tự ghép và báo "đã nhớ"', async () => {
+      const name = `Siêu âm mạch-${tag}`;
+      const file = await fileWith([`G3b1 ${tag}`, `G3b2 ${tag}`], name);
+      const key = (await upload('preview', clinicAdminToken, file, undefined, null)).body.data.mapping.items[0].key as string;
+
+      const preview = await upload('preview', clinicAdminToken, file, undefined, choose(key, groupA.code));
+      expect(preview.body.data.errorRows).toEqual([]);
+      expect(preview.body.data.validRows).toHaveLength(2);
+      expect(preview.body.data.newCatalogItems).toEqual([]);
+      expect(preview.body.data.mapping).toMatchObject({ pendingCount: 0 });
+      expect(preview.body.data.mapping.items[0]).toMatchObject({ choice: { action: 'MAP', code: groupA.code }, remembered: false });
+      expect(await privileged.importAlias.count({ where: { tenantId: fixture.tenantA.id } })).toBe(0); // xem trước KHÔNG nhớ gì
+
+      const commit = await upload('commit', clinicAdminToken, file, undefined, choose(key, groupA.code));
+      expect(commit.body.data).toMatchObject({ createdCount: 2, errorCount: 0, newCatalogItemCount: 0 });
+      const created = await privileged.technicalService.findMany({ where: { tenantId: fixture.tenantA.id, name: { in: [`G3b1 ${tag}`, `G3b2 ${tag}`] } } });
+      expect(created.map((s) => s.categoryCode)).toEqual([groupA.code, groupA.code]);
+      const aliases = await privileged.importAlias.findMany({ where: { tenantId: fixture.tenantA.id } });
+      expect(aliases).toHaveLength(1);
+      expect(aliases[0]).toMatchObject({ domain: 'catalog', aliasKey: key, aliasLabel: name, targetRef: groupA.code, version: 1 });
+
+      // Lần nhập sau: file KHÁC, cùng tên danh mục, KHÔNG gửi lựa chọn → tự ghép theo trí nhớ.
+      const next = await upload('preview', clinicAdminToken, await fileWith([`G3b3 ${tag}`], name), undefined, null);
+      expect(next.body.data.errorRows).toEqual([]);
+      expect(next.body.data.validRows).toHaveLength(1);
+      expect(next.body.data.mapping).toMatchObject({ pendingCount: 0 });
+      expect(next.body.data.mapping.items[0]).toMatchObject({ choice: { action: 'MAP', code: groupA.code }, remembered: true });
+      expect((await upload('commit', clinicAdminToken, await fileWith([`G3b3 ${tag}`], name), undefined, null)).body.data.createdCount).toBe(1);
+      expect(await privileged.importAlias.count({ where: { tenantId: fixture.tenantA.id } })).toBe(1); // không thêm dòng trùng
+    });
+
+    it('đổi lựa chọn đã nhớ sang mục khác: cập nhật đúng một dòng (version tăng), lần sau dùng mục mới', async () => {
+      const name = `Siêu âm vú-${tag}`;
+      const key = (await upload('preview', clinicAdminToken, await fileWith([`G3c1 ${tag}`], name), undefined, null)).body.data.mapping.items[0].key as string;
+      await upload('commit', clinicAdminToken, await fileWith([`G3c1 ${tag}`], name), undefined, choose(key, groupA.code));
+      const second = await upload('commit', clinicAdminToken, await fileWith([`G3c2 ${tag}`], name), undefined, choose(key, groupB.code));
+      expect(second.body.data.createdCount).toBe(1);
+      const alias = await privileged.importAlias.findMany({ where: { tenantId: fixture.tenantA.id, aliasKey: key } });
+      expect(alias).toHaveLength(1);
+      expect(alias[0]).toMatchObject({ targetRef: groupB.code, version: 2 });
+      const next = await upload('preview', clinicAdminToken, await fileWith([`G3c3 ${tag}`], name), undefined, null);
+      expect(next.body.data.mapping.items[0]).toMatchObject({ choice: { action: 'MAP', code: groupB.code }, remembered: true });
+    });
+
+    it('mục đã nhớ bị ẩn khỏi danh mục → không dùng nữa, tên quay lại danh sách cần ghép; mã chọn không có trong danh mục → vẫn chưa ghép, không nhớ gì', async () => {
+      const name = `Siêu âm gan-${tag}`;
+      const hidden = await addCatalog(fixture.tenantA.id, 'TECH_SERVICE_CATEGORY', `GH${tag}`.slice(0, 12), `Nhóm ẩn-${tag}`);
+      const key = (await upload('preview', clinicAdminToken, await fileWith([`G3d1 ${tag}`], name), undefined, null)).body.data.mapping.items[0].key as string;
+      await upload('commit', clinicAdminToken, await fileWith([`G3d1 ${tag}`], name), undefined, choose(key, hidden.code));
+      await privileged.referenceCatalog.updateMany({ where: { tenantId: fixture.tenantA.id, code: hidden.code }, data: { isActive: false } });
+      const after = await upload('preview', clinicAdminToken, await fileWith([`G3d2 ${tag}`], name), undefined, null);
+      expect(after.body.data.validRows).toEqual([]);
+      expect(after.body.data.mapping.pendingCount).toBe(1);
+      expect((after.body.data.mapping.options.TECH_SERVICE_CATEGORY as { code: string }[]).map((o) => o.code)).not.toContain(hidden.code);
+
+      const before = await privileged.importAlias.count({ where: { tenantId: fixture.tenantA.id } });
+      const bogus = await upload('commit', clinicAdminToken, await fileWith([`G3d3 ${tag}`], name), undefined, choose(key, 'KHONG-CO-MA-NAY'));
+      expect(bogus.body.data).toMatchObject({ createdCount: 0, errorCount: 1 });
+      expect(await privileged.importAlias.count({ where: { tenantId: fixture.tenantA.id } })).toBe(before);
+    });
+
+    it('CÁCH LY TENANT: công ty B không thấy lựa chọn đã nhớ của A, không dùng được mã danh mục của A, và không để lại dòng nhớ nào', async () => {
+      const name = `Siêu âm giáp-${tag}`;
+      const fileA = await fileWith([`G3e1 ${tag}`], name);
+      const key = (await upload('preview', clinicAdminToken, fileA, undefined, null)).body.data.mapping.items[0].key as string;
+      await upload('commit', clinicAdminToken, fileA, undefined, choose(key, groupA.code));
+
+      const fileB = await fileWith([`G3e2 ${tag}`], name);
+      const previewB = await upload('preview', tenantBAdminToken, fileB, undefined, null);
+      expect(previewB.body.data.validRows).toEqual([]);
+      expect(previewB.body.data.mapping.pendingCount).toBe(1);
+      expect(previewB.body.data.mapping.items[0]).toMatchObject({ choice: null, remembered: false });
+      const namesInB = (previewB.body.data.mapping.options.TECH_SERVICE_CATEGORY as { name: string }[]).map((o) => o.name);
+      expect(namesInB).not.toContain(groupA.name); // B chỉ thấy danh mục của chính B, không thấy nhóm của A
+      expect(namesInB).not.toContain(groupB.name);
+
+      const commitB = await upload('commit', tenantBAdminToken, fileB, undefined, choose(key, groupA.code)); // mã của A không tồn tại ở B
+      expect(commitB.body.data).toMatchObject({ createdCount: 0, errorCount: 1 });
+      expect(await privileged.importAlias.count({ where: { tenantId: fixture.tenantB.id } })).toBe(0);
+      expect(await privileged.technicalService.count({ where: { tenantId: fixture.tenantB.id, name: `G3e2 ${tag}` } })).toBe(0);
+    });
+
+    it('người KHÔNG có quyền tạo danh mục vẫn ghép được với mục có sẵn (và được nhớ); báo canCreate=false; chọn "Tạo mới" thì lỗi nêu rõ thiếu quyền', async () => {
+      const name = `Siêu âm thận-${tag}`;
+      const file = await fileWith([`G3f1 ${tag}`], name);
+      const first = await upload('preview', noManageToken, file, undefined, null);
+      expect(first.body.data.mapping.canCreate).toBe(false);
+      const key = first.body.data.mapping.items[0].key as string;
+
+      const create = await upload('preview', noManageToken, file, undefined, JSON.stringify({ [key]: { action: 'CREATE' } }));
+      expect(create.body.data.errorRows[0].reason).toContain('không có quyền tạo mới danh mục dùng chung');
+
+      const commit = await upload('commit', noManageToken, file, undefined, choose(key, groupA.code));
+      expect(commit.body.data).toMatchObject({ createdCount: 1, errorCount: 0 });
+      expect(await privileged.importAlias.count({ where: { tenantId: fixture.tenantA.id, aliasKey: key } })).toBe(1);
+    });
+
+    it('lựa chọn gửi sai dạng → 400 tiếng Việt, không ghi gì', async () => {
+      const file = await fileWith([`G3g1 ${tag}`], groupA.name);
+      for (const bad of ['{khong phai json', JSON.stringify({ k: { action: 'XOA' } }), JSON.stringify({ k: { action: 'MAP' } })]) {
+        const res = await upload('commit', clinicAdminToken, file, undefined, bad);
+        expect(res.status).toBe(400);
+        expect(res.body.error.message).toContain('ghép tên');
+      }
+      expect(await privileged.technicalService.count({ where: { tenantId: fixture.tenantA.id, name: `G3g1 ${tag}` } })).toBe(0);
+    });
+
+    it('tên KHỚP danh mục sẵn (kể cả khác hoa/thường/dấu) vẫn tự ghép, không vào danh sách Ghép tên; unitCode dùng đúng mã', async () => {
+      const res = await upload('commit', clinicAdminToken, await fileWith([`G3h1 ${tag}`], groupA.name.toUpperCase()), undefined, null);
+      expect(res.body.data).toMatchObject({ createdCount: 1, errorCount: 0 });
+      const svc = await privileged.technicalService.findFirstOrThrow({ where: { tenantId: fixture.tenantA.id, name: `G3h1 ${tag}` }, include: { prices: { where: { deletedAt: null } } } });
+      expect(svc.categoryCode).toBe(groupA.code);
+      expect(svc.prices[0]?.unitCode).toBe(unitCode);
+    });
   });
 });

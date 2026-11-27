@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { importMappingViewSchema } from './excel-import';
 import { referenceCatalogCategorySchema } from './reference-catalog';
 import { technicalServiceKindSchema } from './technical-service';
 
@@ -48,6 +49,8 @@ export const technicalServiceImportPreviewResponseSchema = z.object({
   duplicateRows: z.array(technicalServiceImportRowSchema),
   errorRows: z.array(technicalServiceImportRowErrorSchema),
   newCatalogItems: z.array(technicalServiceImportNewCatalogItemSchema),
+  /** Bước "Ghép tên": các tên chưa khớp danh mục và lựa chọn hiện có (#306 GĐ3). */
+  mapping: importMappingViewSchema,
   /** Số dòng ví dụ (Tên bắt đầu bằng `VD-`) đã bỏ qua. */
   exampleRowCount: z.number().int(),
 });

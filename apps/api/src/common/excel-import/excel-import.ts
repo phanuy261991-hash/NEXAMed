@@ -30,6 +30,9 @@ export interface ImportColumnBase {
 /** Dung lượng tối đa của file nhập Excel (đồng bộ ở mọi controller nhập). */
 export const MAX_IMPORT_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 
+/** Hạn của giao dịch đọc + đối chiếu một file nhập (xem trước) và của giao dịch ghi: mặc định 5 giây không đủ cho file 2.000 dòng trên máy chủ yếu (NAS) — lỗi thật "Transaction already closed" khi kiểm tải 27/11/2026. */
+export const IMPORT_TRANSACTION_TIMEOUT_MS = 120_000;
+
 /** Dòng tiêu đề được tìm trong chừng này dòng đầu (file thật hay có dòng tiêu đề lớn/ghi chú phía trên). */
 const HEADER_SCAN_ROWS = 10;
 

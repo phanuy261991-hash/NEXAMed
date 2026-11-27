@@ -26,13 +26,16 @@ import {
   type DrugIngredientInput,
   type DrugUnitInput,
   type ImportInspectResponse,
+  type ImportMappingChoice,
+  type ImportMappingView,
 } from '@nexamed/shared';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
 import { findScopesForUserPermission } from '../../infrastructure/persistence/permission-lookup.helper';
 import type { RequestMeta } from '../../common/request-meta';
 import { CatalogNameResolver, createNewCatalogItems, neededNewItems, replaceTemporaryCode, type NewCatalogItem } from '../../common/excel-import/catalog-name-resolver';
-import { cellText, collapseSpaces, inspectImportFile, loadWorkbook, readSheetRows, type Cell } from '../../common/excel-import/excel-import';
+import { cellText, collapseSpaces, IMPORT_TRANSACTION_TIMEOUT_MS, inspectImportFile, loadWorkbook, readSheetRows, type Cell } from '../../common/excel-import/excel-import';
+import { ImportAliasService } from '../import-alias/import-alias.service';
 import { ReferenceCatalogService } from '../reference-catalog/reference-catalog.service';
 import { DrugRepository } from './drug.repository';
 import { DrugService } from './drug.service';
@@ -54,7 +57,6 @@ import {
   type DrugImportCategory,
 } from './drug-import.workbook';
 
-const IMPORT_TIMEOUT_MS = 120_000;
 const SHEET_ORDER: Record<string, number> = { [SHEET_ITEMS]: 0, [SHEET_INGREDIENTS]: 1, [SHEET_UNITS]: 2 };
 
 interface ItemDraft {
@@ -82,6 +84,9 @@ interface Analysis {
   drafts: ItemDraft[];
   looseErrors: DrugImportRowError[];
   newItems: ReadonlyMap<string, NewCatalogItem<DrugImportCategory>>;
+  /** Bước "Ghép tên" (#306 GĐ3) và các lựa chọn "mục có sẵn" cần nhớ cho lần nhập sau. */
+  mapping: ImportMappingView;
+  aliasesToRemember: { key: string; label: string; code: string }[];
   exampleRowCount: number;
 }
 
@@ -107,6 +112,7 @@ export class DrugImportService {
     private readonly drugRepository: DrugRepository,
     private readonly drugService: DrugService,
     private readonly referenceCatalogService: ReferenceCatalogService,
+    private readonly importAliasService: ImportAliasService,
   ) {}
 
   async buildTemplate(tenantId: string): Promise<Buffer> {
@@ -205,18 +211,22 @@ export class DrugImportService {
     });
   }
 
-  async preview(tenantId: string, actorId: string, fileBuffer: Buffer): Promise<DrugImportPreviewResponse> {
-    return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
-      const analysis = await this.analyze(tx, tenantId, actorId, fileBuffer);
-      return this.toPreview(analysis);
-    });
-  }
-
-  async commit(tenantId: string, actorId: string, fileBuffer: Buffer, meta: RequestMeta): Promise<DrugImportCommitResponse> {
+  async preview(tenantId: string, actorId: string, fileBuffer: Buffer, mappings: ReadonlyMap<string, ImportMappingChoice> = new Map()): Promise<DrugImportPreviewResponse> {
     return this.unitOfWork.runInTenantScope(
       tenantId,
       async (tx) => {
-        const analysis = await this.analyze(tx, tenantId, actorId, fileBuffer);
+        const analysis = await this.analyze(tx, tenantId, actorId, fileBuffer, mappings);
+        return this.toPreview(analysis);
+      },
+      { timeoutMs: IMPORT_TRANSACTION_TIMEOUT_MS },
+    );
+  }
+
+  async commit(tenantId: string, actorId: string, fileBuffer: Buffer, meta: RequestMeta, mappings: ReadonlyMap<string, ImportMappingChoice> = new Map()): Promise<DrugImportCommitResponse> {
+    return this.unitOfWork.runInTenantScope(
+      tenantId,
+      async (tx) => {
+        const analysis = await this.analyze(tx, tenantId, actorId, fileBuffer, mappings);
         const preview = this.toPreview(analysis);
         const valid = analysis.drafts.filter((d) => d.parsed);
 
@@ -248,6 +258,9 @@ export class DrugImportService {
           );
         }
 
+        // Nhớ các tên đã được người dùng ghép với mục có sẵn để lần nhập sau tự ghép.
+        await this.importAliasService.saveCatalogAliases(tx, tenantId, actorId, analysis.aliasesToRemember);
+
         const result: DrugImportCommitResponse = {
           createdCount: valid.length,
           duplicateCount: preview.duplicateRows.length,
@@ -259,13 +272,13 @@ export class DrugImportService {
           action: 'drug.imported',
           entityType: 'drug',
           entityId: tenantId,
-          afterJson: { ...result },
+          afterJson: { ...result, rememberedMappingCount: analysis.aliasesToRemember.length },
           ip: meta.ip,
           userAgent: meta.userAgent,
         });
         return result;
       },
-      { timeoutMs: IMPORT_TIMEOUT_MS },
+      { timeoutMs: IMPORT_TRANSACTION_TIMEOUT_MS },
     );
   }
 
@@ -295,12 +308,13 @@ export class DrugImportService {
       duplicateRows: duplicates.map(toRow),
       errorRows,
       newCatalogItems,
+      mapping: analysis.mapping,
       exampleRowCount: analysis.exampleRowCount,
     };
   }
 
   /** Đọc + đối chiếu toàn file (CHỈ đọc DB). `preview` và `commit` dùng chung nên 2 bước luôn cho cùng kết quả. */
-  private async analyze(tx: Prisma.TransactionClient, tenantId: string, actorId: string, fileBuffer: Buffer): Promise<Analysis> {
+  private async analyze(tx: Prisma.TransactionClient, tenantId: string, actorId: string, fileBuffer: Buffer, mappings: ReadonlyMap<string, ImportMappingChoice>): Promise<Analysis> {
     const workbook = await loadWorkbook(fileBuffer);
     const itemSheet = workbook.getWorksheet(SHEET_ITEMS) ?? workbook.worksheets[0];
     const itemRows = readSheetRows(itemSheet, SHEET_ITEMS, ITEM_COLUMNS, DRUG_IMPORT_MAX_ROWS + 1_000);
@@ -315,7 +329,8 @@ export class DrugImportService {
     const canCreateCatalog = maxDataScope(await findScopesForUserPermission(tx, tenantId, actorId, 'reference_catalog', 'manage')) !== 'none';
 
     const catalogRows = await this.referenceCatalogService.listAllForImport(tx, tenantId, [...DRUG_IMPORT_CATEGORIES]);
-    const resolver = new CatalogNameResolver<DrugImportCategory>(catalogRows, canCreateCatalog, DRUG_IMPORT_CATEGORY_LABELS);
+    const aliases = await this.importAliasService.catalogAliases(tx, tenantId);
+    const resolver = new CatalogNameResolver<DrugImportCategory>(catalogRows, canCreateCatalog, DRUG_IMPORT_CATEGORY_LABELS, { aliases, choices: mappings });
 
     const existingDrugs = await this.drugRepository.listCodesAndShortcuts(tx, tenantId);
     const existingCodes = new Set(existingDrugs.map((d) => d.code));
@@ -608,6 +623,6 @@ export class DrugImportService {
       if (shortcut !== undefined) seenShortcuts.set(shortcut, draft.rowNumber);
     }
 
-    return { drafts, looseErrors, newItems: resolver.newItems, exampleRowCount };
+    return { drafts, looseErrors, newItems: resolver.newItems, mapping: resolver.mappingView(DRUG_IMPORT_CATEGORIES), aliasesToRemember: resolver.aliasesToRemember(), exampleRowCount };
   }
 }

@@ -1,14 +1,16 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { CheckCircle, DownloadSimple, FileXls, UploadSimple, Warning, X, Check } from '@phosphor-icons/react';
-import type { ImportColumnInfo, ImportInspectResponse } from '@nexamed/shared';
+import type { ImportColumnInfo, ImportInspectResponse, ImportMappings, ImportMappingView } from '@nexamed/shared';
 import { ApiError } from '../api/client';
 import { downloadCsv } from '../format/csv';
 import type { ImportInput } from '../api/import-file';
 import { Button } from './Button';
+import { ImportMappingStep } from './ImportMappingStep';
+import { countPending, initialChoices } from './import-mapping';
 import { ModalHeader } from './ModalHeader';
 import { TabBar } from './TabBar';
 
-type Step = 1 | 3 | 4;
+type Step = 1 | 2 | 3 | 4;
 export type ImportTabId = 'existing' | 'errors' | 'valid' | 'newCatalog';
 type TabId = ImportTabId;
 
@@ -47,6 +49,8 @@ export interface ImportPreviewLike<Row, ErrorRow> {
   errorRows: ErrorRow[];
   newCatalogItems: { category: string; name: string }[];
   exampleRowCount: number;
+  /** Bước "Ghép tên": tên trong file chưa khớp danh mục (vắng = chức năng không có bước này). */
+  mapping?: ImportMappingView;
   /** Chức năng tự quyết định: có cho nhập không (mặc định: có dòng hợp lệ) và ghi chú ngắn ở chân hộp thoại. */
   meta?: { confirmable?: boolean; note?: string };
 }
@@ -72,8 +76,8 @@ export interface ImportRowColumn<Row> {
 }
 
 /**
- * Hộp thoại "Nhập Excel" nhiều bước dùng chung (docs/DECISIONS.md #306, mockup đã duyệt 26/11/2026): 1 File và cột (chọn file, sheet, nhận diện cột) → 2 Ghép tên (làm ở giai đoạn 3,
- * hiện bỏ qua) → 3 Xem trước (chưa ghi gì: ba ô số, tab Đã có sẵn/Lỗi/Hợp lệ/Danh mục mới, tải danh sách dòng lỗi) → 4 Kết quả. Dòng lỗi và dòng đã có sẵn luôn bị bỏ qua, không ghi đè.
+ * Hộp thoại "Nhập Excel" nhiều bước dùng chung (docs/DECISIONS.md #306, mockup đã duyệt 26/11/2026): 1 File và cột (chọn file, sheet, nhận diện cột) → 2 Ghép tên (chỉ hiện khi có tên chưa khớp danh mục;
+ * lựa chọn được nhớ cho lần nhập sau) → 3 Xem trước (chưa ghi gì: ba ô số, tab Đã có sẵn/Lỗi/Hợp lệ/Danh mục mới, tải danh sách dòng lỗi) → 4 Kết quả. Dòng lỗi và dòng đã có sẵn luôn bị bỏ qua, không ghi đè.
  * Mọi chữ và cột riêng của từng chức năng truyền qua props; hộp thoại không biết gì về nghiệp vụ.
  */
 export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow extends ImportErrorRowLike, Commit extends ImportCommitLike>({
@@ -140,6 +144,9 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
   const [preview, setPreview] = useState<ImportPreviewLike<Row, ErrorRow> | null>(null);
   const [result, setResult] = useState<Commit | null>(null);
   const [tab, setTab] = useState<TabId>('valid');
+  const [choices, setChoices] = useState<ImportMappings>({});
+  /** Đã từng hiện bước Ghép tên cho file này — để "← Quay lại" từ bước 3 về đúng bước 2. */
+  const [mappingShown, setMappingShown] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   const titleId = 'excel-import-title';
 
@@ -168,19 +175,28 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
     input.value = '';
     setPreview(null);
     setResult(null);
+    setChoices({});
+    setMappingShown(false);
     setFile(selected ?? null);
     setInspection(null);
     setError(null);
     if (selected) void runInspect(selected, null);
   }
 
-  async function handleContinue() {
+  /** Đọc + đối chiếu file với các lựa chọn hiện có: còn tên chưa ghép thì dừng ở bước 2, hết thì sang bước 3. */
+  async function loadPreview() {
     if (!file) return;
     setBusy(true);
     setError(null);
     try {
-      const data = await previewFile({ file, sheet });
+      const data = await previewFile({ file, sheet, mappings: choices });
       setPreview(data);
+      if (data.mapping && data.mapping.pendingCount > 0) {
+        setChoices(initialChoices(data.mapping.items));
+        setMappingShown(true);
+        setStep(2);
+        return;
+      }
       const first = data.errorRows.length > 0 ? 'errors' : data.validRows.length > 0 ? 'valid' : data.duplicateRows.length > 0 ? 'existing' : 'valid';
       setTab(tabOrder.includes(first) ? first : tabOrder[0]!);
       setStep(3);
@@ -195,7 +211,7 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
     if (!file) return;
     setError(null);
     try {
-      setResult(await commit.mutateAsync({ file, sheet }));
+      setResult(await commit.mutateAsync({ file, sheet, mappings: choices }));
       setStep(4);
     } catch (err) {
       setError(describeUploadError(err, 'Nhập thất bại, vui lòng thử lại. Chưa có dữ liệu nào được ghi.'));
@@ -211,6 +227,8 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
     );
   }
 
+  const mappingItems = preview?.mapping?.items ?? [];
+  const pendingNames = countPending(mappingItems, choices);
   const validCount = preview?.validRows.length ?? 0;
   const errorCount = preview?.errorRows.length ?? 0;
   const existingCount = preview?.duplicateRows.length ?? 0;
@@ -228,7 +246,7 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
             icon={step === 4 ? CheckCircle : FileXls}
             tone={step === 4 ? 'success' : 'primary'}
             title={step === 4 ? 'Đã nhập xong' : title}
-            subtitle={step === 4 ? undefined : step === 3 && sheet ? `Sheet ${sheet} · ${(sheetInfo?.rowCount ?? 0).toLocaleString('vi-VN')} dòng` : 'Chưa ghi gì vào hệ thống'}
+            subtitle={step === 4 ? undefined : (step === 2 || step === 3) && sheet ? `Sheet ${sheet} · ${(sheetInfo?.rowCount ?? 0).toLocaleString('vi-VN')} dòng` : 'Chưa ghi gì vào hệ thống'}
             onClose={onClose}
           />
           <h2 id={titleId} className="sr-only">
@@ -294,6 +312,13 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
             </>
           )}
 
+          {step === 2 && preview?.mapping && (
+            <>
+              {error && <ImportAlert title={error} />}
+              <ImportMappingStep view={preview.mapping} choices={choices} onChange={(key, choice) => setChoices((prev) => withChoice(prev, key, choice))} />
+            </>
+          )}
+
           {step === 3 && preview && (
             <>
               {error && <ImportAlert title={error} />}
@@ -351,14 +376,27 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
               <Button type="button" variant="secondary" onClick={onClose}>
                 Huỷ
               </Button>
-              <Button type="button" loading={busy && !!inspection} disabled={!canContinue || busy} onClick={() => void handleContinue()}>
+              <Button type="button" loading={busy && !!inspection} disabled={!canContinue || busy} onClick={() => void loadPreview()}>
+                Tiếp tục →
+              </Button>
+            </>
+          )}
+          {step === 2 && (
+            <>
+              <span className={`mr-auto text-[12.5px] ${pendingNames > 0 ? 'font-semibold text-rose-700' : 'text-slate-500'}`}>
+                {pendingNames > 0 ? `Còn ${pendingNames} tên chưa ghép` : `Đã ghép đủ ${mappingItems.length} tên`}
+              </span>
+              <Button type="button" variant="secondary" disabled={busy} onClick={() => setStep(1)}>
+                ← Quay lại
+              </Button>
+              <Button type="button" loading={busy} disabled={pendingNames > 0 || busy} onClick={() => void loadPreview()}>
                 Tiếp tục →
               </Button>
             </>
           )}
           {step === 3 && (
             <>
-              <Button type="button" variant="secondary" disabled={commit.isPending} onClick={() => setStep(1)}>
+              <Button type="button" variant="secondary" disabled={commit.isPending} onClick={() => setStep(mappingShown ? 2 : 1)}>
                 ← Quay lại
               </Button>
               {errorCount > 0 && (
@@ -392,7 +430,7 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
   );
 }
 
-/** Bốn bước theo mockup; bước 2 (Ghép tên) chỉ hiện khi có tên chưa khớp — chưa có ở giai đoạn này nên luôn bỏ qua. */
+/** Bốn bước theo mockup; bước 2 (Ghép tên) chỉ hiện khi có tên chưa khớp, còn không thì bỏ qua (hiện đã xong). */
 function Stepper({ current }: { current: Step }) {
   return (
     <ol className="mt-3.5 flex flex-wrap items-center gap-y-1" aria-label="Các bước nhập">
@@ -412,6 +450,14 @@ function Stepper({ current }: { current: Step }) {
       })}
     </ol>
   );
+}
+
+/** Cập nhật một lựa chọn; `null` = bỏ chọn (xoá khoá). */
+function withChoice(prev: ImportMappings, key: string, choice: ImportMappings[string] | null): ImportMappings {
+  const next = { ...prev };
+  if (choice) next[key] = choice;
+  else delete next[key];
+  return next;
 }
 
 function ImportAlert({ title, detail }: { title: string; detail?: string }) {

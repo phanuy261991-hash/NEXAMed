@@ -32,10 +32,10 @@ export async function exportTechnicalServices(): Promise<void> {
 }
 
 export const inspectTechnicalServiceImport = ({ file, sheet }: ImportInput) => uploadImportFile<ImportInspectResponse>('/api/v1/technical-services/import/inspect', file, sheet);
-export const previewTechnicalServiceImport = ({ file, sheet }: ImportInput) =>
-  uploadImportFile<TechnicalServiceImportPreviewResponse>('/api/v1/technical-services/import/preview', file, sheet);
-export const commitTechnicalServiceImport = ({ file, sheet }: ImportInput) =>
-  uploadImportFile<TechnicalServiceImportCommitResponse>('/api/v1/technical-services/import/commit', file, sheet);
+export const previewTechnicalServiceImport = ({ file, sheet, mappings }: ImportInput) =>
+  uploadImportFile<TechnicalServiceImportPreviewResponse>('/api/v1/technical-services/import/preview', file, sheet, mappings);
+export const commitTechnicalServiceImport = ({ file, sheet, mappings }: ImportInput) =>
+  uploadImportFile<TechnicalServiceImportCommitResponse>('/api/v1/technical-services/import/commit', file, sheet, mappings);
 
 export interface TechnicalServiceListParams {
   kind?: TechnicalServiceKind;

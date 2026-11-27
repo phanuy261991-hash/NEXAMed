@@ -4,6 +4,7 @@ import type { Request, Response } from 'express';
 import { JwtAuthGuard } from '../../common/jwt-auth.guard';
 import { PermissionGuard } from '../../common/permission.guard';
 import { RequirePermission } from '../../common/require-permission.decorator';
+import { parseImportMappings } from '../../common/excel-import/import-mappings';
 import { extractRequestMeta } from '../../common/request-meta';
 import { TechnicalServiceImportService } from './technical-service-import.service';
 import { MAX_IMPORT_FILE_SIZE_BYTES } from '../../common/excel-import/excel-import';
@@ -56,10 +57,10 @@ export class TechnicalServiceImportController {
   @RequirePermission('technical_service', 'create')
   @HttpCode(200)
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_IMPORT_FILE_SIZE_BYTES } }))
-  async previewImport(@UploadedFile() file: Express.Multer.File | undefined, @Req() req: Request, @Body('sheet') sheet?: string) {
+  async previewImport(@UploadedFile() file: Express.Multer.File | undefined, @Req() req: Request, @Body('sheet') sheet?: string, @Body('mappings') mappings?: string) {
     if (!file) throw new BadRequestException('Thiếu file Excel.');
     const { userId, tenantId } = req.user!;
-    return this.importService.preview(tenantId, userId, file.buffer, sheet);
+    return this.importService.preview(tenantId, userId, file.buffer, sheet, parseImportMappings(mappings));
   }
 
   /** Đọc lại ĐÚNG file đã xem trước rồi ghi tất cả dịch vụ hợp lệ trong MỘT transaction; trùng/lỗi luôn bị bỏ qua. */
@@ -67,9 +68,9 @@ export class TechnicalServiceImportController {
   @RequirePermission('technical_service', 'create')
   @HttpCode(200)
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_IMPORT_FILE_SIZE_BYTES } }))
-  async commitImport(@UploadedFile() file: Express.Multer.File | undefined, @Req() req: Request, @Body('sheet') sheet?: string) {
+  async commitImport(@UploadedFile() file: Express.Multer.File | undefined, @Req() req: Request, @Body('sheet') sheet?: string, @Body('mappings') mappings?: string) {
     if (!file) throw new BadRequestException('Thiếu file Excel.');
     const { userId, tenantId } = req.user!;
-    return this.importService.commit(tenantId, userId, file.buffer, extractRequestMeta(req), sheet);
+    return this.importService.commit(tenantId, userId, file.buffer, extractRequestMeta(req), sheet, parseImportMappings(mappings));
   }
 }

@@ -37,3 +37,42 @@ export const importInspectResponseSchema = z.object({
   required: z.array(z.string()),
 });
 export type ImportInspectResponse = z.infer<typeof importInspectResponseSchema>;
+
+/**
+ * Bước "Ghép tên" (docs/DECISIONS.md #306 GĐ3): tên trong file chưa khớp danh mục dùng chung thì người dùng chọn một mục có sẵn (`MAP`, được NHỚ cho lần nhập sau)
+ * hoặc tạo mới theo đúng tên đó (`CREATE`, cần quyền quản lý danh mục). Khoá = `<danh mục>|<tên chuẩn hoá>` do máy chủ đặt, web chỉ gửi lại nguyên văn.
+ */
+export const importMappingChoiceSchema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('MAP'), code: z.string().min(1).max(100) }),
+  z.object({ action: z.literal('CREATE') }),
+]);
+export type ImportMappingChoice = z.infer<typeof importMappingChoiceSchema>;
+
+export const importMappingsSchema = z.record(z.string().max(400), importMappingChoiceSchema);
+export type ImportMappings = z.infer<typeof importMappingsSchema>;
+
+/** Một tên trong file cần ghép: `choice` null = chưa chọn; `remembered` = lựa chọn lấy từ lần nhập trước (chưa bị người dùng đổi). */
+export const importMappingItemSchema = z.object({
+  key: z.string(),
+  category: z.string(),
+  categoryLabel: z.string(),
+  name: z.string(),
+  rowCount: z.number().int(),
+  choice: importMappingChoiceSchema.nullable(),
+  remembered: z.boolean(),
+});
+export type ImportMappingItem = z.infer<typeof importMappingItemSchema>;
+
+export const importMappingOptionSchema = z.object({ code: z.string(), name: z.string() });
+export type ImportMappingOption = z.infer<typeof importMappingOptionSchema>;
+
+export const importMappingViewSchema = z.object({
+  items: z.array(importMappingItemSchema),
+  /** Mục đang dùng của từng danh mục có tên cần ghép — để chọn "Ghép với". */
+  options: z.record(z.string(), z.array(importMappingOptionSchema)),
+  /** Người nhập có quyền tạo mục danh mục mới không (ẩn lựa chọn "Tạo mới" khi không). */
+  canCreate: z.boolean(),
+  /** Số tên chưa có lựa chọn nào — còn > 0 thì chưa qua được bước xem trước. */
+  pendingCount: z.number().int(),
+});
+export type ImportMappingView = z.infer<typeof importMappingViewSchema>;

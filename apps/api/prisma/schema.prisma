@@ -157,6 +157,7 @@ model Tenant {
   insuranceCards              InsuranceCard[]
   patientDocuments            PatientDocument[]
   patientDocumentFolders      PatientDocumentFolder[]
+  importAliases               ImportAlias[]
   followUpReminders           FollowUpReminder[]
   serviceConsumptionNorms     ServiceConsumptionNorm[]
   patientFamilyHistories      PatientFamilyHistory[]
@@ -5894,4 +5895,29 @@ model PatientDocumentFolder {
 
   @@unique([tenantId, id])
   @@map("patient_document_folder")
+}
+
+/// Nhập Excel — "Ghép tên" có nhớ (docs/DECISIONS.md #306 giai đoạn 3). Chung cả công ty (không branch_id). `domain` = chỗ nhập ('catalog'); `aliasKey` = khoá tên chuẩn hoá;
+/// `targetRef` = mã mục được ghép.
+model ImportAlias {
+  id         String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId   String @map("tenant_id") @db.Uuid
+  domain     String
+  aliasKey   String @map("alias_key")
+  aliasLabel String @map("alias_label")
+  targetRef  String @map("target_ref")
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, id])
+  @@map("import_alias")
 }

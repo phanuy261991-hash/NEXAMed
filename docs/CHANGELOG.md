@@ -2,6 +2,13 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 27/11/2026 — Nhập Excel: bước "Ghép tên" có nhớ cho Thuốc & Vật tư và Dịch vụ kỹ thuật; sửa lỗi xem trước file lớn trên máy chủ yếu (`docs/DECISIONS.md` #306 bổ sung)
+
+- Tên chưa khớp danh mục không còn tự tạo ngầm: bước 2 "Ghép tên" cho chọn mục có sẵn (được nhớ, lần nhập sau tự ghép) hoặc "Tạo mới". Bảng mới `import_alias` (migration `20261127100000_import_alias`; môi trường khác cần `db:deploy`), chung cả công ty.
+- Nhập giá trả đối tác chuyển sang khung 4 bước dùng chung (tab Thay đổi/Không đổi/Lỗi).
+- Sửa: xem trước/ghi file nhập 2.000 dòng báo lỗi 500 trên máy chủ chậm (hạn giao dịch 5 giây) — nay 120 giây.
+- Kiểm thật bằng Chrome + file Excel thật + đọc DB trên: dev, PC on-prem (nâng cấp từ 0.9.7), SaaS, VPS (Caddy HTTPS), NAS tài nguyên thấp. Chưa kiểm: NAS Synology/ARM64 thật, DSM Reverse Proxy, Let's Encrypt thật.
+
 ## 26/11/2026 — Mật khẩu tạm do hệ thống sinh, chặn ở máy chủ khi chưa đổi mật khẩu; ô "Ngày tiếp nhận" hết bị cắt chữ (`docs/DECISIONS.md` #305)
 
 - Tạo tài khoản và cấp lại mật khẩu: hệ thống tự sinh mật khẩu tạm, hiện một lần trong hộp có nút Sao chép (đóng khi chưa sao chép thì hỏi lại), luôn buộc đổi ở lần đăng nhập đầu. Bỏ ô gõ mật khẩu và ô tích "Thay đổi mật khẩu lần đầu" ở form Thêm tài khoản.

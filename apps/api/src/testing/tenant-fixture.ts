@@ -52,6 +52,8 @@ export async function createTwoTenantFixture(prisma: PrismaClient, namePrefix = 
       await prisma.auditLog.deleteMany({ where: { tenantId: { in: tenantIds } } });
       // idempotency_key (#257) tham chiếu tenant + user_account (FK RESTRICT), không bảng nào tham chiếu nó — mọi POST có header `Idempotency-Key` đều để lại dòng.
       await prisma.idempotencyKey.deleteMany({ where: { tenantId: { in: tenantIds } } });
+      // import_alias (#306 GĐ3) — chỉ tham chiếu tenant, không bảng nào tham chiếu nó.
+      await prisma.importAlias.deleteMany({ where: { tenantId: { in: tenantIds } } });
       // exam_type_price (docs/DECISIONS.md #079) — không bảng nào khác tham chiếu tới, xoá sớm an toàn.
       await prisma.examTypePrice.deleteMany({ where: { tenantId: { in: tenantIds } } });
       // break_glass_session (S1-04c) tham chiếu tenant (FK RESTRICT) — trước đây chưa spec nào

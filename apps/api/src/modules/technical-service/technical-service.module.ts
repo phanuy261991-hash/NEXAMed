@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ClinicModule } from '../clinic/clinic.module';
+import { ImportAliasModule } from '../import-alias/import-alias.module';
 import { ReferenceCatalogModule } from '../reference-catalog/reference-catalog.module';
 import { LabIndicatorController } from './lab-indicator.controller';
 import { LabPartnerController } from './lab-partner.controller';
@@ -23,7 +24,7 @@ import { TechnicalServiceService } from './technical-service.service';
  * `exports: [TechnicalServiceRepository, LabIndicatorRepository]` — GĐ3/GĐ4 đọc dịch vụ/chỉ số trong cùng transaction.
  */
 @Module({
-  imports: [ClinicModule, ReferenceCatalogModule],
+  imports: [ClinicModule, ReferenceCatalogModule, ImportAliasModule],
   // `TechnicalServiceImportController` PHẢI đứng trước `TechnicalServiceController` (`GET technical-services/export|import-template` không bị `:id` nuốt).
   controllers: [TechnicalServiceImportController, TechnicalServiceController, LabIndicatorController, ResultTemplateController, LabPartnerController, LabPartnerPriceImportController],
   providers: [

@@ -14,7 +14,7 @@ import {
 } from '@nexamed/shared';
 import ExcelJS from 'exceljs';
 import type { RequestMeta } from '../../common/request-meta';
-import { cellText, collapseSpaces, findHeader, loadWorkbook, readCell, type Cell, type ImportColumnBase, type ImportRecord } from '../../common/excel-import/excel-import';
+import { cellText, collapseSpaces, findHeader, IMPORT_TRANSACTION_TIMEOUT_MS, loadWorkbook, readCell, type Cell, type ImportColumnBase, type ImportRecord } from '../../common/excel-import/excel-import';
 import { addCatalogSheet, addDataSheet, IMPORT_HEADER_FILL, workbookToBuffer } from '../../common/excel-import/excel-import-workbook';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
@@ -235,7 +235,7 @@ export class LabPartnerPriceImportService {
 
   async preview(tenantId: string, fileBuffer: Buffer): Promise<LabPartnerPriceImportPreviewResponse> {
     await this.assertEnabled(tenantId);
-    return this.unitOfWork.runInTenantScope(tenantId, async (tx) => this.toPreview(await this.analyze(tx, tenantId, fileBuffer)));
+    return this.unitOfWork.runInTenantScope(tenantId, async (tx) => this.toPreview(await this.analyze(tx, tenantId, fileBuffer)), { timeoutMs: IMPORT_TRANSACTION_TIMEOUT_MS });
   }
 
   async commit(tenantId: string, actorId: string, fileBuffer: Buffer, meta: RequestMeta): Promise<LabPartnerPriceImportCommitResponse> {
@@ -266,7 +266,7 @@ export class LabPartnerPriceImportService {
       const result: LabPartnerPriceImportCommitResponse = { updatedPriceCount: updatedPrices, updatedServiceCount: updatedServices, defaultChangeCount: defaultChanges };
       await writeAuditLog(tx, tenantId, { actorId, action: 'technical_service.partner_prices_imported', entityType: 'technical_service', entityId: tenantId, afterJson: { ...result }, ip: meta.ip, userAgent: meta.userAgent });
       return result;
-    });
+    }, { timeoutMs: IMPORT_TRANSACTION_TIMEOUT_MS });
   }
 
   private toPreview(analysis: Analysis): LabPartnerPriceImportPreviewResponse {
