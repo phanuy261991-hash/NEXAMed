@@ -1,6 +1,6 @@
 # Current — NEXAMed
 
-Trạng thái HIỆN TẠI của dự án (cập nhật 29/11/2026). File này chỉ giữ bức tranh hiện tại + việc đang làm/đang chờ; **không phải nhật ký** (nhật ký ở `docs/CHANGELOG.md`, quyết định ở `docs/DECISIONS.md`, việc theo phase ở `docs/TASK.md`).
+Trạng thái HIỆN TẠI của dự án (cập nhật 29/11/2026, cuối phiên). File này chỉ giữ bức tranh hiện tại + việc đang làm/đang chờ; **không phải nhật ký** (nhật ký ở `docs/CHANGELOG.md`, quyết định ở `docs/DECISIONS.md`, việc theo phase ở `docs/TASK.md`).
 
 Nhật ký trạng thái đầy đủ cũ (từng đợt) ở `docs/archive/CURRENT-den-2026-10-16.md` và `docs/archive/CURRENT-den-2026-11-04.md` (bản dài đến 04/11/2026, gồm chi tiết kiểm thử từng chức năng) — **chỉ mở khi cần tra một mục cụ thể**. Khi file này vượt ~40 KB thì chuyển phần cũ sang `docs/archive/CURRENT-*.md` mới và viết lại bản ngắn (xem `CLAUDE.md`, mục "Quy ước tài liệu dài").
 
@@ -67,7 +67,7 @@ Menu con "Hẹn tái khám" ở "Tiếp nhận và Đặt lịch": 4 tab, tìm k
 
 ## Bàn giao mới nhất
 
-**`docs/handoffs/HANDOFF-NhapBenhNhan-DanhSachTaiKhoan-2026-11-27.md`** (chốt 27/11/2026 phần 2, ĐỌC TRƯỚC): 10 commit cục bộ chưa push; xong Lịch sử đăng nhập (kiểm Docker), danh sách tài khoản tìm/phân trang ở máy chủ, GĐ4 nhập Bệnh nhân + Mã hồ sơ cũ, GĐ7 sửa file mẫu; câu hỏi mở về CCCD; việc kế: GĐ5 Bảng giá, GĐ6 Lịch làm việc, IP thật ở NAS, bảng "Liều mẫu".
+**`docs/handoffs/HANDOFF-NhapExcel-HoanTat-CongTacCCCD-2026-11-29.md`** (chốt 29/11/2026, ĐỌC TRƯỚC): mọi việc đã push (mới nhất `3d636a7c`), kế hoạch nhập Excel XONG hết GĐ1–GĐ7 (Bảng giá #310, Lịch làm việc #311, Liều mẫu #312), công tắc "Bắt buộc CCCD từ 18 tuổi" (#313); việc đầu tiên: xem CI GitHub các commit mới; còn lại: kiểm 4 nền tảng thật cho GĐ4–GĐ7, IP thật ở NAS, dựng gói `0.9.8`.
 
 Các bản bàn giao cũ đã được gỡ khỏi thư mục làm việc (chủ dự án chốt chỉ giữ bản mới nhất; không đọc lại). Khi cần tra một việc cũ: tìm theo số quyết định/ngày trong `docs/DECISIONS.md` và `docs/CHANGELOG.md` trước; cần đúng bản bàn giao thì `git log --all --diff-filter=D --name-only -- docs/handoffs` để tìm commit gỡ rồi `git show <commit>^:docs/handoffs/<tên tệp>`.
 
