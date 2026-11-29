@@ -12,27 +12,27 @@
 - File Thuốc & Vật tư thêm sheet "Liều mẫu" (Mã thuốc, Tên nhóm, Sáng, Trưa, Chiều, Tối): nhập, xuất, file mẫu và hướng dẫn đều có; lỗi nêu đúng sheet/dòng/cột; thuốc đã có không bị ghi đè. Không migration.
 - Test: drug-import 4 ca mới (có công ty B + đột biến). `DECISIONS.md` cắt #296–#300 sang `docs/archive/DECISIONS-296-300.md`.
 
-## 29/11/2026 (phần 2) — Nhập Excel Lịch làm việc nhiều bước: nhận cột theo tên, nhân viên theo mã/họ tên, Ghép tên có nhớ, trùng lịch giữ/thay/cộng thêm (`docs/DECISIONS.md` #311, chưa commit)
+## 29/11/2026 (phần 2) — Nhập Excel Lịch làm việc nhiều bước: nhận cột theo tên, nhân viên theo mã/họ tên, Ghép tên có nhớ, trùng lịch giữ/thay/cộng thêm (`docs/DECISIONS.md` #311, đã push)
 
 - "Nhập Excel" ở Lịch làm việc nhân viên dùng khung 4 bước dùng chung. Chọn sheet (mỗi sheet một tháng), tháng đoán từ tên sheet/dòng ghi chú và đổi được; cột nhận theo tên (Mã nhân viên, Họ tên, ngày 1…31; cột lạ bỏ qua).
 - Ký hiệu ca (S, C, OFF…) và tên nhân viên chưa khớp vào bước Ghép tên, được nhớ cho tháng sau; "Bỏ các dòng này" cho ký hiệu như OFF. Nhân viên đã có ca ngày đó: chọn giữ (mặc định) / thay / cộng thêm, không ghi đè ngầm. Ô lỗi nêu địa chỉ ô.
 - File mẫu thêm cột Họ tên và sheet "Danh mục ca"; file xuất có cột Họ tên. Không migration. Nhật ký `work_shift_assignment.imported`.
 - Test: core +9, API 16 ca (có công ty B + đột biến), Chrome thật IP LAN 27/27.
 
-## 29/11/2026 — Nhập Excel Bảng giá nhiều bước: ghi tên mặt hàng, Ghép tên có nhớ, bỏ dòng, thay dòng đang soạn (`docs/DECISIONS.md` #310, chưa commit)
+## 29/11/2026 — Nhập Excel Bảng giá nhiều bước: ghi tên mặt hàng, Ghép tên có nhớ, bỏ dòng, thay dòng đang soạn (`docs/DECISIONS.md` #310, đã push)
 
 - "Nhập từ Excel" ở trang Bảng giá dùng khung 4 bước dùng chung. File ghi Mã **hoặc** Tên mặt hàng; tên đúng tự khớp, tên gần giống vào bước Ghép tên (chọn mặt hàng có sẵn hoặc "Bỏ các dòng này", lựa chọn được nhớ cho lần sau); Loại giá/Đơn vị ghi tên lạ cũng ghép ở đây. Xem trước có tab "Thay dòng đang soạn" (Hiện có so với Trong file) và dòng lỗi có Cột + Giá trị + tải CSV.
 - Vẫn chỉ đưa dòng vào danh sách ĐANG SOẠN, chưa lưu bảng giá. Không migration (`import_alias` domain mới `price_item`). Nhật ký `price_list.items_imported`. File mẫu có cột "Tên mặt hàng".
 - Test: API nhóm nhập Bảng giá 12 ca (có công ty B + đột biến), web 912, Chrome thật IP LAN 29/29.
 
-## 27/11/2026 (phần 3) — Nhập Excel Bệnh nhân + Mã hồ sơ cũ; danh sách tài khoản tìm ở máy chủ; sửa file mẫu (`docs/DECISIONS.md` #308, #309, chưa push)
+## 27/11/2026 (phần 3) — Nhập Excel Bệnh nhân + Mã hồ sơ cũ; danh sách tài khoản tìm ở máy chủ; sửa file mẫu (`docs/DECISIONS.md` #308, #309, đã push)
 
 - **Nhập bệnh nhân từ Excel** (nút ở danh sách bệnh nhân): nhận cột theo tên gọi khác ("Phái", "Mã BN"...), ghép tên Dân tộc/Quốc tịch/Nghề nghiệp có nhớ, tab "Nghi trùng" tự chọn (đã có hồ sơ / trùng trong file; không tự xoá hay gộp), kết quả có khoảng mã mới cấp + bảng đối chiếu mã cũ → mã mới. Cột mới `patient.legacy_code` ("Mã hồ sơ cũ", tìm được, hiện ở đầu hồ sơ); cần `db:deploy`. Câu hỏi mở: người ≥ 18 tuổi vẫn bắt buộc CCCD khi nhập (xem #308).
 - Danh sách "Quản lý tài khoản": tìm + tải theo lô 50 ở máy chủ (công ty > 100 tài khoản không còn bị bỏ sót); các màn chọn nhân sự gom đủ mọi trang. Tìm kiếm tài khoản/bệnh nhân thoát `%` và `_`.
 - File mẫu: Lịch làm việc dùng mã ca thật + dòng ví dụ tự bỏ qua; hướng dẫn Bảng giá đúng #268; Thuốc & Vật tư thêm 4 cột kê liều/chia nhỏ (sửa lỗi lưu mã tạm cho đơn vị liều mới).
 - Kiểm tab "Lịch sử đăng nhập" quản trị trên Docker: 22/22. Test: API/core/shared/web/setup xanh (xem #308).
 
-## 27/11/2026 (phần 2) — Lịch sử đăng nhập theo tài khoản; IP cổng Docker ghi "Không xác định" (`docs/DECISIONS.md` #307, chưa push)
+## 27/11/2026 (phần 2) — Lịch sử đăng nhập theo tài khoản; IP cổng Docker ghi "Không xác định" (`docs/DECISIONS.md` #307, đã push)
 
 - Tab "Lịch sử đăng nhập" ở Sửa tài khoản (thời điểm, kết quả, địa chỉ máy, trình duyệt; Tất cả/Thất bại; 50 dòng + Tải thêm) và khung "Đăng nhập gần đây" (10 lần) trong Thông tin tài khoản của tôi. Quyền xem tài khoản khác: `user_account.manage`. Không migration.
 - Nhật ký kiểm toán không còn ghi IP cổng Docker như IP máy (ghi null, hiện "Không xác định"). IP thật ở NAS cần DSM Reverse Proxy — chưa làm.
