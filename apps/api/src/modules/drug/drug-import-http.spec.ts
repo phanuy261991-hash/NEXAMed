@@ -117,7 +117,7 @@ describe('HTTP e2e — /api/v1/drugs/import-template|export|import', () => {
     strengthUnit: unit,
   });
 
-  const xlsx = (items: ImportRecord[], ingredients: ImportRecord[] = [], units: ImportRecord[] = []) => buildDrugExportWorkbook(items, ingredients, units);
+  const xlsx = (items: ImportRecord[], ingredients: ImportRecord[] = [], units: ImportRecord[] = [], dosePresets: ImportRecord[] = []) => buildDrugExportWorkbook(items, ingredients, units, dosePresets);
 
   /** Gửi file tới `import/<path>`. Mặc định (`'create-all'`) mô phỏng người dùng chọn "Tạo mới" cho MỌI tên chưa khớp ở bước Ghép tên (#306 GĐ3); truyền JSON/`null` để tự quyết lựa chọn. */
   async function upload(path: 'inspect' | 'preview' | 'commit', token: string, file: Buffer | null, mappings: 'create-all' | string | null = 'create-all') {
@@ -165,34 +165,35 @@ describe('HTTP e2e — /api/v1/drugs/import-template|export|import', () => {
   });
 
   describe('file mẫu', () => {
-    it('clinic_admin tải file mẫu → xlsx 5 sheet, sheet 1 có đúng 3 dòng ví dụ mã VD-, sheet Hoạt chất/Quy đổi có dữ liệu mẫu', async () => {
+    it('clinic_admin tải file mẫu → xlsx 6 sheet, sheet 1 có đúng 3 dòng ví dụ mã VD-, sheet Hoạt chất/Quy đổi/Liều mẫu có dữ liệu mẫu', async () => {
       const res = await download('/api/v1/drugs/import-template', clinicAdminToken);
       expect(res.status).toBe(200);
       expect(res.headers['content-type']).toContain('spreadsheetml.sheet');
       expect(res.headers['content-disposition']).toContain('mau-nhap-thuoc-vat-tu.xlsx');
 
       const wb = await loadWorkbook(res.body as Buffer);
-      expect(wb.worksheets.map((w) => w.name)).toEqual(['Thuốc & Vật tư', 'Hoạt chất', 'Quy đổi đơn vị', 'Hướng dẫn', 'Danh mục hiện có']);
+      expect(wb.worksheets.map((w) => w.name)).toEqual(['Thuốc & Vật tư', 'Hoạt chất', 'Quy đổi đơn vị', 'Liều mẫu', 'Hướng dẫn', 'Danh mục hiện có']);
       const items = wb.getWorksheet('Thuốc & Vật tư')!;
       expect(String(items.getCell(1, 1).value)).toBe('Mã *');
       const codes = [2, 3, 4].map((r) => String(items.getCell(r, 1).value));
       expect(codes).toEqual(['VD-THUOC-01', 'VD-THUOC-02', 'VD-VATTU-01']);
       expect(wb.getWorksheet('Hoạt chất')!.rowCount).toBe(4);
       expect(wb.getWorksheet('Quy đổi đơn vị')!.rowCount).toBe(4);
+      expect(wb.getWorksheet('Liều mẫu')!.rowCount).toBe(3);
       expect(wb.getWorksheet('Hướng dẫn')!.rowCount).toBeGreaterThan(20);
     });
 
-    it('file mẫu tải về rồi nhập lại NGUYÊN VẸN → mọi dòng ví dụ bị bỏ qua (9 dòng), không lỗi, không nhập gì', async () => {
+    it('file mẫu tải về rồi nhập lại NGUYÊN VẸN → mọi dòng ví dụ bị bỏ qua (11 dòng), không lỗi, không nhập gì', async () => {
       const template = (await download('/api/v1/drugs/import-template', clinicAdminToken)).body as Buffer;
       const res = await upload('preview', clinicAdminToken, template);
       expect(res.status).toBe(200);
-      expect(res.body.data).toMatchObject({ validRows: [], duplicateRows: [], errorRows: [], newCatalogItems: [], exampleRowCount: 9 });
+      expect(res.body.data).toMatchObject({ validRows: [], duplicateRows: [], errorRows: [], newCatalogItems: [], exampleRowCount: 11 });
     });
 
     it('bỏ tiền tố VD- khỏi file mẫu → 3 mặt hàng mẫu ĐỀU hợp lệ (mẫu luôn nhập lại được)', async () => {
       const template = (await download('/api/v1/drugs/import-template', clinicAdminToken)).body as Buffer;
       const wb = await loadWorkbook(template);
-      for (const name of ['Thuốc & Vật tư', 'Hoạt chất', 'Quy đổi đơn vị']) {
+      for (const name of ['Thuốc & Vật tư', 'Hoạt chất', 'Quy đổi đơn vị', 'Liều mẫu']) {
         const sheet = wb.getWorksheet(name)!;
         for (let r = 2; r <= sheet.rowCount; r++) {
           const cell = sheet.getCell(r, 1);
@@ -208,13 +209,13 @@ describe('HTTP e2e — /api/v1/drugs/import-template|export|import', () => {
       expect(res.body.data.exampleRowCount).toBe(0);
     });
 
-    it('inspect (bước 1): liệt kê 3 sheet đi kèm (không chọn), mọi cột của sheet chính nhận diện, không thiếu cột; bác sĩ → 403, không token → 401', async () => {
+    it('inspect (bước 1): liệt kê 4 sheet đi kèm (không chọn), mọi cột của sheet chính nhận diện, không thiếu cột; bác sĩ → 403, không token → 401', async () => {
       const template = (await download('/api/v1/drugs/import-template', clinicAdminToken)).body as Buffer;
       const res = await upload('inspect', clinicAdminToken, template);
       expect(res.status, JSON.stringify(res.body)).toBe(200);
       const d = res.body.data;
       expect(d.selectable).toBe(false);
-      expect(d.sheets.map((x: { name: string }) => x.name)).toEqual(['Thuốc & Vật tư', 'Hoạt chất', 'Quy đổi đơn vị']);
+      expect(d.sheets.map((x: { name: string }) => x.name)).toEqual(['Thuốc & Vật tư', 'Hoạt chất', 'Quy đổi đơn vị', 'Liều mẫu']);
       expect(d.sheets.every((x: { usable: boolean }) => x.usable)).toBe(true);
       expect(d.sheet).toBe('Thuốc & Vật tư');
       expect(d.missing).toEqual([]);
@@ -701,6 +702,107 @@ describe('HTTP e2e — /api/v1/drugs/import-template|export|import', () => {
       expect(forCode('E4').length).toBeGreaterThan(0);
       expect(forCode('E5').some((e) => e.reason.includes('¼'))).toBe(true);
       expect(res.body.data.validRows).toEqual([]);
+    });
+  });
+
+  describe('#306 GĐ7 — sheet "Liều mẫu"', () => {
+    const code = `LM${tag}`;
+    const preset = (c: string, name: string, morning: string | number = '', noon: string | number = '', afternoon: string | number = '', evening: string | number = ''): ImportRecord => ({ code: c, name, morning, noon, afternoon, evening });
+
+    it('commit: lưu nhóm liều (thứ tự theo file, số thập phân dấu phẩy, ô trống = 0); thuốc không có dòng liều mẫu → không có nhóm nào', async () => {
+      const file = await xlsx(
+        [medicine(`${code}-A`), medicine(`${code}-B`)],
+        [ingredient(`${code}-A`), ingredient(`${code}-B`)],
+        [],
+        [preset(`${code}-A`, 'Người lớn', 1, '', '', 1), preset(`${code}-A`, 'Trẻ em', '0,5', '', '', '0,5'), preset(`${code}-A`, 'Trẻ nhỏ', 0.25, 0.25, 0.25, 0.25)],
+      );
+      const res = await upload('commit', clinicAdminToken, file);
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      expect(res.body.data).toMatchObject({ createdCount: 2, errorCount: 0 });
+
+      const list = await request(app.getHttpServer()).get('/api/v1/drugs').query({ q: code }).set(authed(clinicAdminToken));
+      const items = list.body.data.items as { code: string; dosePresets: { name: string; doseMorning: number; doseNoon: number; doseAfternoon: number; doseEvening: number }[] }[];
+      const a = items.find((i) => i.code === `${code}-A`)!;
+      const b = items.find((i) => i.code === `${code}-B`)!;
+      expect(a.dosePresets.map((p) => [p.name, p.doseMorning, p.doseNoon, p.doseAfternoon, p.doseEvening])).toEqual([
+        ['Người lớn', 1, 0, 0, 1],
+        ['Trẻ em', 0.5, 0, 0, 0.5],
+        ['Trẻ nhỏ', 0.25, 0.25, 0.25, 0.25],
+      ]);
+      expect(b.dosePresets).toEqual([]);
+    });
+
+    it('file xuất có sheet "Liều mẫu" đúng giá trị; nhập lại file xuất → toàn bộ "Đã có sẵn"; nhập sang công ty B giữ nguyên nhóm liều', async () => {
+      const exported = await download('/api/v1/drugs/export', clinicAdminToken);
+      const wb = await loadWorkbook(exported.body as Buffer);
+      expect(wb.worksheets.map((w) => w.name)).toEqual(['Thuốc & Vật tư', 'Hoạt chất', 'Quy đổi đơn vị', 'Liều mẫu']);
+      const rows: string[][] = [];
+      wb.getWorksheet('Liều mẫu')!.eachRow((r, n) => {
+        if (n > 1 && String(r.getCell(1).value).startsWith(`${code}-A`)) rows.push([2, 3, 4, 5, 6].map((c) => String(r.getCell(c).value ?? '')));
+      });
+      expect(rows).toEqual([['Người lớn', '1', '', '', '1'], ['Trẻ em', '0.5', '', '', '0.5'], ['Trẻ nhỏ', '0.25', '0.25', '0.25', '0.25']]);
+
+      const again = await upload('preview', clinicAdminToken, exported.body as Buffer);
+      expect(again.body.data.errorRows).toEqual([]);
+      expect(again.body.data.validRows).toEqual([]);
+
+      const asB = await upload('commit', tenantBAdminToken, exported.body as Buffer);
+      expect(asB.status, JSON.stringify(asB.body)).toBe(200);
+      const listB = await request(app.getHttpServer()).get('/api/v1/drugs').query({ q: code }).set(authed(tenantBAdminToken));
+      const aB = (listB.body.data.items as { code: string; dosePresets: { name: string }[] }[]).find((i) => i.code === `${code}-A`)!;
+      expect(aB.dosePresets.map((p) => p.name)).toEqual(['Người lớn', 'Trẻ em', 'Trẻ nhỏ']);
+      // Công ty A không bị ảnh hưởng.
+      const listA = await request(app.getHttpServer()).get('/api/v1/drugs').query({ q: code }).set(authed(clinicAdminToken));
+      expect((listA.body.data.items as { code: string; dosePresets: unknown[] }[]).find((i) => i.code === `${code}-A`)!.dosePresets).toHaveLength(3);
+    });
+
+    it('báo đúng sheet/cột/dòng khi sai: liều không bội của ¼, chữ, toàn 0, tên trống, tên lặp, vật tư, mã không có, quá 8 nhóm', async () => {
+      const m = `${code}-E`;
+      const nine = Array.from({ length: 9 }, (_, i) => preset(m, `Nhóm ${i + 1}`, 1));
+      const file = await xlsx(
+        [medicine(m), medicine(`${m}2`), supply(`${m}S`)],
+        [ingredient(m), ingredient(`${m}2`)],
+        [],
+        [
+          preset(`${m}2`, 'A', 0.3),
+          preset(`${m}2`, 'B', 'abc'),
+          preset(`${m}2`, 'C', 0, 0, 0, 0),
+          preset(`${m}2`, '', 1),
+          preset(`${m}2`, 'D', 1),
+          preset(`${m}2`, 'd', 1),
+          preset(`${m}S`, 'Vật tư', 1),
+          preset(`${code}-KHONG-CO`, 'X', 1),
+          ...nine,
+        ],
+      );
+      const res = await upload('preview', clinicAdminToken, file);
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      const errors = res.body.data.errorRows as { sheet: string; rowNumber: number; code: string; column?: string; reason: string }[];
+      const on = (c: string) => errors.filter((e) => e.sheet === 'Liều mẫu' && e.code === c);
+      expect(on(`${m}2`).map((e) => [e.rowNumber, e.column])).toEqual(
+        expect.arrayContaining([
+          [2, 'Sáng'], // 0,3 không phải bội của ¼
+          [3, 'Sáng'], // chữ
+          [4, 'Sáng'], // toàn 0 → lỗi gắn cột đầu
+          [5, 'Tên nhóm'], // tên trống
+          [7, 'Tên nhóm'], // "d" lặp "D"
+        ]),
+      );
+      expect(on(`${m}2`).find((e) => e.rowNumber === 2)!.reason).toContain('¼');
+      expect(on(`${m}2`).find((e) => e.rowNumber === 7)!.reason).toContain('bị lặp');
+      expect(on(`${m}S`)[0]!.reason).toContain('Vật tư y tế không có liều mẫu');
+      expect(errors.find((e) => e.code === `${code}-KHONG-CO` && e.sheet === 'Liều mẫu')!.reason).toContain('Mã thuốc không có');
+      expect(on(m).some((e) => e.reason.includes('tối đa 8 nhóm'))).toBe(true);
+      expect(res.body.data.validRows).toEqual([]);
+    });
+
+    it('vai trò chỉ xem (bác sĩ) vẫn bị chặn như cũ; mặt hàng đã có sẵn: dòng Liều mẫu của nó bị bỏ qua, không ghi đè', async () => {
+      expect((await upload('preview', doctorToken, await xlsx([medicine(`${code}-A`)], [ingredient(`${code}-A`)]))).status).toBe(403);
+      const res = await upload('commit', clinicAdminToken, await xlsx([medicine(`${code}-A`)], [ingredient(`${code}-A`)], [], [preset(`${code}-A`, 'Nhóm mới', 2)]));
+      expect(res.body.data).toMatchObject({ createdCount: 0, duplicateCount: 1 });
+      const list = await request(app.getHttpServer()).get('/api/v1/drugs').query({ q: code }).set(authed(clinicAdminToken));
+      const a = (list.body.data.items as { code: string; dosePresets: { name: string }[] }[]).find((i) => i.code === `${code}-A`)!;
+      expect(a.dosePresets.map((p) => p.name)).toEqual(['Người lớn', 'Trẻ em', 'Trẻ nhỏ']);
     });
   });
 });

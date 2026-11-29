@@ -21,6 +21,7 @@ export interface ImportColumn extends ImportColumnBase {
 export const SHEET_ITEMS = 'Thuốc & Vật tư';
 export const SHEET_INGREDIENTS = 'Hoạt chất';
 export const SHEET_UNITS = 'Quy đổi đơn vị';
+export const SHEET_DOSE_PRESETS = 'Liều mẫu';
 export const SHEET_GUIDE = 'Hướng dẫn';
 export const SHEET_CATALOG = 'Danh mục hiện có';
 
@@ -58,7 +59,7 @@ export const ITEM_COLUMNS: ImportColumn[] = [
   { key: 'isPrescriptionOnly', label: 'Chỉ bán theo đơn', requirement: 'medicineOnly', width: 16, guide: 'Có = thuốc kê đơn (mặc định khi để trống); Không = thuốc không kê đơn (OTC).' },
   { key: 'isTraditional', label: 'Đông y', requirement: 'medicineOnly', width: 12, guide: 'Có = thuốc y học cổ truyền (đơn có thuốc này được cấp mã loại Y); Không hoặc để trống = không phải.' },
   { key: 'isSplittable', label: 'Cho phép chia nhỏ', requirement: 'medicineOnly', width: 16, guide: 'Có = bác sĩ được kê liều lẻ (½, ¼ viên...); mặc định khi để trống. Không = thuốc không bẻ/chia được (viên nang, bao tan trong ruột, giải phóng kéo dài).' },
-  { key: 'doseMode', label: 'Cách kê liều', requirement: 'medicineOnly', width: 16, guide: 'Theo buổi (mặc định khi để trống): Sáng/Trưa/Chiều/Tối nhân số ngày, số lượng tự tính. Khi cần: liều mỗi lần, bác sĩ nhập thẳng số lượng và câu dặn. Bảng "Liều mẫu" cài ở Danh mục thuốc.' },
+  { key: 'doseMode', label: 'Cách kê liều', requirement: 'medicineOnly', width: 16, guide: 'Theo buổi (mặc định khi để trống): Sáng/Trưa/Chiều/Tối nhân số ngày, số lượng tự tính. Khi cần: liều mỗi lần, bác sĩ nhập thẳng số lượng và câu dặn. Các nhóm "Liều mẫu" khai ở sheet "Liều mẫu".' },
   { key: 'doseUnit', label: 'Đơn vị liều', requirement: 'medicineOnly', width: 14, guide: 'Chỉ điền khi liều tính bằng đơn vị KHÁC đơn vị cơ sở (ví dụ ml cho siro bán nguyên Hộp). Gõ TÊN; chưa có trong danh mục thì tự tạo mới. Phải điền cùng cột "Mỗi đơn vị cơ sở chứa".' },
   { key: 'dosePerBaseUnit', label: 'Mỗi đơn vị cơ sở chứa', requirement: 'medicineOnly', width: 18, guide: 'Dung tích theo đơn vị liều (ví dụ 60 cho "mỗi Hộp chứa 60 ml"), bội của ¼ (2,5 hoặc 60). Phải điền cùng cột "Đơn vị liều".' },
   { key: 'nationalCode', label: 'Mã BYT', requirement: 'optional', width: 14, text: true, guide: 'Mã thuốc quốc gia/mã Bộ Y tế (vật tư: Mã VTYT BYT), nếu có.' },
@@ -86,6 +87,15 @@ export const UNIT_COLUMNS: ImportColumn[] = [
   { key: 'unit', label: 'Đơn vị lớn hơn', requirement: 'required', width: 16, guide: 'Một đơn vị lớn hơn đơn vị cơ sở (Vỉ, Hộp, Thùng...). Xếp các dòng của cùng 1 mã từ NHỎ đến LỚN: dòng 1 là bậc ngay trên đơn vị cơ sở.' },
   { key: 'factor', label: 'Quy đổi ra đơn vị ngay bên dưới', requirement: 'required', width: 20, guide: '1 đơn vị ở cột bên trái = BAO NHIÊU đơn vị ngay bên dưới nó (dòng 1: bao nhiêu đơn vị cơ sở). Số nguyên dương.' },
   { key: 'price', label: 'Giá bán', requirement: 'optional', width: 12, guide: 'Giá bán riêng của đơn vị này (đồng). Điền cho TẤT CẢ các bậc của cùng 1 mã thì hệ thống tự bật "Giá theo từng đơn vị"; để trống hết thì giá suy theo tỷ lệ quy đổi.' },
+];
+
+export const DOSE_PRESET_COLUMNS: ImportColumn[] = [
+  { key: 'code', label: 'Mã thuốc', requirement: 'required', width: 16, text: true, guide: 'Mã của THUỐC ở sheet "Thuốc & Vật tư" (vật tư không có liều mẫu). Mỗi thuốc tối đa 8 nhóm liều, mỗi nhóm một dòng.' },
+  { key: 'name', label: 'Tên nhóm', requirement: 'required', width: 22, guide: 'Tên nhóm liều bác sĩ bấm chọn ở màn kê đơn (Người lớn, Trẻ 2–6 tuổi...), không trùng nhau trong cùng một thuốc, tối đa 60 ký tự.' },
+  { key: 'morning', label: 'Sáng', requirement: 'optional', width: 9, guide: 'Liều buổi sáng theo ĐƠN VỊ LIỀU của thuốc (không có thì theo đơn vị cơ sở), bội của ¼: 0,25 / 0,5 / 1 / 1,5... Để trống = 0.' },
+  { key: 'noon', label: 'Trưa', requirement: 'optional', width: 9, guide: 'Liều buổi trưa, cùng quy tắc cột Sáng.' },
+  { key: 'afternoon', label: 'Chiều', requirement: 'optional', width: 9, guide: 'Liều buổi chiều, cùng quy tắc cột Sáng.' },
+  { key: 'evening', label: 'Tối', requirement: 'optional', width: 9, guide: 'Liều buổi tối, cùng quy tắc cột Sáng. Mỗi nhóm phải có ít nhất một buổi lớn hơn 0.' },
 ];
 
 /**
@@ -118,6 +128,11 @@ export const INGREDIENT_EXAMPLES: ImportRecord[] = [
   { code: 'VD-THUOC-01', ingredient: 'Paracetamol', strength: 500, strengthUnit: 'mg' },
   { code: 'VD-THUOC-02', ingredient: 'Amoxicillin', strength: 500, strengthUnit: 'mg' },
   { code: 'VD-THUOC-02', ingredient: 'Acid clavulanic', strength: 125, strengthUnit: 'mg' },
+];
+
+export const DOSE_PRESET_EXAMPLES: ImportRecord[] = [
+  { code: 'VD-THUOC-02', name: 'Người lớn', morning: 1, noon: '', afternoon: '', evening: 1 },
+  { code: 'VD-THUOC-02', name: 'Trẻ em', morning: 0.5, noon: '', afternoon: '', evening: 0.5 },
 ];
 
 export const UNIT_EXAMPLES: ImportRecord[] = [

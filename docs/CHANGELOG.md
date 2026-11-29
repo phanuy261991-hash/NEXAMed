@@ -2,6 +2,11 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 29/11/2026 (phần 3) — Nhập Excel Thuốc & Vật tư có sheet "Liều mẫu"; cắt lưu trữ DECISIONS (`docs/DECISIONS.md` #312)
+
+- File Thuốc & Vật tư thêm sheet "Liều mẫu" (Mã thuốc, Tên nhóm, Sáng, Trưa, Chiều, Tối): nhập, xuất, file mẫu và hướng dẫn đều có; lỗi nêu đúng sheet/dòng/cột; thuốc đã có không bị ghi đè. Không migration.
+- Test: drug-import 4 ca mới (có công ty B + đột biến). `DECISIONS.md` cắt #296–#300 sang `docs/archive/DECISIONS-296-300.md`.
+
 ## 29/11/2026 (phần 2) — Nhập Excel Lịch làm việc nhiều bước: nhận cột theo tên, nhân viên theo mã/họ tên, Ghép tên có nhớ, trùng lịch giữ/thay/cộng thêm (`docs/DECISIONS.md` #311, chưa commit)
 
 - "Nhập Excel" ở Lịch làm việc nhân viên dùng khung 4 bước dùng chung. Chọn sheet (mỗi sheet một tháng), tháng đoán từ tên sheet/dòng ghi chú và đổi được; cột nhận theo tên (Mã nhân viên, Họ tên, ngày 1…31; cột lạ bỏ qua).

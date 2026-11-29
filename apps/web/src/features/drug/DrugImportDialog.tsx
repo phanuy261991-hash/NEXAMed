@@ -39,7 +39,7 @@ export function DrugImportDialog({ onClose }: { onClose: () => void }) {
           Chưa có file? Tải <strong>file mẫu</strong> — có sẵn dữ liệu ví dụ và hướng dẫn điền từng cột. Mã đã có trong hệ thống được <strong>bỏ qua</strong>, không ghi đè. Chỉ nhập danh mục mặt hàng, không nhập tồn kho.
         </>
       }
-      fileHint="3 sheet: Thuốc & Vật tư · Hoạt chất · Quy đổi đơn vị — tối đa 2.000 mặt hàng, 5 MB"
+      fileHint="4 sheet: Thuốc & Vật tư · Hoạt chất · Quy đổi đơn vị · Liều mẫu — tối đa 2.000 mặt hàng, 5 MB"
       exampleHint="mã bắt đầu bằng VD-"
       emptyFileHint='Kiểm tra đã điền vào sheet "Thuốc & Vật tư" (xoá dòng ví dụ rồi nhập mặt hàng thật) và lưu file trước khi chọn lại.'
       downloadTemplate={downloadDrugImportTemplate}

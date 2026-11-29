@@ -18,12 +18,15 @@ import {
 } from '@nexamed/core';
 import {
   createDrugRequestSchema,
+  drugDosePresetInputSchema,
   DRUG_IMPORT_EXAMPLE_CODE_PREFIX,
   DRUG_IMPORT_MAX_ROWS,
+  MAX_DRUG_DOSE_PRESETS,
   type CreateDrugRequest,
   type DrugImportCommitResponse,
   type DrugImportPreviewResponse,
   type DrugImportRowError,
+  type DrugDosePresetInput,
   type DrugImportValidRow,
   type DrugIngredientInput,
   type DrugUnitInput,
@@ -42,6 +45,8 @@ import { ReferenceCatalogService } from '../reference-catalog/reference-catalog.
 import { DrugRepository } from './drug.repository';
 import { DrugService } from './drug.service';
 import {
+  DOSE_PRESET_COLUMNS,
+  SHEET_DOSE_PRESETS,
   INGREDIENT_COLUMNS,
   ITEM_COLUMNS,
   SHEET_INGREDIENTS,
@@ -59,7 +64,7 @@ import {
   type DrugImportCategory,
 } from './drug-import.workbook';
 
-const SHEET_ORDER: Record<string, number> = { [SHEET_ITEMS]: 0, [SHEET_INGREDIENTS]: 1, [SHEET_UNITS]: 2 };
+const SHEET_ORDER: Record<string, number> = { [SHEET_ITEMS]: 0, [SHEET_INGREDIENTS]: 1, [SHEET_UNITS]: 2, [SHEET_DOSE_PRESETS]: 3 };
 
 interface ItemDraft {
   rowNumber: number;
@@ -71,10 +76,13 @@ interface ItemDraft {
   errors: DrugImportRowError[];
   ingredients: DrugIngredientInput[];
   units: DrugUnitInput[];
+  /** "Liều mẫu" của thuốc (sheet "Liều mẫu", #306 GĐ7). */
+  dosePresets: DrugDosePresetInput[];
   /** Giá riêng từng bậc quy đổi (cùng thứ tự `units`) — dùng kiểm "điền đủ hoặc để trống hết". */
   unitPrices: (number | null)[];
   ingredientRowCount: number;
   unitRowCount: number;
+  dosePresetRowCount: number;
   /** Khoá danh mục chưa có mà mặt hàng này tham chiếu — chỉ tạo mới nếu mặt hàng hợp lệ. */
   newKeys: Set<string>;
   baseUnitCode: string | undefined;
@@ -139,6 +147,7 @@ export class DrugImportService {
       const items: ImportRecord[] = [];
       const ingredients: ImportRecord[] = [];
       const units: ImportRecord[] = [];
+      const dosePresets: ImportRecord[] = [];
       for (const d of drugs) {
         const medicine = d.itemType === 'MEDICINE';
         items.push({
@@ -186,12 +195,15 @@ export class DrugImportService {
             strengthUnit: nameOf('UNIT', ing.strengthUnitCode),
           });
         }
+        for (const p of d.dosePresets) {
+          dosePresets.push({ code: d.code, name: p.name, morning: Number(p.doseMorning) || '', noon: Number(p.doseNoon) || '', afternoon: Number(p.doseAfternoon) || '', evening: Number(p.doseEvening) || '' });
+        }
         for (const u of d.units) {
           units.push({ code: d.code, unit: nameOf('UNIT', u.unitCode), factor: u.factorToUnitBelow, price: u.sellPrice === null ? '' : Number(u.sellPrice) });
         }
       }
 
-      const buffer = await buildDrugExportWorkbook(items, ingredients, units);
+      const buffer = await buildDrugExportWorkbook(items, ingredients, units, dosePresets);
       await writeAuditLog(tx, tenantId, {
         actorId,
         action: 'drug.exported',
@@ -213,6 +225,7 @@ export class DrugImportService {
       companions: [
         { name: SHEET_INGREDIENTS, columns: INGREDIENT_COLUMNS },
         { name: SHEET_UNITS, columns: UNIT_COLUMNS },
+        { name: SHEET_DOSE_PRESETS, columns: DOSE_PRESET_COLUMNS },
       ],
     });
   }
@@ -327,6 +340,7 @@ export class DrugImportService {
     const itemRows = readSheetRows(itemSheet, SHEET_ITEMS, ITEM_COLUMNS, DRUG_IMPORT_MAX_ROWS + 1_000);
     const ingredientRows = readSheetRows(workbook.getWorksheet(SHEET_INGREDIENTS), SHEET_INGREDIENTS, INGREDIENT_COLUMNS, DRUG_IMPORT_MAX_ROWS * 10);
     const unitRows = readSheetRows(workbook.getWorksheet(SHEET_UNITS), SHEET_UNITS, UNIT_COLUMNS, DRUG_IMPORT_MAX_ROWS * 10);
+    const dosePresetRows = readSheetRows(workbook.getWorksheet(SHEET_DOSE_PRESETS), SHEET_DOSE_PRESETS, DOSE_PRESET_COLUMNS, DRUG_IMPORT_MAX_ROWS * 10);
 
     const realItemRows = itemRows.filter((r) => !isExampleCode(text(r.cells.code)));
     if (realItemRows.length > DRUG_IMPORT_MAX_ROWS) {
@@ -389,9 +403,11 @@ export class DrugImportService {
         errors: [],
         ingredients: [],
         units: [],
+        dosePresets: [],
         unitPrices: [],
         ingredientRowCount: 0,
         unitRowCount: 0,
+        dosePresetRowCount: 0,
         newKeys: new Set(),
         baseUnitCode: undefined,
         fields: {},
@@ -608,6 +624,52 @@ export class DrugImportService {
       }
     }
 
+    for (const r of dosePresetRows) {
+      const code = text(r.cells.code);
+      if (isExampleCode(code)) {
+        exampleRowCount++;
+        continue;
+      }
+      const parent = childParent(code, SHEET_DOSE_PRESETS, r.rowNumber);
+      if (parent === undefined) continue;
+      if (parent === null) {
+        const skipped = byCode.get(code);
+        if (skipped) skipped.dosePresetRowCount++;
+        continue;
+      }
+      parent.dosePresetRowCount++;
+      const e = (reason: string, key?: string): void => err(parent, SHEET_DOSE_PRESETS, r.rowNumber, code, reason, key ? at(DOSE_PRESET_COLUMNS, key, r.cells) : undefined);
+      if (parent.itemType === 'SUPPLY') {
+        e('Vật tư y tế không có liều mẫu.', 'name');
+        continue;
+      }
+      const doses: Record<string, number> = {};
+      let doseOk = true;
+      for (const [key, field] of [['morning', 'doseMorning'], ['noon', 'doseNoon'], ['afternoon', 'doseAfternoon'], ['evening', 'doseEvening']] as const) {
+        const dose = parseImportStrength(r.cells[key]);
+        if (!dose.ok) {
+          e('Liều phải là số không âm, bội của ¼ (0,25 / 0,5 / 1 / 1,5...).', key);
+          doseOk = false;
+        } else doses[field] = (dose.value ?? 0) / 1000;
+      }
+      if (!doseOk) continue;
+      const parsed = drugDosePresetInputSchema.safeParse({ name: collapse(text(r.cells.name)), ...doses });
+      if (!parsed.success) {
+        for (const issue of parsed.error.issues) {
+          const key = ({ name: 'name', doseMorning: 'morning', doseNoon: 'noon', doseAfternoon: 'afternoon', doseEvening: 'evening' } as Record<string, string>)[String(issue.path[0])] ?? 'name';
+          e(issue.message, key);
+        }
+        continue;
+      }
+      if (parent.dosePresets.some((p) => p.name.toLocaleLowerCase('vi-VN') === parsed.data.name.toLocaleLowerCase('vi-VN'))) {
+        e(`Tên nhóm "${parsed.data.name}" bị lặp ở cùng mã thuốc.`, 'name');
+      } else if (parent.dosePresets.length >= MAX_DRUG_DOSE_PRESETS) {
+        e(`Mỗi thuốc tối đa ${MAX_DRUG_DOSE_PRESETS} nhóm liều mẫu.`, 'name');
+      } else {
+        parent.dosePresets.push(parsed.data);
+      }
+    }
+
     // ---- Kiểm tra cuối từng mặt hàng: giá bậc nhất quán, gõ tắt không trùng, rồi schema chung ----
     const seenShortcuts = new Map<string, number>();
     for (const draft of drafts) {
@@ -632,6 +694,7 @@ export class DrugImportService {
         unitPricingEnabled: draft.unitPrices.length > 0 && priced === draft.unitPrices.length,
         ingredients: draft.ingredients,
         units: draft.units,
+        dosePresets: draft.dosePresets,
       });
       if (!parsed.success) {
         for (const issue of parsed.error.issues) e(SHEET_ITEMS, issue.message);
