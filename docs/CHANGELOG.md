@@ -2,6 +2,11 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 29/11/2026 (phần 4) — Công tắc "Bắt buộc CCCD/CMND với bệnh nhân từ 18 tuổi" (`docs/DECISIONS.md` #313)
+
+- Cấu hình chung có khối "Hồ sơ bệnh nhân" với công tắc (mặc định BẬT, giữ luật cũ). TẮT: CCCD luôn tuỳ chọn ở form thêm bệnh nhân, lúc Tiếp nhận và Nhập Excel; hồ sơ đã có không bị ảnh hưởng; CCCD có ghi mà sai vẫn bị chặn. Máy chủ và form theo cùng công tắc. Không migration.
+- Test: 3 ca API mới (có công ty B + đột biến), Chrome thật IP LAN 10/10.
+
 ## 29/11/2026 (phần 3) — Nhập Excel Thuốc & Vật tư có sheet "Liều mẫu"; cắt lưu trữ DECISIONS (`docs/DECISIONS.md` #312)
 
 - File Thuốc & Vật tư thêm sheet "Liều mẫu" (Mã thuốc, Tên nhóm, Sáng, Trưa, Chiều, Tối): nhập, xuất, file mẫu và hướng dẫn đều có; lỗi nêu đúng sheet/dòng/cột; thuốc đã có không bị ghi đè. Không migration.

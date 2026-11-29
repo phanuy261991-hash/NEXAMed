@@ -391,6 +391,11 @@ export const clinicSettingsSchema = z.object({
    */
   dicomEnabled: z.boolean(),
   /**
+   * "Bắt buộc CCCD/CMND với bệnh nhân từ 18 tuổi" (docs/DECISIONS.md #313) — chung cả công ty (bệnh nhân dùng chung các chi nhánh), BẬT mặc định (giữ luật #035 cho phòng khám đang chạy).
+   * BẬT: tạo hồ sơ bệnh nhân từ 18 tuổi (form thêm, lúc Tiếp nhận, Nhập Excel) phải có CCCD/CMND. TẮT: CCCD luôn tuỳ chọn, máy chủ không chặn. Hồ sơ đã có không bị ảnh hưởng.
+   */
+  adultNationalIdRequired: z.boolean(),
+  /**
    * Đơn đặt hàng NCC (docs/DECISIONS.md #298 giai đoạn 2) — 3 công tắc chung cả công ty: chi nhánh phụ có được đặt hàng NCC riêng không (BẬT mặc định), đơn của chi nhánh phụ có cần chi nhánh chính duyệt không (TẮT mặc định),
    * có cho nhận vượt số đặt không (TẮT mặc định, chặn).
    */
@@ -447,6 +452,7 @@ export const updateClinicSettingsRequestSchema = z.object({
   stockRequestEnabled: z.boolean().optional(),
   patientDocumentsEnabled: z.boolean().optional(),
   dicomEnabled: z.boolean().optional(),
+  adultNationalIdRequired: z.boolean().optional(),
   branchPurchasingEnabled: z.boolean().optional(),
   branchPurchaseNeedsMainApproval: z.boolean().optional(),
   allowOverReceipt: z.boolean().optional(),
@@ -545,6 +551,11 @@ export const DEFAULT_DICOM_ENABLED = false;
 /** `GET /clinic-settings/dicom-enabled` — công tắc "Dùng tệp DICOM", chiếu tối thiểu tự-phục vụ để web ẩn/hiện khối DICOM và trình xem. */
 export const dicomFeatureStatusSchema = z.object({ enabled: z.boolean() });
 export type DicomFeatureStatus = z.infer<typeof dicomFeatureStatusSchema>;
+/** Bật theo mặc định ("Bắt buộc CCCD từ 18 tuổi", #313) — chủ dự án chốt 29/11/2026: giữ luật hiện tại. */
+export const DEFAULT_ADULT_NATIONAL_ID_REQUIRED = true;
+/** `GET /clinic-settings/adult-national-id-required` — chiếu tối thiểu tự-phục vụ để form bệnh nhân (lễ tân không có `clinic_config.read`) biết có bắt buộc CCCD không. */
+export const adultNationalIdRequiredStatusSchema = z.object({ enabled: z.boolean() });
+export type AdultNationalIdRequiredStatus = z.infer<typeof adultNationalIdRequiredStatusSchema>;
 
 /**
  * `GET /clinic-settings/cashier-shift-blind-close-enabled` — chiếu tối thiểu tự-phục vụ, cùng lý

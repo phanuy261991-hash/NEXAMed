@@ -116,6 +116,7 @@ const LOGIN_ONLY_ROUTES = new Set<string>([
   // "Áp dụng BHYT" (S2-04, #243): chỉ công tắc tổng, để web ẩn/hiện khung thẻ, nhãn và ô tích in (không lộ dữ liệu thẻ nào).
   'GET /api/v1/clinic-settings/insurance-enabled',
   'GET /api/v1/clinic-settings/follow-up-enabled',
+  'GET /api/v1/clinic-settings/adult-national-id-required',
   'GET /api/v1/clinic-settings/lab-partner-enabled',
   'GET /api/v1/clinic-settings/stock-request-enabled',
   // "Dùng Hình ảnh & Tài liệu" (#299 giai đoạn 3): mọi nhân viên mở hồ sơ bệnh nhân cần biết công tắc để web ẩn/hiện tab.

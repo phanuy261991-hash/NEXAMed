@@ -21,6 +21,7 @@
 **Người từ 18 tuổi bắt buộc CCCD khi nhập Excel** (đúng #035 và nguyên tắc "kiểm hợp lệ như form tay") nhưng mockup không liệt CCCD vào cột bắt buộc; sổ cũ thường thiếu CCCD → dòng báo lỗi. Muốn nới riêng cho nhập: ở `patient-import.service.ts` thay `createPatientRequestSchema` bằng schema không có luật tuổi (schema cơ sở `patientRequestFieldsSchema` ở `packages/shared/src/patient.ts` chưa export) và sửa nhãn cột `adultRequired` ở `patient-import.columns.ts`, test `patient-import-http.spec.ts` ca "Thiếu CCCD". Các chỗ khác mockup (không "Nguồn khách", chỉ nút "Nhập Excel", CCCD 12/9 chữ số, bỏ Quận/Huyện, chip Mã cũ, nghi trùng so họ tên + ngày sinh): xem #308.
 
 ## 5. Việc kế tiếp (chưa làm)
+- **Cập nhật 29/11/2026 (phần 4): câu hỏi CCCD ĐÃ GIẢI QUYẾT** bằng công tắc "Bắt buộc CCCD/CMND với bệnh nhân từ 18 tuổi" ở Cấu hình chung (#313, mặc định BẬT, form/Tiếp nhận/Nhập Excel theo công tắc).
 - **Cập nhật 29/11/2026 (phần 3): bảng "Liều mẫu" của thuốc ĐÃ XONG (#312) — kế hoạch nhập Excel xong hết GĐ1–GĐ7**; DECISIONS đã cắt #296–#300 sang archive.
 - **Cập nhật 29/11/2026 (phần 2): GĐ6 Lịch làm việc ĐÃ XONG** (`docs/DECISIONS.md` #311, chưa commit; kịch bản Chrome `scripts/ui-audit/schedule-import-check.cjs` 27/27) — chỉ còn bảng "Liều mẫu" của thuốc trong kế hoạch nhập Excel.
 - **Cập nhật 29/11/2026: GĐ5 Bảng giá ĐÃ XONG** (`docs/DECISIONS.md` #310, chưa commit; kịch bản Chrome `scripts/ui-audit/price-list-import-check.cjs` 29/29) — chỉ còn GĐ6 Lịch làm việc; đoạn tả GĐ5 dưới đây là bản gốc để tham khảo.

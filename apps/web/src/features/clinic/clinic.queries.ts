@@ -34,6 +34,7 @@ import {
   getPrescriptionSplitBlockStatus,
   getIcd10SuggestionStatus,
   getInsuranceStatus,
+  getAdultNationalIdRequiredStatus,
   getFollowUpFeatureStatus,
   getLabPartnerFeatureStatus,
   getStockRequestFeatureStatus,
@@ -361,6 +362,16 @@ export function useDicomEnabledQuery() {
   });
 }
 
+/** "Bắt buộc CCCD từ 18 tuổi" (#313) — tự-phục vụ; chưa tải xong coi như BẬT (đúng mặc định, form không nháy từ "tuỳ chọn" sang "bắt buộc"). */
+export function useAdultNationalIdRequiredQuery() {
+  const { tenantId } = useAppConfig();
+  return useQuery({
+    queryKey: queryKey(tenantId, 'clinic', 'adult-national-id-required'),
+    queryFn: getAdultNationalIdRequiredStatus,
+    staleTime: STALE_REFERENCE_MS,
+  });
+}
+
 export function useUpdateClinicSettingsMutation() {
   const { tenantId } = useAppConfig();
   const queryClient = useQueryClient();
@@ -384,6 +395,8 @@ export function useUpdateClinicSettingsMutation() {
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'clinic', 'icd10-suggestion-enabled') });
       // "Áp dụng BHYT" (S2-04) — mọi màn đọc qua hook tự-phục vụ riêng (useInsuranceEnabledQuery), làm mới luôn.
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'clinic', 'insurance-enabled') });
+      // "Bắt buộc CCCD từ 18 tuổi" (#313) — form bệnh nhân đọc qua hook tự-phục vụ riêng, làm mới luôn.
+      void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'clinic', 'adult-national-id-required') });
       // "Dùng Hẹn tái khám" (#285) — menu/trang/Tổng quan đọc qua hook tự-phục vụ riêng, làm mới luôn.
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'clinic', 'follow-up-enabled') });
       // "Dùng đối tác xét nghiệm" (#291) — menu/danh mục/form dịch vụ đọc qua hook tự-phục vụ riêng, làm mới luôn.

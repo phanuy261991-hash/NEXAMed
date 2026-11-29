@@ -3746,6 +3746,7 @@ export interface paths {
                                 stockRequestEnabled: boolean;
                                 patientDocumentsEnabled: boolean;
                                 dicomEnabled: boolean;
+                                adultNationalIdRequired: boolean;
                                 branchPurchasingEnabled: boolean;
                                 branchPurchaseNeedsMainApproval: boolean;
                                 allowOverReceipt: boolean;
@@ -19367,6 +19368,7 @@ export interface paths {
                                 stockRequestEnabled: boolean;
                                 patientDocumentsEnabled: boolean;
                                 dicomEnabled: boolean;
+                                adultNationalIdRequired: boolean;
                                 branchPurchasingEnabled: boolean;
                                 branchPurchaseNeedsMainApproval: boolean;
                                 allowOverReceipt: boolean;
@@ -19493,6 +19495,7 @@ export interface paths {
                         stockRequestEnabled?: boolean;
                         patientDocumentsEnabled?: boolean;
                         dicomEnabled?: boolean;
+                        adultNationalIdRequired?: boolean;
                         branchPurchasingEnabled?: boolean;
                         branchPurchaseNeedsMainApproval?: boolean;
                         allowOverReceipt?: boolean;
@@ -19578,6 +19581,7 @@ export interface paths {
                                 stockRequestEnabled: boolean;
                                 patientDocumentsEnabled: boolean;
                                 dicomEnabled: boolean;
+                                adultNationalIdRequired: boolean;
                                 branchPurchasingEnabled: boolean;
                                 branchPurchaseNeedsMainApproval: boolean;
                                 allowOverReceipt: boolean;
@@ -20893,6 +20897,62 @@ export interface paths {
             cookie?: never;
         };
         /** "Dùng tệp DICOM" (#299 bổ sung 6) — chiếu tối thiểu tự-phục vụ, mọi user đã đăng nhập đọc được (không cần clinic_config.read) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                enabled: boolean;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinic-settings/adult-national-id-required": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** "Bắt buộc CCCD từ 18 tuổi" (#313) — chiếu tối thiểu tự-phục vụ, mọi user đã đăng nhập đọc được (không cần clinic_config.read) */
         get: {
             parameters: {
                 query?: never;
@@ -34509,25 +34569,68 @@ export interface paths {
                     content: {
                         "application/json": {
                             data: {
+                                month: string;
                                 validRows: {
                                     rowNumber: number;
                                     employeeName: string;
                                     workDate: string;
                                     workShiftName: string;
                                 }[];
-                                duplicateRows: {
-                                    rowNumber: number;
-                                    employeeName: string;
-                                    workDate: string;
-                                    workShiftName: string;
-                                }[];
                                 errorRows: {
+                                    sheet: string;
                                     rowNumber: number;
-                                    employeeCode: string;
-                                    workDate: string;
-                                    workShiftCode: string;
                                     reason: string;
+                                    column?: string;
+                                    value?: string;
                                 }[];
+                                suspectGroups: {
+                                    key: string;
+                                    title: string;
+                                    items: {
+                                        label: string;
+                                        title: string;
+                                        lines: string[];
+                                        existing: boolean;
+                                    }[];
+                                    options: {
+                                        id: string;
+                                        label: string;
+                                        createRows: number[];
+                                    }[];
+                                    defaultOptionId: string;
+                                }[];
+                                exampleRowCount: number;
+                                mapping: {
+                                    items: {
+                                        key: string;
+                                        category: string;
+                                        categoryLabel: string;
+                                        name: string;
+                                        rowCount: number;
+                                        choice: {
+                                            /** @enum {string} */
+                                            action: "MAP";
+                                            code: string;
+                                        } | {
+                                            /** @enum {string} */
+                                            action: "CREATE";
+                                        } | {
+                                            /** @enum {string} */
+                                            action: "SKIP";
+                                        } | null;
+                                        remembered: boolean;
+                                    }[];
+                                    options: {
+                                        [key: string]: {
+                                            code: string;
+                                            name: string;
+                                        }[];
+                                    };
+                                    canCreate: boolean;
+                                    canSkip?: boolean;
+                                    rowLabel?: string;
+                                    pendingCount: number;
+                                };
                             };
                             meta: Record<string, never>;
                         };
@@ -36363,6 +36466,9 @@ export interface paths {
                                         } | {
                                             /** @enum {string} */
                                             action: "CREATE";
+                                        } | {
+                                            /** @enum {string} */
+                                            action: "SKIP";
                                         } | null;
                                         remembered: boolean;
                                     }[];
@@ -36373,6 +36479,8 @@ export interface paths {
                                         }[];
                                     };
                                     canCreate: boolean;
+                                    canSkip?: boolean;
+                                    rowLabel?: string;
                                     pendingCount: number;
                                 };
                                 exampleRowCount: number;
@@ -36566,7 +36674,8 @@ export interface paths {
                         "application/json": {
                             data: {
                                 createdCount: number;
-                                duplicateCount: number;
+                                replacedCount: number;
+                                keptCount: number;
                                 errorCount: number;
                             };
                             meta: Record<string, never>;

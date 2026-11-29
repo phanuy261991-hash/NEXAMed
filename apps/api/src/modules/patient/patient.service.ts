@@ -2,6 +2,7 @@ import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma, type Patient } from '@prisma/client';
 import {
+  CLINIC_CONFIG_READER_PORT,
   ConcurrentModificationError,
   InvalidPhotoError,
   PatientDuplicateNationalIdError,
@@ -9,6 +10,7 @@ import {
   STORAGE_PORT,
   sniffImageExtension,
   stripVietnameseDiacritics,
+  type ClinicConfigReaderPort,
   type EncryptionKeyGuardPort,
   type StoragePort,
 } from '@nexamed/core';
@@ -16,6 +18,8 @@ import {
   FAMILY_RELATION_LABELS,
   type CheckPatientDuplicateQuery,
   type CheckPatientDuplicateResponse,
+  createPatientRequestSchema,
+  isAdultNationalIdMissing,
   type CreatePatientRequest,
   type ListPatientsQuery,
   type ListPatientsResponse,
@@ -77,7 +81,13 @@ export class PatientService {
     private readonly configService: ConfigService,
     @Inject(STORAGE_PORT) private readonly storage: StoragePort,
     @Inject(ENCRYPTION_KEY_GUARD_PORT) private readonly encryptionKeyGuard: EncryptionKeyGuardPort,
+    @Inject(CLINIC_CONFIG_READER_PORT) private readonly clinicConfig: ClinicConfigReaderPort,
   ) {}
+
+  /** Công tắc "Bắt buộc CCCD từ 18 tuổi" của công ty (#313) — người gọi đọc TRƯỚC khi mở transaction (port mở transaction riêng). */
+  isAdultNationalIdRequired(tenantId: string): Promise<boolean> {
+    return this.clinicConfig.getAdultNationalIdRequired(tenantId);
+  }
 
   async createPatient(
     tenantId: string,
@@ -88,6 +98,11 @@ export class PatientService {
     const encryptionKey = this.configService.getOrThrow<string>('ENCRYPTION_KEY');
     // Khoá mã hoá không khớp dữ liệu thì không ghi CCCD mới (#262) — kiểm TRƯỚC khi mở transaction.
     if (dto.nationalId) await this.encryptionKeyGuard.assertWritable(tenantId);
+    // Luật "từ 18 tuổi bắt buộc CCCD" tuỳ công tắc của phòng khám (#313): chỉ áp khi BẬT.
+    // Kiểm lại bằng chính schema đầy đủ để lỗi trả về cùng dạng 400 VALIDATION_ERROR như trước (ném ZodError thật, không tự dựng).
+    if (isAdultNationalIdMissing(dto.dob, dto.nationalId) && (await this.isAdultNationalIdRequired(tenantId))) {
+      createPatientRequestSchema.parse(dto);
+    }
 
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const created = await this.createInTx(tx, tenantId, actorId, dto, meta, encryptionKey);

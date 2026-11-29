@@ -15,7 +15,6 @@ export const PATIENT_IMPORT_CATEGORY_LABELS: Record<PatientImportCategory, strin
 
 const REQUIREMENT_TEXT: Record<PatientColumnRequirement, string> = {
   required: 'Bắt buộc',
-  adultRequired: 'Bắt buộc từ 18 tuổi',
   optional: 'Tuỳ chọn',
 };
 

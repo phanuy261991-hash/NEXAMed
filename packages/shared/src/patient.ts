@@ -143,14 +143,20 @@ export function calculateAgeMonths(dob: string, now: Date = new Date()): number 
  * chặn sửa các hồ sơ người lớn đã tạo trước khi có ràng buộc này mà chưa có CCCD).
  */
 export const createPatientRequestSchema = patientRequestFieldsSchema.superRefine((data, ctx) => {
-  if (calculateAgeYears(data.dob) >= ADULT_AGE_THRESHOLD && !data.nationalId) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ['nationalId'],
-      message: `Bệnh nhân từ ${ADULT_AGE_THRESHOLD} tuổi trở lên bắt buộc nhập CCCD/CMND.`,
-    });
+  if (isAdultNationalIdMissing(data.dob, data.nationalId)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['nationalId'], message: ADULT_NATIONAL_ID_MESSAGE });
   }
 });
+
+/**
+ * Luật "từ 18 tuổi bắt buộc CCCD" nay TUỲ PHÒNG KHÁM (công tắc `adultNationalIdRequired`, docs/DECISIONS.md #313): máy chủ đọc công tắc rồi mới áp. `createPatientFieldsSchema` = mọi luật của
+ * form thêm hồ sơ TRỪ luật tuổi; `isAdultNationalIdMissing` là phép kiểm tuổi để áp khi công tắc BẬT (form thêm, Tiếp nhận và Nhập Excel dùng chung một luật).
+ */
+export const createPatientFieldsSchema = patientRequestFieldsSchema;
+export const ADULT_NATIONAL_ID_MESSAGE = `Bệnh nhân từ ${ADULT_AGE_THRESHOLD} tuổi trở lên bắt buộc nhập CCCD/CMND.`;
+export function isAdultNationalIdMissing(dob: string, nationalId: string | undefined | null): boolean {
+  return calculateAgeYears(dob) >= ADULT_AGE_THRESHOLD && !nationalId;
+}
 export type CreatePatientRequest = z.infer<typeof createPatientRequestSchema>;
 
 /** Sửa hồ sơ — bắt buộc gửi kèm `version` đang có ở client cho optimistic locking. */

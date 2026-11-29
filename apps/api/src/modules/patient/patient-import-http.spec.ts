@@ -160,7 +160,7 @@ describe('HTTP e2e — /api/v1/patients/import-template|import', () => {
       expect(wb.worksheets.map((s) => s.name)).toEqual(['Bệnh nhân', 'Hướng dẫn', 'Danh mục hiện có']);
       const sheet = wb.getWorksheet('Bệnh nhân')!;
       expect(String(sheet.getCell(1, 1).value)).toBe('Họ và tên *');
-      expect(String(sheet.getCell(1, 5).value)).toBe('CCCD/CMND (bắt buộc từ 18 tuổi)');
+      expect(String(sheet.getCell(1, 5).value)).toBe('CCCD/CMND');
       const names: string[] = [];
       sheet.eachRow((row, n) => {
         if (n > 1) names.push(String(row.getCell(1).value));
@@ -503,6 +503,58 @@ describe('HTTP e2e — /api/v1/patients/import-template|import', () => {
       }
       expect((await request(app.getHttpServer()).post('/api/v1/patients/import/preview').attach('file', file, { filename: 'a.xlsx' })).status).toBe(401);
       expect(await privileged.patient.count({ where: { tenantId: fixture.tenantA.id, fullName: `Không quyền ${tag}` } })).toBe(0);
+    });
+  });
+
+  describe('công tắc "Bắt buộc CCCD từ 18 tuổi" (#313) — form tay, Tiếp nhận và nhập Excel cùng một luật', () => {
+    const settings = (token: string, enabled: boolean) => request(app.getHttpServer()).patch('/api/v1/clinic-settings').set(authed(token)).send({ adultNationalIdRequired: enabled });
+    const status = (token?: string) => {
+      const req = request(app.getHttpServer()).get('/api/v1/clinic-settings/adult-national-id-required');
+      return token ? req.set(authed(token)) : req;
+    };
+    const manual = (token: string, name: string, extra: Record<string, unknown> = {}) =>
+      request(app.getHttpServer()).post('/api/v1/patients').set(authed(token)).send({ fullName: name, dob: '1985-03-12', gender: 'male', phone: '0912345671', ...extra });
+
+    it('mặc định BẬT: trạng thái đọc được bởi mọi người đã đăng nhập (kể cả vai trò chỉ đọc), 401 khi không token; thêm tay người lớn thiếu CCCD → 400; nhập Excel báo lỗi', async () => {
+      expect((await status(readOnlyToken)).body.data).toEqual({ enabled: true });
+      expect((await status()).status).toBe(401);
+      const res = await manual(adminToken, `Tay BẬT ${tag}`);
+      expect(res.status).toBe(400);
+      const preview = await upload('preview', adminToken, await xlsx([adult(`Excel BẬT ${tag}`, { nid: null })]));
+      expect(preview.body.data.validRows).toEqual([]);
+      expect(preview.body.data.errorRows[0]).toMatchObject({ column: 'CCCD/CMND' });
+    });
+
+    it('TẮT: thêm tay và nhập Excel người từ 18 tuổi KHÔNG có CCCD đều được; CCCD có ghi mà sai vẫn báo lỗi; công ty B (còn BẬT) không bị ảnh hưởng; bật lại thì chặn lại', async () => {
+      expect((await settings(adminToken, false)).status).toBe(200);
+      try {
+        expect((await status(readOnlyToken)).body.data).toEqual({ enabled: false });
+        const ok = await manual(adminToken, `Tay TẮT ${tag}`);
+        expect(ok.status, JSON.stringify(ok.body)).toBe(200);
+        expect(ok.body.data.nationalId ?? null).toBeNull();
+        expect((await manual(adminToken, `Tay sai ${tag}`, { nationalId: '123' })).status).toBe(400);
+
+        const file = await xlsx([adult(`Excel TẮT ${tag}`, { nid: null, legacy: `BN-${tag}-T` }), adult(`Excel sai ${tag}`, { nid: '123' })]);
+        const res = await upload('commit', adminToken, file);
+        expect(res.status, JSON.stringify(res.body)).toBe(200);
+        expect(res.body.data).toMatchObject({ createdCount: 1, errorCount: 1 });
+        const created = await privileged.patient.findFirstOrThrow({ where: { tenantId: fixture.tenantA.id, legacyCode: `BN-${tag}-T` } });
+        expect(created.nationalIdEnc).toBeNull();
+        expect(created.nationalIdHash).toBeNull();
+
+        // Công ty B giữ mặc định BẬT.
+        expect((await status(tenantBAdminToken)).body.data).toEqual({ enabled: true });
+        expect((await manual(tenantBAdminToken, `Tay B ${tag}`)).status).toBe(400);
+      } finally {
+        expect((await settings(adminToken, true)).status).toBe(200);
+      }
+      expect((await manual(adminToken, `Tay lại BẬT ${tag}`)).status).toBe(400);
+      expect((await status(adminToken)).body.data).toEqual({ enabled: true });
+    });
+
+    it('chỉ người có quyền cấu hình đổi được công tắc: vai trò chỉ đọc → 403', async () => {
+      expect((await settings(readOnlyToken, false)).status).toBe(403);
+      expect((await status(readOnlyToken)).body.data).toEqual({ enabled: true });
     });
   });
 });

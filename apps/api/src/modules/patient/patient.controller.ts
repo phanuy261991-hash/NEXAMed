@@ -20,7 +20,7 @@ import type { Request } from 'express';
 import { z } from 'zod';
 import {
   checkPatientDuplicateQuerySchema,
-  createPatientRequestSchema,
+  createPatientFieldsSchema,
   listPatientsQuerySchema,
   patientByNationalIdQuerySchema,
   patientByPhoneQuerySchema,
@@ -46,7 +46,8 @@ export class PatientController {
   @RequirePermission('patient', 'create')
   @HttpCode(200)
   async create(@Body() body: unknown, @Req() req: Request) {
-    const dto = createPatientRequestSchema.parse(body);
+    // Luật "từ 18 tuổi bắt buộc CCCD" do `PatientService.createPatient` áp theo công tắc của phòng khám (#313).
+    const dto = createPatientFieldsSchema.parse(body);
     // req.user luôn có giá trị ở đây — JwtAuthGuard đã throw UnauthorizedException trước đó nếu thiếu.
     const { userId, tenantId } = req.user!;
     return this.patientService.createPatient(tenantId, userId, dto, extractRequestMeta(req));

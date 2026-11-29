@@ -438,6 +438,23 @@ export function GeneralConfigPane() {
     </div>
 
     <div className={sectionBoxClassName}>
+      <span className={sectionBadgeClassName}>Hồ sơ bệnh nhân</span>
+
+      <div className="flex items-start justify-between gap-5">
+        <div>
+          <p className="text-[14.5px] font-semibold text-slate-900">Bắt buộc CCCD/CMND với bệnh nhân từ 18 tuổi</p>
+          <p className="mt-1 max-w-2xl text-[13px] leading-snug text-slate-500">Bật: thêm hồ sơ (kể cả lúc Tiếp nhận và Nhập Excel) phải có CCCD. Tắt: CCCD luôn tuỳ chọn. Hồ sơ đã có không bị ảnh hưởng.</p>
+        </div>
+        <ToggleSwitch
+          checked={settingsQuery.data.adultNationalIdRequired}
+          disabled={updateMutation.isPending}
+          onChange={(checked) => updateMutation.mutate({ adultNationalIdRequired: checked })}
+          ariaLabel="Bắt buộc CCCD/CMND với bệnh nhân từ 18 tuổi"
+        />
+      </div>
+    </div>
+
+    <div className={sectionBoxClassName}>
       <span className={sectionBadgeClassName}>Hình ảnh & Tài liệu</span>
 
       <div className="flex items-start justify-between gap-5">

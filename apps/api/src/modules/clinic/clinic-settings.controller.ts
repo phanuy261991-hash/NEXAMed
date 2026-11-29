@@ -216,6 +216,14 @@ export class ClinicSettingsController {
     return { enabled };
   }
 
+  /** "Bắt buộc CCCD từ 18 tuổi" (#313) — tự-phục vụ, không gắn `@RequirePermission`: lễ tân (không có `clinic_config.read`) cần biết để form bệnh nhân đánh dấu ô CCCD bắt buộc hay không. */
+  @Get('adult-national-id-required')
+  async getAdultNationalIdRequired(@Req() req: Request) {
+    const { tenantId } = req.user!;
+    const enabled = await this.clinicSettingsService.getAdultNationalIdRequired(tenantId);
+    return { enabled };
+  }
+
   /** 3 công tắc Đơn đặt hàng NCC (#298 giai đoạn 2) — tự-phục vụ, không gắn `@RequirePermission`: web cần để ẩn/hiện menu và dải "cần duyệt". */
   @Get('purchase-order-settings')
   async getPurchaseOrderSettings(@Req() req: Request) {

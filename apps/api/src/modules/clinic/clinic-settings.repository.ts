@@ -34,6 +34,7 @@ import {
   DEFAULT_STOCK_REQUEST_ENABLED,
   DEFAULT_PATIENT_DOCUMENTS_ENABLED,
   DEFAULT_DICOM_ENABLED,
+  DEFAULT_ADULT_NATIONAL_ID_REQUIRED,
   DEFAULT_PURCHASE_ORDER_SETTINGS,
   DEFAULT_NO_SHOW_AUTO_ENABLED,
   DEFAULT_NO_SHOW_THRESHOLD_MINUTES,
@@ -174,6 +175,8 @@ const PATIENT_DOCUMENTS_ENABLED_KEY = 'patient_documents_enabled';
 const patientDocumentsEnabledSchema = z.boolean();
 const DICOM_ENABLED_KEY = 'dicom_enabled';
 const dicomEnabledSchema = z.boolean();
+const ADULT_NATIONAL_ID_REQUIRED_KEY = 'adult_national_id_required';
+const adultNationalIdRequiredSchema = z.boolean();
 // Đơn đặt hàng NCC (#298 giai đoạn 2) — 3 công tắc chung cả công ty.
 const BRANCH_PURCHASING_ENABLED_KEY = 'branch_purchasing_enabled';
 const BRANCH_PURCHASE_NEEDS_MAIN_APPROVAL_KEY = 'branch_purchase_needs_main_approval';
@@ -695,6 +698,19 @@ export class ClinicSettingsRepository {
 
   upsertDicomEnabled(tx: Prisma.TransactionClient, tenantId: string, actorId: string, value: boolean) {
     return this.upsert(tx, tenantId, actorId, DICOM_ENABLED_KEY, value);
+  }
+
+  async getAdultNationalIdRequired(tx: Prisma.TransactionClient, tenantId: string): Promise<boolean> {
+    const setting = await tx.tenantSetting.findFirst({ where: { tenantId, key: ADULT_NATIONAL_ID_REQUIRED_KEY } });
+    if (!setting) {
+      return DEFAULT_ADULT_NATIONAL_ID_REQUIRED;
+    }
+    const parsed = adultNationalIdRequiredSchema.safeParse(setting.valueJson);
+    return parsed.success ? parsed.data : DEFAULT_ADULT_NATIONAL_ID_REQUIRED;
+  }
+
+  upsertAdultNationalIdRequired(tx: Prisma.TransactionClient, tenantId: string, actorId: string, value: boolean) {
+    return this.upsert(tx, tenantId, actorId, ADULT_NATIONAL_ID_REQUIRED_KEY, value);
   }
 
   private async readPurchaseOrderFlag(tx: Prisma.TransactionClient, tenantId: string, key: string, fallback: boolean): Promise<boolean> {

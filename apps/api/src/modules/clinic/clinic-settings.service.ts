@@ -72,6 +72,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         stockRequestEnabled,
         patientDocumentsEnabled,
         dicomEnabled,
+        adultNationalIdRequired,
         purchaseOrderSettings,
       ] = await Promise.all([
         this.clinicSettingsRepository.getBusinessHours(tx, tenantId),
@@ -114,6 +115,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         this.clinicSettingsRepository.getStockRequestEnabled(tx, tenantId),
         this.clinicSettingsRepository.getPatientDocumentsEnabled(tx, tenantId),
         this.clinicSettingsRepository.getDicomEnabled(tx, tenantId),
+        this.clinicSettingsRepository.getAdultNationalIdRequired(tx, tenantId),
         this.clinicSettingsRepository.getPurchaseOrderSettings(tx, tenantId),
       ]);
       return {
@@ -157,6 +159,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         stockRequestEnabled,
         patientDocumentsEnabled,
         dicomEnabled,
+        adultNationalIdRequired,
         ...purchaseOrderSettings,
       };
     });
@@ -428,6 +431,9 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
       if (dto.patientDocumentsEnabled !== undefined) {
         await this.clinicSettingsRepository.upsertPatientDocumentsEnabled(tx, tenantId, actorId, dto.patientDocumentsEnabled);
       }
+      if (dto.adultNationalIdRequired !== undefined) {
+        await this.clinicSettingsRepository.upsertAdultNationalIdRequired(tx, tenantId, actorId, dto.adultNationalIdRequired);
+      }
       if (dto.dicomEnabled !== undefined) {
         await this.clinicSettingsRepository.upsertDicomEnabled(tx, tenantId, actorId, dto.dicomEnabled);
       }
@@ -482,6 +488,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         dto.stockRequestEnabled !== undefined ||
         dto.patientDocumentsEnabled !== undefined ||
         dto.dicomEnabled !== undefined ||
+        dto.adultNationalIdRequired !== undefined ||
         dto.branchPurchasingEnabled !== undefined ||
         dto.branchPurchaseNeedsMainApproval !== undefined ||
         dto.allowOverReceipt !== undefined;
@@ -538,6 +545,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         stockRequestEnabled,
         patientDocumentsEnabled,
         dicomEnabled,
+        adultNationalIdRequired,
         purchaseOrderSettings,
       ] = await Promise.all([
         this.clinicSettingsRepository.getBusinessHours(tx, tenantId),
@@ -580,6 +588,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         this.clinicSettingsRepository.getStockRequestEnabled(tx, tenantId),
         this.clinicSettingsRepository.getPatientDocumentsEnabled(tx, tenantId),
         this.clinicSettingsRepository.getDicomEnabled(tx, tenantId),
+        this.clinicSettingsRepository.getAdultNationalIdRequired(tx, tenantId),
         this.clinicSettingsRepository.getPurchaseOrderSettings(tx, tenantId),
       ]);
       return {
@@ -623,6 +632,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         stockRequestEnabled,
         patientDocumentsEnabled,
         dicomEnabled,
+        adultNationalIdRequired,
         ...purchaseOrderSettings,
       };
     });
@@ -740,6 +750,11 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
   /** `ClinicConfigReaderPort` — công tắc "Dùng tệp DICOM" (#299 bổ sung 6). */
   getDicomEnabled(tenantId: string): ReturnType<ClinicConfigReaderPort['getDicomEnabled']> {
     return this.unitOfWork.runInTenantScope(tenantId, (tx) => this.clinicSettingsRepository.getDicomEnabled(tx, tenantId));
+  }
+
+  /** `ClinicConfigReaderPort` — công tắc "Bắt buộc CCCD từ 18 tuổi" (#313). */
+  getAdultNationalIdRequired(tenantId: string): ReturnType<ClinicConfigReaderPort['getAdultNationalIdRequired']> {
+    return this.unitOfWork.runInTenantScope(tenantId, (tx) => this.clinicSettingsRepository.getAdultNationalIdRequired(tx, tenantId));
   }
 
   /** `ClinicConfigReaderPort` — 3 công tắc Đơn đặt hàng NCC (#298 giai đoạn 2). */

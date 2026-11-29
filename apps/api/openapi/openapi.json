@@ -8998,6 +8998,9 @@
                         "dicomEnabled": {
                           "type": "boolean"
                         },
+                        "adultNationalIdRequired": {
+                          "type": "boolean"
+                        },
                         "branchPurchasingEnabled": {
                           "type": "boolean"
                         },
@@ -9049,6 +9052,7 @@
                         "stockRequestEnabled",
                         "patientDocumentsEnabled",
                         "dicomEnabled",
+                        "adultNationalIdRequired",
                         "branchPurchasingEnabled",
                         "branchPurchaseNeedsMainApproval",
                         "allowOverReceipt"
@@ -50620,6 +50624,9 @@
                         "dicomEnabled": {
                           "type": "boolean"
                         },
+                        "adultNationalIdRequired": {
+                          "type": "boolean"
+                        },
                         "branchPurchasingEnabled": {
                           "type": "boolean"
                         },
@@ -50671,6 +50678,7 @@
                         "stockRequestEnabled",
                         "patientDocumentsEnabled",
                         "dicomEnabled",
+                        "adultNationalIdRequired",
                         "branchPurchasingEnabled",
                         "branchPurchaseNeedsMainApproval",
                         "allowOverReceipt"
@@ -51057,6 +51065,9 @@
                   "dicomEnabled": {
                     "type": "boolean"
                   },
+                  "adultNationalIdRequired": {
+                    "type": "boolean"
+                  },
                   "branchPurchasingEnabled": {
                     "type": "boolean"
                   },
@@ -51373,6 +51384,9 @@
                         "dicomEnabled": {
                           "type": "boolean"
                         },
+                        "adultNationalIdRequired": {
+                          "type": "boolean"
+                        },
                         "branchPurchasingEnabled": {
                           "type": "boolean"
                         },
@@ -51424,6 +51438,7 @@
                         "stockRequestEnabled",
                         "patientDocumentsEnabled",
                         "dicomEnabled",
+                        "adultNationalIdRequired",
                         "branchPurchasingEnabled",
                         "branchPurchaseNeedsMainApproval",
                         "allowOverReceipt"
@@ -53569,6 +53584,83 @@
           "clinic"
         ],
         "summary": "\"Dùng tệp DICOM\" (#299 bổ sung 6) — chiếu tối thiểu tự-phục vụ, mọi user đã đăng nhập đọc được (không cần clinic_config.read)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "enabled": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "enabled"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/clinic-settings/adult-national-id-required": {
+      "get": {
+        "tags": [
+          "clinic"
+        ],
+        "summary": "\"Bắt buộc CCCD từ 18 tuổi\" (#313) — chiếu tối thiểu tự-phục vụ, mọi user đã đăng nhập đọc được (không cần clinic_config.read)",
         "security": [
           {
             "bearerAuth": []
@@ -85805,33 +85897,11 @@
                     "data": {
                       "type": "object",
                       "properties": {
-                        "validRows": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "rowNumber": {
-                                "type": "integer"
-                              },
-                              "employeeName": {
-                                "type": "string"
-                              },
-                              "workDate": {
-                                "type": "string"
-                              },
-                              "workShiftName": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "rowNumber",
-                              "employeeName",
-                              "workDate",
-                              "workShiftName"
-                            ]
-                          }
+                        "month": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}$"
                         },
-                        "duplicateRows": {
+                        "validRows": {
                           "type": "array",
                           "items": {
                             "type": "object",
@@ -85862,36 +85932,254 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "sheet": {
+                                "type": "string"
+                              },
                               "rowNumber": {
                                 "type": "integer"
                               },
-                              "employeeCode": {
-                                "type": "string"
-                              },
-                              "workDate": {
-                                "type": "string"
-                              },
-                              "workShiftCode": {
-                                "type": "string"
-                              },
                               "reason": {
+                                "type": "string"
+                              },
+                              "column": {
+                                "type": "string"
+                              },
+                              "value": {
                                 "type": "string"
                               }
                             },
                             "required": [
+                              "sheet",
                               "rowNumber",
-                              "employeeCode",
-                              "workDate",
-                              "workShiftCode",
                               "reason"
                             ]
                           }
+                        },
+                        "suspectGroups": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "items": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "label": {
+                                      "type": "string"
+                                    },
+                                    "title": {
+                                      "type": "string"
+                                    },
+                                    "lines": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "existing": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "label",
+                                    "title",
+                                    "lines",
+                                    "existing"
+                                  ]
+                                }
+                              },
+                              "options": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "label": {
+                                      "type": "string"
+                                    },
+                                    "createRows": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "integer"
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "label",
+                                    "createRows"
+                                  ]
+                                },
+                                "minItems": 1
+                              },
+                              "defaultOptionId": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "title",
+                              "items",
+                              "options",
+                              "defaultOptionId"
+                            ]
+                          }
+                        },
+                        "exampleRowCount": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "mapping": {
+                          "type": "object",
+                          "properties": {
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "category": {
+                                    "type": "string"
+                                  },
+                                  "categoryLabel": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "rowCount": {
+                                    "type": "integer"
+                                  },
+                                  "choice": {
+                                    "oneOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "action": {
+                                            "type": "string",
+                                            "enum": [
+                                              "MAP"
+                                            ]
+                                          },
+                                          "code": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 100
+                                          }
+                                        },
+                                        "required": [
+                                          "action",
+                                          "code"
+                                        ]
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "action": {
+                                            "type": "string",
+                                            "enum": [
+                                              "CREATE"
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "action"
+                                        ]
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "action": {
+                                            "type": "string",
+                                            "enum": [
+                                              "SKIP"
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "action"
+                                        ]
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "remembered": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "category",
+                                  "categoryLabel",
+                                  "name",
+                                  "rowCount",
+                                  "choice",
+                                  "remembered"
+                                ]
+                              }
+                            },
+                            "options": {
+                              "type": "object",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "code": {
+                                      "type": "string"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "code",
+                                    "name"
+                                  ]
+                                }
+                              }
+                            },
+                            "canCreate": {
+                              "type": "boolean"
+                            },
+                            "canSkip": {
+                              "type": "boolean"
+                            },
+                            "rowLabel": {
+                              "type": "string"
+                            },
+                            "pendingCount": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "items",
+                            "options",
+                            "canCreate",
+                            "pendingCount"
+                          ]
                         }
                       },
                       "required": [
+                        "month",
                         "validRows",
-                        "duplicateRows",
-                        "errorRows"
+                        "errorRows",
+                        "suspectGroups",
+                        "exampleRowCount",
+                        "mapping"
                       ]
                     },
                     "meta": {
@@ -92137,6 +92425,20 @@
                                         ]
                                       },
                                       {
+                                        "type": "object",
+                                        "properties": {
+                                          "action": {
+                                            "type": "string",
+                                            "enum": [
+                                              "SKIP"
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "action"
+                                        ]
+                                      },
+                                      {
                                         "type": "null"
                                       }
                                     ]
@@ -92179,6 +92481,12 @@
                             },
                             "canCreate": {
                               "type": "boolean"
+                            },
+                            "canSkip": {
+                              "type": "boolean"
+                            },
+                            "rowLabel": {
+                              "type": "string"
                             },
                             "pendingCount": {
                               "type": "integer"
@@ -92530,7 +92838,10 @@
                         "createdCount": {
                           "type": "integer"
                         },
-                        "duplicateCount": {
+                        "replacedCount": {
+                          "type": "integer"
+                        },
+                        "keptCount": {
                           "type": "integer"
                         },
                         "errorCount": {
@@ -92539,7 +92850,8 @@
                       },
                       "required": [
                         "createdCount",
-                        "duplicateCount",
+                        "replacedCount",
+                        "keptCount",
                         "errorCount"
                       ]
                     },

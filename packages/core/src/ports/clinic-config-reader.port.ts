@@ -256,6 +256,12 @@ export interface ClinicConfigReaderPort {
   getDicomEnabled(tenantId: string): Promise<boolean>;
 
   /**
+   * "Bắt buộc CCCD/CMND với bệnh nhân từ 18 tuổi" (#313) — công tắc chung cả công ty, BẬT (mặc định) (`tenant_setting` key `adult_national_id_required`). Máy chủ áp khi TẠO hồ sơ bệnh nhân (form, Tiếp nhận,
+   * Nhập Excel). KHÔNG gọi hàm này bên TRONG một transaction đang mở (port mở transaction riêng) — đọc trước.
+   */
+  getAdultNationalIdRequired(tenantId: string): Promise<boolean>;
+
+  /**
    * Đơn đặt hàng NCC (#298 giai đoạn 2) — 3 công tắc chung cả công ty (`tenant_setting`): `branchPurchasingEnabled` (mặc định BẬT), `branchPurchaseNeedsMainApproval` (mặc định TẮT), `allowOverReceipt` (mặc định TẮT).
    * KHÔNG gọi hàm này bên TRONG một transaction đang mở (port mở transaction riêng) — đọc trước.
    */

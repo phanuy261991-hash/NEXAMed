@@ -14,6 +14,7 @@ import {
   type EncryptionKeyGuardPort,
 } from '@nexamed/core';
 import {
+  createPatientFieldsSchema,
   createPatientRequestSchema,
   PATIENT_IMPORT_EXAMPLE_PREFIX,
   PATIENT_IMPORT_MAX_ROWS,
@@ -111,7 +112,7 @@ function dateOnly(date: Date): string {
 
 /**
  * Nhập Excel "Bệnh nhân" (docs/DECISIONS.md #308) — khuôn `TechnicalServiceImportService` (#276): `preview` chỉ đọc + đối chiếu, `commit` đọc lại ĐÚNG file rồi ghi trong MỘT transaction. Quy tắc dữ
- * liệu KHÔNG viết lại: dùng thẳng `createPatientRequestSchema` (kể cả "từ 18 tuổi bắt buộc CCCD") và `PatientService.createInTx` (cùng form thêm hồ sơ: cấp mã, mã hoá CCCD, nhật ký). Mã bệnh nhân luôn do
+ * liệu KHÔNG viết lại: dùng thẳng `createPatientRequestSchema` (luật "từ 18 tuổi bắt buộc CCCD" chỉ áp khi công tắc của phòng khám BẬT, #313) và `PatientService.createInTx` (cùng form thêm hồ sơ: cấp mã, mã hoá CCCD, nhật ký). Mã bệnh nhân luôn do
  * hệ thống cấp; mã trong sổ cũ lưu ở `legacy_code`. Hệ thống KHÔNG tự xoá hay gộp hồ sơ: nghi trùng (hồ sơ đã có / hai dòng giống nhau trong file) do người nhập chọn, mặc định bỏ qua hồ sơ đã có và
  * nhập cả hai dòng trùng trong file. Số CCCD đã thuộc hồ sơ khác (hoặc lặp trong file) thì không thể tạo thêm. Bệnh nhân dùng chung cả công ty nên không gắn chi nhánh.
  */
@@ -152,10 +153,11 @@ export class PatientImportService {
     decisions: ReadonlyMap<string, string> = new Map(),
   ): Promise<PatientImportPreviewResponse> {
     const encryptionKey = this.configService.getOrThrow<string>('ENCRYPTION_KEY');
+    const requireAdultNationalId = await this.patientService.isAdultNationalIdRequired(tenantId);
     return this.unitOfWork.runInTenantScope(
       tenantId,
       async (tx) => {
-        const analysis = await this.analyze(tx, tenantId, actorId, fileBuffer, sheetName, mappings, encryptionKey);
+        const analysis = await this.analyze(tx, tenantId, actorId, fileBuffer, sheetName, mappings, encryptionKey, requireAdultNationalId);
         return this.toPreview(analysis, this.resolveDecisions(analysis, decisions));
       },
       { timeoutMs: IMPORT_TRANSACTION_TIMEOUT_MS },
@@ -174,11 +176,12 @@ export class PatientImportService {
     const encryptionKey = this.configService.getOrThrow<string>('ENCRYPTION_KEY');
     // Khoá mã hoá không khớp dữ liệu thì không ghi CCCD mới (#262) — kiểm TRƯỚC khi mở transaction (một request = một transaction, #264).
     if (await this.fileHasNationalIds(fileBuffer, sheetName)) await this.encryptionKeyGuard.assertWritable(tenantId);
+    const requireAdultNationalId = await this.patientService.isAdultNationalIdRequired(tenantId);
 
     return this.unitOfWork.runInTenantScope(
       tenantId,
       async (tx) => {
-        const analysis = await this.analyze(tx, tenantId, actorId, fileBuffer, sheetName, mappings, encryptionKey);
+        const analysis = await this.analyze(tx, tenantId, actorId, fileBuffer, sheetName, mappings, encryptionKey, requireAdultNationalId);
         const chosen = this.resolveDecisions(analysis, decisions);
         const createRows = this.rowsToCreate(analysis, chosen);
         const preview = this.toPreview(analysis, chosen);
@@ -316,6 +319,7 @@ export class PatientImportService {
     sheetName: string | undefined,
     mappings: ReadonlyMap<string, ImportMappingChoice>,
     encryptionKey: string,
+    requireAdultNationalId: boolean,
   ): Promise<Analysis> {
     const workbook = await loadWorkbook(fileBuffer);
     const sheet = workbook.getWorksheet(sheetName ?? SHEET_PATIENTS) ?? workbook.getWorksheet(SHEET_PATIENTS) ?? workbook.worksheets[0];
@@ -421,9 +425,9 @@ export class PatientImportService {
 
       if (draft.errors.length > 0 || draft.dob === null || draft.gender === null || draft.phone === null) continue;
 
-      // ---- Schema chung (cùng form thêm hồ sơ, kể cả "từ 18 tuổi bắt buộc CCCD") ----
+      // ---- Schema chung (cùng form thêm hồ sơ; "từ 18 tuổi bắt buộc CCCD" chỉ khi công tắc BẬT, #313) ----
       const address = Object.fromEntries(Object.entries(addressParts).filter(([, text]) => text !== ''));
-      const parsed = createPatientRequestSchema.safeParse({
+      const parsed = (requireAdultNationalId ? createPatientRequestSchema : createPatientFieldsSchema).safeParse({
         fullName: draft.fullName,
         dob: draft.dob,
         gender: draft.gender,

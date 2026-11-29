@@ -5,6 +5,7 @@ import { calculateAgeYears, computeAgeLabel, computeBirthYear, findRepeatedFamil
 import { PhoneDuplicateWarning } from './PhoneDuplicateWarning';
 import { PatientHistoryDialog } from './PatientHistoryDialog';
 import { useReferenceCatalogQuery } from '../reference-catalog/reference-catalog.queries';
+import { useAdultNationalIdRequiredQuery } from '../clinic/clinic.queries';
 import { useProvincesQuery, useWardsQuery } from '../geo/geo.queries';
 import { Combobox, withLegacyValueOption, type ComboboxOption } from '../../shared/ui/Combobox';
 import { DateInput } from '../../shared/ui/DateInput';
@@ -235,7 +236,9 @@ export function PatientFormFields({
   // `updatePatientRequestSchema`) để tránh chặn sửa các hồ sơ người lớn đã tạo trước ràng buộc này.
   const hasValidDob = values.dob !== '' && !Number.isNaN(new Date(values.dob).getTime());
   const isCreateContext = patientId === undefined;
-  const requireNationalId = isCreateContext && hasValidDob && calculateAgeYears(values.dob) >= ADULT_AGE_THRESHOLD;
+  // Luật tuỳ công tắc "Bắt buộc CCCD từ 18 tuổi" của phòng khám (#313); chưa tải xong coi như BẬT (mặc định).
+  const adultNationalIdRequired = useAdultNationalIdRequiredQuery().data?.enabled ?? true;
+  const requireNationalId = adultNationalIdRequired && isCreateContext && hasValidDob && calculateAgeYears(values.dob) >= ADULT_AGE_THRESHOLD;
 
   return (
     <div className="space-y-8">

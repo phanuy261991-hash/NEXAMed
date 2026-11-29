@@ -3,10 +3,10 @@ import type { ImportColumnBase, ImportRecord } from '../../common/excel-import/e
 
 /**
  * Định nghĩa cột + dữ liệu ví dụ của file Excel "Bệnh nhân" (docs/DECISIONS.md #308) — MỘT nguồn dùng chung cho file mẫu và bộ đọc nên hai nơi không lệch nhau. Tiêu đề cột = nhãn + dấu hiệu:
- * ` *` bắt buộc, ` (bắt buộc từ 18 tuổi)` cho CCCD. Nhãn KHÔNG được chứa `*` hay `(` — bộ đọc cắt từ ký tự đó trở đi để lấy lại nhãn. `aliases` là tên gọi khác thường gặp trong sổ
+ * ` *` bắt buộc. Nhãn KHÔNG được chứa `*` hay `(` — bộ đọc cắt từ ký tự đó trở đi để lấy lại nhãn. `aliases` là tên gọi khác thường gặp trong sổ
  * bệnh nhân của phòng khám ("Phái", "Nơi ở", "Mã BN"...) để file có sẵn vẫn được nhận diện mà không phải đổi tiêu đề.
  */
-export type PatientColumnRequirement = 'required' | 'adultRequired' | 'optional';
+export type PatientColumnRequirement = 'required' | 'optional';
 
 export interface PatientImportColumn extends ImportColumnBase {
   requirement: PatientColumnRequirement;
@@ -34,7 +34,6 @@ export const COLUMN = {
 
 const REQUIREMENT_MARK: Record<PatientColumnRequirement, string> = {
   required: ' *',
-  adultRequired: ' (bắt buộc từ 18 tuổi)',
   optional: '',
 };
 
@@ -73,11 +72,11 @@ export const PATIENT_COLUMNS: PatientImportColumn[] = [
   {
     key: 'nationalId',
     label: COLUMN.nationalId,
-    requirement: 'adultRequired',
+    requirement: 'optional',
     width: 16,
     text: true,
     aliases: ['CCCD', 'CMND', 'Số CCCD', 'Số CMND', 'Căn cước', 'Số căn cước'],
-    guide: 'CCCD 12 chữ số hoặc CMND cũ 9 chữ số. Bệnh nhân từ 18 tuổi trở lên bắt buộc có (đúng quy tắc khi thêm hồ sơ tay); dưới 18 tuổi để trống được. Mỗi số chỉ thuộc một hồ sơ.',
+    guide: 'CCCD 12 chữ số hoặc CMND cũ 9 chữ số. Bắt buộc với người từ 18 tuổi NẾU phòng khám bật "Bắt buộc CCCD từ 18 tuổi" ở Cấu hình chung (đúng quy tắc khi thêm hồ sơ tay); tắt công tắc hoặc dưới 18 tuổi thì để trống được. Có ghi thì phải đúng định dạng. Mỗi số chỉ thuộc một hồ sơ.',
   },
   {
     key: 'legacyCode',

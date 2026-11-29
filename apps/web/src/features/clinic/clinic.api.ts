@@ -4,6 +4,7 @@ import type {
   LabPartnerFeatureStatus,
   StockRequestFeatureStatus,
   PatientDocumentsFeatureStatus,
+  AdultNationalIdRequiredStatus,
   DicomFeatureStatus,
   AllowFreeTextPrescriptionStatus,
   PrescriptionSplitBlockStatus,
@@ -145,6 +146,11 @@ export async function getPatientDocumentsFeatureStatus(): Promise<PatientDocumen
 /** "Dùng tệp DICOM" (#299 bổ sung 6) — tự-phục vụ, mọi nhân viên đọc được để ẩn/hiện khối DICOM ở kết quả và trình xem. */
 export async function getDicomFeatureStatus(): Promise<DicomFeatureStatus> {
   return unwrap(await getApiClient().GET('/api/v1/clinic-settings/dicom-enabled')) as DicomFeatureStatus;
+}
+
+/** "Bắt buộc CCCD từ 18 tuổi" (#313) — tự-phục vụ, lễ tân/mọi người tạo hồ sơ đọc được để form đánh dấu ô CCCD bắt buộc hay không. */
+export async function getAdultNationalIdRequiredStatus(): Promise<AdultNationalIdRequiredStatus> {
+  return unwrap(await getApiClient().GET('/api/v1/clinic-settings/adult-national-id-required')) as AdultNationalIdRequiredStatus;
 }
 
 /** S6-01 (ADM-04) — chỉ `clinic_admin` gọi được (`clinic_config.read`), dùng cho banner cảnh báo toàn cục. */
