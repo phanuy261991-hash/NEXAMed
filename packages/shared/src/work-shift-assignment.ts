@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { workShiftColorSchema } from './work-shift';
 import { businessHoursSchema } from './clinic';
+import { importMappingViewSchema, importSuspectGroupSchema } from './excel-import';
 
 /**
  * "Đăng ký ca làm việc" — Giai đoạn 2 của danh mục "Ca làm việc" (`work-shift.ts`, #101). MỌI
@@ -126,34 +127,28 @@ export const doctorWorkShiftsForDateResponseSchema = z.object({
 export type DoctorWorkShiftsForDateResponse = z.infer<typeof doctorWorkShiftsForDateResponseSchema>;
 
 /**
- * Nhập/Xuất Excel cho "Lịch làm việc nhân viên" (chỉ scope `global`/clinic_admin, đúng phạm vi đã
- * chốt — KHÔNG áp dụng cho "Lịch làm việc của tôi"). File dạng BẢNG NGANG: cột 1 = Mã nhân viên,
- * các cột còn lại = TỪNG NGÀY trong tháng (tiêu đề là số ngày 1..28/30/31, tối đa 31 cột), ô giao
- * = Mã ca (bỏ trống nếu không có ca hôm đó, nhiều ca/ngày ghi cách nhau bằng dấu phẩy).
+ * Nhập/Xuất Excel cho "Lịch làm việc nhân viên" (chỉ scope `global`/clinic_admin, đúng phạm vi đã chốt — KHÔNG áp dụng cho "Lịch làm việc của tôi"). File dạng BẢNG NGANG: mỗi dòng một nhân
+ * viên (cột Mã nhân viên và/hoặc Họ tên), mỗi cột một ngày trong tháng (tiêu đề "1", "1 (T2)", "Ngày 1"...), ô giao = mã hoặc ký hiệu ca (nhiều ca/ngày cách nhau dấu phẩy). Cột được nhận theo TÊN, không
+ * theo vị trí; `month` là tham số do người dùng xác nhận ở bước 1 (hộp thoại đoán sẵn từ tên sheet/dòng ghi chú).
  *
- * Ngày cụ thể suy từ VỊ TRÍ CỘT + tháng — bản thân file KHÔNG tự chứa tháng theo cách đọc được an
- * toàn (ô ghi chú tháng trong file mẫu chỉ để người dùng tự đối chiếu bằng mắt), nên `month` LUÔN
- * là tham số riêng do người dùng chọn tường minh ở UI lúc tải mẫu/nhập/xuất (mặc định = tháng đang
- * xem trên lưới) — không dò/suy đoán từ nội dung file.
- *
- * `POST .../import/preview` CHỈ đọc + đối chiếu, KHÔNG ghi gì — trả về 3 nhóm để người dùng tự xem
- * rồi quyết định có bấm "Xác nhận nhập" không (đã hỏi và chốt: không tự động bỏ qua/ghi đè trùng ca
- * âm thầm). `POST .../import/commit` gửi lại ĐÚNG file + `month` đó (FE giữ nguyên `File` trong
- * state) — chỉ tạo các ô hợp lệ VÀ CHƯA CÓ, ô lỗi/trùng luôn bị bỏ qua (không có "ghi đè" — trùng
- * nghĩa là (nhân viên, ngày, ca) đã giống hệt ô có sẵn, không có nội dung gì khác để ghi đè lên).
+ * `POST .../import/preview` CHỈ đọc + đối chiếu, KHÔNG ghi gì. Ký hiệu ca/nhân viên chưa khớp vào bước "Ghép tên" (được nhớ cho tháng sau). Nhân viên + ngày ĐÃ có ca khác trong hệ thống vào nhóm "Trùng
+ * lịch đã có": người nhập chọn giữ lịch đang có (mặc định), thay bằng ca trong file, hoặc cộng thêm — hệ thống không tự ghi đè. `POST .../import/commit` đọc lại ĐÚNG file + `month` + lựa chọn rồi ghi trong MỘT
+ * giao dịch.
  */
 export const workShiftAssignmentMonthSchema = z
   .string()
   .regex(/^\d{4}-\d{2}$/, 'Định dạng tháng phải là YYYY-MM');
+/** Ô lỗi: `column` là cột + ngày ("D (ngày 12)"), `value` là chữ trong ô, `reason` nói rõ cách sửa (cùng dạng các chức năng nhập Excel khác, #306). */
 export const importWorkShiftAssignmentRowErrorSchema = z.object({
+  sheet: z.string(),
   rowNumber: z.number().int(),
-  employeeCode: z.string(),
-  workDate: z.string(),
-  workShiftCode: z.string(),
   reason: z.string(),
+  column: z.string().optional(),
+  value: z.string().optional(),
 });
 export type ImportWorkShiftAssignmentRowError = z.infer<typeof importWorkShiftAssignmentRowErrorSchema>;
 
+/** Một ô lịch hợp lệ (một nhân viên, một ngày, một ca); `rowNumber` là dòng thật trong Excel. */
 export const importWorkShiftAssignmentValidRowSchema = z.object({
   rowNumber: z.number().int(),
   employeeName: z.string(),
@@ -162,16 +157,25 @@ export const importWorkShiftAssignmentValidRowSchema = z.object({
 });
 export type ImportWorkShiftAssignmentValidRow = z.infer<typeof importWorkShiftAssignmentValidRowSchema>;
 
+/**
+ * Xem trước nhập lịch (#306 GĐ6): chỉ đối chiếu, KHÔNG ghi gì. `mapping` = bước "Ghép tên" (ký hiệu ca, nhân viên chưa khớp); `suspectGroups` = nhân viên + ngày ĐÃ có ca trong hệ thống, người nhập
+ * chọn giữ / thay / cộng thêm (mặc định giữ lịch đang có). `month` là tháng được dùng để đọc các cột ngày.
+ */
 export const importWorkShiftAssignmentsPreviewResponseSchema = z.object({
+  month: workShiftAssignmentMonthSchema,
   validRows: z.array(importWorkShiftAssignmentValidRowSchema),
-  duplicateRows: z.array(importWorkShiftAssignmentValidRowSchema),
   errorRows: z.array(importWorkShiftAssignmentRowErrorSchema),
+  suspectGroups: z.array(importSuspectGroupSchema),
+  exampleRowCount: z.number().int().nonnegative(),
+  mapping: importMappingViewSchema,
 });
 export type ImportWorkShiftAssignmentsPreviewResponse = z.infer<typeof importWorkShiftAssignmentsPreviewResponseSchema>;
 
+/** `createdCount` ô mới ghi, `replacedCount` ca cũ bị thay, `keptCount` ô giữ lịch đang có (không ghi), `errorCount` ô lỗi bị bỏ. */
 export const importWorkShiftAssignmentsCommitResponseSchema = z.object({
   createdCount: z.number().int(),
-  duplicateCount: z.number().int(),
+  replacedCount: z.number().int(),
+  keptCount: z.number().int(),
   errorCount: z.number().int(),
 });
 export type ImportWorkShiftAssignmentsCommitResponse = z.infer<typeof importWorkShiftAssignmentsCommitResponseSchema>;

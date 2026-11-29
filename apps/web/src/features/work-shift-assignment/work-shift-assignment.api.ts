@@ -2,6 +2,7 @@ import type {
   BulkCreateWorkShiftAssignmentRequest,
   CopyWorkShiftAssignmentsRequest,
   CreateWorkShiftAssignmentRequest,
+  ImportInspectResponse,
   ImportWorkShiftAssignmentsCommitResponse,
   ImportWorkShiftAssignmentsPreviewResponse,
   ListWorkShiftAssignmentsQuery,
@@ -11,7 +12,8 @@ import type {
   WorkShiftAssignmentItem,
   WorkShiftAssignmentMonthLockStatusResponse,
 } from '@nexamed/shared';
-import { downloadFile, getApiClient, unwrap, uploadFile } from '../../shared/api/client';
+import { downloadFile, getApiClient, unwrap } from '../../shared/api/client';
+import { uploadImportFile, type ImportInput } from '../../shared/api/import-file';
 
 /** "Đăng ký ca làm việc" (Giai đoạn 2 của #101) — CRUD tối thiểu, đúng khuôn `clinic.api.ts`. */
 export async function listWorkShiftAssignments(query: ListWorkShiftAssignmentsQuery): Promise<ListWorkShiftAssignmentsResponse> {
@@ -57,16 +59,9 @@ export async function exportWorkShiftAssignments(month: string): Promise<void> {
   await downloadFile(`/api/v1/work-shift-assignments/export?month=${month}`, `lich-lam-viec-${month}.xlsx`);
 }
 
-export async function previewImportWorkShiftAssignments(file: File, month: string): Promise<ImportWorkShiftAssignmentsPreviewResponse> {
-  const formData = new FormData();
-  formData.append('file', file);
-  formData.append('month', month);
-  return uploadFile<ImportWorkShiftAssignmentsPreviewResponse>('/api/v1/work-shift-assignments/import/preview', formData);
-}
-
-export async function commitImportWorkShiftAssignments(file: File, month: string): Promise<ImportWorkShiftAssignmentsCommitResponse> {
-  const formData = new FormData();
-  formData.append('file', file);
-  formData.append('month', month);
-  return uploadFile<ImportWorkShiftAssignmentsCommitResponse>('/api/v1/work-shift-assignments/import/commit', formData);
-}
+/** Nhập nhiều bước (#306 GĐ6): `input.params` mang `month` (tháng người dùng đã xác nhận) và `defaultMonth`. */
+export const inspectImportWorkShiftAssignments = ({ file, sheet, params }: ImportInput) => uploadImportFile<ImportInspectResponse>('/api/v1/work-shift-assignments/import/inspect', file, sheet, null, null, params);
+export const previewImportWorkShiftAssignments = ({ file, sheet, mappings, decisions, params }: ImportInput) =>
+  uploadImportFile<ImportWorkShiftAssignmentsPreviewResponse>('/api/v1/work-shift-assignments/import/preview', file, sheet, mappings, decisions, params);
+export const commitImportWorkShiftAssignments = ({ file, sheet, mappings, decisions, params }: ImportInput) =>
+  uploadImportFile<ImportWorkShiftAssignmentsCommitResponse>('/api/v1/work-shift-assignments/import/commit', file, sheet, mappings, decisions, params);

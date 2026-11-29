@@ -2,6 +2,13 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 29/11/2026 (phần 2) — Nhập Excel Lịch làm việc nhiều bước: nhận cột theo tên, nhân viên theo mã/họ tên, Ghép tên có nhớ, trùng lịch giữ/thay/cộng thêm (`docs/DECISIONS.md` #311, chưa commit)
+
+- "Nhập Excel" ở Lịch làm việc nhân viên dùng khung 4 bước dùng chung. Chọn sheet (mỗi sheet một tháng), tháng đoán từ tên sheet/dòng ghi chú và đổi được; cột nhận theo tên (Mã nhân viên, Họ tên, ngày 1…31; cột lạ bỏ qua).
+- Ký hiệu ca (S, C, OFF…) và tên nhân viên chưa khớp vào bước Ghép tên, được nhớ cho tháng sau; "Bỏ các dòng này" cho ký hiệu như OFF. Nhân viên đã có ca ngày đó: chọn giữ (mặc định) / thay / cộng thêm, không ghi đè ngầm. Ô lỗi nêu địa chỉ ô.
+- File mẫu thêm cột Họ tên và sheet "Danh mục ca"; file xuất có cột Họ tên. Không migration. Nhật ký `work_shift_assignment.imported`.
+- Test: core +9, API 16 ca (có công ty B + đột biến), Chrome thật IP LAN 27/27.
+
 ## 29/11/2026 — Nhập Excel Bảng giá nhiều bước: ghi tên mặt hàng, Ghép tên có nhớ, bỏ dòng, thay dòng đang soạn (`docs/DECISIONS.md` #310, chưa commit)
 
 - "Nhập từ Excel" ở trang Bảng giá dùng khung 4 bước dùng chung. File ghi Mã **hoặc** Tên mặt hàng; tên đúng tự khớp, tên gần giống vào bước Ghép tên (chọn mặt hàng có sẵn hoặc "Bỏ các dòng này", lựa chọn được nhớ cho lần sau); Loại giá/Đơn vị ghi tên lạ cũng ghép ở đây. Xem trước có tab "Thay dòng đang soạn" (Hiện có so với Trong file) và dòng lỗi có Cột + Giá trị + tải CSV.

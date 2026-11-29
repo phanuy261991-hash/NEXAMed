@@ -26,7 +26,7 @@ export function ImportMappingStep({ view, choices, onChange }: { view: ImportMap
                 <thead>
                   <tr className="border-b-2 border-blue-600 bg-slate-100">
                     <th className={TH}>Tên trong file</th>
-                    <th className={`${TH} w-20`}>Số dòng</th>
+                    <th className={`${TH} w-20`}>{view.rowLabel ?? 'Số dòng'}</th>
                     <th className={`${TH} w-[260px]`}>Ghép với</th>
                     <th className={`${TH} w-28`} />
                   </tr>

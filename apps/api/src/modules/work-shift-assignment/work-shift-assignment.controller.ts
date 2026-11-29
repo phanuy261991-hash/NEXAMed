@@ -16,13 +16,16 @@ import { PermissionGuard } from '../../common/permission.guard';
 import { RequirePermission } from '../../common/require-permission.decorator';
 import { extractRequestMeta } from '../../common/request-meta';
 import { requireBranchId } from '../../common/branch-context';
+import { parseImportDecisions } from '../../common/excel-import/import-decisions';
+import { parseImportMappings } from '../../common/excel-import/import-mappings';
 import { WorkShiftAssignmentService } from './work-shift-assignment.service';
 import { WorkShiftAssignmentImportService } from './work-shift-assignment-import.service';
 import { MAX_IMPORT_FILE_SIZE_BYTES } from '../../common/excel-import/excel-import';
 
 const EXCEL_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const monthQuerySchema = z.object({ month: workShiftAssignmentMonthSchema });
-const importFormBodySchema = z.object({ month: workShiftAssignmentMonthSchema });
+/** Tham số riêng của nhập lịch (gửi kèm form): `month` người dùng đã xác nhận, `defaultMonth` = tháng đang xem (dự phòng khi không đoán được từ file). */
+const importFormBodySchema = z.object({ month: workShiftAssignmentMonthSchema.optional(), defaultMonth: workShiftAssignmentMonthSchema.optional(), sheet: z.string().max(200).optional() });
 
 /** Chặn Nhập/Xuất Excel ngoài "Lịch làm việc nhân viên" — đúng phạm vi đã chốt (chỉ scope
  * `global`, tức chỉ `clinic_admin` mặc định). `RequirePermission` không phân biệt được scope
@@ -106,7 +109,7 @@ export class WorkShiftAssignmentController {
   async downloadImportTemplate(@Query() query: unknown, @Req() req: Request, @Res() res: Response): Promise<void> {
     assertGlobalScope(req);
     const dto = monthQuerySchema.parse(query);
-    const buffer = await this.importService.buildTemplate(dto.month);
+    const buffer = await this.importService.buildTemplate(req.user!.tenantId, dto.month);
     res.setHeader('Content-Type', EXCEL_CONTENT_TYPE);
     res.setHeader('Content-Disposition', `attachment; filename="mau-lich-lam-viec-${dto.month}.xlsx"`);
     res.send(buffer);
@@ -126,31 +129,64 @@ export class WorkShiftAssignmentController {
     res.send(buffer);
   }
 
-  /** Đọc + đối chiếu file theo ĐÚNG tháng đã chọn, KHÔNG ghi gì — người dùng tự xem 3 nhóm (hợp
-   * lệ/trùng/lỗi) rồi mới bấm "Xác nhận nhập" (gọi `commit` với cùng file + tháng). */
+  /** Bước 1 của hộp nhập: liệt kê sheet (mỗi sheet một tháng), nhận diện cột, đoán tháng — KHÔNG chạm CSDL. */
+  @Post('import/inspect')
+  @RequirePermission('work_shift_assignment', 'create')
+  @HttpCode(200)
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_IMPORT_FILE_SIZE_BYTES } }))
+  async inspectImport(@UploadedFile() file: Express.Multer.File | undefined, @Body() body: unknown, @Req() req: Request) {
+    assertGlobalScope(req);
+    if (!file) throw new BadRequestException('Thiếu file Excel.');
+    const { sheet, month, defaultMonth } = importFormBodySchema.parse(body);
+    return this.importService.inspect(file.buffer, sheet, { month, defaultMonth });
+  }
+
+  /** Đọc + đối chiếu file theo ĐÚNG tháng đã chọn, KHÔNG ghi gì — trả ô hợp lệ, ô lỗi, bước Ghép tên và các nhóm trùng lịch đã có để người dùng xem rồi mới "Xác nhận nhập". */
   @Post('import/preview')
   @RequirePermission('work_shift_assignment', 'create')
   @HttpCode(200)
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_IMPORT_FILE_SIZE_BYTES } }))
-  async previewImport(@UploadedFile() file: Express.Multer.File | undefined, @Body() body: unknown, @Req() req: Request) {
+  async previewImport(
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @Body() body: unknown,
+    @Req() req: Request,
+    @Body('mappings') mappings?: string,
+    @Body('decisions') decisions?: string,
+  ) {
     assertGlobalScope(req);
     if (!file) throw new BadRequestException('Thiếu file Excel.');
-    const { month } = importFormBodySchema.parse(body);
-    const { tenantId } = req.user!;
-    return this.importService.preview(tenantId, requireBranchId(req.user!), month, file.buffer);
+    const { sheet, month, defaultMonth } = importFormBodySchema.parse(body);
+    const { userId, tenantId } = req.user!;
+    return this.importService.preview(tenantId, requireBranchId(req.user!), userId, { month, defaultMonth }, file.buffer, sheet, parseImportMappings(mappings), parseImportDecisions(decisions));
   }
 
-  /** Đọc lại ĐÚNG file + tháng đã preview rồi ghi các ô hợp lệ — ô trùng/lỗi luôn bị bỏ qua. */
+  /** Đọc lại ĐÚNG file + tháng + lựa chọn đã xem trước rồi ghi trong MỘT giao dịch: ô lỗi luôn bị bỏ qua, nhóm trùng lịch xử lý theo lựa chọn (mặc định giữ lịch đang có). */
   @Post('import/commit')
   @RequirePermission('work_shift_assignment', 'create')
   @HttpCode(200)
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_IMPORT_FILE_SIZE_BYTES } }))
-  async commitImport(@UploadedFile() file: Express.Multer.File | undefined, @Body() body: unknown, @Req() req: Request) {
+  async commitImport(
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @Body() body: unknown,
+    @Req() req: Request,
+    @Body('mappings') mappings?: string,
+    @Body('decisions') decisions?: string,
+  ) {
     assertGlobalScope(req);
     if (!file) throw new BadRequestException('Thiếu file Excel.');
-    const { month } = importFormBodySchema.parse(body);
+    const { sheet, month, defaultMonth } = importFormBodySchema.parse(body);
     const { userId, tenantId } = req.user!;
-    return this.importService.commit(tenantId, requireBranchId(req.user!), userId, month, file.buffer);
+    return this.importService.commit(
+      tenantId,
+      requireBranchId(req.user!),
+      userId,
+      { month, defaultMonth },
+      file.buffer,
+      sheet,
+      parseImportMappings(mappings),
+      parseImportDecisions(decisions),
+      extractRequestMeta(req),
+    );
   }
 
   @Delete(':id')

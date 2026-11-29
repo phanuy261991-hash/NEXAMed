@@ -388,7 +388,8 @@ describe('HTTP e2e — /api/v1/work-shift-assignments', () => {
         .field('month', '2026-12')
         .attach('file', template, { filename: 'mau.xlsx' });
       expect(res.status).toBe(200);
-      expect(res.body.data).toEqual({ validRows: [], duplicateRows: [], errorRows: [] });
+      expect(res.body.data).toMatchObject({ month: '2026-12', validRows: [], errorRows: [], suspectGroups: [], exampleRowCount: 1 });
+      expect(res.body.data.mapping.pendingCount).toBe(0);
     });
 
     it('ví dụ và hướng dẫn dùng mã ca dạng thật (CA00001), không còn mã giả WO-…', async () => {

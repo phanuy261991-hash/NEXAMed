@@ -19,12 +19,12 @@ import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
 import type { RequestMeta } from '../../common/request-meta';
 import { CatalogNameResolver, type CatalogRow } from '../../common/excel-import/catalog-name-resolver';
+import { NamedItemResolver } from '../../common/excel-import/named-item-resolver';
 import { cellText, collapseSpaces, IMPORT_TRANSACTION_TIMEOUT_MS, inspectImportFile, loadWorkbook, readSheetRows, type Cell, type ImportColumnBase } from '../../common/excel-import/excel-import';
 import { IMPORT_ALIAS_DOMAIN_PRICE_ITEM, ImportAliasService } from '../import-alias/import-alias.service';
 import { DrugRepository } from '../drug/drug.repository';
 import { ReferenceCatalogRepository } from '../reference-catalog/reference-catalog.repository';
 import { TechnicalServiceRepository } from '../technical-service/technical-service.repository';
-import { PriceItemNameResolver } from './price-item-name-resolver';
 import { PriceableCatalogService } from './priceable-catalog.service';
 import { ServicePackageRepository } from './service-package.repository';
 
@@ -256,7 +256,11 @@ export class PriceListImportService {
     let skippedCount = 0;
 
     const itemNames = await this.catalog.listActiveNames(tx, tenantId, KIND_ORDER);
-    const itemResolver = new PriceItemNameResolver(itemNames, KIND_LABELS, await this.importAliasService.aliasesOf(tx, tenantId, IMPORT_ALIAS_DOMAIN_PRICE_ITEM), mappings);
+    const itemResolver = new NamedItemResolver<PriceListItemKind>(itemNames, KIND_LABELS, {
+      aliases: await this.importAliasService.aliasesOf(tx, tenantId, IMPORT_ALIAS_DOMAIN_PRICE_ITEM),
+      choices: mappings,
+      hint: ', hoặc ghi Mã mặt hàng',
+    });
 
     const scopeRows = new Map<ScopeCategory, Awaited<ReturnType<ReferenceCatalogRepository['listByCategory']>>>();
     for (const category of SCOPE_CATEGORY_ORDER) scopeRows.set(category, await this.referenceCatalogRepository.listByCategory(tx, tenantId, category, true));

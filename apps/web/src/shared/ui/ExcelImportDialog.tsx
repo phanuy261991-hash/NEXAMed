@@ -3,7 +3,7 @@ import { CheckCircle, DownloadSimple, FileXls, UploadSimple, Warning, X, Check }
 import type { ImportColumnInfo, ImportDecisions, ImportInspectResponse, ImportMappings, ImportMappingView, ImportSuspectGroup } from '@nexamed/shared';
 import { ApiError } from '../api/client';
 import { downloadCsv } from '../format/csv';
-import type { ImportInput } from '../api/import-file';
+import type { ImportInput, ImportParams } from '../api/import-file';
 import { Button } from './Button';
 import { ImportMappingStep } from './ImportMappingStep';
 import { countPending, initialChoices } from './import-mapping';
@@ -112,6 +112,8 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
   confirmLabel,
   errorNote = 'Dòng lỗi không được nhập. Tải danh sách này, sửa ngay trong Excel rồi nhập lại đúng các dòng đó.',
   describeResult,
+  initialParams,
+  paramsSection,
 }: {
   onClose: () => void;
   title: string;
@@ -148,6 +150,9 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
   confirmLabel?: string;
   errorNote?: string;
   describeResult?: (result: Commit) => ImportResultView;
+  /** Tham số riêng của chức năng (ví dụ tháng của lịch): giá trị ban đầu, và phần giao diện đặt giữa danh sách sheet và bảng cột ở bước 1. Máy chủ trả `hints` ở `import/inspect` thì điền sẵn. Đổi tham số → đọc lại file. */
+  initialParams?: ImportParams;
+  paramsSection?: (context: { params: ImportParams; setParam: (key: string, value: string) => void; busy: boolean }) => ReactNode;
 }) {
   const [step, setStep] = useState<Step>(1);
   const [file, setFile] = useState<File | null>(null);
@@ -163,19 +168,22 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
   const [decisions, setDecisions] = useState<ImportDecisions>({});
   /** Đã từng hiện bước Ghép tên cho file này — để "← Quay lại" từ bước 3 về đúng bước 2. */
   const [mappingShown, setMappingShown] = useState(false);
+  const [params, setParams] = useState<ImportParams>(initialParams ?? {});
   const picker = useRef<HTMLInputElement>(null);
   const titleId = 'excel-import-title';
 
   const sheetInfo = inspection?.sheets.find((s) => s.name === inspection.sheet) ?? null;
   const canContinue = !!file && !!inspection && inspection.sheet !== null && inspection.missing.length === 0 && (sheetInfo?.usable ?? false);
 
-  async function runInspect(chosen: File, wantedSheet: string | null) {
+  /** Đọc bước 1: `given` là tham số người dùng đã chọn (đổi tham số → gửi lại); chưa có thì để máy chủ đoán và điền sẵn bằng `hints`. */
+  async function runInspect(chosen: File, wantedSheet: string | null, given: ImportParams = {}) {
     setBusy(true);
     setError(null);
     try {
-      const data = await inspectFile({ file: chosen, sheet: wantedSheet });
+      const data = await inspectFile({ file: chosen, sheet: wantedSheet, params: given });
       setInspection(data);
       setSheet(data.sheet);
+      setParams({ ...given, ...(data.hints ?? {}) });
     } catch (err) {
       setInspection(null);
       setSheet(null);
@@ -194,6 +202,7 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
     setChoices({});
     setDecisions({});
     setMappingShown(false);
+    setParams(initialParams ?? {});
     setFile(selected ?? null);
     setInspection(null);
     setError(null);
@@ -206,7 +215,7 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
     setBusy(true);
     setError(null);
     try {
-      const data = await previewFile({ file, sheet, mappings: choices, decisions });
+      const data = await previewFile({ file, sheet, mappings: choices, decisions, params });
       setPreview(data);
       if (data.mapping && data.mapping.pendingCount > 0) {
         setChoices(initialChoices(data.mapping.items));
@@ -237,7 +246,7 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
     if (!file) return;
     setError(null);
     try {
-      setResult(await commit.mutateAsync({ file, sheet, mappings: choices, decisions }));
+      setResult(await commit.mutateAsync({ file, sheet, mappings: choices, decisions, params }));
       setStep(4);
     } catch (err) {
       setError(describeUploadError(err, 'Nhập thất bại, vui lòng thử lại. Chưa có dữ liệu nào được ghi.'));
@@ -343,6 +352,7 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
               {inspection && (inspection.selectable || inspection.sheets.length > 1) && (
                 <SheetList inspection={inspection} sheet={sheet} busy={busy} onPick={(name) => file && void runInspect(file, name)} />
               )}
+              {inspection && inspection.sheet !== null && paramsSection?.({ params, setParam: (key, value) => file && void runInspect(file, sheet, { ...params, [key]: value }), busy })}
               {inspection && inspection.columns.length > 0 && <ColumnTable columns={inspection.columns} note={columnsNote ?? (inspection.sheet ? `sheet ${inspection.sheet}` : undefined)} />}
             </>
           )}

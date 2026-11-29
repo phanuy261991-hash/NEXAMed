@@ -5,6 +5,10 @@ import { ImportAliasRepository } from './import-alias.repository';
 /** Nhập mặt hàng vào Bảng giá (#306 GĐ5): `alias_key` = `<loại mặt hàng>|<tên chuẩn hoá>`, `target_ref` = mã mặt hàng. */
 export const IMPORT_ALIAS_DOMAIN_PRICE_ITEM = 'price_item';
 
+/** Nhập Lịch làm việc (#306 GĐ6): ký hiệu ca (`alias_key` = `WORK_SHIFT|<ký hiệu chuẩn hoá>`, `target_ref` = id ca) và tên nhân viên (`STAFF|<tên chuẩn hoá>`, `target_ref` = id tài khoản). */
+export const IMPORT_ALIAS_DOMAIN_WORK_SHIFT = 'work_shift_symbol';
+export const IMPORT_ALIAS_DOMAIN_WORK_STAFF = 'work_staff_name';
+
 /** Chỗ nhập dùng danh mục dùng chung: `alias_key` = `<danh mục>|<tên chuẩn hoá>`, `target_ref` = mã mục danh mục. Chỗ nhập khác (mặt hàng, ca, nhân viên) thêm domain riêng. */
 export const IMPORT_ALIAS_DOMAIN_CATALOG = 'catalog';
 

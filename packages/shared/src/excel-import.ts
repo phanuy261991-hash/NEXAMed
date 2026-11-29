@@ -35,6 +35,8 @@ export const importInspectResponseSchema = z.object({
   missing: z.array(z.string()),
   /** Nhãn mọi cột bắt buộc của sheet — để giải thích khi thiếu. */
   required: z.array(z.string()),
+  /** Giá trị gợi ý cho các tham số riêng của chức năng (ví dụ `month` = tháng đoán từ file); hộp thoại điền sẵn vào ô tham số. */
+  hints: z.record(z.string(), z.string()).optional(),
 });
 export type ImportInspectResponse = z.infer<typeof importInspectResponseSchema>;
 
@@ -76,6 +78,8 @@ export const importMappingViewSchema = z.object({
   canCreate: z.boolean(),
   /** Cho chọn "Bỏ các dòng này" ở từng tên (vắng = không). */
   canSkip: z.boolean().optional(),
+  /** Nhãn cột đếm của bảng ghép tên (mặc định "Số dòng"; lịch làm việc dùng "Số ô"). */
+  rowLabel: z.string().optional(),
   /** Số tên chưa có lựa chọn nào — còn > 0 thì chưa qua được bước xem trước. */
   pendingCount: z.number().int(),
 });

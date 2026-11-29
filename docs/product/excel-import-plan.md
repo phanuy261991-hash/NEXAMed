@@ -17,7 +17,7 @@ Thuốc & Vật tư, Dịch vụ kỹ thuật, Bảng giá, Giá trả đối t�
 | 3 | **Ghép tên có nhớ** (`import_alias`, migration, RLS) cho Thuốc & Vật tư + Dịch vụ kỹ thuật (hãng, đơn vị, nhóm...) | GĐ2 |
 | 4 ✅ (27/11/2026, #308) | **Nhập Bệnh nhân**: cột bắt buộc Họ tên/Ngày sinh/Giới tính/SĐT; trường mới `patient.legacy_code` ("Mã hồ sơ cũ", tuỳ chọn, tìm kiếm được); nghi trùng (trong file / với hồ sơ có sẵn); bảng đối chiếu mã cũ → mã mới; quyền + nhật ký; bệnh nhân dùng chung cả công ty (không `branch_id`) | GĐ2, GĐ3 |
 | 5 ✅ (29/11/2026, #310) | **Bảng giá** (ghép mặt hàng theo tên, đưa vào danh sách ĐANG SOẠN, hiện dòng bị thay) | GĐ2, GĐ3 |
-| 6 | **Lịch làm việc** (đọc tháng từ file, ghép ký hiệu ca + nhân viên theo tên, xử lý trùng lịch đã có: giữ/thay/cộng thêm; lịch tách theo chi nhánh) | GĐ2, GĐ3 |
+| 6 ✅ (29/11/2026, #311) | **Lịch làm việc** (đọc tháng từ file, ghép ký hiệu ca + nhân viên theo tên, xử lý trùng lịch đã có: giữ/thay/cộng thêm; lịch tách theo chi nhánh) | GĐ2, GĐ3 |
 | 7 | **Sửa file mẫu** (xem dưới) | độc lập |
 
 ## Việc sửa file mẫu (kiểm 26/11/2026, nhập lại nguyên file mẫu từ API thật)

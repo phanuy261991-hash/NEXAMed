@@ -318,6 +318,7 @@ const ACTION_LABELS: Record<string, string> = {
   'encounter.reassigned': 'Chuyển bác sĩ phụ trách lượt khám',
   'reception_list.exported': 'Xuất danh sách tiếp nhận ra Excel',
   'work_shift_assignment.exported': 'Xuất đăng ký ca làm việc ra Excel',
+  'work_shift_assignment.imported': 'Nhập đăng ký ca làm việc từ Excel',
 
   // doctor-room-session / break-glass
   'doctor_room_session.set': 'Chọn phòng làm việc',

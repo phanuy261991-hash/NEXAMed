@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { WORK_SHIFT_ASSIGNMENT_READER_PORT } from '@nexamed/core';
 import { IamModule } from '../iam/iam.module';
 import { ClinicModule } from '../clinic/clinic.module';
+import { ImportAliasModule } from '../import-alias/import-alias.module';
 import { WorkShiftAssignmentController } from './work-shift-assignment.controller';
 import { WorkShiftAssignmentService } from './work-shift-assignment.service';
 import { WorkShiftAssignmentRepository } from './work-shift-assignment.repository';
@@ -18,7 +19,7 @@ import { WorkScheduleSubmissionRepository } from './work-schedule-submission.rep
  * `CLINIC_CONFIG_READER_PORT` (.claude/docs/coding-standards.md mục "Ranh giới module").
  */
 @Module({
-  imports: [IamModule, ClinicModule],
+  imports: [IamModule, ClinicModule, ImportAliasModule],
   controllers: [WorkShiftAssignmentController, WorkScheduleSubmissionController],
   providers: [
     WorkShiftAssignmentService,

@@ -136,6 +136,20 @@ export class UserAccountRepository {
    * `employeeCode` không unique-index riêng nhưng `code_sequence` sinh ra thực tế luôn duy nhất
    * trong tenant (S2-07 mở rộng #063) — không cần xử lý trùng.
    */
+  /** Nhân viên đang hoạt động được làm việc ở chi nhánh (#231) — để ghép TÊN trong file Excel lịch làm việc với tài khoản (#306 GĐ6). */
+  async listActiveInBranch(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    branchId: string,
+  ): Promise<{ id: string; fullName: string; displayName: string | null; username: string; employeeCode: string | null }[]> {
+    const branchWhere = await userBranchWhere(tx, tenantId, branchId);
+    return tx.userAccount.findMany({
+      where: { tenantId, deletedAt: null, isActive: true, ...branchWhere },
+      select: { id: true, fullName: true, displayName: true, username: true, employeeCode: true },
+      orderBy: { fullName: 'asc' },
+    });
+  }
+
   findActiveByEmployeeCodes(tx: Prisma.TransactionClient, tenantId: string, employeeCodes: string[]): Promise<UserAccount[]> {
     if (employeeCodes.length === 0) return Promise.resolve([]);
     return tx.userAccount.findMany({ where: { tenantId, employeeCode: { in: employeeCodes }, isActive: true, deletedAt: null } });
