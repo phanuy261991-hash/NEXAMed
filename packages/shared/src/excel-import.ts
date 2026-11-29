@@ -45,6 +45,8 @@ export type ImportInspectResponse = z.infer<typeof importInspectResponseSchema>;
 export const importMappingChoiceSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('MAP'), code: z.string().min(1).max(100) }),
   z.object({ action: z.literal('CREATE') }),
+  /** Bỏ các dòng dùng tên này (chỉ ở chức năng bật `canSkip`, ví dụ Bảng giá); không được nhớ cho lần nhập sau. */
+  z.object({ action: z.literal('SKIP') }),
 ]);
 export type ImportMappingChoice = z.infer<typeof importMappingChoiceSchema>;
 
@@ -72,6 +74,8 @@ export const importMappingViewSchema = z.object({
   options: z.record(z.string(), z.array(importMappingOptionSchema)),
   /** Người nhập có quyền tạo mục danh mục mới không (ẩn lựa chọn "Tạo mới" khi không). */
   canCreate: z.boolean(),
+  /** Cho chọn "Bỏ các dòng này" ở từng tên (vắng = không). */
+  canSkip: z.boolean().optional(),
   /** Số tên chưa có lựa chọn nào — còn > 0 thì chưa qua được bước xem trước. */
   pendingCount: z.number().int(),
 });

@@ -24,7 +24,8 @@ export interface NewCatalogItem<C extends string> {
   name: string;
 }
 
-export type CatalogResolution = { ok: true; code: string; newKey: string | null } | { ok: false; reason: string };
+/** `skipped`: người dùng chọn "Bỏ các dòng này" cho tên này (chỉ chức năng bật `canSkip`) — dòng bị loại, không phải lỗi. */
+export type CatalogResolution = { ok: true; code: string; newKey: string | null } | { ok: false; reason: string; skipped?: true };
 
 export function catalogKey(category: string, name: string): string {
   return `${category}|${normalizeImportName(name)}`;
@@ -97,6 +98,10 @@ export class CatalogNameResolver<C extends string> {
     state.rowCount += 1;
 
     const chosen = this.choices.get(key);
+    if (chosen?.action === 'SKIP') {
+      state.choice = chosen;
+      return { ok: false, reason: `${label} "${name}" được chọn bỏ qua ở bước "Ghép tên".`, skipped: true };
+    }
     if (chosen?.action === 'CREATE') {
       if (!this.canCreate) {
         return { ok: false, reason: `${label} "${name}" chưa có trong danh mục và tài khoản của bạn không có quyền tạo mới danh mục dùng chung — ghép với một mục có sẵn ở bước "Ghép tên" hoặc nhờ quản trị viên nhập.` };

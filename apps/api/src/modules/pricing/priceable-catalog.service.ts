@@ -332,6 +332,19 @@ export class PriceableCatalogService {
    * Tra mặt hàng theo MÃ cho nhập Excel (không phân biệt hoa/thường): dịch vụ khám theo `code`, dịch vụ kỹ thuật/gói/thuốc/vật tư theo `code` của bảng riêng.
    * Trả map `<loại>:<mã chữ thường>` → mặt hàng kèm giá mặc định; mã không có trong danh mục (hoặc đã ngừng) không có trong map.
    */
+  /** Mã + tên mặt hàng ĐANG DÙNG theo loại — để ghép TÊN trong file Excel với mặt hàng (nhập Bảng giá, #306 GĐ5). Loại không được hỏi thì không có khoá. */
+  async listActiveNames(tx: Prisma.TransactionClient, tenantId: string, kinds: readonly PriceListItemKind[]): Promise<Map<PriceListItemKind, { code: string; name: string }[]>> {
+    const out = new Map<PriceListItemKind, { code: string; name: string }[]>();
+    const want = new Set(kinds);
+    if (want.has('EXAM_TYPE')) out.set('EXAM_TYPE', (await this.referenceCatalogRepository.listByCategory(tx, tenantId, 'EXAM_TYPE', false)).map((r) => ({ code: r.code, name: r.name })));
+    if (want.has('TECHNICAL_SERVICE')) out.set('TECHNICAL_SERVICE', (await this.technicalServiceRepository.list(tx, tenantId, { includeInactive: false })).map((r) => ({ code: r.code, name: r.name })));
+    if (want.has('PACKAGE')) out.set('PACKAGE', (await this.servicePackageRepository.list(tx, tenantId, { includeInactive: false })).map((r) => ({ code: r.code, name: r.name })));
+    for (const [kind, itemType] of [['DRUG', 'MEDICINE'], ['MEDICAL_SUPPLY', 'SUPPLY']] as const) {
+      if (want.has(kind)) out.set(kind, (await this.drugRepository.list(tx, tenantId, { itemType, includeInactive: false })).map((r) => ({ code: r.code, name: r.name })));
+    }
+    return out;
+  }
+
   async findByCodes(tx: Prisma.TransactionClient, tenantId: string, date: string, wanted: readonly { kind: PriceListItemKind; code: string }[]): Promise<Map<string, PriceableItem>> {
     const norm = (c: string) => c.trim().toLowerCase();
     const wantedByKind = (kind: PriceListItemKind) => new Set(wanted.filter((w) => w.kind === kind).map((w) => norm(w.code)));

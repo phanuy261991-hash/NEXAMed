@@ -623,9 +623,9 @@ describe('HTTP e2e — Gói dịch vụ + Bảng giá có thời hạn', () => {
       ws.addRow(['10', 'Giảm %', 'KHONG-CO-MA', 'Dịch vụ khám']);
       const res = await preview(Buffer.from(await wb.xlsx.writeBuffer()));
       expect(res.status, JSON.stringify(res.body)).toBe(200);
-      expect(res.body.data.rows).toHaveLength(1);
-      expect(res.body.data.rows[0]).toMatchObject({ rowNumber: 3, mode: 'PERCENT_OFF', value: 15 });
-      expect(res.body.data.errors).toEqual([expect.objectContaining({ rowNumber: 4 })]);
+      expect(res.body.data.validRows).toHaveLength(1);
+      expect(res.body.data.validRows[0]).toMatchObject({ rowNumber: 3, mode: 'PERCENT_OFF', value: 15 });
+      expect(res.body.data.errorRows).toEqual([expect.objectContaining({ rowNumber: 4, sheet: 'Mặt hàng', column: 'Mã mặt hàng', value: 'KHONG-CO-MA' })]);
     });
 
     it('xem trước nhập Excel: dòng hợp lệ (Giảm %, Giá mới theo Loại giá/Đơn vị), dòng ví dụ bị bỏ qua, lỗi từng dòng có số dòng', async () => {
@@ -643,9 +643,9 @@ describe('HTTP e2e — Gói dịch vụ + Bảng giá có thời hạn', () => {
       ]);
       const res = await preview(buffer);
       expect(res.status, JSON.stringify(res.body)).toBe(200);
-      const { rows, errors, exampleRowCount } = res.body.data as {
-        rows: { rowNumber: number; item: { code: string }; priceTypeCode: string | null; unitCode: string | null; mode: string; value: number }[];
-        errors: { rowNumber: number; message: string }[];
+      const { validRows: rows, errorRows: errors, exampleRowCount } = res.body.data as {
+        validRows: { rowNumber: number; item: { code: string }; priceTypeCode: string | null; unitCode: string | null; mode: string; value: number }[];
+        errorRows: { rowNumber: number; reason: string }[];
         exampleRowCount: number;
       };
       expect(exampleRowCount).toBe(1);
@@ -653,20 +653,20 @@ describe('HTTP e2e — Gói dịch vụ + Bảng giá có thời hạn', () => {
       expect(rows[0]).toMatchObject({ mode: 'PERCENT_OFF', value: 15, unitCode: null });
       expect(rows[1]).toMatchObject({ mode: 'NEW_PRICE', value: 1500, unitCode: 'HOP' });
       expect(errors.map((e) => e.rowNumber)).toEqual([4, 6, 7, 8, 9, 10]);
-      expect(errors.find((e) => e.rowNumber === 4)!.message).toContain('Không tìm thấy mã');
-      expect(errors.find((e) => e.rowNumber === 6)!.message).toContain('xuất hiện ở dòng trên');
-      expect(errors.find((e) => e.rowNumber === 7)!.message).toContain('không hợp lệ');
-      expect(errors.find((e) => e.rowNumber === 8)!.message).toContain('1 đến 100');
-      expect(errors.find((e) => e.rowNumber === 9)!.message).toContain('số nguyên');
+      expect(errors.find((e) => e.rowNumber === 4)!.reason).toContain('không tìm thấy mã');
+      expect(errors.find((e) => e.rowNumber === 6)!.reason).toContain('xuất hiện ở dòng trên');
+      expect(errors.find((e) => e.rowNumber === 7)!.reason).toContain('không hợp lệ');
+      expect(errors.find((e) => e.rowNumber === 8)!.reason).toContain('1 đến 100');
+      expect(errors.find((e) => e.rowNumber === 9)!.reason).toContain('số nguyên');
     });
 
     it('"Giá mới" thiếu đơn vị: thuốc nhiều bậc → lỗi; vật tư chỉ 1 bậc → tự điền; sai tiêu đề cột/không phải xlsx/không có file → 400; chỉ xem được khi có quyền', async () => {
       const medicineCode = (await http().get(`${LISTS}/items/search`).query({ q: 'Paracetamol bang gia', kind: 'DRUG' }).set(authed(adminToken))).body.data.items[0].code as string;
       const supplyCode = (await http().get(`${LISTS}/items/search`).query({ q: 'Bom tiem 5ml bang gia', kind: 'MEDICAL_SUPPLY' }).set(authed(adminToken))).body.data.items[0].code as string;
       const res = await preview(await buildXlsx([['Thuốc', medicineCode, '', 'Giá mới', '1000'], ['Vật tư y tế', supplyCode, '', 'Giá mới', '3000']]));
-      expect(res.body.data.errors).toHaveLength(1);
-      expect(res.body.data.errors[0].message).toContain('Đơn vị');
-      expect(res.body.data.rows[0]).toMatchObject({ mode: 'NEW_PRICE', value: 3000, unitCode: 'CAI' });
+      expect(res.body.data.errorRows).toHaveLength(1);
+      expect(res.body.data.errorRows[0].reason).toContain('Đơn vị');
+      expect(res.body.data.validRows[0]).toMatchObject({ mode: 'NEW_PRICE', value: 3000, unitCode: 'CAI' });
 
       const wrongHeader = await preview(await buildXlsx([], ['Cột A', 'Cột B', 'Cột C', 'Cột D', 'Cột E']));
       expect(wrongHeader.status).toBe(400);
@@ -675,5 +675,125 @@ describe('HTTP e2e — Gói dịch vụ + Bảng giá có thời hạn', () => {
       expect((await http().post(`${LISTS}/import/preview`).set(authed(adminToken))).status).toBe(400);
       expect((await http().post(`${LISTS}/import/preview`)).status).toBe(401);
     });
+
+    // ---- GĐ5 (#306): tên mặt hàng + bước "Ghép tên" có nhớ + bỏ dòng + xác nhận ----
+    const NAME_HEADER = ['Loại mặt hàng (*)', 'Mã mặt hàng', 'Tên mặt hàng', 'Loại giá / Đơn vị', 'Cách tính (*)', 'Giá trị (*)'];
+    const commit = (buffer: Buffer, mappings: Record<string, unknown> | null, token = adminToken) => {
+      const req = http().post(`${LISTS}/import/commit`).set(authed(token));
+      if (mappings) req.field('mappings', JSON.stringify(mappings));
+      return req.attach('file', buffer, 'bang-gia.xlsx');
+    };
+    const previewWith = (buffer: Buffer, mappings: Record<string, unknown> | null, token = adminToken) => {
+      const req = http().post(`${LISTS}/import/preview`).set(authed(token));
+      if (mappings) req.field('mappings', JSON.stringify(mappings));
+      return req.attach('file', buffer, 'bang-gia.xlsx');
+    };
+    const NEAR_NAME = 'Paracetamol 500';
+    const nearKey = `DRUG|${NEAR_NAME.toLowerCase()}`;
+    const mappingOf = (body: { data: { mapping: { items: { key: string; choice: unknown; remembered: boolean }[]; pendingCount: number } } }) => body.data.mapping;
+    const findMedicineCode = async () => (await http().get(`${LISTS}/items/search`).query({ q: 'Paracetamol bang gia', kind: 'DRUG' }).set(authed(adminToken))).body.data.items[0].code as string;
+
+    it('inspect: nhận diện cột Mã/Tên mặt hàng, báo cột bắt buộc còn thiếu; không file → 400, không token → 401', async () => {
+      const ok = await http().post(`${LISTS}/import/inspect`).set(authed(adminToken)).attach('file', await buildXlsx([], NAME_HEADER), 'bang-gia.xlsx');
+      expect(ok.status, JSON.stringify(ok.body)).toBe(200);
+      expect(ok.body.data).toMatchObject({ sheet: 'Mặt hàng', missing: [], selectable: false });
+      expect(ok.body.data.columns.map((c: { target: string | null }) => c.target)).toEqual(['Loại mặt hàng', 'Mã mặt hàng', 'Tên mặt hàng', 'Loại giá / Đơn vị', 'Cách tính', 'Giá trị']);
+      const missing = await http().post(`${LISTS}/import/inspect`).set(authed(adminToken)).attach('file', await buildXlsx([], ['Loại mặt hàng', 'Tên mặt hàng', 'Giá trị']), 'bang-gia.xlsx');
+      expect(missing.body.data.missing).toEqual(['Cách tính']);
+      expect((await http().post(`${LISTS}/import/inspect`).set(authed(adminToken))).status).toBe(400);
+      expect((await http().post(`${LISTS}/import/inspect`)).status).toBe(401);
+    });
+
+    it('ghi TÊN thay vì mã: tên đúng tự khớp, tên gần giống vào bước Ghép tên (chưa chọn → dòng lỗi + chưa cho qua), thiếu cả mã lẫn tên → lỗi', async () => {
+      const buffer = await buildXlsx(
+        [
+          ['Thuốc', '', 'Paracetamol bảng giá', '', 'Giảm %', '10'],
+          ['Thuốc', '', NEAR_NAME, '', 'Giảm %', '20'],
+          ['Vật tư y tế', '', '', '', 'Giảm %', '5'],
+        ],
+        NAME_HEADER,
+      );
+      const res = await previewWith(buffer, null);
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      expect(res.body.data.validRows.map((r: { rowNumber: number; item: { name: string } }) => [r.rowNumber, r.item.name])).toEqual([[2, 'Paracetamol bảng giá']]);
+      expect(res.body.data.errorRows.map((e: { rowNumber: number }) => e.rowNumber)).toEqual([3, 4]);
+      expect(res.body.data.errorRows[1].reason).toContain('thiếu Mã mặt hàng và Tên mặt hàng');
+      expect(res.body.data.errorRows[0].reason).toContain('Ghép tên');
+      const mapping = res.body.data.mapping;
+      expect(mapping).toMatchObject({ canCreate: false, canSkip: true, pendingCount: 1 });
+      expect(mapping.items).toEqual([expect.objectContaining({ key: nearKey, category: 'DRUG', categoryLabel: 'Thuốc', name: NEAR_NAME, rowCount: 1, choice: null, remembered: false })]);
+      const optionNames = mapping.options.DRUG.map((o: { name: string }) => o.name);
+      expect(optionNames.some((n: string) => n.startsWith('Paracetamol bảng giá ('))).toBe(true);
+    });
+
+    it('chọn mặt hàng ở bước Ghép tên → dòng hợp lệ; chọn "Bỏ các dòng này" → dòng bị bỏ, không phải lỗi; mã không có/không dùng → vẫn chưa ghép', async () => {
+      const buffer = await buildXlsx([['Thuốc', '', NEAR_NAME, '', 'Giảm %', '20']], NAME_HEADER);
+      const medicineCode = await findMedicineCode();
+
+      const mapped = await previewWith(buffer, { [nearKey]: { action: 'MAP', code: medicineCode } });
+      expect(mapped.body.data.validRows).toEqual([expect.objectContaining({ rowNumber: 2, value: 20, item: expect.objectContaining({ code: medicineCode }) })]);
+      expect(mapped.body.data.errorRows).toEqual([]);
+      expect(mappingOf(mapped.body)).toMatchObject({ pendingCount: 0, items: [expect.objectContaining({ choice: { action: 'MAP', code: medicineCode } })] });
+
+      const skipped = await previewWith(buffer, { [nearKey]: { action: 'SKIP' } });
+      expect(skipped.body.data).toMatchObject({ validRows: [], errorRows: [], skippedCount: 1 });
+      expect(mappingOf(skipped.body)).toMatchObject({ pendingCount: 0, items: [expect.objectContaining({ choice: { action: 'SKIP' } })] });
+
+      const bogus = await previewWith(buffer, { [nearKey]: { action: 'MAP', code: 'KHONG-CO-MA-NAY' } });
+      expect(bogus.body.data.validRows).toEqual([]);
+      expect(mappingOf(bogus.body).pendingCount).toBe(1);
+    });
+
+    it('tên Loại giá/Đơn vị chưa có trong danh mục: vào bước Ghép tên (nhóm Đơn vị), chọn bỏ thì bỏ dòng', async () => {
+      const medicineCode = await findMedicineCode();
+      const buffer = await buildXlsx([['Thuốc', medicineCode, '', 'Hộp lớn', 'Giá mới', '9000']], NAME_HEADER);
+      const res = await previewWith(buffer, null);
+      expect(res.body.data.validRows).toEqual([]);
+      expect(res.body.data.errorRows[0]).toMatchObject({ rowNumber: 2, column: 'Loại giá / Đơn vị', value: 'Hộp lớn' });
+      expect(mappingOf(res.body).items).toEqual([expect.objectContaining({ category: 'UNIT', name: 'Hộp lớn', rowCount: 1, choice: null })]);
+      const key = mappingOf(res.body).items[0]!.key;
+      const skipped = await previewWith(buffer, { [key]: { action: 'SKIP' } });
+      expect(skipped.body.data).toMatchObject({ validRows: [], errorRows: [], skippedCount: 1 });
+    });
+
+    it('xác nhận (commit): nhớ lựa chọn cho lần nhập sau (tự ghép, "Đã nhớ"); còn tên chưa ghép → 400; chỉ vai trò có quyền tạo/sửa bảng giá', async () => {
+      const buffer = await buildXlsx([['Thuốc', '', NEAR_NAME, '', 'Giảm %', '20']], NAME_HEADER);
+      const medicineCode = await findMedicineCode();
+
+      expect((await commit(buffer, null)).status).toBe(400);
+      expect((await commit(buffer, { [nearKey]: { action: 'MAP', code: medicineCode } }, doctorToken)).status).toBe(403);
+      expect(await privileged.importAlias.count({ where: { tenantId: fixture.tenantA.id, domain: 'price_item' } })).toBe(0);
+
+      const done = await commit(buffer, { [nearKey]: { action: 'MAP', code: medicineCode } });
+      expect(done.status, JSON.stringify(done.body)).toBe(200);
+      expect(done.body.data).toMatchObject({ errorCount: 0, skippedCount: 0, validRows: [expect.objectContaining({ rowNumber: 2, item: expect.objectContaining({ code: medicineCode }) })] });
+
+      const aliases = await privileged.importAlias.findMany({ where: { domain: 'price_item', tenantId: { in: [fixture.tenantA.id, fixture.tenantB.id] } } });
+      expect(aliases.map((a) => [a.tenantId, a.aliasKey, a.targetRef])).toEqual([[fixture.tenantA.id, nearKey, medicineCode]]);
+
+      const again = await previewWith(buffer, null);
+      expect(again.body.data.validRows).toHaveLength(1);
+      expect(mappingOf(again.body)).toMatchObject({ pendingCount: 0, items: [expect.objectContaining({ remembered: true, choice: { action: 'MAP', code: medicineCode } })] });
+
+      // "Bỏ dòng" không được nhớ.
+      const strangeBuffer = await buildXlsx([['Thuốc', '', 'Thuốc lạ', '', 'Giảm %', '5']], NAME_HEADER);
+      expect((await commit(strangeBuffer, { 'DRUG|thuoc la': { action: 'SKIP' } })).status).toBe(200);
+      expect(await privileged.importAlias.count({ where: { tenantId: fixture.tenantA.id, domain: 'price_item' } })).toBe(1);
+    });
+
+    it('cô lập công ty: công ty B không thấy mặt hàng/lựa chọn đã nhớ của A, không ghép được mã của A', async () => {
+      const buffer = await buildXlsx([['Thuốc', '', NEAR_NAME, '', 'Giảm %', '20']], NAME_HEADER);
+      const medicineCode = await findMedicineCode();
+      const asB = await previewWith(buffer, null, tenantBAdminToken);
+      expect(asB.status).toBe(200);
+      expect(asB.body.data.validRows).toEqual([]);
+      expect(mappingOf(asB.body)).toMatchObject({ pendingCount: 1, items: [expect.objectContaining({ choice: null, remembered: false })] });
+      expect(asB.body.data.mapping.options.DRUG ?? []).toEqual([]);
+      const tryMap = await previewWith(buffer, { [nearKey]: { action: 'MAP', code: medicineCode } }, tenantBAdminToken);
+      expect(tryMap.body.data.validRows).toEqual([]);
+      expect(mappingOf(tryMap.body).pendingCount).toBe(1);
+      expect((await commit(buffer, { [nearKey]: { action: 'MAP', code: medicineCode } }, tenantBAdminToken)).status).toBe(400);
+    });
   });
 });
+

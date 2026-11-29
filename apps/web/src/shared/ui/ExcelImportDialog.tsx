@@ -56,7 +56,7 @@ export interface ImportPreviewLike<Row, ErrorRow> {
   /** Nhóm "nghi trùng" người nhập tự chọn cách xử lý (vắng = chức năng không có tab này). Có mặt thì ô số "đã có sẵn" đếm số nhóm. */
   suspectGroups?: ImportSuspectGroup[];
   /** Chức năng tự quyết định: có cho nhập không (mặc định: có dòng hợp lệ) và ghi chú ngắn ở chân hộp thoại. */
-  meta?: { confirmable?: boolean; note?: string };
+  meta?: { confirmable?: boolean; note?: string; /** Số dòng bị bỏ theo lựa chọn của người dùng — để file toàn dòng bị bỏ không bị coi là "không có dữ liệu". */ skippedCount?: number };
 }
 
 export interface ImportCommitLike {
@@ -73,7 +73,7 @@ export interface ImportResultView {
   /** Ghi chú dưới bảng tóm tắt (ví dụ khoảng mã vừa cấp). */
   note?: string;
   /** Nút tải thêm ở chân hộp thoại (ví dụ bảng đối chiếu mã cũ → mã mới). */
-  actions?: { label: string; onClick: () => void }[];
+  actions?: { label: string; onClick: () => void; /** `true` = nút thường (không phải nút tải về), không hiện biểu tượng tải. */ plain?: boolean }[];
 }
 
 export interface ImportRowColumn<Row> {
@@ -101,6 +101,7 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
   previewFile,
   commit,
   rowColumns,
+  existingColumns,
   categoryLabels,
   rejectsFileName,
   tabOrder = ['existing', 'errors', 'valid', 'newCatalog'],
@@ -129,6 +130,8 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
   commit: { mutateAsync: (input: ImportInput) => Promise<Commit>; isPending: boolean };
   /** Cột của bảng "Hợp lệ" và "Đã có sẵn" (sau cột "Dòng"). */
   rowColumns: ImportRowColumn<Row>[];
+  /** Cột riêng của tab "Đã có sẵn" (mặc định dùng `rowColumns`). */
+  existingColumns?: ImportRowColumn<Row>[];
   categoryLabels: Record<string, string>;
   /** Tên file CSV khi tải danh sách dòng lỗi. */
   rejectsFileName: string;
@@ -263,7 +266,7 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
   const suspectSkippedCount = suspectGroups.reduce((n, g) => n + suspectFileRows(g) - chosenOption(g).createRows.length, 0);
   const existingCount = hasSuspectTab ? suspectGroups.length : (preview?.duplicateRows.length ?? 0);
   const toCreateCount = validCount + suspectCreateCount;
-  const fileIsEmpty = preview !== null && validCount + existingCount + errorCount + preview.exampleRowCount === 0;
+  const fileIsEmpty = preview !== null && validCount + existingCount + errorCount + preview.exampleRowCount + (preview.meta?.skippedCount ?? 0) === 0;
   const manySheets = new Set(preview?.errorRows.map((r) => r.sheet)).size > 1;
   const confirmable = preview?.meta?.confirmable ?? toCreateCount > 0;
   const resultView = step === 4 && result ? (describeResult ? describeResult(result) : defaultResultView(result, itemNoun)) : null;
@@ -377,7 +380,7 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
 
                   <div className="scroll-hover mt-2 max-h-[38vh] overflow-auto rounded-md border border-slate-200">
                     {tab === 'valid' && <RowTable rows={preview.validRows} columns={rowColumns} accent="border-l-emerald-500" empty={`Không có ${itemNoun} hợp lệ nào để nhập.`} />}
-                    {tab === 'existing' && <RowTable rows={preview.duplicateRows} columns={rowColumns} accent="border-l-slate-300" empty={`Không có ${itemNoun} nào đã tồn tại.`} />}
+                    {tab === 'existing' && <RowTable rows={preview.duplicateRows} columns={existingColumns ?? rowColumns} accent="border-l-slate-300" empty={`Không có ${itemNoun} nào đã tồn tại.`} />}
                     {tab === 'suspect' && <SuspectList groups={suspectGroups} decisions={decisions} onChange={(key, id) => setDecisions((prev) => ({ ...prev, [key]: id }))} />}
                     {tab === 'errors' && <ErrorTable rows={preview.errorRows} showSheet={manySheets} />}
                     {tab === 'newCatalog' && <NewCatalogTable items={preview.newCatalogItems} labels={categoryLabels} />}
@@ -456,7 +459,7 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
               )}
               {resultView?.actions?.map((action) => (
                 <Button key={action.label} type="button" variant="secondary" onClick={action.onClick}>
-                  <DownloadSimple size={15} weight="bold" aria-hidden="true" />
+                  {!action.plain && <DownloadSimple size={15} weight="bold" aria-hidden="true" />}
                   {action.label}
                 </Button>
               ))}

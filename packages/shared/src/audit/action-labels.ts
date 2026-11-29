@@ -177,6 +177,7 @@ const ACTION_LABELS: Record<string, string> = {
   'price_list.stopped': 'Ngừng bảng giá',
   'price_list.resumed': 'Áp dụng lại bảng giá',
   'price_list.exported': 'Xuất bảng giá ra Excel',
+  'price_list.items_imported': 'Nhập mặt hàng vào bảng giá từ Excel',
   'clinical_order.saved': 'Lưu chỉ định cận lâm sàng',
   'clinical_order.printed': 'In phiếu chỉ định cận lâm sàng',
   'paraclinical.started': 'Lấy mẫu / gọi vào phòng thực hiện cận lâm sàng',

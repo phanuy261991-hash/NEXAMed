@@ -2,6 +2,12 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 29/11/2026 — Nhập Excel Bảng giá nhiều bước: ghi tên mặt hàng, Ghép tên có nhớ, bỏ dòng, thay dòng đang soạn (`docs/DECISIONS.md` #310, chưa commit)
+
+- "Nhập từ Excel" ở trang Bảng giá dùng khung 4 bước dùng chung. File ghi Mã **hoặc** Tên mặt hàng; tên đúng tự khớp, tên gần giống vào bước Ghép tên (chọn mặt hàng có sẵn hoặc "Bỏ các dòng này", lựa chọn được nhớ cho lần sau); Loại giá/Đơn vị ghi tên lạ cũng ghép ở đây. Xem trước có tab "Thay dòng đang soạn" (Hiện có so với Trong file) và dòng lỗi có Cột + Giá trị + tải CSV.
+- Vẫn chỉ đưa dòng vào danh sách ĐANG SOẠN, chưa lưu bảng giá. Không migration (`import_alias` domain mới `price_item`). Nhật ký `price_list.items_imported`. File mẫu có cột "Tên mặt hàng".
+- Test: API nhóm nhập Bảng giá 12 ca (có công ty B + đột biến), web 912, Chrome thật IP LAN 29/29.
+
 ## 27/11/2026 (phần 3) — Nhập Excel Bệnh nhân + Mã hồ sơ cũ; danh sách tài khoản tìm ở máy chủ; sửa file mẫu (`docs/DECISIONS.md` #308, #309, chưa push)
 
 - **Nhập bệnh nhân từ Excel** (nút ở danh sách bệnh nhân): nhận cột theo tên gọi khác ("Phái", "Mã BN"...), ghép tên Dân tộc/Quốc tịch/Nghề nghiệp có nhớ, tab "Nghi trùng" tự chọn (đã có hồ sơ / trùng trong file; không tự xoá hay gộp), kết quả có khoảng mã mới cấp + bảng đối chiếu mã cũ → mã mới. Cột mới `patient.legacy_code` ("Mã hồ sơ cũ", tìm được, hiện ở đầu hồ sơ); cần `db:deploy`. Câu hỏi mở: người ≥ 18 tuổi vẫn bắt buộc CCCD khi nhập (xem #308).

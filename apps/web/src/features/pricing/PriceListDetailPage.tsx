@@ -34,6 +34,7 @@ import { useReferenceCatalogQuery } from '../reference-catalog/reference-catalog
 import { PRICE_LIST_ITEM_KINDS, PRICE_LIST_ITEM_KIND_LABELS, PRICE_LIST_STATUS_META } from './pricing-labels';
 import { PriceListGroupDialog } from './PriceListGroupDialog';
 import { PriceListImportDialog } from './PriceListImportDialog';
+import { describeLineValue, priceLineKey } from './price-list-import-model';
 import { useCreatePriceListMutation, usePriceableItemSearch, usePriceListQuery, useUpdatePriceListMutation } from './pricing.queries';
 
 const inputClassName =
@@ -272,12 +273,14 @@ function PriceListForm({ detail, copySource, onReload }: { detail: PriceListDeta
     setLines((prev) => [...prev, ...items.map((item) => fromItem(item, percent))]);
   }
 
+  /** Giá trị đang có của từng mặt hàng ở danh sách đang soạn — để hộp nhập Excel cho thấy dòng nào sẽ bị file thay. */
+  const existingValues = useMemo(() => new Map(lines.map((l) => [priceLineKey(l.itemKind, itemRef(l)), describeLineValue(l.mode, l.value)])), [lines]);
+
   /** Nhập Excel: file THẮNG — dòng đã có của cùng mặt hàng bị thay bằng dòng trong file. */
   function applyImport(rows: PriceListImportRow[]) {
-    const keyOf = (kind: PriceListItemKind, ref: string) => `${kind === 'MEDICAL_SUPPLY' ? 'DRUG' : kind}:${ref}`;
-    const incoming = new Set(rows.map((r) => keyOf(r.item.itemKind, r.item.ref)));
+    const incoming = new Set(rows.map((r) => priceLineKey(r.item.itemKind, r.item.ref)));
     setLines((prev) => [
-      ...prev.filter((l) => !incoming.has(keyOf(l.itemKind, itemRef(l)))),
+      ...prev.filter((l) => !incoming.has(priceLineKey(l.itemKind, itemRef(l)))),
       ...rows.map((r) => ({ ...fromItem(r.item, r.value), mode: r.mode, priceTypeCode: r.priceTypeCode, unitCode: r.unitCode, value: r.value })),
     ]);
   }
@@ -708,7 +711,7 @@ function PriceListForm({ detail, copySource, onReload }: { detail: PriceListDeta
 
       {/* Hộp thoại đặt NGOÀI <form> của trang: form lồng nhau không hợp lệ, nút submit của hộp thoại sẽ kích hoạt form ngoài thay vì chính nó. */}
       {groupOpen && <PriceListGroupDialog existingKeys={addedKeys} defaultPercent={bulkPercent} onAdd={addByGroup} onClose={() => setGroupOpen(false)} />}
-      {importOpen && <PriceListImportDialog onApply={applyImport} onClose={() => setImportOpen(false)} />}
+      {importOpen && <PriceListImportDialog existing={existingValues} onApply={applyImport} onClose={() => setImportOpen(false)} />}
     </>
   );
 }

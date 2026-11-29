@@ -14,6 +14,7 @@ import { JwtAuthGuard } from '../../common/jwt-auth.guard';
 import { PermissionGuard } from '../../common/permission.guard';
 import { RequirePermission } from '../../common/require-permission.decorator';
 import { extractRequestMeta } from '../../common/request-meta';
+import { parseImportMappings } from '../../common/excel-import/import-mappings';
 import { PriceListExportService } from './price-list-export.service';
 import { PriceListImportService } from './price-list-import.service';
 import { PriceListService } from './price-list.service';
@@ -68,14 +69,34 @@ export class PriceListController {
     res.send(buffer);
   }
 
-  /** Đọc + đối chiếu file Excel, KHÔNG ghi gì — trả dòng hợp lệ và lỗi từng dòng; web gộp vào danh sách đang soạn. */
+  /** Bước 1 của hộp thoại nhập: nhận diện cột, KHÔNG chạm CSDL. */
+  @Post('import/inspect')
+  @RequirePermission('price_list', 'read')
+  @HttpCode(200)
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_IMPORT_FILE_SIZE_BYTES } }))
+  inspectImport(@UploadedFile() file: Express.Multer.File | undefined) {
+    if (!file) throw new BadRequestException('Thiếu file Excel.');
+    return this.importer.inspect(file.buffer);
+  }
+
+  /** Đọc + đối chiếu file Excel, KHÔNG ghi gì — trả dòng hợp lệ, lỗi từng dòng và bước "Ghép tên"; web gộp vào danh sách đang soạn. */
   @Post('import/preview')
   @RequirePermission('price_list', 'read')
   @HttpCode(200)
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_IMPORT_FILE_SIZE_BYTES } }))
-  async previewImport(@UploadedFile() file: Express.Multer.File | undefined, @Req() req: Request) {
+  async previewImport(@UploadedFile() file: Express.Multer.File | undefined, @Req() req: Request, @Body('mappings') mappings?: string) {
     if (!file) throw new BadRequestException('Thiếu file Excel.');
-    return this.importer.preview(req.user!.tenantId, file.buffer);
+    return this.importer.preview(req.user!.tenantId, file.buffer, parseImportMappings(mappings));
+  }
+
+  /** Xác nhận nhập: đọc lại ĐÚNG file, nhớ lựa chọn ghép tên, trả dòng hợp lệ để web đưa vào danh sách đang soạn. KHÔNG lưu bảng giá nào. */
+  @Post('import/commit')
+  @RequirePermission('price_list', 'create', { alsoAccept: [{ module: 'price_list', action: 'update' }] })
+  @HttpCode(200)
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_IMPORT_FILE_SIZE_BYTES } }))
+  async commitImport(@UploadedFile() file: Express.Multer.File | undefined, @Req() req: Request, @Body('mappings') mappings?: string) {
+    if (!file) throw new BadRequestException('Thiếu file Excel.');
+    return this.importer.commit(req.user!.tenantId, req.user!.userId, file.buffer, extractRequestMeta(req), parseImportMappings(mappings));
   }
 
   @Get('items/search')

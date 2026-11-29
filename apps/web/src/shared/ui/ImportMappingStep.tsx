@@ -1,6 +1,6 @@
 import type { ImportMappingChoice, ImportMappingView, ImportMappings } from '@nexamed/shared';
 import { Combobox, type ComboboxOption } from './Combobox';
-import { CREATE_VALUE, decodeChoice, encodeChoice, groupByCategory, mappingChip, type MappingChipTone } from './import-mapping';
+import { CREATE_VALUE, decodeChoice, encodeChoice, groupByCategory, mappingChip, SKIP_VALUE, type MappingChipTone } from './import-mapping';
 
 const TH = 'px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-800';
 const TD = 'px-3 py-2 align-middle text-slate-900';
@@ -13,7 +13,7 @@ const CHIP_CLASS: Record<MappingChipTone, string> = { ok: 'bg-emerald-50 text-em
 export function ImportMappingStep({ view, choices, onChange }: { view: ImportMappingView; choices: ImportMappings; onChange: (key: string, choice: ImportMappingChoice | null) => void }) {
   return (
     <>
-      <p className="mb-2.5 text-[13.5px] text-slate-700">Một số tên trong file chưa khớp danh mục của phòng khám. Chọn mục tương ứng{view.canCreate ? ', hoặc tạo mới' : ''}.</p>
+      <p className="mb-2.5 text-[13.5px] text-slate-700">Một số tên trong file chưa khớp danh mục của phòng khám. Chọn mục tương ứng{view.canCreate ? ', hoặc tạo mới' : ''}{view.canSkip ? ', hoặc bỏ dòng đó' : ''}.</p>
       {groupByCategory(view.items).map((group) => {
         const options: ComboboxOption[] = (view.options[group.category] ?? []).map((o) => ({ value: encodeChoice({ action: 'MAP', code: o.code }), label: o.name }));
         return (
@@ -35,7 +35,11 @@ export function ImportMappingStep({ view, choices, onChange }: { view: ImportMap
                   {group.items.map((item) => {
                     const choice = choices[item.key];
                     const chip = mappingChip(item, choice);
-                    const base = view.canCreate ? [{ value: CREATE_VALUE, label: `Tạo mới "${item.name}"` }, ...options] : options;
+                    const extra: ComboboxOption[] = [
+                      ...(view.canCreate ? [{ value: CREATE_VALUE, label: `Tạo mới "${item.name}"` }] : []),
+                      ...(view.canSkip ? [{ value: SKIP_VALUE, label: 'Bỏ các dòng này' }] : []),
+                    ];
+                    const base = [...extra, ...options];
                     // Chưa chọn thì ô đóng ghi "Chưa chọn" (viền đỏ); chọn xong thì dòng này biến mất khỏi danh sách.
                     const rowOptions = choice ? base : [...base, { value: '', label: 'Chưa chọn' }];
                     return (

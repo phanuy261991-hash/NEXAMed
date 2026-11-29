@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { discountTypeSchema } from './billing';
+import { importMappingViewSchema } from './excel-import';
 
 /**
  * Cận lâm sàng GĐ2 — Gói dịch vụ + Bảng giá có thời hạn (docs/DECISIONS.md #212).
@@ -513,16 +514,37 @@ export const priceListImportRowSchema = z.object({
 });
 export type PriceListImportRow = z.infer<typeof priceListImportRowSchema>;
 
-export const priceListImportErrorSchema = z.object({ rowNumber: z.number().int(), message: z.string() });
+/** Dòng lỗi của file nhập: sheet, dòng thật trong Excel, cột lỗi, giá trị gốc ở ô đó và lý do kèm cách sửa (cùng dạng các chức năng nhập Excel khác, #306). */
+export const priceListImportErrorSchema = z.object({
+  sheet: z.string(),
+  rowNumber: z.number().int(),
+  reason: z.string(),
+  column: z.string().optional(),
+  value: z.string().optional(),
+});
 export type PriceListImportError = z.infer<typeof priceListImportErrorSchema>;
 
+/**
+ * Xem trước nhập Bảng giá (#306 GĐ5): chỉ đối chiếu, KHÔNG ghi gì. `mapping` là bước "Ghép tên" (tên mặt hàng, Loại giá, Đơn vị chưa khớp danh mục);
+ * còn tên chưa chọn thì `mapping.pendingCount > 0`. Dòng của tên được chọn "Bỏ các dòng này" đếm ở `skippedCount`. Web tự tách dòng thay dòng đang soạn vì máy chủ không biết danh sách đang soạn.
+ */
 export const priceListImportPreviewResponseSchema = z.object({
-  rows: z.array(priceListImportRowSchema),
-  errors: z.array(priceListImportErrorSchema),
+  validRows: z.array(priceListImportRowSchema),
+  errorRows: z.array(priceListImportErrorSchema),
+  skippedCount: z.number().int().nonnegative(),
   /** Số dòng ví dụ (mã bắt đầu bằng "VD-") đã tự bỏ qua. */
   exampleRowCount: z.number().int().nonnegative(),
+  mapping: importMappingViewSchema,
 });
 export type PriceListImportPreviewResponse = z.infer<typeof priceListImportPreviewResponseSchema>;
+
+/** "Xác nhận" của nhập Bảng giá: máy chủ đọc lại ĐÚNG file, nhớ các lựa chọn ghép tên rồi trả dòng hợp lệ; web gộp vào danh sách đang soạn (vẫn phải bấm "Lưu bảng giá"). */
+export const priceListImportCommitResponseSchema = z.object({
+  validRows: z.array(priceListImportRowSchema),
+  errorCount: z.number().int().nonnegative(),
+  skippedCount: z.number().int().nonnegative(),
+});
+export type PriceListImportCommitResponse = z.infer<typeof priceListImportCommitResponseSchema>;
 
 export const PRICE_LIST_IMPORT_MAX_ROWS = 5000;
 export const PRICE_LIST_IMPORT_EXAMPLE_CODE_PREFIX = 'VD-';

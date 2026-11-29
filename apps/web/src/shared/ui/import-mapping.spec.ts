@@ -21,6 +21,13 @@ describe('encodeChoice / decodeChoice', () => {
     expect(decodeChoice(encodeChoice({ action: 'MAP', code: 'UN0001' }))).toEqual({ action: 'MAP', code: 'UN0001' });
   });
 
+  it('"Bỏ các dòng này" đi và về đúng, có nhãn riêng và được tính là đã chọn', () => {
+    expect(encodeChoice({ action: 'SKIP' })).toBe('skip');
+    expect(decodeChoice('skip')).toEqual({ action: 'SKIP' });
+    expect(mappingChip(item({}), { action: 'SKIP' })).toEqual({ label: 'Bỏ dòng', tone: 'new' });
+    expect(countPending([item({ key: 'a' })], { a: { action: 'SKIP' } })).toBe(0);
+  });
+
   it('mã có dấu hai chấm vẫn giữ nguyên; giá trị lạ hoặc thiếu mã coi như chưa chọn', () => {
     expect(decodeChoice('map:A:B')).toEqual({ action: 'MAP', code: 'A:B' });
     expect(decodeChoice('map:')).toBeNull();

@@ -1,7 +1,9 @@
 import type {
   CreatePriceListRequest,
   ItemsByGroupsRequest,
+  ImportInspectResponse,
   ListPriceableGroupsResponse,
+  PriceListImportCommitResponse,
   PriceListImportPreviewResponse,
   CreateServicePackageRequest,
   ListPriceListsResponse,
@@ -18,7 +20,8 @@ import type {
   UpdatePriceListRequest,
   UpdateServicePackageRequest,
 } from '@nexamed/shared';
-import { downloadFile, getApiClient, unwrap, uploadFile } from '../../shared/api/client';
+import { downloadFile, getApiClient, unwrap } from '../../shared/api/client';
+import { uploadImportFile, type ImportInput } from '../../shared/api/import-file';
 
 /** Cận lâm sàng GĐ2 — Gói dịch vụ + Bảng giá có thời hạn (docs/DECISIONS.md #212). */
 
@@ -93,8 +96,6 @@ export async function downloadPriceListImportTemplate(): Promise<void> {
   await downloadFile('/api/v1/price-lists/import-template', 'mau-nhap-bang-gia.xlsx');
 }
 
-export async function previewPriceListImport(file: File): Promise<PriceListImportPreviewResponse> {
-  const formData = new FormData();
-  formData.append('file', file);
-  return uploadFile<PriceListImportPreviewResponse>('/api/v1/price-lists/import/preview', formData);
-}
+export const inspectPriceListImport = ({ file }: ImportInput) => uploadImportFile<ImportInspectResponse>('/api/v1/price-lists/import/inspect', file);
+export const previewPriceListImport = ({ file, mappings }: ImportInput) => uploadImportFile<PriceListImportPreviewResponse>('/api/v1/price-lists/import/preview', file, null, mappings);
+export const commitPriceListImport = ({ file, mappings }: ImportInput) => uploadImportFile<PriceListImportCommitResponse>('/api/v1/price-lists/import/commit', file, null, mappings);
