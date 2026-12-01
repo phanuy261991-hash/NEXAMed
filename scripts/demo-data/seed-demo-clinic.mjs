@@ -97,32 +97,32 @@ const PHONE_PREFIX = ['090', '093', '089', '070', '076', '077', '078', '079', '0
 const PROVINCE_CODE = { 'Thành phố Hồ Chí Minh': '079', 'Thành phố Cần Thơ': '092', 'Tỉnh Tây Ninh': '072', 'Tỉnh Đồng Nai': '075' };
 const JOBS_ADULT = ['NV_VP', 'KINH_DOANH', 'CONG_NHAN', 'LDTD', 'NOI_TRO', 'CCVC', 'NONG_DAN', 'KHAC'];
 
-// Lý do khám theo khoa, chẩn đoán ICD-10 (chỉ dùng mã có trong danh mục BYT) và ghi chú khám ngắn
+// Phòng khám NỘI KHOA, chỉ khám người lớn: lý do khám theo khoa, chẩn đoán ICD-10 (chỉ dùng mã có trong danh mục BYT) và ghi chú khám ngắn
 const DEPT = {
   'Khoa Nội tổng quát': {
     svc: { code: 'KHAM_NOI', name: 'Khám Nội tổng quát', price: 150000 },
-    reasons: ['Đau thượng vị, ợ chua sau ăn', 'Đau đầu, chóng mặt, huyết áp cao hơn thường lệ', 'Mệt mỏi, ăn uống kém hai tuần', 'Đau lưng, mỏi vai gáy sau giờ làm', 'Khát nước nhiều, sụt cân', 'Ho kéo dài, đau tức ngực nhẹ', 'Đau bụng âm ỉ, đầy hơi', 'Khám sức khoẻ định kỳ', 'Tái khám tăng huyết áp', 'Mất ngủ, hồi hộp kéo dài'],
-    dx: [['I10', 'Tăng huyết áp'], ['K29.7', 'Viêm dạ dày'], ['E11.9', 'Đái tháo đường type 2'], ['M54.5', 'Đau thắt lưng'], ['J06.9', 'Nhiễm trùng hô hấp trên cấp'], ['K30', 'Khó tiêu chức năng']],
-  },
-  'Khoa Tai Mũi Họng': {
-    svc: { code: 'KHAM_TMH', name: 'Khám Tai Mũi Họng', price: 150000 },
-    reasons: ['Đau họng, nuốt vướng ba ngày', 'Nghẹt mũi kéo dài, chảy mũi sau', 'Ù tai, nghe kém từng đợt', 'Viêm xoang tái phát, đau vùng trán', 'Ngứa họng, ho về đêm', 'Chảy máu mũi tái diễn', 'Khàn tiếng hơn một tuần', 'Hắt hơi, ngứa mũi theo mùa'],
-    dx: [['J02.9', 'Viêm họng cấp'], ['J30.4', 'Viêm mũi dị ứng'], ['J01.9', 'Viêm xoang cấp'], ['J03.9', 'Viêm amidan cấp']],
-  },
-  'Khoa Nhi': {
-    svc: { code: 'KHAM_NHI', name: 'Khám Nhi', price: 150000 },
-    reasons: ['Bé sốt nhẹ, bú kém hai ngày', 'Ho có đờm, sổ mũi bảy ngày', 'Đau bụng quanh rốn, biếng ăn', 'Khám trước tiêm ngừa theo lịch', 'Nổi mẩn đỏ ngứa trên da', 'Sốt cao về chiều, quấy khóc', 'Ho đờm, khò khè về đêm', 'Tiêu chảy hai ngày, nôn ít'],
-    dx: [['J06.9', 'Nhiễm trùng hô hấp trên cấp'], ['J20.9', 'Viêm phế quản cấp'], ['R50.9', 'Sốt chưa rõ nguyên nhân'], ['A09', 'Tiêu chảy nhiễm trùng']],
+    reasons: ['Đau thượng vị, ợ chua sau ăn', 'Đau đầu, chóng mặt, huyết áp cao hơn thường lệ', 'Mệt mỏi, ăn uống kém hai tuần', 'Đau lưng, mỏi vai gáy sau giờ làm', 'Khát nước nhiều, sụt cân', 'Ho kéo dài, đau họng, sốt nhẹ', 'Khám sức khoẻ định kỳ, xét nghiệm máu', 'Đau khớp gối khi đi lại, lên cầu thang', 'Tiểu buốt, tiểu nhiều lần', 'Tái khám tăng huyết áp, lấy thuốc'],
+    dx: [['I10', 'Tăng huyết áp'], ['K29.7', 'Viêm dạ dày'], ['E11.9', 'Đái tháo đường type 2'], ['M54.5', 'Đau thắt lưng'], ['J06.9', 'Nhiễm trùng hô hấp trên cấp'], ['K30', 'Khó tiêu chức năng'], ['M17.9', 'Thoái hoá khớp gối'], ['N39.0', 'Nhiễm trùng tiết niệu']],
   },
   'Khoa Tim mạch': {
     svc: { code: 'KHAM_TIM_MACH', name: 'Khám Tim mạch', price: 200000 },
-    reasons: ['Hồi hộp, đánh trống ngực', 'Đau tức ngực khi gắng sức', 'Tăng huyết áp, theo dõi điều trị', 'Khó thở khi lên cầu thang', 'Chóng mặt, huyết áp không ổn định', 'Tái khám sau đợt điều trị'],
-    dx: [['I10', 'Tăng huyết áp'], ['I25.1', 'Bệnh tim do xơ vữa động mạch vành'], ['I49.9', 'Rối loạn nhịp tim'], ['I50.9', 'Suy tim']],
+    reasons: ['Hồi hộp, đánh trống ngực', 'Đau tức ngực khi gắng sức', 'Tăng huyết áp, theo dõi điều trị', 'Khó thở khi lên cầu thang', 'Chóng mặt, huyết áp không ổn định', 'Tái khám sau đợt điều trị, đo điện tim', 'Phù hai chân cuối ngày', 'Mỡ máu cao, tầm soát nguy cơ tim mạch'],
+    dx: [['I10', 'Tăng huyết áp'], ['I25.1', 'Bệnh tim do xơ vữa động mạch vành'], ['I49.9', 'Rối loạn nhịp tim'], ['I50.9', 'Suy tim'], ['E78.5', 'Rối loạn lipid máu'], ['I48', 'Rung nhĩ']],
   },
-  'Khoa Da liễu': {
-    svc: { code: 'KHAM_DA_LIEU', name: 'Khám Da liễu', price: 180000 },
-    reasons: ['Nổi mụn viêm vùng mặt', 'Ngứa, nổi mề đay nhiều ngày', 'Mụn nước ở bàn tay, ngứa', 'Da khô, bong vảy, ngứa', 'Nổi ban đỏ sau tiếp xúc hoá chất', 'Rụng tóc từng mảng'],
-    dx: [['L70.0', 'Mụn trứng cá'], ['L50.9', 'Mề đay'], ['L30.9', 'Viêm da'], ['L20.9', 'Viêm da cơ địa']],
+  'Khoa Nội tiết': {
+    svc: { code: 'KHAM_NOI_TIET', name: 'Khám Nội tiết - Đái tháo đường', price: 180000 },
+    reasons: ['Tái khám đái tháo đường, kiểm tra đường huyết', 'Khát nước nhiều, tiểu nhiều, sụt cân', 'Bướu cổ, khàn tiếng, nuốt vướng', 'Hồi hộp, run tay, đổ mồ hôi nhiều', 'Tăng cân nhanh, mệt mỏi, da khô', 'Mỡ máu cao, theo dõi điều trị', 'Đau nhức ngón chân cái, khớp sưng đỏ', 'Thiếu vitamin D, đau mỏi xương'],
+    dx: [['E11.9', 'Đái tháo đường type 2'], ['E78.5', 'Rối loạn lipid máu'], ['E03.9', 'Suy giáp'], ['E05.9', 'Cường giáp'], ['E04.9', 'Bướu giáp'], ['E66.9', 'Béo phì'], ['M10.9', 'Bệnh gút'], ['E55.9', 'Thiếu vitamin D']],
+  },
+  'Khoa Tiêu hóa': {
+    svc: { code: 'KHAM_TIEU_HOA', name: 'Khám Tiêu hóa - Gan mật', price: 180000 },
+    reasons: ['Đau thượng vị, ợ hơi, đầy bụng sau ăn', 'Ợ nóng, trào ngược về đêm', 'Táo bón kéo dài, đau bụng khi đi cầu', 'Tiêu chảy nhiều lần, đau quặn bụng', 'Men gan cao, siêu âm gan nhiễm mỡ', 'Đau hạ sườn phải sau ăn nhiều dầu mỡ', 'Buồn nôn, chán ăn hai tuần', 'Tái khám viêm dạ dày, kiểm tra thuốc'],
+    dx: [['K29.7', 'Viêm dạ dày'], ['K21.9', 'Trào ngược dạ dày - thực quản'], ['K59.0', 'Táo bón'], ['K76.0', 'Gan nhiễm mỡ'], ['K80.2', 'Sỏi túi mật'], ['K25.9', 'Loét dạ dày'], ['K52.9', 'Viêm dạ dày - ruột']],
+  },
+  'Khoa Hô hấp': {
+    svc: { code: 'KHAM_HO_HAP', name: 'Khám Hô hấp', price: 170000 },
+    reasons: ['Ho kéo dài trên ba tuần', 'Khó thở, khò khè về đêm', 'Ho có đờm, sốt nhẹ, đau ngực khi ho', 'Hen phế quản, tái khám lấy thuốc xịt', 'Viêm mũi dị ứng, hắt hơi từng tràng', 'Khó thở khi gắng sức, hút thuốc lá nhiều năm', 'Tức ngực, thở nhanh sau cảm cúm', 'Ho khan, ngứa họng về đêm'],
+    dx: [['J45.9', 'Hen phế quản'], ['J44.9', 'Bệnh phổi tắc nghẽn mạn tính'], ['J20.9', 'Viêm phế quản cấp'], ['J18.9', 'Viêm phổi'], ['J30.4', 'Viêm mũi dị ứng'], ['J06.9', 'Nhiễm trùng hô hấp trên cấp'], ['R05', 'Ho kéo dài']],
   },
 };
 const CANCEL_REASONS = ['Bệnh nhân báo bận việc đột xuất, hẹn lại sau', 'Bệnh nhân đã đỡ, xin huỷ lịch', 'Đổi sang lịch khám khác trong tuần'];
@@ -150,18 +150,25 @@ async function loadPatients() {
   return all;
 }
 
+const CENTRAL_WARDS = ['Phường Sài Gòn', 'Phường Tân Định', 'Phường Bến Thành', 'Phường Cầu Ông Lãnh', 'Phường Bàn Cờ', 'Phường Xuân Hoà', 'Phường Nhiêu Lộc', 'Phường Xóm Chiếu', 'Phường Khánh Hội', 'Phường Vĩnh Hội', 'Phường Chợ Quán', 'Phường An Đông', 'Phường Chợ Lớn', 'Phường Bình Tây', 'Phường Diên Hồng', 'Phường Vườn Lài', 'Phường Hoà Hưng', 'Phường Minh Phụng', 'Phường Phú Thọ', 'Phường Gia Định', 'Phường Bình Thạnh', 'Phường Gò Vấp', 'Phường Đức Nhuận', 'Phường Phú Nhuận', 'Phường Tân Sơn Hoà', 'Phường Tân Bình', 'Phường Tân Hoà', 'Phường Bảy Hiền'];
+/** Phường/xã trung tâm Thành phố Hồ Chí Minh (mã tỉnh 29 trong danh mục hành chính) dùng làm nơi ở của bệnh nhân mẫu. */
+async function defaultPlaces() {
+  const wards = (await get(ADMIN, '/geo/wards?provinceCode=29')).items ?? [];
+  return wards.filter((w) => CENTRAL_WARDS.includes(w.name)).map((w) => ({ ward: w.code, province: '29' }));
+}
+
 async function ensurePatients(existing) {
   if (existing.length >= TARGET_PATIENTS) return existing;
   const r = rng('benh-nhan-hoa-hung');
   const seen = new Set(existing.map((p) => `${p.fullName}|${p.dob}`));
   const phones = new Set(existing.map((p) => p.phone));
   const places = [...new Set(existing.filter((p) => p.address).map((p) => JSON.stringify({ ward: p.address.ward, province: p.address.province })))].map((s) => JSON.parse(s));
+  if (!places.length) places.push(...(await defaultPlaces()));
   let made = 0;
   let guard = 0;
   while (existing.length < TARGET_PATIENTS && guard++ < 2000) {
-    const kid = r() < 0.22;
     const male = r() < 0.5;
-    const age = kid ? int(r, 0, 15) : int(r, 18, 82);
+    const age = int(r, 18, 82);
     let year = Number(TODAY.slice(0, 4)) - age;
     const mmdd = `${String(int(r, 1, 12)).padStart(2, '0')}-${String(int(r, 1, 28)).padStart(2, '0')}`;
     if (`${year}-${mmdd}` >= TODAY) year -= 1; // không sinh ngày sinh ở tương lai
@@ -175,21 +182,12 @@ async function ensurePatients(existing) {
     const houseNo = r() < 0.55 ? `${int(r, 1, 480)}/${int(r, 1, 40)}` : String(int(r, 1, 480));
     const street = `${houseNo} ${pick(r, STREETS)}`;
     const body = { fullName, dob, gender: male ? 'male' : 'female', phone, address: { ward: place.ward, province: place.province, street }, ethnicity: '1', nationality: 'VNM' };
-    if (!kid) {
-      const code = PROVINCE_CODE[place.province] ?? '079';
-      const centuryGender = (year >= 2000 ? 2 : 0) + (male ? 0 : 1);
-      body.nationalId = `${code}${centuryGender}${String(year % 100).padStart(2, '0')}${String(int(r, 100000, 999999))}`;
-      body.nationalIdIssuedAt = `${int(r, 2021, 2025)}-${String(int(r, 1, 12)).padStart(2, '0')}-${String(int(r, 1, 28)).padStart(2, '0')}`;
-      body.nationalIdIssuedPlace = 'Cục Cảnh sát quản lý hành chính về trật tự xã hội';
-      body.occupation = age >= 62 ? 'HUU_TRI' : pick(r, JOBS_ADULT);
-    } else {
-      body.occupation = age < 6 ? 'TRE_EM' : 'HSSV';
-      const dad = r() < 0.5;
-      body.relativeFullName = `${ho} ${pick(r, dad ? DEM_NAM : DEM_NU)} ${pick(r, dad ? TEN_NAM : TEN_NU)}`;
-      body.relativeRelationship = dad ? 'Bố' : 'Mẹ';
-      body.relativePhone = pick(r, PHONE_PREFIX) + String(int(r, 1000000, 9999999));
-      body.relativeAddress = `${street}, ${place.ward}, ${place.province}`;
-    }
+    const code = PROVINCE_CODE[place.province] ?? '079';
+    const centuryGender = (year >= 2000 ? 2 : 0) + (male ? 0 : 1);
+    body.nationalId = `${code}${centuryGender}${String(year % 100).padStart(2, '0')}${String(int(r, 100000, 999999))}`;
+    body.nationalIdIssuedAt = `${int(r, 2021, 2025)}-${String(int(r, 1, 12)).padStart(2, '0')}-${String(int(r, 1, 28)).padStart(2, '0')}`;
+    body.nationalIdIssuedPlace = 'Cục Cảnh sát quản lý hành chính về trật tự xã hội';
+    body.occupation = age >= 62 ? 'HUU_TRI' : pick(r, JOBS_ADULT);
     try {
       const created = await call(ADMIN, 'POST', '/patients', body);
       existing.push({ id: created.id, patientCode: created.patientCode, fullName, dob, gender: body.gender, phone, address: body.address });
@@ -202,27 +200,10 @@ async function ensurePatients(existing) {
 
 // ---------- 1b. Tài khoản, khoa, phòng, bác sĩ (chỉ tạo phần còn thiếu) ----------
 async function ensureStaff() {
-  const rooms = (await get(ADMIN, '/rooms')).items;
-  const floorTret = rooms.find((x) => x.name === 'Phòng khám Nhi')?.floorId;
-  const floor1 = rooms.find((x) => x.name === 'Phòng khám Tai Mũi Họng')?.floorId;
-  const ensureNamed = async (listPath, name, createPath, body) => {
-    const found = (await get(ADMIN, listPath)).items.find((x) => x.name === name);
-    return found ?? (log('Đã tạo', name), await call(ADMIN, 'POST', createPath, body));
-  };
-  const tim = await ensureNamed('/departments', 'Khoa Tim mạch', '/departments', { name: 'Khoa Tim mạch', participatesInQueue: true });
-  const dl = await ensureNamed('/departments', 'Khoa Da liễu', '/departments', { name: 'Khoa Da liễu', participatesInQueue: true });
-  const roomTim = await ensureNamed('/rooms', 'Phòng khám Tim mạch', '/rooms', { name: 'Phòng khám Tim mạch', floorId: floor1 });
-  const roomDl = await ensureNamed('/rooms', 'Phòng khám Da liễu', '/rooms', { name: 'Phòng khám Da liễu', floorId: floorTret });
   const roles = (await get(ADMIN, '/roles')).items;
   const roleId = (name) => roles.find((x) => x.name === name)?.id;
   const users = (await get(ADMIN, '/users?limit=100')).items;
-  const mkDoctor = async (username, fullName, displayName, gender, dob, license, departmentId, defaultRoomId, phone, email) => {
-    if (users.some((u) => u.username === username)) return;
-    await call(ADMIN, 'POST', '/users', { username, password: PASSWORD, fullName, displayName, gender, dob, phone, email, licenseNo: license, licenseIssuedAt: '2014-06-12', licenseIssuedPlace: 'Sở Y tế Thành phố Hồ Chí Minh', academicTitleCode: 'HV00002', positionCode: 'CD00001', employmentStatusCode: 'ACTIVE', employmentTypeCode: 'FULL_TIME', canSignMedicalRecord: true, mustChangePassword: false, departmentId, defaultRoomId, roleIds: [roleId('doctor')] });
-    log('Đã tạo bác sĩ', displayName);
-  };
-  await mkDoctor('bs.giabao', 'Võ Đức Gia Bảo', 'BS. Gia Bảo', 'male', '1981-03-17', '0037645/HCM-CCHN', tim.id, roomTim.id, '0903 517 284', 'bsgiabao@phongkhamhoahung.vn');
-  await mkDoctor('bs.minhchau', 'Lê Thị Minh Châu', 'BS. Minh Châu', 'female', '1987-11-02', '0048112/HCM-CCHN', dl.id, roomDl.id, '0938 604 152', 'bsminhchau@phongkhamhoahung.vn');
+  if (!users.some((u) => u.username === 'bs.thanhphong')) throw new Error('Chưa có nền công ty: chạy node scripts/demo-data/seed-demo-base.mjs trước (xem README.md).');
 
   // Vai trò "Quản trị toàn quyền" = mọi quyền ở phạm vi toàn công ty; tài khoản giamdoc có thêm vai trò clinic_admin vì "Hàng đợi khám" khoá theo TÊN vai trò.
   const FULL = 'Quản trị toàn quyền';
@@ -311,10 +292,9 @@ const poolFor = (dept, patients, used, r) => {
   const ok = patients.filter((p) => {
     if (used.has(p.id)) return false;
     const a = ageOf(p.dob);
-    if (dept === 'Khoa Nhi') return a < 16;
     if (dept === 'Khoa Tim mạch') return a >= 40;
-    if (dept === 'Khoa Da liễu') return true;
-    return a >= 16;
+    if (dept === 'Khoa Nội tiết') return a >= 30;
+    return a >= 18;
   });
   return shuffle(r, ok);
 };

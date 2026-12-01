@@ -47,11 +47,12 @@ const dayAgo = (n) => { let d = addDays(TODAY, -n); if (new Date(`${d}T12:00:00+
 
 const DEPT = {
   'Khoa Nội tổng quát': { code: 'KHAM_NOI', name: 'Khám Nội tổng quát', price: 150000, user: 'bs.thanhphong' },
-  'Khoa Tai Mũi Họng': { code: 'KHAM_TMH', name: 'Khám Tai Mũi Họng', price: 150000, user: 'bs.quocviet' },
-  'Khoa Nhi': { code: 'KHAM_NHI', name: 'Khám Nhi', price: 150000, user: 'bs.maianh' },
   'Khoa Tim mạch': { code: 'KHAM_TIM_MACH', name: 'Khám Tim mạch', price: 200000, user: 'bs.giabao' },
+  'Khoa Nội tiết': { code: 'KHAM_NOI_TIET', name: 'Khám Nội tiết - Đái tháo đường', price: 180000, user: 'bs.quocviet' },
+  'Khoa Tiêu hóa': { code: 'KHAM_TIEU_HOA', name: 'Khám Tiêu hóa - Gan mật', price: 180000, user: 'bs.maianh' },
+  'Khoa Hô hấp': { code: 'KHAM_HO_HAP', name: 'Khám Hô hấp', price: 170000, user: 'bs.minhchau' },
 };
-const NOI = 'Khoa Nội tổng quát', TMH = 'Khoa Tai Mũi Họng', NHI = 'Khoa Nhi', TIM = 'Khoa Tim mạch';
+const NOI = 'Khoa Nội tổng quát', TIM = 'Khoa Tim mạch', NOITIET = 'Khoa Nội tiết', TIEUHOA = 'Khoa Tiêu hóa', HOHAP = 'Khoa Hô hấp';
 
 // Đơn thuốc: [tên thuốc trong danh mục, sáng, trưa, chiều, tối, số ngày, lời dặn]
 const PATIENTS = [
@@ -62,8 +63,8 @@ const PATIENTS = [
     conditions: ['I10', 'E11.9', 'E78.5'], family: [['FATHER', 'I10', 52], ['MOTHER', 'E11.9', 58]],
     visits: [
       { ago: 196, dept: TIM, reason: 'Kiểm tra huyết áp định kỳ, đau đầu nhẹ buổi sáng', dx: [['I10', 'Tăng huyết áp']], vit: { sys: 152, dia: 94, pulse: 82, w: 73500 }, rx: [['Amlodipin 5mg', 1, 0, 0, 0, 30, 'Uống sau ăn sáng'], ['Atorvastatin 20mg', 0, 0, 0, 1, 30, 'Uống buổi tối']] },
-      { ago: 133, dept: NOI, reason: 'Khát nước nhiều, tiểu đêm, mệt mỏi', dx: [['E11.9', 'Đái tháo đường type 2'], ['I10', 'Tăng huyết áp']], vit: { sys: 144, dia: 90, pulse: 80, w: 73000 }, rx: [['Metformin 850mg', 1, 0, 0, 1, 30, 'Uống trong bữa ăn'], ['Amlodipin 5mg', 1, 0, 0, 0, 30, 'Uống sau ăn sáng']] },
-      { ago: 82, dept: NOI, reason: 'Đau thượng vị, ợ chua sau ăn một tuần', dx: [['K29.7', 'Viêm dạ dày']], vit: { sys: 138, dia: 86, pulse: 78, w: 72500 }, rx: [['Esomeprazol 40mg', 1, 0, 0, 0, 14, 'Uống trước ăn sáng 30 phút'], ['Domperidon 10mg', 1, 1, 1, 0, 7, 'Uống trước ăn 15 phút'], ['Sucralfat 1g gói', 1, 0, 0, 1, 14, 'Uống xa bữa ăn']] },
+      { ago: 133, dept: NOITIET, reason: 'Khát nước nhiều, tiểu đêm, mệt mỏi', dx: [['E11.9', 'Đái tháo đường type 2'], ['I10', 'Tăng huyết áp']], vit: { sys: 144, dia: 90, pulse: 80, w: 73000 }, rx: [['Metformin 850mg', 1, 0, 0, 1, 30, 'Uống trong bữa ăn'], ['Amlodipin 5mg', 1, 0, 0, 0, 30, 'Uống sau ăn sáng']] },
+      { ago: 82, dept: TIEUHOA, reason: 'Đau thượng vị, ợ chua sau ăn một tuần', dx: [['K29.7', 'Viêm dạ dày']], vit: { sys: 138, dia: 86, pulse: 78, w: 72500 }, rx: [['Esomeprazol 40mg', 1, 0, 0, 0, 14, 'Uống trước ăn sáng 30 phút'], ['Domperidon 10mg', 1, 1, 1, 0, 7, 'Uống trước ăn 15 phút'], ['Sucralfat 1g gói', 1, 0, 0, 1, 14, 'Uống xa bữa ăn']] },
       { ago: 38, dept: TIM, reason: 'Tái khám tăng huyết áp, rối loạn mỡ máu', dx: [['I10', 'Tăng huyết áp'], ['E78.5', 'Rối loạn lipid máu']], vit: { sys: 136, dia: 84, pulse: 76, w: 72000 }, rx: [['Amlodipin 5mg', 1, 0, 0, 0, 30, 'Uống sau ăn sáng'], ['Atorvastatin 20mg', 0, 0, 0, 1, 30, 'Uống buổi tối'], ['Metformin 850mg', 1, 0, 0, 1, 30, 'Uống trong bữa ăn']] },
       { ago: 9, dept: NOI, reason: 'Ho, đau họng, sốt nhẹ hai ngày', dx: [['J06.9', 'Nhiễm trùng hô hấp trên cấp']], vit: { sys: 134, dia: 82, pulse: 88, temp: 37.8, w: 72000 }, rx: [['Paracetamol 500mg', 1, 1, 1, 0, 5, 'Uống khi sốt trên 38,5 độ'], ['Ambroxol 30mg', 1, 1, 1, 0, 5, 'Uống sau ăn'], ['Loratadin 10mg', 0, 0, 0, 1, 5, 'Uống buổi tối']] },
     ],
@@ -74,22 +75,22 @@ const PATIENTS = [
     personalHistory: 'Viêm mũi dị ứng từ nhỏ, hay tái phát khi giao mùa. Chưa phẫu thuật.',
     conditions: ['J30.4'], family: [['MOTHER', 'J30.4', 30]],
     visits: [
-      { ago: 158, dept: TMH, reason: 'Nghẹt mũi, hắt hơi từng tràng buổi sáng', dx: [['J30.4', 'Viêm mũi dị ứng']], vit: { pulse: 76, w: 52000 }, rx: [['Loratadin 10mg', 0, 0, 0, 1, 14, 'Uống buổi tối'], ['Natri clorid 0.9% nhỏ mắt, mũi', 1, 1, 1, 1, 14, 'Nhỏ mũi, rửa sạch trước khi dùng thuốc khác']] },
-      { ago: 97, dept: TMH, reason: 'Đau vùng trán, chảy mũi vàng, sốt nhẹ', dx: [['J01.9', 'Viêm xoang cấp']], vit: { pulse: 84, temp: 37.9, w: 52000 }, rx: [['Cefuroxim 500mg', 1, 0, 0, 1, 7, 'Uống sau ăn, đủ liệu trình'], ['Xylometazolin 0.1% xịt mũi', 1, 0, 0, 1, 5, 'Xịt mỗi bên mũi một lần, không quá 5 ngày'], ['Paracetamol 500mg', 1, 1, 1, 0, 3, 'Uống khi sốt hoặc đau đầu']] },
-      { ago: 41, dept: TMH, reason: 'Đau họng, nuốt vướng ba ngày', dx: [['J02.9', 'Viêm họng cấp']], vit: { pulse: 80, temp: 37.4, w: 51500 }, rx: [['Azithromycin 500mg', 1, 0, 0, 0, 3, 'Uống một lần mỗi ngày, xa bữa ăn'], ['Ambroxol 30mg', 1, 1, 1, 0, 5, 'Uống sau ăn']] },
-      { ago: 11, dept: TMH, reason: 'Tái khám viêm mũi dị ứng, nghẹt mũi về đêm', dx: [['J30.4', 'Viêm mũi dị ứng']], vit: { pulse: 74, w: 52000 }, rx: [['Cetirizin 10mg', 0, 0, 0, 1, 14, 'Uống buổi tối'], ['Montelukast 10mg', 0, 0, 0, 1, 14, 'Uống buổi tối']] },
+      { ago: 158, dept: HOHAP, reason: 'Nghẹt mũi, hắt hơi từng tràng buổi sáng', dx: [['J30.4', 'Viêm mũi dị ứng']], vit: { pulse: 76, w: 52000 }, rx: [['Loratadin 10mg', 0, 0, 0, 1, 14, 'Uống buổi tối'], ['Natri clorid 0.9% nhỏ mắt, mũi', 1, 1, 1, 1, 14, 'Nhỏ mũi, rửa sạch trước khi dùng thuốc khác']] },
+      { ago: 97, dept: HOHAP, reason: 'Đau vùng trán, chảy mũi vàng, sốt nhẹ', dx: [['J01.9', 'Viêm xoang cấp']], vit: { pulse: 84, temp: 37.9, w: 52000 }, rx: [['Cefuroxim 500mg', 1, 0, 0, 1, 7, 'Uống sau ăn, đủ liệu trình'], ['Xylometazolin 0.1% xịt mũi', 1, 0, 0, 1, 5, 'Xịt mỗi bên mũi một lần, không quá 5 ngày'], ['Paracetamol 500mg', 1, 1, 1, 0, 3, 'Uống khi sốt hoặc đau đầu']] },
+      { ago: 41, dept: HOHAP, reason: 'Đau họng, nuốt vướng ba ngày', dx: [['J02.9', 'Viêm họng cấp']], vit: { pulse: 80, temp: 37.4, w: 51500 }, rx: [['Azithromycin 500mg', 1, 0, 0, 0, 3, 'Uống một lần mỗi ngày, xa bữa ăn'], ['Ambroxol 30mg', 1, 1, 1, 0, 5, 'Uống sau ăn']] },
+      { ago: 11, dept: HOHAP, reason: 'Tái khám viêm mũi dị ứng, nghẹt mũi về đêm', dx: [['J30.4', 'Viêm mũi dị ứng']], vit: { pulse: 74, w: 52000 }, rx: [['Cetirizin 10mg', 0, 0, 0, 1, 14, 'Uống buổi tối'], ['Montelukast 10mg', 0, 0, 0, 1, 14, 'Uống buổi tối']] },
     ],
   },
   {
-    fullName: 'Lê Minh Khang', dob: '2020-05-09', gender: 'male', phone: '0903115503', child: { relative: 'Lê Quốc Bảo', relation: 'Bố', phone: '0903115513' }, street: '8/2 Trần Hưng Đạo',
-    allergens: ['Sữa bò', 'Trứng'], allergyNote: 'Nổi mẩn quanh miệng khi uống sữa bò tươi; tránh trứng sống.',
-    personalHistory: 'Sinh thường đủ tháng, 3,2 kg. Tiêm chủng đủ theo lịch. Hay viêm họng khi đi nhà trẻ.',
-    conditions: [], family: [['FATHER', 'J45.9', 20]],
+    fullName: 'Lê Minh Khang', dob: '1982-05-09', gender: 'male', phone: '0903115503', nationalId: '079082056789', job: 'CONG_NHAN', street: '8/2 Trần Hưng Đạo',
+    allergens: ['Bụi nhà', 'Hải sản'], allergyNote: 'Khò khè, ngứa mũi khi tiếp xúc nhiều bụi; nổi mề đay sau khi ăn hải sản.',
+    personalHistory: 'Hen phế quản từ nhỏ, thỉnh thoảng lên cơn khi giao mùa. Hút thuốc lá khoảng 10 năm, đã bỏ từ 2023.',
+    conditions: ['J45.9'], family: [['FATHER', 'J45.9', 50]],
     visits: [
-      { ago: 144, dept: NHI, reason: 'Sốt, ho, chảy mũi hai ngày', dx: [['J06.9', 'Nhiễm trùng hô hấp trên cấp']], vit: { pulse: 112, temp: 38.4, resp: 26, w: 19500, h: 1100 }, rx: [['Paracetamol 250mg gói', 1, 1, 1, 0, 3, 'Uống khi sốt trên 38,5 độ, cách nhau 4–6 giờ'], ['Natri clorid 0.9% nhỏ mắt, mũi', 1, 1, 1, 1, 5, 'Nhỏ mũi trước khi bú, ăn']] },
-      { ago: 88, dept: NHI, reason: 'Đau họng, sốt cao, biếng ăn', dx: [['J03.9', 'Viêm amidan cấp']], vit: { pulse: 118, temp: 38.9, resp: 28, w: 19800, h: 1110 }, rx: [['Cefixim 200mg', 1, 0, 0, 1, 7, 'Uống sau ăn, chia đúng liều theo cân nặng'], ['Paracetamol 250mg gói', 1, 1, 1, 0, 3, 'Uống khi sốt']] },
-      { ago: 35, dept: NHI, reason: 'Tiêu chảy, nôn hai lần trong ngày', dx: [['A09', 'Tiêu chảy và viêm dạ dày ruột'] ], vit: { pulse: 108, temp: 37.6, resp: 24, w: 20100, h: 1115 }, rx: [['Oresol gói', 1, 1, 1, 0, 3, 'Pha đủ nước, uống từng ngụm nhỏ'], ['Diosmectit 3g gói', 1, 1, 1, 0, 3, 'Pha với nước, uống xa các thuốc khác']] },
-      { ago: 7, dept: NHI, reason: 'Ho kéo dài, khò khè về đêm', dx: [['J20.9', 'Viêm phế quản cấp']], vit: { pulse: 104, temp: 37.2, resp: 26, w: 20400, h: 1120 }, rx: [['Ambroxol 30mg', 1, 1, 0, 0, 5, 'Uống sau ăn'], ['Salbutamol 2mg', 1, 0, 1, 0, 3, 'Uống khi khò khè, theo chỉ định bác sĩ']] },
+      { ago: 151, dept: HOHAP, reason: 'Khò khè, khó thở về đêm hai tuần', dx: [['J45.9', 'Hen phế quản']], vit: { sys: 124, dia: 80, pulse: 92, temp: 36.8, resp: 22, w: 68000, h: 1700 }, rx: [['Salbutamol 2mg', 1, 0, 1, 0, 7, 'Uống khi khò khè, theo chỉ định bác sĩ'], ['Montelukast 10mg', 0, 0, 0, 1, 30, 'Uống buổi tối']] },
+      { ago: 96, dept: HOHAP, reason: 'Ho có đờm, sốt nhẹ, đau ngực khi ho', dx: [['J20.9', 'Viêm phế quản cấp']], vit: { sys: 126, dia: 82, pulse: 96, temp: 37.9, resp: 22, w: 68500, h: 1700 }, rx: [['Ambroxol 30mg', 1, 1, 1, 0, 7, 'Uống sau ăn'], ['Paracetamol 500mg', 1, 1, 1, 0, 5, 'Uống khi sốt trên 38,5 độ']] },
+      { ago: 52, dept: TIEUHOA, reason: 'Đau thượng vị, ợ hơi sau ăn một tuần', dx: [['K29.7', 'Viêm dạ dày']], vit: { sys: 122, dia: 78, pulse: 80, w: 68000, h: 1700 }, rx: [['Esomeprazol 40mg', 1, 0, 0, 0, 14, 'Uống trước ăn sáng 30 phút'], ['Domperidon 10mg', 1, 1, 1, 0, 7, 'Uống trước ăn 15 phút']] },
+      { ago: 13, dept: HOHAP, reason: 'Tái khám hen phế quản, lấy thuốc', dx: [['J45.9', 'Hen phế quản']], vit: { sys: 120, dia: 78, pulse: 78, temp: 36.7, resp: 18, w: 68000, h: 1700 }, rx: [['Montelukast 10mg', 0, 0, 0, 1, 30, 'Uống buổi tối'], ['Salbutamol 2mg', 1, 0, 1, 0, 5, 'Uống khi khò khè']] },
     ],
   },
   {
@@ -102,7 +103,7 @@ const PATIENTS = [
       { ago: 141, dept: NOI, reason: 'Đau thắt lưng lan xuống mông, khó cúi người', dx: [['M54.5', 'Đau thắt lưng']], vit: { sys: 142, dia: 88, pulse: 80, w: 57500 }, rx: [['Eperison 50mg', 1, 1, 1, 0, 10, 'Uống sau ăn'], ['Methocarbamol 500mg', 0, 0, 0, 1, 10, 'Uống buổi tối'], ['Paracetamol 500mg', 1, 1, 1, 0, 10, 'Uống khi đau, tối đa 4 viên mỗi ngày']] },
       { ago: 86, dept: TIM, reason: 'Tái khám tăng huyết áp, xét nghiệm mỡ máu cao', dx: [['I10', 'Tăng huyết áp'], ['E78.5', 'Rối loạn lipid máu']], vit: { sys: 140, dia: 86, pulse: 78, w: 57500 }, rx: [['Perindopril 4mg', 1, 0, 0, 0, 30, 'Uống buổi sáng trước ăn'], ['Rosuvastatin 10mg', 0, 0, 0, 1, 30, 'Uống buổi tối']] },
       { ago: 46, dept: TIM, reason: 'Tái khám, không đau ngực, ngủ ngon', dx: [['I10', 'Tăng huyết áp']], vit: { sys: 134, dia: 82, pulse: 74, w: 57000 }, rx: [['Perindopril 4mg', 1, 0, 0, 0, 30, 'Uống buổi sáng trước ăn'], ['Bisoprolol 5mg', 1, 0, 0, 0, 30, 'Uống buổi sáng'], ['Rosuvastatin 10mg', 0, 0, 0, 1, 30, 'Uống buổi tối']] },
-      { ago: 6, dept: NOI, reason: 'Đau thượng vị, buồn nôn sau bữa tối', dx: [['K29.7', 'Viêm dạ dày']], vit: { sys: 132, dia: 80, pulse: 76, w: 57000 }, rx: [['Pantoprazol 40mg', 1, 0, 0, 0, 14, 'Uống trước ăn sáng 30 phút'], ['Sucralfat 1g gói', 1, 0, 0, 1, 14, 'Uống xa bữa ăn']] },
+      { ago: 6, dept: TIEUHOA, reason: 'Đau thượng vị, buồn nôn sau bữa tối', dx: [['K29.7', 'Viêm dạ dày']], vit: { sys: 132, dia: 80, pulse: 76, w: 57000 }, rx: [['Pantoprazol 40mg', 1, 0, 0, 0, 14, 'Uống trước ăn sáng 30 phút'], ['Sucralfat 1g gói', 1, 0, 0, 1, 14, 'Uống xa bữa ăn']] },
     ],
   },
 ];

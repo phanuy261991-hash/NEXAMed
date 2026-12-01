@@ -2,6 +2,11 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 01/12/2026 (phần 6) — Dữ liệu mẫu nội khoa người lớn, dựng sạch bằng một lệnh (`docs/DECISIONS.md` #321)
+
+- Cơ sở dữ liệu dev được xoá và dựng lại: phòng khám Hòa Hưng là nội khoa chỉ khám người lớn (5 khoa nội), 174 bệnh nhân 18–82 tuổi, 102 lượt khám hôm nay (70 người đang chờ) đủ trạng thái, kho thuốc/vật tư có tồn, danh mục xét nghiệm/siêu âm/X-quang/điện tim, 4 bệnh nhân có hồ sơ khám cũ và biểu đồ xét nghiệm. Không còn dữ liệu rải kiểu test.
+- Lệnh mới `node scripts/demo-data/rebuild-demo.mjs --yes` dựng lại tất cả; thêm `seed-demo-base.mjs` và `seed-demo-paraclinical.mjs`; chỉnh các bộ dựng cũ theo nội khoa người lớn.
+
 ## 01/12/2026 (phần 5) — Cảnh báo dị ứng thanh đỏ đặc + pill thông tin bệnh nhân (`docs/DECISIONS.md` #320)
 
 - Banner dị ứng ở hồ sơ bệnh nhân và màn khám đổi sang thanh nền đỏ đặc, chữ trắng, chip trắng (không còn nền hồng nhạt viền hồng nhạt). Dòng Mã BN / giới / tuổi / SĐT dùng pill viền mảnh nền trắng (`InfoPill`) cho cả hai màn.

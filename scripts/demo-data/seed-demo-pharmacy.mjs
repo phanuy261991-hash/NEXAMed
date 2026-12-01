@@ -42,6 +42,21 @@ const MFR = ['HS00006', 'HS00001', 'HS00003', 'HS00008', 'HS00007', 'HS00005', '
 
 // [tên, [[hoạt chất, mg trên 1 đơn vị], ...], dạng bào chế, đơn vị, nhóm, đường dùng, giá nhập, giá bán, cách dùng, tồn tối thiểu]
 const DRUGS = [
+  // Nội khoa người lớn: giảm đau, huyết áp, mỡ máu, đái tháo đường, dạ dày, dị ứng, hô hấp
+  ['Paracetamol 500mg', [['Paracetamol', 500]], 'F01', 'V', 'N02', 'U01', 250, 600, 'Uống khi sốt trên 38,5 độ hoặc khi đau, cách nhau 4–6 giờ', 300],
+  ['Amlodipin 5mg', [['Amlodipin', 5]], 'F01', 'V', 'N08', 'U01', 400, 900, 'Uống sau ăn sáng', 200],
+  ['Losartan 50mg', [['Losartan kali', 50]], 'F01', 'V', 'N08', 'U01', 1300, 2400, 'Uống một lần mỗi ngày, cùng giờ', 150],
+  ['Atorvastatin 20mg', [['Atorvastatin', 20]], 'F01', 'V', 'N08', 'U01', 1100, 2200, 'Uống buổi tối', 150],
+  ['Metformin 850mg', [['Metformin hydroclorid', 850]], 'F01', 'V', 'N10', 'U01', 700, 1500, 'Uống trong bữa ăn', 200],
+  ['Gliclazid 60mg', [['Gliclazid', 60]], 'F01', 'V', 'N10', 'U01', 2100, 3500, 'Uống trong bữa ăn sáng', 100],
+  ['Esomeprazol 40mg', [['Esomeprazol', 40]], 'F01', 'V', 'N09', 'U01', 3800, 6000, 'Uống trước ăn sáng 30 phút', 100],
+  ['Omeprazol 20mg', [['Omeprazol', 20]], 'F02', 'V', 'N09', 'U01', 900, 1800, 'Uống trước ăn sáng 30 phút', 150],
+  ['Domperidon 10mg', [['Domperidon', 10]], 'F01', 'V', 'N09', 'U01', 600, 1200, 'Uống trước ăn 15 phút', 150],
+  ['Loratadin 10mg', [['Loratadin', 10]], 'F01', 'V', 'N04', 'U01', 500, 1100, 'Uống buổi tối', 150],
+  ['Cetirizin 10mg', [['Cetirizin', 10]], 'F01', 'V', 'N04', 'U01', 450, 1000, 'Uống buổi tối', 150],
+  ['Salbutamol 2mg', [['Salbutamol', 2]], 'F01', 'V', 'N07', 'U01', 200, 500, 'Uống khi khò khè, theo chỉ định bác sĩ', 150],
+  ['Cefuroxim 500mg', [['Cefuroxim axetil', 500]], 'F01', 'V', 'N01', 'U01', 5200, 8200, 'Uống sau ăn, đủ liệu trình', 100],
+  ['Azithromycin 500mg', [['Azithromycin', 500]], 'F01', 'V', 'N01', 'U01', 7800, 11500, 'Uống một lần mỗi ngày, xa bữa ăn', 100],
   // Kháng sinh
   ['Cefixim 200mg', [['Cefixim', 200]], 'F02', 'V', 'N01', 'U01', 4200, 6500, 'Uống sau ăn, ngày 2 lần', 100],
   ['Cefpodoxim 100mg', [['Cefpodoxim proxetil', 100]], 'F01', 'V', 'N01', 'U01', 5800, 8500, 'Uống trong bữa ăn', 100],
@@ -50,9 +65,7 @@ const DRUGS = [
   ['Clarithromycin 500mg', [['Clarithromycin', 500]], 'F01', 'V', 'N01', 'U01', 6800, 9800, 'Uống sau ăn', 100],
   ['Metronidazol 250mg', [['Metronidazol', 250]], 'F01', 'V', 'N01', 'U01', 450, 900, 'Uống trong bữa ăn', 100],
   ['Doxycyclin 100mg', [['Doxycyclin', 100]], 'F02', 'V', 'N01', 'U01', 700, 1400, 'Uống sau ăn, không nằm ngay sau uống', 100],
-  ['Amoxicillin 250mg gói', [['Amoxicillin', 250]], 'F06', 'G', 'N01', 'U01', 1500, 2600, 'Pha với nước, uống sau ăn', 100],
   // Giảm đau, hạ sốt, kháng viêm
-  ['Paracetamol 250mg gói', [['Paracetamol', 250]], 'F06', 'G', 'N02', 'U01', 900, 1800, 'Pha với nước, cách nhau tối thiểu 4 giờ', 150],
   ['Meloxicam 7.5mg', [['Meloxicam', 7.5]], 'F01', 'V', 'N02', 'U01', 350, 800, 'Uống sau ăn no', 100],
   ['Celecoxib 200mg', [['Celecoxib', 200]], 'F02', 'V', 'N02', 'U01', 2200, 3800, 'Uống sau ăn', 100],
   ['Etoricoxib 60mg', [['Etoricoxib', 60]], 'F01', 'V', 'N02', 'U01', 3400, 5200, 'Uống sau ăn', 100],
@@ -109,12 +122,7 @@ const DRUGS = [
   // Tiết niệu
   ['Tamsulosin 0.4mg', [['Tamsulosin hydroclorid', 0.4]], 'F02', 'V', 'N16', 'U01', 2800, 4500, 'Uống sau bữa ăn tối', 60],
   // Dùng ngoài, tai mũi họng, mắt
-  ['Betamethason 0.064% kem', [['Betamethason dipropionat', 0.64]], 'F12', 'T', 'N13', 'U13', 14000, 24000, 'Thoa mỏng ngày 2 lần', 30],
-  ['Clotrimazol 1% kem', [['Clotrimazol', 10]], 'F12', 'T', 'N13', 'U13', 9500, 17000, 'Thoa vùng da bị bệnh ngày 2 lần', 30],
-  ['Mupirocin 2% mỡ', [['Mupirocin', 20]], 'F12', 'T', 'N13', 'U13', 31000, 52000, 'Thoa ngày 2–3 lần, không quá 10 ngày', 30],
-  ['Acyclovir 5% kem', [['Acyclovir', 50]], 'F12', 'T', 'N13', 'U13', 16000, 28000, 'Thoa ngày 5 lần', 30],
   ['Natri clorid 0.9% nhỏ mắt, mũi', [['Natri clorid', 9]], 'F11', 'L', 'N12', 'U07', 2800, 6000, 'Nhỏ 2–3 giọt mỗi lần', 60],
-  ['Tobramycin 0.3% nhỏ mắt', [['Tobramycin', 3]], 'F11', 'L', 'N12', 'U07', 21000, 38000, 'Nhỏ 1–2 giọt, ngày 4 lần', 30],
   ['Xylometazolin 0.1% xịt mũi', [['Xylometazolin hydroclorid', 1]], 'F13', 'L', 'N12', 'U09', 18000, 32000, 'Xịt mỗi bên mũi 1–2 nhát, tối đa 5 ngày', 30],
 ];
 
@@ -139,6 +147,7 @@ const SUPPLIERS = [
   ['Công ty Cổ phần Dược Sài Gòn Việt', '0309712458', '028 3930 7741', '47 Nguyễn Đình Chiểu, Phường Võ Thị Sáu, Thành phố Hồ Chí Minh', 'Anh Lê Quốc Bảo'],
   ['Công ty TNHH Phân phối Dược Minh Long', '0314025687', '028 3844 1206', '215 Lê Văn Sỹ, Phường Nhiêu Lộc, Thành phố Hồ Chí Minh', 'Chị Trần Ngọc Diệp'],
   ['Công ty TNHH Thiết bị Y tế Minh An', '0313557901', '028 3811 9032', '9 Hồ Văn Huê, Phường Phú Nhuận, Thành phố Hồ Chí Minh', 'Anh Võ Thanh Sơn'],
+  ['Công ty Cổ phần Dược phẩm Nam Phương', '0305874219', '028 3925 6684', '62 Trần Hưng Đạo, Phường Cầu Ông Lãnh, Thành phố Hồ Chí Minh', 'Chị Nguyễn Thị Lan Phương'], // nhà cung cấp chính (kháng sinh, tim mạch)
 ];
 // nhóm thuốc → chỉ số nhà cung cấp trong danh sách (0 = Nam Phương có sẵn)
 const GROUP_SUPPLIER = { N01: 'NP', N08: 'NP', N02: 0, N03: 0, N04: 0, N07: 0, N09: 1, N10: 1, N15: 1, N16: 1, N05: 2, N12: 2, N13: 2 };
@@ -161,6 +170,7 @@ const ensureSupplier = async (s) => {
 const extraIds = [];
 for (const s of SUPPLIERS) extraIds.push(await ensureSupplier(s));
 supplierIds[0] = extraIds[0]; supplierIds[1] = extraIds[1]; supplierIds[2] = extraIds[2]; supplierIds.SUP = extraIds[3];
+supplierIds.NP ??= extraIds[4]; // nhà cung cấp chính (Nam Phương) là mục thứ năm của SUPPLIERS
 
 // 2) Hoạt chất còn thiếu
 const ingredientCatalog = (await get('/reference-catalog/ACTIVE_INGREDIENT?includeInactive=true')).items;
@@ -182,10 +192,11 @@ const allExisting = [...existing];
 while (cursor) { const p = await call('GET', `/drugs?limit=100&cursor=${cursor}`); allExisting.push(...p.items); cursor = p.items.length === 100 ? p.items[p.items.length - 1].id : null; }
 const byName = new Map(allExisting.map((d) => [d.name.toLowerCase(), d]));
 const created = [];
+const existingStock = []; // mặt hàng của bộ mẫu đã có sẵn (chạy lại): chỉ cần nhập kho nếu kho chưa có phiếu nhập nào
 let idx = 0;
 for (const [name, ings, form, unit, group, route, cost, sell, usage, min] of DRUGS) {
   idx++;
-  if (byName.has(name.toLowerCase())) continue;
+  if (byName.has(name.toLowerCase())) { existingStock.push({ ...byName.get(name.toLowerCase()), _cost: cost, _group: group, _min: min }); continue; }
   const body = {
     name, itemType: 'MEDICINE', isBatchManaged: true, baseUnitCode: U[unit], defaultSellPrice: sell, drugGroupCode: group, routeCode: route,
     manufacturerCode: MFR[idx % MFR.length], minStockAlert: min, controlType: 'NORMAL', isPrescriptionOnly: !['N12', 'N13', 'N15'].includes(group),
@@ -201,7 +212,7 @@ let sIdx = 0;
 const createdSupplies = [];
 for (const [name, unit, cost, sell, reg, min] of SUPPLIES) {
   sIdx++;
-  if (byName.has(name.toLowerCase())) continue;
+  if (byName.has(name.toLowerCase())) { existingStock.push({ ...byName.get(name.toLowerCase()), _cost: cost, _group: 'SUP', _min: min }); continue; }
   const body = { name, itemType: 'SUPPLY', isBatchManaged: true, baseUnitCode: U[unit], drugGroupCode: supplyGroup, manufacturerCode: MFR[(sIdx + 3) % MFR.length], minStockAlert: min, registrationNumber: reg, supplyUsageNature: 'SINGLE_USE', internalUseOnly: sell === 0, ...(sell ? { defaultSellPrice: sell } : {}) };
   try { const d = await call('POST', '/drugs', body); createdSupplies.push({ ...d, _cost: cost, _group: 'SUP', _min: min }); }
   catch (e) { log('  (không tạo được vật tư)', name, e.message.slice(0, 200)); }
@@ -212,7 +223,8 @@ log(`Vật tư: đã thêm ${createdSupplies.length} mặt hàng mới.`);
 const lot = (name, n) => `${strip(name).replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase()}${String(24 + (n % 2)).padStart(2, '0')}${String(1 + ((n * 5) % 12)).padStart(2, '0')}${'ABC'[n % 3]}`;
 const expiryFor = (n) => `${2027 + (n % 2)}-${String(1 + ((n * 7) % 12)).padStart(2, '0')}-${String(10 + ((n * 3) % 18)).padStart(2, '0')}`;
 const groups = {};
-[...created, ...createdSupplies].forEach((d, n) => {
+const haveReceipts = ((await get('/inventory/receipts?limit=1')).items ?? []).length > 0;
+[...created, ...createdSupplies, ...(haveReceipts ? [] : existingStock)].forEach((d, n) => {
   const sup = d._group === 'SUP' ? supplierIds.SUP : supplierIds[GROUP_SUPPLIER[d._group]] ?? supplierIds.NP;
   (groups[sup] ??= []).push({ d, n });
 });
@@ -234,7 +246,8 @@ log(`Phiếu nhập: đã lập và duyệt ${receipts} phiếu.`);
 // 5) Vài lô sắp hết hạn của thuốc có sẵn (để trang "Cảnh báo hạn dùng" có dữ liệu) — chỉ làm khi chưa có
 const warn = await get('/inventory/expiry-warnings?limit=50');
 if ((warn.expiringSoonCount ?? 0) < 4) {
-  const pick = ['Paracetamol 500mg', 'Ibuprofen 400mg', 'Vitamin C 500mg', 'Loperamid 2mg', 'Cetirizin 10mg', 'Amoxicillin 500mg'];
+  for (const d of [...created, ...createdSupplies]) byName.set(d.name.toLowerCase(), d); // gồm cả mặt hàng vừa tạo ở lần chạy này
+  const pick = ['Paracetamol 500mg', 'Cetirizin 10mg', 'Omeprazol 20mg', 'Amlodipin 5mg', 'Metformin 850mg', 'Domperidon 10mg'];
   const lines = pick.map((n) => byName.get(n.toLowerCase())).filter(Boolean).map((d, i) => ({ drugId: d.id, unitCode: d.baseUnitCode, quantity: 120 + i * 40, unitCost: Math.max(100, Math.round((d.lastPurchaseUnitCost ?? 500))), batchNo: `LH25${String(4 + i).padStart(2, '0')}${'AB'[i % 2]}`, expiryDate: addDays(TODAY, 5 + i * 5) }));
   if (lines.length) {
     const r = await call('POST', '/inventory/receipts', { warehouseId: warehouse.id, supplierId: supplierIds.NP, receiptType: 'PURCHASE', occurredAt: new Date(Date.now() - 40 * 86_400_000).toISOString(), note: 'Nhập bổ sung', supplierInvoiceNo: 'NP-0098', lines });

@@ -2,6 +2,8 @@
 
 Hai script Playwright chạy trên Chrome thật. Xem quy tắc ở `.claude/docs/ui-guidelines.md` mục 15 (đa kích thước) và mục 16 (độ đậm), quyết định ở `docs/DECISIONS.md` #240.
 
+> **Cảnh báo**: nhiều kịch bản ở đây TỰ TẠO dữ liệu thử (tiền tố `KIEM…`) mà hệ thống không cho xoá. KHÔNG chạy chúng trên công ty mẫu Hòa Hưng (dữ liệu sạch, xem `scripts/demo-data/README.md`); dùng một công ty thử riêng.
+
 ## Chuẩn bị
 1. `pnpm dev` (web 5173 + API 3001) và DB dev có dữ liệu mẫu.
 2. Cài `playwright-core` ở MỘT thư mục tạm (không đưa vào repo): `npm i playwright-core@1.49.1`, rồi đặt `PLAYWRIGHT_CORE=<thư-mục-tạm>/node_modules/playwright-core`.
