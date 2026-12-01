@@ -42,6 +42,11 @@ Tab/pill con trong trang, hộp thoại, trạng thái có dữ liệu lớn, tr
 - `windowed-tables-check.cjs` — các bảng cuộn ảo (Phát thuốc, Tồn kho, Sổ kho, Chất lượng): chỉ dựng ít hàng, cuộn tới cuối đúng hàng cuối, cột thẳng đầu bảng, bấm nút trong hàng, không lỗi Console.
 - `api-endpoint-timing.cjs` — thời gian MÁY CHỦ của các endpoint đọc nghi chậm (gọi thẳng API, lần nguội + trung vị + KB). Chạy API production (`cd apps/api && NODE_ENV=production node dist/main.js`). Sàn đo Windows ~15 ms nên chỉ tin số > ~30 ms; đăng nhập bị giới hạn 10 lần/phút/tài khoản nên đừng gọi lặp liên tục.
 
+## Hộp "Chọn phòng" và hộp "Diễn biến" (#318, #317, 01/12/2026)
+
+- `room-picker-check.cjs` — hộp "Chọn phòng làm việc hôm nay": thẻ có tầng + bác sĩ đang dùng, ô tìm từ 8 phòng, chọn/Enter/bấm đúp, Bỏ qua/Esc/đóng, bắt buộc chọn ở Hàng đợi khám, Đổi phòng, lỗi 404/503, 3 cỡ màn hình, đo font thật. Tự dựng (tiền tố KIEMPHONG) và dọn dữ liệu. Kỳ vọng 32/32.
+- `patient-progress-check.cjs` — hộp "Diễn biến" ở màn khám (cần `UI_AUDIT_ENCOUNTER` = id lượt khám của bệnh nhân nhiều sinh hiệu/xét nghiệm): 2 tab, khoảng thời gian, in thật (PDF), rỗng/1 lần đo/trẻ em/lỗi/mất mạng, không quyền, cỡ màn hình, đo font thật. Kỳ vọng 40/40.
+
 ## Kiểm font Be Vietnam Pro (#314, 30/11/2026)
 
 Dùng chung `layout-audit.cjs` (cùng đăng nhập, cùng danh sách trang):

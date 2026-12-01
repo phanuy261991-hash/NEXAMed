@@ -19,8 +19,8 @@ export class DoctorRoomSessionController {
 
   @Get('options')
   async listOptions(@Req() req: Request) {
-    const { tenantId } = req.user!;
-    return this.doctorRoomSessionService.listRoomOptions(tenantId, requireBranchId(req.user!));
+    const { tenantId, userId } = req.user!;
+    return this.doctorRoomSessionService.listRoomOptions(tenantId, requireBranchId(req.user!), userId);
   }
 
   @Get('my-session')

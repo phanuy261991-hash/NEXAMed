@@ -43,6 +43,22 @@ export class DoctorRoomSessionRepository {
     return row ? { roomId: row.room_id, roomName: row.room_name, workDate } : null;
   }
 
+  /** Bác sĩ KHÁC đang ngồi từng phòng hôm nay ở chi nhánh (key = roomId, tên hiển thị sắp A→Z) — hộp "Chọn phòng làm việc" chỉ hiện để tham khảo. Bỏ qua tài khoản đã ngưng. */
+  async listOtherDoctorNamesByRoomToday(tx: Prisma.TransactionClient, tenantId: string, branchId: string, excludeDoctorId: string): Promise<Map<string, string[]>> {
+    const workDate = getVietnamDateString();
+    const rows = await tx.$queryRaw<{ room_id: string; name: string }[]>`
+      SELECT s.room_id, COALESCE(NULLIF(btrim(u.display_name), ''), u.full_name) AS name
+      FROM doctor_room_session s
+      JOIN user_account u ON u.tenant_id = s.tenant_id AND u.id = s.doctor_id
+      WHERE s.tenant_id = ${tenantId}::uuid AND s.branch_id = ${branchId}::uuid AND s.work_date = ${workDate}::date AND s.deleted_at IS NULL
+        AND s.doctor_id <> ${excludeDoctorId}::uuid AND u.deleted_at IS NULL AND u.is_active
+      ORDER BY name
+    `;
+    const byRoom = new Map<string, string[]>();
+    for (const row of rows) byRoom.set(row.room_id, [...(byRoom.get(row.room_id) ?? []), row.name]);
+    return byRoom;
+  }
+
   /**
    * Phân công hôm nay của TOÀN tenant (key = doctorId) — nguồn cho
    * `ClinicConfigReaderPort.getTodayDoctorRoomAssignments()`, tận dụng đúng index arbiter ở trên

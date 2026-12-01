@@ -4,6 +4,7 @@ import type { PatientParaclinicalResultRow } from '@nexamed/shared';
 import { formatClockTime } from '../../shared/format/time';
 import { PrintButton } from '../../shared/print/PrintButton';
 import { EmptyState } from '../../shared/ui/EmptyState';
+import { FlagArrow } from '../../shared/ui/FlagArrow';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { lookupStatusBadge } from '../clinical-order/clinical-order-book-labels';
@@ -196,9 +197,9 @@ function renderCell(key: string, row: PatientParaclinicalResultRow, group: Parac
       return row.abnormals.length > 0 ? (
         <div className="flex flex-wrap gap-1">
           {row.abnormals.map((a, i) => (
-            <span key={i} className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11.5px] font-semibold text-white ${a.flag === 'LOW' ? 'bg-amber-500' : 'bg-rose-600'}`}>
+            <span key={i} className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11.5px] font-semibold text-white ${a.flag === 'LOW' ? 'bg-amber-500' : 'bg-rose-600'}`}>
               {a.label} {a.valueText.replace('.', ',')}
-              {a.unit ? ` ${a.unit}` : ''} {a.flag === 'HIGH' ? '↑' : a.flag === 'LOW' ? '↓' : '!'}
+              {a.unit ? ` ${a.unit}` : ''} {a.flag === 'HIGH' ? <FlagArrow direction="up" size={10} /> : a.flag === 'LOW' ? <FlagArrow direction="down" size={10} /> : '!'}
             </span>
           ))}
         </div>

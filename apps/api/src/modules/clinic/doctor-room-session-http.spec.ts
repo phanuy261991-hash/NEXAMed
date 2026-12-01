@@ -167,6 +167,54 @@ describe('HTTP e2e — /api/v1/rooms/options, /api/v1/rooms/my-session', () => {
     expect(res.body.data.items.some((r: { name: string }) => r.name.startsWith('Phòng Nội'))).toBe(false);
   });
 
+  it('GET /rooms/options kèm tầng và tên bác sĩ KHÁC đang dùng phòng hôm nay (không gồm chính mình, không gồm chi nhánh khác/tài khoản ngưng/công ty khác)', async () => {
+    const tenantId = fixture.tenantA.id;
+    const floor = await privileged.floor.create({ data: { tenantId, branchId: await getDefaultBranchId(privileged, tenantId), name: 'Tầng 7', createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR } });
+    const roomId = await createRoom(tenantId, 'Phòng có tầng');
+    await privileged.room.update({ where: { id: roomId }, data: { floorId: floor.id } });
+    const noFloorRoomId = await createRoom(tenantId, 'Phòng chưa gán tầng');
+
+    const mine = await createUserWithRole(tenantId, 'doctor');
+    const colleague = await createUserWithRole(tenantId, 'doctor');
+    const stopped = await createUserWithRole(tenantId, 'doctor');
+    await privileged.userAccount.update({ where: { id: colleague.userId }, data: { displayName: 'BS. Đồng nghiệp Một' } });
+    await privileged.userAccount.update({ where: { id: stopped.userId }, data: { displayName: 'BS. Đã nghỉ' } });
+    for (const doc of [mine, colleague, stopped]) {
+      const set = await request(app.getHttpServer()).put('/api/v1/rooms/my-session').set(authed(doc.token)).send({ roomId });
+      expect(set.status).toBe(200);
+    }
+    await privileged.userAccount.update({ where: { id: stopped.userId }, data: { isActive: false } });
+
+    // Phiên của bác sĩ ở CHI NHÁNH KHÁC (dữ liệu lệch cố ý: cùng room_id) không được lọt vào danh sách bác sĩ đang dùng; phòng của chi nhánh khác cũng không hiện.
+    const otherBranch = await privileged.branch.create({ data: { tenantId, code: `ZR${Date.now() % 100000}`, name: 'Chi nhánh khác', createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR } });
+    const otherRoom = await privileged.room.create({ data: { tenantId, branchId: otherBranch.id, name: 'Phòng chi nhánh khác', createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR } });
+    const stranger = await createUserWithRole(tenantId, 'doctor');
+    await privileged.$executeRaw`
+      INSERT INTO doctor_room_session (tenant_id, branch_id, doctor_id, room_id, work_date, created_by, updated_by)
+      VALUES (${tenantId}::uuid, ${otherBranch.id}::uuid, ${stranger.userId}::uuid, ${roomId}::uuid, (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date, ${SYSTEM_TEST_ACTOR}::uuid, ${SYSTEM_TEST_ACTOR}::uuid)
+    `;
+
+    const res = await request(app.getHttpServer()).get('/api/v1/rooms/options').set(authed(mine.token));
+    expect(res.status).toBe(200);
+    const items = res.body.data.items as { id: string; name: string; floorName: string | null; otherDoctorNames: string[] }[];
+    const withFloor = items.find((r) => r.id === roomId)!;
+    expect(withFloor.floorName).toBe('Tầng 7');
+    expect(withFloor.otherDoctorNames).toEqual(['BS. Đồng nghiệp Một']);
+    expect(items.find((r) => r.id === noFloorRoomId)).toMatchObject({ floorName: null, otherDoctorNames: [] });
+    expect(items.some((r) => r.id === otherRoom.id)).toBe(false);
+
+    // Người dùng khác nhìn cùng phòng: thấy mình tôi (mine), không thấy chính họ.
+    const seenByColleague = await request(app.getHttpServer()).get('/api/v1/rooms/options').set(authed(colleague.token));
+    const roomForColleague = (seenByColleague.body.data.items as { id: string; otherDoctorNames: string[] }[]).find((r) => r.id === roomId)!;
+    expect(roomForColleague.otherDoctorNames).toHaveLength(1);
+    expect(roomForColleague.otherDoctorNames).not.toContain('BS. Đồng nghiệp Một');
+
+    // Công ty B không thấy phòng/bác sĩ của công ty A.
+    const seenByB = await request(app.getHttpServer()).get('/api/v1/rooms/options').set(authed(tenantBDoctorToken));
+    expect(JSON.stringify(seenByB.body.data)).not.toContain('BS. Đồng nghiệp Một');
+    expect(seenByB.body.data.items.some((r: { id: string }) => r.id === roomId)).toBe(false);
+  });
+
   it('GET /appointments/doctors kèm currentRoomName đúng cho bác sĩ đã chọn phòng, null cho bác sĩ chưa chọn', async () => {
     const doctorB = await createUserWithRole(fixture.tenantB.id, 'doctor');
     const roomB = await createRoom(fixture.tenantB.id, 'Phòng riêng B');

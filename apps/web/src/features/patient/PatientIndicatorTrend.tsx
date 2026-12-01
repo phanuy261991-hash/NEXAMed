@@ -5,6 +5,7 @@ import { ApiError } from '../../shared/api/client';
 import { stripDiacritics } from '../../shared/format/strip-diacritics';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
+import { FlagArrow } from '../../shared/ui/FlagArrow';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { SelectionCheckbox } from '../../shared/ui/SelectionCheckbox';
 import { Skeleton } from '../../shared/ui/Skeleton';
@@ -240,7 +241,7 @@ function TrendPanel({ name, unit, points: allPoints, multiBranch, onOpenResult, 
                 </td>
                 <td className="px-3 py-2 text-center font-medium tabular-nums text-slate-700">{p.referenceText || <span className="text-slate-400">—</span>}</td>
                 <td className="px-3 py-2 text-center">
-                  {p.flag === 'HIGH' ? <StatusBadge tone="danger">Cao ↑</StatusBadge> : p.flag === 'LOW' ? <StatusBadge tone="warning">Thấp ↓</StatusBadge> : p.flag === 'NORMAL' ? <StatusBadge tone="success">Bình thường</StatusBadge> : <span className="text-slate-400">—</span>}
+                  {p.flag === 'HIGH' ? <StatusBadge tone="danger">Cao <FlagArrow direction="up" /></StatusBadge> : p.flag === 'LOW' ? <StatusBadge tone="warning">Thấp <FlagArrow direction="down" /></StatusBadge> : p.flag === 'NORMAL' ? <StatusBadge tone="success">Bình thường</StatusBadge> : <span className="text-slate-400">—</span>}
                 </td>
                 <td className="px-3 py-2 text-center font-semibold tabular-nums text-slate-800">{p.orderNo}</td>
                 <td className="px-3 py-2 text-center">

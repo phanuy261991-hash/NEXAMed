@@ -122,7 +122,7 @@ Ví dụ đã áp dụng: "Đơn vị tính" trong khối "Đơn giá dịch v�
 
 ### 4.1g. `ModalHeader` — tiêu đề modal Thêm/Sửa DÙNG CHUNG (chốt 2026-09-05)
 
-**Cấm viết header modal tay riêng từng nơi** (`<h2>` + dòng chữ phụ nhạt) — dùng `shared/ui/ModalHeader.tsx` cho MỌI modal Thêm/Sửa: badge icon vuông bo góc `bg-blue-600 text-white` (icon Phosphor `weight="fill"`, 20px) đứng cạnh tiêu đề `text-[17px] font-bold`, phụ đề (ví dụ "Danh mục: Dân tộc") hiện dạng pill xám `bg-slate-100 rounded-full` thay vì dòng chữ nhạt cũ, có viền dưới `border-slate-100` ngăn với phần thân form. Props: `icon` (component Phosphor), `title`, `subtitle?`, `right?` (nội dung phụ bên phải, ví dụ badge "Mã: CA00001" chỉ đọc — đặt trước nút đóng), `onClose?` (hiện nút X góc phải).
+**Cấm viết header modal tay riêng từng nơi** (`<h2>` + dòng chữ phụ nhạt) — dùng `shared/ui/ModalHeader.tsx` cho MỌI modal Thêm/Sửa: badge icon vuông bo góc `bg-blue-600 text-white` (icon Phosphor `weight="fill"`, 20px) đứng cạnh tiêu đề `text-[17px] font-bold`, phụ đề (ví dụ "Danh mục: Dân tộc") hiện dạng pill xám `bg-slate-100 rounded-full` thay vì dòng chữ nhạt cũ, có viền dưới `border-slate-100` ngăn với phần thân form. Props: `icon` (component Phosphor), `title`, `subtitle?`, `description?` (một câu mô tả xám dưới tiêu đề, dùng khi hộp cần nói rõ việc sắp làm, ví dụ hộp chọn phòng), `right?` (nội dung phụ bên phải, ví dụ badge "Mã: CA00001" chỉ đọc — đặt trước nút đóng), `onClose?` (hiện nút X góc phải).
 
 Chọn icon theo đúng bản chất thực thể của modal (không dùng chung 1 icon cho mọi nơi) — ví dụ: danh mục dùng chung `ListBullets`, Phòng khám `ChairIcon`, Tầng/Khoa-Phòng `Buildings`, Thuốc `Pill`, Dị nguyên `Warning`, Ca làm việc `Clock`, Dịch vụ khám `Stethoscope`, Tài khoản `UserCircle`.
 

@@ -12,6 +12,7 @@ export function ModalHeader({
   icon: IconComponent,
   title,
   subtitle,
+  description,
   right,
   onClose,
   tone = 'primary',
@@ -22,6 +23,8 @@ export function ModalHeader({
   tone?: 'primary' | 'danger' | 'success';
   /** Ví dụ "Danh mục: Dân tộc" — hiện dạng pill xám thay vì dòng chữ nhạt cũ. */
   subtitle?: string;
+  /** Một câu mô tả ngắn dưới tiêu đề (chữ xám) — dùng khi hộp cần nói rõ việc sắp làm, không phải nhãn phân loại như `subtitle`. */
+  description?: string;
   /** Nội dung phụ bên phải (ví dụ badge "Mã: CA00001" — mã tự sinh, chỉ đọc) — đặt trước nút đóng. */
   right?: ReactNode;
   /** Nút X đóng modal ở góc phải — tuỳ chọn, dùng khi modal không có nút "Huỷ" ở vị trí quen thuộc. */
@@ -38,6 +41,7 @@ export function ModalHeader({
           {subtitle && (
             <span className="mt-1 inline-block rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">{subtitle}</span>
           )}
+          {description && <p className="mt-1 text-[13px] leading-snug text-slate-500">{description}</p>}
         </div>
       </div>
       <div className="flex flex-none items-center gap-2">

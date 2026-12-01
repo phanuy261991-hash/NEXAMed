@@ -19,11 +19,14 @@ export class DoctorRoomSessionService {
     private readonly doctorRoomSessionRepository: DoctorRoomSessionRepository,
   ) {}
 
-  /** Chiếu tối thiểu phòng đang active — web dùng để quyết định có bật UI phòng hay không (`items.length > 1`). */
-  async listRoomOptions(tenantId: string, branchId: string): Promise<ListRoomOptionsResponse> {
+  /** Chiếu tối thiểu phòng đang active (kèm tầng + bác sĩ khác đang dùng hôm nay) — web dùng để quyết định có bật UI phòng hay không (`items.length > 1`). */
+  async listRoomOptions(tenantId: string, branchId: string, doctorId: string): Promise<ListRoomOptionsResponse> {
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const rooms = await this.roomRepository.list(tx, tenantId, branchId);
-      return { items: rooms.filter((r) => r.isActive).map((r) => ({ id: r.id, name: r.name })) };
+      const othersByRoom = await this.doctorRoomSessionRepository.listOtherDoctorNamesByRoomToday(tx, tenantId, branchId, doctorId);
+      return {
+        items: rooms.filter((r) => r.isActive).map((r) => ({ id: r.id, name: r.name, floorName: r.floor?.name ?? null, otherDoctorNames: othersByRoom.get(r.id) ?? [] })),
+      };
     });
   }
 

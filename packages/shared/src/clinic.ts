@@ -760,6 +760,10 @@ export type UpdateClinicProfileRequest = z.infer<typeof updateClinicProfileReque
 export const roomOptionSchema = z.object({
   id: z.string().uuid(),
   name: z.string(),
+  /** Tên tầng (null khi phòng chưa gán tầng) — hiện dưới tên phòng ở hộp chọn phòng. */
+  floorName: z.string().nullable(),
+  /** Tên các bác sĩ KHÁC (không gồm chính người gọi) đã chọn phòng này hôm nay ở chi nhánh đang làm — chỉ để tham khảo, không chặn chọn. */
+  otherDoctorNames: z.array(z.string()),
 });
 export type RoomOption = z.infer<typeof roomOptionSchema>;
 

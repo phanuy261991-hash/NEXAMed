@@ -2,6 +2,12 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 01/12/2026 (phần 3) — Hộp "Chọn phòng làm việc hôm nay" làm lại (`docs/DECISIONS.md` #318)
+
+- Hộp chọn phòng của bác sĩ đổi sang lưới thẻ: mỗi phòng một thẻ có tên, tầng và bác sĩ khác đang dùng hôm nay; từ 8 phòng có ô tìm (cả theo tầng); Enter hoặc bấm đúp để xác nhận; lỗi lưu hiện ngay trong hộp và giữ lựa chọn. Máy chủ trả thêm tầng và tên bác sĩ khác đang dùng (không migration).
+- Test: API +1 ca (có công ty B + chi nhánh khác + đột biến), web +9, Chrome thật localhost và IP LAN 32/32 (gồm đo font Be Vietnam Pro).
+- Font: mũi tên ↑ ↓ ở nhãn Cao/Thấp thành icon (`FlagArrow`, trước đây rơi về Segoe UI) và chữ trong biểu đồ diễn biến theo cùng luật Medium trên màn hình; hộp "Diễn biến" đã kiểm Chrome thật 40/40 (`docs/DECISIONS.md` #317 bổ sung 1).
+
 ## 01/12/2026 (phần 2) — Hộp "Diễn biến" ở màn khám: chỉ số xét nghiệm + sinh hiệu + in biểu đồ (`docs/DECISIONS.md` #317, code xong, chưa kiểm Chrome)
 
 - Màn khám có nút "Xem diễn biến" (cạnh dải sinh hiệu và ở khối Kết quả CLS) mở hộp 2 tab: Chỉ số xét nghiệm (danh sách + biểu đồ + bảng, khoảng 3/12 tháng/Tất cả, ô tích chọn chỉ số để in) và Sinh hiệu (mạch, huyết áp 2 đường, nhiệt độ, SpO2, cân nặng, BMI theo các lượt khám); trẻ dưới 13 tuổi không tô dải bình thường. In biểu đồ theo mẫu in báo cáo, không ô chữ ký, có nhật ký in.

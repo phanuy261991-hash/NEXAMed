@@ -122,7 +122,7 @@ export function TrendChart({
             <title>{p.description}</title>
           </circle>
           {(i % valueStep === 0 || i === points.length - 1) && (
-            <text x={x(i)} y={y(p.value) - 11} textAnchor="middle" fontSize={12} fontWeight={600} className={TONE_TEXT[p.tone]}>
+            <text x={x(i)} y={y(p.value) - 11} textAnchor="middle" fontSize={12} className={`font-semibold ${TONE_TEXT[p.tone]}`}>
               {p.valueLabel}
             </text>
           )}
@@ -153,7 +153,7 @@ export function TrendChart({
             <title>{p.description}</title>
           </circle>
           {(i % valueStep === 0 || i === points.length - 1) && (
-            <text x={x(i)} y={y(p.value) + 18} textAnchor="middle" fontSize={12} fontWeight={600} className={p.tone === 'normal' ? 'fill-blue-700' : TONE_TEXT[p.tone]}>
+            <text x={x(i)} y={y(p.value) + 18} textAnchor="middle" fontSize={12} className={`font-semibold ${p.tone === 'normal' ? 'fill-blue-700' : TONE_TEXT[p.tone]}`}>
               {p.valueLabel}
             </text>
           )}

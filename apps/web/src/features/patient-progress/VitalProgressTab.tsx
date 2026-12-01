@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Eye, Heartbeat } from '@phosphor-icons/react';
 import type { PatientVitalTrendResponse } from '@nexamed/shared';
 import { EmptyState } from '../../shared/ui/EmptyState';
+import { FlagArrow } from '../../shared/ui/FlagArrow';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { TrendChart } from '../../shared/ui/TrendChart';
@@ -19,8 +20,8 @@ export function VitalFlagCell({ metric, sample, flag }: { metric: VitalMetricKey
     const c = classifyBmi(sample.value);
     return <StatusBadge tone={c.tier === 'danger' ? 'danger' : c.tier === 'caution' ? 'warning' : 'success'}>{c.label}</StatusBadge>;
   }
-  if (flag === 'HIGH') return <StatusBadge tone="danger">Cao ↑</StatusBadge>;
-  if (flag === 'LOW') return <StatusBadge tone="warning">Thấp ↓</StatusBadge>;
+  if (flag === 'HIGH') return <StatusBadge tone="danger">Cao <FlagArrow direction="up" /></StatusBadge>;
+  if (flag === 'LOW') return <StatusBadge tone="warning">Thấp <FlagArrow direction="down" /></StatusBadge>;
   return <StatusBadge tone="success">Bình thường</StatusBadge>;
 }
 
