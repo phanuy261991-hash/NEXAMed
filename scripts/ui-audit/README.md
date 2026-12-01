@@ -51,6 +51,8 @@ Tab/pill con trong trang, hộp thoại, trạng thái có dữ liệu lớn, tr
 
 - `allergy-info-pills-check.cjs` — banner dị ứng (thanh đỏ đặc) và dòng pill thông tin bệnh nhân ở hồ sơ + màn khám (#320; cần `UI_AUDIT_PATIENT` = id bệnh nhân có ≥ 3 dị ứng và `UI_AUDIT_ENCOUNTER` = id lượt khám của họ): màu thật (Tailwind 4 trả oklch, quy về rgb), tương phản, 0/1/2/3/7 dị ứng, danh sách "+N", pill, cỡ màn hình, đo font. Kỳ vọng 33/33.
 
+- `progress-role-sweep.cjs` — QUÉT QUYỀN cho hộp "Diễn biến" (#317) và biểu đồ sinh hiệu ở hồ sơ (#319): 7 vai trò `rl.*` × API (vital-trend, chỉ số xét nghiệm, nhật ký in) × giao diện (nút Bảng/Biểu đồ, nút "Xem diễn biến", hai tab của hộp); báo lỗi khi giao diện cho thấy nhưng API từ chối hoặc ngược lại. Cần `UI_AUDIT_TENANT` (công ty thử có `rl.*`) và web có `/config.json` cùng công ty; tự dựng bệnh nhân thử KIEMQUYEN. Kỳ vọng "KHÔNG có điểm lỗi".
+
 ## Kiểm font Be Vietnam Pro (#314, 30/11/2026)
 
 Dùng chung `layout-audit.cjs` (cùng đăng nhập, cùng danh sách trang):
