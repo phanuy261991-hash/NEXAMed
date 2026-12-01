@@ -37,6 +37,7 @@ Danh sách "Bệnh nhân trong ngày" và hàng chờ dựng theo giờ máy lú
 | Tài khoản | Vai trò |
 |---|---|
 | `giamdoc` | Quản trị toàn quyền (vai trò "Quản trị toàn quyền", đủ mọi quyền) |
+| `chuphongkham` | Chủ phòng khám — toàn quyền như `giamdoc`, hiển thị "Chủ phòng khám Quốc Hòa" (không hiện "Giám đốc") |
 | `hoangnam` | Quản lý phòng khám |
 | `bs.thanhphong`, `bs.giabao`, `bs.quocviet`, `bs.maianh`, `bs.minhchau` | Bác sĩ (Nội tổng quát, Tim mạch, Nội tiết, Tiêu hóa, Hô hấp) |
 | `letan.thuha`, `letan.ngoctram` | Lễ tân / thu ngân |

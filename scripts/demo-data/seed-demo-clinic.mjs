@@ -223,6 +223,15 @@ async function ensureStaff() {
     await call(ADMIN, 'PATCH', `/users/${boss.id}`, { roleIds: wanted, version: boss.version });
     log('Đã gán vai trò cho giamdoc');
   }
+  // Tài khoản CHỦ PHÒNG KHÁM: toàn quyền như giamdoc nhưng hiển thị "Chủ phòng khám" (không hiện "Giám đốc").
+  const owner = users.find((u) => u.username === 'chuphongkham');
+  if (!owner) {
+    await call(ADMIN, 'POST', '/users', { username: 'chuphongkham', password: PASSWORD, fullName: 'Nguyễn Quốc Hòa', displayName: 'Chủ phòng khám Quốc Hòa', gender: 'male', dob: '1972-09-08', phone: '0913 458 207', email: 'chuphongkham@phongkhamhoahung.vn', employmentStatusCode: 'ACTIVE', employmentTypeCode: 'FULL_TIME', canSignMedicalRecord: true, mustChangePassword: false, roleIds: wanted });
+    log('Đã tạo tài khoản chuphongkham');
+  } else if (wanted.some((id) => !(owner.roleIds ?? []).includes(id))) {
+    await call(ADMIN, 'PATCH', `/users/${owner.id}`, { roleIds: wanted, version: owner.version });
+    log('Đã gán vai trò cho chuphongkham');
+  }
 }
 
 // Hồ sơ có ngày sinh ở tương lai (do lần chạy trước) → lùi một năm.
