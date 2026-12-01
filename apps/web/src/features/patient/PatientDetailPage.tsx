@@ -14,12 +14,12 @@ import { usePatientQuery, usePatientClinicalSummaryQuery, useUpdatePatientMutati
 import type { PatientFormValues } from './PatientFormFields';
 import { PatientHistoryDialog } from './PatientHistoryDialog';
 import { MergePatientsDialog } from './MergePatientsDialog';
-import { patientDetailToFormValues, buildHistoryUpdatePayload } from './patient-form.utils';
+import { patientDetailToFormValues, buildHistoryUpdatePayload, calculateAgeYears } from './patient-form.utils';
 import { PatientProfileHeader } from './PatientProfileHeader';
 import { PatientClinicalKpiRow } from './PatientClinicalKpiRow';
 import { PatientAdministrativeInfoCard } from './PatientAdministrativeInfoCard';
 import { InsuranceCardSection } from '../insurance-card/InsuranceCardSection';
-import { PatientVitalHistoryTable } from './PatientVitalHistoryTable';
+import { PatientVitalSection } from '../patient-progress/PatientVitalSection';
 import { PatientHistorySummaryCard } from './PatientHistorySummaryCard';
 import { PatientEditDialog } from './PatientEditDialog';
 import { MedicalRecordExportDialog } from './MedicalRecordExportDialog';
@@ -187,7 +187,14 @@ export function PatientDetailPage() {
         <div className="flex flex-col gap-5">
           <PatientAdministrativeInfoCard patient={patient} onEdit={canEdit ? () => setEditing(true) : undefined} />
           <InsuranceCardSection patient={patient} canEdit={canEdit} />
-          <PatientVitalHistoryTable vitalSigns={summaryQuery.data?.recentVitalSigns ?? []} />
+          <PatientVitalSection
+            patientId={patient.id}
+            patientName={patient.fullName}
+            patientCode={patient.patientCode}
+            gender={patient.gender}
+            ageYears={calculateAgeYears(patient.dob)}
+            vitalSigns={summaryQuery.data?.recentVitalSigns ?? []}
+          />
           <PatientHistorySummaryCard
             conditions={patient.conditions}
             familyHistoryRows={patient.familyHistoryRows}

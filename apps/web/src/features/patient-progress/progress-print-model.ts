@@ -80,3 +80,11 @@ export function vitalPrintCharts(data: Pick<PatientVitalTrendResponse, 'items' |
   }
   return charts;
 }
+
+const GENDER_TEXT: Record<string, string> = { male: 'Nam', female: 'Nữ', other: 'Khác' };
+
+/** Dòng người bệnh ở đầu bản in "Diễn biến": "Tên · Giới · N tuổi · Mã BN: …" (bỏ phần nào chưa biết). */
+export function progressPatientLine(p: { name: string; gender: string | null; ageYears: number | null; code: string }): string {
+  const parts = [p.name, p.gender ? (GENDER_TEXT[p.gender] ?? '') : '', p.ageYears !== null ? `${p.ageYears} tuổi` : '', `Mã BN: ${p.code}`].filter((x) => x !== '');
+  return parts.join(' · ');
+}

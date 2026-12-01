@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PatientIndicatorTrendResponse, PatientVitalTrendItem } from '@nexamed/shared';
-import { labPrintCharts, vitalPrintCharts } from './progress-print-model';
+import { labPrintCharts, progressPatientLine, vitalPrintCharts } from './progress-print-model';
 
 const TODAY = '2026-12-01';
 
@@ -53,5 +53,15 @@ describe('vitalPrintCharts', () => {
     const [pulse] = vitalPrintCharts({ items, ranges: null }, 'all', TODAY);
     expect(pulse!.note).toContain('dưới 13 tuổi');
     expect(pulse!.rows.every((r) => r[2] === '—')).toBe(true);
+  });
+});
+
+describe('progressPatientLine', () => {
+  it('đủ thông tin: tên · giới · tuổi · mã', () => {
+    expect(progressPatientLine({ name: 'Nguyễn Văn Hùng', gender: 'male', ageYears: 58, code: 'BN2611000172' })).toBe('Nguyễn Văn Hùng · Nam · 58 tuổi · Mã BN: BN2611000172');
+  });
+  it('thiếu giới hoặc tuổi: bỏ phần đó, không để dấu chấm thừa', () => {
+    expect(progressPatientLine({ name: 'Lê Thu', gender: null, ageYears: null, code: 'BN1' })).toBe('Lê Thu · Mã BN: BN1');
+    expect(progressPatientLine({ name: 'Lê Thu', gender: 'female', ageYears: null, code: 'BN1' })).toBe('Lê Thu · Nữ · Mã BN: BN1');
   });
 });

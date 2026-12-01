@@ -47,6 +47,8 @@ Tab/pill con trong trang, hộp thoại, trạng thái có dữ liệu lớn, tr
 - `room-picker-check.cjs` — hộp "Chọn phòng làm việc hôm nay": thẻ có tầng + bác sĩ đang dùng, ô tìm từ 8 phòng, chọn/Enter/bấm đúp, Bỏ qua/Esc/đóng, bắt buộc chọn ở Hàng đợi khám, Đổi phòng, lỗi 404/503, 3 cỡ màn hình, đo font thật. Tự dựng (tiền tố KIEMPHONG) và dọn dữ liệu. Kỳ vọng 32/32.
 - `patient-progress-check.cjs` — hộp "Diễn biến" ở màn khám (cần `UI_AUDIT_ENCOUNTER` = id lượt khám của bệnh nhân nhiều sinh hiệu/xét nghiệm): 2 tab, khoảng thời gian, in thật (PDF), rỗng/1 lần đo/trẻ em/lỗi/mất mạng, không quyền, cỡ màn hình, đo font thật. Kỳ vọng 40/40.
 
+- `patient-vitals-chart-check.cjs` — thẻ "Sinh hiệu theo lượt khám" ở hồ sơ bệnh nhân (#319, cần `UI_AUDIT_PATIENT` = id bệnh nhân nhiều lần đo): nút chuyển Bảng / Biểu đồ, Bảng mặc định không tải dữ liệu, khoảng thời gian, nút mắt, in thật (PDF), rỗng/1 lần đo/trẻ em/lỗi/mất mạng, lễ tân chỉ thấy bảng, cỡ màn hình, đo font thật. Kỳ vọng 26/26.
+
 ## Kiểm font Be Vietnam Pro (#314, 30/11/2026)
 
 Dùng chung `layout-audit.cjs` (cùng đăng nhập, cùng danh sách trang):

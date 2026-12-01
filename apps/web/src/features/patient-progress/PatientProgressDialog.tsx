@@ -14,7 +14,7 @@ import { toVietnamDateString } from '../encounter/follow-up-date';
 import { ParaclinicalResultViewDialog } from '../paraclinical-result/ParaclinicalResultViewDialog';
 import { usePatientIndicatorsQuery } from '../paraclinical-result/patient-paraclinical.queries';
 import { indicatorKeyOf, PatientIndicatorTrend } from '../patient/PatientIndicatorTrend';
-import { labPrintCharts, vitalPrintCharts } from './progress-print-model';
+import { labPrintCharts, progressPatientLine, vitalPrintCharts } from './progress-print-model';
 import { PROGRESS_RANGE_ITEMS, PROGRESS_RANGE_LABEL, type ProgressRange } from './progress-range';
 import { ProgressPrintView } from './ProgressPrintView';
 import { usePatientIndicatorTrendsQueries, usePatientVitalTrendQuery, useRecordProgressPrintMutation } from './progress.queries';
@@ -101,7 +101,7 @@ export function PatientProgressDialog({
   const charts = tab === 'lab' ? labCharts : vitalCharts;
   const loadingPrint = tab === 'lab' ? trends.some((t) => t.isPending) : vitalsQuery.isPending;
   const printTitle = tab === 'lab' ? 'DIỄN BIẾN CHỈ SỐ XÉT NGHIỆM' : 'DIỄN BIẾN SINH HIỆU';
-  const patientLine = `${patientName} · ${gender ? (GENDER_TEXT[gender] ?? '') : ''}${ageYears !== null ? ` · ${ageYears} tuổi` : ''} · Mã BN: ${patientCode}`.replace(/ · +·/g, ' ·');
+  const patientLine = progressPatientLine({ name: patientName, gender, ageYears, code: patientCode });
 
   function print() {
     setPrintedAt(new Date().toISOString());

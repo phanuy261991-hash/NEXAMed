@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Heartbeat } from '@phosphor-icons/react';
 import type { PatientVitalSignHistoryItem } from '@nexamed/shared';
 import { classifyBmi } from '../encounter/clinical-display';
@@ -29,7 +30,17 @@ function Cell({ children, tone = 'default' }: { children: React.ReactNode; tone?
  * `recentVitalSigns` đã fetch một lần (không gọi API riêng). Sinh hiệu luôn ghi tại lượt khám, sửa
  * ở đây không có ý nghĩa (đúng thiết kế đã duyệt).
  */
-export function PatientVitalHistoryTable({ vitalSigns }: { vitalSigns: PatientVitalSignHistoryItem[] }) {
+export function PatientVitalHistoryTable({
+  vitalSigns,
+  tools,
+  chartView,
+}: {
+  vitalSigns: PatientVitalSignHistoryItem[];
+  /** Thay dòng "Chỉ xem…" ở đầu thẻ bằng công cụ (nút chuyển Bảng / Biểu đồ…) — chỉ truyền khi người xem có quyền xem biểu đồ (`PatientVitalSection`). */
+  tools?: ReactNode;
+  /** Có thì hiện thay cho bảng (chế độ Biểu đồ). */
+  chartView?: ReactNode;
+}) {
   return (
     <section className="rounded-lg border border-slate-200 bg-white shadow-sm">
       <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
@@ -37,10 +48,12 @@ export function PatientVitalHistoryTable({ vitalSigns }: { vitalSigns: PatientVi
           <Heartbeat size={16} weight="fill" className="text-blue-600" aria-hidden="true" />
           Sinh hiệu theo lượt khám
         </h2>
-        <span className="text-[11px] font-medium text-slate-400">Chỉ xem — ghi nhận tại từng lượt khám</span>
+        {tools ?? <span className="text-[11px] font-medium text-slate-400">Chỉ xem — ghi nhận tại từng lượt khám</span>}
       </div>
 
-      {vitalSigns.length === 0 ? (
+      {chartView ? (
+        chartView
+      ) : vitalSigns.length === 0 ? (
         <p className="px-5 py-6 text-sm text-slate-400">Chưa có sinh hiệu nào được ghi nhận.</p>
       ) : (
         <div className="scroll-hover overflow-x-auto">

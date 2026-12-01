@@ -2,6 +2,11 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 02/12/2026 — Biểu đồ sinh hiệu ở hồ sơ bệnh nhân (`docs/DECISIONS.md` #319)
+
+- Thẻ "Sinh hiệu theo lượt khám" ở hồ sơ có nút chuyển Bảng / Biểu đồ: biểu đồ 6 đại lượng, khoảng 3/12 tháng/Tất cả, nút mắt mở lượt khám, "In biểu đồ" (cả 6 biểu đồ, có nhật ký in). Mặc định vẫn là Bảng; người không có quyền xem lâm sàng chỉ thấy bảng. Dùng lại API và bản in của hộp "Diễn biến", không migration.
+- Test: web +2, Chrome thật localhost và IP LAN 26/26. Thêm test đột biến cho truy vấn sinh hiệu (xoá mềm) ở API.
+
 ## 01/12/2026 (phần 3) — Hộp "Chọn phòng làm việc hôm nay" làm lại (`docs/DECISIONS.md` #318)
 
 - Hộp chọn phòng của bác sĩ đổi sang lưới thẻ: mỗi phòng một thẻ có tên, tầng và bác sĩ khác đang dùng hôm nay; từ 8 phòng có ô tìm (cả theo tầng); Enter hoặc bấm đúp để xác nhận; lỗi lưu hiện ngay trong hộp và giữ lựa chọn. Máy chủ trả thêm tầng và tên bác sĩ khác đang dùng (không migration).
