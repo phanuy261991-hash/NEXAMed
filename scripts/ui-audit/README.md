@@ -49,6 +49,8 @@ Tab/pill con trong trang, hộp thoại, trạng thái có dữ liệu lớn, tr
 
 - `patient-vitals-chart-check.cjs` — thẻ "Sinh hiệu theo lượt khám" ở hồ sơ bệnh nhân (#319, cần `UI_AUDIT_PATIENT` = id bệnh nhân nhiều lần đo): nút chuyển Bảng / Biểu đồ, Bảng mặc định không tải dữ liệu, khoảng thời gian, nút mắt, in thật (PDF), rỗng/1 lần đo/trẻ em/lỗi/mất mạng, lễ tân chỉ thấy bảng, cỡ màn hình, đo font thật. Kỳ vọng 26/26.
 
+- `allergy-info-pills-check.cjs` — banner dị ứng (thanh đỏ đặc) và dòng pill thông tin bệnh nhân ở hồ sơ + màn khám (#320; cần `UI_AUDIT_PATIENT` = id bệnh nhân có ≥ 3 dị ứng và `UI_AUDIT_ENCOUNTER` = id lượt khám của họ): màu thật (Tailwind 4 trả oklch, quy về rgb), tương phản, 0/1/2/3/7 dị ứng, danh sách "+N", pill, cỡ màn hình, đo font. Kỳ vọng 33/33.
+
 ## Kiểm font Be Vietnam Pro (#314, 30/11/2026)
 
 Dùng chung `layout-audit.cjs` (cùng đăng nhập, cùng danh sách trang):

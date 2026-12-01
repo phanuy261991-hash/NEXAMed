@@ -1,26 +1,14 @@
 import { useMemo } from 'react';
-import { IdentificationBadge, Phone, MapPin, CalendarBlank, ClockCounterClockwise, UsersThree, type Icon } from '@phosphor-icons/react';
+import { IdentificationBadge, Phone, MapPin, CalendarBlank, ClockCounterClockwise, UsersThree } from '@phosphor-icons/react';
 import type { PatientDetail } from '@nexamed/shared';
 import { Button } from '../../shared/ui/Button';
+import { InfoPill } from '../../shared/ui/InfoPill';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { useAllWardsQuery, useProvincesQuery } from '../geo/geo.queries';
 import { useWalletQuery } from '../patient-wallet/patient-wallet.queries';
 import { AllergyBanner } from './AllergyBanner';
 import { GENDER_LABEL, computeAgeLabel, formatAddressLine } from './patient-form.utils';
 import { formatDobDisplay } from '../../shared/format/date';
-
-function IdentityPill({ icon: IconComponent, children, accent = false }: { icon: Icon; children: React.ReactNode; accent?: boolean }) {
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-        accent ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-700'
-      }`}
-    >
-      <IconComponent size={12} weight="bold" className="opacity-70" aria-hidden="true" />
-      {children}
-    </span>
-  );
-}
 
 /**
  * Dải định danh NGANG của trang "Hồ sơ bệnh nhân" (thay sidebar dọc — bố cục cuối cùng đã duyệt qua
@@ -67,26 +55,36 @@ export function PatientProfileHeader({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-slate-200 border-b-2 border-b-blue-100 bg-white p-5 shadow-sm">
-        <div className="flex items-center gap-4">
+        <div className="flex min-w-0 items-center gap-4">
           <div className="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-full bg-blue-600 text-lg font-semibold text-white ring-4 ring-blue-50">
             {initials || '?'}
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="mb-0.5 text-[11px] font-semibold uppercase tracking-wide text-blue-600">Hồ sơ bệnh nhân</div>
             <h1 className="text-lg font-semibold leading-tight text-slate-900">{patient.fullName}</h1>
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-              <IdentityPill icon={IdentificationBadge} accent>
+              <InfoPill icon={IdentificationBadge} label="Mã BN" accent>
                 {patient.patientCode}
-              </IdentityPill>
-              {patient.legacyCode && <IdentityPill icon={ClockCounterClockwise}>Mã cũ {patient.legacyCode}</IdentityPill>}
-              <IdentityPill icon={UsersThree} accent>
+              </InfoPill>
+              {patient.legacyCode && (
+                <InfoPill icon={ClockCounterClockwise} label="Mã cũ">
+                  {patient.legacyCode}
+                </InfoPill>
+              )}
+              <InfoPill icon={UsersThree} label="Giới">
                 {GENDER_LABEL[patient.gender] ?? patient.gender}
-              </IdentityPill>
-              <IdentityPill icon={CalendarBlank}>
+              </InfoPill>
+              <InfoPill icon={CalendarBlank} label="Ngày sinh">
                 {formatDobDisplay(patient.dob)} · {computeAgeLabel(patient.dob)}
-              </IdentityPill>
-              <IdentityPill icon={Phone}>{patient.phone}</IdentityPill>
-              {addressLine && <IdentityPill icon={MapPin}>{addressLine}</IdentityPill>}
+              </InfoPill>
+              <InfoPill icon={Phone} label="SĐT">
+                {patient.phone}
+              </InfoPill>
+              {addressLine && (
+                <InfoPill icon={MapPin} label="Địa chỉ" title={addressLine}>
+                  {addressLine}
+                </InfoPill>
+              )}
             </div>
           </div>
         </div>

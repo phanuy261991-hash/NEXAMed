@@ -13,10 +13,13 @@ import {
   Microscope,
   Package,
   ChartLineUp,
+  IdentificationBadge,
   PencilSimple,
+  Phone,
   Pill,
   Plus,
   Stethoscope,
+  UsersThree,
   Warning,
   WifiSlash,
   X,
@@ -42,6 +45,7 @@ import { formatClockTime } from '../../shared/format/time';
 import { ActionMenu } from '../../shared/ui/ActionMenu';
 import { InsuranceBadge } from '../insurance-card/InsuranceBadge';
 import { Button } from '../../shared/ui/Button';
+import { InfoPill } from '../../shared/ui/InfoPill';
 import { OverflowTabs } from '../../shared/ui/OverflowTabs';
 import { EncounterImagesTab } from '../patient-document/EncounterImagesTab';
 import { useEncounterDocumentsQuery } from '../patient-document/patient-document.queries';
@@ -927,29 +931,23 @@ export function EncounterConsultationPage() {
             )}
             {patient.allergens.length > 0 && <AllergyBanner allergens={patient.allergens} />}
           </div>
-          <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
-            <span>
-              Mã BN: <strong className="font-semibold text-slate-900">{patient.patientCode}</strong>
-            </span>
-            <span className="text-slate-300">|</span>
-            <span>
-              Tuổi: <strong className="font-semibold text-slate-900">{computeAgeLabel(patient.dob)}</strong>
-            </span>
-            <span className="text-slate-300">|</span>
-            <span>
-              Giới: <strong className="font-semibold text-slate-900">{GENDER_LABEL[patient.gender] ?? patient.gender}</strong>
-            </span>
-            <span className="text-slate-300">|</span>
-            <span>
-              SĐT: <strong className="font-semibold text-slate-900">{patient.phone}</strong>
-            </span>
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+            <InfoPill icon={IdentificationBadge} label="Mã BN" accent>
+              {patient.patientCode}
+            </InfoPill>
+            <InfoPill icon={CalendarBlank} label="Tuổi">
+              {computeAgeLabel(patient.dob)}
+            </InfoPill>
+            <InfoPill icon={UsersThree} label="Giới">
+              {GENDER_LABEL[patient.gender] ?? patient.gender}
+            </InfoPill>
+            <InfoPill icon={Phone} label="SĐT">
+              {patient.phone}
+            </InfoPill>
             {receptionTypeName && (
-              <>
-                <span className="text-slate-300">|</span>
-                <span className="whitespace-nowrap rounded-full bg-blue-100 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-blue-700">
-                  {receptionTypeName}
-                </span>
-              </>
+              <span className="whitespace-nowrap rounded-full bg-blue-100 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-blue-700">
+                {receptionTypeName}
+              </span>
             )}
           </div>
         </div>

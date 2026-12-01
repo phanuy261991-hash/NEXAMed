@@ -2,17 +2,19 @@ import { useEffect, useRef, useState } from 'react';
 import { Plus, Warning } from '@phosphor-icons/react';
 import type { PatientAllergenItem } from '@nexamed/shared';
 
-/** Chip 1 dị ứng — dùng chung cho phần hiện sẵn lẫn danh sách đầy đủ trong dropdown "xem thêm". */
-function AllergenChip({ allergen }: { allergen: PatientAllergenItem }) {
+/**
+ * Chip 1 dị ứng — dùng chung cho phần hiện sẵn (`onBar`: nền trắng trên thanh đỏ) lẫn danh sách đầy đủ trong dropdown "xem thêm" (nền đỏ đặc chữ trắng trên nền trắng của dropdown).
+ */
+function AllergenChip({ allergen, onBar = false }: { allergen: PatientAllergenItem; onBar?: boolean }) {
   return (
-    <span className="whitespace-nowrap rounded-full border border-rose-300 bg-white px-2.5 py-0.5 text-xs font-semibold text-rose-700">
-      {allergen.name} <span className="font-medium text-rose-600">({allergen.allergenGroupName})</span>
+    <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${onBar ? 'bg-white text-rose-700' : 'bg-rose-600 text-white'}`}>
+      {allergen.name} <span className={`font-medium ${onBar ? 'text-rose-600' : 'text-white/90'}`}>({allergen.allergenGroupName})</span>
     </span>
   );
 }
 
 /**
- * Banner "CẢNH BÁO DỊ ỨNG" — chỉ hiện tối đa 2 chip đầu tiên (theo yêu cầu chủ dự án, tránh chiếm
+ * Banner "CẢNH BÁO DỊ ỨNG" — thanh nền đỏ đặc, chữ trắng, chip trắng (phẳng, không viền, docs/DECISIONS.md #320) — chỉ hiện tối đa 2 chip đầu tiên (theo yêu cầu chủ dự án, tránh chiếm
  * quá nhiều chỗ ở dòng định danh chính); còn lại gộp vào nút "+N", rê chuột hoặc bấm vào mở dropdown
  * liệt kê ĐẦY ĐỦ dị nguyên. **Chưa có "mức độ nghiêm trọng"** — hệ thống hiện không lưu trường này
  * cho dị nguyên (`patient_allergen`/`allergen_catalog` chỉ có tên + nhóm), nên dropdown chỉ hiện tên
@@ -22,17 +24,20 @@ function AllergenChip({ allergen }: { allergen: PatientAllergenItem }) {
  * nhân") — đúng nguyên tắc CLAUDE.md "trùng lặp lần 2 → trích xuất ra dùng chung".
  */
 export function AllergyBanner({ allergens }: { allergens: PatientAllergenItem[] }) {
-  const [open, setOpen] = useState(false);
+  // Danh sách mở khi rê chuột HOẶC khi bấm "+N" (ghim). Tách hai trạng thái để rê chuột rồi bấm không đóng ngay danh sách vừa mở.
+  const [hover, setHover] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const open = hover || pinned;
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!open) return;
+    if (!pinned) return;
     function handleClickOutside(e: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) setOpen(false);
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) setPinned(false);
     }
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [open]);
+  }, [pinned]);
 
   const VISIBLE_LIMIT = 2;
   const visible = allergens.slice(0, VISIBLE_LIMIT);
@@ -41,30 +46,30 @@ export function AllergyBanner({ allergens }: { allergens: PatientAllergenItem[] 
   return (
     <span
       ref={containerRef}
-      className="relative flex flex-wrap items-center gap-1.5 rounded-md border border-rose-300 bg-rose-50 px-2.5 py-1.5"
-      onMouseEnter={() => hiddenCount > 0 && setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
+      className="relative flex flex-wrap items-center gap-1.5 rounded-md bg-rose-600 px-2.5 py-1.5"
+      onMouseEnter={() => hiddenCount > 0 && setHover(true)}
+      onMouseLeave={() => setHover(false)}
     >
-      <span className="flex items-center gap-1 whitespace-nowrap text-xs font-semibold text-rose-700">
+      <span className="flex items-center gap-1 whitespace-nowrap text-xs font-semibold text-white">
         <Warning size={13} weight="fill" aria-hidden="true" />
         CẢNH BÁO DỊ ỨNG:
       </span>
       {visible.map((a) => (
-        <AllergenChip key={a.id} allergen={a} />
+        <AllergenChip key={a.id} allergen={a} onBar />
       ))}
       {hiddenCount > 0 && (
         <button
           type="button"
-          onClick={() => setOpen((v) => !v)}
+          onClick={() => setPinned((v) => !v)}
           aria-expanded={open}
           aria-label={`Xem thêm ${hiddenCount} dị ứng khác`}
-          className="whitespace-nowrap rounded-full border border-rose-300 bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-700 hover:bg-rose-200"
+          className="whitespace-nowrap rounded-full bg-rose-800 px-2.5 py-0.5 text-xs font-semibold text-white hover:bg-rose-900"
         >
           +{hiddenCount}
         </button>
       )}
       {open && hiddenCount > 0 && (
-        <div className="scroll-hover absolute left-0 top-full z-20 mt-1.5 max-h-64 w-72 overflow-y-auto rounded-lg border border-rose-200 bg-white p-3 shadow-lg">
+        <div className="scroll-hover absolute left-0 top-full z-20 mt-1.5 max-h-64 w-72 overflow-y-auto rounded-lg border border-rose-600 bg-white p-3 shadow-md">
           <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-rose-700">Toàn bộ dị ứng ({allergens.length})</p>
           <div className="flex flex-wrap gap-1.5">
             {allergens.map((a) => (
