@@ -74,7 +74,7 @@ Menu con "Hẹn tái khám" ở "Tiếp nhận và Đặt lịch": 4 tab, tìm k
 
 ## Bàn giao mới nhất
 
-**`docs/handoffs/HANDOFF-ChiSoPDFDoiTac-DienBien-2026-12-01.md`** (chốt 01/12/2026, ĐỌC TRƯỚC): mọi việc hai phiên 30/11 + 01/12 đã commit + push (font #314, bộ lọc icon #315, chỉ số PDF đối tác #316, hộp Diễn biến #317); việc đầu tiên: kiểm Chrome thật hộp Diễn biến (localhost + IP LAN + in thật), bổ sung test/đột biến/quét quyền, xem CI; việc treo: sửa số sau duyệt cho kết quả đối tác, gói `0.9.8`, kiểm 4 nền tảng.
+**`docs/handoffs/HANDOFF-DuLieuMauNoiKhoa-PhongKhamHoaHung-2026-12-01.md`** (chốt 01/12/2026, ĐỌC TRƯỚC): mọi việc đã commit + push (`d49d4057`): hộp Diễn biến đã kiểm Chrome (#317), hộp chọn phòng (#318), biểu đồ sinh hiệu ở hồ sơ (#319), dị ứng thanh đỏ + pill (#320), dữ liệu mẫu nội khoa người lớn dựng bằng một lệnh (#321) + tài khoản `chuphongkham`; không có việc dở bắt buộc, việc chọn tiếp ở mục 4 của bản bàn giao.
 
 Các bản bàn giao cũ đã được gỡ khỏi thư mục làm việc (chủ dự án chốt chỉ giữ bản mới nhất; không đọc lại). Khi cần tra một việc cũ: tìm theo số quyết định/ngày trong `docs/DECISIONS.md` và `docs/CHANGELOG.md` trước; cần đúng bản bàn giao thì `git log --all --diff-filter=D --name-only -- docs/handoffs` để tìm commit gỡ rồi `git show <commit>^:docs/handoffs/<tên tệp>`.
 
