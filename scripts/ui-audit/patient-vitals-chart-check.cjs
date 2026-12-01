@@ -96,6 +96,8 @@ async function openProfile(page) {
   try {
     await login(page, USER);
     await openProfile(page);
+    // Tên bệnh nhân lấy từ trang (tiêu đề ẩn "Hồ sơ bệnh nhân <tên>") để kịch bản dùng được với mọi công ty.
+    const patientName = ((await page.locator('h1').first().textContent()) || '').replace(/^Hồ sơ bệnh nhân\s*/, '').trim();
     const c = card(page);
     const toggle = c.getByRole('group', { name: 'Cách xem sinh hiệu' });
     check('có nút chuyển Bảng / Biểu đồ trong thẻ, mặc định đang ở Bảng', (await toggle.count()) === 1 && (await toggle.getByRole('button', { name: 'Bảng' }).getAttribute('aria-pressed')) === 'true' && (await toggle.getByRole('button', { name: 'Biểu đồ' }).getAttribute('aria-pressed')) === 'false');
@@ -135,7 +137,7 @@ async function openProfile(page) {
       const doc = Array.from(document.body.children).find((el) => el.textContent && /DIỄN BIẾN SINH HIỆU/.test(el.textContent) && !el.getAttribute('role') && el.tagName !== 'MAIN' && !el.querySelector('#root'));
       return doc ? { sections: doc.querySelectorAll('section.break-inside-avoid').length, text: doc.textContent, sign: /Chữ ký|Người lập|Ký tên/i.test(doc.textContent) } : null;
     });
-    check('bản in vẽ ra body: tiêu đề, người bệnh, "In lúc … bởi …", đủ 6 biểu đồ, không ô chữ ký', !!pv && pv.sections === 6 && /Nguyễn Văn Hùng/.test(pv.text) && /Mã BN:/.test(pv.text) && /In lúc/.test(pv.text) && !pv.sign, pv && `${pv.sections} biểu đồ; ${pv.text.slice(0, 160)}`);
+    check('bản in vẽ ra body: tiêu đề, người bệnh, "In lúc … bởi …", đủ 6 biểu đồ, không ô chữ ký', !!pv && pv.sections === 6 && pv.text.includes(patientName) && /Mã BN:/.test(pv.text) && /In lúc/.test(pv.text) && !pv.sign, pv && `${pv.sections} biểu đồ; ${pv.text.slice(0, 160)}`);
     await page.emulateMedia({ media: 'print' });
     const pdf = await page.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true });
     fs.writeFileSync(path.join(OUT, 'ban-in-sinh-hieu.pdf'), pdf);
