@@ -9,6 +9,7 @@ import {
   createAppointment,
   editAppointment,
   getDoctorWorkShifts,
+  revealAppointmentForCheckIn,
   getScheduleConfig,
   listAppointments,
   listDoctors,
@@ -136,6 +137,11 @@ export function useEditAppointmentMutation() {
     mutationFn: ({ id, body }: { id: string; body: EditAppointmentRequest }) => editAppointment(id, body),
     onSuccess: () => void invalidate(),
   });
+}
+
+/** Mở đủ thông tin lịch do người khác tạo để Tiếp nhận (#323) — không đổi dữ liệu nên không làm mới danh sách. */
+export function useRevealAppointmentMutation() {
+  return useMutation({ mutationFn: (id: string) => revealAppointmentForCheckIn(id) });
 }
 
 /** S5-07, APP-05 — đánh dấu "Không đến" thủ công. */

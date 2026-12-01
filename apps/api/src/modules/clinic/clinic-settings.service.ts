@@ -67,6 +67,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         icd10SuggestionLearningEnabled,
         insuranceEnabled,
         followUpEnabled,
+        appointmentCreatorScopeEnabled,
         doctorDashboardMoneyEnabled,
         labPartnerEnabled,
         stockRequestEnabled,
@@ -110,6 +111,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         this.clinicSettingsRepository.getIcd10SuggestionLearningEnabled(tx, tenantId),
         this.clinicSettingsRepository.getInsuranceEnabled(tx, tenantId),
         this.clinicSettingsRepository.getFollowUpEnabled(tx, tenantId),
+        this.clinicSettingsRepository.getAppointmentCreatorScopeEnabled(tx, tenantId),
         this.clinicSettingsRepository.getDoctorDashboardMoneyEnabled(tx, tenantId),
         this.clinicSettingsRepository.getLabPartnerEnabled(tx, tenantId),
         this.clinicSettingsRepository.getStockRequestEnabled(tx, tenantId),
@@ -154,6 +156,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         icd10SuggestionLearningEnabled,
         insuranceEnabled,
         followUpEnabled,
+        appointmentCreatorScopeEnabled,
         doctorDashboardMoneyEnabled,
         labPartnerEnabled,
         stockRequestEnabled,
@@ -419,6 +422,9 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
       if (dto.followUpEnabled !== undefined) {
         await this.clinicSettingsRepository.upsertFollowUpEnabled(tx, tenantId, actorId, dto.followUpEnabled);
       }
+      if (dto.appointmentCreatorScopeEnabled !== undefined) {
+        await this.clinicSettingsRepository.upsertAppointmentCreatorScopeEnabled(tx, tenantId, actorId, dto.appointmentCreatorScopeEnabled);
+      }
       if (dto.doctorDashboardMoneyEnabled !== undefined) {
         await this.clinicSettingsRepository.upsertDoctorDashboardMoneyEnabled(tx, tenantId, actorId, dto.doctorDashboardMoneyEnabled);
       }
@@ -483,6 +489,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         dto.icd10SuggestionLearningEnabled !== undefined ||
         dto.insuranceEnabled !== undefined ||
         dto.followUpEnabled !== undefined ||
+        dto.appointmentCreatorScopeEnabled !== undefined ||
         dto.doctorDashboardMoneyEnabled !== undefined ||
         dto.labPartnerEnabled !== undefined ||
         dto.stockRequestEnabled !== undefined ||
@@ -540,6 +547,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         icd10SuggestionLearningEnabled,
         insuranceEnabled,
         followUpEnabled,
+        appointmentCreatorScopeEnabled,
         doctorDashboardMoneyEnabled,
         labPartnerEnabled,
         stockRequestEnabled,
@@ -583,6 +591,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         this.clinicSettingsRepository.getIcd10SuggestionLearningEnabled(tx, tenantId),
         this.clinicSettingsRepository.getInsuranceEnabled(tx, tenantId),
         this.clinicSettingsRepository.getFollowUpEnabled(tx, tenantId),
+        this.clinicSettingsRepository.getAppointmentCreatorScopeEnabled(tx, tenantId),
         this.clinicSettingsRepository.getDoctorDashboardMoneyEnabled(tx, tenantId),
         this.clinicSettingsRepository.getLabPartnerEnabled(tx, tenantId),
         this.clinicSettingsRepository.getStockRequestEnabled(tx, tenantId),
@@ -627,6 +636,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         icd10SuggestionLearningEnabled,
         insuranceEnabled,
         followUpEnabled,
+        appointmentCreatorScopeEnabled,
         doctorDashboardMoneyEnabled,
         labPartnerEnabled,
         stockRequestEnabled,
@@ -723,6 +733,11 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
   }
 
   /** `ClinicConfigReaderPort` — công tắc "Dùng Hẹn tái khám" (#285). */
+  /** `ClinicConfigReaderPort` ("Chỉ xem chi tiết lịch hẹn do mình tạo", #323) — module `appointment` đọc trước khi mở transaction. */
+  getAppointmentCreatorScopeEnabled(tenantId: string): ReturnType<ClinicConfigReaderPort['getAppointmentCreatorScopeEnabled']> {
+    return this.unitOfWork.runInTenantScope(tenantId, (tx) => this.clinicSettingsRepository.getAppointmentCreatorScopeEnabled(tx, tenantId));
+  }
+
   getFollowUpEnabled(tenantId: string): ReturnType<ClinicConfigReaderPort['getFollowUpEnabled']> {
     return this.unitOfWork.runInTenantScope(tenantId, (tx) => this.clinicSettingsRepository.getFollowUpEnabled(tx, tenantId));
   }

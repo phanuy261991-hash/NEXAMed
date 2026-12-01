@@ -52,7 +52,7 @@ export interface paths {
                                     departmentId: string | null;
                                     roles: string[];
                                     permissions: {
-                                        [key: string]: "none" | "personal" | "department" | "global";
+                                        [key: string]: "none" | "created" | "personal" | "department" | "global";
                                     };
                                     mustChangePassword: boolean;
                                     branches: {
@@ -257,7 +257,7 @@ export interface paths {
                                 departmentId: string | null;
                                 roles: string[];
                                 permissions: {
-                                    [key: string]: "none" | "personal" | "department" | "global";
+                                    [key: string]: "none" | "created" | "personal" | "department" | "global";
                                 };
                                 mustChangePassword: boolean;
                                 branches: {
@@ -3391,13 +3391,15 @@ export interface paths {
                                     durationMinutes: number;
                                     /** @enum {string} */
                                     status: "SCHEDULED" | "CANCELLED" | "NO_SHOW" | "CONVERTED" | "RESCHEDULED";
-                                    /** @enum {string} */
-                                    source: "walk_in" | "phone" | "online";
+                                    /** @enum {string|null} */
+                                    source: "walk_in" | "phone" | "online" | null;
                                     cancelReason: string | null;
                                     /** Format: uuid */
                                     rescheduledFromId: string | null;
                                     noShowAutoMarked: boolean;
                                     doctorOnLeave?: boolean;
+                                    restricted?: boolean;
+                                    createdByName?: string | null;
                                     version: number;
                                 }[];
                                 nextCursor: string | null;
@@ -3491,13 +3493,15 @@ export interface paths {
                                 durationMinutes: number;
                                 /** @enum {string} */
                                 status: "SCHEDULED" | "CANCELLED" | "NO_SHOW" | "CONVERTED" | "RESCHEDULED";
-                                /** @enum {string} */
-                                source: "walk_in" | "phone" | "online";
+                                /** @enum {string|null} */
+                                source: "walk_in" | "phone" | "online" | null;
                                 cancelReason: string | null;
                                 /** Format: uuid */
                                 rescheduledFromId: string | null;
                                 noShowAutoMarked: boolean;
                                 doctorOnLeave?: boolean;
+                                restricted?: boolean;
+                                createdByName?: string | null;
                                 version: number;
                             };
                             meta: Record<string, never>;
@@ -3741,6 +3745,7 @@ export interface paths {
                                 icd10SuggestionLearningEnabled: boolean;
                                 insuranceEnabled: boolean;
                                 followUpEnabled: boolean;
+                                appointmentCreatorScopeEnabled: boolean;
                                 doctorDashboardMoneyEnabled: boolean;
                                 labPartnerEnabled: boolean;
                                 stockRequestEnabled: boolean;
@@ -4003,13 +4008,15 @@ export interface paths {
                                 durationMinutes: number;
                                 /** @enum {string} */
                                 status: "SCHEDULED" | "CANCELLED" | "NO_SHOW" | "CONVERTED" | "RESCHEDULED";
-                                /** @enum {string} */
-                                source: "walk_in" | "phone" | "online";
+                                /** @enum {string|null} */
+                                source: "walk_in" | "phone" | "online" | null;
                                 cancelReason: string | null;
                                 /** Format: uuid */
                                 rescheduledFromId: string | null;
                                 noShowAutoMarked: boolean;
                                 doctorOnLeave?: boolean;
+                                restricted?: boolean;
+                                createdByName?: string | null;
                                 version: number;
                             };
                             meta: Record<string, never>;
@@ -4117,13 +4124,15 @@ export interface paths {
                                 durationMinutes: number;
                                 /** @enum {string} */
                                 status: "SCHEDULED" | "CANCELLED" | "NO_SHOW" | "CONVERTED" | "RESCHEDULED";
-                                /** @enum {string} */
-                                source: "walk_in" | "phone" | "online";
+                                /** @enum {string|null} */
+                                source: "walk_in" | "phone" | "online" | null;
                                 cancelReason: string | null;
                                 /** Format: uuid */
                                 rescheduledFromId: string | null;
                                 noShowAutoMarked: boolean;
                                 doctorOnLeave?: boolean;
+                                restricted?: boolean;
+                                createdByName?: string | null;
                                 version: number;
                             };
                             meta: Record<string, never>;
@@ -4261,13 +4270,15 @@ export interface paths {
                                 durationMinutes: number;
                                 /** @enum {string} */
                                 status: "SCHEDULED" | "CANCELLED" | "NO_SHOW" | "CONVERTED" | "RESCHEDULED";
-                                /** @enum {string} */
-                                source: "walk_in" | "phone" | "online";
+                                /** @enum {string|null} */
+                                source: "walk_in" | "phone" | "online" | null;
                                 cancelReason: string | null;
                                 /** Format: uuid */
                                 rescheduledFromId: string | null;
                                 noShowAutoMarked: boolean;
                                 doctorOnLeave?: boolean;
+                                restricted?: boolean;
+                                createdByName?: string | null;
                                 version: number;
                             };
                             meta: Record<string, never>;
@@ -4393,13 +4404,15 @@ export interface paths {
                                 durationMinutes: number;
                                 /** @enum {string} */
                                 status: "SCHEDULED" | "CANCELLED" | "NO_SHOW" | "CONVERTED" | "RESCHEDULED";
-                                /** @enum {string} */
-                                source: "walk_in" | "phone" | "online";
+                                /** @enum {string|null} */
+                                source: "walk_in" | "phone" | "online" | null;
                                 cancelReason: string | null;
                                 /** Format: uuid */
                                 rescheduledFromId: string | null;
                                 noShowAutoMarked: boolean;
                                 doctorOnLeave?: boolean;
+                                restricted?: boolean;
+                                createdByName?: string | null;
                                 version: number;
                             };
                             meta: Record<string, never>;
@@ -4453,6 +4466,119 @@ export interface paths {
                 };
                 /** @description version không khớp (CONCURRENT_MODIFICATION), hoặc lịch không còn ở trạng thái SCHEDULED (APPOINTMENT_NOT_CANCELLABLE) */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appointments/{id}/reveal-for-checkin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mở đủ thông tin lịch hẹn để Tiếp nhận (#323) — dành cho vai trò chỉ xem chi tiết lịch do mình tạo; ghi nhật ký appointment.revealed */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thông tin đầy đủ của lịch hẹn */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                bookingCode: string;
+                                /** Format: uuid */
+                                patientId: string | null;
+                                fullName: string;
+                                phone: string;
+                                reason: string | null;
+                                /** Format: uuid */
+                                doctorId: string;
+                                /** Format: uuid */
+                                roomId: string | null;
+                                scheduledAt: string;
+                                durationMinutes: number;
+                                /** @enum {string} */
+                                status: "SCHEDULED" | "CANCELLED" | "NO_SHOW" | "CONVERTED" | "RESCHEDULED";
+                                /** @enum {string|null} */
+                                source: "walk_in" | "phone" | "online" | null;
+                                cancelReason: string | null;
+                                /** Format: uuid */
+                                rescheduledFromId: string | null;
+                                noShowAutoMarked: boolean;
+                                doctorOnLeave?: boolean;
+                                restricted?: boolean;
+                                createdByName?: string | null;
+                                version: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền encounter.create */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, thuộc tenant hoặc chi nhánh khác) */
+                404: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -4529,13 +4655,15 @@ export interface paths {
                                 durationMinutes: number;
                                 /** @enum {string} */
                                 status: "SCHEDULED" | "CANCELLED" | "NO_SHOW" | "CONVERTED" | "RESCHEDULED";
-                                /** @enum {string} */
-                                source: "walk_in" | "phone" | "online";
+                                /** @enum {string|null} */
+                                source: "walk_in" | "phone" | "online" | null;
                                 cancelReason: string | null;
                                 /** Format: uuid */
                                 rescheduledFromId: string | null;
                                 noShowAutoMarked: boolean;
                                 doctorOnLeave?: boolean;
+                                restricted?: boolean;
+                                createdByName?: string | null;
                                 version: number;
                             };
                             meta: Record<string, never>;
@@ -14111,7 +14239,7 @@ export interface paths {
                                     action: string;
                                     description: string;
                                     /** @enum {string} */
-                                    dataScope: "none" | "personal" | "department" | "global";
+                                    dataScope: "none" | "created" | "personal" | "department" | "global";
                                     companions: string[];
                                 }[];
                             };
@@ -14184,7 +14312,7 @@ export interface paths {
                             /** Format: uuid */
                             permissionId: string;
                             /** @enum {string} */
-                            dataScope: "none" | "personal" | "department" | "global";
+                            dataScope: "none" | "created" | "personal" | "department" | "global";
                         }[];
                     };
                 };
@@ -14212,7 +14340,7 @@ export interface paths {
                                     action: string;
                                     description: string;
                                     /** @enum {string} */
-                                    dataScope: "none" | "personal" | "department" | "global";
+                                    dataScope: "none" | "created" | "personal" | "department" | "global";
                                     companions: string[];
                                 }[];
                             };
@@ -19370,6 +19498,8 @@ export interface paths {
                                     /** Format: uuid */
                                     id: string;
                                     name: string;
+                                    floorName: string | null;
+                                    otherDoctorNames: string[];
                                 }[];
                             };
                             meta: Record<string, never>;
@@ -19615,6 +19745,7 @@ export interface paths {
                                 icd10SuggestionLearningEnabled: boolean;
                                 insuranceEnabled: boolean;
                                 followUpEnabled: boolean;
+                                appointmentCreatorScopeEnabled: boolean;
                                 doctorDashboardMoneyEnabled: boolean;
                                 labPartnerEnabled: boolean;
                                 stockRequestEnabled: boolean;
@@ -19742,6 +19873,7 @@ export interface paths {
                         icd10SuggestionLearningEnabled?: boolean;
                         insuranceEnabled?: boolean;
                         followUpEnabled?: boolean;
+                        appointmentCreatorScopeEnabled?: boolean;
                         doctorDashboardMoneyEnabled?: boolean;
                         labPartnerEnabled?: boolean;
                         stockRequestEnabled?: boolean;
@@ -19828,6 +19960,7 @@ export interface paths {
                                 icd10SuggestionLearningEnabled: boolean;
                                 insuranceEnabled: boolean;
                                 followUpEnabled: boolean;
+                                appointmentCreatorScopeEnabled: boolean;
                                 doctorDashboardMoneyEnabled: boolean;
                                 labPartnerEnabled: boolean;
                                 stockRequestEnabled: boolean;

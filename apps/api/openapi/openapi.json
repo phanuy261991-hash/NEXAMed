@@ -112,6 +112,7 @@
                                 "type": "string",
                                 "enum": [
                                   "none",
+                                  "created",
                                   "personal",
                                   "department",
                                   "global"
@@ -471,6 +472,7 @@
                             "type": "string",
                             "enum": [
                               "none",
+                              "created",
                               "personal",
                               "department",
                               "global"
@@ -8092,11 +8094,15 @@
                           ]
                         },
                         "source": {
-                          "type": "string",
+                          "type": [
+                            "string",
+                            "null"
+                          ],
                           "enum": [
                             "walk_in",
                             "phone",
-                            "online"
+                            "online",
+                            null
                           ]
                         },
                         "cancelReason": {
@@ -8117,6 +8123,15 @@
                         },
                         "doctorOnLeave": {
                           "type": "boolean"
+                        },
+                        "restricted": {
+                          "type": "boolean"
+                        },
+                        "createdByName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "version": {
                           "type": "integer"
@@ -8400,11 +8415,15 @@
                                 ]
                               },
                               "source": {
-                                "type": "string",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
                                 "enum": [
                                   "walk_in",
                                   "phone",
-                                  "online"
+                                  "online",
+                                  null
                                 ]
                               },
                               "cancelReason": {
@@ -8425,6 +8444,15 @@
                               },
                               "doctorOnLeave": {
                                 "type": "boolean"
+                              },
+                              "restricted": {
+                                "type": "boolean"
+                              },
+                              "createdByName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               },
                               "version": {
                                 "type": "integer"
@@ -8983,6 +9011,9 @@
                         "followUpEnabled": {
                           "type": "boolean"
                         },
+                        "appointmentCreatorScopeEnabled": {
+                          "type": "boolean"
+                        },
                         "doctorDashboardMoneyEnabled": {
                           "type": "boolean"
                         },
@@ -9047,6 +9078,7 @@
                         "icd10SuggestionLearningEnabled",
                         "insuranceEnabled",
                         "followUpEnabled",
+                        "appointmentCreatorScopeEnabled",
                         "doctorDashboardMoneyEnabled",
                         "labPartnerEnabled",
                         "stockRequestEnabled",
@@ -9546,11 +9578,15 @@
                           ]
                         },
                         "source": {
-                          "type": "string",
+                          "type": [
+                            "string",
+                            "null"
+                          ],
                           "enum": [
                             "walk_in",
                             "phone",
-                            "online"
+                            "online",
+                            null
                           ]
                         },
                         "cancelReason": {
@@ -9571,6 +9607,15 @@
                         },
                         "doctorOnLeave": {
                           "type": "boolean"
+                        },
+                        "restricted": {
+                          "type": "boolean"
+                        },
+                        "createdByName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "version": {
                           "type": "integer"
@@ -9827,11 +9872,15 @@
                           ]
                         },
                         "source": {
-                          "type": "string",
+                          "type": [
+                            "string",
+                            "null"
+                          ],
                           "enum": [
                             "walk_in",
                             "phone",
-                            "online"
+                            "online",
+                            null
                           ]
                         },
                         "cancelReason": {
@@ -9852,6 +9901,15 @@
                         },
                         "doctorOnLeave": {
                           "type": "boolean"
+                        },
+                        "restricted": {
+                          "type": "boolean"
+                        },
+                        "createdByName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "version": {
                           "type": "integer"
@@ -10157,11 +10215,15 @@
                           ]
                         },
                         "source": {
-                          "type": "string",
+                          "type": [
+                            "string",
+                            "null"
+                          ],
                           "enum": [
                             "walk_in",
                             "phone",
-                            "online"
+                            "online",
+                            null
                           ]
                         },
                         "cancelReason": {
@@ -10182,6 +10244,15 @@
                         },
                         "doctorOnLeave": {
                           "type": "boolean"
+                        },
+                        "restricted": {
+                          "type": "boolean"
+                        },
+                        "createdByName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "version": {
                           "type": "integer"
@@ -10451,11 +10522,15 @@
                           ]
                         },
                         "source": {
-                          "type": "string",
+                          "type": [
+                            "string",
+                            "null"
+                          ],
                           "enum": [
                             "walk_in",
                             "phone",
-                            "online"
+                            "online",
+                            null
                           ]
                         },
                         "cancelReason": {
@@ -10476,6 +10551,15 @@
                         },
                         "doctorOnLeave": {
                           "type": "boolean"
+                        },
+                        "restricted": {
+                          "type": "boolean"
+                        },
+                        "createdByName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "version": {
                           "type": "integer"
@@ -10640,6 +10724,264 @@
         }
       }
     },
+    "/api/v1/appointments/{id}/reveal-for-checkin": {
+      "post": {
+        "tags": [
+          "appointment"
+        ],
+        "summary": "Mở đủ thông tin lịch hẹn để Tiếp nhận (#323) — dành cho vai trò chỉ xem chi tiết lịch do mình tạo; ghi nhật ký appointment.revealed",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thông tin đầy đủ của lịch hẹn",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "bookingCode": {
+                          "type": "string"
+                        },
+                        "patientId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
+                        },
+                        "fullName": {
+                          "type": "string"
+                        },
+                        "phone": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "doctorId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "roomId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
+                        },
+                        "scheduledAt": {
+                          "type": "string"
+                        },
+                        "durationMinutes": {
+                          "type": "integer"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "SCHEDULED",
+                            "CANCELLED",
+                            "NO_SHOW",
+                            "CONVERTED",
+                            "RESCHEDULED"
+                          ]
+                        },
+                        "source": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "walk_in",
+                            "phone",
+                            "online",
+                            null
+                          ]
+                        },
+                        "cancelReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "rescheduledFromId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
+                        },
+                        "noShowAutoMarked": {
+                          "type": "boolean"
+                        },
+                        "doctorOnLeave": {
+                          "type": "boolean"
+                        },
+                        "restricted": {
+                          "type": "boolean"
+                        },
+                        "createdByName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "bookingCode",
+                        "patientId",
+                        "fullName",
+                        "phone",
+                        "reason",
+                        "doctorId",
+                        "roomId",
+                        "scheduledAt",
+                        "durationMinutes",
+                        "status",
+                        "source",
+                        "cancelReason",
+                        "rescheduledFromId",
+                        "noShowAutoMarked",
+                        "version"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền encounter.create",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy (không tồn tại, thuộc tenant hoặc chi nhánh khác)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/appointments/{id}/reschedule": {
       "post": {
         "tags": [
@@ -10755,11 +11097,15 @@
                           ]
                         },
                         "source": {
-                          "type": "string",
+                          "type": [
+                            "string",
+                            "null"
+                          ],
                           "enum": [
                             "walk_in",
                             "phone",
-                            "online"
+                            "online",
+                            null
                           ]
                         },
                         "cancelReason": {
@@ -10780,6 +11126,15 @@
                         },
                         "doctorOnLeave": {
                           "type": "boolean"
+                        },
+                        "restricted": {
+                          "type": "boolean"
+                        },
+                        "createdByName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "version": {
                           "type": "integer"
@@ -37588,6 +37943,7 @@
                                 "type": "string",
                                 "enum": [
                                   "none",
+                                  "created",
                                   "personal",
                                   "department",
                                   "global"
@@ -37768,6 +38124,7 @@
                           "type": "string",
                           "enum": [
                             "none",
+                            "created",
                             "personal",
                             "department",
                             "global"
@@ -37846,6 +38203,7 @@
                                 "type": "string",
                                 "enum": [
                                   "none",
+                                  "created",
                                   "personal",
                                   "department",
                                   "global"
@@ -50630,11 +50988,25 @@
                               },
                               "name": {
                                 "type": "string"
+                              },
+                              "floorName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "otherDoctorNames": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
                               }
                             },
                             "required": [
                               "id",
-                              "name"
+                              "name",
+                              "floorName",
+                              "otherDoctorNames"
                             ]
                           }
                         }
@@ -51210,6 +51582,9 @@
                         "followUpEnabled": {
                           "type": "boolean"
                         },
+                        "appointmentCreatorScopeEnabled": {
+                          "type": "boolean"
+                        },
                         "doctorDashboardMoneyEnabled": {
                           "type": "boolean"
                         },
@@ -51274,6 +51649,7 @@
                         "icd10SuggestionLearningEnabled",
                         "insuranceEnabled",
                         "followUpEnabled",
+                        "appointmentCreatorScopeEnabled",
                         "doctorDashboardMoneyEnabled",
                         "labPartnerEnabled",
                         "stockRequestEnabled",
@@ -51651,6 +52027,9 @@
                   "followUpEnabled": {
                     "type": "boolean"
                   },
+                  "appointmentCreatorScopeEnabled": {
+                    "type": "boolean"
+                  },
                   "doctorDashboardMoneyEnabled": {
                     "type": "boolean"
                   },
@@ -51970,6 +52349,9 @@
                         "followUpEnabled": {
                           "type": "boolean"
                         },
+                        "appointmentCreatorScopeEnabled": {
+                          "type": "boolean"
+                        },
                         "doctorDashboardMoneyEnabled": {
                           "type": "boolean"
                         },
@@ -52034,6 +52416,7 @@
                         "icd10SuggestionLearningEnabled",
                         "insuranceEnabled",
                         "followUpEnabled",
+                        "appointmentCreatorScopeEnabled",
                         "doctorDashboardMoneyEnabled",
                         "labPartnerEnabled",
                         "stockRequestEnabled",

@@ -7,11 +7,11 @@ import type { AppointmentSource, AppointmentStatus } from '@nexamed/shared';
  * (`AppointmentGridView.tsx`, chữ tối `text-slate-900` đè lên phải đọc được, không phải badge nhỏ)
  * — KHÔNG đổi sang đặc. `badgeBg`/`badgeText` ĐẶC (chốt 2026-09-03, `docs/DECISIONS.md` #105) —
  * dùng cho badge "Trạng thái" nhỏ ở `AppointmentDetailPanel.tsx`/`AppointmentListView.tsx`.
- * `border`/`accent` (vạch màu đầu dòng) đã đặc sẵn từ trước, không đổi.
+ * `border`/`accent` (vạch màu đầu dòng) đã đặc sẵn từ trước, không đổi. `cardBorder` là viền NHẠT cùng tông cho thẻ lịch hẹn trên lưới (thiết kế lại 01/12/2026, mockup đã duyệt).
  */
 export const APPOINTMENT_STATUS_META: Record<
   AppointmentStatus,
-  { label: string; text: string; bg: string; badgeText: string; badgeBg: string; border: string; accent: string }
+  { label: string; text: string; bg: string; badgeText: string; badgeBg: string; border: string; accent: string; cardBorder: string }
 > = {
   SCHEDULED: {
     label: 'Đã đặt',
@@ -21,6 +21,7 @@ export const APPOINTMENT_STATUS_META: Record<
     badgeBg: 'bg-blue-600',
     border: 'border-blue-600',
     accent: 'bg-blue-600',
+    cardBorder: 'border-blue-200',
   },
   CONVERTED: {
     label: 'Đã chuyển khám',
@@ -30,6 +31,7 @@ export const APPOINTMENT_STATUS_META: Record<
     badgeBg: 'bg-emerald-500',
     border: 'border-emerald-500',
     accent: 'bg-emerald-500',
+    cardBorder: 'border-emerald-200',
   },
   NO_SHOW: {
     label: 'Không đến',
@@ -39,6 +41,7 @@ export const APPOINTMENT_STATUS_META: Record<
     badgeBg: 'bg-amber-500',
     border: 'border-amber-500',
     accent: 'bg-amber-500',
+    cardBorder: 'border-amber-200',
   },
   CANCELLED: {
     label: 'Đã huỷ',
@@ -48,6 +51,7 @@ export const APPOINTMENT_STATUS_META: Record<
     badgeBg: 'bg-slate-300',
     border: 'border-slate-300',
     accent: 'bg-slate-300',
+    cardBorder: 'border-slate-200',
   },
   // Lịch cũ sau khi dời sang lịch mới (2026-08-18) — cùng tông "vô hiệu" với CANCELLED (mục 2.1
   // ui-guidelines.md), chỉ khác nhãn để phân biệt lý do kết thúc.
@@ -59,6 +63,7 @@ export const APPOINTMENT_STATUS_META: Record<
     badgeBg: 'bg-slate-300',
     border: 'border-slate-300',
     accent: 'bg-slate-300',
+    cardBorder: 'border-slate-200',
   },
 };
 

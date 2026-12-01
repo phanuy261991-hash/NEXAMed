@@ -29,6 +29,7 @@ import {
   DEFAULT_ICD10_SUGGESTION_LEARNING_ENABLED,
   DEFAULT_INSURANCE_ENABLED,
   DEFAULT_FOLLOW_UP_ENABLED,
+  DEFAULT_APPOINTMENT_CREATOR_SCOPE_ENABLED,
   DEFAULT_DOCTOR_DASHBOARD_MONEY_ENABLED,
   DEFAULT_LAB_PARTNER_ENABLED,
   DEFAULT_STOCK_REQUEST_ENABLED,
@@ -165,6 +166,8 @@ const INSURANCE_ENABLED_KEY = 'insurance_enabled';
 const insuranceEnabledSchema = z.boolean();
 const FOLLOW_UP_ENABLED_KEY = 'follow_up_enabled';
 const followUpEnabledSchema = z.boolean();
+const APPOINTMENT_CREATOR_SCOPE_ENABLED_KEY = 'appointment_creator_scope_enabled';
+const appointmentCreatorScopeEnabledSchema = z.boolean();
 const DOCTOR_DASHBOARD_MONEY_ENABLED_KEY = 'doctor_dashboard_money_enabled';
 const doctorDashboardMoneyEnabledSchema = z.boolean();
 const LAB_PARTNER_ENABLED_KEY = 'lab_partner_enabled';
@@ -633,6 +636,19 @@ export class ClinicSettingsRepository {
 
   upsertFollowUpEnabled(tx: Prisma.TransactionClient, tenantId: string, actorId: string, value: boolean) {
     return this.upsert(tx, tenantId, actorId, FOLLOW_UP_ENABLED_KEY, value);
+  }
+
+  async getAppointmentCreatorScopeEnabled(tx: Prisma.TransactionClient, tenantId: string): Promise<boolean> {
+    const setting = await tx.tenantSetting.findFirst({ where: { tenantId, key: APPOINTMENT_CREATOR_SCOPE_ENABLED_KEY } });
+    if (!setting) {
+      return DEFAULT_APPOINTMENT_CREATOR_SCOPE_ENABLED;
+    }
+    const parsed = appointmentCreatorScopeEnabledSchema.safeParse(setting.valueJson);
+    return parsed.success ? parsed.data : DEFAULT_APPOINTMENT_CREATOR_SCOPE_ENABLED;
+  }
+
+  upsertAppointmentCreatorScopeEnabled(tx: Prisma.TransactionClient, tenantId: string, actorId: string, value: boolean) {
+    return this.upsert(tx, tenantId, actorId, APPOINTMENT_CREATOR_SCOPE_ENABLED_KEY, value);
   }
 
   async getDoctorDashboardMoneyEnabled(tx: Prisma.TransactionClient, tenantId: string): Promise<boolean> {

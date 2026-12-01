@@ -1,24 +1,20 @@
 import { Fragment } from 'react';
 import type { DataScope, RolePermissionEntry } from '@nexamed/shared';
-import { Combobox, type ComboboxOption } from '../../shared/ui/Combobox';
+import { Combobox } from '../../shared/ui/Combobox';
 import { groupPermissionsBySection, type ModuleGroup } from './permission-grouping';
-
-const SCOPE_OPTIONS: ComboboxOption[] = [
-  { value: 'none', label: 'Không' },
-  { value: 'personal', label: 'Cá nhân' },
-  { value: 'department', label: 'Khoa/phòng' },
-  { value: 'global', label: 'Toàn bộ' },
-];
+import { scopeOptionsFor } from './scope-options';
 
 function ScopeCell({
   entry,
   disabled,
   onChange,
+  creatorScopeEnabled,
   width = 'w-32',
 }: {
   entry: RolePermissionEntry | undefined;
   disabled: boolean;
   onChange: (permissionId: string, scope: DataScope) => void;
+  creatorScopeEnabled: boolean;
   width?: string;
 }) {
   if (!entry) {
@@ -33,7 +29,7 @@ function ScopeCell({
       <Combobox
         id={`scope-${entry.permissionId}`}
         value={entry.dataScope}
-        options={SCOPE_OPTIONS}
+        options={scopeOptionsFor(entry, creatorScopeEnabled)}
         disabled={disabled}
         onChange={(value) => onChange(entry.permissionId, value as DataScope)}
       />
@@ -45,22 +41,24 @@ function ModuleRow({
   group,
   disabled,
   onScopeChange,
+  creatorScopeEnabled,
 }: {
   group: ModuleGroup;
   disabled: boolean;
   onScopeChange: (permissionId: string, scope: DataScope) => void;
+  creatorScopeEnabled: boolean;
 }) {
   return (
     <tr className="border-b border-slate-100 last:border-0 hover:bg-slate-50/70">
       <td className="px-4 py-3 align-middle font-medium text-slate-900">{group.label}</td>
       <td className="px-2 py-3 text-center align-middle">
-        <ScopeCell entry={group.read} disabled={disabled} onChange={onScopeChange} />
+        <ScopeCell entry={group.read} disabled={disabled} onChange={onScopeChange} creatorScopeEnabled={creatorScopeEnabled} />
       </td>
       <td className="px-2 py-3 text-center align-middle">
-        <ScopeCell entry={group.create} disabled={disabled} onChange={onScopeChange} />
+        <ScopeCell entry={group.create} disabled={disabled} onChange={onScopeChange} creatorScopeEnabled={creatorScopeEnabled} />
       </td>
       <td className="px-2 py-3 text-center align-middle">
-        <ScopeCell entry={group.update} disabled={disabled} onChange={onScopeChange} />
+        <ScopeCell entry={group.update} disabled={disabled} onChange={onScopeChange} creatorScopeEnabled={creatorScopeEnabled} />
       </td>
       <td
         className="px-2 py-3 text-center align-middle text-slate-300"
@@ -80,7 +78,7 @@ function ModuleRow({
                 <span className="w-32 flex-shrink-0 truncate text-xs font-medium text-slate-600" title={entry.description}>
                   {entry.description}
                 </span>
-                <ScopeCell entry={entry} disabled={disabled} onChange={onScopeChange} width="w-28" />
+                <ScopeCell entry={entry} disabled={disabled} onChange={onScopeChange} creatorScopeEnabled={creatorScopeEnabled} width="w-28" />
               </div>
             ))}
           </div>
@@ -108,10 +106,13 @@ export function RoleMatrixTable({
   permissions,
   disabled,
   onScopeChange,
+  creatorScopeEnabled = false,
 }: {
   permissions: readonly RolePermissionEntry[];
   disabled: boolean;
   onScopeChange: (permissionId: string, scope: DataScope) => void;
+  /** Công tắc "Chỉ xem chi tiết lịch hẹn do mình tạo" (#323) — BẬT thì quyền lịch hẹn có thêm mức "Do tôi tạo". */
+  creatorScopeEnabled?: boolean;
 }) {
   const sections = groupPermissionsBySection(permissions);
 
@@ -147,7 +148,7 @@ export function RoleMatrixTable({
                 </tr>
               )}
               {section.groups.map((group) => (
-                <ModuleRow key={group.module} group={group} disabled={disabled} onScopeChange={onScopeChange} />
+                <ModuleRow key={group.module} group={group} disabled={disabled} onScopeChange={onScopeChange} creatorScopeEnabled={creatorScopeEnabled} />
               ))}
             </Fragment>
           ))}

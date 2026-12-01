@@ -197,6 +197,30 @@ export function AppointmentConfigPane() {
         </div>
       </div>
 
+      <div className={sectionBoxClassName}>
+        <span className={sectionBadgeClassName}>Quyền xem lịch hẹn</span>
+        <div className="flex items-start justify-between gap-5">
+          <div>
+            <p className="text-[14.5px] font-semibold text-slate-900">Chỉ xem chi tiết lịch hẹn do mình tạo</p>
+            <p className="mt-1 max-w-2xl text-[13px] leading-snug text-slate-500">
+              Bật để chọn mức &quot;Do tôi tạo&quot; cho vai trò ở Vai trò &amp; Phân quyền: lịch người khác tạo chỉ hiện ô bận, ẩn họ tên và số điện thoại. Tắt (mặc định): mọi vai trò xem như hiện nay.
+            </p>
+          </div>
+          <label className="relative mt-0.5 inline-flex h-6 w-11 flex-shrink-0 cursor-pointer items-center">
+            <input
+              type="checkbox"
+              className="peer sr-only"
+              checked={query.data.appointmentCreatorScopeEnabled}
+              disabled={mutation.isPending}
+              onChange={(e) => mutation.mutate({ appointmentCreatorScopeEnabled: e.target.checked })}
+              aria-label="Bật chỉ xem chi tiết lịch hẹn do mình tạo"
+            />
+            <span className="absolute inset-0 rounded-full bg-slate-300 transition-colors peer-checked:bg-brand-teal peer-disabled:opacity-60" />
+            <span className="absolute left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5" />
+          </label>
+        </div>
+      </div>
+
       {mutation.isError && <ErrorBanner message="Không lưu được cấu hình. Thử lại." />}
 
       {savedNotice && (

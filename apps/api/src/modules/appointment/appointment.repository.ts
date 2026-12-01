@@ -50,6 +50,14 @@ export class AppointmentRepository {
     });
   }
 
+  /** Tên hiển thị của người tạo lịch (cột "Người tạo", #323) — một truy vấn cho cả trang; người không còn/hệ thống không có trong kết quả. */
+  async findUserNames(tx: Prisma.TransactionClient, tenantId: string, userIds: readonly string[]): Promise<Map<string, string>> {
+    const ids = [...new Set(userIds)];
+    if (ids.length === 0) return new Map();
+    const users = await tx.userAccount.findMany({ where: { tenantId, id: { in: ids } }, select: { id: true, fullName: true, displayName: true } });
+    return new Map(users.map((u) => [u.id, u.displayName ?? u.fullName]));
+  }
+
   /** Tra theo id TRONG chi nhánh đang làm việc (docs/DECISIONS.md #231) — lịch của chi nhánh khác coi như không tồn tại (404). */
   findById(tx: Prisma.TransactionClient, tenantId: string, branchId: string, id: string): Promise<Appointment | null> {
     return tx.appointment.findFirst({ where: { tenantId, branchId, id, deletedAt: null } });

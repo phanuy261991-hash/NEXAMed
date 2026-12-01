@@ -55,7 +55,8 @@ export const appointmentSummarySchema = z.object({
   scheduledAt: z.string(),
   durationMinutes: z.number().int(),
   status: appointmentStatusSchema,
-  source: appointmentSourceSchema,
+  /** `null` khi lịch bị ẩn thông tin theo `restricted` (xem dưới). */
+  source: appointmentSourceSchema.nullable(),
   cancelReason: z.string().nullable(),
   /** Chỉ có giá trị khi lịch này SINH RA từ một lần dời lịch (2026-08-18) — trỏ về lịch cũ đã
    * chuyển `RESCHEDULED`, cùng hướng trỏ `prescription.supersedesId`. */
@@ -72,6 +73,13 @@ export const appointmentSummarySchema = z.object({
    * `GET /appointments`; các nơi khác bỏ trống.
    */
   doctorOnLeave: z.boolean().optional(),
+  /**
+   * Chỉ điền khi công tắc "Chỉ xem chi tiết lịch do mình tạo" BẬT (#323). `restricted=true`: lịch do người khác tạo, vai trò của người xem bị giới hạn nên
+   * máy chủ ĐÃ XOÁ `bookingCode`/`fullName`/`phone`/`reason`/`source` (chuỗi rỗng hoặc `null`) — chỉ còn giờ, bác sĩ, trạng thái để thấy ô bận.
+   * `createdByName`: tên người tạo (null với lịch đặt online/hệ thống), dùng cho cột "Người tạo" của danh sách.
+   */
+  restricted: z.boolean().optional(),
+  createdByName: z.string().nullable().optional(),
   version: z.number().int(),
 });
 export type AppointmentSummary = z.infer<typeof appointmentSummarySchema>;

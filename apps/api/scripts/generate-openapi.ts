@@ -1320,6 +1320,22 @@ registry.registerPath({
 
 registry.registerPath({
   method: 'post',
+  path: '/api/v1/appointments/{id}/reveal-for-checkin',
+  tags: ['appointment'],
+  summary:
+    'Mở đủ thông tin lịch hẹn để Tiếp nhận (#323) — dành cho vai trò chỉ xem chi tiết lịch do mình tạo; ghi nhật ký appointment.revealed',
+  security: [{ bearerAuth: [] }],
+  request: { params: appointmentIdParams },
+  responses: {
+    200: jsonResponse('Thông tin đầy đủ của lịch hẹn', envelope(appointmentSummarySchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền encounter.create'),
+    404: errorResponse('Không tìm thấy (không tồn tại, thuộc tenant hoặc chi nhánh khác)'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
   path: '/api/v1/appointments/{id}/reschedule',
   tags: ['appointment'],
   summary:

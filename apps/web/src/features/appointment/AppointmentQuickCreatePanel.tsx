@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { WarningCircle, X } from '@phosphor-icons/react';
+import { Globe, PersonSimpleWalk, Phone, WarningCircle, X, type Icon } from '@phosphor-icons/react';
 import type { AppointmentSource, AppointmentSummary, DoctorOption } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
 import { formatDobDisplay } from '../../shared/format/date';
@@ -13,16 +13,15 @@ import { useAppointmentPhoneLookupQuery, useAppointmentsByDateQuery, useCreateAp
 import { DoctorAvailabilityList } from './DoctorAvailabilityList';
 import { formatDateLabel, minutesToLabel, vnDateTimeToIso, vnTimeOfDayMinutes } from './schedule-grid.utils';
 
-const SOURCE_OPTIONS: { value: AppointmentSource; label: string }[] = [
-  { value: 'phone', label: 'Điện thoại' },
-  { value: 'online', label: 'Online' },
-  { value: 'walk_in', label: 'Tự đến' },
+const SOURCE_OPTIONS: { value: AppointmentSource; label: string; icon: Icon }[] = [
+  { value: 'phone', label: 'Điện thoại', icon: Phone },
+  { value: 'online', label: 'Online', icon: Globe },
+  { value: 'walk_in', label: 'Tự đến', icon: PersonSimpleWalk },
 ];
 
 /** Giá trị đã nhập BẮT BUỘC nổi bật — chốt 2026-08-14, .claude/docs/ui-guidelines.md mục 4.1c. */
 const inputClassName =
   'w-full rounded-md border border-slate-300 px-3 py-2 text-[15px] font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20';
-const readOnlyInputClassName = `${inputClassName} bg-slate-50 text-slate-800`;
 
 /**
  * Đặt lịch nhanh (docs/DECISIONS.md #032 — "lead capture") — trượt từ phải, chia 2 nhóm theo
@@ -150,7 +149,7 @@ export function AppointmentQuickCreatePanel({
           <div className="flex flex-col gap-6">
             <section className="relative rounded-lg border border-slate-200 p-4 pt-6">
               <span className="absolute -top-3 left-4 rounded-md bg-blue-600 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-white">
-                Thông tin hành chính
+                Khách hàng
               </span>
 
               <div className="flex flex-col gap-3">
@@ -229,36 +228,38 @@ export function AppointmentQuickCreatePanel({
                   </div>
                 )}
 
-                <div>
-                  <span className="mb-1.5 block text-sm font-semibold text-slate-800">
-                    Nguồn đặt lịch <span className="text-rose-500">*</span>
-                  </span>
-                  <div className="flex gap-1.5">
-                    {SOURCE_OPTIONS.map((opt) => (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() => setSource(opt.value)}
-                        className={`flex-1 rounded-md border px-2 py-2 text-center text-xs font-semibold transition-colors ${
-                          source === opt.value
-                            ? 'border-brand-teal bg-brand-teal text-white'
-                            : 'border-slate-300 text-slate-600 hover:border-brand-teal hover:bg-brand-teal-tint'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
               </div>
             </section>
 
             <section className="relative rounded-lg border border-slate-200 p-4 pt-6">
               <span className="absolute -top-3 left-4 rounded-md bg-blue-600 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-white">
-                Thông tin đặt lịch
+                Lịch hẹn
               </span>
 
               <div className="flex flex-col gap-3">
+                <div>
+                  <span className="mb-1.5 block text-sm font-semibold text-slate-800">
+                    Nguồn đặt lịch <span className="text-rose-500">*</span>
+                  </span>
+                  <div className="grid grid-cols-3 gap-2">
+                    {SOURCE_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setSource(opt.value)}
+                        className={`flex items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-[13.5px] font-semibold transition-colors ${
+                          source === opt.value
+                            ? 'border-brand-teal bg-brand-teal text-white'
+                            : 'border-slate-300 bg-white text-slate-700 hover:border-blue-400 hover:bg-brand-teal-tint'
+                        }`}
+                      >
+                        <opt.icon size={15} aria-hidden="true" />
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 <div>
                   <label htmlFor="quick-create-reason" className="mb-1.5 block text-sm font-semibold text-slate-800">
                     Lý do khám
@@ -288,34 +289,27 @@ export function AppointmentQuickCreatePanel({
                   </div>
                 </div>
 
-                <div>
-                  <span className="mb-1.5 block text-sm font-semibold text-slate-800">
-                    Bác sĩ — trống/bận theo giờ vừa chọn
-                    {dayQuery.isFetching && <span className="ml-1.5 font-normal text-slate-400">(đang tải…)</span>}
-                  </span>
-                  <DoctorAvailabilityList
-                    doctors={doctors}
-                    selectedDoctorId={doctorId}
-                    onSelect={setDoctorId}
-                    date={date}
-                    time={time}
-                    durationMinutes={defaultDurationMinutes}
-                    dayAppointments={dayAppointments}
-                  />
-                </div>
               </div>
             </section>
 
-            <div>
-              <span className="mb-1.5 block text-sm font-semibold text-slate-800">Người tạo lịch</span>
-              <input
-                type="text"
-                readOnly
-                disabled
-                value={currentUser?.displayName ?? currentUser?.fullName ?? ''}
-                className={readOnlyInputClassName}
+            <section className="relative rounded-lg border border-slate-200 p-4 pt-6">
+              <span className="absolute -top-3 left-4 rounded-md bg-blue-600 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-white">
+                Bác sĩ
+              </span>
+              <DoctorAvailabilityList
+                doctors={doctors}
+                selectedDoctorId={doctorId}
+                onSelect={setDoctorId}
+                date={date}
+                time={time}
+                durationMinutes={defaultDurationMinutes}
+                dayAppointments={dayAppointments}
               />
-            </div>
+            </section>
+
+            <p className="text-[12.5px] text-slate-500">
+              Người tạo lịch: <span className="font-semibold text-slate-700">{currentUser?.displayName ?? currentUser?.fullName ?? ''}</span>
+            </p>
 
             {submitError && (
               <p role="alert" className="text-sm text-rose-600">

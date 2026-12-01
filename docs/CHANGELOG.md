@@ -2,6 +2,16 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 01/12/2026 (phần 8) — Lịch hẹn: phạm vi "Do tôi tạo" bật/tắt theo phòng khám (`docs/DECISIONS.md` #323)
+
+- Công tắc mới ở Cấu hình hệ thống › Lịch hẹn (mặc định TẮT). Bật: ma trận Vai trò & Phân quyền có thêm mức "Do tôi tạo" cho xem/sửa/huỷ lịch hẹn; vai trò đó vẫn thấy ô bận nhưng họ tên, SĐT, mã, nguồn, lý do lịch người khác tạo bị xoá ngay ở máy chủ; mở/sửa/huỷ lịch người khác bị chặn (403 có thông báo), vẫn Tiếp nhận được (ghi nhật ký). Danh sách có cột "Người tạo".
+- Migration `20261202090000_data_scope_created` (thêm giá trị enum). Test: API 13 ca mới + nhóm liên quan 407, web 961, Chrome thật 25/25 (localhost + IP LAN).
+
+## 01/12/2026 (phần 7) — Giao diện Lịch hẹn thiết kế lại (`docs/DECISIONS.md` #322)
+
+- Thanh công cụ có số đếm theo trạng thái thay chú giải màu; tiêu đề cột bác sĩ gạch xanh kèm số lịch và tên ca; thẻ lịch hẹn nền nhạt viền mảnh, trạng thái bằng chữ nhỏ góc phải; danh sách có nhãn "Trễ hẹn"; panel Đặt lịch nhanh chia 3 khối. Chỉ giao diện, không đổi dữ liệu.
+- Test: web 6/6, Chrome thật 27/27.
+
 ## 01/12/2026 (phần 6) — Dữ liệu mẫu nội khoa người lớn, dựng sạch bằng một lệnh (`docs/DECISIONS.md` #321)
 
 - Cơ sở dữ liệu dev được xoá và dựng lại: phòng khám Hòa Hưng là nội khoa chỉ khám người lớn (5 khoa nội), 174 bệnh nhân 18–82 tuổi, 102 lượt khám hôm nay (70 người đang chờ) đủ trạng thái, kho thuốc/vật tư có tồn, danh mục xét nghiệm/siêu âm/X-quang/điện tim, 4 bệnh nhân có hồ sơ khám cũ và biểu đồ xét nghiệm. Không còn dữ liệu rải kiểu test.

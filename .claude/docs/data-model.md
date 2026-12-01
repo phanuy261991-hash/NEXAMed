@@ -135,7 +135,7 @@ Thay thế mô hình vai trò cứng cũ (enum `UserRoleName` trực tiếp trê
 
 - `role`: `tenant_id`, `name`, `is_system_default boolean`. Theo tenant — seed 5 vai trò mặc định (`receptionist`, `nurse`, `doctor`, `clinic_admin`, `system_admin`) khi tạo tenant. **ADM-07 (đã hiện thực)**: `clinic_admin` tạo/đổi tên/ẩn được vai trò tuỳ biến (`is_system_default=false`) qua `POST/PATCH/POST :id/hide /api/v1/roles`; vai trò mặc định chỉ sửa ma trận quyền, không đổi tên/ẩn (`RoleImmutableError`). Unique `(tenant_id, name)` là **PARTIAL** (`WHERE deleted_at IS NULL`, migration `20260820090000_role_management`) — cùng lý do `user_role`/`patient.national_id_hash`, cho phép tạo lại đúng tên vai trò đã từng bị ẩn.
 - `permission`: **toàn hệ thống**, không có `tenant_id` (giống `icd10_catalog`) — `module`, `action`, `description`. Seed cố định theo code, không do phòng khám tự thêm. Unique `(module, action)`.
-- `role_permission`: `tenant_id`, `role_id`, `permission_id`, `data_scope` (enum `none`/`personal`/`department`/`global`). Composite FK `(tenant_id, role_id)` → `role`. Unique `(tenant_id, role_id, permission_id)`.
+- `role_permission`: `tenant_id`, `role_id`, `permission_id`, `data_scope` (enum `none`/`created`/`personal`/`department`/`global`; `created` từ #323). Composite FK `(tenant_id, role_id)` → `role`. Unique `(tenant_id, role_id, permission_id)`.
 - `user_role`: bảng nối `user_account` ↔ `role` (giữ tên cũ, đổi bản chất từ "user + enum vai trò" sang "user + role_id" — xem `docs/DECISIONS.md` #013). `tenant_id`, `user_id`, `role_id`. Composite FK cả hai chiều `(tenant_id, user_id)` → `user_account`, `(tenant_id, role_id)` → `role`. Unique `(tenant_id, user_id, role_id)` — một user có thể có nhiều vai trò.
 
 ### reference_catalog (`docs/DECISIONS.md` #037)

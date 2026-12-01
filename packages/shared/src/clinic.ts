@@ -366,6 +366,12 @@ export const clinicSettingsSchema = z.object({
    */
   followUpEnabled: z.boolean(),
   /**
+   * "Chỉ xem chi tiết lịch hẹn do mình tạo" (#323) — chung cả công ty, TẮT (mặc định, giữ nguyên hiện nay). BẬT: mục phạm vi "Do tôi tạo" xuất hiện ở Vai trò & Phân quyền cho
+   * `appointment.read/update/cancel`; vai trò được chọn mức đó vẫn thấy ô bận nhưng chỉ mở/sửa được lịch do chính mình tạo (có thể Tiếp nhận lịch người khác). TẮT: mọi vai trò xem như "Toàn bộ"
+   * (lựa chọn đã lưu giữ nguyên nhưng không còn hiệu lực, bật lại là có hiệu lực lại).
+   */
+  appointmentCreatorScopeEnabled: z.boolean(),
+  /**
    * "Hiện doanh thu sinh ra trên Tổng quan bác sĩ" (#286) — chung cả công ty, TẮT (mặc định). BẬT: Tổng quan của bác sĩ có thêm ô "Doanh thu sinh ra" (tiền các phiếu thu của lượt khám bác sĩ đó khám hôm nay).
    * TẮT: máy chủ không gửi số tiền, bác sĩ không thấy.
    */
@@ -447,6 +453,7 @@ export const updateClinicSettingsRequestSchema = z.object({
   icd10SuggestionLearningEnabled: z.boolean().optional(),
   insuranceEnabled: z.boolean().optional(),
   followUpEnabled: z.boolean().optional(),
+  appointmentCreatorScopeEnabled: z.boolean().optional(),
   doctorDashboardMoneyEnabled: z.boolean().optional(),
   labPartnerEnabled: z.boolean().optional(),
   stockRequestEnabled: z.boolean().optional(),
@@ -526,6 +533,8 @@ export const DEFAULT_ICD10_SUGGESTION_LEARNING_ENABLED = false;
 export const DEFAULT_INSURANCE_ENABLED = false;
 /** Bật theo mặc định ("Dùng Hẹn tái khám", #285) — pilot đang chạy không đổi gì; phòng khám không dùng chủ động tắt. */
 export const DEFAULT_FOLLOW_UP_ENABLED = true;
+/** "Chỉ xem chi tiết lịch hẹn do mình tạo" (#323): TẮT mặc định. */
+export const DEFAULT_APPOINTMENT_CREATOR_SCOPE_ENABLED = false;
 /** Tắt theo mặc định ("Hiện doanh thu sinh ra trên Tổng quan bác sĩ", #286) — bác sĩ không thấy tiền tới khi chủ phòng khám chủ động bật. */
 export const DEFAULT_DOCTOR_DASHBOARD_MONEY_ENABLED = false;
 /** Tắt theo mặc định ("Dùng đối tác xét nghiệm", #291) — phòng khám không gửi mẫu cho đối tác không thấy gì thay đổi. */

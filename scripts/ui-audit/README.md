@@ -62,3 +62,7 @@ Dùng chung `layout-audit.cjs` (cùng đăng nhập, cùng danh sách trang):
 - `WRAP_AUDIT=1` — chữ NGẮN (≤ 48 ký tự) xuống ≥ 2 dòng với Be Vietnam Pro mà KHÔNG xuống dòng khi ép Segoe UI, ở 1280/1366/1536/1920. `WRAP_ONLY=/,/reception` giới hạn trang; đổi `UI_AUDIT_USER` để xem Tổng quan theo vai trò.
 - Kiểm bố cục thường có thêm phép đo "cột-quá-hẹp" (tiêu đề cột < 56px hoặc ô < 60px mà chữ dài).
 - Git Bash: đặt `MSYS_NO_PATHCONV=1` nếu truyền biến môi trường đường dẫn kiểu `/reception`.
+
+## Lịch hẹn "Do tôi tạo" (#323, 01/12/2026)
+
+- `appointment-creator-scope-check.cjs` — dựng vai trò giới hạn `KIEMLETAN` + 4 tài khoản + 3 lịch bằng API rồi thao tác thật: lưới (thẻ khoá, chip, không lộ tên), hộp "Không xem được chi tiết", Tiếp nhận từ lịch người khác tạo (kể cả mất mạng), danh sách + cột Người tạo, lễ tân Toàn bộ, ma trận quyền, công tắc ở Cấu hình Lịch hẹn, tắt công tắc, 3 cỡ màn hình. TỰ TẠO dữ liệu tiền tố KIEM — CHỈ chạy ở công ty thử riêng (`db:seed:dev-tenant`), cần `UI_AUDIT_TENANT`; script tạm ghi `apps/web/public/config.json` và trả lại. Kỳ vọng 25/25.

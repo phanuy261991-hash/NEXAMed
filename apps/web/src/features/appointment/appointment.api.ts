@@ -47,6 +47,11 @@ export async function markNoShow(id: string, body: MarkNoShowRequest): Promise<A
   ) as AppointmentSummary;
 }
 
+/** Mở đủ thông tin lịch hẹn để Tiếp nhận (#323) — vai trò chỉ xem lịch do mình tạo vẫn tiếp nhận được lịch người khác tạo; máy chủ ghi nhật ký. */
+export async function revealAppointmentForCheckIn(id: string): Promise<AppointmentSummary> {
+  return unwrap(await getApiClient().POST('/api/v1/appointments/{id}/reveal-for-checkin', { params: { path: { id } } })) as AppointmentSummary;
+}
+
 /** "Sửa lịch" trong ngày (khôi phục 2026-08-18) — sửa tại chỗ, cùng id, khác `rescheduleAppointment` (tạo lịch mới cho ngày khác). */
 export async function editAppointment(id: string, body: EditAppointmentRequest): Promise<AppointmentSummary> {
   return unwrap(await getApiClient().PATCH('/api/v1/appointments/{id}', { params: { path: { id } }, body })) as AppointmentSummary;

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CalendarBlank, CaretLeft, CaretRight, Clock, ListBullets, Plus, SquaresFour, Warning } from '@phosphor-icons/react';
+import { CalendarBlank, CaretLeft, CaretRight, ListBullets, Lock, Plus, SquaresFour, Warning } from '@phosphor-icons/react';
 import type { AppointmentSummary } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
@@ -12,6 +12,7 @@ import { AppointmentGridView } from './AppointmentGridView';
 import { AppointmentListView } from './AppointmentListView';
 import { AppointmentQuickCreatePanel } from './AppointmentQuickCreatePanel';
 import { LeaveAttentionPanel } from './LeaveAttentionPanel';
+import { RestrictedAppointmentDialog } from './RestrictedAppointmentDialog';
 import { useAppointmentsByDateQuery, useDoctorWorkShiftsQuery, useDoctorsQuery, useScheduleConfigQuery } from './appointment.queries';
 import { addDays, formatDateLabel, getVietnamTodayDateString, selectGridDoctors } from './schedule-grid.utils';
 
@@ -21,12 +22,12 @@ import { addDays, formatDateLabel, getVietnamTodayDateString, selectGridDoctors 
  */
 const DEFAULT_NO_SHOW_THRESHOLD_MINUTES = 60;
 
-const LEGEND = [
-  { label: 'Đã đặt', className: 'bg-blue-600' },
-  { label: 'Đã chuyển khám', className: 'bg-emerald-500' },
-  { label: 'Không đến', className: 'bg-amber-500' },
-  { label: 'Đã huỷ', className: 'bg-slate-300' },
-  { label: 'Đã dời lịch', className: 'bg-slate-300' },
+/** Dải số đếm theo trạng thái cạnh ngày (thay chú giải màu cũ, mockup đã duyệt 01/12/2026). */
+const STATUS_CHIPS: { label: string; dot: string; statuses: AppointmentSummary['status'][] }[] = [
+  { label: 'Đã đặt', dot: 'bg-blue-600', statuses: ['SCHEDULED'] },
+  { label: 'Đã chuyển khám', dot: 'bg-emerald-500', statuses: ['CONVERTED'] },
+  { label: 'Không đến', dot: 'bg-amber-500', statuses: ['NO_SHOW'] },
+  { label: 'Đã huỷ / dời', dot: 'bg-slate-300', statuses: ['CANCELLED', 'RESCHEDULED'] },
 ];
 
 /**
@@ -56,6 +57,8 @@ export function AppointmentSchedulePage() {
     };
   });
   const [detailAppointment, setDetailAppointment] = useState<AppointmentSummary | null>(null);
+  // Lịch do người khác tạo mà vai trò chỉ xem lịch của mình (#323): bấm vào chỉ mở hộp thông báo, không mở panel chi tiết.
+  const [restrictedAppointment, setRestrictedAppointment] = useState<AppointmentSummary | null>(null);
   // "Đơn xin nghỉ" (#224): chế độ mở sẵn của panel chi tiết (từ danh sách "Cần xử lý"), công tắc bác sĩ chưa đăng ký ca, panel "Cần xử lý".
   const [detailMode, setDetailMode] = useState<'view' | 'edit' | 'reschedule'>('view');
   const [showUnregistered, setShowUnregistered] = useState(false);
@@ -68,6 +71,8 @@ export function AppointmentSchedulePage() {
 
   const doctors = doctorsQuery.data?.items ?? [];
   const dayAppointments = dayQuery.data?.items ?? [];
+  const creatorScopeEnabled = scheduleConfigQuery.data?.appointmentCreatorScopeEnabled ?? false;
+  const restrictedCount = dayAppointments.filter((a) => a.restricted === true).length;
   const defaultDuration = scheduleConfigQuery.data?.slotDurationMinutes ?? 15;
   const noShowThresholdMinutes = scheduleConfigQuery.data?.noShowThresholdMinutes ?? DEFAULT_NO_SHOW_THRESHOLD_MINUTES;
   const noShowAutoEnabled = scheduleConfigQuery.data?.noShowAutoEnabled ?? false;
@@ -88,6 +93,12 @@ export function AppointmentSchedulePage() {
   }
 
   function openDetail(appointment: AppointmentSummary, mode: 'view' | 'edit' | 'reschedule' = 'view') {
+    if (appointment.restricted) {
+      setQuickCreate((s) => ({ ...s, open: false }));
+      setDetailAppointment(null);
+      setRestrictedAppointment(appointment);
+      return;
+    }
     setQuickCreate((s) => ({ ...s, open: false }));
     setDetailMode(mode);
     setDetailAppointment(appointment);
@@ -133,73 +144,80 @@ export function AppointmentSchedulePage() {
           nhường thêm vùng nhìn thấy cho lưới mà không đổi ROW_HEIGHT_PX/bước 30 phút (quyết
           định đã chốt lúc S2-09, không tự đổi mật độ dữ liệu — xem docs/CURRENT.md). */}
       <div className="flex flex-shrink-0 flex-wrap items-center justify-between gap-2.5 px-1">
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={() => setDate((d) => addDays(d, -1))}
             aria-label="Ngày trước"
-            className="flex h-8 w-8 items-center justify-center rounded-md border border-slate-300 text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-900"
           >
             <CaretLeft size={15} weight="bold" />
           </button>
-          <span className="min-w-[168px] rounded-md border border-slate-300 px-3.5 py-1.5 text-center text-[13.5px] font-semibold text-slate-900">
-            {formatDateLabel(date)}
-          </span>
+          <span className="min-w-[200px] px-1.5 text-center text-[17px] font-semibold text-slate-900">{formatDateLabel(date)}</span>
           <button
             type="button"
             onClick={() => setDate((d) => addDays(d, 1))}
             aria-label="Ngày sau"
-            className="flex h-8 w-8 items-center justify-center rounded-md border border-slate-300 text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-900"
           >
             <CaretRight size={15} weight="bold" />
           </button>
           <button
             type="button"
             onClick={() => setDate(getVietnamTodayDateString())}
-            className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+            className="rounded-md px-2 py-1.5 text-[13px] font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-900"
           >
             Hôm nay
           </button>
           {dayQuery.isSuccess && (
-            <div
-              aria-live="polite"
-              className="ml-1.5 flex h-8 items-stretch overflow-hidden rounded-md border border-blue-600 bg-blue-50 text-[13px]"
-            >
-              <span className="flex min-w-9 items-center justify-center bg-blue-600 px-2.5 text-sm font-semibold tabular-nums text-white">
-                {dayAppointments.length}
+            <>
+              <span aria-live="polite" className="text-[13.5px] font-semibold text-slate-700">
+                <span className="tabular-nums text-blue-600">{dayAppointments.length}</span> lịch hẹn
               </span>
-              <span className="flex items-center gap-1.5 px-3 font-semibold text-blue-700">
-                <CalendarBlank size={15} weight="bold" aria-hidden="true" />
-                Lịch hẹn trong ngày
-              </span>
-            </div>
-          )}
-          {dayQuery.isSuccess && needAttention.length > 0 && (
-            <Button type="button" variant="danger" className="px-3 py-1.5 text-[13px] font-semibold" onClick={() => setAttentionOpen((o) => !o)} aria-expanded={attentionOpen}>
-              <Warning size={14} weight="fill" aria-hidden="true" />
-              {needAttention.length} lịch hẹn cần xử lý
-            </Button>
+              <div className="flex flex-wrap gap-1.5">
+                {STATUS_CHIPS.map((chip) => (
+                  <span key={chip.label} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white py-0.5 pl-2 pr-2.5 text-[12.5px] text-slate-700">
+                    <span className={`h-2 w-2 rounded-full ${chip.dot}`} aria-hidden="true" />
+                    {chip.label}
+                    <span className="font-semibold tabular-nums text-slate-900">{dayAppointments.filter((a) => chip.statuses.includes(a.status)).length}</span>
+                  </span>
+                ))}
+              </div>
+              {restrictedCount > 0 && (
+                <>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white py-0.5 pl-2 pr-2.5 text-[12.5px] text-slate-700">
+                    <span className="h-2 w-2 rounded-full bg-brand-teal" aria-hidden="true" />
+                    Do tôi tạo
+                    <span className="font-semibold tabular-nums text-slate-900">{dayAppointments.length - restrictedCount}</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white py-0.5 pl-2 pr-2.5 text-[12.5px] text-slate-700">
+                    <span className="h-2 w-2 rounded-full bg-slate-300" aria-hidden="true" />
+                    Người khác tạo
+                    <span className="font-semibold tabular-nums text-slate-900">{restrictedCount}</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-[12.5px] text-slate-500">
+                    <Lock size={13} aria-hidden="true" />
+                    Lịch người khác tạo chỉ hiện ô bận
+                  </span>
+                </>
+              )}
+            </>
           )}
         </div>
 
-        <div className="flex items-center gap-3">
-          {view === 'grid' && (
-            <div className="hidden items-center gap-3.5 text-xs text-slate-500 lg:flex">
-              {LEGEND.map((l) => (
-                <span key={l.label} className="flex items-center gap-1.5">
-                  <span className={`h-2 w-2 rounded-full ${l.className}`} aria-hidden="true" />
-                  {l.label}
-                </span>
-              ))}
-              <span className="flex items-center gap-1.5 border-l border-slate-200 pl-3.5">
-                <Clock size={11} weight="bold" className="text-amber-500" aria-hidden="true" />
-                Trễ hẹn
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="inline-block h-0 w-3 border-t-[1.5px] border-dashed border-rose-500" aria-hidden="true" />
-                Bây giờ
-              </span>
-            </div>
+        <div className="ml-auto flex flex-wrap items-center gap-3">
+          {dayQuery.isSuccess && needAttention.length > 0 && (
+            <Button
+              type="button"
+              variant="danger"
+              className="px-3 py-1.5 text-[13px] font-semibold"
+              onClick={() => setAttentionOpen((o) => !o)}
+              aria-expanded={attentionOpen}
+              aria-label={`${needAttention.length} lịch hẹn cần xử lý`}
+            >
+              <Warning size={14} weight="fill" aria-hidden="true" />
+              {needAttention.length} cần xử lý
+            </Button>
           )}
           {view === 'grid' && gridSelection.dayUsesShifts && (gridSelection.hiddenUnregisteredCount > 0 || showUnregistered) && (
             <label className="flex cursor-pointer items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-[13px] font-semibold text-slate-700">
@@ -233,6 +251,7 @@ export function AppointmentSchedulePage() {
           <Button type="button" title="Đặt lịch nhanh — bấm F2 để mở nhanh" onClick={() => openQuickCreate(null, '08:00')}>
             <Plus size={15} weight="bold" aria-hidden="true" />
             Đặt lịch
+            <span className="rounded border border-white/45 px-1 text-[10.5px] leading-4" aria-hidden="true">F2</span>
           </Button>
         </div>
       </div>
@@ -298,7 +317,7 @@ export function AppointmentSchedulePage() {
         </>
       )}
 
-      {!loadingBase && !baseError && view === 'list' && <AppointmentListView date={date} doctors={doctors} onOpenAppointment={(a) => openDetail(a)} />}
+      {!loadingBase && !baseError && view === 'list' && <AppointmentListView date={date} doctors={doctors} noShowThresholdMinutes={noShowThresholdMinutes} showCreator={creatorScopeEnabled} onOpenAppointment={(a) => openDetail(a)} />}
 
       <AppointmentQuickCreatePanel
         open={quickCreate.open}
@@ -311,6 +330,12 @@ export function AppointmentSchedulePage() {
         initialReason={quickCreate.prefill?.reason}
         doctors={doctors}
         defaultDurationMinutes={defaultDuration}
+      />
+
+      <RestrictedAppointmentDialog
+        appointment={restrictedAppointment}
+        doctorName={restrictedAppointment ? (doctorNameById.get(restrictedAppointment.doctorId) ?? '—') : ''}
+        onClose={() => setRestrictedAppointment(null)}
       />
 
       <AppointmentDetailPanel

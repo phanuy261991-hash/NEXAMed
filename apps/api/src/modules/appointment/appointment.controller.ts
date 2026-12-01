@@ -93,6 +93,18 @@ export class AppointmentController {
     return this.appointmentService.getAppointment(tenantId, requireBranchId(req.user!), userId, req.dataScope!, id);
   }
 
+  /**
+   * Mở đủ thông tin một lịch hẹn để TIẾP NHẬN bệnh nhân (#323) — dành cho vai trò bị giới hạn xem lịch do mình tạo nhưng vẫn phải tiếp nhận lịch người khác tạo.
+   * Gắn `encounter.create` (quyền tiếp nhận), không gắn `appointment.read`; ghi nhật ký `appointment.revealed`.
+   */
+  @Post(':id/reveal-for-checkin')
+  @RequirePermission('encounter', 'create')
+  @HttpCode(200)
+  async revealForCheckIn(@Param('id') id: string, @Req() req: Request) {
+    const { userId, tenantId } = req.user!;
+    return this.appointmentService.revealForCheckIn(tenantId, requireBranchId(req.user!), userId, id, extractRequestMeta(req));
+  }
+
   @Post(':id/cancel')
   @RequirePermission('appointment', 'cancel', { entityIdParam: 'id' })
   @HttpCode(200)

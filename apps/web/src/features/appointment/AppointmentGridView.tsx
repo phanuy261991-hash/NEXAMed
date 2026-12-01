@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Clock, Plus } from '@phosphor-icons/react';
-import type { AppointmentSummary, BusinessHours, DoctorOption } from '@nexamed/shared';
+import { Clock, Globe, Lock, PersonSimpleWalk, Phone, Plus, type Icon } from '@phosphor-icons/react';
+import type { AppointmentSource, AppointmentSummary, BusinessHours, DoctorOption } from '@nexamed/shared';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { APPOINTMENT_SOURCE_LABEL, APPOINTMENT_STATUS_META, getNoShowCountdownTier, isAppointmentLate, noShowCountdownTierMeta } from './appointment-status';
 import {
@@ -29,6 +29,8 @@ interface DoctorShiftBlock {
 
 const TIME_COL_WIDTH = 64;
 const DOCTOR_COL_MIN_WIDTH = 180;
+
+const SOURCE_ICON: Record<AppointmentSource, Icon> = { phone: Phone, online: Globe, walk_in: PersonSimpleWalk };
 
 function initials(fullName: string): string {
   return fullName
@@ -134,7 +136,7 @@ export function AppointmentGridView({
       >
         {/* Header — mỗi ô là 1 grid item riêng ở hàng 1 (không bọc div spanning, để tự thẳng
             hàng với thân bảng ở hàng 2 mà không cần grid-cols-subgrid). */}
-        <div className="sticky top-0 z-10 border-b border-slate-200 bg-white" />
+        <div className="sticky top-0 z-10 border-b-2 border-blue-600 bg-slate-100" />
         {doctors.map((d) => {
           const shifts = doctorWorkShifts[d.id] ?? [];
           const leaves = doctorLeave[d.id] ?? [];
@@ -145,38 +147,39 @@ export function AppointmentGridView({
           return (
             <div
               key={d.id}
-              className={`sticky top-0 z-10 flex flex-col gap-1 border-b border-r border-slate-200 px-3.5 py-2 last:border-r-0 ${onLeave ? 'bg-rose-50' : 'bg-white'}`}
+              className={`sticky top-0 z-10 flex flex-col gap-1 border-b-2 border-l border-slate-200 px-3.5 py-2 ${onLeave ? 'border-b-rose-600 bg-rose-50' : 'border-b-blue-600 bg-slate-100'}`}
             >
               <div className="flex items-center gap-2.5">
                 <div
-                  className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
-                    onLeave ? 'bg-rose-100 text-rose-700' : 'bg-blue-50 text-blue-600'
+                  className={`flex h-[30px] w-[30px] flex-shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white ${
+                    onLeave ? 'bg-rose-600' : 'bg-blue-600'
                   }`}
                 >
                   {initials(d.displayName ?? d.fullName)}
                 </div>
-                <div className="truncate text-[13.5px] font-semibold text-slate-900">{d.displayName ?? d.fullName}</div>
+                <div className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-slate-900">{d.displayName ?? d.fullName}</div>
+                <span className="flex-shrink-0 text-[11.5px] tabular-nums text-slate-500">{(byDoctor.get(d.id) ?? []).length} lịch</span>
               </div>
               {shifts.length > 0 ? (
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 pl-[42px]">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 pl-[39px]">
                   {shifts.map((s, i) => (
-                    <span key={i} className="flex items-center gap-1 text-[10.5px] font-semibold text-slate-500">
+                    <span key={i} className="flex items-center gap-1.5 text-[11.5px] text-slate-500">
                       <span className="h-1.5 w-1.5 flex-shrink-0 rounded-full" style={{ background: WORK_SHIFT_COLOR_HEX[s.color as keyof typeof WORK_SHIFT_COLOR_HEX] }} />
-                      {s.startTime}–{s.endTime}
+                      {s.startTime}–{s.endTime} · {s.name}
                     </span>
                   ))}
                 </div>
               ) : (
-                <div className="pl-[42px] text-[10.5px] font-semibold text-slate-400">Chưa đăng ký ca — theo giờ chung</div>
+                <div className="pl-[39px] text-[11.5px] text-slate-500">Chưa đăng ký ca — theo giờ chung</div>
               )}
               {onLeave && (
-                <div className="pl-[42px] text-[10.5px] font-semibold text-rose-600">
+                <div className="pl-[39px] text-[11.5px] font-semibold text-rose-700">
                   Nghỉ {approvedLeaves.map((l) => (l.isWholeDay ? 'cả ngày' : (l.workShiftName ?? 'ca'))).join(', ')}
                   {needHandling > 0 && ` · ${needHandling} lịch cần xử lý`}
                 </div>
               )}
               {pendingLeaves.length > 0 && (
-                <div className="pl-[42px]">
+                <div className="pl-[39px]">
                   <span className="rounded bg-amber-500 px-1.5 py-0.5 text-[10px] font-semibold text-white">
                     Chờ duyệt nghỉ {pendingLeaves.map((l) => (l.isWholeDay ? 'cả ngày' : (l.workShiftName ?? 'ca'))).join(', ')}
                   </span>
@@ -191,7 +194,7 @@ export function AppointmentGridView({
           {slots.map((label, i) => (
             <div
               key={label}
-              className="absolute right-2 text-right text-[11.5px] font-semibold text-slate-400"
+              className="absolute right-2 text-right text-[11.5px] font-semibold tabular-nums text-slate-500"
               style={{ top: i * ROW_HEIGHT_PX + 4 }}
             >
               {label}
@@ -203,7 +206,7 @@ export function AppointmentGridView({
               lưới đã hiển thị đủ tới giờ đóng cửa thật (phát hiện thật lúc chủ dự án xem trên màn
               hình: "chỉ hiển thị đến 16h30 trong khi giờ làm việc là 7h30-17h"). */}
           <div
-            className="absolute right-2 text-right text-[11.5px] font-semibold text-slate-400"
+            className="absolute right-2 text-right text-[11.5px] font-semibold tabular-nums text-slate-500"
             style={{ top: totalHeight - 6 }}
           >
             {range.close}
@@ -326,32 +329,102 @@ export function AppointmentGridView({
                 const countdownTier = getNoShowCountdownTier(a.status, a.scheduledAt, noShowThresholdMinutes, noShowAutoEnabled);
                 const countdown = countdownTier ? noShowCountdownTierMeta(countdownTier) : null;
                 const meta = APPOINTMENT_STATUS_META[a.status];
-                const showSource = a.durationMinutes >= GRID_STEP_MINUTES;
+                // Lịch do người khác tạo (vai trò chỉ xem lịch do mình tạo, #323): chỉ ô bận — không tên, không nguồn; bấm mở hộp thông báo.
+                if (a.restricted) {
+                  const lockCompact = a.durationMinutes < GRID_STEP_MINUTES;
+                  const lockStart = minutesToLabel(vnTimeOfDayMinutes(a.scheduledAt));
+                  return (
+                    <button
+                      key={a.id}
+                      type="button"
+                      onClick={() => onCardClick(a)}
+                      title="Lịch do người khác tạo"
+                      className={`absolute left-1 right-1 cursor-not-allowed overflow-hidden rounded-[7px] border border-dashed border-slate-300 bg-slate-100 text-left ${
+                        lockCompact ? 'flex items-center gap-2 px-2' : 'px-2 py-1'
+                      } ${a.status === 'CANCELLED' || a.status === 'RESCHEDULED' ? 'opacity-70' : ''}`}
+                      style={{ top: start * ROW_HEIGHT_PX + 2, height: (a.durationMinutes / GRID_STEP_MINUTES) * ROW_HEIGHT_PX - 4 }}
+                    >
+                      {lockCompact ? (
+                        <>
+                          <span className="text-[11px] tabular-nums text-slate-500">{lockStart}</span>
+                          <span className="flex items-center gap-1 text-xs text-slate-500">
+                            <Lock size={13} aria-hidden="true" />
+                            Đã có lịch
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <div className="text-[11px] tabular-nums text-slate-500">
+                            {lockStart}–{minutesToLabel(vnTimeOfDayMinutes(a.scheduledAt) + a.durationMinutes)}
+                          </div>
+                          <div className="mt-0.5 flex items-center gap-1 text-[12.5px] text-slate-500">
+                            <Lock size={13} aria-hidden="true" />
+                            Đã có lịch
+                          </div>
+                        </>
+                      )}
+                    </button>
+                  );
+                }
                 // "Cần xử lý" (#224): lịch còn "Đã đặt" nằm trong khung nghỉ đã duyệt của bác sĩ.
                 const needsHandling = a.doctorOnLeave === true && a.status === 'SCHEDULED';
+                const SourceIcon = SOURCE_ICON[a.source ?? 'phone']; // `source` chỉ null ở lịch bị ẩn (đã trả về ở trên)
+                const startLabel = minutesToLabel(vnTimeOfDayMinutes(a.scheduledAt));
+                // Chữ nhỏ ở góc phải thẻ: trạng thái khác "Đã đặt" (thiết kế lại 01/12/2026, thay huy hiệu đặc/vạch màu cũ).
+                const tag = needsHandling
+                  ? 'Cần xử lý'
+                  : late
+                    ? 'Trễ hẹn'
+                    : a.status === 'SCHEDULED'
+                      ? null
+                      : a.status === 'NO_SHOW' && a.noShowAutoMarked
+                        ? `${meta.label} (tự động)`
+                        : meta.label;
+                const tone = needsHandling
+                  ? { text: 'text-rose-700', bg: 'bg-white', border: 'border-[1.5px] border-rose-500' }
+                  : late
+                    ? { text: 'text-amber-700', bg: 'bg-amber-50', border: 'border border-amber-200' }
+                    : countdown
+                      ? { text: countdown.text, bg: countdown.bg, border: `border ${countdown.border}` }
+                      : { text: meta.text, bg: meta.bg, border: `border ${meta.cardBorder}` };
+                const compact = a.durationMinutes < GRID_STEP_MINUTES;
                 return (
                   <button
                     key={a.id}
                     type="button"
                     onClick={() => onCardClick(a)}
-                    className={`absolute left-0.5 right-0.5 overflow-hidden rounded-md px-1.5 py-1 text-left shadow-sm hover:shadow-md ${
-                      needsHandling
-                        ? 'border-2 border-rose-500 bg-white'
-                        : `border-l-[3px] ${late ? 'border-amber-500 bg-amber-50' : countdown ? `${countdown.border} ${countdown.bg}` : `${meta.border} ${meta.bg}`}`
-                    } ${a.status === 'CANCELLED' || a.status === 'RESCHEDULED' ? 'opacity-60 line-through' : ''}`}
+                    className={`absolute left-1 right-1 overflow-hidden rounded-[7px] text-left ${tone.border} ${tone.bg} ${
+                      compact ? 'flex items-center gap-2 px-2' : 'px-2 py-1'
+                    } ${a.status === 'CANCELLED' || a.status === 'RESCHEDULED' ? 'opacity-70' : ''}`}
                     style={{ top: start * ROW_HEIGHT_PX + 2, height: (a.durationMinutes / GRID_STEP_MINUTES) * ROW_HEIGHT_PX - 4 }}
                   >
-                    <div className={`flex items-center gap-1 text-[10.5px] font-semibold tabular-nums ${late ? 'text-amber-700' : countdown ? countdown.text : meta.text}`}>
-                      {late && <Clock size={10} weight="bold" aria-hidden="true" />}
-                      {minutesToLabel(vnTimeOfDayMinutes(a.scheduledAt))}–{minutesToLabel(vnTimeOfDayMinutes(a.scheduledAt) + a.durationMinutes)}
-                      {needsHandling && <span className="ml-auto rounded bg-rose-600 px-1.5 text-[10px] font-semibold leading-4 text-white">Cần xử lý</span>}
-                    </div>
-                    <div className="truncate text-xs font-semibold text-slate-900">
-                      {a.fullName}
-                      {a.status === 'NO_SHOW' && a.noShowAutoMarked && <span className="ml-1 font-normal text-slate-500">(tự động)</span>}
-                    </div>
-                    {countdown && <div className={`truncate text-[10px] font-semibold ${countdown.text}`}>{countdown.label}</div>}
-                    {!countdown && showSource && <div className="truncate text-[10px] text-slate-500">{APPOINTMENT_SOURCE_LABEL[a.source]}</div>}
+                    {compact ? (
+                      <>
+                        <span className={`text-[11px] tabular-nums ${tone.text}`}>{startLabel}</span>
+                        <span className="min-w-0 flex-1 truncate text-xs font-semibold text-slate-900">{a.fullName}</span>
+                      </>
+                    ) : (
+                      <>
+                        <div className={`flex items-center gap-1.5 text-[11px] tabular-nums ${tone.text}`}>
+                          {late && <Clock size={11} weight="bold" aria-hidden="true" />}
+                          <span className="flex-shrink-0">
+                            {startLabel}–{minutesToLabel(vnTimeOfDayMinutes(a.scheduledAt) + a.durationMinutes)}
+                          </span>
+                          {tag && <span className="ml-auto min-w-0 truncate text-[10.5px]">{tag}</span>}
+                        </div>
+                        <div className={`truncate text-[12.5px] font-semibold text-slate-900 ${a.status === 'CANCELLED' || a.status === 'RESCHEDULED' ? 'line-through' : ''}`}>
+                          {a.fullName}
+                        </div>
+                        {countdown && !late && !needsHandling ? (
+                          <div className={`truncate text-[11px] font-semibold ${countdown.text}`}>{countdown.label}</div>
+                        ) : (
+                          <div className="flex items-center gap-1 truncate text-[11px] text-slate-500">
+                            <SourceIcon size={12} aria-hidden="true" className="flex-shrink-0" />
+                            {a.source ? APPOINTMENT_SOURCE_LABEL[a.source] : ''}
+                          </div>
+                        )}
+                      </>
+                    )}
                   </button>
                 );
               })}

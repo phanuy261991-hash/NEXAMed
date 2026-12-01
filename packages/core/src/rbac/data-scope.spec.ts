@@ -14,6 +14,13 @@ describe('maxDataScope', () => {
     expect(maxDataScope(['global', 'none', 'personal'])).toBe('global');
   });
 
+  it('"created" (chỉ lịch do tôi tạo) rộng hơn none, hẹp hơn personal/department/global', () => {
+    expect(maxDataScope(['created'])).toBe('created');
+    expect(maxDataScope(['none', 'created'])).toBe('created');
+    expect(maxDataScope(['created', 'personal'])).toBe('personal');
+    expect(maxDataScope(['created', 'global'])).toBe('global');
+  });
+
   it('nhiều dòng cùng scope không đổi kết quả', () => {
     expect(maxDataScope(['none', 'none'])).toBe('none');
     expect(maxDataScope(['global', 'global'])).toBe('global');

@@ -214,7 +214,7 @@ export function AppointmentDetailPanel({
                     vnTimeOfDayMinutes(appointment.scheduledAt) + appointment.durationMinutes,
                   )}`}
                 />
-                <Row label="Nguồn" value={APPOINTMENT_SOURCE_LABEL[appointment.source]} />
+                <Row label="Nguồn" value={appointment.source ? APPOINTMENT_SOURCE_LABEL[appointment.source] : '—'} />
                 <Row
                   label="Trạng thái"
                   value={

@@ -11,6 +11,7 @@ import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { RecordFormNotice } from '../../shared/ui/RecordFormNotice';
 import { Skeleton } from '../../shared/ui/Skeleton';
+import { useClinicSettingsQuery } from '../clinic/clinic.queries';
 import { RoleMatrixTable } from './RoleMatrixTable';
 import { CompanionHint } from './CompanionHint';
 import { findMissingCompanions } from './companion-hints';
@@ -78,6 +79,8 @@ export function RolePermissionPane() {
 
   const activeRole = roles.find((r) => r.id === activeRoleId) ?? null;
   const matrixQuery = useRoleMatrixQuery(activeRoleId);
+  // Công tắc "Chỉ xem chi tiết lịch hẹn do mình tạo" (#323): BẬT thì quyền lịch hẹn có thêm mức "Do tôi tạo". Không đọc được cấu hình thì coi như TẮT.
+  const creatorScopeEnabled = useClinicSettingsQuery().data?.appointmentCreatorScopeEnabled ?? false;
   const updateMatrixMutation = useUpdateRoleMatrixMutation();
   const createMutation = useCreateRoleMutation();
   const renameMutation = useRenameRoleMutation();
@@ -243,6 +246,7 @@ export function RolePermissionPane() {
                     permissions={displayPermissions}
                     disabled={updateMatrixMutation.isPending}
                     onScopeChange={handleScopeChange}
+                    creatorScopeEnabled={creatorScopeEnabled}
                   />
                 </div>
                 <CompanionHint missing={missingCompanions} disabled={updateMatrixMutation.isPending} onGrant={handleGrantCompanions} />

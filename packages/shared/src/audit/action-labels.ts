@@ -125,6 +125,8 @@ const ACTION_LABELS: Record<string, string> = {
   // `noShowAutoMarked` trong dữ liệu, không phải action riêng. 2 khoá cũ ở đây (`marked_no_show`/
   // `auto_no_show`) chưa từng khớp action thật nào trong code — sửa lại đúng #109.
   'appointment.no_show': 'Đánh dấu không đến',
+  // #323: mở đủ thông tin lịch do người khác tạo để tiếp nhận (vai trò chỉ xem lịch do mình tạo).
+  'appointment.revealed': 'Mở thông tin lịch hẹn để tiếp nhận',
 
   // patient
   'patient.created': 'Tạo hồ sơ bệnh nhân',

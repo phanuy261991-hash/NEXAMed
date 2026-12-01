@@ -1225,6 +1225,8 @@ model Icd10Catalog {
 
 enum DataScope {
   none
+  // `created` (docs/DECISIONS.md #323): chỉ xem chi tiết lịch hẹn do chính mình tạo, chỉ áp cho appointment.read/update/cancel.
+  created
   personal
   department
   global

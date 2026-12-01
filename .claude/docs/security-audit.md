@@ -16,6 +16,7 @@
 | Scope | Ý nghĩa |
 |---|---|
 | `none` | Không được phép |
+| `created` (#323, chỉ `appointment.read/update/cancel`, cần bật công tắc "Chỉ xem chi tiết lịch hẹn do mình tạo") | Thấy ô bận của mọi lịch nhưng chỉ xem/sửa được chi tiết lịch do chính mình tạo (`created_by`); lịch người khác bị xoá họ tên/SĐT/mã/nguồn/lý do ngay ở máy chủ. Công tắc tắt = coi như `global` |
 | `personal` | Chỉ bản ghi do mình tạo hoặc được gán phụ trách (`owner_id`/`assigned_to` — với `encounter` là `doctor_id`, với `vital_sign`/`clinical_note` kế thừa `encounter.doctor_id`) |
 | `department` | Toàn bộ bản ghi của khoa/phòng mình trực thuộc (`user_account.department_id`) |
 | `global` | Toàn bộ dữ liệu trong tenant |

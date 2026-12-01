@@ -226,6 +226,12 @@ export interface ClinicConfigReaderPort {
   getFollowUpEnabled(tenantId: string): Promise<boolean>;
 
   /**
+   * "Chỉ xem chi tiết lịch hẹn do mình tạo" (#323) — công tắc chung cả công ty, TẮT (mặc định) (`tenant_setting` key `appointment_creator_scope_enabled`). Module `appointment` đọc để quyết định ẩn thông tin lịch người khác tạo.
+   * KHÔNG gọi hàm này bên TRONG một transaction đang mở (port mở transaction riêng) — đọc trước.
+   */
+  getAppointmentCreatorScopeEnabled(tenantId: string): Promise<boolean>;
+
+  /**
    * "Hiện doanh thu sinh ra trên Tổng quan bác sĩ" (#286) — công tắc chung cả công ty, TẮT (mặc định) (`tenant_setting` key `doctor_dashboard_money_enabled`). Tắt thì máy chủ không gửi số tiền
    * cho Tổng quan bác sĩ. KHÔNG gọi hàm này bên TRONG một transaction đang mở (port mở transaction riêng) — đọc trước.
    */

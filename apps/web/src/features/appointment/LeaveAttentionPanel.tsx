@@ -42,8 +42,14 @@ export function LeaveAttentionPanel({
                   </span>
                   <span className="truncate text-xs font-semibold text-rose-600">{doctorNameById.get(a.doctorId) ?? 'Bác sĩ'} nghỉ</span>
                 </div>
-                <div className="mt-0.5 font-medium text-slate-900">{a.fullName}</div>
-                <div className="text-xs tabular-nums text-slate-500">{a.phone}</div>
+                {a.restricted ? (
+                  <div className="mt-0.5 text-slate-500">Lịch do người khác tạo</div>
+                ) : (
+                  <>
+                    <div className="mt-0.5 font-medium text-slate-900">{a.fullName}</div>
+                    <div className="text-xs tabular-nums text-slate-500">{a.phone}</div>
+                  </>
+                )}
                 <div className="mt-2 flex gap-1.5">
                   <Button type="button" className="px-2.5 py-1 text-xs" onClick={() => onAction(a, 'edit')}>
                     Đổi bác sĩ

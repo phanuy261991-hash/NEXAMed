@@ -15,6 +15,7 @@ import {
   WORK_SHIFT_ASSIGNMENT_READER_PORT,
   appointmentOverlapsLeaveWindow,
   getVietnamDateString,
+  isAppointmentDetailRestricted,
   vietnamDayRange,
   type ClinicConfigReaderPort,
   type DoctorDirectoryPort,
@@ -202,6 +203,7 @@ export class AppointmentService {
   }
 
   async getAppointment(tenantId: string, branchId: string, actorId: string, dataScope: DataScope, id: string): Promise<AppointmentSummary> {
+    const creatorScopeEnabled = await this.clinicConfigReader.getAppointmentCreatorScopeEnabled(tenantId);
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const appointment = await this.appointmentRepository.findById(tx, tenantId, branchId, id);
       if (!appointment || (dataScope === 'personal' && appointment.doctorId !== actorId)) {
@@ -216,6 +218,29 @@ export class AppointmentService {
         // hoàn toàn) — để dành khi có yêu cầu nghiệp vụ cụ thể cần vượt qua tình huống này.
         throw new NotFoundException();
       }
+      this.assertDetailAllowed(creatorScopeEnabled, dataScope, appointment.createdBy, actorId);
+      return this.toSummary(appointment);
+    });
+  }
+
+  /**
+   * "Mở lịch hẹn để Tiếp nhận" (#323): vai trò bị giới hạn (phạm vi `created`) vẫn phải tiếp nhận được bệnh nhân đến theo lịch do người khác tạo. Trả ĐỦ thông tin lịch (kể cả họ tên, SĐT)
+   * và ghi nhật ký `appointment.revealed` — route gắn quyền `encounter.create`, không gắn `appointment.read`. Lịch của chi nhánh khác → 404 như mọi nơi khác.
+   */
+  async revealForCheckIn(tenantId: string, branchId: string, actorId: string, id: string, meta: RequestMeta): Promise<AppointmentSummary> {
+    return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
+      const appointment = await this.appointmentRepository.findById(tx, tenantId, branchId, id);
+      if (!appointment) {
+        throw new NotFoundException();
+      }
+      await writeAuditLog(tx, tenantId, {
+        actorId,
+        action: 'appointment.revealed',
+        entityType: 'appointment',
+        entityId: id,
+        ip: meta.ip,
+        userAgent: meta.userAgent,
+      });
       return this.toSummary(appointment);
     });
   }
@@ -227,6 +252,7 @@ export class AppointmentService {
     dataScope: DataScope,
     query: ListAppointmentsQuery,
   ): Promise<ListAppointmentsResponse> {
+    const creatorScopeEnabled = await this.clinicConfigReader.getAppointmentCreatorScopeEnabled(tenantId);
     const page = await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       // scope `personal`: ép lọc theo chính actor, bỏ qua `doctorId` client gửi lên nếu có —
       // không cho dò lịch của bác sĩ khác qua query param.
@@ -245,11 +271,24 @@ export class AppointmentService {
       const items = hasMore ? rows.slice(0, query.limit) : rows;
       const lastItem = items[items.length - 1];
       const nextCursor = hasMore && lastItem ? lastItem.id : null;
-      return { items, nextCursor };
+      // Công tắc BẬT: tra tên người tạo cho cột "Người tạo" (một truy vấn cho cả trang).
+      const creatorNames = creatorScopeEnabled ? await this.appointmentRepository.findUserNames(tx, tenantId, items.map((a) => a.createdBy)) : null;
+      return { items, nextCursor, creatorNames };
     });
     // Đọc nghỉ NGOÀI transaction (adapter tự mở transaction riêng).
     const onLeaveIds = await this.findAppointmentsOnLeave(tenantId, branchId, page.items);
-    return { items: page.items.map((a) => this.toSummary(a, onLeaveIds.has(a.id))), nextCursor: page.nextCursor };
+    return {
+      items: page.items.map((a) =>
+        this.toSummary(
+          a,
+          onLeaveIds.has(a.id),
+          page.creatorNames
+            ? { restricted: isAppointmentDetailRestricted({ creatorScopeEnabled, dataScope, createdBy: a.createdBy, actorId }), name: page.creatorNames.get(a.createdBy) ?? null }
+            : undefined,
+        ),
+      ),
+      nextCursor: page.nextCursor,
+    };
   }
 
   /**
@@ -266,12 +305,14 @@ export class AppointmentService {
     dto: CancelAppointmentRequest,
     meta: RequestMeta,
   ): Promise<AppointmentSummary> {
+    const creatorScopeEnabled = await this.clinicConfigReader.getAppointmentCreatorScopeEnabled(tenantId);
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const existing = await this.appointmentRepository.findById(tx, tenantId, branchId, id);
       // Cùng triết lý 404 (không phải 403) với getAppointment() — xem comment ở đó.
       if (!existing || (dataScope === 'personal' && existing.doctorId !== actorId)) {
         throw new NotFoundException();
       }
+      this.assertDetailAllowed(creatorScopeEnabled, dataScope, existing.createdBy, actorId);
       if (existing.status !== 'SCHEDULED') {
         throw new AppointmentNotCancellableError();
       }
@@ -303,11 +344,13 @@ export class AppointmentService {
    * (`noShowAutoEnabled=false`). Cùng triết lý 404/409 với `cancelAppointment()`.
    */
   async markNoShow(tenantId: string, branchId: string, actorId: string, dataScope: DataScope, id: string, dto: MarkNoShowRequest, meta: RequestMeta): Promise<AppointmentSummary> {
+    const creatorScopeEnabled = await this.clinicConfigReader.getAppointmentCreatorScopeEnabled(tenantId);
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const existing = await this.appointmentRepository.findById(tx, tenantId, branchId, id);
       if (!existing || (dataScope === 'personal' && existing.doctorId !== actorId)) {
         throw new NotFoundException();
       }
+      this.assertDetailAllowed(creatorScopeEnabled, dataScope, existing.createdBy, actorId);
       if (existing.status !== 'SCHEDULED') {
         throw new AppointmentNotCancellableError();
       }
@@ -359,11 +402,13 @@ export class AppointmentService {
     await this.assertWithinWorkShift(tenantId, branchId, dto.doctorId, dto.scheduledAt, dto.durationMinutes);
     await this.assertDoctorNotOnLeave(tenantId, branchId, dto.doctorId, dto.scheduledAt, dto.durationMinutes);
 
+    const creatorScopeEnabled = await this.clinicConfigReader.getAppointmentCreatorScopeEnabled(tenantId);
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const existing = await this.appointmentRepository.findById(tx, tenantId, branchId, id);
       if (!existing || (dataScope === 'personal' && existing.doctorId !== actorId)) {
         throw new NotFoundException();
       }
+      this.assertDetailAllowed(creatorScopeEnabled, dataScope, existing.createdBy, actorId);
       if (existing.status !== 'SCHEDULED') {
         throw new AppointmentNotCancellableError();
       }
@@ -455,11 +500,13 @@ export class AppointmentService {
     await this.assertWithinWorkShift(tenantId, branchId, dto.doctorId, dto.scheduledAt, preview.durationMinutes);
     await this.assertDoctorNotOnLeave(tenantId, branchId, dto.doctorId, dto.scheduledAt, preview.durationMinutes);
 
+    const creatorScopeEnabled = await this.clinicConfigReader.getAppointmentCreatorScopeEnabled(tenantId);
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const existing = await this.appointmentRepository.findById(tx, tenantId, branchId, id);
       if (!existing || (dataScope === 'personal' && existing.doctorId !== actorId)) {
         throw new NotFoundException();
       }
+      this.assertDetailAllowed(creatorScopeEnabled, dataScope, existing.createdBy, actorId);
       if (existing.status !== 'SCHEDULED') {
         throw new AppointmentNotCancellableError();
       }
@@ -593,7 +640,44 @@ export class AppointmentService {
     return result;
   }
 
-  private toSummary(appointment: Appointment, doctorOnLeave?: boolean): AppointmentSummary {
+  /** Thao tác trên lịch do người khác tạo khi vai trò bị giới hạn (#323) → 403 có mã riêng để web hiện thông báo cụ thể. */
+  private assertDetailAllowed(creatorScopeEnabled: boolean, dataScope: DataScope, createdBy: string, actorId: string): void {
+    if (isAppointmentDetailRestricted({ creatorScopeEnabled, dataScope, createdBy, actorId })) {
+      throw new ForbiddenException({
+        code: 'APPOINTMENT_DETAIL_RESTRICTED',
+        message: 'Lịch hẹn này do người khác tạo. Vai trò của bạn chỉ xem và sửa được lịch do chính mình tạo.',
+      });
+    }
+  }
+
+  /**
+   * `creator` chỉ truyền khi công tắc "Chỉ xem chi tiết lịch hẹn do mình tạo" BẬT (#323). `creator.restricted`: XOÁ họ tên, SĐT, mã đặt lịch, lý do, nguồn, lý do huỷ ngay ở máy chủ — chỉ còn giờ, bác sĩ,
+   * trạng thái để hiện ô bận; không trông cậy vào việc web ẩn đi.
+   */
+  private toSummary(appointment: Appointment, doctorOnLeave?: boolean, creator?: { restricted: boolean; name: string | null }): AppointmentSummary {
+    if (creator?.restricted) {
+      return {
+        id: appointment.id,
+        bookingCode: '',
+        patientId: null,
+        fullName: '',
+        phone: '',
+        reason: null,
+        doctorId: appointment.doctorId,
+        roomId: appointment.roomId,
+        scheduledAt: appointment.scheduledAt.toISOString(),
+        durationMinutes: appointment.durationMinutes,
+        status: appointment.status,
+        source: null,
+        cancelReason: null,
+        rescheduledFromId: null,
+        noShowAutoMarked: appointment.status === 'NO_SHOW' && appointment.updatedBy === SYSTEM_ACTOR_ID,
+        ...(doctorOnLeave !== undefined ? { doctorOnLeave } : {}),
+        restricted: true,
+        createdByName: creator.name,
+        version: appointment.version,
+      };
+    }
     return {
       id: appointment.id,
       bookingCode: appointment.bookingCode,
@@ -611,6 +695,7 @@ export class AppointmentService {
       rescheduledFromId: appointment.rescheduledFromId,
       noShowAutoMarked: appointment.status === 'NO_SHOW' && appointment.updatedBy === SYSTEM_ACTOR_ID,
       ...(doctorOnLeave !== undefined ? { doctorOnLeave } : {}),
+      ...(creator ? { restricted: false, createdByName: creator.name } : {}),
       version: appointment.version,
     };
   }

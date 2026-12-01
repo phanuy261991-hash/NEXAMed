@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type Role } from '@prisma/client';
 import {
   ConcurrentModificationError,
@@ -17,6 +17,7 @@ import type {
   RoleWithMatrixResponse,
   UpdateRolePermissionsRequest,
 } from '@nexamed/shared';
+import { CREATED_SCOPE_PERMISSION_KEYS } from '@nexamed/shared';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
 import type { RequestMeta } from '../../common/request-meta';
@@ -173,6 +174,19 @@ export class RoleService {
       const role = await this.roleRepository.findById(tx, tenantId, id);
       if (!role) {
         throw new NotFoundException();
+      }
+
+      // Phạm vi "Do tôi tạo" (#323) chỉ có nghĩa với xem/sửa/huỷ lịch hẹn — gán cho quyền khác sẽ bị mọi nơi khác coi như "Toàn bộ", nên chặn từ gốc.
+      if (dto.entries.some((e) => e.dataScope === 'created')) {
+        const catalog = await this.rolePermissionRepository.listCatalog(tx);
+        const keyById = new Map(catalog.map((p) => [p.id, permissionKey(p)]));
+        const invalid = dto.entries.find((e) => e.dataScope === 'created' && !CREATED_SCOPE_PERMISSION_KEYS.has(keyById.get(e.permissionId) ?? ''));
+        if (invalid) {
+          throw new BadRequestException({
+            code: 'DATA_SCOPE_NOT_ALLOWED',
+            message: 'Phạm vi "Do tôi tạo" chỉ áp dụng cho quyền xem, sửa và huỷ lịch hẹn.',
+          });
+        }
       }
 
       // Khoá lạc quan: người khác vừa lưu ma trận/đổi tên vai trò này thì `version` đã tăng → 409, không ghi đè âm thầm.
