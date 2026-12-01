@@ -152,6 +152,18 @@ describe('HTTP e2e — diễn biến sinh hiệu của bệnh nhân (/api/v1/enc
     expect(items.map((i) => i.encounterId)).toEqual([kept]);
   });
 
+  it('dữ liệu đã xoá mềm không tính: sinh hiệu bị xoá mềm và lượt khám bị xoá mềm đều biến mất khỏi diễn biến', async () => {
+    const patientId = await createPatient('1988-08-08');
+    const kept = await checkIn(receptionistToken, doctorUserId, patientId, { pulse: 70, bpSystolic: 120, bpDiastolic: 80 });
+    const vitalDeleted = await checkIn(receptionistToken, doctorUserId, patientId, { pulse: 91, bpSystolic: 150, bpDiastolic: 95 });
+    const encounterDeleted = await checkIn(receptionistToken, doctorUserId, patientId, { pulse: 92, bpSystolic: 151, bpDiastolic: 96 });
+    expect(((await trend(doctorToken, patientId)).body.data.items as unknown[]).length).toBe(3);
+    await privileged.vitalSign.updateMany({ where: { encounterId: vitalDeleted }, data: { deletedAt: new Date(), deletedReason: 'e2e xoá mềm sinh hiệu' } });
+    await privileged.encounter.update({ where: { id: encounterDeleted }, data: { deletedAt: new Date(), deletedReason: 'e2e xoá mềm lượt khám' } });
+    const items = (await trend(doctorToken, patientId)).body.data.items as { encounterId: string }[];
+    expect(items.map((i) => i.encounterId)).toEqual([kept]);
+  });
+
   it('đi theo bệnh nhân qua CHI NHÁNH khác: lượt khám ở chi nhánh B hiện cho bác sĩ chi nhánh A', async () => {
     const patientId = await createPatient('1980-02-02');
     const atA = await checkIn(receptionistToken, doctorUserId, patientId, { pulse: 72, bpSystolic: 125, bpDiastolic: 82 });
