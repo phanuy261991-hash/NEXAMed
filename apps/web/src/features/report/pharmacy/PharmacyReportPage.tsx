@@ -9,7 +9,7 @@ import { PharmacyControlledTab } from './PharmacyControlledTab';
 import { PharmacyDispensedTab } from './PharmacyDispensedTab';
 import { ControlledTypeControl, PharmacyItemTypeControl, type ControlledFilterState, type PharmacyFilterState } from './PharmacyItemFilter';
 import { PharmacyMarginTab } from './PharmacyMarginTab';
-import { PHARMACY_DEFAULT_TAB, PHARMACY_LINK_TABS, PHARMACY_OWN_TABS, parsePharmacyTab, type ControlledTypeFilter, type PharmacyItemFilter } from './pharmacy-model';
+import { CONTROLLED_FILTER_ITEMS, PHARMACY_DEFAULT_TAB, PHARMACY_ITEM_FILTER_LABEL, PHARMACY_LINK_TABS, PHARMACY_OWN_TABS, parsePharmacyTab, type ControlledTypeFilter, type PharmacyItemFilter } from './pharmacy-model';
 
 /**
  * Trang "Thuốc và vật tư" (docs/DECISIONS.md #287, mockup đã duyệt 05/11/2026): 7 tab — Đã phát, Lãi gộp, Kiểm soát đặc biệt (3 tab của trang này, nhớ trong `?tab=`) và bốn báo cáo kho đã có
@@ -26,8 +26,22 @@ export function PharmacyReportPage() {
   const period = useReportPeriod('thisMonth');
   const [itemType, setItemType] = useState<PharmacyItemFilter>('ALL');
   const [controlType, setControlType] = useState<ControlledTypeFilter>('ALL');
-  const itemFilter: PharmacyFilterState = useMemo(() => ({ itemType, control: <PharmacyItemTypeControl value={itemType} onChange={setItemType} /> }), [itemType]);
-  const controlledFilter: ControlledFilterState = useMemo(() => ({ controlType, control: <ControlledTypeControl value={controlType} onChange={setControlType} /> }), [controlType]);
+  const itemFilter: PharmacyFilterState = useMemo(
+    () => ({
+      itemType,
+      control: <PharmacyItemTypeControl value={itemType} onChange={setItemType} />,
+      chips: itemType !== 'ALL' ? [{ key: 'itemType', label: 'Loại', value: PHARMACY_ITEM_FILTER_LABEL[itemType], onRemove: () => setItemType('ALL') }] : [],
+    }),
+    [itemType],
+  );
+  const controlledFilter: ControlledFilterState = useMemo(
+    () => ({
+      controlType,
+      control: <ControlledTypeControl value={controlType} onChange={setControlType} />,
+      chips: controlType !== 'ALL' ? [{ key: 'controlType', label: 'Phân loại', value: CONTROLLED_FILTER_ITEMS.find((i) => i.id === controlType)?.label ?? controlType, onRemove: () => setControlType('ALL') }] : [],
+    }),
+    [controlType],
+  );
 
   // Tab kho chỉ hiện khi có quyền của trang đích (cùng quyền route cũ).
   const linkTabs = useFilterByPermission(PHARMACY_LINK_TABS);

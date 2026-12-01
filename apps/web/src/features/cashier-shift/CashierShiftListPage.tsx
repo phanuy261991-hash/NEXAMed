@@ -3,7 +3,8 @@ import { Clock, CurrencyCircleDollar, Eye, Receipt, Warning } from '@phosphor-ic
 import type { CashierShiftListItem } from '@nexamed/shared';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { Combobox } from '../../shared/ui/Combobox';
-import { DateInput } from '../../shared/ui/DateInput';
+import { CollapsibleSearch } from '../../shared/ui/CollapsibleSearch';
+import { dateRangeChip, DateRangeFilter, FilterChips, FilterField, FilterPopover } from '../../shared/ui/FilterPopover';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ListLoadError } from '../../shared/ui/ListLoadError';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
@@ -75,26 +76,31 @@ export function CashierShiftListPage() {
       <h1 className="sr-only">Phiếu chốt ca</h1>
 
       <div className="flex flex-shrink-0 flex-wrap items-center gap-2.5 px-1">
-        <div className="flex items-center gap-1.5">
-          <DateInput id="cs-date-from" value={dateFrom} onChange={setDateFrom} dense />
-          <span className="text-xs text-slate-400">đến</span>
-          <DateInput id="cs-date-to" value={dateTo} onChange={setDateTo} dense />
-        </div>
-        <Combobox
-          id="cs-cashier"
-          value={cashierId}
-          onChange={setCashierId}
-          options={[{ value: '', label: 'Tất cả thu ngân' }, ...cashiers.map((u) => ({ value: u.id, label: u.displayName ?? u.fullName }))]}
+        <CollapsibleSearch value={search} onChange={setSearch} placeholder="Tìm theo tên thu ngân, mã phiếu..." ariaLabel="Tìm theo tên thu ngân hoặc mã phiếu" width={280} />
+        <FilterPopover
+          activeCount={(dateFrom !== monthStartDateString() || dateTo !== getVietnamTodayDateString() ? 1 : 0) + (cashierId ? 1 : 0)}
+          onReset={() => {
+            setDateFrom(monthStartDateString());
+            setDateTo(getVietnamTodayDateString());
+            setCashierId('');
+          }}
+        >
+          <DateRangeFilter idPrefix="cs-date" from={dateFrom} to={dateTo} onFromChange={setDateFrom} onToChange={setDateTo} />
+          <FilterField label="Thu ngân" htmlFor="cs-cashier">
+            <Combobox
+              id="cs-cashier"
+              value={cashierId}
+              onChange={setCashierId}
+              options={[{ value: '', label: 'Tất cả thu ngân' }, ...cashiers.map((u) => ({ value: u.id, label: u.displayName ?? u.fullName }))]}
+            />
+          </FilterField>
+        </FilterPopover>
+        <FilterChips
+          chips={[
+            ...dateRangeChip(dateFrom, dateTo),
+            ...(cashierId ? [{ key: 'cashier', label: 'Thu ngân', value: cashiers.find((u) => u.id === cashierId)?.displayName ?? cashiers.find((u) => u.id === cashierId)?.fullName ?? '…', onRemove: () => setCashierId('') }] : []),
+          ]}
         />
-        <div className="relative min-w-[220px] max-w-sm flex-1">
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Tìm theo tên thu ngân, mã phiếu..."
-            className="w-full rounded-md border border-slate-300 py-1.5 px-3 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-          />
-        </div>
       </div>
 
       <TabBar

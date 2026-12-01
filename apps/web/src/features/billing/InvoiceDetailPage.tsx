@@ -493,7 +493,7 @@ export function InvoiceDetailPage() {
           )}
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="text-base font-semibold text-slate-900">
+            <h2 className="text-[15px] font-semibold text-slate-900">
               {invoice.invoiceType === 'DRUG' ? 'Phiếu thu tiền thuốc' : invoice.invoiceType === 'PARACLINICAL' ? 'Phiếu thu cận lâm sàng' : 'Phiếu thu'} <span className="text-blue-600">{invoice.invoiceNo}</span>
             </h2>
             {invoice.invoiceType === 'DRUG' && <StatusBadge tone="accent">Hoá đơn thuốc riêng</StatusBadge>}
@@ -1036,7 +1036,7 @@ export function InvoiceDetailPage() {
       {revertOpen && invoice && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 px-4">
           <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-2xl">
-            <h3 className="text-base font-semibold text-slate-900">Đánh dấu chưa thu?</h3>
+            <h3 className="text-[15px] font-semibold text-slate-900">Đánh dấu chưa thu?</h3>
             <p className="mt-1.5 text-sm text-slate-600">Phiếu thu quay lại trạng thái &quot;Chờ thu&quot;. Bắt buộc nhập lý do.</p>
             <label htmlFor="revert-reason" className="mt-3 block text-sm font-semibold text-slate-800">
               Lý do

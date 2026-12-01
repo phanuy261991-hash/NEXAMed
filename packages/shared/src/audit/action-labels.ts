@@ -187,6 +187,8 @@ const ACTION_LABELS: Record<string, string> = {
   'lab_partner_dispatch.rejected': 'Đối tác không nhận mẫu xét nghiệm',
   'lab_partner_dispatch.approved': 'Duyệt kết quả xét nghiệm của đối tác',
   'lab_partner_dispatch.returned': 'Trả kết quả đối tác lại cho kỹ thuật viên',
+  'lab_partner_dispatch.indicators_saved': 'Nhập chỉ số kết quả đối tác từ PDF',
+  'patient_progress.printed': 'In biểu đồ diễn biến chỉ số / sinh hiệu của bệnh nhân',
   'specimen_tube.created': 'Tạo ống mẫu xét nghiệm (sinh mã ống)',
   'specimen_tube.split': 'Tách xét nghiệm sang ống mẫu riêng',
   'specimen_tube.printed': 'In tem ống mẫu xét nghiệm',

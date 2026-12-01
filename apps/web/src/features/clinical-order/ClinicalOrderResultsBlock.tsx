@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Flask } from '@phosphor-icons/react';
+import { ChartLineUp, Flask } from '@phosphor-icons/react';
 import type { ClinicalOrderItemView } from '@nexamed/shared';
 import { Button } from '../../shared/ui/Button';
 import { Skeleton } from '../../shared/ui/Skeleton';
@@ -19,7 +19,7 @@ const GRID = 'grid grid-cols-[104px_minmax(0,1fr)_150px_150px_110px] items-cente
  * (kể cả dòng mới chỉ định — "Chờ thực hiện"). Nút "Xem" mở hộp thoại chỉ-xem đúng phiếu kết quả — chỉ hiện khi đã có kết quả đã duyệt VÀ actor có quyền Xem của nhóm tương ứng
  * (`lab_result.read` / `imaging_result.read`, bác sĩ có sẵn). Có đủ trạng thái tải / lỗi / trống.
  */
-export function ClinicalOrderResultsTab({ encounterId }: { encounterId: string }) {
+export function ClinicalOrderResultsTab({ encounterId, onOpenProgress }: { encounterId: string; /** Có thì khối kết quả hiện nút "Xem diễn biến" (hộp Diễn biến ở màn khám, #317). */ onOpenProgress?: () => void }) {
   const query = useClinicalOrderQuery(encounterId);
   if (query.isPending) return <Skeleton className="h-40 w-full rounded-lg" />;
   if (query.isError) return <ErrorBanner message="Không tải được kết quả cận lâm sàng." onRetry={() => void query.refetch()} />;
@@ -33,10 +33,10 @@ export function ClinicalOrderResultsTab({ encounterId }: { encounterId: string }
       </div>
     );
   }
-  return <ClinicalOrderResultsBlock items={items} />;
+  return <ClinicalOrderResultsBlock items={items} onOpenProgress={onOpenProgress} />;
 }
 
-export function ClinicalOrderResultsBlock({ items, bare = false }: { items: ClinicalOrderItemView[]; bare?: boolean }) {
+export function ClinicalOrderResultsBlock({ items, bare = false, onOpenProgress }: { items: ClinicalOrderItemView[]; bare?: boolean; onOpenProgress?: () => void }) {
   const canViewLab = useHasPermission('lab_result', 'read');
   const canViewImaging = useHasPermission('imaging_result', 'read');
   const [viewing, setViewing] = useState<{ group: ParaclinicalGroup; itemId: string } | null>(null);
@@ -49,7 +49,17 @@ export function ClinicalOrderResultsBlock({ items, bare = false }: { items: Clin
 
   return (
     <section className={bare ? 'overflow-hidden' : 'overflow-hidden rounded-lg border border-slate-200 bg-white'} aria-label="Kết quả cận lâm sàng của lượt khám">
-      {!bare && <h3 className="border-b border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[13.5px] font-semibold text-slate-900">Kết quả cận lâm sàng của lượt khám</h3>}
+      {!bare && (
+        <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-3.5 py-2">
+          <h3 className="text-[13.5px] font-semibold text-slate-900">Kết quả cận lâm sàng của lượt khám</h3>
+          {onOpenProgress && (
+            <Button type="button" variant="secondary" onClick={onOpenProgress}>
+              <ChartLineUp size={15} weight="bold" aria-hidden="true" />
+              Xem diễn biến
+            </Button>
+          )}
+        </div>
+      )}
       <div role="table" aria-label="Kết quả cận lâm sàng của lượt khám">
         <div role="row" className={`${GRID} border-b-2 border-blue-600 bg-slate-100 text-center text-[10.5px] font-semibold uppercase tracking-wide text-slate-800`}>
           <div role="columnheader" className="px-1.5 py-2.5">Mã</div>

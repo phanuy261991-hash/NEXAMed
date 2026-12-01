@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ClipboardText, Eye, MagnifyingGlass, Printer } from '@phosphor-icons/react';
+import { ClipboardText, Eye, Printer } from '@phosphor-icons/react';
 import type { ClinicalOrderListGroup, ClinicalOrderListProgress, ClinicalOrderListRow } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
@@ -23,9 +23,13 @@ import { ClinicalOrderDetailDialog } from './ClinicalOrderDetailDialog';
 import { ClinicalOrderQuickPrint } from './ClinicalOrderQuickPrint';
 import { ORDER_GROUP_TABS, ORDER_PAYMENT_BADGE, ORDER_PROGRESS_FILTERS, orderGroupCountLabel, orderProgressBadge } from './clinical-order-book-labels';
 import { useClinicalOrderBookQuery } from './clinical-order.queries';
+import { fixedTableMinWidth } from '../../shared/ui/grid-columns';
+import { CollapsibleSearch } from '../../shared/ui/CollapsibleSearch';
+import { FilterChips, FilterPopover } from '../../shared/ui/FilterPopover';
 
 /** Cột cố định (px) — `table-layout: fixed` để cột không bị bóp theo nội dung; cột "Dịch vụ chỉ định" nhận phần rộng còn lại. */
-const COLUMN_WIDTHS = [130, 220, null, 160, 100, 170, 110, 100] as const;
+const COLUMN_WIDTHS = [120, 190, null, 140, 100, 130, 110, 90] as const;
+const TABLE_MIN_WIDTH = fixedTableMinWidth(COLUMN_WIDTHS, 200); // cột Dịch vụ chỉ định giữ tối thiểu 200px
 
 /**
  * Menu "Cận lâm sàng › Phiếu chỉ định" (docs/DECISIONS.md #232, mockup 14a đã duyệt): sổ tra cứu MỌI phiếu chỉ định theo ngày, chia 3 nhóm — Xét nghiệm / CĐHA & Thăm dò chức năng / Chỉ định ra ngoài.
@@ -102,63 +106,75 @@ export function ClinicalOrderBookPage() {
     <div className="flex h-full min-h-0 flex-col gap-3 p-5">
       <h1 className="sr-only">Phiếu chỉ định cận lâm sàng</h1>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <SegmentedToggle items={ORDER_GROUP_TABS} value={group} onChange={setGroup} ariaLabel="Nhóm dịch vụ" />
-        <span className="text-xs font-medium text-slate-500">Phiếu có cả xét nghiệm và CĐHA hiện ở cả hai tab, mỗi tab chỉ liệt kê dịch vụ thuộc nhóm đó.</span>
-      </div>
-
-      <div className="flex flex-wrap items-end gap-2.5">
-        <div className="flex items-center gap-2">
-          <label htmlFor="cob-date-from" className="text-sm font-semibold text-slate-800">
-            Từ
-          </label>
-          <div className="w-40">
-            <DateInput id="cob-date-from" value={dateFrom} onChange={(v) => v && setDateFrom(v)} dense />
-          </div>
-          <label htmlFor="cob-date-to" className="text-sm font-semibold text-slate-800">
-            đến
-          </label>
-          <div className="w-40">
-            <DateInput id="cob-date-to" value={dateTo} onChange={(v) => v && setDateTo(v)} dense />
-          </div>
-        </div>
-        <div className="w-52">
-          <Combobox id="cob-doctor" value={doctorId} onChange={setDoctorId} options={doctorOptions} placeholder="Tất cả bác sĩ" dense />
-        </div>
-        <div className="relative w-72">
-          <MagnifyingGlass size={15} weight="regular" className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Tìm tên, mã BN, mã phiếu…"
-            aria-label="Tìm phiếu chỉ định"
-            className="w-full rounded-md border border-slate-300 py-1.5 pl-8 pr-2.5 text-[13px] text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-          />
-        </div>
-      </div>
-
-      {group !== 'EXTERNAL' && (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Lọc theo tiến độ">
-          {ORDER_PROGRESS_FILTERS.map((f) => (
-            <button
-              key={f.id || 'all'}
-              type="button"
-              aria-pressed={progress === f.id}
-              onClick={() => setProgress(f.id)}
-              className={`rounded-full px-4 py-1.5 text-sm ${progress === f.id ? 'bg-blue-600 font-semibold text-white' : 'border border-slate-300 bg-white font-medium text-slate-600 hover:bg-slate-50'}`}
+      {/* Bộ lọc ẩn vào nút (docs/DECISIONS.md #314): tab + kính lúp tìm kiếm + nút Bộ lọc cùng một hàng, chip dưới cho biết đang lọc gì. */}
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <SegmentedToggle items={ORDER_GROUP_TABS} value={group} onChange={setGroup} ariaLabel="Nhóm dịch vụ" />
+          <div className="flex items-center gap-2">
+            <CollapsibleSearch value={search} onChange={setSearch} placeholder="Tìm tên, mã BN, mã phiếu..." ariaLabel="Tìm phiếu chỉ định" width={300} />
+            <FilterPopover
+              align="right"
+              activeCount={(doctorId !== '' ? 1 : 0) + (progress !== '' ? 1 : 0)}
+              onReset={() => {
+                setDoctorId('');
+                setProgress('');
+              }}
             >
-              {f.label}
-            </button>
-          ))}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="cob-date-from" className="text-sm font-semibold text-slate-800">
+                    Từ ngày
+                  </label>
+                  <DateInput id="cob-date-from" value={dateFrom} onChange={(v) => v && setDateFrom(v)} dense />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="cob-date-to" className="text-sm font-semibold text-slate-800">
+                    Đến ngày
+                  </label>
+                  <DateInput id="cob-date-to" value={dateTo} onChange={(v) => v && setDateTo(v)} dense />
+                </div>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="cob-doctor" className="text-sm font-semibold text-slate-800">
+                  Bác sĩ chỉ định
+                </label>
+                <Combobox id="cob-doctor" value={doctorId} onChange={setDoctorId} options={doctorOptions} placeholder="Tất cả bác sĩ" />
+              </div>
+              {group !== 'EXTERNAL' && (
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-sm font-semibold text-slate-800">Tiến độ</span>
+                  <div className="flex flex-wrap gap-2" role="group" aria-label="Lọc theo tiến độ">
+                    {ORDER_PROGRESS_FILTERS.map((p) => (
+                      <button
+                        key={p.id || 'all'}
+                        type="button"
+                        aria-pressed={progress === p.id}
+                        onClick={() => setProgress(p.id)}
+                        className={`rounded-full px-3.5 py-1 text-sm ${progress === p.id ? 'bg-blue-600 font-semibold text-white' : 'border border-slate-300 bg-white font-medium text-slate-600 hover:bg-slate-50'}`}
+                      >
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </FilterPopover>
+          </div>
         </div>
-      )}
+        <FilterChips
+          chips={[
+            { key: 'range', label: 'Từ', value: `${formatDateStringVi(dateFrom)} – ${formatDateStringVi(dateTo)}` },
+            ...(doctorId !== '' ? [{ key: 'doctor', label: 'Bác sĩ', value: doctorOptions.find((o) => o.value === doctorId)?.label ?? doctorId, onRemove: () => setDoctorId('') }] : []),
+            ...(group !== 'EXTERNAL' && progress !== '' ? [{ key: 'progress', label: 'Tiến độ', value: ORDER_PROGRESS_FILTERS.find((p) => p.id === progress)?.label ?? progress, onRemove: () => setProgress('') }] : []),
+          ]}
+        />
+      </div>
 
       {printError && <ErrorBanner message={printError} />}
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white">
         <div ref={scrollRef} className="scroll-hover min-h-0 flex-1 overflow-auto">
-          <table className="w-full text-sm" style={{ minWidth: 1080, tableLayout: 'fixed' }}>
+          <table className="w-full text-sm" style={{ minWidth: TABLE_MIN_WIDTH, tableLayout: 'fixed' }}>
             <colgroup>
               {COLUMN_WIDTHS.map((w, i) => (
                 <col key={i} style={w ? { width: w } : undefined} />
@@ -170,7 +186,7 @@ export function ClinicalOrderBookPage() {
                 <th className="px-3 py-2.5 text-left">Bệnh nhân</th>
                 <th className="px-3 py-2.5 text-left">Dịch vụ chỉ định</th>
                 <th className="px-3 py-2.5 text-left">Bác sĩ chỉ định</th>
-                <th className="px-3 py-2.5 text-center">Chỉ định lúc</th>
+                <th className="px-3 py-2.5 text-center">Thời gian</th>
                 <th className="px-3 py-2.5 text-center">Tiến độ</th>
                 <th className="px-3 py-2.5 text-center">Thanh toán</th>
                 <th className="px-3 py-2.5 text-center">Thao tác</th>

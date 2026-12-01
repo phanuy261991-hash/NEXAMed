@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { evaluateVitalSignWarnings, resolveVitalSignAgeBand } from './vital-sign-thresholds';
+import { evaluateVitalSignWarnings, getVitalSignReferenceRanges, resolveVitalSignAgeBand } from './vital-sign-thresholds';
 
 describe('resolveVitalSignAgeBand', () => {
   it('biên đúng 1 tuổi và 13 tuổi', () => {
@@ -66,5 +66,35 @@ describe('evaluateVitalSignWarnings', () => {
   it('nhiều chỉ số ngoài ngưỡng cùng lúc → trả đủ từng cảnh báo, không dừng ở cái đầu tiên', () => {
     const warnings = evaluateVitalSignWarnings({ pulse: 200, spo2: 80, temperatureC: 41 }, 30);
     expect(warnings).toHaveLength(3);
+  });
+});
+
+describe('getVitalSignReferenceRanges', () => {
+  it('người lớn: cùng ngưỡng với cảnh báo; SpO2 chỉ có cận dưới', () => {
+    expect(getVitalSignReferenceRanges(58)).toEqual({
+      pulse: { low: 60, high: 100 },
+      temperatureC: { low: 36, high: 38.5 },
+      spo2: { low: 95, high: null },
+      bpSystolic: { low: 90, high: 140 },
+      bpDiastolic: { low: 60, high: 90 },
+    });
+    expect(getVitalSignReferenceRanges(13)).not.toBeNull();
+  });
+
+  it('dưới 13 tuổi hoặc chưa biết tuổi: không có dải (không đánh giá Cao/Thấp)', () => {
+    expect(getVitalSignReferenceRanges(12)).toBeNull();
+    expect(getVitalSignReferenceRanges(0)).toBeNull();
+    expect(getVitalSignReferenceRanges(null)).toBeNull();
+  });
+
+  it('khớp cảnh báo: giá trị ngay trên/dưới dải thì cảnh báo, trong dải thì không', () => {
+    const r = getVitalSignReferenceRanges(40)!;
+    for (const [field, range] of [['pulse', r.pulse], ['bpSystolic', r.bpSystolic], ['bpDiastolic', r.bpDiastolic], ['temperatureC', r.temperatureC]] as const) {
+      expect(evaluateVitalSignWarnings({ [field]: range.high! }, 40).some((w) => w.field === field)).toBe(false);
+      expect(evaluateVitalSignWarnings({ [field]: range.high! + 1 }, 40).some((w) => w.field === field)).toBe(true);
+      expect(evaluateVitalSignWarnings({ [field]: range.low! - 1 }, 40).some((w) => w.field === field)).toBe(true);
+    }
+    expect(evaluateVitalSignWarnings({ spo2: 95 }, 40)).toEqual([]);
+    expect(evaluateVitalSignWarnings({ spo2: 94 }, 40).length).toBe(1);
   });
 });

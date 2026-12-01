@@ -392,19 +392,19 @@ export function StockTransferFormPage() {
           <div className="grid flex-shrink-0 grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-4">
             <div className="min-w-0">
               <p className="text-sm font-medium text-slate-500">Từ</p>
-              <p className="break-words text-base font-semibold text-slate-900">{placeLabel(multiBranch, transfer.fromBranchName, transfer.fromWarehouseName)}</p>
+              <p className="break-words text-[15px] font-semibold text-slate-900">{placeLabel(multiBranch, transfer.fromBranchName, transfer.fromWarehouseName)}</p>
             </div>
             <div className="min-w-0">
               <p className="text-sm font-medium text-slate-500">Đến</p>
-              <p className="break-words text-base font-semibold text-slate-900">{placeLabel(multiBranch, transfer.toBranchName, transfer.toWarehouseName)}</p>
+              <p className="break-words text-[15px] font-semibold text-slate-900">{placeLabel(multiBranch, transfer.toBranchName, transfer.toWarehouseName)}</p>
             </div>
             <div className="min-w-0">
               <p className="text-sm font-medium text-slate-500">Duyệt xuất</p>
-              <p className="break-words text-base font-semibold text-slate-900">{transfer.shippedAt ? `${formatDateTimeVn(transfer.shippedAt)} · ${transfer.shippedByName ?? ''}` : '—'}</p>
+              <p className="break-words text-[15px] font-semibold text-slate-900">{transfer.shippedAt ? `${formatDateTimeVn(transfer.shippedAt)} · ${transfer.shippedByName ?? ''}` : '—'}</p>
             </div>
             <div className="min-w-0">
               <p className="text-sm font-medium text-slate-500">{transfer.receivedAt ? 'Kiểm nhận' : 'Ghi chú phiếu'}</p>
-              <p className="break-words text-base font-semibold text-slate-900">
+              <p className="break-words text-[15px] font-semibold text-slate-900">
                 {transfer.receivedAt ? `${formatDateTimeVn(transfer.receivedAt)} · ${transfer.receivedByName ?? ''}` : transfer.note || '—'}
               </p>
             </div>

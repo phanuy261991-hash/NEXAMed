@@ -11,11 +11,14 @@ import {
   type ListLabPartnerAwaitingQuery,
   type ListLabPartnerAwaitingResponse,
   type ListLabPartnerDoneResponse,
+  type LabPartnerIndicatorSheet,
+  type LabPartnerIndicatorSummary,
   type ListLabPartnerQueueQuery,
   type ReceiveLabPartnerResultRequest,
   type ReceiveLabPartnerResultResponse,
   type RejectLabPartnerItemRequest,
   type ReturnLabPartnerResultRequest,
+  type SaveLabPartnerIndicatorsRequest,
 } from '@nexamed/shared';
 import { canSeePartnerCost } from '../../common/partner-cost-access';
 import type { RequestMeta } from '../../common/request-meta';
@@ -25,6 +28,8 @@ import { signFileToken } from '../../infrastructure/storage/signed-url';
 import { ClinicalOrderRepository } from '../clinical-order/clinical-order.repository';
 import { UserAccountRepository } from '../iam/user-account.repository';
 import { ParaclinicalResultRepository } from '../paraclinical-result/paraclinical-result.repository';
+import { ParaclinicalResultService } from '../paraclinical-result/paraclinical-result.service';
+import { TechnicalServiceRepository } from '../technical-service/technical-service.repository';
 import { SupplierDebtService } from '../supplier-debt/supplier-debt.service';
 import { LabPartnerDispatchRepository, type DoneItemRow } from './lab-partner-dispatch.repository';
 
@@ -49,6 +54,8 @@ export class LabPartnerResultService {
     private readonly repository: LabPartnerDispatchRepository,
     private readonly orderRepository: ClinicalOrderRepository,
     private readonly resultRepository: ParaclinicalResultRepository,
+    private readonly paraclinicalResults: ParaclinicalResultService,
+    private readonly technicalServiceRepository: TechnicalServiceRepository,
     private readonly userRepository: UserAccountRepository,
     private readonly supplierDebt: SupplierDebtService,
     private readonly configService: ConfigService,
@@ -106,7 +113,15 @@ export class LabPartnerResultService {
     const resultByItem = new Map(results.map((r) => [r.clinicalOrderItemId, r]));
     const userIds = [...new Set(rows.flatMap((r) => [r.receivedBy, resultByItem.get(r.clinicalOrderItemId)?.signedBy ?? null]).filter((id): id is string => !!id))];
     const names = userIds.length > 0 ? new Map((await this.userRepository.findFullNamesByIds(tx, tenantId, userIds)).map((u) => [u.id, u.fullName])) : new Map<string, string>();
-    return rows.map((row) => this.toDoneRow(row, resultByItem.get(row.clinicalOrderItemId), names, costVisible, tenantId, encryptionKey));
+    const totals = await this.technicalServiceRepository.countIndicatorsByService(tx, tenantId, [...new Set(rows.map((r) => r.orderItem.technicalService?.id).filter((id): id is string => !!id))]);
+    return rows.map((row) => {
+      const result = resultByItem.get(row.clinicalOrderItemId);
+      const summary: LabPartnerIndicatorSummary = {
+        total: totals.get(row.orderItem.technicalService?.id ?? '') ?? 0,
+        filled: (result?.values ?? []).filter((v) => v.valueText !== null && v.valueText.trim() !== '').length,
+      };
+      return this.toDoneRow(row, result, names, costVisible, tenantId, encryptionKey, summary);
+    });
   }
 
   private toDoneRow(
@@ -116,6 +131,7 @@ export class LabPartnerResultService {
     costVisible: boolean,
     tenantId: string,
     encryptionKey: string,
+    indicators: LabPartnerIndicatorSummary,
   ): LabPartnerDoneRow {
     const item = row.orderItem;
     const exp = Math.floor(Date.now() / 1000) + FILE_URL_TTL_SECONDS;
@@ -144,7 +160,49 @@ export class LabPartnerResultService {
       conclusionText: result?.conclusionText ?? null,
       fileName: row.resultFile?.fileName ?? 'ket-qua.pdf',
       fileUrl: row.resultFile ? `/api/v1/files/${signFileToken({ tenantId, key: row.resultFile.storageKey, exp }, encryptionKey)}` : '',
+      indicators,
     };
+  }
+
+  // ---- Nhập chỉ số từ PDF (docs/DECISIONS.md #316) ----
+
+  /** Bảng chỉ số của một dịch vụ đã nhận kết quả (xem `getPartnerIndicatorSheet`); chỉ dòng đã nhận kết quả của chi nhánh đang làm việc, còn lại 404. */
+  async getIndicators(tenantId: string, branchId: string, itemId: string): Promise<LabPartnerIndicatorSheet> {
+    await this.assertEnabled(tenantId);
+    return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
+      const [row] = await this.repository.findActiveDispatchItems(tx, tenantId, branchId, [itemId], 'RECEIVED');
+      if (!row) throw new NotFoundException();
+      const sheet = await this.paraclinicalResults.getPartnerIndicatorSheet(tx, tenantId, branchId, itemId);
+      const names = sheet.enteredBy ? await this.userRepository.findFullNamesByIds(tx, tenantId, [sheet.enteredBy]) : [];
+      return {
+        itemId,
+        serviceName: sheet.serviceName,
+        editable: sheet.editable,
+        indicators: sheet.indicators,
+        enteredByName: names[0]?.fullName ?? null,
+        enteredAt: sheet.enteredAt?.toISOString() ?? null,
+      };
+    });
+  }
+
+  /** Người nhận kết quả lưu số chỉ số (tuỳ chọn, chưa duyệt). Số sai định dạng bị báo và KHÔNG ghi gì. */
+  async saveIndicators(tenantId: string, actorId: string, branchId: string, itemId: string, dto: SaveLabPartnerIndicatorsRequest, meta: RequestMeta): Promise<{ total: number; filled: number }> {
+    await this.assertEnabled(tenantId);
+    return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
+      const [row] = await this.repository.findActiveDispatchItems(tx, tenantId, branchId, [itemId], 'RECEIVED');
+      if (!row) throw new NotFoundException();
+      const saved = await this.paraclinicalResults.savePartnerIndicatorValues(tx, tenantId, actorId, branchId, itemId, dto.values);
+      await writeAuditLog(tx, tenantId, {
+        actorId,
+        action: 'lab_partner_dispatch.indicators_saved',
+        entityType: 'paraclinical_result',
+        entityId: saved.resultId,
+        afterJson: { itemId, dispatchNo: row.dispatch.dispatchNo, total: saved.total, filled: saved.filled },
+        ip: meta.ip,
+        userAgent: meta.userAgent,
+      });
+      return { total: saved.total, filled: saved.filled };
+    });
   }
 
   /** Nhận tệp PDF kết quả cho các dòng đã gửi của MỘT đối tác. */
@@ -261,6 +319,19 @@ export class LabPartnerResultService {
       const [result] = await this.resultRepository.findActiveByItemIds(tx, tenantId, [itemId]);
       if (!result) throw new ConflictException('Dịch vụ chưa có kết quả để duyệt.');
       if (result.signedAt) throw new ConflictException('Kết quả đã được duyệt.');
+      // Bác sĩ đối chiếu PDF và sửa số nếu lệch: ghi trước khi ký, cùng giao dịch (duyệt là ký cả PDF lẫn số).
+      if (dto.values && dto.values.length > 0) {
+        const saved = await this.paraclinicalResults.savePartnerIndicatorValues(tx, tenantId, actorId, branchId, itemId, dto.values);
+        await writeAuditLog(tx, tenantId, {
+          actorId,
+          action: 'lab_partner_dispatch.indicators_saved',
+          entityType: 'paraclinical_result',
+          entityId: saved.resultId,
+          afterJson: { itemId, dispatchNo: row.dispatch.dispatchNo, total: saved.total, filled: saved.filled, byApprover: true },
+          ip: meta.ip,
+          userAgent: meta.userAgent,
+        });
+      }
       if (dto.conclusionText !== undefined) {
         const updated = await this.resultRepository.updateDraft(tx, tenantId, result.id, actorId, {
           descriptionText: result.descriptionText,

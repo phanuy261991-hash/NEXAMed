@@ -162,7 +162,7 @@ export function TechnicalServicePane() {
                 style={{ gridTemplateColumns: GRID_COLUMNS }}
               >
                 {['Mã', 'Tên dịch vụ', 'Nhóm', 'Nơi thực hiện', 'Mẫu bệnh phẩm', 'Giá hiện hành', 'Chỉ số', 'Trạng thái', 'Thao tác'].map((h) => (
-                  <div key={h} role="columnheader" className="px-2 py-3">
+                  <div key={h} role="columnheader" className="whitespace-nowrap px-2 py-3">
                     {h}
                   </div>
                 ))}

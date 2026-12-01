@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Eye, MagnifyingGlass, Printer, ListMagnifyingGlass } from '@phosphor-icons/react';
+import { Eye, Printer, ListMagnifyingGlass } from '@phosphor-icons/react';
 import type { ParaclinicalLookupRow, ParaclinicalLookupStatus } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
@@ -25,8 +25,12 @@ import { useParaclinicalLookupQuery } from './paraclinical-result.queries';
 import { ParaclinicalResultQuickPrint } from './ParaclinicalResultQuickPrint';
 import { ParaclinicalResultViewDialog } from './ParaclinicalResultViewDialog';
 import { useCanViewResultContent } from './useCanViewResultContent';
+import { fixedTableMinWidth } from '../../shared/ui/grid-columns';
+import { CollapsibleSearch } from '../../shared/ui/CollapsibleSearch';
+import { FilterChips, FilterPopover } from '../../shared/ui/FilterPopover';
 
-const COLUMN_WIDTHS = [130, 220, null, 130, 170, 140, 180, 100] as const;
+const COLUMN_WIDTHS = [120, 190, null, 110, 140, 110, 150, 90] as const;
+const TABLE_MIN_WIDTH = fixedTableMinWidth(COLUMN_WIDTHS, 200); // cột Dịch vụ giữ tối thiểu 200px
 
 /**
  * Menu "Cận lâm sàng › Tra cứu kết quả" (docs/DECISIONS.md #232, mockup 14c đã duyệt): kết quả ĐÃ DUYỆT theo khoảng ngày (mặc định 7 ngày gần nhất), xem + in lại. Hai tab theo quyền — có
@@ -113,53 +117,63 @@ export function ParaclinicalResultLookupPage() {
     <div className="flex h-full min-h-0 flex-col gap-3 p-5">
       <h1 className="sr-only">Tra cứu kết quả cận lâm sàng</h1>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <SegmentedToggle items={tabs} value={group} onChange={setChosenGroup} ariaLabel="Nhóm kết quả" />
-        <span className="text-xs font-medium text-slate-500">Tab hiện theo quyền: có quyền xem Xét nghiệm / CĐHA nào thì thấy tab đó.</span>
-      </div>
-
-      <div className="flex flex-wrap items-end gap-2.5">
-        <div className="flex items-center gap-2">
-          <label htmlFor="prl-date-from" className="text-sm font-semibold text-slate-800">
-            Từ
-          </label>
-          <div className="w-40">
-            <DateInput id="prl-date-from" value={dateFrom} onChange={(v) => v && setDateFrom(v)} dense />
+      {/* Bộ lọc ẩn vào nút (docs/DECISIONS.md #314): tab + kính lúp tìm kiếm + nút Bộ lọc cùng một hàng, chip dưới cho biết đang lọc gì. */}
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <SegmentedToggle items={tabs} value={group} onChange={setChosenGroup} ariaLabel="Nhóm kết quả" />
+          <div className="flex items-center gap-2">
+            <CollapsibleSearch value={search} onChange={setSearch} placeholder="Tìm tên bệnh nhân, mã BN, mã phiếu..." ariaLabel="Tìm kết quả" width={300} />
+            <FilterPopover
+              align="right"
+              activeCount={(status !== '' ? 1 : 0) + (abnormalOnly ? 1 : 0)}
+              onReset={() => {
+                setStatus('');
+                setAbnormalOnly(false);
+              }}
+            >
+              <div className="grid grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="prl-date-from" className="text-sm font-semibold text-slate-800">
+                    Từ ngày
+                  </label>
+                  <DateInput id="prl-date-from" value={dateFrom} onChange={(v) => v && setDateFrom(v)} dense />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="prl-date-to" className="text-sm font-semibold text-slate-800">
+                    Đến ngày
+                  </label>
+                  <DateInput id="prl-date-to" value={dateTo} onChange={(v) => v && setDateTo(v)} dense />
+                </div>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="prl-status" className="text-sm font-semibold text-slate-800">
+                  Trạng thái
+                </label>
+                <Combobox id="prl-status" value={status} onChange={(v) => setStatus(v as ParaclinicalLookupStatus | '')} options={LOOKUP_STATUS_OPTIONS.map((o) => ({ value: o.value, label: o.label }))} placeholder="Mọi trạng thái" />
+              </div>
+              {group === 'lab' && (
+                <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
+                  <input type="checkbox" checked={abnormalOnly} onChange={(e) => setAbnormalOnly(e.target.checked)} className="h-4 w-4" />
+                  Chỉ kết quả có chỉ số bất thường
+                </label>
+              )}
+            </FilterPopover>
           </div>
-          <label htmlFor="prl-date-to" className="text-sm font-semibold text-slate-800">
-            đến
-          </label>
-          <div className="w-40">
-            <DateInput id="prl-date-to" value={dateTo} onChange={(v) => v && setDateTo(v)} dense />
-          </div>
         </div>
-        <div className="relative w-72">
-          <MagnifyingGlass size={15} weight="regular" className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Tìm tên bệnh nhân, mã BN, mã phiếu…"
-            aria-label="Tìm kết quả"
-            className="w-full rounded-md border border-slate-300 py-1.5 pl-8 pr-2.5 text-[13px] text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-          />
-        </div>
-        <div className="w-44">
-          <Combobox id="prl-status" value={status} onChange={(v) => setStatus(v as ParaclinicalLookupStatus | '')} options={LOOKUP_STATUS_OPTIONS.map((o) => ({ value: o.value, label: o.label }))} placeholder="Mọi trạng thái" dense />
-        </div>
-        {group === 'lab' && (
-          <label className="flex cursor-pointer items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700">
-            <input type="checkbox" checked={abnormalOnly} onChange={(e) => setAbnormalOnly(e.target.checked)} className="h-4 w-4" />
-            Chỉ kết quả có chỉ số bất thường
-          </label>
-        )}
+        <FilterChips
+          chips={[
+            { key: 'range', label: 'Từ', value: `${formatDateStringVi(dateFrom)} – ${formatDateStringVi(dateTo)}` },
+            ...(status !== '' ? [{ key: 'status', label: 'Trạng thái', value: LOOKUP_STATUS_OPTIONS.find((o) => o.value === status)?.label ?? status, onRemove: () => setStatus('') }] : []),
+            ...(group === 'lab' && abnormalOnly ? [{ key: 'abnormal', label: 'Chỉ', value: 'kết quả bất thường', onRemove: () => setAbnormalOnly(false) }] : []),
+          ]}
+        />
       </div>
 
       {printError && <ErrorBanner message={printError} />}
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white">
         <div ref={scrollRef} className="scroll-hover min-h-0 flex-1 overflow-auto">
-          <table className="w-full text-sm" style={{ minWidth: 1100, tableLayout: 'fixed' }}>
+          <table className="w-full text-sm" style={{ minWidth: TABLE_MIN_WIDTH, tableLayout: 'fixed' }}>
             <colgroup>
               {COLUMN_WIDTHS.map((w, i) => (
                 <col key={i} style={w ? { width: w } : undefined} />

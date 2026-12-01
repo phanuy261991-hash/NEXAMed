@@ -169,3 +169,37 @@ export function evaluateVitalSignWarnings(measurement: VitalSignMeasurement, age
 
   return warnings;
 }
+
+/** Một khoảng bình thường để tô dải trên biểu đồ; một đầu có thể trống (SpO2 chỉ có cận dưới). */
+export interface VitalSignReferenceRange {
+  low: number | null;
+  high: number | null;
+}
+
+export interface VitalSignReferenceRanges {
+  pulse: VitalSignReferenceRange;
+  temperatureC: VitalSignReferenceRange;
+  spo2: VitalSignReferenceRange;
+  bpSystolic: VitalSignReferenceRange;
+  bpDiastolic: VitalSignReferenceRange;
+}
+
+/**
+ * Dải bình thường của sinh hiệu cho BIỂU ĐỒ DIỄN BIẾN (docs/DECISIONS.md #317) — cùng các ngưỡng với `evaluateVitalSignWarnings` (một nguồn). Chủ dự án chốt: bệnh nhân dưới 13 tuổi
+ * (nhóm "trẻ em" của các bảng ngưỡng ở trên) hoặc chưa biết tuổi thì KHÔNG tô dải và không đánh giá Cao/Thấp, trả `null`, cho tới khi làm gói Nhi khoa.
+ */
+export function getVitalSignReferenceRanges(ageYears: number | null): VitalSignReferenceRanges | null {
+  if (ageYears === null || ageYears < 13) return null;
+  const adult = resolveVitalSignAgeBand(ageYears);
+  const bp = resolveBloodPressureAgeBand(ageYears);
+  const pulse = PULSE_RANGE_BY_BAND[adult];
+  const sys = BP_SYSTOLIC_RANGE_BY_BAND[bp];
+  const dia = BP_DIASTOLIC_RANGE_BY_BAND[bp];
+  return {
+    pulse: { low: pulse.min, high: pulse.max },
+    temperatureC: { low: TEMPERATURE_RANGE_C.min, high: TEMPERATURE_RANGE_C.max },
+    spo2: { low: SPO2_MIN_PERCENT, high: null },
+    bpSystolic: { low: sys.min, high: sys.max },
+    bpDiastolic: { low: dia.min, high: dia.max },
+  };
+}

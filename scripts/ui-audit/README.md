@@ -41,3 +41,11 @@ Tab/pill con trong trang, hộp thoại, trạng thái có dữ liệu lớn, tr
 - `nav-perf-audit.cjs` — chuyển SPA qua từng trang menu, hai lượt (chunk chưa có/đã có trong cache): paint, hết skeleton, số yêu cầu API/JS, yêu cầu chậm nhất, long task, endpoint chậm nhất và bị gọi lặp. `CPU=4` giả lập máy cũ, `NET_LATENCY_MS=60` (+ `NET_KBPS`) giả lập mạng trễ, `WARMUP_MS=40000` chờ tải trước lúc rảnh chạy xong rồi mới đo, `ONLY=chuoi1,chuoi2` đo vài trang (nên đo CẶP trang khác nhau để lượt 2 có nội dung đổi). Cần bản PRODUCTION: `pnpm --filter @nexamed/web build`, đặt `apiBaseUrl` rỗng ở `apps/web/dist/config.json`, chạy API (`node apps/api/dist/main.js`) + `VITE_DEV_API_PROXY=http://localhost:3001 pnpm exec vite preview --port 4173`.
 - `windowed-tables-check.cjs` — các bảng cuộn ảo (Phát thuốc, Tồn kho, Sổ kho, Chất lượng): chỉ dựng ít hàng, cuộn tới cuối đúng hàng cuối, cột thẳng đầu bảng, bấm nút trong hàng, không lỗi Console.
 - `api-endpoint-timing.cjs` — thời gian MÁY CHỦ của các endpoint đọc nghi chậm (gọi thẳng API, lần nguội + trung vị + KB). Chạy API production (`cd apps/api && NODE_ENV=production node dist/main.js`). Sàn đo Windows ~15 ms nên chỉ tin số > ~30 ms; đăng nhập bị giới hạn 10 lần/phút/tài khoản nên đừng gọi lặp liên tục.
+
+## Kiểm font Be Vietnam Pro (#314, 30/11/2026)
+
+Dùng chung `layout-audit.cjs` (cùng đăng nhập, cùng danh sách trang):
+- `FONT_AUDIT=1` — mỗi loại phần tử có chữ phải khai báo Be Vietnam Pro (trừ `font-mono`) và font Chrome THẬT SỰ vẽ (CDP) không phải font khác; in số phần tử/số trang và font ngoài (ký hiệu lẻ như ✕ ↳ rơi về font hệ thống là bình thường).
+- `WRAP_AUDIT=1` — chữ NGẮN (≤ 48 ký tự) xuống ≥ 2 dòng với Be Vietnam Pro mà KHÔNG xuống dòng khi ép Segoe UI, ở 1280/1366/1536/1920. `WRAP_ONLY=/,/reception` giới hạn trang; đổi `UI_AUDIT_USER` để xem Tổng quan theo vai trò.
+- Kiểm bố cục thường có thêm phép đo "cột-quá-hẹp" (tiêu đề cột < 56px hoặc ô < 60px mà chữ dài).
+- Git Bash: đặt `MSYS_NO_PATHCONV=1` nếu truyền biến môi trường đường dẫn kiểu `/reception`.

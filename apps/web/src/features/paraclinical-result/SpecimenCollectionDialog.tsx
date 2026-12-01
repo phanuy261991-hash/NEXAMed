@@ -231,12 +231,12 @@ export function SpecimenCollectionDialog({ orderId, initialSid, onClose }: { ord
                 </div>
                 <div>
                   <div className="text-sm font-medium text-slate-500">Mã bệnh nhân · Điện thoại</div>
-                  <div className="text-base font-semibold text-slate-900">{state.patientCode}</div>
+                  <div className="text-[15px] font-semibold text-slate-900">{state.patientCode}</div>
                   <div className="text-sm font-medium text-slate-700">{state.patientPhone ?? '—'}</div>
                 </div>
                 <div>
                   <div className="text-sm font-medium text-slate-500">Bác sĩ chỉ định</div>
-                  <div className="text-base font-semibold text-slate-900">{state.doctorName ?? '—'}</div>
+                  <div className="text-[15px] font-semibold text-slate-900">{state.doctorName ?? '—'}</div>
                   <div className="text-sm font-medium text-slate-700">
                     {state.encounterNo ?? '—'} · {formatClockTime(state.orderedAt)}
                   </div>
@@ -476,11 +476,11 @@ export function SpecimenCollectionDialog({ orderId, initialSid, onClose }: { ord
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="rounded-lg border border-slate-200 px-4 py-2.5">
                   <div className="text-sm font-medium text-slate-500">Người lấy mẫu</div>
-                  <div className="text-base font-semibold text-slate-900">Tài khoản đang đăng nhập</div>
+                  <div className="text-[15px] font-semibold text-slate-900">Tài khoản đang đăng nhập</div>
                 </div>
                 <div className="rounded-lg border border-slate-200 px-4 py-2.5">
                   <div className="text-sm font-medium text-slate-500">Thời gian lấy mẫu</div>
-                  <div className="text-base font-semibold text-slate-900">
+                  <div className="text-[15px] font-semibold text-slate-900">
                     {collectedCount > 0 ? `Đã ghi cho ${collectedCount} ống · ` : ''}Tự ghi cho từng ống lúc bấm xác nhận
                   </div>
                 </div>

@@ -13256,6 +13256,607 @@
         }
       }
     },
+    "/api/v1/encounters/by-patient/{patientId}/vital-trend": {
+      "get": {
+        "tags": [
+          "encounter"
+        ],
+        "summary": "\"Diễn biến\" ở màn khám, tab Sinh hiệu — sinh hiệu theo thời gian của bệnh nhân qua mọi lượt khám còn hiệu lực (mới nhất trước, mọi chi nhánh) kèm dải bình thường (null với dưới 13 tuổi); ghi nhật ký xem",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "patientId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "encounterId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "measuredAt": {
+                                "type": "string"
+                              },
+                              "weightGram": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "heightMm": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "bpSystolic": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "bpDiastolic": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "temperatureC": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "pulse": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "spo2": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "encounterNo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "doctorName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "encounterId",
+                              "measuredAt",
+                              "weightGram",
+                              "heightMm",
+                              "bpSystolic",
+                              "bpDiastolic",
+                              "temperatureC",
+                              "pulse",
+                              "spo2",
+                              "encounterNo",
+                              "doctorName"
+                            ]
+                          }
+                        },
+                        "ageYears": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "ranges": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "pulse": {
+                              "type": "object",
+                              "properties": {
+                                "low": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "high": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "low",
+                                "high"
+                              ]
+                            },
+                            "temperatureC": {
+                              "type": "object",
+                              "properties": {
+                                "low": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "high": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "low",
+                                "high"
+                              ]
+                            },
+                            "spo2": {
+                              "type": "object",
+                              "properties": {
+                                "low": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "high": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "low",
+                                "high"
+                              ]
+                            },
+                            "bpSystolic": {
+                              "type": "object",
+                              "properties": {
+                                "low": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "high": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "low",
+                                "high"
+                              ]
+                            },
+                            "bpDiastolic": {
+                              "type": "object",
+                              "properties": {
+                                "low": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "high": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "low",
+                                "high"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "pulse",
+                            "temperatureC",
+                            "spo2",
+                            "bpSystolic",
+                            "bpDiastolic"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "items",
+                        "ageYears",
+                        "ranges"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "patientId không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền encounter.read_clinical",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Bệnh nhân không có trong công ty",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/encounters/by-patient/{patientId}/progress-print": {
+      "post": {
+        "tags": [
+          "encounter"
+        ],
+        "summary": "Ghi nhật ký \"In biểu đồ diễn biến\" của bệnh nhân (loại + số biểu đồ, không chứa giá trị)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "patientId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "LAB",
+                      "VITALS"
+                    ]
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 50
+                  }
+                },
+                "required": [
+                  "kind",
+                  "count"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Đã ghi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "ok": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "ok"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền encounter.read_clinical",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Bệnh nhân không có trong công ty",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/encounters/{id}/start": {
       "post": {
         "tags": [
@@ -144168,6 +144769,23 @@
                               },
                               "fileUrl": {
                                 "type": "string"
+                              },
+                              "indicators": {
+                                "type": "object",
+                                "properties": {
+                                  "total": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "filled": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  }
+                                },
+                                "required": [
+                                  "total",
+                                  "filled"
+                                ]
                               }
                             },
                             "required": [
@@ -144193,7 +144811,8 @@
                               "approvedByName",
                               "conclusionText",
                               "fileName",
-                              "fileUrl"
+                              "fileUrl",
+                              "indicators"
                             ]
                           }
                         },
@@ -144430,6 +145049,23 @@
                               },
                               "fileUrl": {
                                 "type": "string"
+                              },
+                              "indicators": {
+                                "type": "object",
+                                "properties": {
+                                  "total": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "filled": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  }
+                                },
+                                "required": [
+                                  "total",
+                                  "filled"
+                                ]
                               }
                             },
                             "required": [
@@ -144455,7 +145091,8 @@
                               "approvedByName",
                               "conclusionText",
                               "fileName",
-                              "fileUrl"
+                              "fileUrl",
+                              "indicators"
                             ]
                           }
                         },
@@ -145043,6 +145680,660 @@
         }
       }
     },
+    "/api/v1/lab-partner-dispatch/items/{itemId}/indicators": {
+      "get": {
+        "tags": [
+          "lab-partner"
+        ],
+        "summary": "Gửi mẫu đối tác — bảng chỉ số của một dịch vụ đã nhận kết quả (số đã nhập từ PDF, khoảng tham chiếu theo giới tính × tuổi, cờ ↑ ↓); ghi nhật ký xem",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "itemId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "itemId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "serviceName": {
+                          "type": "string"
+                        },
+                        "editable": {
+                          "type": "boolean"
+                        },
+                        "indicators": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "indicatorId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "abbreviation": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "unit": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "valueType": {
+                                "type": "string",
+                                "enum": [
+                                  "NUMBER",
+                                  "TEXT",
+                                  "CHOICE"
+                                ]
+                              },
+                              "decimals": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "choiceOptions": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "reference": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "sex": {
+                                    "type": "string",
+                                    "enum": [
+                                      "ANY",
+                                      "MALE",
+                                      "FEMALE"
+                                    ]
+                                  },
+                                  "ageFromYears": {
+                                    "type": "integer"
+                                  },
+                                  "ageToYears": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ]
+                                  },
+                                  "lowValue": {
+                                    "type": [
+                                      "number",
+                                      "null"
+                                    ]
+                                  },
+                                  "highValue": {
+                                    "type": [
+                                      "number",
+                                      "null"
+                                    ]
+                                  },
+                                  "lowInclusive": {
+                                    "type": "boolean"
+                                  },
+                                  "highInclusive": {
+                                    "type": "boolean"
+                                  },
+                                  "normalText": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "displayText": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "sex",
+                                  "ageFromYears",
+                                  "ageToYears",
+                                  "lowValue",
+                                  "highValue",
+                                  "lowInclusive",
+                                  "highInclusive",
+                                  "normalText",
+                                  "displayText"
+                                ]
+                              },
+                              "referenceText": {
+                                "type": "string"
+                              },
+                              "valueText": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "interpretationText": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "flag": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "LOW",
+                                  "HIGH",
+                                  "NORMAL",
+                                  "ABNORMAL",
+                                  null
+                                ]
+                              }
+                            },
+                            "required": [
+                              "indicatorId",
+                              "code",
+                              "name",
+                              "abbreviation",
+                              "unit",
+                              "valueType",
+                              "decimals",
+                              "choiceOptions",
+                              "reference",
+                              "referenceText",
+                              "valueText",
+                              "note",
+                              "interpretationText",
+                              "flag"
+                            ]
+                          }
+                        },
+                        "enteredByName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "enteredAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "itemId",
+                        "serviceName",
+                        "editable",
+                        "indicators",
+                        "enteredByName",
+                        "enteredAt"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền lab_partner.read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Dịch vụ chưa nhận kết quả hoặc thuộc chi nhánh khác",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Công tắc \"Dùng đối tác xét nghiệm\" đang tắt (LAB_PARTNER_DISABLED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "lab-partner"
+        ],
+        "summary": "Gửi mẫu đối tác — người nhận kết quả LƯU số chỉ số gõ từ PDF (tuỳ chọn, chỉ khi chưa duyệt); số sai định dạng thì không ghi gì",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "itemId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "values": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "indicatorId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "valueText": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "maxLength": 200
+                        }
+                      },
+                      "required": [
+                        "indicatorId",
+                        "valueText"
+                      ]
+                    },
+                    "maxItems": 200
+                  }
+                },
+                "required": [
+                  "values"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "filled": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "total",
+                        "filled"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền lab_partner.receive",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Dịch vụ chưa nhận kết quả hoặc thuộc chi nhánh khác",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Kết quả đã duyệt, chỉ số không thuộc dịch vụ hoặc bị trùng, hoặc công tắc đang tắt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Số chỉ số sai định dạng (không ghi gì)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/lab-partner-dispatch/items/{itemId}/approve": {
       "post": {
         "tags": [
@@ -145074,6 +146365,30 @@
                   "conclusionText": {
                     "type": "string",
                     "maxLength": 2000
+                  },
+                  "values": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "indicatorId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "valueText": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "maxLength": 200
+                        }
+                      },
+                      "required": [
+                        "indicatorId",
+                        "valueText"
+                      ]
+                    },
+                    "maxItems": 200
                   }
                 }
               }
@@ -156690,6 +158005,12 @@
                               },
                               "isOtherBranch": {
                                 "type": "boolean"
+                              },
+                              "partnerName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               }
                             },
                             "required": [
@@ -156709,7 +158030,8 @@
                               "imageCount",
                               "branchId",
                               "branchName",
-                              "isOtherBranch"
+                              "isOtherBranch",
+                              "partnerName"
                             ]
                           }
                         },
@@ -158054,6 +159376,12 @@
                               },
                               "isOtherBranch": {
                                 "type": "boolean"
+                              },
+                              "partnerName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               }
                             },
                             "required": [
@@ -158067,7 +159395,8 @@
                               "low",
                               "high",
                               "branchName",
-                              "isOtherBranch"
+                              "isOtherBranch",
+                              "partnerName"
                             ]
                           }
                         },
@@ -163173,6 +164502,12 @@
                               },
                               "isOtherBranch": {
                                 "type": "boolean"
+                              },
+                              "partnerName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               }
                             },
                             "required": [
@@ -163192,7 +164527,8 @@
                               "imageCount",
                               "branchId",
                               "branchName",
-                              "isOtherBranch"
+                              "isOtherBranch",
+                              "partnerName"
                             ]
                           }
                         },

@@ -1,3 +1,4 @@
+import type { FilterChip } from '../../../shared/ui/FilterPopover';
 import { useMemo, type ReactNode } from 'react';
 import { Package } from '@phosphor-icons/react';
 import type { ServiceConsumptionByBranchReport, ServiceConsumptionByCustomerReport, ServiceConsumptionByItemReport, ServiceConsumptionByServiceReport } from '@nexamed/shared';
@@ -271,6 +272,8 @@ export interface ServiceConsumptionFilter {
   serviceKey: string;
   doctorId: string;
   control: ReactNode;
+  /** Chip của bộ lọc đang bật (Dịch vụ, Bác sĩ) cho nút "Bộ lọc". */
+  chips: FilterChip[];
 }
 
 function useExtraParams(filter: ServiceConsumptionFilter) {
@@ -291,6 +294,7 @@ export function ServiceConsumptionByServiceTab({ period, scope, filter }: TabPro
       period={period}
       scope={scope}
       controls={filter.control}
+      extraChips={filter.chips}
       extraParams={extraParams}
       exportFile={(p) => exportServiceConsumptionExcel('by-service', p)}
       useReport={useServiceConsumptionByServiceQuery}
@@ -310,6 +314,7 @@ export function ServiceConsumptionByCustomerTab({ period, scope, filter }: TabPr
       period={period}
       scope={scope}
       controls={filter.control}
+      extraChips={filter.chips}
       extraParams={extraParams}
       exportFile={(p) => exportServiceConsumptionExcel('by-customer', p)}
       useReport={useServiceConsumptionByCustomerQuery}
@@ -329,6 +334,7 @@ export function ServiceConsumptionByItemTab({ period, scope, filter }: TabProps)
       period={period}
       scope={scope}
       controls={filter.control}
+      extraChips={filter.chips}
       extraParams={extraParams}
       exportFile={(p) => exportServiceConsumptionExcel('by-item', p)}
       useReport={useServiceConsumptionByItemQuery}
@@ -348,6 +354,7 @@ export function ServiceConsumptionByBranchTab({ period, scope, filter }: TabProp
       period={period}
       scope={scope}
       controls={filter.control}
+      extraChips={filter.chips}
       extraParams={extraParams}
       exportFile={(p) => exportServiceConsumptionExcel('by-branch', p)}
       useReport={useServiceConsumptionByBranchQuery}

@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { Combobox } from '../../../shared/ui/Combobox';
+import type { FilterChip } from '../../../shared/ui/FilterPopover';
 import { useDepartmentOptionsQuery } from '../../department/department.queries';
 
 /** Bộ lọc "Khoa" của trang báo cáo Bác sĩ: "Tất cả khoa" hoặc một Khoa. Danh sách Khoa tải lỗi thì vẫn xem được báo cáo (chỉ mất bộ lọc). */
@@ -23,4 +24,6 @@ export interface DoctorFilterState {
   departmentId: string;
   departmentLabel: string | null;
   control: ReactNode;
+  /** Chip của bộ lọc đang bật (Khoa) cho nút "Bộ lọc". */
+  chips: FilterChip[];
 }

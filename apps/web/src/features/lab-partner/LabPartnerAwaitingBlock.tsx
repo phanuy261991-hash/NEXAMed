@@ -40,7 +40,9 @@ export function LabPartnerAwaitingBlock({ variant, encounterId, mine = false }: 
       hasNext={next !== undefined}
       canApprove={canApprove}
       canReturn={canReturn}
+      canEnterIndicators={canReturn}
       onClose={() => setOpenId(null)}
+      onIndicatorsSaved={() => setOpenId(null)}
       onApproved={(openNext) => setOpenId(openNext && next ? next.itemId : null)}
       onReturned={() => setOpenId(null)}
     />

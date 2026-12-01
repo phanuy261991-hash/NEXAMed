@@ -370,7 +370,7 @@ export function DrugCatalogPane() {
       {query.isSuccess && items.length > 0 && (
         <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white">
           <div className="scroll-hover h-full overflow-auto">
-            <table className="w-full min-w-[1080px] border-collapse text-sm">
+            <table className="w-full min-w-[1208px] border-collapse text-sm">
               <thead className="sticky top-0 z-10">
                 <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
                   <th className="w-10 px-3 py-3">
@@ -379,16 +379,16 @@ export function DrugCatalogPane() {
                   <th className="w-8 px-1 py-3">
                     <span className="sr-only">Xem chi tiết</span>
                   </th>
-                  <th className="w-36 whitespace-nowrap px-3 py-3 text-center">Mã hàng</th>
-                  <th className="w-72 px-3 py-3 text-left">Tên hàng</th>
-                  <th className="w-24 px-3 py-3 text-center">Loại</th>
+                  <th className="w-32 whitespace-nowrap px-3 py-3 text-center">Mã hàng</th>
+                  <th className="w-52 px-3 py-3 text-left">Tên hàng</th>
+                  <th className="w-20 whitespace-nowrap px-3 py-3 text-center">Loại</th>
                   <th className="w-40 px-3 py-3 text-left">Phân nhóm</th>
-                  <th className="w-28 px-3 py-3 text-center">Tính chất</th>
-                  <th className="w-20 px-3 py-3 text-center">ĐVT</th>
-                  <th className="w-32 px-3 py-3 text-center">Giá bán</th>
-                  <th className="w-24 px-3 py-3 text-center">Quản lý lô</th>
-                  <th className="w-28 px-3 py-3 text-center">Trạng thái</th>
-                  {canManage && <th className="w-20 px-3 py-3 text-center">Thao tác</th>}
+                  <th className="w-24 whitespace-nowrap px-3 py-3 text-center">Tính chất</th>
+                  <th className="w-16 whitespace-nowrap px-3 py-3 text-center">ĐVT</th>
+                  <th className="w-28 whitespace-nowrap px-3 py-3 text-center">Giá bán</th>
+                  <th className="w-24 whitespace-nowrap px-3 py-3 text-center">Quản lý lô</th>
+                  <th className="w-28 whitespace-nowrap px-3 py-3 text-center">Trạng thái</th>
+                  {canManage && <th className="w-20 whitespace-nowrap px-3 py-3 text-center">Thao tác</th>}
                 </tr>
               </thead>
               <tbody>
@@ -447,7 +447,7 @@ export function DrugCatalogPane() {
                     </td>
                     <td className="px-3 py-2.5 text-center">
                       {d.isBatchManaged ? (
-                        <span className="inline-block rounded-md bg-blue-600 px-2 py-0.5 text-xs font-semibold text-white">Theo lô</span>
+                        <span className="inline-block whitespace-nowrap rounded-md bg-blue-600 px-2 py-0.5 text-xs font-semibold text-white">Theo lô</span>
                       ) : (
                         <span className="inline-block rounded-md bg-slate-300 px-2 py-0.5 text-xs font-semibold text-slate-600">Không</span>
                       )}
@@ -551,7 +551,7 @@ export function DrugCatalogPane() {
               {selectedItem.itemType === 'MEDICINE' && (
                 <div className="border-b border-slate-100 py-2.5">
                   <dt className="text-sm font-medium text-slate-500">Phân loại kiểm soát</dt>
-                  <dd className="mt-1 text-base font-semibold text-slate-900">
+                  <dd className="mt-1 text-[15px] font-semibold text-slate-900">
                     {CONTROL_TYPE_BADGE_CLASS[selectedItem.controlType] ? <ControlTypeBadge controlType={selectedItem.controlType} className="" /> : CONTROL_TYPE_LABEL[selectedItem.controlType]}
                   </dd>
                 </div>
@@ -575,7 +575,7 @@ export function DrugCatalogPane() {
               {selectedItem.itemType === 'MEDICINE' && (
                 <div className="border-b border-slate-100 py-2.5">
                   <dt className="text-sm font-medium text-slate-500">Hoạt chất &amp; hàm lượng</dt>
-                  <dd className="mt-1 text-base font-semibold text-slate-900">
+                  <dd className="mt-1 text-[15px] font-semibold text-slate-900">
                     {selectedItem.ingredients.length === 0
                       ? 'Chưa có'
                       : selectedItem.ingredients
@@ -770,7 +770,7 @@ function DrugBatchBalanceTab({ drugId }: { drugId: string }) {
               <td className="px-3 py-2 font-semibold text-slate-800" colSpan={4}>
                 Tổng tồn
               </td>
-              <td className="px-3 py-2 text-center text-base font-semibold text-slate-900">{query.data!.totalQuantityOnHand.toLocaleString('vi-VN')}</td>
+              <td className="px-3 py-2 text-center text-[15px] font-semibold text-slate-900">{query.data!.totalQuantityOnHand.toLocaleString('vi-VN')}</td>
             </tr>
           </tfoot>
         </table>

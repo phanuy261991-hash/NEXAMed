@@ -555,6 +555,69 @@ export class ParaclinicalResultService {
   }
 
   // ---------------------------------------------------------------------------------------------
+  // Kết quả đối tác (docs/DECISIONS.md #316): người nhận kết quả gõ số chỉ số từ PDF, bác sĩ đối chiếu rồi duyệt.
+  // Các hàm này nằm Ở ĐÂY vì cần phần dựng khoảng tham chiếu/cờ dùng chung với kết quả nội bộ; gọi từ module "Gửi mẫu đối tác" bên trong giao dịch của nó.
+  // ---------------------------------------------------------------------------------------------
+
+  /** Dòng chỉ định của dịch vụ đối tác + định nghĩa chỉ số + kết quả đang hiệu lực. 404 khi không thấy dòng (hoặc thuộc chi nhánh khác). */
+  private async loadPartnerItem(tx: Prisma.TransactionClient, tenantId: string, branchId: string, itemId: string) {
+    const [item] = enrich(await this.orderRepository.findQueueItemsByIds(tx, tenantId, branchId, [itemId]));
+    if (!item || item.status === 'CANCELLED') throw new NotFoundException();
+    const service = item.row.technicalService!;
+    const wantsIndicators = service.resultType === 'INDICATORS' || service.resultType === 'BOTH';
+    const links = wantsIndicators ? await this.technicalServiceRepository.listIndicatorLinksFull(tx, tenantId, [service.id]) : [];
+    const [result] = await this.resultRepository.findActiveByItemIds(tx, tenantId, [itemId]);
+    return { item, service, links, result: result ?? null, ctx: this.patientContext(item) };
+  }
+
+  /** Bảng chỉ số của một dịch vụ đã nhận kết quả đối tác: khoảng tham chiếu theo giới tính × tuổi, giá trị đã nhập, cờ ↑ ↓; kèm người nhập gần nhất. */
+  async getPartnerIndicatorSheet(tx: Prisma.TransactionClient, tenantId: string, branchId: string, itemId: string) {
+    const { item, links, result, ctx } = await this.loadPartnerItem(tx, tenantId, branchId, itemId);
+    const filledValues = (result?.values ?? []).filter((v) => !blank(v.valueText));
+    const latest = filledValues.reduce<ParaclinicalResultValue | null>((best, v) => (best === null || v.updatedAt > best.updatedAt ? v : best), null);
+    return {
+      serviceName: item.row.name,
+      editable: result !== null && result.signedAt === null,
+      indicators: this.buildIndicatorViews(links, result, ctx),
+      enteredBy: latest?.updatedBy ?? null,
+      enteredAt: latest?.updatedAt ?? null,
+    };
+  }
+
+  /**
+   * Lưu số chỉ số đã gõ của một kết quả đối tác CHƯA duyệt (đã duyệt là bản ký). Chỉ ghi các chỉ số có trong `inputs`; số sai định dạng bị báo cả loạt và KHÔNG ghi gì.
+   * Trả số chỉ số đã có giá trị / tổng số chỉ số của dịch vụ sau khi lưu.
+   */
+  async savePartnerIndicatorValues(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    actorId: string,
+    branchId: string,
+    itemId: string,
+    inputs: { indicatorId: string; valueText: string | null }[],
+  ): Promise<{ resultId: string; total: number; filled: number }> {
+    const { item, links, result, ctx } = await this.loadPartnerItem(tx, tenantId, branchId, itemId);
+    await this.lockOrder(tx, tenantId, item.clinicalOrderId);
+    if (!result) throw new ParaclinicalItemInvalidStateError('Dịch vụ chưa có kết quả của đối tác để nhập chỉ số.');
+    if (result.signedAt !== null) throw new ParaclinicalItemInvalidStateError('Kết quả đã duyệt là bản ký — không sửa trực tiếp được.');
+    const known = new Set(links.map((l) => l.indicatorId));
+    const seen = new Set<string>();
+    for (const input of inputs) {
+      if (!known.has(input.indicatorId) || seen.has(input.indicatorId)) throw new ParaclinicalItemInvalidStateError('Có chỉ số không thuộc dịch vụ này hoặc bị trùng.');
+      seen.add(input.indicatorId);
+    }
+    const inputByIndicator = new Map(inputs.map((i) => [i.indicatorId, { valueText: i.valueText }]));
+    const valueData = this.buildValueData(links, inputByIndicator, ctx).filter((v) => inputByIndicator.has(v.labIndicatorId));
+    const problems = valueData.filter((v) => v.valueType === 'NUMBER' && v.valueText !== null && parseLabNumber(v.valueText) === null).map((v) => `${v.indicatorName}: "${v.valueText}" không phải số hợp lệ.`);
+    if (problems.length > 0) throw new ParaclinicalResultIncompleteError(problems.join(' '));
+    await this.resultRepository.upsertValues(tx, tenantId, actorId, result.id, result.values, valueData);
+    const stored = new Map(result.values.map((v) => [v.labIndicatorId, v.valueText]));
+    for (const v of valueData) stored.set(v.labIndicatorId, v.valueText);
+    const filled = links.filter((l) => !blank(stored.get(l.indicatorId))).length;
+    return { resultId: result.id, total: links.length, filled };
+  }
+
+  // ---------------------------------------------------------------------------------------------
   // Nội bộ
   // ---------------------------------------------------------------------------------------------
 
@@ -756,6 +819,33 @@ export class ParaclinicalResultService {
     });
   }
 
+  /** Dựng dòng giá trị chỉ số để lưu: chụp lại định nghĩa + khoảng tham chiếu theo giới tính × tuổi bệnh nhân. Chỉ số không có trong `inputByIndicator` được lưu với giá trị trống. */
+  private buildValueData(
+    serviceLinks: IndicatorLinkFullRow[],
+    inputByIndicator: Map<string, { valueText?: string | null; note?: string | null }>,
+    ctx: { gender: Gender | null; ageYears: number | null },
+  ): ResultValueData[] {
+    return serviceLinks.map((link, index) => {
+      const indicator = link.indicator;
+      const input = inputByIndicator.get(indicator.id);
+      const row = selectLabReference(indicator.references.map(toReferenceRow), ctx);
+      return {
+        labIndicatorId: indicator.id,
+        indicatorCode: indicator.code,
+        indicatorName: indicator.name,
+        abbreviation: indicator.abbreviation,
+        unit: indicator.unit,
+        valueType: indicator.valueType,
+        decimals: indicator.decimals,
+        valueText: normalizeText(input?.valueText),
+        note: normalizeText(input?.note),
+        interpretationText: link.interpretationText,
+        referenceSnapshot: row as unknown as Prisma.InputJsonObject | null,
+        sortOrder: index,
+      };
+    });
+  }
+
   /**
    * Ghi nội dung các mục gửi lên vào `paraclinical_result` (+ giá trị chỉ số). `strict` = gửi duyệt/duyệt: kiểm kết quả đã ĐỦ (mọi dịch vụ của nhóm phải có mặt
    * trong request). Trả danh sách kết quả của cả nhóm (đã tạo nếu chưa có).
@@ -803,25 +893,7 @@ export class ParaclinicalResultService {
         if (!serviceLinks.some((l) => l.indicatorId === id)) throw new ParaclinicalItemInvalidStateError('Có chỉ số không thuộc dịch vụ này.');
       }
 
-      const valueData: ResultValueData[] = serviceLinks.map((link, index) => {
-        const indicator = link.indicator;
-        const input = inputByIndicator.get(indicator.id);
-        const row = selectLabReference(indicator.references.map(toReferenceRow), ctx);
-        return {
-          labIndicatorId: indicator.id,
-          indicatorCode: indicator.code,
-          indicatorName: indicator.name,
-          abbreviation: indicator.abbreviation,
-          unit: indicator.unit,
-          valueType: indicator.valueType,
-          decimals: indicator.decimals,
-          valueText: normalizeText(input?.valueText),
-          note: normalizeText(input?.note),
-          interpretationText: link.interpretationText,
-          referenceSnapshot: row as unknown as Prisma.InputJsonObject | null,
-          sortOrder: index,
-        };
-      });
+      const valueData = this.buildValueData(serviceLinks, inputByIndicator, ctx);
 
       const descriptionText = wantsNarrative ? normalizeText(section.descriptionText) : null;
       // Nhận xét/kết luận của người thực hiện lưu ở MỌI loại dịch vụ (xét nghiệm cũng có "Nhận xét"); chỉ NARRATIVE/BOTH mới BẮT BUỘC (xem checkParaclinicalSectionComplete).

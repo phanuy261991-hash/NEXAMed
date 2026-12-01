@@ -126,7 +126,7 @@ export function AppointmentConfigPane() {
                 <span className="text-sm text-slate-500">phút</span>
               </>
             ) : (
-              <span className="rounded-md border border-blue-200 bg-blue-50 px-3 py-1.5 text-base font-semibold text-blue-700">
+              <span className="rounded-md border border-blue-200 bg-blue-50 px-3 py-1.5 text-[15px] font-semibold text-blue-700">
                 {query.data.noShowThresholdMinutes} phút
               </span>
             )}

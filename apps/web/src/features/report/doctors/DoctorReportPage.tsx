@@ -40,6 +40,7 @@ export function DoctorReportPage() {
       departmentId,
       departmentLabel: departmentId ? ((departments.data?.items ?? []).find((d) => d.id === departmentId)?.name ?? null) : null,
       control: <DoctorDepartmentFilter value={departmentId} onChange={setDepartmentId} />,
+      chips: departmentId ? [{ key: 'department', label: 'Khoa', value: (departments.data?.items ?? []).find((d) => d.id === departmentId)?.name ?? '…', onRemove: () => setDepartmentId('') }] : [],
     }),
     [departmentId, departments.data],
   );

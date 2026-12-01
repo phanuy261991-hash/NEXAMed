@@ -107,6 +107,7 @@ export function PharmacyControlledTab({ period, scope, filter }: { period: Repor
       period={period}
       scope={scope}
       controls={filter.control}
+      extraChips={filter.chips}
       extraParams={extraParams}
       exportFile={exportControlledExcel}
       useReport={usePharmacyControlledQuery}

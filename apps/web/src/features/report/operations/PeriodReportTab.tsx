@@ -2,6 +2,8 @@ import { useMemo, type ReactNode } from 'react';
 import { useMutation, type UseQueryResult } from '@tanstack/react-query';
 import type { ReportScopeSelection } from '@nexamed/shared';
 import { ErrorBanner } from '../../../shared/ui/ErrorBanner';
+import { FilterChips, FilterPopover, type FilterChip } from '../../../shared/ui/FilterPopover';
+import { formatDateStringVi } from '../../encounter/follow-up-date';
 import { ListLoadError } from '../../../shared/ui/ListLoadError';
 import { Skeleton } from '../../../shared/ui/Skeleton';
 import { ReportPrintAction } from '../../../shared/print/ReportPrintAction';
@@ -41,6 +43,7 @@ export function PeriodReportTab<T extends { generatedAt: string; branchCount: nu
   exportFile,
   kinds = OPERATIONS_PERIOD_KINDS,
   controls,
+  extraChips = [],
   periodControl,
   extraParams,
   useReport,
@@ -57,6 +60,8 @@ export function PeriodReportTab<T extends { generatedAt: string; branchCount: nu
   kinds?: readonly PeriodKind[];
   /** Bộ lọc riêng của báo cáo (ví dụ "Gom theo"), đặt ngay sau bộ chọn Kỳ. */
   controls?: ReactNode;
+  /** Chip của bộ lọc riêng trong `controls` (chỉ những bộ lọc ĐANG BẬT, khác mặc định): hiện dưới thanh công cụ và tính vào số trên nút "Bộ lọc". */
+  extraChips?: FilterChip[];
   /** Thay bộ chọn Kỳ mặc định bằng bộ chọn riêng (ví dụ chọn theo tháng); `period` khi đó phải mang khoảng ngày tương ứng. */
   periodControl?: ReactNode;
   /** Tham số riêng thêm vào yêu cầu (ví dụ `groupBy`); đổi giá trị là tải lại. */
@@ -77,14 +82,25 @@ export function PeriodReportTab<T extends { generatedAt: string; branchCount: nu
     [report, buildPrint, params.from, params.to, scope.selection],
   );
 
+  // Chip tóm tắt: "Kỳ" luôn hiện (báo cáo phải nói rõ thuộc kỳ nào, không có dấu ×); "Phạm vi" chỉ khi gộp nhiều chi nhánh.
+  const filterChips: FilterChip[] = [
+    { key: 'period', label: 'Kỳ', value: period.error === null ? `${formatDateStringVi(period.range.from)} – ${formatDateStringVi(period.range.to)}` : 'chưa hợp lệ' },
+    ...(scope.canChoose && scope.selection.scope !== 'current'
+      ? [{ key: 'scope', label: 'Phạm vi', value: scope.selection.scope === 'all' ? 'Tất cả chi nhánh' : `${scope.selection.branchIds.length} chi nhánh`, onRemove: () => scope.setScope('current') }]
+      : []),
+    ...extraChips,
+  ];
+
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* Bộ lọc ẩn vào nút (docs/DECISIONS.md #314): Phạm vi, Kỳ và bộ lọc riêng của báo cáo nằm trong hộp xổ; chip bên dưới luôn cho biết số liệu thuộc kỳ nào. */}
+        <FilterPopover activeCount={(scope.canChoose && scope.selection.scope !== 'current' ? 1 : 0) + extraChips.length}>
           <ReportScopeControl scope={scope} />
           {periodControl ?? <ReportPeriodControl period={period} kinds={kinds} />}
           {controls}
-        </div>
+        </FilterPopover>
         <ReportActionBar
           generatedAt={report?.generatedAt}
           onRefresh={() => void query.refetch()}
@@ -94,6 +110,8 @@ export function PeriodReportTab<T extends { generatedAt: string; branchCount: nu
           exportDisabled={!report || period.error !== null}
           print={<ReportPrintAction spec={printSpec} disabled={!report || period.error !== null} />}
         />
+      </div>
+      <FilterChips chips={filterChips} />
       </div>
 
       {period.error !== null ? (

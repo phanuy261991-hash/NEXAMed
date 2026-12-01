@@ -1,4 +1,8 @@
 @import 'tailwindcss';
+/* Font toàn app: Be Vietnam Pro (OFL), ĐÓNG GÓI trong app để mọi máy/hình thức triển khai (LAN không Internet, NAS, VPS, SaaS) đều ra đúng font — không dựa vào font cài trên máy. Chỉ 3 độ đậm 400/500/600 (ui-guidelines mục 16). */
+@import '@fontsource/be-vietnam-pro/400.css';
+@import '@fontsource/be-vietnam-pro/500.css';
+@import '@fontsource/be-vietnam-pro/600.css';
 
 /**
  * Mốc "màn hình lớn" của màn đăng nhập: từ 900px rộng VÀ 560px cao mới dùng bố cục chia đôi (cửa sổ nổi giữa nền). Dưới mốc đó (điện thoại dọc/ngang, máy tính bảng dọc) dùng bố cục một cột —
@@ -15,6 +19,27 @@
   strong,
   th {
     font-weight: 600;
+  }
+}
+/**
+ * Chữ ĐẬM trên MÀN HÌNH dùng nét Medium (500) của Be Vietnam Pro, không dùng SemiBold (600): SemiBold của font này dày và rộng, chữ nhỏ nhìn bí, vỡ nét (chủ dự án 30/11/2026).
+ * Giữ nguyên thang 3 mức của ui-guidelines mục 16 (class `font-semibold` vẫn là "chữ cần nhấn"), nhưng hiển thị Medium — cùng hiệu ứng "chỉ còn 2 mức nhìn thấy" như font cũ.
+ * Khi IN giữ SemiBold/Bold thật (chứng từ in cần chữ đậm rõ). Luật nằm NGOÀI layer nên thắng utility của Tailwind.
+ */
+/**
+ * Be Vietnam Pro có chữ x cao hơn Segoe UI 6% và rộng hơn ~7% (đo bằng Chrome, 30/11/2026): cùng cỡ chữ nhìn lớn hơn, chữ chạy dòng, nhìn bí. `font-size-adjust` đưa chiều cao chữ x về đúng 0,5 em
+ * (bằng Segoe UI) cho MỌI chữ trong app — kể cả cỡ px cố định `text-[13px]` — mà không phải sửa từng chỗ. Trình duyệt chưa hỗ trợ thì giữ cỡ gốc (không hỏng gì).
+ */
+html {
+  font-size-adjust: 0.5;
+}
+
+@media screen {
+  .font-semibold,
+  b,
+  strong,
+  th {
+    font-weight: 500;
   }
 }
 @media print {
@@ -57,6 +82,8 @@
  * 2026-08-14 theo yêu cầu chủ dự án (#099078). Xem .claude/docs/ui-guidelines.md mục 2.1.
  */
 @theme {
+  /* Font mặc định của MỌI chữ (Tailwind `font-sans`); phần sau là font hệ thống dự phòng như trước khi đổi font. `font-mono` giữ nguyên. */
+  --font-sans: 'Be Vietnam Pro', ui-sans-serif, system-ui, 'Segoe UI', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   --color-brand-teal: #099078;
   --color-brand-teal-hover: #087a66;
   --color-brand-teal-active: #065f50;

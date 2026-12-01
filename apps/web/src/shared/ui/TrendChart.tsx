@@ -34,22 +34,31 @@ export function TrendChart({
   high,
   onSelect,
   ariaLabel,
+  second,
 }: {
   points: readonly TrendPoint[];
   low: number | null;
   high: number | null;
   onSelect?: (id: string) => void;
   ariaLabel: string;
+  /**
+   * Đường thứ hai CÙNG trục (ví dụ huyết áp: tâm trương cạnh tâm thu): `points` cùng độ dài và cùng thứ tự với đường chính (điểm i ở cùng vị trí ngang); có dải bình thường riêng.
+   * Điểm đường thứ hai tô xanh dương khi bình thường (đường chính tô xanh ngọc), nhãn giá trị đặt DƯỚI điểm.
+   */
+  second?: { points: readonly TrendPoint[]; low: number | null; high: number | null };
 }) {
   if (points.length === 0) return null;
 
-  const values = points.map((p) => p.value);
-  let min = Math.min(...values, ...(low === null ? [] : [low]));
-  let max = Math.max(...values, ...(high === null ? [] : [high]));
+  const secondPoints = second && second.points.length === points.length ? second.points : [];
+  const values = [...points.map((p) => p.value), ...secondPoints.map((p) => p.value)];
+  const bandLows = [low, ...(secondPoints.length > 0 ? [second!.low] : [])].filter((v): v is number => v !== null);
+  const bandHighs = [high, ...(secondPoints.length > 0 ? [second!.high] : [])].filter((v): v is number => v !== null);
+  let min = Math.min(...values, ...bandLows, ...bandHighs);
+  let max = Math.max(...values, ...bandLows, ...bandHighs);
   const pad = (max - min) * 0.18 || Math.abs(max) * 0.1 || 1;
   min -= pad;
   max += pad;
-  if (low === null && min < 0 && Math.min(...values) >= 0) min = 0;
+  if (low === null && second === undefined && min < 0 && Math.min(...values) >= 0) min = 0;
 
   const plotWidth = WIDTH - MARGIN.left - MARGIN.right;
   const plotHeight = HEIGHT - MARGIN.top - MARGIN.bottom;
@@ -76,7 +85,17 @@ export function TrendChart({
       <rect x={MARGIN.left} y={bandTop} width={plotWidth} height={Math.max(0, bandBottom - bandTop)} className="fill-emerald-500/15" />
       {high !== null && <line x1={MARGIN.left} x2={WIDTH - MARGIN.right} y1={y(high)} y2={y(high)} className="stroke-emerald-500" strokeWidth={1} strokeDasharray="4 3" />}
       {low !== null && <line x1={MARGIN.left} x2={WIDTH - MARGIN.right} y1={y(low)} y2={y(low)} className="stroke-emerald-500" strokeWidth={1} strokeDasharray="4 3" />}
+      {secondPoints.length > 0 && (second!.low !== null || second!.high !== null) && (
+        <rect
+          x={MARGIN.left}
+          y={second!.high === null ? MARGIN.top : Math.max(MARGIN.top, y(second!.high))}
+          width={plotWidth}
+          height={Math.max(0, (second!.low === null ? HEIGHT - MARGIN.bottom : Math.min(HEIGHT - MARGIN.bottom, y(second!.low))) - (second!.high === null ? MARGIN.top : Math.max(MARGIN.top, y(second!.high))))}
+          className="fill-emerald-500/10"
+        />
+      )}
       <polyline fill="none" className="stroke-slate-400" strokeWidth={1.75} points={points.map((p, i) => `${x(i)},${y(p.value)}`).join(' ')} />
+      {secondPoints.length > 0 && <polyline fill="none" className="stroke-blue-300" strokeWidth={1.75} points={secondPoints.map((p, i) => `${x(i)},${y(p.value)}`).join(' ')} />}
       {points.map((p, i) => (
         <g key={p.id}>
           <circle
@@ -118,6 +137,25 @@ export function TrendChart({
                 </text>
               )}
             </>
+          )}
+        </g>
+      ))}
+      {secondPoints.map((p, i) => (
+        <g key={`s-${p.id}`}>
+          <circle
+            cx={x(i)}
+            cy={y(p.value)}
+            r={5}
+            strokeWidth={2}
+            className={`stroke-white ${p.tone === 'normal' ? 'fill-blue-600' : TONE_FILL[p.tone]} ${onSelect ? 'cursor-pointer' : ''}`}
+            {...(onSelect ? { role: 'button', tabIndex: 0, 'aria-label': p.description, onClick: () => onSelect(p.id) } : {})}
+          >
+            <title>{p.description}</title>
+          </circle>
+          {(i % valueStep === 0 || i === points.length - 1) && (
+            <text x={x(i)} y={y(p.value) + 18} textAnchor="middle" fontSize={12} fontWeight={600} className={p.tone === 'normal' ? 'fill-blue-700' : TONE_TEXT[p.tone]}>
+              {p.valueLabel}
+            </text>
           )}
         </g>
       ))}

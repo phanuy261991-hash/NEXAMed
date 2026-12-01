@@ -5440,6 +5440,258 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/encounters/by-patient/{patientId}/vital-trend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** "Diễn biến" ở màn khám, tab Sinh hiệu — sinh hiệu theo thời gian của bệnh nhân qua mọi lượt khám còn hiệu lực (mới nhất trước, mọi chi nhánh) kèm dải bình thường (null với dưới 13 tuổi); ghi nhật ký xem */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    patientId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    encounterId: string;
+                                    measuredAt: string;
+                                    weightGram: number | null;
+                                    heightMm: number | null;
+                                    bpSystolic: number | null;
+                                    bpDiastolic: number | null;
+                                    temperatureC: number | null;
+                                    pulse: number | null;
+                                    spo2: number | null;
+                                    encounterNo: string | null;
+                                    doctorName: string | null;
+                                }[];
+                                ageYears: number | null;
+                                ranges: {
+                                    pulse: {
+                                        low: number | null;
+                                        high: number | null;
+                                    };
+                                    temperatureC: {
+                                        low: number | null;
+                                        high: number | null;
+                                    };
+                                    spo2: {
+                                        low: number | null;
+                                        high: number | null;
+                                    };
+                                    bpSystolic: {
+                                        low: number | null;
+                                        high: number | null;
+                                    };
+                                    bpDiastolic: {
+                                        low: number | null;
+                                        high: number | null;
+                                    };
+                                } | null;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description patientId không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền encounter.read_clinical */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Bệnh nhân không có trong công ty */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/encounters/by-patient/{patientId}/progress-print": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ghi nhật ký "In biểu đồ diễn biến" của bệnh nhân (loại + số biểu đồ, không chứa giá trị) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    patientId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        kind: "LAB" | "VITALS";
+                        count: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Đã ghi */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                ok: boolean;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền encounter.read_clinical */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Bệnh nhân không có trong công ty */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/encounters/{id}/start": {
         parameters: {
             query?: never;
@@ -55038,6 +55290,10 @@ export interface paths {
                                     conclusionText: string | null;
                                     fileName: string;
                                     fileUrl: string;
+                                    indicators: {
+                                        total: number;
+                                        filled: number;
+                                    };
                                 }[];
                                 costVisible: boolean;
                             };
@@ -55142,6 +55398,10 @@ export interface paths {
                                     conclusionText: string | null;
                                     fileName: string;
                                     fileUrl: string;
+                                    indicators: {
+                                        total: number;
+                                        filled: number;
+                                    };
                                 }[];
                                 counts: {
                                     pending: number;
@@ -55450,6 +55710,272 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lab-partner-dispatch/items/{itemId}/indicators": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gửi mẫu đối tác — bảng chỉ số của một dịch vụ đã nhận kết quả (số đã nhập từ PDF, khoảng tham chiếu theo giới tính × tuổi, cờ ↑ ↓); ghi nhật ký xem */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    itemId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                itemId: string;
+                                serviceName: string;
+                                editable: boolean;
+                                indicators: {
+                                    /** Format: uuid */
+                                    indicatorId: string;
+                                    code: string;
+                                    name: string;
+                                    abbreviation: string | null;
+                                    unit: string | null;
+                                    /** @enum {string} */
+                                    valueType: "NUMBER" | "TEXT" | "CHOICE";
+                                    decimals: number | null;
+                                    choiceOptions: string[];
+                                    reference: {
+                                        /** @enum {string} */
+                                        sex: "ANY" | "MALE" | "FEMALE";
+                                        ageFromYears: number;
+                                        ageToYears: number | null;
+                                        lowValue: number | null;
+                                        highValue: number | null;
+                                        lowInclusive: boolean;
+                                        highInclusive: boolean;
+                                        normalText: string | null;
+                                        displayText: string | null;
+                                    } | null;
+                                    referenceText: string;
+                                    valueText: string | null;
+                                    note: string | null;
+                                    interpretationText: string | null;
+                                    /** @enum {string|null} */
+                                    flag: "LOW" | "HIGH" | "NORMAL" | "ABNORMAL" | null;
+                                }[];
+                                enteredByName: string | null;
+                                enteredAt: string | null;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền lab_partner.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Dịch vụ chưa nhận kết quả hoặc thuộc chi nhánh khác */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Công tắc "Dùng đối tác xét nghiệm" đang tắt (LAB_PARTNER_DISABLED) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        /** Gửi mẫu đối tác — người nhận kết quả LƯU số chỉ số gõ từ PDF (tuỳ chọn, chỉ khi chưa duyệt); số sai định dạng thì không ghi gì */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    itemId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        values: {
+                            /** Format: uuid */
+                            indicatorId: string;
+                            valueText: string | null;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                total: number;
+                                filled: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền lab_partner.receive */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Dịch vụ chưa nhận kết quả hoặc thuộc chi nhánh khác */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Kết quả đã duyệt, chỉ số không thuộc dịch vụ hoặc bị trùng, hoặc công tắc đang tắt */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Số chỉ số sai định dạng (không ghi gì) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lab-partner-dispatch/items/{itemId}/approve": {
         parameters: {
             query?: never;
@@ -55473,6 +55999,11 @@ export interface paths {
                 content: {
                     "application/json": {
                         conclusionText?: string;
+                        values?: {
+                            /** Format: uuid */
+                            indicatorId: string;
+                            valueText: string | null;
+                        }[];
                     };
                 };
             };
@@ -59801,6 +60332,7 @@ export interface paths {
                                     branchId: string;
                                     branchName: string | null;
                                     isOtherBranch: boolean;
+                                    partnerName: string | null;
                                 }[];
                                 nextCursor: string | null;
                                 summary: {
@@ -60299,6 +60831,7 @@ export interface paths {
                                     high: number | null;
                                     branchName: string | null;
                                     isOtherBranch: boolean;
+                                    partnerName: string | null;
                                 }[];
                                 multiBranch: boolean;
                             };
@@ -61936,6 +62469,7 @@ export interface paths {
                                     branchId: string;
                                     branchName: string | null;
                                     isOtherBranch: boolean;
+                                    partnerName: string | null;
                                 }[];
                                 nextCursor: string | null;
                                 summary: {

@@ -309,6 +309,39 @@ export const patientClinicalSummaryResponseSchema = z.object({
 });
 export type PatientClinicalSummaryResponse = z.infer<typeof patientClinicalSummaryResponseSchema>;
 
+/**
+ * "Diễn biến" ở màn khám (docs/DECISIONS.md #317, tab Sinh hiệu): sinh hiệu theo THỜI GIAN của bệnh nhân qua mọi lượt khám còn hiệu lực (không tính lượt đã huỷ/không đến), mọi chi nhánh, mới nhất trước.
+ * `ranges` là dải bình thường để tô biểu đồ — `null` với bệnh nhân dưới 13 tuổi hoặc chưa biết tuổi (không đánh giá Cao/Thấp, chờ gói Nhi khoa).
+ */
+export const patientVitalTrendItemSchema = patientVitalSignHistoryItemSchema.extend({
+  encounterNo: z.string().nullable(),
+  doctorName: z.string().nullable(),
+});
+export type PatientVitalTrendItem = z.infer<typeof patientVitalTrendItemSchema>;
+
+export const vitalReferenceRangeSchema = z.object({ low: z.number().nullable(), high: z.number().nullable() });
+export const patientVitalTrendResponseSchema = z.object({
+  items: z.array(patientVitalTrendItemSchema),
+  ageYears: z.number().int().nullable(),
+  ranges: z
+    .object({
+      pulse: vitalReferenceRangeSchema,
+      temperatureC: vitalReferenceRangeSchema,
+      spo2: vitalReferenceRangeSchema,
+      bpSystolic: vitalReferenceRangeSchema,
+      bpDiastolic: vitalReferenceRangeSchema,
+    })
+    .nullable(),
+});
+export type PatientVitalTrendResponse = z.infer<typeof patientVitalTrendResponseSchema>;
+
+/** Ghi nhật ký "In biểu đồ diễn biến" (chỉ đếm số biểu đồ, không chứa giá trị). */
+export const recordPatientProgressPrintRequestSchema = z.object({
+  kind: z.enum(['LAB', 'VITALS']),
+  count: z.number().int().min(1).max(50),
+});
+export type RecordPatientProgressPrintRequest = z.infer<typeof recordPatientProgressPrintRequestSchema>;
+
 export const patientClinicalSummaryQuerySchema = z.object({
   patientId: z.string().uuid(),
 });

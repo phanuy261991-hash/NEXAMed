@@ -50,6 +50,7 @@ import {
   STOCK_AVAILABILITY_PORT,
   assertEncounterTransition,
   evaluateVitalSignWarnings,
+  getVitalSignReferenceRanges,
   findAllergyMatches,
   findDuplicateActiveIngredients,
   findInsufficientStock,
@@ -98,6 +99,8 @@ import type {
   MedicalRecordParaclinicalResponse,
   PatientEncounterHistoryResponse,
   PatientVitalSignHistoryItem,
+  PatientVitalTrendResponse,
+  RecordPatientProgressPrintRequest,
   PreviousPrescriptionResponse,
   PrescriptionPrintInfo,
   PrescriptionResponse,
@@ -719,6 +722,47 @@ export class EncounterService {
       lastCompletedVisitAt: summary.lastCompletedVisitAt?.toISOString() ?? null,
       recentVitalSigns: summary.vitalSigns.map((v) => this.toPatientVitalSignHistoryItem(v)),
     };
+  }
+
+  /** Số lần đo tối đa trả về cho biểu đồ diễn biến sinh hiệu (mới nhất trước); thừa cho vài năm khám đều đặn. */
+  private static readonly VITAL_TREND_LIMIT = 200;
+
+  /**
+   * "Diễn biến" ở màn khám, tab Sinh hiệu (docs/DECISIONS.md #317) — gate `encounter.read_clinical` ở controller (sinh hiệu là dữ liệu lâm sàng). Đi theo NGƯỜI BỆNH: mọi lượt khám còn hiệu lực ở mọi chi nhánh,
+   * không giới hạn `data_scope` (như Lịch sử khám, #130). Bệnh nhân không có trong công ty → 404. Dải bình thường chỉ có với bệnh nhân từ 13 tuổi (`getVitalSignReferenceRanges`).
+   */
+  async getPatientVitalTrend(tenantId: string, patientId: string): Promise<PatientVitalTrendResponse> {
+    const found = await this.unitOfWork.runInTenantScope(tenantId, (tx) => this.encounterRepository.findPatientVitalTrend(tx, tenantId, patientId, EncounterService.VITAL_TREND_LIMIT));
+    if (!found) throw new NotFoundException();
+    // Cổng tên bác sĩ tự mở transaction riêng — gọi NGOÀI transaction trên (#264).
+    const doctorIds = [...new Set(found.rows.map((r) => r.encounter.doctorId).filter((v): v is string => v !== null))];
+    const doctorNames = doctorIds.length > 0 ? await this.doctorDirectory.getUserFullNames(tenantId, doctorIds) : new Map<string, string>();
+    const ageYears = calculateAgeYears(found.dob.toISOString().slice(0, 10));
+    return {
+      items: found.rows.map((r) => ({
+        ...this.toPatientVitalSignHistoryItem(r),
+        encounterNo: r.encounter.encounterNo,
+        doctorName: r.encounter.doctorId ? (doctorNames.get(r.encounter.doctorId) ?? null) : null,
+      })),
+      ageYears,
+      ranges: getVitalSignReferenceRanges(ageYears),
+    };
+  }
+
+  /** Ghi nhật ký "In biểu đồ diễn biến" — chỉ loại + số biểu đồ, KHÔNG chứa giá trị (không PHI trong nhật ký). Bệnh nhân không có trong công ty → 404. */
+  async recordPatientProgressPrint(tenantId: string, actorId: string, patientId: string, dto: RecordPatientProgressPrintRequest, meta: RequestMeta): Promise<void> {
+    await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
+      if (!(await tx.patient.findFirst({ where: { tenantId, id: patientId, deletedAt: null }, select: { id: true } }))) throw new NotFoundException();
+      await writeAuditLog(tx, tenantId, {
+        actorId,
+        action: 'patient_progress.printed',
+        entityType: 'patient',
+        entityId: patientId,
+        afterJson: { kind: dto.kind, count: dto.count },
+        ip: meta.ip,
+        userAgent: meta.userAgent,
+      });
+    });
   }
 
   /**

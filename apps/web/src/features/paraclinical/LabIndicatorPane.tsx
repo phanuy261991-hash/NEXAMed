@@ -322,7 +322,7 @@ function IndicatorForm({
     >
       <div className="flex flex-shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-4 py-3.5">
         <div className="min-w-0">
-          <h2 className="truncate text-base font-semibold text-slate-900">{detail ? `${detail.abbreviation ? `${detail.abbreviation} — ` : ''}${detail.name}` : 'Thêm chỉ số xét nghiệm'}</h2>
+          <h2 className="truncate text-[15px] font-semibold text-slate-900">{detail ? `${detail.abbreviation ? `${detail.abbreviation} — ` : ''}${detail.name}` : 'Thêm chỉ số xét nghiệm'}</h2>
           <p className="mt-0.5 text-[12.5px] text-slate-500">
             {detail ? `Dùng trong ${detail.serviceCount} dịch vụ · Mã ${detail.code}${detail.isActive ? '' : ' · Đang ngưng dùng'}` : 'Mã sẽ tự sinh khi lưu'}
           </p>

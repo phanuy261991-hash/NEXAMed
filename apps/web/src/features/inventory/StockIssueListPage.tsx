@@ -6,6 +6,8 @@ import { ApiError } from '../../shared/api/client';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { Button } from '../../shared/ui/Button';
 import { Combobox } from '../../shared/ui/Combobox';
+import { CollapsibleSearch } from '../../shared/ui/CollapsibleSearch';
+import { FilterChips, FilterField, FilterPopover } from '../../shared/ui/FilterPopover';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
@@ -109,61 +111,61 @@ export function StockIssueListPage() {
     }
   }
 
+  const typeOptions = [
+    { value: '', label: 'Tất cả' },
+    { value: 'RETAIL_SALE', label: 'Phát thuốc theo đơn' },
+    { value: 'INTERNAL_ALLOCATION', label: 'Xuất dùng nội bộ' },
+    { value: 'RETURN_TO_SUPPLIER', label: 'Xuất trả nhà cung cấp' },
+    { value: 'WRITE_OFF', label: 'Xuất huỷ (hỏng/hết hạn)' },
+    { value: 'COUNT_SHORTAGE', label: 'Xuất cân bằng kiểm kê' },
+    { value: 'SERVICE_CONSUMPTION', label: 'Tiêu hao dịch vụ' },
+  ];
+  const statusOptions = [
+    { value: '', label: 'Tất cả' },
+    { value: 'DRAFT', label: 'Nháp' },
+    { value: 'POSTED', label: 'Đã xuất' },
+    { value: 'REJECTED', label: 'Từ chối' },
+    { value: 'VOIDED', label: 'Đã huỷ' },
+  ];
+  const clearAllFilters = () => {
+    setIssueType('');
+    setWarehouseId('');
+    setStatus('');
+    setCursorStack([]);
+  };
+
   return (
     <div className="flex h-full flex-col gap-2.5 p-3">
       <h1 className="sr-only">Phiếu xuất kho</h1>
 
       <div className="flex flex-shrink-0 flex-wrap items-center justify-between gap-2.5 px-1">
         <div className="flex flex-wrap items-center gap-2.5">
-          <input
-            type="search"
-            value={q}
-            onChange={(e) => {
-              setQ(e.target.value);
-              setCursorStack([]);
-            }}
-            placeholder="Tìm theo số phiếu, tên, mã bệnh nhân..."
-            className="w-64 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-          />
-          <Combobox
-            id="issue-filter-type"
-            value={issueType}
-            onChange={(v) => {
-              setIssueType(v as StockIssueType | '');
-              setCursorStack([]);
-            }}
-            options={[
-              { value: '', label: 'Loại phiếu: Tất cả' },
-              { value: 'RETAIL_SALE', label: 'Phát thuốc theo đơn' },
-              { value: 'INTERNAL_ALLOCATION', label: 'Xuất dùng nội bộ' },
-              { value: 'RETURN_TO_SUPPLIER', label: 'Xuất trả nhà cung cấp' },
-              { value: 'WRITE_OFF', label: 'Xuất huỷ (hỏng/hết hạn)' },
-              { value: 'COUNT_SHORTAGE', label: 'Xuất cân bằng kiểm kê' },
-              { value: 'SERVICE_CONSUMPTION', label: 'Tiêu hao dịch vụ' },
-            ]}
-          />
-          <Combobox
-            id="issue-filter-warehouse"
-            value={warehouseId}
-            onChange={(v) => {
-              setWarehouseId(v);
-              setCursorStack([]);
-            }}
-            options={[{ value: '', label: 'Kho: Tất cả' }, ...(warehousesQuery.data?.items ?? []).map((w) => ({ value: w.id, label: w.name }))]}
-          />
-          <Combobox
-            id="issue-filter-status"
-            value={status}
-            onChange={(v) => {
-              setStatus(v as StockIssueStatus | '');
-              setCursorStack([]);
-            }}
-            options={[
-              { value: '', label: 'Trạng thái: Tất cả' },
-              { value: 'DRAFT', label: 'Nháp' },
-              { value: 'POSTED', label: 'Đã xuất' },
-              { value: 'REJECTED', label: 'Từ chối' },
-              { value: 'VOIDED', label: 'Đã huỷ' },
+          <CollapsibleSearch value={q} onChange={(v) => { setQ(v); setCursorStack([]); }} placeholder="Tìm theo số phiếu, tên, mã bệnh nhân..." ariaLabel="Tìm theo số phiếu, tên hoặc mã bệnh nhân" width={300} />
+          <FilterPopover activeCount={(issueType ? 1 : 0) + (warehouseId ? 1 : 0) + (status ? 1 : 0)} onReset={clearAllFilters}>
+            <FilterField label="Loại phiếu" htmlFor="issue-filter-type">
+              <Combobox id="issue-filter-type" value={issueType} onChange={(v) => { setIssueType(v as StockIssueType | ''); setCursorStack([]); }} options={typeOptions} />
+            </FilterField>
+            <FilterField label="Kho" htmlFor="issue-filter-warehouse">
+              <Combobox
+                id="issue-filter-warehouse"
+                value={warehouseId}
+                onChange={(v) => {
+                  setWarehouseId(v);
+                  setCursorStack([]);
+                }}
+                options={[{ value: '', label: 'Tất cả' }, ...(warehousesQuery.data?.items ?? []).map((w) => ({ value: w.id, label: w.name }))]}
+              />
+            </FilterField>
+            <FilterField label="Trạng thái" htmlFor="issue-filter-status">
+              <Combobox id="issue-filter-status" value={status} onChange={(v) => { setStatus(v as StockIssueStatus | ''); setCursorStack([]); }} options={statusOptions} />
+            </FilterField>
+          </FilterPopover>
+          <FilterChips
+            onClearAll={clearAllFilters}
+            chips={[
+              ...(issueType ? [{ key: 'type', label: 'Loại phiếu', value: typeOptions.find((o) => o.value === issueType)?.label ?? issueType, onRemove: () => { setIssueType(''); setCursorStack([]); } }] : []),
+              ...(warehouseId ? [{ key: 'warehouse', label: 'Kho', value: warehousesQuery.data?.items.find((w) => w.id === warehouseId)?.name ?? '…', onRemove: () => { setWarehouseId(''); setCursorStack([]); } }] : []),
+              ...(status ? [{ key: 'status', label: 'Trạng thái', value: statusOptions.find((o) => o.value === status)?.label ?? status, onRemove: () => { setStatus(''); setCursorStack([]); } }] : []),
             ]}
           />
         </div>

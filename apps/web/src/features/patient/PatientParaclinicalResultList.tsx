@@ -183,7 +183,13 @@ function renderCell(key: string, row: PatientParaclinicalResultRow, group: Parac
           <div className="line-clamp-2 font-semibold text-slate-900" title={row.serviceName}>
             {row.serviceName}
           </div>
-          {row.categoryName && <div className="text-xs font-medium uppercase tracking-wide text-slate-500">{row.categoryName}</div>}
+          {(row.categoryName || row.partnerName) && (
+            <div className="text-xs font-medium tracking-wide text-slate-500">
+              {row.categoryName && <span className="uppercase">{row.categoryName}</span>}
+              {row.categoryName && row.partnerName && ' · '}
+              {row.partnerName && `Đối tác ${row.partnerName}`}
+            </div>
+          )}
         </>
       );
     case 'abnormal':

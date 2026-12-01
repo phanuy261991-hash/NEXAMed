@@ -122,7 +122,7 @@ function FormalBody({ shift, diff, totalRevenue }: { shift: CashierShiftDetail; 
         <tbody>
           <tr className="border-b-2 border-slate-300">
             <td className="py-2 font-semibold">Tổng doanh thu ca</td>
-            <td className="py-2 text-right text-base font-semibold">{formatVnd(totalRevenue)}</td>
+            <td className="py-2 text-right text-[15px] font-semibold">{formatVnd(totalRevenue)}</td>
           </tr>
           <tr className="border-b border-slate-200">
             <td className="py-1.5 text-slate-600">Vốn đầu ca</td>
@@ -150,7 +150,7 @@ function FormalBody({ shift, diff, totalRevenue }: { shift: CashierShiftDetail; 
           </tr>
           <tr>
             <td className="py-2 font-semibold">Tiền mặt nộp về</td>
-            <td className="py-2 text-right text-base font-semibold">{formatVnd(shift.submittedAmount ?? 0)}</td>
+            <td className="py-2 text-right text-[15px] font-semibold">{formatVnd(shift.submittedAmount ?? 0)}</td>
           </tr>
         </tbody>
       </table>

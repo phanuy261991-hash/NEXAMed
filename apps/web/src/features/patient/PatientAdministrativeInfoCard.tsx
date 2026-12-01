@@ -10,7 +10,7 @@ function Field({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <span className="mb-0.5 block text-sm font-medium text-slate-500">{label}</span>
-      <span className="text-base font-semibold text-slate-900">{value || '—'}</span>
+      <span className="text-[15px] font-semibold text-slate-900">{value || '—'}</span>
     </div>
   );
 }

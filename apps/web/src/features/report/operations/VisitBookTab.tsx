@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { BookOpen, MagnifyingGlass } from '@phosphor-icons/react';
+import { BookOpen } from '@phosphor-icons/react';
 import { ApiError } from '../../../shared/api/client';
 import { useDebouncedValue } from '../../../shared/hooks/useDebouncedValue';
 import { useInfiniteScrollSentinel } from '../../../shared/hooks/useInfiniteScrollSentinel';
@@ -9,7 +9,8 @@ import { ReportPrintAction } from '../../../shared/print/ReportPrintAction';
 import { loadAllByCursor, PRINT_LOAD_PAGE_SIZE } from '../../../shared/print/load-all-pages';
 import { REPORT_PRINT_ROW_CAP, type ReportPrintSpec } from '../../../shared/print/report-print-spec';
 import { Combobox } from '../../../shared/ui/Combobox';
-import { DateInput } from '../../../shared/ui/DateInput';
+import { CollapsibleSearch } from '../../../shared/ui/CollapsibleSearch';
+import { dateRangeChip, DateRangeFilter, FilterChips, FilterField, FilterPopover } from '../../../shared/ui/FilterPopover';
 import { EmptyState } from '../../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../../shared/ui/ErrorBanner';
 import { InfiniteListFooter, InfiniteScrollTail } from '../../../shared/ui/InfiniteListFooter';
@@ -103,52 +104,32 @@ export function VisitBookTab({ scope }: { scope: ReportScopeState }) {
   }
 
   const hasFilter = doctorId !== '' || icd.code !== '' || debouncedQ.trim() !== '';
+  const defaultRange = resolvePeriod('thisMonth', today);
+  const doctorsQuery = useDoctorsQuery();
+  const scopeChanged = scope.canChoose && scope.selection.scope !== 'current';
+  const resetFilters = () => {
+    scope.setScope('current');
+    setRange(defaultRange);
+    setDoctorId('');
+    setIcd({ code: '', name: '' });
+  };
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap items-end gap-3">
-          <ReportScopeControl scope={scope} />
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="visit-book-from" className="text-sm font-semibold text-slate-800">
-              Từ ngày
-            </label>
-            <DateInput id="visit-book-from" value={range.from} onChange={(from) => setRange({ ...range, from })} dense />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="visit-book-to" className="text-sm font-semibold text-slate-800">
-              Đến ngày
-            </label>
-            <DateInput id="visit-book-to" value={range.to} onChange={(to) => setRange({ ...range, to })} dense />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="visit-book-doctor" className="text-sm font-semibold text-slate-800">
-              Bác sĩ
-            </label>
-            <DoctorFilter value={doctorId} onChange={setDoctorId} />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="visit-book-icd" className="text-sm font-semibold text-slate-800">
-              Chẩn đoán
-            </label>
-            <Icd10FilterCombobox id="visit-book-icd" code={icd.code} name={icd.name} onChange={setIcd} />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="visit-book-q" className="text-sm font-semibold text-slate-800">
-              Tìm
-            </label>
-            <div className="relative w-[240px]">
-              <MagnifyingGlass size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                id="visit-book-q"
-                type="search"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Tên, mã bệnh nhân, SĐT"
-                className="w-full rounded-md border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-              />
-            </div>
-          </div>
+      <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <CollapsibleSearch value={q} onChange={setQ} placeholder="Tên, mã bệnh nhân, SĐT" ariaLabel="Tìm theo tên, mã bệnh nhân hoặc số điện thoại" width={280} />
+          <FilterPopover activeCount={(scopeChanged ? 1 : 0) + (range.from !== defaultRange.from || range.to !== defaultRange.to ? 1 : 0) + (doctorId ? 1 : 0) + (icd.code ? 1 : 0)} onReset={resetFilters}>
+            <ReportScopeControl scope={scope} />
+            <DateRangeFilter idPrefix="visit-book" from={range.from} to={range.to} onFromChange={(from) => setRange({ ...range, from })} onToChange={(to) => setRange({ ...range, to })} />
+            <FilterField label="Bác sĩ" htmlFor="visit-book-doctor">
+              <DoctorFilter value={doctorId} onChange={setDoctorId} />
+            </FilterField>
+            <FilterField label="Chẩn đoán" htmlFor="visit-book-icd">
+              <Icd10FilterCombobox id="visit-book-icd" code={icd.code} name={icd.name} onChange={setIcd} />
+            </FilterField>
+          </FilterPopover>
         </div>
         <ReportActionBar
           generatedAt={first?.generatedAt}
@@ -160,6 +141,15 @@ export function VisitBookTab({ scope }: { scope: ReportScopeState }) {
           exportSuffix={first ? ` (${total.toLocaleString('vi-VN')} dòng)` : undefined}
           print={<ReportPrintAction loadSpec={loadPrintSpec} disabled={!first || total === 0 || rangeError !== null} />}
         />
+      </div>
+      <FilterChips
+        chips={[
+          ...dateRangeChip(range.from, range.to),
+          ...(scopeChanged ? [{ key: 'scope', label: 'Phạm vi', value: scope.selection.scope === 'all' ? 'Tất cả chi nhánh' : `${scope.selection.branchIds.length} chi nhánh`, onRemove: () => scope.setScope('current') }] : []),
+          ...(doctorId ? [{ key: 'doctor', label: 'Bác sĩ', value: (() => { const d = doctorsQuery.data?.items.find((x) => x.id === doctorId); return d ? (d.displayName ?? d.fullName) : '…'; })(), onRemove: () => setDoctorId('') }] : []),
+          ...(icd.code ? [{ key: 'icd', label: 'Chẩn đoán', value: icd.code, onRemove: () => setIcd({ code: '', name: '' }) }] : []),
+        ]}
+      />
       </div>
 
       {rangeError !== null && <ErrorBanner message={rangeError} />}

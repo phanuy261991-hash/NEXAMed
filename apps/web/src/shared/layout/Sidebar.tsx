@@ -187,8 +187,8 @@ function NavItem({ to, label, icon: IconComponent, end, collapsed, indent, badge
         onTouchStart={warm}
         title={collapsed ? label : undefined}
         className={({ isActive }) =>
-          `flex items-center gap-3 rounded-md py-2 text-sm font-medium transition-colors ${
-            collapsed ? 'justify-center px-2' : indent ? 'px-2.5' : 'px-3'
+          `flex items-center gap-3 rounded-md py-2 font-medium transition-colors ${
+            collapsed ? 'justify-center px-2 text-base' : indent ? 'px-2.5 text-[14.5px]' : 'px-3 text-base'
           } ${isActive ? 'bg-blue-600 text-white' : 'text-slate-100 hover:bg-slate-800/60 hover:text-white'}`
       }
       >
@@ -429,7 +429,7 @@ export function Sidebar() {
                   }
                 }}
                 aria-expanded={receptionGroupExpanded}
-                className={`flex w-full items-center gap-3 rounded-md py-2 text-sm font-medium text-slate-100 transition-colors hover:bg-slate-800/60 hover:text-white ${
+                className={`flex w-full items-center gap-3 rounded-md py-2 text-base font-medium text-slate-100 transition-colors hover:bg-slate-800/60 hover:text-white ${
                   collapsed ? 'justify-center px-2' : 'px-3'
                 }`}
               >
@@ -473,7 +473,7 @@ export function Sidebar() {
                   }
                 }}
                 aria-expanded={examinationGroupExpanded}
-                className={`flex w-full items-center gap-3 rounded-md py-2 text-sm font-medium text-slate-100 transition-colors hover:bg-slate-800/60 hover:text-white ${
+                className={`flex w-full items-center gap-3 rounded-md py-2 text-base font-medium text-slate-100 transition-colors hover:bg-slate-800/60 hover:text-white ${
                   collapsed ? 'justify-center px-2' : 'px-3'
                 }`}
               >
@@ -514,7 +514,7 @@ export function Sidebar() {
                   }
                 }}
                 aria-expanded={paraclinicalGroupExpanded}
-                className={`flex w-full items-center gap-3 rounded-md py-2 text-sm font-medium text-slate-100 transition-colors hover:bg-slate-800/60 hover:text-white ${
+                className={`flex w-full items-center gap-3 rounded-md py-2 text-base font-medium text-slate-100 transition-colors hover:bg-slate-800/60 hover:text-white ${
                   collapsed ? 'justify-center px-2' : 'px-3'
                 }`}
               >
@@ -562,7 +562,7 @@ export function Sidebar() {
                   }
                 }}
                 aria-expanded={patientRecordsGroupExpanded}
-                className={`flex w-full items-center gap-3 rounded-md py-2 text-sm font-medium text-slate-100 transition-colors hover:bg-slate-800/60 hover:text-white ${
+                className={`flex w-full items-center gap-3 rounded-md py-2 text-base font-medium text-slate-100 transition-colors hover:bg-slate-800/60 hover:text-white ${
                   collapsed ? 'justify-center px-2' : 'px-3'
                 }`}
               >
@@ -603,7 +603,7 @@ export function Sidebar() {
                   }
                 }}
                 aria-expanded={billingGroupExpanded}
-                className={`flex w-full items-center gap-3 rounded-md py-2 text-sm font-medium text-slate-100 transition-colors hover:bg-slate-800/60 hover:text-white ${
+                className={`flex w-full items-center gap-3 rounded-md py-2 text-base font-medium text-slate-100 transition-colors hover:bg-slate-800/60 hover:text-white ${
                   collapsed ? 'justify-center px-2' : 'px-3'
                 }`}
               >
@@ -646,7 +646,7 @@ export function Sidebar() {
                   }
                 }}
                 aria-expanded={cashBookGroupExpanded}
-                className={`flex w-full items-center gap-3 rounded-md py-2 text-sm font-medium text-slate-100 transition-colors hover:bg-slate-800/60 hover:text-white ${
+                className={`flex w-full items-center gap-3 rounded-md py-2 text-base font-medium text-slate-100 transition-colors hover:bg-slate-800/60 hover:text-white ${
                   collapsed ? 'justify-center px-2' : 'px-3'
                 }`}
               >
@@ -696,7 +696,7 @@ export function Sidebar() {
                   }
                 }}
                 aria-expanded={warehouseGroupExpanded}
-                className={`flex w-full items-center gap-3 rounded-md py-2 text-sm font-medium text-slate-100 transition-colors hover:bg-slate-800/60 hover:text-white ${
+                className={`flex w-full items-center gap-3 rounded-md py-2 text-base font-medium text-slate-100 transition-colors hover:bg-slate-800/60 hover:text-white ${
                   collapsed ? 'justify-center px-2' : 'px-3'
                 }`}
               >
@@ -759,7 +759,7 @@ export function Sidebar() {
                   }
                 }}
                 aria-expanded={supplierGroupExpanded}
-                className={`flex w-full items-center gap-3 rounded-md py-2 text-sm font-medium text-slate-100 transition-colors hover:bg-slate-800/60 hover:text-white ${
+                className={`flex w-full items-center gap-3 rounded-md py-2 text-base font-medium text-slate-100 transition-colors hover:bg-slate-800/60 hover:text-white ${
                   collapsed ? 'justify-center px-2' : 'px-3'
                 }`}
               >
@@ -804,7 +804,7 @@ export function Sidebar() {
                   }
                 }}
                 aria-expanded={workScheduleGroupExpanded}
-                className={`flex w-full items-center gap-3 rounded-md py-2 text-sm font-medium text-slate-100 transition-colors hover:bg-slate-800/60 hover:text-white ${
+                className={`flex w-full items-center gap-3 rounded-md py-2 text-base font-medium text-slate-100 transition-colors hover:bg-slate-800/60 hover:text-white ${
                   collapsed ? 'justify-center px-2' : 'px-3'
                 }`}
               >
@@ -847,7 +847,7 @@ export function Sidebar() {
                   }
                 }}
                 aria-expanded={reportGroupExpanded}
-                className={`flex w-full items-center gap-3 rounded-md py-2 text-sm font-medium text-slate-100 transition-colors hover:bg-slate-800/60 hover:text-white ${
+                className={`flex w-full items-center gap-3 rounded-md py-2 text-base font-medium text-slate-100 transition-colors hover:bg-slate-800/60 hover:text-white ${
                   collapsed ? 'justify-center px-2' : 'px-3'
                 }`}
               >
@@ -897,7 +897,7 @@ export function Sidebar() {
                   }
                 }}
                 aria-expanded={adminGroupExpanded}
-                className={`flex w-full items-center gap-3 rounded-md py-2 text-sm font-medium text-slate-100 transition-colors hover:bg-slate-800/60 hover:text-white ${
+                className={`flex w-full items-center gap-3 rounded-md py-2 text-base font-medium text-slate-100 transition-colors hover:bg-slate-800/60 hover:text-white ${
                   collapsed ? 'justify-center px-2' : 'px-3'
                 }`}
               >

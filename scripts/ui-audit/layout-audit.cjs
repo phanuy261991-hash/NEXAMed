@@ -37,6 +37,51 @@ async function apiGet(token, p) {
   } catch { return null; }
 }
 
+// Kiểm FONT (chốt đổi sang Be Vietnam Pro 30/11/2026): chạy bằng FONT_AUDIT=1 (chỉ kiểm font, bỏ qua kiểm bố cục). Mỗi loại phần tử có chữ (thẻ + font + độ đậm) là một nhóm: font khai báo (computed) phải bắt đầu bằng
+// "Be Vietnam Pro" (trừ chữ đơn cách `font-mono`), và font Chrome THẬT SỰ vẽ (CDP `CSS.getPlatformFontsForNode`) không được là font khác ngoài ký hiệu lẻ (▲ → ...) rơi về font hệ thống.
+function fontScan() {
+  const groups = new Map();
+  let idx = 0;
+  const desc = (el) => { const t = (el.innerText || el.value || el.placeholder || '').replace(/\s+/g, ' ').trim().slice(0, 24); return el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className ? '.' + el.className.split(/\s+/).filter(Boolean).slice(0, 2).join('.') : '') + (t ? ' "' + t + '"' : ''); };
+  for (const el of document.body.querySelectorAll('*')) {
+    if (['SCRIPT', 'STYLE', 'NOSCRIPT', 'IFRAME', 'CANVAS'].includes(el.tagName)) continue;
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height) continue;
+    const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+    const field = (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && (el.value || el.placeholder);
+    if (!own && !field && el.tagName !== 'SELECT') continue;
+    const first = cs.fontFamily.split(',')[0].trim().replace(/^["']|["']$/g, '');
+    const key = el.tagName.toLowerCase() + '|' + first + '|' + cs.fontWeight;
+    let g = groups.get(key);
+    if (!g) { g = { key, first, weight: cs.fontWeight, count: 0, sample: desc(el), mark: String(idx++) }; el.setAttribute('data-fa', g.mark); groups.set(key, g); }
+    g.count++;
+  }
+  return { groups: [...groups.values()], iframes: document.querySelectorAll('iframe').length, canvases: document.querySelectorAll('canvas').length };
+}
+
+// Kiểm CHỮ XUỐNG DÒNG do đổi font (WRAP_AUDIT=1): tìm chữ NGẮN (≤ 48 ký tự) bị ngắt thành ≥ 2 dòng với Be Vietnam Pro mà KHÔNG ngắt với font cũ (ép Segoe UI) ở 4 cỡ màn hình — đúng những chỗ phải giảm cỡ chữ/nới cột.
+// `WRAP_ONLY=/,/patients` giới hạn trang (nhãn đầy đủ); đăng nhập tài khoản khác bằng UI_AUDIT_USER để xem Tổng quan theo vai trò.
+function wrapScan() {
+  const out = [];
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const t = n.textContent.replace(/\s+/g, ' ').trim();
+    if (!t || t.length > 48) continue;
+    const el = n.parentElement;
+    if (!el || ['SCRIPT', 'STYLE', 'OPTION', 'TEXTAREA', 'TITLE'].includes(el.tagName)) continue;
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || cs.whiteSpace.startsWith('pre') || cs.whiteSpace === 'nowrap') continue;
+    const range = document.createRange();
+    range.selectNodeContents(n);
+    const rects = [...range.getClientRects()].filter((r) => r.width > 0);
+    if (!rects.length || new Set(rects.map((r) => Math.round(r.top / 4))).size < 2) continue;
+    out.push({ key: el.tagName.toLowerCase() + '|' + t, fs: cs.fontSize, fw: cs.fontWeight, lines: new Set(rects.map((r) => Math.round(r.top / 4))).size, w: Math.round(el.getBoundingClientRect().width), cls: (typeof el.className === 'string' ? el.className : '').split(/\s+/).filter(Boolean).slice(0, 4).join('.') });
+  }
+  return out;
+}
+
 // Hàm đo chạy TRONG trình duyệt.
 function measure() {
   const W = window.innerWidth, H = window.innerHeight;
@@ -98,6 +143,15 @@ function measure() {
     const mr = main.getBoundingClientRect();
     if (W >= 1024 && mr.width < 560) issues.push({ t: 'nội-dung-bó-hẹp', d: 'main rộng ' + Math.round(mr.width) + 'px' });
   }
+  // Cột bảng bị ép quá hẹp (lỗi thật 30/11/2026: cột Dịch vụ của Tra cứu kết quả/Phiếu chỉ định còn ~30–90px, chữ ngắt 4 dòng): tiêu đề cột < 72px mà chữ ≥ 5 ký tự, hoặc ô < 60px mà chữ > 12 ký tự.
+  for (const el of document.querySelectorAll('th, td, [role=columnheader], [role=cell]')) {
+    const r = el.getBoundingClientRect();
+    const t = (el.innerText || '').replace(/\s+/g, ' ').trim();
+    if (!r.width || !t || el.querySelector('.sr-only')) continue; // cột chỉ có nút (chữ ẩn sr-only) không tính
+    if (el.closest('[data-print-preview], .print-preview')) continue;
+    const head = el.matches('th, [role=columnheader]');
+    if ((head && r.width < 56 && t.length >= 5 && t.replace(/\s/g, '').length > 6) || (!head && r.width < 60 && t.length > 12)) issues.push({ t: 'cột-quá-hẹp', d: desc(el) + ' ' + Math.round(r.width) + 'px' });
+  }
   const text = (document.body.innerText || '').trim();
   if (text.length < 40) issues.push({ t: 'trang-trắng', d: 'chữ hiển thị ' + text.length + ' ký tự' });
   if (/Something went wrong|Unexpected Application Error/i.test(text)) issues.push({ t: 'lỗi-render', d: text.slice(0, 80) });
@@ -108,6 +162,10 @@ function measure() {
   const browser = await chromium.launch({ executablePath: (process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe'), headless: true });
   const ctx = await browser.newContext({ viewport: { width: 1920, height: 969 } });
   const page = await ctx.newPage();
+  const fontReport = { pages: {}, declared: {}, platform: {}, other: [] };
+  const wrapReport = {};
+  const cdp = process.env.FONT_AUDIT ? await ctx.newCDPSession(page) : null;
+  if (cdp) { await cdp.send('DOM.enable'); await cdp.send('CSS.enable'); }
   const errs = [];
   page.on('pageerror', (e) => errs.push('pageerror: ' + e.message.slice(0, 120)));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|favicon/.test(m.text())) errs.push('console: ' + m.text().slice(0, 120)); });
@@ -153,6 +211,45 @@ function measure() {
     await page.setViewportSize({ width: 1920, height: 969 });
     try { await page.goto(WEB + url, { waitUntil: 'networkidle', timeout: 25000 }); } catch { /* một số trang giữ kết nối; vẫn đo */ }
     await page.waitForTimeout(500);
+    if (process.env.WRAP_AUDIT && !new URL(page.url()).pathname.startsWith('/login')) {
+      if (process.env.WRAP_ONLY && !process.env.WRAP_ONLY.split(',').includes(label)) continue;
+      const sizes = [[1280, 720], [1366, 657], [1536, 730], [1920, 969]];
+      const scanAll = async () => { const r = {}; for (const [w, h] of sizes) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(350); r[w] = await page.evaluate(wrapScan); } return r; };
+      const bvp = await scanAll();
+      const style = await page.addStyleTag({ content: '*{font-family:"Segoe UI",sans-serif !important}' });
+      await page.waitForTimeout(400);
+      const old = await scanAll();
+      await style.evaluate((e) => e.remove());
+      let added = 0;
+      for (const [w] of sizes) for (const x of bvp[w]) if (!old[w].some((y) => y.key === x.key)) { added++; (wrapReport[x.key] ??= { ...x, where: [] }).where.push(label + '@' + w); }
+      console.log(added ? '⚠' : '✓', String(n).padStart(2), label, '| chữ mới xuống dòng:', added);
+      continue;
+    }
+    if (cdp && !new URL(page.url()).pathname.startsWith('/login')) {
+      const scan = await page.evaluate(fontScan);
+      const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
+      let bad = 0;
+      for (const g of scan.groups) {
+        const mono = /mono|courier|consolas/i.test(g.first);
+        const declared = fontReport.declared[g.first] ?? (fontReport.declared[g.first] = { nodes: 0, pages: new Set(), samples: [] });
+        declared.nodes += g.count; declared.pages.add(label);
+        if (declared.samples.length < 4 && g.first !== 'Be Vietnam Pro') declared.samples.push(label + ' ' + g.key + ' ' + g.sample);
+        if (g.first !== 'Be Vietnam Pro' && !mono) bad++;
+        try {
+          const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: '[data-fa="' + g.mark + '"]' });
+          if (!nodeId) continue;
+          const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId });
+          for (const f of fonts) {
+            const p = fontReport.platform[f.familyName] ?? (fontReport.platform[f.familyName] = { glyphs: 0, samples: [] });
+            p.glyphs += f.glyphCount;
+            if (f.familyName !== 'Be Vietnam Pro' && p.samples.length < 4) p.samples.push(label + ' ' + g.key + ' ' + g.sample);
+          }
+        } catch { /* phần tử đã đổi sau khi quét */ }
+      }
+      fontReport.pages[label] = { groups: scan.groups.length, notBvp: bad, iframes: scan.iframes, canvases: scan.canvases };
+      console.log((bad ? '⚠' : '✓'), String(n).padStart(2), label, '| nhóm', scan.groups.length, '| ngoài Be Vietnam Pro', bad, scan.iframes ? '| iframe ' + scan.iframes : '', scan.canvases ? '| canvas ' + scan.canvases : '');
+      continue;
+    }
     if (new URL(page.url()).pathname.startsWith('/login')) { report[label]['_'] = [{ t: 'bị-đá-về-đăng-nhập', d: page.url() }]; console.log('✖', label, 'bị đăng xuất'); continue; }
     let shotTaken = false;
     for (const [vn, w, h] of VIEWPORTS) {
@@ -167,6 +264,26 @@ function measure() {
     if (errs.length) report[label]['_js'] = [...new Set(errs)].map((e) => ({ t: 'lỗi-js', d: e }));
     const bad = Object.keys(report[label]).length;
     console.log((bad ? '⚠' : '✓'), String(n).padStart(2), label, bad ? '(' + bad + ' cỡ có vấn đề)' : '');
+  }
+  if (process.env.WRAP_AUDIT) {
+    const list = Object.values(wrapReport).sort((a, b) => parseFloat(b.fs) - parseFloat(a.fs));
+    fs.writeFileSync(path.join(OUT, 'wrap-report.json'), JSON.stringify(list, null, 1));
+    console.log('CHỮ MỚI XUỐNG DÒNG (font ' + list.length + ' chỗ duy nhất):');
+    for (const x of list) console.log('  ' + x.fs + '/' + x.fw + ' ' + x.lines + ' dòng, rộng ' + x.w + 'px | ' + x.key.slice(0, 60) + ' | ' + x.cls.slice(0, 50) + ' | ' + [...new Set(x.where)].slice(0, 4).join(' '));
+    await browser.close();
+    console.log('XONG (kiểm xuống dòng)');
+    return;
+  }
+  if (cdp) {
+    for (const d of Object.values(fontReport.declared)) d.pages = d.pages.size;
+    fs.writeFileSync(path.join(OUT, 'font-report.json'), JSON.stringify(fontReport, null, 1));
+    console.log('Font khai báo (số phần tử / số trang):', JSON.stringify(Object.fromEntries(Object.entries(fontReport.declared).map(([k, v]) => [k, v.nodes + ' / ' + v.pages]))));
+    console.log('Font Chrome THẬT SỰ vẽ (số glyph):', JSON.stringify(Object.fromEntries(Object.entries(fontReport.platform).map(([k, v]) => [k, v.glyphs]))));
+    for (const [k, v] of Object.entries(fontReport.platform)) if (k !== 'Be Vietnam Pro') console.log('  ngoài Be Vietnam Pro →', k, v.glyphs, 'glyph; vd:', v.samples.join(' || '));
+    for (const [k, v] of Object.entries(fontReport.declared)) if (k !== 'Be Vietnam Pro') console.log('  khai báo khác →', k, v.nodes, 'phần tử; vd:', v.samples.join(' || '));
+    await browser.close();
+    console.log('XONG (kiểm font)');
+    return;
   }
   fs.writeFileSync(path.join(OUT, process.env.ONLY ? 'report-partial.json' : 'report.json'), JSON.stringify(report, null, 1));
   await browser.close();

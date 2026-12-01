@@ -20,6 +20,7 @@ import { computeBirthYear, formatAddressLine, GENDER_LABEL } from './patient-for
 import { MergePatientsDialog } from './MergePatientsDialog';
 import { PatientImportDialog } from './PatientImportDialog';
 import { useAllWardsQuery, useProvincesQuery } from '../geo/geo.queries';
+import { buildGridColumns } from '../../shared/ui/grid-columns';
 
 /**
  * Thứ tự cột (docs/DECISIONS.md #034): chọn dòng, Mã BN, Họ tên, CCCD, Giới tính, Năm sinh, Điện
@@ -28,7 +29,8 @@ import { useAllWardsQuery, useProvincesQuery } from '../geo/geo.queries';
  * trước (màn hình đã bỏ `max-w`, 1fr một mình kéo giãn ra toàn bộ phần dư). Cột đầu (chọn dòng) để
  * sẵn cho hành động hàng loạt sau này, chưa có hành động nào dùng tới.
  */
-const GRID_COLUMNS = '40px 130px minmax(0,1.3fr) 120px 90px 90px 130px minmax(0,1.6fr)';
+// Khuôn cột + độ rộng tối thiểu dựng từ MỘT danh sách (gap-x-4 = 16px, px-4 = 16px mỗi bên): cột Họ tên/Địa chỉ luôn còn chỗ đọc được.
+const LIST_GRID = buildGridColumns([40, 124, { min: 130, fr: 1.3 }, 112, 90, 90, 130, { min: 140, fr: 1.6 }], { gapPx: 16, paddingXPx: 16 });
 const ROW_HEIGHT_PX = 60;
 
 /**
@@ -174,10 +176,10 @@ export function PatientListPage() {
           }`}
         >
           {/* min-w: màn hẹp (máy tính bảng dọc) bảng cuộn ngang thay vì ép cột Họ tên/Địa chỉ về 0 (ui-guidelines mục 15). */}
-          <div role="table" aria-label="Danh sách bệnh nhân" className="flex h-full min-w-[860px] flex-col">
+          <div role="table" aria-label="Danh sách bệnh nhân" className="flex h-full flex-col" style={{ minWidth: LIST_GRID.minWidth }}>
             <div
               role="row"
-              style={{ gridTemplateColumns: GRID_COLUMNS }}
+              style={{ gridTemplateColumns: LIST_GRID.template }}
               className="grid flex-shrink-0 gap-x-4 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800"
             >
               <div role="columnheader" className="flex items-center justify-center py-2.5">
@@ -225,7 +227,7 @@ export function PatientListPage() {
                       role="row"
                       tabIndex={0}
                       onKeyDown={(e) => onRowKeyDown(e, patient.id)}
-                      style={{ ...rowStyle, gridTemplateColumns: GRID_COLUMNS }}
+                      style={{ ...rowStyle, gridTemplateColumns: LIST_GRID.template }}
                       className="grid items-center gap-x-4 border-b border-slate-100 px-4 text-sm hover:bg-slate-50 focus:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500/40"
                     >
                       <div role="cell" className="flex items-center justify-center">

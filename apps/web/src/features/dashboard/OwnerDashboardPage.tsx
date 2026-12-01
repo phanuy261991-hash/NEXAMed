@@ -198,7 +198,7 @@ function AttentionPanel({ data }: { data: OwnerDashboard }) {
                 <Link to={item.href} className="flex items-center gap-2.5 rounded-xl px-3 py-3 hover:bg-slate-50">
                   <Icon size={18} weight="fill" className={`flex-none ${ATTENTION_ICON_CLASS[item.tone]}`} aria-hidden="true" />
                   <span className="min-w-0 flex-grow text-[14px] text-slate-700">{item.text}</span>
-                  <span className={`text-[13px] ${item.kind === 'unpaid' ? 'font-semibold tabular-nums text-amber-600' : 'tabular-nums text-slate-500'}`}>{item.trailing}</span>
+                  <span className={`flex-none whitespace-nowrap text-[13px] ${item.kind === 'unpaid' ? 'font-semibold tabular-nums text-amber-600' : 'tabular-nums text-slate-500'}`}>{item.trailing}</span>
                 </Link>
               </li>
             );

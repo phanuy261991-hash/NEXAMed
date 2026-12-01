@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import type { Browser } from 'puppeteer-core';
 import type { PdfRendererPort } from '@nexamed/core';
 import type { Env } from '../../config/env.schema';
+import { injectPdfFontCss } from './pdf-font';
 
 /** Ứng viên đường dẫn Chromium/Chrome hệ thống khi `CHROMIUM_EXECUTABLE_PATH` không đặt — đúng vị
  * trí `apt-get install chromium` cài trên Debian bookworm (`apps/api/Dockerfile`, S6-06). Thứ tự
@@ -35,7 +36,9 @@ export class PuppeteerPdfRendererAdapter implements PdfRendererPort, OnModuleDes
     try {
       // HTML tự chứa toàn bộ CSS (không tải resource ngoài) — `load` là đủ, `setContent()` không hỗ
       // trợ `networkidle0`/`networkidle2` (khác `page.goto()`).
-      await page.setContent(html, { waitUntil: 'load' });
+      await page.setContent(injectPdfFontCss(html), { waitUntil: 'load' });
+      // Font nhúng (data URI) nạp bất đồng bộ theo `unicode-range`: đợi xong rồi mới in, nếu không PDF có thể ra font dự phòng.
+      await page.evaluate('document.fonts.ready.then(() => undefined)');
       const m = options?.marginsMm ?? { top: 10, right: 10, bottom: 10, left: 10 };
       const pdf = await page.pdf({ format: 'A4', printBackground: true, margin: { top: `${m.top}mm`, bottom: `${m.bottom}mm`, left: `${m.left}mm`, right: `${m.right}mm` } });
       return Buffer.from(pdf);

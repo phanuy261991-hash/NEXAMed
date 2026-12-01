@@ -12,6 +12,7 @@ import {
   Image,
   Microscope,
   Package,
+  ChartLineUp,
   PencilSimple,
   Pill,
   Plus,
@@ -50,7 +51,9 @@ import { RecordLoadError } from '../../shared/ui/RecordLoadError';
 import { ReleaseEncounterDialog } from '../../shared/ui/ReleaseEncounterDialog';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { Textarea } from '../../shared/ui/Textarea';
-import { computeAgeLabel, buildHistoryUpdatePayload, consultationPatientToHistoryFormValues, GENDER_LABEL } from '../patient/patient-form.utils';
+import { calculateAgeYears, computeAgeLabel, buildHistoryUpdatePayload, consultationPatientToHistoryFormValues, GENDER_LABEL } from '../patient/patient-form.utils';
+import { PatientProgressDialog, type ProgressTab } from '../patient-progress/PatientProgressDialog';
+import { useCanViewResultContent } from '../paraclinical-result/useCanViewResultContent';
 import { PatientHistoryDialog } from '../patient/PatientHistoryDialog';
 import { AllergyBanner, HistoryBoxCard } from '../patient/AllergyBanner';
 import { PersonalHistoryCard } from '../patient/PersonalHistoryCard';
@@ -230,6 +233,10 @@ export function EncounterConsultationPage() {
    * lên được server, chỉ có bản sao tạm trên máy. */
   const [offlineDraftPendingAt, setOfflineDraftPendingAt] = useState<string | null>(null);
   const [vitalsDialogOpen, setVitalsDialogOpen] = useState(false);
+  // Hộp "Diễn biến" (docs/DECISIONS.md #317): tab mở sẵn, `null` = đóng. Tab xét nghiệm cần quyền làm việc với kết quả xét nghiệm, tab sinh hiệu cần quyền xem lâm sàng (màn khám đã yêu cầu).
+  const [progressTab, setProgressTab] = useState<ProgressTab | null>(null);
+  const canSeeLabProgress = useCanViewResultContent('lab');
+  const canSeeVitalProgress = useHasPermission('encounter', 'read_clinical');
   /** "Xem chi tiết đợt khám cũ" (mockup đã duyệt 2026-08-29) — thẻ đã bấm trong panel "Lịch sử khám", `null` = dialog đóng. */
   const [openHistoryItem, setOpenHistoryItem] = useState<EncounterHistoryItem | null>(null);
   /** Dialog "Tiền sử bệnh nhân" (Dị ứng/Bản thân/Gia đình) — dùng lại `PatientHistoryDialog` đã có sẵn, mở từ nút "+ Thêm" ở panel Tiền sử bên trái. */
@@ -981,6 +988,18 @@ export function EncounterConsultationPage() {
           ) : (
             <span className="text-xs text-slate-400">Chưa có dữ liệu sinh hiệu</span>
           )}
+          {/* "Xem diễn biến" (#317): mở hộp Diễn biến ở tab Sinh hiệu — luôn có, kể cả khi lượt khám đã hoàn tất. */}
+          {(canSeeVitalProgress || canSeeLabProgress) && (
+            <button
+              type="button"
+              onClick={() => setProgressTab(canSeeVitalProgress ? 'vitals' : 'lab')}
+              title="Xem diễn biến"
+              aria-label="Xem diễn biến sinh hiệu và chỉ số xét nghiệm"
+              className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:border-blue-400 hover:text-blue-600"
+            >
+              <ChartLineUp size={15} weight="bold" aria-hidden="true" />
+            </button>
+          )}
           {/* Nhập/đo lại sinh hiệu chỉ hợp lệ khi CHECKED_IN/IN_CONSULTATION (backend chặn cứng, REC-02/03)
               — ẩn hẳn khi đã "Hoàn tất khám" thay vì hiện nút rồi báo lỗi khi bấm. */}
           {!isCompleted && !isCancelled && (
@@ -995,6 +1014,20 @@ export function EncounterConsultationPage() {
           )}
         </div>
       </div>
+
+      {progressTab !== null && (
+        <PatientProgressDialog
+          patientId={patient.id}
+          patientName={patient.fullName}
+          patientCode={patient.patientCode}
+          gender={patient.gender}
+          ageYears={calculateAgeYears(patient.dob)}
+          initialTab={progressTab}
+          canSeeLab={canSeeLabProgress}
+          canSeeVitals={canSeeVitalProgress}
+          onClose={() => setProgressTab(null)}
+        />
+      )}
 
       {vitalsDialogOpen && (
         <VitalSignsDialog encounterId={encounterId} current={vitalSigns} onClose={() => setVitalsDialogOpen(false)} />
@@ -1423,7 +1456,7 @@ export function EncounterConsultationPage() {
             {activeTabId === 'section-ketqua' && canSeeClinicalOrders && (
               <>
                 <LabPartnerAwaitingBlock variant="encounter" encounterId={encounterId} />
-                <ClinicalOrderResultsTab encounterId={encounterId} />
+                <ClinicalOrderResultsTab encounterId={encounterId} onOpenProgress={() => setProgressTab(canSeeLabProgress ? 'lab' : 'vitals')} />
               </>
             )}
 

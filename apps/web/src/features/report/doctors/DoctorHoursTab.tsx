@@ -85,6 +85,7 @@ export function DoctorHoursTab({ period, scope, filter }: { period: ReportPeriod
       scope={scope}
       kinds={DOCTOR_PERIOD_KINDS}
       controls={filter.control}
+      extraChips={filter.chips}
       extraParams={extraParams}
       exportFile={(p) => exportDoctorExcel('hours', p)}
       useReport={useDoctorHoursQuery}

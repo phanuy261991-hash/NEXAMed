@@ -23,6 +23,6 @@ import { SpecimenTubeService } from './specimen-tube.service';
   imports: [ClinicModule, ClinicalOrderModule, ReferenceCatalogModule, TechnicalServiceModule],
   controllers: [LabResultController, ImagingResultController, SpecimenTubeController, PatientLabResultsController, PatientImagingResultsController],
   providers: [ParaclinicalResultService, ParaclinicalLookupService, PatientParaclinicalResultsService, ParaclinicalResultRepository, SpecimenTubeService, SpecimenTubeRepository],
-  exports: [ParaclinicalResultRepository],
+  exports: [ParaclinicalResultRepository, ParaclinicalResultService],
 })
 export class ParaclinicalResultModule {}

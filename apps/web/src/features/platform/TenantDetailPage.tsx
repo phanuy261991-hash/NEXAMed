@@ -325,7 +325,7 @@ function ResetAdminPasswordDialog({ tenant, onClose }: { tenant: PlatformTenantD
   return (
     <div className="fixed inset-0 z-60 flex items-center justify-center bg-slate-900/45 p-4" role="dialog" aria-modal="true" aria-labelledby="reset-title">
       <form onSubmit={handleConfirm} className="w-full max-w-md rounded-lg bg-white p-5 shadow-xl">
-        <h2 id="reset-title" className="text-base font-semibold text-slate-900">
+        <h2 id="reset-title" className="text-[15px] font-semibold text-slate-900">
           Đặt lại mật khẩu quản trị của "{tenant.name}"?
         </h2>
         {result ? (

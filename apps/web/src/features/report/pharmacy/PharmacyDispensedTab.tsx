@@ -80,6 +80,7 @@ export function PharmacyDispensedTab({ period, scope, filter }: { period: Report
       period={period}
       scope={scope}
       controls={filter.control}
+      extraChips={filter.chips}
       extraParams={extraParams}
       exportFile={(p) => exportPharmacyExcel('dispensed', p)}
       useReport={usePharmacyDispensedQuery}

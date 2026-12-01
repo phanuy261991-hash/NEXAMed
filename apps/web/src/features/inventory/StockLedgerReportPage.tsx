@@ -4,7 +4,7 @@ import { Archive, ArrowCircleDown, ArrowCircleUp, DownloadSimple, Scales } from 
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { Button } from '../../shared/ui/Button';
 import { Combobox } from '../../shared/ui/Combobox';
-import { DateInput } from '../../shared/ui/DateInput';
+import { dateRangeChip, DateRangeFilter, FilterChips, FilterField, FilterPopover } from '../../shared/ui/FilterPopover';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { Skeleton } from '../../shared/ui/Skeleton';
@@ -22,6 +22,7 @@ import { toStockLedgerDisplayRows } from './stock-ledger-rows';
 import { useExportStockLedgerReportMutation, useStockLedgerReportQuery } from './inventory.queries';
 import { StockTransferShrinkageReport } from './StockTransferShrinkageReportPage';
 import { useWindowedRows } from '../../shared/hooks/useWindowedRows';
+import { buildGridColumns } from '../../shared/ui/grid-columns';
 
 function getVietnamTodayDateString(): string {
   const now = new Date(Date.now() + 7 * 60 * 60_000);
@@ -70,33 +71,29 @@ function StockLedgerTab() {
     });
   }, [reportQuery.data, rows, dateFrom, dateTo, multiBranch, warehouseId]);
   // Có cột Chi nhánh thì thêm một cột lưới; tiêu đề và dòng dữ liệu dùng CHUNG gridTemplateColumns (quy tắc mục 14 ui-guidelines).
-  const gridColumns = multiBranch ? '110px 1.6fr 90px 170px 170px 110px 110px 110px 110px' : '110px 1.6fr 90px 180px 120px 120px 120px 120px';
-  const tableMinWidth = multiBranch ? 1100 : 900;
+  const ledgerGrid = buildGridColumns(multiBranch ? [100, { min: 150, fr: 1.6 }, 80, 150, 150, 100, 100, 100, 100] : [100, { min: 150, fr: 1.6 }, 80, 160, 110, 110, 110, 110], { gapPx: 0, paddingXPx: 16 });
+  const gridColumns = ledgerGrid.template;
+  const tableMinWidth = ledgerGrid.minWidth;
 
   return (
     <div className="flex min-h-0 flex-col gap-4">
-      <div className="flex flex-shrink-0 flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-col gap-2">
+      <div className="flex flex-shrink-0 flex-wrap items-center justify-between gap-3">
+        <FilterPopover
+          activeCount={(scope.canChoose && scope.selection.scope !== 'current' ? 1 : 0) + (dateFrom !== monthStartDateString() || dateTo !== getVietnamTodayDateString() ? 1 : 0) + (warehouseId ? 1 : 0)}
+          onReset={() => {
+            scope.setScope('current');
+            setDateFrom(monthStartDateString());
+            setDateTo(getVietnamTodayDateString());
+            setWarehouseId('');
+          }}
+        >
           <ReportScopeControl scope={scope} />
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="slr-from" className="text-sm font-semibold text-slate-800">
-              Từ ngày
-            </label>
-            <DateInput id="slr-from" value={dateFrom} onChange={setDateFrom} dense />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="slr-to" className="text-sm font-semibold text-slate-800">
-              Đến ngày
-            </label>
-            <DateInput id="slr-to" value={dateTo} onChange={setDateTo} dense />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="slr-warehouse" className="text-sm font-semibold text-slate-800">
-              Kho
-            </label>
+          <DateRangeFilter idPrefix="slr" from={dateFrom} to={dateTo} onFromChange={setDateFrom} onToChange={setDateTo} />
+          <FilterField label="Kho" htmlFor="slr-warehouse">
             <Combobox id="slr-warehouse" value={warehouseId} onChange={setWarehouseId} options={[{ value: '', label: 'Tất cả kho' }, ...(warehouses ?? []).map((w) => ({ value: w.id, label: multiBranch ? `${w.name} · ${w.branchName}` : w.name }))]} />
-          </div>
-        </div>
+          </FilterField>
+        </FilterPopover>
         <div className="flex items-center gap-2.5">
           <Button type="button" variant="secondary" loading={exportMutation.isPending} onClick={() => exportMutation.mutate({ from: dateFrom, to: dateTo, warehouseId: warehouseId || undefined, ...scope.selection })}>
             <DownloadSimple size={16} weight="bold" aria-hidden="true" />
@@ -104,6 +101,16 @@ function StockLedgerTab() {
           </Button>
           <ReportPrintAction spec={printSpec} />
         </div>
+      </div>
+      <FilterChips
+        chips={[
+          ...dateRangeChip(dateFrom, dateTo),
+          ...(scope.canChoose && scope.selection.scope !== 'current'
+            ? [{ key: 'scope', label: 'Phạm vi', value: scope.selection.scope === 'all' ? 'Tất cả chi nhánh' : `${scope.selection.branchIds.length} chi nhánh`, onRemove: () => scope.setScope('current') }]
+            : []),
+          ...(warehouseId ? [{ key: 'warehouse', label: 'Kho', value: warehouses?.find((w) => w.id === warehouseId)?.name ?? '…', onRemove: () => setWarehouseId('') }] : []),
+        ]}
+      />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">

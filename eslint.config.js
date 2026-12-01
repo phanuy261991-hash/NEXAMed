@@ -29,8 +29,8 @@ const WEB_SHARED_VALUE_IMPORT_MESSAGE =
 
 export default tseslint.config(
   {
-    // scripts/ui-audit: công cụ kiểm giao diện chạy tay bằng Node + Playwright (không phải mã sản phẩm).
-    ignores: ['**/dist/**', '**/.scripts-dist/**', '**/build/**', '**/node_modules/**', '**/coverage/**', 'scripts/ui-audit/**', 'docs/handoffs/assets/**'],
+    // scripts/ui-audit: công cụ kiểm giao diện chạy tay bằng Node + Playwright (không phải mã sản phẩm); scripts/demo-data/*.cjs: đồng hồ giả nạp vào API phụ khi dựng dữ liệu mẫu.
+    ignores: ['**/dist/**', '**/.scripts-dist/**', '**/build/**', '**/node_modules/**', '**/coverage/**', 'scripts/ui-audit/**', 'scripts/demo-data/**/*.cjs', 'docs/handoffs/assets/**'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
@@ -48,6 +48,7 @@ export default tseslint.config(
         // Node 26 (CLAUDE.md): API chuẩn có sẵn, scripts/dev-lan.mjs dùng để dò API.
         fetch: 'readonly',
         AbortSignal: 'readonly',
+        setTimeout: 'readonly',
       },
     },
   },

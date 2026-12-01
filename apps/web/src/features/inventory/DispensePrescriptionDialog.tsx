@@ -318,7 +318,7 @@ export function DispensePrescriptionDialog({ prescriptionId, onClose, onDispense
                 <div className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-500 text-white">
                   <CheckCircle size={24} weight="fill" aria-hidden="true" />
                 </div>
-                <p className="text-base font-semibold text-slate-900">Đã phát thuốc thành công</p>
+                <p className="text-[15px] font-semibold text-slate-900">Đã phát thuốc thành công</p>
                 <p className="text-sm text-slate-500">
                   Phiếu <span className="font-semibold text-slate-700">{success.issueNo}</span>
                 </p>

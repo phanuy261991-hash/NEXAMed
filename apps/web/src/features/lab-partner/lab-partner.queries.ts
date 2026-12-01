@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ApproveLabPartnerResultRequest, LabPartnerStatementQuery, ListLabPartnerQueueQuery, ReceiveLabPartnerResultRequest, RejectLabPartnerItemRequest, ReturnLabPartnerResultRequest, SendLabPartnerSamplesRequest } from '@nexamed/shared';
+import type { ApproveLabPartnerResultRequest, LabPartnerStatementQuery, ListLabPartnerQueueQuery, ReceiveLabPartnerResultRequest, RejectLabPartnerItemRequest, ReturnLabPartnerResultRequest, SaveLabPartnerIndicatorsRequest, SendLabPartnerSamplesRequest } from '@nexamed/shared';
 import { useAppConfig } from '../../app/AppConfigProvider';
 import { queryKey } from '../../shared/api/query-keys';
-import { commitLabPartnerPriceImport, downloadLabPartnerPriceTemplate, exportLabPartnerPrices, getLabPartnerPendingSummary, getLabPartnerStatement, listLabPartnerAwaiting, approveLabPartnerResult, getLabPartnerCounts, listLabPartnerDone, listLabPartnerPending, listLabPartnerSent, receiveLabPartnerResult, rejectLabPartnerItem, returnLabPartnerResult, sendLabPartnerSamples } from './lab-partner.api';
+import { commitLabPartnerPriceImport, downloadLabPartnerPriceTemplate, exportLabPartnerPrices, getLabPartnerIndicators, getLabPartnerPendingSummary, getLabPartnerStatement, listLabPartnerAwaiting, approveLabPartnerResult, getLabPartnerCounts, listLabPartnerDone, listLabPartnerPending, listLabPartnerSent, receiveLabPartnerResult, rejectLabPartnerItem, returnLabPartnerResult, saveLabPartnerIndicators, sendLabPartnerSamples } from './lab-partner.api';
 import { STALE_COUNTER_MS } from '../../shared/api/stale-time';
 import type { ImportInput } from '../../shared/api/import-file';
 import { toImportCommit } from './lab-partner-price-import-model';
@@ -130,6 +130,22 @@ export function useRejectLabPartnerItemMutation() {
 export function useApproveLabPartnerResultMutation() {
   const refresh = useRefreshAfterResultChange();
   return useMutation({ mutationFn: ({ itemId, body }: { itemId: string; body: ApproveLabPartnerResultRequest }) => approveLabPartnerResult(itemId, body), onSuccess: refresh });
+}
+
+/** Bảng chỉ số của một dịch vụ đã nhận kết quả (mở hộp thoại xem/duyệt); luôn đọc mới vì người khác có thể vừa nhập. */
+export function useLabPartnerIndicatorsQuery(itemId: string) {
+  const { tenantId } = useAppConfig();
+  return useQuery({ queryKey: queryKey(tenantId, 'lab-partner', 'indicators', itemId), queryFn: () => getLabPartnerIndicators(itemId), refetchOnWindowFocus: false });
+}
+
+/** Lưu số chỉ số gõ từ PDF → làm mới danh sách (cột "Chỉ số") và bảng chỉ số. */
+export function useSaveLabPartnerIndicatorsMutation() {
+  const { tenantId } = useAppConfig();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ itemId, body }: { itemId: string; body: SaveLabPartnerIndicatorsRequest }) => saveLabPartnerIndicators(itemId, body),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'lab-partner') }),
+  });
 }
 
 export function useReturnLabPartnerResultMutation() {

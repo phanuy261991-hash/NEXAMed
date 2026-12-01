@@ -172,10 +172,10 @@ export function SupplierPane({ variant = 'supplier' }: { variant?: 'supplier' | 
       {query.isSuccess && items.length > 0 && (
         <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white">
           <div className="scroll-hover h-full overflow-y-auto">
-            <table className="w-full border-collapse text-sm">
+            <table className="w-full min-w-[1216px] border-collapse text-sm">
               <thead className="sticky top-0 z-10">
                 <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                  <th className="w-10 px-4 py-2.5 text-center">
+                  <th className="w-10 px-3 py-2.5 text-center">
                     <SelectionCheckbox
                       checked={rowSelection.allLoadedSelected}
                       indeterminate={rowSelection.someLoadedSelected}
@@ -183,16 +183,16 @@ export function SupplierPane({ variant = 'supplier' }: { variant?: 'supplier' | 
                       ariaLabel="Chọn tất cả"
                     />
                   </th>
-                  <th className="w-28 px-4 py-2.5 text-center">Mã</th>
-                  <th className="px-4 py-2.5 text-left">{isPartnerView ? 'Tên đối tác' : 'Tên nhà cung cấp'}</th>
-                  {!isPartnerView && <th className="w-32 px-4 py-2.5 text-center">Mã số thuế</th>}
-                  <th className="w-36 px-4 py-2.5 text-center">Điện thoại</th>
-                  <th className="w-40 px-4 py-2.5 text-left">Người liên hệ</th>
-                  {isPartnerView && <th className="w-24 px-4 py-2.5 text-center">Dịch vụ</th>}
-                  {canReadDebt && !isPartnerView && <th className="w-32 px-4 py-2.5 text-center">Tổng mua</th>}
-                  {canReadDebt && <th className="w-32 px-4 py-2.5 text-center">Còn nợ</th>}
-                  <th className="w-32 px-4 py-2.5 text-center">Trạng thái</th>
-                  {(canManage || canReadDebt) && <th className="w-24 px-4 py-2.5 text-center">Thao tác</th>}
+                  <th className="w-24 px-3 py-2.5 text-center">Mã</th>
+                  <th className="min-w-[200px] px-3 py-2.5 text-left">{isPartnerView ? 'Tên đối tác' : 'Tên nhà cung cấp'}</th>
+                  {!isPartnerView && <th className="w-28 px-3 py-2.5 text-center">Mã số thuế</th>}
+                  <th className="w-36 px-3 py-2.5 text-center">Điện thoại</th>
+                  <th className="w-40 px-3 py-2.5 text-left">Người liên hệ</th>
+                  {isPartnerView && <th className="w-24 px-3 py-2.5 text-center">Dịch vụ</th>}
+                  {canReadDebt && !isPartnerView && <th className="w-32 px-3 py-2.5 text-center">Tổng mua</th>}
+                  {canReadDebt && <th className="w-32 px-3 py-2.5 text-center">Còn nợ</th>}
+                  <th className="w-28 px-3 py-2.5 text-center">Trạng thái</th>
+                  {(canManage || canReadDebt) && <th className="w-24 px-3 py-2.5 text-center">Thao tác</th>}
                 </tr>
               </thead>
               <tbody>
@@ -200,21 +200,21 @@ export function SupplierPane({ variant = 'supplier' }: { variant?: 'supplier' | 
                   const debt = debtBySupplierId.get(supplier.id);
                   return (
                   <tr key={supplier.id} className={`border-b border-slate-200 last:border-0 ${supplier.isActive ? '' : 'opacity-50'}`}>
-                    <td className="px-4 py-2 text-center">
+                    <td className="px-3 py-2 text-center">
                       <SelectionCheckbox checked={rowSelection.isSelected(supplier.id)} onChange={() => rowSelection.toggle(supplier.id)} ariaLabel={`Chọn ${supplier.name}`} />
                     </td>
-                    <td className="px-4 py-2 text-center font-semibold text-slate-800">{supplier.code}</td>
-                    <td className="px-4 py-2 text-left font-medium text-slate-900">
+                    <td className="px-3 py-2 text-center font-semibold text-slate-800">{supplier.code}</td>
+                    <td className="px-3 py-2 text-left font-medium text-slate-900">
                       {supplier.name}
                       {!isPartnerView && supplier.isLabPartner && <span className="ml-2 rounded bg-brand-teal-tint px-1.5 py-0.5 align-middle text-[11px] font-semibold text-brand-teal">Đối tác XN</span>}
                     </td>
-                    {!isPartnerView && <td className="px-4 py-2 text-center text-slate-600">{supplier.taxCode ?? '—'}</td>}
-                    <td className="px-4 py-2 text-center text-slate-600">{supplier.phone ?? '—'}</td>
-                    <td className="px-4 py-2 text-left text-slate-600">{supplier.contactName ?? '—'}</td>
-                    {isPartnerView && <td className="px-4 py-2 text-center text-slate-900">{partnerSummaryQuery.isSuccess ? (serviceCountBySupplierId.get(supplier.id) ?? 0) : '—'}</td>}
-                    {canReadDebt && !isPartnerView && <td className="px-4 py-2 text-center font-medium text-slate-900">{debt && debt.totalPurchase > 0 ? formatVnd(debt.totalPurchase) : '—'}</td>}
+                    {!isPartnerView && <td className="whitespace-nowrap px-3 py-2 text-center text-slate-600">{supplier.taxCode ?? '—'}</td>}
+                    <td className="whitespace-nowrap px-3 py-2 text-center text-slate-600">{supplier.phone ?? '—'}</td>
+                    <td className="px-3 py-2 text-left text-slate-600">{supplier.contactName ?? '—'}</td>
+                    {isPartnerView && <td className="px-3 py-2 text-center text-slate-900">{partnerSummaryQuery.isSuccess ? (serviceCountBySupplierId.get(supplier.id) ?? 0) : '—'}</td>}
+                    {canReadDebt && !isPartnerView && <td className="whitespace-nowrap px-3 py-2 text-center font-medium text-slate-900">{debt && debt.totalPurchase > 0 ? formatVnd(debt.totalPurchase) : '—'}</td>}
                     {canReadDebt && (
-                      <td className="px-4 py-2 text-center">
+                      <td className="whitespace-nowrap px-3 py-2 text-center">
                         {!debt || debt.balance === 0 ? (
                           <span className="font-semibold text-emerald-600">{debt ? 'Đã tất toán' : '—'}</span>
                         ) : debt.balance < 0 ? (
@@ -226,11 +226,11 @@ export function SupplierPane({ variant = 'supplier' }: { variant?: 'supplier' | 
                         )}
                       </td>
                     )}
-                    <td className="px-4 py-2 text-center">
+                    <td className="px-3 py-2 text-center">
                       <StatusBadge tone={supplier.isActive ? 'success' : 'neutral'}>{supplier.isActive ? 'Đang dùng' : 'Ngưng'}</StatusBadge>
                     </td>
                     {(canManage || canReadDebt) && (
-                      <td className="px-4 py-2 text-center">
+                      <td className="px-3 py-2 text-center">
                         <div className="flex flex-nowrap items-center justify-center gap-1.5">
                           {canReadDebt && <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => navigate(`/suppliers/${supplier.id}`)} />}
                           {canManage && <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => setModal({ mode: 'edit', item: supplier })} />}

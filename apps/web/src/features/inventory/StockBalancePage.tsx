@@ -22,6 +22,7 @@ import { useExportStockBalancesMutation } from '../report/report-exports';
 import { buildStockBalancePrintSpec } from '../report/report-print-builders';
 import { useStockBalancesQuery, useStockExpiryWarningsQuery } from './inventory.queries';
 import { useWindowedRows } from '../../shared/hooks/useWindowedRows';
+import { BALANCE_GRID, EXPIRY_GRID } from './stock-balance-grid';
 
 type ViewMode = 'byitem' | 'expiry';
 
@@ -206,8 +207,8 @@ function BalanceByItemTable({
   return (
     <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
       <div role="table" aria-label="Tồn kho theo mặt hàng" aria-rowcount={items.length + 1} className="scroll-hover h-full overflow-x-auto">
-        <div className="flex h-full flex-col" style={{ minWidth: 900 }}>
-          <div role="row" style={{ gridTemplateColumns: '130px 1.6fr 110px 1fr 90px 130px 150px 130px 90px' }} className="grid flex-shrink-0 gap-x-3 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800">
+        <div className="flex h-full flex-col" style={{ minWidth: BALANCE_GRID.minWidth }}>
+          <div role="row" style={{ gridTemplateColumns: BALANCE_GRID.template }} className="grid flex-shrink-0 gap-x-2.5 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800">
             <div role="columnheader" className="py-2.5 text-center">Mã</div>
             <div role="columnheader" className="py-2.5 text-left">Tên thuốc / vật tư</div>
             <div role="columnheader" className="py-2.5 text-center">Loại</div>
@@ -223,7 +224,7 @@ function BalanceByItemTable({
             {win.rows.map((vr) => {
               const item = items[vr.index]!;
               return (
-              <div key={`${item.drugId}-${item.warehouseName}`} ref={win.measureRow} data-index={vr.index} role="row" aria-rowindex={vr.index + 2} style={{ ...win.rowStyle(vr.start), gridTemplateColumns: '130px 1.6fr 110px 1fr 90px 130px 150px 130px 90px', minHeight: 56 }} className="grid items-center gap-x-3 border-b border-slate-100 px-4 text-sm hover:bg-slate-50">
+              <div key={`${item.drugId}-${item.warehouseName}`} ref={win.measureRow} data-index={vr.index} role="row" aria-rowindex={vr.index + 2} style={{ ...win.rowStyle(vr.start), gridTemplateColumns: BALANCE_GRID.template, minHeight: 56 }} className="grid items-center gap-x-2.5 border-b border-slate-100 px-4 text-sm hover:bg-slate-50">
                 <div role="cell" className="min-w-0 truncate text-center font-semibold text-slate-800" title={item.drugCode}>{item.drugCode}</div>
                 <div role="cell" className="min-w-0 truncate text-left font-medium text-slate-900" title={item.drugName}>{item.drugName}</div>
                 <div role="cell" className="text-center">
@@ -231,7 +232,7 @@ function BalanceByItemTable({
                 </div>
                 <div role="cell" className="truncate text-center font-medium text-slate-700">{item.warehouseName}</div>
                 <div role="cell" className="text-center font-medium text-slate-700">{item.unitCode ? unitLabel(unitNameByCode, item.unitCode) : '—'}</div>
-                <div role="cell" className={`text-center text-base font-semibold ${item.status === 'OUT' ? 'text-rose-600' : item.status === 'LOW' || item.status === 'HIGH' ? 'text-amber-600' : 'text-slate-900'}`}>
+                <div role="cell" className={`text-center text-[15px] font-semibold ${item.status === 'OUT' ? 'text-rose-600' : item.status === 'LOW' || item.status === 'HIGH' ? 'text-amber-600' : 'text-slate-900'}`}>
                   {item.quantityOnHand.toLocaleString('vi-VN')}
                 </div>
                 <div role="cell" className="text-center font-medium text-slate-500">
@@ -285,8 +286,8 @@ function ExpiryWarningTable({
   return (
     <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
       <div role="table" aria-label="Cảnh báo hạn dùng" aria-rowcount={items.length + 1} className="scroll-hover h-full overflow-x-auto">
-        <div className="flex h-full flex-col" style={{ minWidth: 1010 }}>
-          <div role="row" style={{ gridTemplateColumns: '130px 1.6fr 130px 110px 1fr 100px 140px' }} className="grid flex-shrink-0 gap-x-3 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800">
+        <div className="flex h-full flex-col" style={{ minWidth: EXPIRY_GRID.minWidth }}>
+          <div role="row" style={{ gridTemplateColumns: EXPIRY_GRID.template }} className="grid flex-shrink-0 gap-x-3 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800">
             <div role="columnheader" className="py-2.5 text-center">Số lô</div>
             <div role="columnheader" className="py-2.5 text-left">Thuốc / vật tư</div>
             <div role="columnheader" className="py-2.5 text-center">Kho</div>
@@ -300,7 +301,7 @@ function ExpiryWarningTable({
             {win.rows.map((vr) => {
               const item = items[vr.index]!;
               return (
-              <div key={item.batchId} ref={win.measureRow} data-index={vr.index} role="row" aria-rowindex={vr.index + 2} style={{ ...win.rowStyle(vr.start), gridTemplateColumns: '130px 1.6fr 130px 110px 1fr 100px 140px', minHeight: 56 }} className="grid items-center gap-x-3 border-b border-slate-100 px-4 text-sm hover:bg-slate-50">
+              <div key={item.batchId} ref={win.measureRow} data-index={vr.index} role="row" aria-rowindex={vr.index + 2} style={{ ...win.rowStyle(vr.start), gridTemplateColumns: EXPIRY_GRID.template, minHeight: 56 }} className="grid items-center gap-x-3 border-b border-slate-100 px-4 text-sm hover:bg-slate-50">
                 <div role="cell" className="min-w-0 truncate text-center font-semibold text-slate-800" title={item.batchNo}>{item.batchNo}</div>
                 <div role="cell" className="min-w-0 truncate text-left font-medium text-slate-900" title={item.drugName}>{item.drugName}</div>
                 <div role="cell" className="truncate text-center font-medium text-slate-700">{item.warehouseName}</div>

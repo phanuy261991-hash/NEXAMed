@@ -37,6 +37,11 @@ import { ParaclinicalResultService, toReferenceRow, type ResultAccessScope } fro
 type SignedRow = Awaited<ReturnType<ParaclinicalResultRepository['listSignedForPatient']>>[number];
 
 const CONCLUSION_PREVIEW_CHARS = 200;
+
+/** Tên đối tác nếu kết quả là PDF do đối tác trả về (đã nhận kết quả); kết quả làm tại phòng khám thì `null`. */
+function partnerNameOf(row: SignedRow): string | null {
+  return row.orderItem.partnerDispatchItems[0]?.dispatch.supplier.name ?? null;
+}
 const blank = (v: string | null | undefined): boolean => v === null || v === undefined || v.trim() === '';
 
 /** Lượt đo số của một chỉ số, kèm đủ dữ liệu để dựng danh sách và biểu đồ. */
@@ -48,6 +53,7 @@ interface NumericMeasure extends IndicatorMeasure {
   reference: ParaclinicalReference | null;
   decimals: number | null;
   branchId: string;
+  partnerName: string | null;
 }
 
 /** Một dòng kết quả đã được đánh giá — dùng chung cho danh sách, dải số và diễn biến chỉ số. */
@@ -106,6 +112,7 @@ export class PatientParaclinicalResultsService {
         branchId: encounter.branchId,
         branchName: branchNames.get(encounter.branchId) ?? null,
         isOtherBranch: encounter.branchId !== scope.branchId,
+        partnerName: partnerNameOf(r),
       };
     });
 
@@ -165,6 +172,7 @@ export class PatientParaclinicalResultsService {
           high: m.reference?.highValue ?? null,
           branchName: branchNames.get(m.branchId) ?? null,
           isOtherBranch: m.branchId !== scope.branchId,
+          partnerName: m.partnerName,
         };
       }),
     };
@@ -247,6 +255,7 @@ export class PatientParaclinicalResultsService {
             reference,
             decimals: v.decimals,
             branchId: row.orderItem.order.encounter.branchId,
+            partnerName: partnerNameOf(row),
           });
         }
       }

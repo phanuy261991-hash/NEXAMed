@@ -73,6 +73,7 @@ export function SystemRankingTab({ period, scope, kind, onKindChange }: { period
       scope={scope}
       kinds={SYSTEM_PERIOD_KINDS}
       controls={control}
+      extraChips={kind !== 'services' ? [{ key: 'kind', label: 'Xếp theo', value: RANKING_KIND_ITEMS.find((i) => i.id === kind)?.label ?? kind, onRemove: () => onKindChange('services') }] : []}
       exportFile={(p) => exportSystemExcel('ranking', p)}
       useReport={useSystemRankingQuery}
       buildPrint={buildSystemRankingPrintSpec}

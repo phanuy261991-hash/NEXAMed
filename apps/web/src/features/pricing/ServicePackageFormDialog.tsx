@@ -372,7 +372,7 @@ function PackageForm({
             </div>
             <div className="pb-0.5">
               <span className="block text-xs text-slate-500">{pricingMode === 'FIXED' ? 'Tổng giá lẻ các dịch vụ con' : 'Giá gói sau chiết khấu'}</span>
-              <span className="mt-0.5 block text-base font-semibold tabular-nums text-slate-900">
+              <span className="mt-0.5 block text-[15px] font-semibold tabular-nums text-slate-900">
                 {pricingMode === 'FIXED' ? formatVnd(retailTotal) : packagePrice === null ? '—' : formatVnd(packagePrice)}
               </span>
               {saving !== null && retailTotal > 0 && (
@@ -492,7 +492,7 @@ function PackageForm({
             </div>
             <div className="flex items-center justify-end gap-7 border-t border-slate-200 bg-slate-50 px-4 py-2.5">
               <span className="text-[13px] font-semibold text-slate-700">Tổng {rows.length} dịch vụ</span>
-              <span className="text-base font-semibold tabular-nums text-slate-900">{formatVnd(retailTotal)}</span>
+              <span className="text-[15px] font-semibold tabular-nums text-slate-900">{formatVnd(retailTotal)}</span>
             </div>
           </div>
           {unpricedCount > 0 && (

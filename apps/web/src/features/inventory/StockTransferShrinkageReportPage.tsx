@@ -8,7 +8,7 @@ import { buildStockShrinkagePrintSpec } from '../report/report-print-builders';
 import { formatVnd } from '../../shared/format/currency';
 import { Button } from '../../shared/ui/Button';
 import { Combobox } from '../../shared/ui/Combobox';
-import { DateInput } from '../../shared/ui/DateInput';
+import { dateRangeChip, DateRangeFilter, FilterChips, FilterField, FilterPopover } from '../../shared/ui/FilterPopover';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { Skeleton } from '../../shared/ui/Skeleton';
@@ -64,38 +64,30 @@ export function StockTransferShrinkageReport() {
 
   return (
     <div className="flex min-h-0 flex-col gap-4">
-      <div className="flex flex-shrink-0 flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="tsr-from" className="text-sm font-semibold text-slate-800">
-              Từ ngày
-            </label>
-            <DateInput id="tsr-from" value={dateFrom} onChange={setDateFrom} dense />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="tsr-to" className="text-sm font-semibold text-slate-800">
-              Đến ngày
-            </label>
-            <DateInput id="tsr-to" value={dateTo} onChange={setDateTo} dense />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="tsr-warehouse" className="text-sm font-semibold text-slate-800">
-              Kho gửi
-            </label>
+      <div className="flex flex-col gap-2">
+      <div className="flex flex-shrink-0 flex-wrap items-center justify-between gap-3">
+        <FilterPopover
+          activeCount={(dateFrom !== `${vnToday().slice(0, 7)}-01` || dateTo !== vnToday() ? 1 : 0) + (fromWarehouseId ? 1 : 0) + (cause ? 1 : 0)}
+          onReset={() => {
+            setDateFrom(`${vnToday().slice(0, 7)}-01`);
+            setDateTo(vnToday());
+            setFromWarehouseId('');
+            setCause('');
+          }}
+        >
+          <DateRangeFilter idPrefix="tsr" from={dateFrom} to={dateTo} onFromChange={setDateFrom} onToChange={setDateTo} />
+          <FilterField label="Kho gửi" htmlFor="tsr-warehouse">
             <Combobox id="tsr-warehouse" value={fromWarehouseId} onChange={setFromWarehouseId} options={[{ value: '', label: 'Tất cả kho' }, ...(warehousesQuery.data?.items ?? []).map((w) => ({ value: w.id, label: w.name }))]} />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="tsr-cause" className="text-sm font-semibold text-slate-800">
-              Nguyên nhân
-            </label>
+          </FilterField>
+          <FilterField label="Nguyên nhân" htmlFor="tsr-cause">
             <Combobox
               id="tsr-cause"
               value={cause}
               onChange={(v) => setCause(v as StockTransferShrinkageCause | '')}
               options={[{ value: '', label: 'Tất cả' }, { value: 'WRITE_OFF', label: CAUSE_META.WRITE_OFF.label }, { value: 'RETURN_SHORTAGE', label: CAUSE_META.RETURN_SHORTAGE.label }]}
             />
-          </div>
-        </div>
+          </FilterField>
+        </FilterPopover>
         <div className="flex items-center gap-2.5">
           <Button type="button" variant="secondary" loading={exportMutation.isPending} onClick={() => exportMutation.mutate(query)}>
             <DownloadSimple size={16} weight="bold" aria-hidden="true" />
@@ -103,6 +95,14 @@ export function StockTransferShrinkageReport() {
           </Button>
           <ReportPrintAction spec={printSpec} />
         </div>
+      </div>
+      <FilterChips
+        chips={[
+          ...dateRangeChip(dateFrom, dateTo),
+          ...(fromWarehouseId ? [{ key: 'warehouse', label: 'Kho gửi', value: warehousesQuery.data?.items.find((w) => w.id === fromWarehouseId)?.name ?? '…', onRemove: () => setFromWarehouseId('') }] : []),
+          ...(cause ? [{ key: 'cause', label: 'Nguyên nhân', value: CAUSE_META[cause].label, onRemove: () => setCause('') }] : []),
+        ]}
+      />
       </div>
 
       {reportQuery.isError && (

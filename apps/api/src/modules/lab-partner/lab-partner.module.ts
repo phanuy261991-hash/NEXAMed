@@ -3,6 +3,7 @@ import { ClinicModule } from '../clinic/clinic.module';
 import { ClinicalOrderModule } from '../clinical-order/clinical-order.module';
 import { ParaclinicalResultModule } from '../paraclinical-result/paraclinical-result.module';
 import { SupplierDebtModule } from '../supplier-debt/supplier-debt.module';
+import { TechnicalServiceModule } from '../technical-service/technical-service.module';
 import { LabPartnerDispatchController } from './lab-partner-dispatch.controller';
 import { LabPartnerStatementController } from './lab-partner-statement.controller';
 import { LabPartnerStatementService } from './lab-partner-statement.service';
@@ -15,7 +16,7 @@ import { LabPartnerResultService } from './lab-partner-result.service';
  * `imports: [ClinicModule]`: sinh mã đợt gửi (`BusinessCodeService`) và đọc công tắc cấu hình (`CLINIC_CONFIG_READER_PORT`) — một chiều. Dòng chỉ định/ống mẫu/giá trả của module khác chỉ ĐỌC qua Prisma.
  */
 @Module({
-  imports: [ClinicModule, ClinicalOrderModule, ParaclinicalResultModule, SupplierDebtModule],
+  imports: [ClinicModule, ClinicalOrderModule, ParaclinicalResultModule, SupplierDebtModule, TechnicalServiceModule],
   controllers: [LabPartnerDispatchController, LabPartnerStatementController],
   providers: [LabPartnerDispatchService, LabPartnerResultService, LabPartnerStatementService, LabPartnerDispatchRepository],
 })

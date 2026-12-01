@@ -99,6 +99,7 @@ export function RevenueByPeriodTab({ period, scope }: { period: ReportPeriodStat
       scope={scope}
       kinds={REVENUE_PERIOD_KINDS}
       extraParams={extraParams}
+      extraChips={groupBy !== 'month' ? [{ key: 'groupBy', label: 'Gom theo', value: REVENUE_GROUP_BY_ITEMS.find((i) => i.id === groupBy)?.label ?? groupBy, onRemove: () => setGroupBy('month') }] : []}
       controls={
         <div className="flex flex-col gap-1.5">
           <span className="text-sm font-semibold text-slate-800">Gom theo</span>

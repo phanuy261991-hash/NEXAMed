@@ -90,6 +90,8 @@ export class ParaclinicalResultRepository {
             sortOrder: true,
             technicalService: { select: { serviceKind: true, categoryCode: true } },
             order: { select: { orderNo: true, encounter: { select: { id: true, encounterNo: true, branchId: true, doctorId: true } } } },
+            // Kết quả do đối tác trả về (#316): tên đối tác hiện ở dòng phụ của danh sách và chú thích điểm trên biểu đồ.
+            partnerDispatchItems: { where: { deletedAt: null, status: 'RECEIVED' }, select: { dispatch: { select: { supplier: { select: { name: true } } } } }, take: 1 },
           },
         },
         _count: { select: { images: { where: { deletedAt: null, contentType: { not: DICOM_CONTENT_TYPE } } } } },

@@ -112,7 +112,7 @@ function ResultBlock({ status, checking, onCheck }: { status: SoftwareUpdateStat
     return (
       <SectionCard title="Kiểm tra cập nhật" hint={lastChecked}>
         <div className="space-y-3 p-5">
-          <p className="flex items-center gap-2.5 text-base font-semibold text-slate-900">
+          <p className="flex items-center gap-2.5 text-[15px] font-semibold text-slate-900">
             <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full bg-amber-500" />
             Chưa cấu hình máy chủ phát hành
           </p>
@@ -151,7 +151,7 @@ function ResultBlock({ status, checking, onCheck }: { status: SoftwareUpdateStat
           </div>
           <div>
             <dt className="text-[13.5px] text-slate-600">Ngày phát hành</dt>
-            <dd className="text-base font-semibold text-slate-900">{formatReleaseDate(latest.releasedAt)}</dd>
+            <dd className="text-[15px] font-semibold text-slate-900">{formatReleaseDate(latest.releasedAt)}</dd>
           </div>
           <div>
             <dt className="text-[13.5px] text-slate-600">Loại cập nhật</dt>
@@ -186,12 +186,12 @@ function ResultBlock({ status, checking, onCheck }: { status: SoftwareUpdateStat
     <SectionCard title="Kiểm tra cập nhật" hint={lastChecked}>
       <div className="space-y-3 p-5">
         {status.state === 'up_to_date' ? (
-          <p className="flex items-center gap-2.5 text-base font-semibold text-slate-900">
+          <p className="flex items-center gap-2.5 text-[15px] font-semibold text-slate-900">
             <StatusBadge tone="success">Mới nhất</StatusBadge>
             Bạn đang dùng phiên bản mới nhất của kênh {RELEASE_CHANNEL_LABELS[status.channel]}.
           </p>
         ) : (
-          <p className="text-base font-semibold text-slate-900">Chưa kiểm tra lần nào kể từ khi máy chủ khởi động.</p>
+          <p className="text-[15px] font-semibold text-slate-900">Chưa kiểm tra lần nào kể từ khi máy chủ khởi động.</p>
         )}
         <Button type="button" variant="secondary" loading={checking} onClick={onCheck}>
           Kiểm tra cập nhật

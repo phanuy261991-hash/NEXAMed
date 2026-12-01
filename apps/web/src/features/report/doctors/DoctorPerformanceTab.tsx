@@ -107,6 +107,7 @@ export function DoctorPerformanceTab({ period, scope, filter }: { period: Report
       scope={scope}
       kinds={DOCTOR_PERIOD_KINDS}
       controls={filter.control}
+      extraChips={filter.chips}
       extraParams={extraParams}
       exportFile={(p) => exportDoctorExcel('performance', p)}
       useReport={useDoctorPerformanceQuery}

@@ -107,7 +107,7 @@ export function DocumentViewerDialog({
 
         <div className="flex flex-col gap-3 bg-white p-4 text-slate-900">
           <div className="flex items-center">
-            <h2 className="text-base font-semibold">Chi tiết tệp</h2>
+            <h2 className="text-[15px] font-semibold">Chi tiết tệp</h2>
             <div className="flex-1" />
             <button type="button" aria-label="Đóng" onClick={onClose} className="flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700">
               <X size={18} weight="bold" aria-hidden="true" />

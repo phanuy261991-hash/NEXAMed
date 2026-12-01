@@ -40,6 +40,10 @@ export function ServiceConsumptionReportPage() {
     () => ({
       serviceKey,
       doctorId,
+      chips: [
+        ...(serviceKey !== ALL_SERVICES ? [{ key: 'service', label: 'Dịch vụ', value: serviceOptions.find((o) => o.value === serviceKey)?.label ?? serviceKey, onRemove: () => setServiceKey(ALL_SERVICES) }] : []),
+        ...(doctorId ? [{ key: 'doctor', label: 'Bác sĩ', value: doctorOptions.find((o) => o.value === doctorId)?.label ?? doctorId, onRemove: () => setDoctorId('') }] : []),
+      ],
       control: (
         <>
           <div className="flex w-[240px] flex-col gap-1.5">

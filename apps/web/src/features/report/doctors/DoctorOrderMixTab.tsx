@@ -109,6 +109,7 @@ export function DoctorOrderMixTab({ period, scope, filter }: { period: ReportPer
       scope={scope}
       kinds={DOCTOR_PERIOD_KINDS}
       controls={filter.control}
+      extraChips={filter.chips}
       extraParams={extraParams}
       exportFile={(p) => exportDoctorExcel('order-mix', p)}
       useReport={useDoctorOrderMixQuery}

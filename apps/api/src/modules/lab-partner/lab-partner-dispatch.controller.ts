@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, Req, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query, Req, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Request } from 'express';
 import {
@@ -9,8 +9,11 @@ import {
   receiveLabPartnerResultRequestSchema,
   rejectLabPartnerItemRequestSchema,
   returnLabPartnerResultRequestSchema,
+  saveLabPartnerIndicatorsRequestSchema,
   sendLabPartnerSamplesRequestSchema,
 } from '@nexamed/shared';
+import { AuditView } from '../../common/audit-view.decorator';
+import { AuditViewInterceptor } from '../../common/audit-view.interceptor';
 import { requireBranchId } from '../../common/branch-context';
 import { JwtAuthGuard } from '../../common/jwt-auth.guard';
 import { PermissionGuard } from '../../common/permission.guard';
@@ -81,6 +84,25 @@ export class LabPartnerDispatchController {
     const dto = receiveLabPartnerResultRequestSchema.parse(raw);
     const { tenantId, userId } = req.user!;
     return this.resultService.receive(tenantId, userId, requireBranchId(req.user!), dto, file, extractRequestMeta(req));
+  }
+
+  /** Bảng chỉ số của một dịch vụ đã nhận kết quả (số đã nhập từ PDF, khoảng tham chiếu theo giới tính × tuổi, cờ ↑ ↓). Xem dữ liệu lâm sàng → ghi nhật ký xem. */
+  @Get('items/:itemId/indicators')
+  @RequirePermission('lab_partner', 'read')
+  @AuditView('paraclinical_result', { paramName: 'itemId' })
+  @UseInterceptors(AuditViewInterceptor)
+  async indicators(@Param('itemId', ParseUUIDPipe) itemId: string, @Req() req: Request) {
+    return this.resultService.getIndicators(req.user!.tenantId, requireBranchId(req.user!), itemId);
+  }
+
+  /** Người nhận kết quả gõ số chỉ số từ PDF (tuỳ chọn, chưa duyệt) — dùng quyền nhận kết quả đối tác. */
+  @Put('items/:itemId/indicators')
+  @RequirePermission('lab_partner', 'receive')
+  @HttpCode(200)
+  async saveIndicators(@Param('itemId', ParseUUIDPipe) itemId: string, @Body() body: unknown, @Req() req: Request) {
+    const dto = saveLabPartnerIndicatorsRequestSchema.parse(body);
+    const { tenantId, userId } = req.user!;
+    return this.resultService.saveIndicators(tenantId, userId, requireBranchId(req.user!), itemId, dto, extractRequestMeta(req));
   }
 
   @Post('items/:itemId/reject')

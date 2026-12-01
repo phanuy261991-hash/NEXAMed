@@ -86,24 +86,24 @@ export function ClinicalOrderDetailDialog({ row, onClose }: { row: ClinicalOrder
           <dl className="grid grid-cols-2 gap-x-6 gap-y-3 pb-4 sm:grid-cols-4">
             <div>
               <dt className="text-sm font-medium text-slate-500">Bệnh nhân</dt>
-              <dd className="text-base font-semibold text-slate-900">{row.patientName}</dd>
+              <dd className="text-[15px] font-semibold text-slate-900">{row.patientName}</dd>
               <dd className="text-xs font-medium text-slate-500">
                 {row.patientCode} · {row.ageYears ?? '—'} tuổi · {genderShort(row.patientGender === 'male' || row.patientGender === 'female' || row.patientGender === 'other' ? row.patientGender : null)}
               </dd>
             </div>
             <div>
               <dt className="text-sm font-medium text-slate-500">Bác sĩ chỉ định</dt>
-              <dd className="text-base font-semibold text-slate-900">{row.doctorName ?? '—'}</dd>
+              <dd className="text-[15px] font-semibold text-slate-900">{row.doctorName ?? '—'}</dd>
             </div>
             <div>
               <dt className="text-sm font-medium text-slate-500">Chỉ định lúc</dt>
-              <dd className="text-base font-semibold text-slate-900">{formatDateTimeVn(row.orderedAt)}</dd>
+              <dd className="text-[15px] font-semibold text-slate-900">{formatDateTimeVn(row.orderedAt)}</dd>
               {row.encounterNo && <dd className="text-xs font-medium text-slate-500">Lượt khám {row.encounterNo}</dd>}
             </div>
             {row.primaryDiagnosis && (
               <div>
                 <dt className="text-sm font-medium text-slate-500">Chẩn đoán</dt>
-                <dd className="text-base font-semibold text-slate-900">{row.primaryDiagnosis.code}</dd>
+                <dd className="text-[15px] font-semibold text-slate-900">{row.primaryDiagnosis.code}</dd>
                 <dd className="text-xs font-medium text-slate-500">{row.primaryDiagnosis.name}</dd>
               </div>
             )}

@@ -4,7 +4,7 @@ import { Eye, HandCoins } from '@phosphor-icons/react';
 import type { CashVoucherStatus } from '@nexamed/shared';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { Combobox } from '../../shared/ui/Combobox';
-import { DateInput } from '../../shared/ui/DateInput';
+import { dateRangeChip, DateRangeFilter, FilterChips, FilterField, FilterPopover } from '../../shared/ui/FilterPopover';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { EmptyState } from '../../shared/ui/EmptyState';
@@ -68,21 +68,38 @@ export function SupplierPaymentListPage() {
       <h1 className="sr-only">Phiếu thanh toán NCC</h1>
 
       <div className="flex flex-shrink-0 flex-wrap items-center gap-2.5 px-1">
-        <Combobox id="payment-filter-supplier" value={supplierId} onChange={setSupplierId} options={supplierOptions} />
-        <div className="flex items-center gap-1.5">
-          <DateInput id="payment-date-from" value={dateFrom} onChange={setDateFrom} dense />
-          <span className="text-xs text-slate-400">đến</span>
-          <DateInput id="payment-date-to" value={dateTo} onChange={setDateTo} dense />
-        </div>
-        <Combobox
-          id="payment-filter-status"
-          value={status}
-          onChange={(v) => setStatus(v as CashVoucherStatus | '')}
-          options={[
-            { value: '', label: 'Mọi trạng thái' },
-            { value: 'POSTED', label: 'Đã ghi sổ' },
-            { value: 'PENDING_APPROVAL', label: 'Chờ duyệt' },
-            { value: 'REJECTED', label: 'Đã từ chối' },
+        <FilterPopover
+          activeCount={(supplierId ? 1 : 0) + (dateFrom !== monthStartDateString() || dateTo !== getVietnamTodayDateString() ? 1 : 0) + (status ? 1 : 0)}
+          onReset={() => {
+            setSupplierId('');
+            setDateFrom(monthStartDateString());
+            setDateTo(getVietnamTodayDateString());
+            setStatus('');
+          }}
+        >
+          <FilterField label="Nhà cung cấp" htmlFor="payment-filter-supplier">
+            <Combobox id="payment-filter-supplier" value={supplierId} onChange={setSupplierId} options={supplierOptions} />
+          </FilterField>
+          <DateRangeFilter idPrefix="payment-date" from={dateFrom} to={dateTo} onFromChange={setDateFrom} onToChange={setDateTo} />
+          <FilterField label="Trạng thái" htmlFor="payment-filter-status">
+            <Combobox
+              id="payment-filter-status"
+              value={status}
+              onChange={(v) => setStatus(v as CashVoucherStatus | '')}
+              options={[
+                { value: '', label: 'Mọi trạng thái' },
+                { value: 'POSTED', label: 'Đã ghi sổ' },
+                { value: 'PENDING_APPROVAL', label: 'Chờ duyệt' },
+                { value: 'REJECTED', label: 'Đã từ chối' },
+              ]}
+            />
+          </FilterField>
+        </FilterPopover>
+        <FilterChips
+          chips={[
+            ...dateRangeChip(dateFrom, dateTo),
+            ...(supplierId ? [{ key: 'supplier', label: 'Nhà cung cấp', value: suppliersQuery.data?.items.find((s) => s.id === supplierId)?.name ?? '…', onRemove: () => setSupplierId('') }] : []),
+            ...(status ? [{ key: 'status', label: 'Trạng thái', value: STATUS_META[status].label, onRemove: () => setStatus('') }] : []),
           ]}
         />
       </div>

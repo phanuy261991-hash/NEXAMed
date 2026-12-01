@@ -7,6 +7,9 @@ import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { Button } from '../../shared/ui/Button';
 import { Combobox } from '../../shared/ui/Combobox';
 import { DateInput } from '../../shared/ui/DateInput';
+import { CollapsibleSearch } from '../../shared/ui/CollapsibleSearch';
+import { FilterChips, FilterPopover } from '../../shared/ui/FilterPopover';
+import { formatDateStringVi } from '../encounter/follow-up-date';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { ReasonConfirmDialog } from '../../shared/ui/ReasonConfirmDialog';
@@ -149,18 +152,10 @@ export function PurchaseOrderListPage() {
       )}
 
       <div className="flex flex-shrink-0 flex-wrap items-end justify-between gap-2.5 px-1">
-        <div className="flex flex-wrap items-end gap-2.5">
-          <input
-            type="search"
-            value={q}
-            onChange={(e) => {
-              setQ(e.target.value);
-              resetPaging();
-            }}
-            placeholder="Tìm theo số đơn, nhà cung cấp..."
-            aria-label="Tìm theo số đơn hoặc nhà cung cấp"
-            className="w-60 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-          />
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center gap-2">
+            <CollapsibleSearch value={q} onChange={(v) => { setQ(v); resetPaging(); }} placeholder="Tìm theo số đơn, nhà cung cấp..." ariaLabel="Tìm theo số đơn hoặc nhà cung cấp" width={280} />
+            <FilterPopover activeCount={(from || to ? 1 : 0) + (supplierId ? 1 : 0) + (view === 'mine' && status ? 1 : 0)} onReset={() => { setFrom(''); setTo(''); setSupplierId(''); setStatus(''); resetPaging(); }}>
           <Combobox
             id="order-filter-supplier"
             value={supplierId}
@@ -186,6 +181,9 @@ export function PurchaseOrderListPage() {
             <span className="text-sm text-slate-500">đến</span>
             <DateInput id="order-filter-to" value={to} onChange={(v) => { setTo(v); resetPaging(); }} dense />
           </div>
+            </FilterPopover>
+          </div>
+          <FilterChips chips={[...(from || to ? [{ key: 'range', label: 'Kỳ', value: `${from ? formatDateStringVi(from) : '…'} – ${to ? formatDateStringVi(to) : '…'}`, onRemove: () => { setFrom(''); setTo(''); resetPaging(); } }] : []), ...(supplierId ? [{ key: 'supplier', label: 'Nhà cung cấp', value: suppliersQuery.data?.items.find((s) => s.id === supplierId)?.name ?? supplierId, onRemove: () => { setSupplierId(''); resetPaging(); } }] : []), ...(view === 'mine' && status ? [{ key: 'status', label: 'Trạng thái', value: ORDER_STATUS_META[status].label, onRemove: () => { setStatus(''); resetPaging(); } }] : [])]} />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="secondary" loading={exportMutation.isPending} onClick={() => exportMutation.mutate({ ...baseQuery, limit: PAGE_LIMIT })}>

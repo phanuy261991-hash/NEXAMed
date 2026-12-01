@@ -6,14 +6,17 @@ import { stripDiacritics } from '../../shared/format/strip-diacritics';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
+import { SelectionCheckbox } from '../../shared/ui/SelectionCheckbox';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { TrendChart, type TrendPoint, type TrendPointTone } from '../../shared/ui/TrendChart';
 import { formatDateStringVi, toVietnamDateString } from '../encounter/follow-up-date';
 import { usePatientIndicatorTrendQuery } from '../paraclinical-result/patient-paraclinical.queries';
+import { inProgressRange, PROGRESS_RANGE_LABEL, type ProgressRange } from '../patient-progress/progress-range';
 
 /** Khoá một chỉ số theo dõi: mã + đơn vị (đổi đơn vị giữa các lần đo là hai mục riêng, không quy đổi). */
-const keyOf = (i: { code: string; unit: string | null }) => `${i.code}\u0000${i.unit ?? ''}`;
+export const indicatorKeyOf = (i: { code: string; unit: string | null }) => `${i.code}\u0000${i.unit ?? ''}`;
+const keyOf = indicatorKeyOf;
 
 const toneOf = (flag: ParaclinicalValueFlag | null): TrendPointTone => (flag === 'HIGH' ? 'high' : flag === 'LOW' ? 'low' : 'normal');
 const comma = (text: string) => text.replace('.', ',');
@@ -22,16 +25,23 @@ const comma = (text: string) => text.replace('.', ',');
  * "Diễn biến chỉ số" của tab Kết quả cận lâm sàng (docs/DECISIONS.md #234, mockup đã duyệt): bên trái danh sách chỉ số dạng số của bệnh nhân (gom theo nhóm dịch vụ, tìm được), bên phải biểu
  * đồ đường qua các lần đo kèm dải khoảng tham chiếu và bảng giá trị từng lần. Bấm một điểm hoặc nút Xem mở đúng kết quả lần đo đó. Dải tham chiếu trên biểu đồ lấy theo lần đo gần
  * nhất; bảng ghi khoảng tham chiếu đúng của từng lần (khoảng đổi theo tuổi/giới).
+ * Dùng thêm ở hộp "Diễn biến" của màn khám (docs/DECISIONS.md #317): `range` chỉ LỌC điểm hiển thị (danh sách chỉ số bên trái không đổi), `selection` thêm ô tích để chọn chỉ số cần in.
  */
 export function PatientIndicatorTrend({
   patientId,
   indicators,
   onOpenResult,
+  range = 'all',
+  selection,
 }: {
   patientId: string;
   indicators: PatientIndicatorSummary[];
   /** Mở kết quả (hộp thoại Xem) của lần đo có id dòng chỉ định này. */
   onOpenResult: (itemId: string) => void;
+  /** Khoảng thời gian của điểm hiển thị (mặc định mọi lần đo). */
+  range?: ProgressRange;
+  /** Có thì mỗi dòng chỉ số có ô tích (chọn để in); khoá là `indicatorKeyOf`. */
+  selection?: { selectedKeys: ReadonlySet<string>; onToggle: (key: string) => void };
 }) {
   const [search, setSearch] = useState('');
   const [chosenKey, setChosenKey] = useState<string | null>(null);
@@ -90,13 +100,13 @@ export function PatientIndicatorTrend({
               <div className="border-b border-slate-100 bg-slate-50 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{groupName}</div>
               {list.map((i) => {
                 const active = keyOf(i) === selectedKey;
-                return (
+                const row = (
                   <button
                     key={keyOf(i)}
                     type="button"
                     aria-pressed={active}
                     onClick={() => setChosenKey(keyOf(i))}
-                    className={`grid w-full grid-cols-[minmax(0,1fr)_auto] gap-x-2 border-b border-l-[3px] border-b-slate-100 px-3 py-2 text-left ${
+                    className={`grid w-full grid-cols-[minmax(0,1fr)_auto] gap-x-2 border-b border-l-[3px] border-b-slate-100 ${selection ? 'pl-10 pr-3' : 'px-3'} py-2 text-left ${
                       active ? 'border-l-brand-teal bg-blue-50' : 'border-l-transparent hover:bg-slate-50'
                     }`}
                   >
@@ -108,6 +118,16 @@ export function PatientIndicatorTrend({
                       {i.measureCount} lần đo · gần nhất {formatDateStringVi(toVietnamDateString(i.latestSignedAt))}
                     </span>
                   </button>
+                );
+                return selection ? (
+                  <div key={keyOf(i)} className="relative">
+                    {row}
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2">
+                      <SelectionCheckbox checked={selection.selectedKeys.has(keyOf(i))} onChange={() => selection.onToggle(keyOf(i))} ariaLabel={`Chọn ${i.name} để in`} />
+                    </span>
+                  </div>
+                ) : (
+                  row
                 );
               })}
             </div>
@@ -127,13 +147,23 @@ export function PatientIndicatorTrend({
             <ErrorBanner message={trend.error instanceof ApiError ? trend.error.message : 'Không tải được diễn biến chỉ số.'} onRetry={() => void trend.refetch()} />
           </div>
         )}
-        {trend.data && <TrendPanel name={trend.data.name} unit={trend.data.unit} points={trend.data.points} multiBranch={trend.data.multiBranch} onOpenResult={onOpenResult} />}
+        {trend.data && <TrendPanel name={trend.data.name} unit={trend.data.unit} points={trend.data.points} multiBranch={trend.data.multiBranch} onOpenResult={onOpenResult} range={range} />}
       </div>
     </div>
   );
 }
 
-function TrendPanel({ name, unit, points, multiBranch, onOpenResult }: { name: string; unit: string | null; points: PatientIndicatorPoint[]; multiBranch: boolean; onOpenResult: (itemId: string) => void }) {
+function TrendPanel({ name, unit, points: allPoints, multiBranch, onOpenResult, range }: { name: string; unit: string | null; points: PatientIndicatorPoint[]; multiBranch: boolean; onOpenResult: (itemId: string) => void; range: ProgressRange }) {
+  const today = toVietnamDateString(new Date().toISOString());
+  const points = allPoints.filter((p) => inProgressRange(toVietnamDateString(p.signedAt), range, today));
+  if (points.length === 0) {
+    return (
+      <div className="px-4 py-10 text-center text-sm text-slate-500">
+        <p className="font-semibold text-slate-700">Không có lần đo nào trong {PROGRESS_RANGE_LABEL[range].toLowerCase()}.</p>
+        <p className="mt-1">Chọn “12 tháng” hoặc “Tất cả” để xem các lần đo cũ hơn.</p>
+      </div>
+    );
+  }
   const latest = points[points.length - 1];
   const chartPoints: TrendPoint[] = points.map((p) => {
     const date = formatDateStringVi(toVietnamDateString(p.signedAt));
@@ -144,7 +174,7 @@ function TrendPanel({ name, unit, points, multiBranch, onOpenResult }: { name: s
       value: p.value,
       valueLabel: comma(p.valueText),
       tone: toneOf(p.flag),
-      description: `${date}: ${comma(p.valueText)}${unit ? ` ${unit}` : ''}${p.flag === 'HIGH' ? ' (cao)' : p.flag === 'LOW' ? ' (thấp)' : ''}`,
+      description: `${date}: ${comma(p.valueText)}${unit ? ` ${unit}` : ''}${p.flag === 'HIGH' ? ' (cao)' : p.flag === 'LOW' ? ' (thấp)' : ''}${p.partnerName ? ` · Nhập từ PDF đối tác ${p.partnerName}` : ''}`,
     };
   });
 
@@ -173,6 +203,11 @@ function TrendPanel({ name, unit, points, multiBranch, onOpenResult }: { name: s
           </span>
         </div>
       </div>
+      {points.length === 1 && (
+        <p className="border-b border-slate-100 px-4 py-2.5 text-[13.5px] text-slate-600">
+          Mới có 1 lần đo: <b className="font-semibold text-slate-900">{comma(points[0]!.valueText)}{unit ? ` ${unit}` : ''}</b> ngày {formatDateStringVi(toVietnamDateString(points[0]!.signedAt))}. Cần ít nhất 2 lần đo để vẽ diễn biến.
+        </p>
+      )}
       <div className="px-2 pt-2">
         <TrendChart points={chartPoints} low={latest?.low ?? null} high={latest?.high ?? null} onSelect={onOpenResult} ariaLabel={`Biểu đồ diễn biến ${name} qua ${points.length} lần đo`} />
       </div>

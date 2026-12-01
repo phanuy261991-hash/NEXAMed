@@ -66,11 +66,11 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
                 </div>
                 <div>
                   <dt className="text-sm font-medium text-slate-500">Ngày phát hành</dt>
-                  <dd className="text-base font-semibold text-slate-900">{formatReleaseDate(server.releasedAt)}</dd>
+                  <dd className="text-[15px] font-semibold text-slate-900">{formatReleaseDate(server.releasedAt)}</dd>
                 </div>
                 <div className="sm:col-span-3">
                   <dt className="text-sm font-medium text-slate-500">Chế độ triển khai</dt>
-                  <dd className="text-base font-semibold text-slate-900">{DEPLOYMENT_MODE_LABELS[server.deploymentMode]}</dd>
+                  <dd className="text-[15px] font-semibold text-slate-900">{DEPLOYMENT_MODE_LABELS[server.deploymentMode]}</dd>
                 </div>
               </dl>
             ) : (

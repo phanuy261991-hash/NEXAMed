@@ -25,7 +25,7 @@ export function DashboardPanel({
   return (
     <section className={`min-w-0 rounded-2xl bg-white px-6 py-5 ${className}`}>
       <div className="mb-3 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-        <h2 className="text-base font-semibold text-slate-900">{title}</h2>
+        <h2 className="text-[15px] font-semibold text-slate-900">{title}</h2>
         {badge}
         {subtitle && <span className="text-sm text-slate-500">{subtitle}</span>}
         {action && <span className="ml-auto text-sm">{action}</span>}

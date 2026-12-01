@@ -407,7 +407,7 @@ export function renderPatientMedicalRecordHtml(doc: PatientMedicalRecordDocument
 <title>Bệnh án — ${escapeHtml(doc.patient.fullName)}</title>
 <style>
   * { box-sizing: border-box; }
-  body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 12px; color: #0f172a; margin: 0; padding: 24px; }
+  body { font-family: 'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif; font-size: 12px; color: #0f172a; margin: 0; padding: 24px; }
   h1 { font-size: 18px; margin: 0 0 4px; }
   h2 { font-size: 14px; margin: 20px 0 6px; border-bottom: 2px solid #1d4ed8; padding-bottom: 4px; }
   h3 { font-size: 12px; margin: 10px 0 4px; color: #1e3a8a; }
@@ -698,7 +698,7 @@ export function renderEncounterMedicalRecordHtml(doc: EncounterMedicalRecordDocu
 <title>Hồ sơ bệnh án — ${escapeHtml(doc.patient.fullName)}</title>
 <style>
   * { box-sizing: border-box; }
-  body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 11.5px; line-height: 1.3; color: #0f172a; margin: 0; padding: 8px 14px; }
+  body { font-family: 'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif; font-size: 11.5px; line-height: 1.3; color: #0f172a; margin: 0; padding: 8px 14px; }
   .clinic-header { text-align: center; margin-bottom: 8px; border-bottom: 1px solid #cbd5e1; padding-bottom: 6px; }
   .clinic-header .clinic-name { font-size: 15px; font-weight: 700; }
   .clinic-header .clinic-meta { font-size: 11px; color: #475569; }

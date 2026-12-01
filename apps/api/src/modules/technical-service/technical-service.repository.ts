@@ -226,6 +226,19 @@ export class TechnicalServiceRepository {
     });
   }
 
+  /** Số chỉ số đang hiệu lực của từng dịch vụ có kết quả dạng chỉ số (INDICATORS/BOTH) — cột "Chỉ số" của danh sách kết quả đối tác (#316). Dịch vụ không có chỉ số nào không xuất hiện trong kết quả. */
+  async countIndicatorsByService(tx: Prisma.TransactionClient, tenantId: string, serviceIds: string[]): Promise<Map<string, number>> {
+    if (serviceIds.length === 0) return new Map();
+    const eligible = await tx.technicalService.findMany({ where: { tenantId, id: { in: serviceIds }, deletedAt: null, resultType: { in: ['INDICATORS', 'BOTH'] } }, select: { id: true } });
+    const links = await tx.technicalServiceIndicator.findMany({
+      where: { tenantId, technicalServiceId: { in: eligible.map((s) => s.id) }, deletedAt: null, indicator: { deletedAt: null } },
+      select: { technicalServiceId: true },
+    });
+    const counts = new Map<string, number>();
+    for (const l of links) counts.set(l.technicalServiceId, (counts.get(l.technicalServiceId) ?? 0) + 1);
+    return counts;
+  }
+
   /** Chỉ số (đủ định nghĩa + khoảng tham chiếu còn hiệu lực) của nhiều dịch vụ một lượt — Cận lâm sàng GĐ4, màn nhập/duyệt kết quả. */
   listIndicatorLinksFull(tx: Prisma.TransactionClient, tenantId: string, serviceIds: string[]): Promise<IndicatorLinkFullRow[]> {
     if (serviceIds.length === 0) return Promise.resolve([]);

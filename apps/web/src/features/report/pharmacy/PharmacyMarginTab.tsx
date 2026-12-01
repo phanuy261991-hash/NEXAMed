@@ -81,6 +81,7 @@ export function PharmacyMarginTab({ period, scope, filter }: { period: ReportPer
       period={period}
       scope={scope}
       controls={filter.control}
+      extraChips={filter.chips}
       extraParams={extraParams}
       exportFile={(p) => exportPharmacyExcel('margin', p)}
       useReport={usePharmacyMarginQuery}

@@ -19,6 +19,7 @@ import { useLabPartnerEnabledQuery } from '../clinic/clinic.queries';
 import { formatWaitDuration, isLongWait } from '../paraclinical-result/paraclinical-result-labels';
 import { LabPartnerReceiveDialog } from './LabPartnerReceiveDialog';
 import { LabPartnerResultDialog } from './LabPartnerResultDialog';
+import { indicatorSummaryBadge } from './lab-partner-indicators-model';
 import { LabPartnerSendDialog } from './LabPartnerSendDialog';
 import { useLabPartnerDoneQuery, useLabPartnerPendingQuery, useLabPartnerSentQuery, useRejectLabPartnerItemMutation } from './lab-partner.queries';
 import { defaultOptionOf } from './lab-partner-send-model';
@@ -41,7 +42,7 @@ const ROW_MIN_HEIGHT = 56;
 
 const pendingGrid = (selectable: boolean, cost: boolean) => `${selectable ? '34px ' : ''}120px minmax(150px,1.2fr) minmax(150px,1.2fr) 110px 120px ${cost ? 'minmax(190px,1.2fr)' : 'minmax(170px,1.2fr)'} 90px`;
 const sentGrid = (selectable: boolean, cost: boolean) => `${selectable ? '34px ' : ''}120px minmax(150px,1.2fr) minmax(150px,1.2fr) minmax(150px,1fr) 130px 130px 120px${cost ? ' 110px' : ''} 190px`;
-const doneGrid = (cost: boolean) => `120px minmax(150px,1.2fr) minmax(150px,1.2fr) minmax(140px,1fr) 120px 120px 110px${cost ? ' 110px' : ''} 130px 150px`;
+const doneGrid = (cost: boolean) => `120px minmax(150px,1.2fr) minmax(150px,1.2fr) minmax(140px,1fr) 120px 120px 110px 120px${cost ? ' 110px' : ''} 130px 150px`;
 
 /**
  * Hàng đợi "Gửi mẫu đối tác" (menu Cận lâm sàng, mockup màn 2–5, docs/DECISIONS.md #291): mẫu xét nghiệm đã lấy của dịch vụ cấu hình "Gửi đối tác" → chọn đối tác, áp giá trả → theo dõi hạn trả
@@ -154,8 +155,8 @@ export function LabPartnerQueuePage() {
       ? [...(selectable ? [''] : []), 'Mã ống', 'Bệnh nhân', 'Dịch vụ', 'Loại mẫu', 'Lấy mẫu lúc', gridCost ? 'Đối tác gợi ý · giá trả' : 'Đối tác gợi ý', 'Chờ']
       : tab === 'sent'
         ? [...(sentSelectable ? [''] : []), 'Mã ống', 'Bệnh nhân', 'Dịch vụ', 'Đối tác', 'Gửi lúc', 'Hạn trả', 'Tình trạng', ...(gridCost ? ['Giá trả'] : []), 'Thao tác']
-        : ['Mã ống', 'Bệnh nhân', 'Dịch vụ', 'Đối tác', 'Gửi lúc', 'Nhận kết quả lúc', 'Thời gian trả', ...(gridCost ? ['Giá trả'] : []), 'Duyệt', 'Thao tác'];
-  const minWidth = tab === 'pending' ? 1000 : tab === 'sent' ? (gridCost ? 1250 : 1130) : gridCost ? 1330 : 1220;
+        : ['Mã ống', 'Bệnh nhân', 'Dịch vụ', 'Đối tác', 'Gửi lúc', 'Nhận kết quả lúc', 'Thời gian trả', 'Chỉ số', ...(gridCost ? ['Giá trả'] : []), 'Duyệt', 'Thao tác'];
+  const minWidth = tab === 'pending' ? 1000 : tab === 'sent' ? (gridCost ? 1250 : 1130) : gridCost ? 1450 : 1340;
   const tabCount = (t: Tab): string => (counts ? String(counts[t]) : '');
 
   return (
@@ -355,6 +356,9 @@ export function LabPartnerQueuePage() {
                       {formatWaitDuration(row.sentAt, new Date(row.receivedAt).getTime())}
                       {row.late && <div className="text-[11.5px]">Quá hạn</div>}
                     </div>
+                    <div className="px-2">
+                      <StatusBadge tone={indicatorSummaryBadge(row.indicators).tone}>{indicatorSummaryBadge(row.indicators).label}</StatusBadge>
+                    </div>
                     {gridCost && <div className="px-2 text-right font-semibold tabular-nums text-slate-900">{row.unitCost !== null ? formatVnd(row.unitCost) : '—'}</div>}
                     <div className="px-2">{row.approval === 'APPROVED' ? <StatusBadge tone="success">Đã duyệt</StatusBadge> : <StatusBadge tone="warning">Chờ duyệt</StatusBadge>}</div>
                     <div className="flex items-center justify-center px-2">
@@ -446,7 +450,12 @@ export function LabPartnerQueuePage() {
           hasNext={nextPending !== undefined}
           canApprove={canApprove}
           canReturn={canReceive}
+          canEnterIndicators={canReceive}
           onClose={() => setResultItemId(null)}
+          onIndicatorsSaved={() => {
+            setNotice(`Đã lưu chỉ số của ${openResult.patientName}.`);
+            setResultItemId(null);
+          }}
           onApproved={(openNext) => {
             setNotice(`Đã duyệt kết quả của ${openResult.patientName}.`);
             setResultItemId(openNext && nextPending ? nextPending.itemId : null);

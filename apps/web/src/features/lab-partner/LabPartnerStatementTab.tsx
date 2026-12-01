@@ -5,7 +5,7 @@ import { toVnDateAndTime } from '../../shared/format/time';
 import { ReportPrintAction } from '../../shared/print/ReportPrintAction';
 import { Button } from '../../shared/ui/Button';
 import { Combobox } from '../../shared/ui/Combobox';
-import { DateInput } from '../../shared/ui/DateInput';
+import { dateRangeChip, DateRangeFilter, FilterChips, FilterField, FilterPopover } from '../../shared/ui/FilterPopover';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { SegmentedToggle } from '../../shared/ui/SegmentedToggle';
@@ -53,55 +53,33 @@ export function LabPartnerStatementTab({ supplierId, supplierCode, supplierName 
   const filtered = hasPeriod || status !== 'ALL';
 
   const toolbar = (
-    <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
-      <div className="flex flex-wrap items-end gap-3">
-        <SegmentedToggle
-          ariaLabel="Tính kỳ theo"
-          value={basis}
-          onChange={setBasis}
-          items={[
-            { id: 'SENT', label: 'Ngày gửi' },
-            { id: 'RECEIVED', label: 'Ngày nhận kết quả' },
-          ]}
-        />
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="lps-from" className="text-sm font-semibold text-slate-800">
-            Từ ngày
-          </label>
-          <div className="w-40">
-            <DateInput id="lps-from" value={from} onChange={setFrom} dense />
-          </div>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="lps-to" className="text-sm font-semibold text-slate-800">
-            Đến ngày
-          </label>
-          <div className="w-40">
-            <DateInput id="lps-to" value={to} onChange={setTo} dense />
-          </div>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="lps-status" className="text-sm font-semibold text-slate-800">
-            Trạng thái
-          </label>
-          <div className="w-48">
-            <Combobox id="lps-status" value={status} onChange={(v) => setStatus(v as StatementStatusFilter)} options={STATEMENT_STATUS_OPTIONS} dense floating />
-          </div>
-        </div>
-        {filtered && (
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => {
-              setFrom('');
-              setTo('');
-              setStatus('ALL');
-            }}
-          >
-            Xoá lọc
-          </Button>
-        )}
-      </div>
+    <div className="mb-3 flex flex-col gap-2">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <FilterPopover
+        activeCount={(basis !== 'RECEIVED' ? 1 : 0) + (from !== initial.from || to !== initial.to ? 1 : 0) + (status !== 'ALL' ? 1 : 0)}
+        onReset={() => {
+          setBasis('RECEIVED');
+          setFrom(initial.from);
+          setTo(initial.to);
+          setStatus('ALL');
+        }}
+      >
+        <FilterField label="Tính kỳ theo">
+          <SegmentedToggle
+            ariaLabel="Tính kỳ theo"
+            value={basis}
+            onChange={setBasis}
+            items={[
+              { id: 'SENT', label: 'Ngày gửi' },
+              { id: 'RECEIVED', label: 'Ngày nhận kết quả' },
+            ]}
+          />
+        </FilterField>
+        <DateRangeFilter idPrefix="lps" from={from} to={to} onFromChange={setFrom} onToChange={setTo} />
+        <FilterField label="Trạng thái" htmlFor="lps-status">
+          <Combobox id="lps-status" value={status} onChange={(v) => setStatus(v as StatementStatusFilter)} options={STATEMENT_STATUS_OPTIONS} dense floating />
+        </FilterField>
+      </FilterPopover>
       <div className="flex flex-wrap items-center gap-3">
         <Button
           type="button"
@@ -115,6 +93,14 @@ export function LabPartnerStatementTab({ supplierId, supplierCode, supplierName 
         </Button>
         <ReportPrintAction spec={printSpec} disabled={actionsDisabled} label="In bảng kê" />
       </div>
+    </div>
+    <FilterChips
+      chips={[
+        ...(basis !== 'RECEIVED' ? [{ key: 'basis', label: 'Tính kỳ theo', value: 'Ngày gửi', onRemove: () => setBasis('RECEIVED') }] : []),
+        ...dateRangeChip(from, to, () => { setFrom(''); setTo(''); }),
+        ...(status !== 'ALL' ? [{ key: 'status', label: 'Trạng thái', value: STATEMENT_STATUS_OPTIONS.find((o) => o.value === status)?.label ?? status, onRemove: () => setStatus('ALL') }] : []),
+      ]}
+    />
     </div>
   );
 

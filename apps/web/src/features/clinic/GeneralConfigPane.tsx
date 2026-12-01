@@ -207,7 +207,7 @@ export function GeneralConfigPane() {
             </>
           ) : (
             <>
-              <span className="rounded-md border border-blue-200 bg-blue-50 px-3 py-1.5 text-base font-semibold text-blue-700">
+              <span className="rounded-md border border-blue-200 bg-blue-50 px-3 py-1.5 text-[15px] font-semibold text-blue-700">
                 {settingsQuery.data.workShiftAssignmentLockGraceDays} ngày
               </span>
               <EditIconButton onClick={() => setEditingGraceDays(true)} />
@@ -248,7 +248,7 @@ export function GeneralConfigPane() {
             </>
           ) : (
             <>
-              <span className="rounded-md border border-blue-200 bg-blue-50 px-3 py-1.5 text-base font-semibold text-blue-700">
+              <span className="rounded-md border border-blue-200 bg-blue-50 px-3 py-1.5 text-[15px] font-semibold text-blue-700">
                 {settingsQuery.data.minWeeklyDaysOff === 0 ? 'Không áp quota' : `${settingsQuery.data.minWeeklyDaysOff} ngày/tuần`}
               </span>
               <EditIconButton onClick={() => setEditingMinDaysOff(true)} />
@@ -427,7 +427,7 @@ export function GeneralConfigPane() {
             </>
           ) : (
             <>
-              <span className="rounded-md border border-blue-200 bg-blue-50 px-3 py-1.5 text-base font-semibold text-blue-700">
+              <span className="rounded-md border border-blue-200 bg-blue-50 px-3 py-1.5 text-[15px] font-semibold text-blue-700">
                 {settingsQuery.data.expiryWarningDays} ngày
               </span>
               <EditIconButton onClick={() => setEditingExpiryWarningDays(true)} />

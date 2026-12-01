@@ -359,7 +359,7 @@ function BookingConfirmDialog({ appointment, date, onConfirm }: { appointment: A
   return (
     <div className="fixed inset-0 z-60 flex items-center justify-center bg-slate-900/50 px-4">
       <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-2xl">
-        <h3 className="mb-2 text-base font-semibold text-slate-900">Đặt lịch thành công</h3>
+        <h3 className="mb-2 text-[15px] font-semibold text-slate-900">Đặt lịch thành công</h3>
         <p className="mb-5 text-sm text-slate-700">
           Đã đặt lịch thành công cho khách hàng <span className="font-semibold">{appointment.fullName}</span> vào lúc{' '}
           <span className="font-semibold">

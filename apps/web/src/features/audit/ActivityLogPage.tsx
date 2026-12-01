@@ -6,7 +6,7 @@ import { ApiError } from '../../shared/api/client';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { Button } from '../../shared/ui/Button';
 import { Combobox } from '../../shared/ui/Combobox';
-import { DateInput } from '../../shared/ui/DateInput';
+import { dateRangeChip, DateRangeFilter, FilterChips, FilterField, FilterPopover } from '../../shared/ui/FilterPopover';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { Skeleton } from '../../shared/ui/Skeleton';
@@ -208,7 +208,6 @@ export function ActivityLogPage() {
   });
 
   const items = useMemo(() => listQuery.data?.pages.flatMap((p) => p.items) ?? [], [listQuery.data]);
-  const hasFilters = Boolean(patient || actorId || from || to);
   const exportMutation = useExportAuditLogMutation();
   // In: tải ĐỦ các trang theo bộ lọc đang xem rồi mới mở hộp in (tối đa REPORT_PRINT_ROW_CAP dòng mới nhất).
   const loadPrintSpec = async () => {
@@ -234,21 +233,20 @@ export function ActivityLogPage() {
       <h1 className="sr-only">Nhật ký hoạt động</h1>
 
       <div className="flex flex-shrink-0 flex-wrap items-center gap-2 px-1">
-        <PatientFilterPicker value={patient} onChange={setPatient} />
-        <Combobox
-          id="activity-log-actor"
-          value={actorId}
-          onChange={setActorId}
-          options={[{ value: '', label: 'Tất cả người dùng' }, ...(usersQuery.data?.items.map((u) => ({ value: u.id, label: u.displayName ?? u.fullName })) ?? [])]}
-        />
-        <DateInput id="activity-log-from" value={from} onChange={setFrom} dense />
-        <span className="text-xs text-slate-400">đến</span>
-        <DateInput id="activity-log-to" value={to} onChange={setTo} dense />
-        {hasFilters && (
-          <Button type="button" variant="secondary" className="px-2.5 py-1.5 text-xs" onClick={clearFilters}>
-            Xoá lọc
-          </Button>
-        )}
+        <FilterPopover activeCount={(patient ? 1 : 0) + (actorId ? 1 : 0) + (from || to ? 1 : 0)} onReset={clearFilters}>
+          <FilterField label="Bệnh nhân">
+            <PatientFilterPicker value={patient} onChange={setPatient} />
+          </FilterField>
+          <FilterField label="Người dùng" htmlFor="activity-log-actor">
+            <Combobox
+              id="activity-log-actor"
+              value={actorId}
+              onChange={setActorId}
+              options={[{ value: '', label: 'Tất cả người dùng' }, ...(usersQuery.data?.items.map((u) => ({ value: u.id, label: u.displayName ?? u.fullName })) ?? [])]}
+            />
+          </FilterField>
+          <DateRangeFilter idPrefix="activity-log" from={from} to={to} onFromChange={setFrom} onToChange={setTo} />
+        </FilterPopover>
         <div className="ml-auto flex items-center gap-2.5">
           <Button
             type="button"
@@ -262,6 +260,14 @@ export function ActivityLogPage() {
           <ReportPrintAction loadSpec={loadPrintSpec} disabled={listQuery.isPending} />
         </div>
       </div>
+      <FilterChips
+        onClearAll={clearFilters}
+        chips={[
+          ...(patient ? [{ key: 'patient', label: 'Bệnh nhân', value: patient.fullName, onRemove: () => setPatient(null) }] : []),
+          ...(actorId ? [{ key: 'actor', label: 'Người dùng', value: (() => { const u = usersQuery.data?.items.find((x) => x.id === actorId); return u ? (u.displayName ?? u.fullName) : '…'; })(), onRemove: () => setActorId('') }] : []),
+          ...dateRangeChip(from, to, () => { setFrom(''); setTo(''); }),
+        ]}
+      />
 
       {listQuery.isPending && (
         <div className="min-h-0 flex-1 space-y-2 overflow-hidden rounded-lg bg-white p-4 shadow-sm">

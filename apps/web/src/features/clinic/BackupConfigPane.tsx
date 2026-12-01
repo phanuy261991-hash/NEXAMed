@@ -15,7 +15,7 @@ import { useBackupConfigQuery, useRunBackupNowMutation, useUpdateBackupConfigMut
 const sectionBoxClassName = 'relative rounded-lg border border-slate-200 p-4 pt-6';
 const sectionBadgeClassName =
   'absolute -top-3 left-4 rounded-md bg-blue-600 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-white';
-const valueChipClassName = 'rounded-md border border-blue-200 bg-blue-50 px-3 py-1.5 text-base font-semibold text-blue-700';
+const valueChipClassName = 'rounded-md border border-blue-200 bg-blue-50 px-3 py-1.5 text-[15px] font-semibold text-blue-700';
 
 const HOUR_OPTIONS = Array.from({ length: 24 }, (_, h) => {
   const label = `${String(h).padStart(2, '0')}:00`;

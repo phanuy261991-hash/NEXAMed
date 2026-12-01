@@ -13,6 +13,7 @@ import {
   exportPatientMedicalRecordRequestSchema,
   listPatientEncounterHistoryQuerySchema,
   patientClinicalSummaryQuerySchema,
+  recordPatientProgressPrintRequestSchema,
   reassignEncounterRequestSchema,
   acknowledgePrescriptionWarningRequestSchema,
   releaseEncounterRequestSchema,
@@ -55,6 +56,26 @@ export class EncounterController {
     const dto = patientClinicalSummaryQuerySchema.parse(query);
     const { tenantId } = req.user!;
     return this.encounterService.getPatientClinicalSummary(tenantId, dto.patientId);
+  }
+
+  /** "Diễn biến" ở màn khám, tab Sinh hiệu (docs/DECISIONS.md #317): sinh hiệu theo thời gian của bệnh nhân qua mọi lượt khám còn hiệu lực. Dữ liệu lâm sàng → `encounter.read_clinical` + ghi nhật ký xem. */
+  @Get('by-patient/:patientId/vital-trend')
+  @RequirePermission('encounter', 'read_clinical')
+  @AuditView('patient', { paramName: 'patientId' })
+  @UseInterceptors(AuditViewInterceptor)
+  async getPatientVitalTrend(@Param('patientId', new ParseUUIDPipe()) patientId: string, @Req() req: Request) {
+    return this.encounterService.getPatientVitalTrend(req.user!.tenantId, patientId);
+  }
+
+  /** Ghi nhật ký "In biểu đồ diễn biến" (lúc người dùng bấm In; việc in là của trình duyệt). */
+  @Post('by-patient/:patientId/progress-print')
+  @HttpCode(200)
+  @RequirePermission('encounter', 'read_clinical')
+  async recordPatientProgressPrint(@Param('patientId', new ParseUUIDPipe()) patientId: string, @Body() body: unknown, @Req() req: Request) {
+    const dto = recordPatientProgressPrintRequestSchema.parse(body);
+    const { tenantId, userId } = req.user!;
+    await this.encounterService.recordPatientProgressPrint(tenantId, userId, patientId, dto, extractRequestMeta(req));
+    return { ok: true };
   }
 
   /**

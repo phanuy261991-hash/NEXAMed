@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowCounterClockwise, Barcode, Eye, Flask, MagnifyingGlass, Printer, Scan, Warning } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, Barcode, Eye, Flask, Printer, Scan, Warning } from '@phosphor-icons/react';
 import { useNavigate } from 'react-router-dom';
 import type { ListParaclinicalQueueQuery, ParaclinicalQueueBucket, ParaclinicalQueueRow } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
@@ -7,7 +7,9 @@ import { formatClockTime } from '../../shared/format/time';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { Button } from '../../shared/ui/Button';
 import { Combobox } from '../../shared/ui/Combobox';
+import { CollapsibleSearch } from '../../shared/ui/CollapsibleSearch';
 import { DateInput } from '../../shared/ui/DateInput';
+import { FilterChips, FilterField, FilterPopover } from '../../shared/ui/FilterPopover';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { Skeleton } from '../../shared/ui/Skeleton';
@@ -230,28 +232,37 @@ export function ParaclinicalQueuePage({ group }: { group: ParaclinicalGroup }) {
               />
             </div>
           )}
-          <div className="w-52">
-            <Combobox id="pq-filter-a" value={filterA} onChange={setFilterA} options={filterOptions.a} dense floating />
-          </div>
-          <div className="w-52">
-            <Combobox id="pq-filter-b" value={filterB} onChange={setFilterB} options={filterOptions.b} dense floating />
-          </div>
-          <div className="w-40">
-            <DateInput id="pq-date" value={date} onChange={(v) => v && setDate(v)} dense />
-          </div>
-          <div className="relative">
-            <MagnifyingGlass size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
-            <input
-              type="search"
-              aria-label="Tìm bệnh nhân"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm tên, mã BN, mã phiếu…"
-              className="w-60 rounded-md border border-slate-300 py-1.5 pl-8 pr-2.5 text-[13px] text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-            />
-          </div>
+          <CollapsibleSearch value={search} onChange={setSearch} placeholder="Tìm tên, mã BN, mã phiếu…" ariaLabel="Tìm bệnh nhân" width={280} />
+          <FilterPopover
+            align="right"
+            activeCount={(filterA ? 1 : 0) + (filterB ? 1 : 0) + (date !== todayVn() ? 1 : 0)}
+            onReset={() => {
+              setFilterA('');
+              setFilterB('');
+              setDate(todayVn());
+            }}
+          >
+            <FilterField label={group === 'lab' ? 'Nhóm xét nghiệm' : 'Loại dịch vụ'} htmlFor="pq-filter-a">
+              <Combobox id="pq-filter-a" value={filterA} onChange={setFilterA} options={filterOptions.a} dense floating />
+            </FilterField>
+            <FilterField label={group === 'lab' ? 'Mẫu bệnh phẩm' : 'Phòng thực hiện'} htmlFor="pq-filter-b">
+              <Combobox id="pq-filter-b" value={filterB} onChange={setFilterB} options={filterOptions.b} dense floating />
+            </FilterField>
+            <FilterField label="Ngày" htmlFor="pq-date">
+              <div className="w-40">
+                <DateInput id="pq-date" value={date} onChange={(v) => v && setDate(v)} dense />
+              </div>
+            </FilterField>
+          </FilterPopover>
         </div>
       </div>
+      <FilterChips
+        chips={[
+          { key: 'date', label: 'Ngày', value: date.split('-').reverse().join('/') },
+          ...(filterA ? [{ key: 'a', label: group === 'lab' ? 'Nhóm xét nghiệm' : 'Loại dịch vụ', value: filterOptions.a.find((o) => o.value === filterA)?.label ?? filterA, onRemove: () => setFilterA('') }] : []),
+          ...(filterB ? [{ key: 'b', label: group === 'lab' ? 'Mẫu bệnh phẩm' : 'Phòng thực hiện', value: filterOptions.b.find((o) => o.value === filterB)?.label ?? filterB, onRemove: () => setFilterB('') }] : []),
+        ]}
+      />
 
       {missingDepartment && (
         <div role="alert" className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-[13px] font-semibold text-amber-800">

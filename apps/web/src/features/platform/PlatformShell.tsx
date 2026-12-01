@@ -33,7 +33,7 @@ export function PlatformShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh bg-slate-50">
       <aside className="flex w-56 flex-none flex-col bg-slate-900 px-2.5 py-4 text-slate-300">
-        <Link to="/" className="px-2.5 text-base font-semibold text-white">
+        <Link to="/" className="px-2.5 text-[15px] font-semibold text-white">
           NEXAMed
         </Link>
         <span className="mx-2.5 mb-4 mt-1 self-start rounded bg-amber-500 px-1.5 py-0.5 text-[10px] font-semibold tracking-widest text-slate-900">NỀN TẢNG</span>

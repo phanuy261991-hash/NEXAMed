@@ -13,7 +13,7 @@ function makeAdapter() {
 }
 
 function fakeBrowser() {
-  const page = { setContent: vi.fn(), pdf: vi.fn().mockResolvedValue(new Uint8Array([1, 2, 3])), close: vi.fn() };
+  const page = { setContent: vi.fn(), evaluate: vi.fn(), pdf: vi.fn().mockResolvedValue(new Uint8Array([1, 2, 3])), close: vi.fn() };
   return { newPage: vi.fn().mockResolvedValue(page), close: vi.fn() };
 }
 

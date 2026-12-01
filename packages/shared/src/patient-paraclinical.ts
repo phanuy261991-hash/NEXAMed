@@ -58,6 +58,8 @@ export const patientParaclinicalResultRowSchema = z.object({
   branchName: z.string().nullable(),
   /** Kết quả của chi nhánh KHÁC chi nhánh đang làm việc — dòng nền xanh nhạt ở giao diện. */
   isOtherBranch: z.boolean(),
+  /** Tên đối tác xét nghiệm khi kết quả là PDF do đối tác trả về (docs/DECISIONS.md #316); `null` với kết quả làm tại phòng khám. */
+  partnerName: z.string().nullable(),
 });
 export type PatientParaclinicalResultRow = z.infer<typeof patientParaclinicalResultRowSchema>;
 
@@ -124,6 +126,8 @@ export const patientIndicatorPointSchema = z.object({
   high: z.number().nullable(),
   branchName: z.string().nullable(),
   isOtherBranch: z.boolean(),
+  /** Lần đo từ PDF của đối tác (docs/DECISIONS.md #316): tên đối tác cho chú thích điểm trên biểu đồ; `null` với kết quả làm tại phòng khám. */
+  partnerName: z.string().nullable(),
 });
 export type PatientIndicatorPoint = z.infer<typeof patientIndicatorPointSchema>;
 

@@ -323,6 +323,8 @@ import {
   updateDepartmentTypeRequestSchema,
   patientClinicalSummaryQuerySchema,
   listPatientEncounterHistoryQuerySchema,
+  patientVitalTrendResponseSchema,
+  recordPatientProgressPrintRequestSchema,
   patientEncounterHistoryResponseSchema,
   medicalRecordParaclinicalResponseSchema,
   patientClinicalSummaryResponseSchema,
@@ -524,6 +526,8 @@ import {
   receiveLabPartnerResultResponseSchema,
   rejectLabPartnerItemRequestSchema,
   approveLabPartnerResultRequestSchema,
+  saveLabPartnerIndicatorsRequestSchema,
+  labPartnerIndicatorSheetSchema,
   returnLabPartnerResultRequestSchema,
   listLabPartnerQueueQuerySchema,
   labPartnerStatementQuerySchema,
@@ -1449,6 +1453,38 @@ registry.registerPath({
     400: errorResponse('patientId/tham số không hợp lệ'),
     401: errorResponse('Thiếu hoặc sai access token'),
     403: errorResponse('Không có quyền patient.read'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/encounters/by-patient/{patientId}/vital-trend',
+  tags: ['encounter'],
+  summary: '"Diễn biến" ở màn khám, tab Sinh hiệu — sinh hiệu theo thời gian của bệnh nhân qua mọi lượt khám còn hiệu lực (mới nhất trước, mọi chi nhánh) kèm dải bình thường (null với dưới 13 tuổi); ghi nhật ký xem',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ patientId: z.string().uuid() }) },
+  responses: {
+    200: jsonResponse('Thành công', envelope(patientVitalTrendResponseSchema)),
+    400: errorResponse('patientId không hợp lệ'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền encounter.read_clinical'),
+    404: errorResponse('Bệnh nhân không có trong công ty'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/encounters/by-patient/{patientId}/progress-print',
+  tags: ['encounter'],
+  summary: 'Ghi nhật ký "In biểu đồ diễn biến" của bệnh nhân (loại + số biểu đồ, không chứa giá trị)',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ patientId: z.string().uuid() }), body: { content: { 'application/json': { schema: recordPatientProgressPrintRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Đã ghi', envelope(z.object({ ok: z.boolean() }))),
+    400: errorResponse('Dữ liệu không hợp lệ'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền encounter.read_clinical'),
+    404: errorResponse('Bệnh nhân không có trong công ty'),
   },
 });
 
@@ -7202,6 +7238,40 @@ registry.registerPath({
     401: errorResponse('Thiếu hoặc sai access token'),
     403: errorResponse('Không có quyền lab_partner.receive'),
     404: errorResponse('Mẫu không ở trạng thái "Đã gửi" hoặc thuộc chi nhánh khác'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/lab-partner-dispatch/items/{itemId}/indicators',
+  tags: ['lab-partner'],
+  summary: 'Gửi mẫu đối tác — bảng chỉ số của một dịch vụ đã nhận kết quả (số đã nhập từ PDF, khoảng tham chiếu theo giới tính × tuổi, cờ ↑ ↓); ghi nhật ký xem',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ itemId: z.string().uuid() }) },
+  responses: {
+    200: jsonResponse('Thành công', envelope(labPartnerIndicatorSheetSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền lab_partner.read'),
+    404: errorResponse('Dịch vụ chưa nhận kết quả hoặc thuộc chi nhánh khác'),
+    409: errorResponse('Công tắc "Dùng đối tác xét nghiệm" đang tắt (LAB_PARTNER_DISABLED)'),
+  },
+});
+
+registry.registerPath({
+  method: 'put',
+  path: '/api/v1/lab-partner-dispatch/items/{itemId}/indicators',
+  tags: ['lab-partner'],
+  summary: 'Gửi mẫu đối tác — người nhận kết quả LƯU số chỉ số gõ từ PDF (tuỳ chọn, chỉ khi chưa duyệt); số sai định dạng thì không ghi gì',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ itemId: z.string().uuid() }), body: { content: { 'application/json': { schema: saveLabPartnerIndicatorsRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Thành công', envelope(z.object({ total: z.number().int(), filled: z.number().int() }))),
+    400: errorResponse('Dữ liệu không hợp lệ'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền lab_partner.receive'),
+    404: errorResponse('Dịch vụ chưa nhận kết quả hoặc thuộc chi nhánh khác'),
+    409: errorResponse('Kết quả đã duyệt, chỉ số không thuộc dịch vụ hoặc bị trùng, hoặc công tắc đang tắt'),
+    422: errorResponse('Số chỉ số sai định dạng (không ghi gì)'),
   },
 });
 

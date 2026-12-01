@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import {
   ArrowsLeftRight,
+  DotsThreeVertical,
   CaretLeft,
   CaretRight,
   CheckCircle,
   ClipboardText,
   DownloadSimple,
   HourglassMedium,
-  MagnifyingGlass,
   Prohibit,
   Stethoscope,
   Wallet,
@@ -20,7 +20,10 @@ import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
 import { useInfiniteScrollSentinel } from '../../shared/hooks/useInfiniteScrollSentinel';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { PendingClosuresStrip } from './PendingClosuresStrip';
+import { ActionMenu, type ActionMenuItem } from '../../shared/ui/ActionMenu';
 import { Button } from '../../shared/ui/Button';
+import { buildGridColumns } from '../../shared/ui/grid-columns';
+import { CollapsibleSearch } from '../../shared/ui/CollapsibleSearch';
 import { CancelEncounterDialog } from '../../shared/ui/CancelEncounterDialog';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
@@ -47,8 +50,8 @@ const DEFAULT_OVERDUE_WAIT_WARNING_MINUTES = 30;
 
 /** Gộp Mã lượt khám + Họ tên + Năm sinh/tuổi + Bác sĩ/Khoa phụ trách + Thao tác (Đổi bác sĩ) —
  * 7 cột thay 10, đúng phản hồi trực tiếp lúc duyệt mockup (bớt cột, gộp thông tin liên quan). */
-const GRID_COLUMNS = '36px 1.3fr 105px 1fr 135px 95px 95px';
-const TABLE_MIN_WIDTH_PX = 700;
+// Khuôn cột + độ rộng tối thiểu dựng từ MỘT danh sách (xem buildGridColumns). Cột Trạng thái đủ rộng cho nhãn "Đã tiếp nhận"; cột Thao tác vừa 2 nút gộp.
+const LIST_GRID = buildGridColumns([36, { min: 160, fr: 1.3 }, 96, { min: 120, fr: 1 }, 138, 112, 56], { gapPx: 0, paddingXPx: 16 });
 const ROW_HEIGHT_PX = 60;
 
 /** Chỉ huỷ được khi còn "sống" — đã COMPLETED/CANCELLED thì không còn thao tác nào ở đây. */
@@ -100,6 +103,11 @@ export function ReceptionListPage() {
   const [search, setSearch] = useState('');
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [reassigningId, setReassigningId] = useState<string | null>(null);
+  /** Hành động của MỘT dòng, gộp trong một nút xổ menu (ô Thao tác hẹp): Đổi bác sĩ chỉ khi đang chờ khám, Hủy khi còn "sống". */
+  const rowActions = (item: ReceptionListItem): ActionMenuItem[] => [
+    ...(item.status === 'CHECKED_IN' ? [{ key: 'reassign', label: 'Đổi bác sĩ', icon: <ArrowsLeftRight size={14} weight="bold" aria-hidden="true" />, onClick: () => setReassigningId(item.encounterId) }] : []),
+    ...(CANCELLABLE_STATUSES.includes(item.status) ? [{ key: 'cancel', label: 'Hủy lượt khám', icon: <XCircle size={14} weight="bold" aria-hidden="true" />, danger: true, onClick: () => setCancellingId(item.encounterId) }] : []),
+  ];
 
   // Danh sách tải THEO LÔ khi cuộn (docs/DECISIONS.md #251): tab + từ khoá lọc ở máy chủ trên CẢ NGÀY; thẻ KPI và số trên tab là số cả ngày do máy chủ trả, không đếm lại trên các dòng đã tải.
   const debouncedSearch = useDebouncedValue(search, 400);
@@ -262,7 +270,7 @@ export function ReceptionListPage() {
               return (
                 <div key={kpiItem.key} className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-4">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-600">{kpiItem.label}</p>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">{kpiItem.label}</p>
                     <p className="mt-1 text-3xl font-semibold tabular-nums text-slate-900">{kpiItem.value}</p>
                   </div>
                   <div className={`flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-lg text-white ${tone.iconBg}`}>
@@ -273,7 +281,7 @@ export function ReceptionListPage() {
             })}
           </div>
 
-          <div className="grid min-h-0 flex-1 grid-cols-1 gap-3.5 xl:grid-cols-[1fr_336px]">
+          <div className="grid min-h-0 flex-1 grid-cols-1 gap-3.5 xl:grid-cols-[1fr_296px]">
             {/* LEFT: filter tabs + bảng */}
             <div className="flex min-h-0 min-w-0 flex-col gap-2.5">
               <div className="flex flex-shrink-0 flex-wrap items-center justify-between gap-2.5 rounded-lg border border-slate-200 bg-white px-3 py-2.5">
@@ -291,16 +299,7 @@ export function ReceptionListPage() {
                     </button>
                   ))}
                 </div>
-                <div className="relative w-full max-w-[220px]">
-                  <MagnifyingGlass size={14} weight="bold" className="pointer-events-none absolute left-2.5 top-2.5 text-slate-400" aria-hidden="true" />
-                  <input
-                    type="text"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Tìm tên, mã LK, SĐT..."
-                    className="w-full rounded-lg border border-slate-300 bg-slate-50 py-1.5 pl-8 pr-3 text-xs focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/40"
-                  />
-                </div>
+                <CollapsibleSearch value={search} onChange={setSearch} placeholder="Tìm tên, mã LK, SĐT..." ariaLabel="Tìm lượt khám" />
               </div>
 
               {visibleItems.length === 0 ? (
@@ -314,10 +313,10 @@ export function ReceptionListPage() {
               ) : (
                 <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
                   <div role="table" aria-label="Bệnh nhân trong ngày" className="scroll-hover min-h-0 flex-1 overflow-x-auto">
-                    <div className="flex h-full w-full flex-col" style={{ minWidth: TABLE_MIN_WIDTH_PX }}>
+                    <div className="flex h-full w-full flex-col" style={{ minWidth: LIST_GRID.minWidth }}>
                       <div
                         role="row"
-                        style={{ gridTemplateColumns: GRID_COLUMNS }}
+                        style={{ gridTemplateColumns: LIST_GRID.template }}
                         className="grid flex-shrink-0 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800"
                       >
                         <div role="columnheader" className="flex items-center justify-center py-2.5">
@@ -333,7 +332,7 @@ export function ReceptionListPage() {
                         <div role="columnheader" className="py-2.5 text-center">Bác sĩ / Khoa phụ trách</div>
                         <div role="columnheader" className="py-2.5 text-center">Giờ tiếp nhận</div>
                         <div role="columnheader" className="py-2.5 text-center">Trạng thái</div>
-                        <div role="columnheader" className="py-2.5 text-center">Thao tác</div>
+                        <div role="columnheader" className="py-2.5 text-center"><span className="sr-only">Thao tác</span></div>
                       </div>
 
                       <div className="scroll-hover flex-1 overflow-y-auto overflow-x-hidden">
@@ -347,7 +346,7 @@ export function ReceptionListPage() {
                             <div
                               key={item.encounterId}
                               role="row"
-                              style={{ gridTemplateColumns: GRID_COLUMNS, minHeight: ROW_HEIGHT_PX }}
+                              style={{ gridTemplateColumns: LIST_GRID.template, minHeight: ROW_HEIGHT_PX }}
                               className={`grid items-center border-b border-slate-100 px-4 text-sm ${
                                 dimmed ? 'bg-slate-50/50' : doctorEnded ? 'bg-rose-50/40 hover:bg-rose-50/70' : 'hover:bg-blue-50/40'
                               }`}
@@ -400,33 +399,10 @@ export function ReceptionListPage() {
                                   ))}
                               </div>
                               <div role="cell" className="text-center">
-                                <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${badge.bg} ${badge.text}`}>{badge.label}</span>
+                                <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${badge.bg} ${badge.text}`}>{badge.label}</span>
                               </div>
-                              <div role="cell" className="flex items-center justify-center gap-1.5">
-                                {item.status === 'CHECKED_IN' && (
-                                  <Button
-                                    type="button"
-                                    variant="info"
-                                    className="flex-shrink-0 px-2.5"
-                                    onClick={() => setReassigningId(item.encounterId)}
-                                    aria-label="Đổi bác sĩ"
-                                    title="Đổi bác sĩ"
-                                  >
-                                    <ArrowsLeftRight size={14} weight="bold" aria-hidden="true" />
-                                  </Button>
-                                )}
-                                {CANCELLABLE_STATUSES.includes(item.status) && (
-                                  <Button
-                                    type="button"
-                                    variant="danger"
-                                    className="flex-shrink-0 px-2.5"
-                                    onClick={() => setCancellingId(item.encounterId)}
-                                    aria-label="Hủy"
-                                    title="Hủy"
-                                  >
-                                    <XCircle size={14} weight="bold" aria-hidden="true" />
-                                  </Button>
-                                )}
+                              <div role="cell" className="flex items-center justify-center">
+                                {rowActions(item).length > 0 && <ActionMenu label="Thao tác" triggerIcon={<DotsThreeVertical size={18} weight="bold" aria-hidden="true" />} items={rowActions(item)} portal />}
                               </div>
                             </div>
                           );

@@ -3,7 +3,7 @@
  * Dựng dữ liệu mẫu SẠCH (tên, địa chỉ, lý do khám thật; không có chữ test/demo) cho công ty "Phòng khám Đa khoa Hòa Hưng" để CHỤP ẢNH giới thiệu phần mềm.
  * Chỉ gọi API HTTP (đúng quy tắc: không ghi CSDL bằng SQL), chạy lại nhiều lần được (bệnh nhân/ca/lịch hẹn đã có thì bỏ qua).
  *
- * Dùng:   node scripts/demo-data/seed-demo-clinic.mjs [--days=5] [--patients=170] [--no-reception]
+ * Dùng:   node scripts/demo-data/seed-demo-clinic.mjs [--days=5] [--patients=170] [--no-reception] [--wait-demo]
  * Biến môi trường: DEMO_API (mặc định http://localhost:3001/api/v1), DEMO_TENANT_ID, DEMO_ADMIN_USER, DEMO_PASSWORD.
  *
  * Danh sách "Bệnh nhân trong ngày" và hàng chờ được dựng theo GIỜ HIỆN TẠI của máy (giờ chờ tính từ lúc tiếp nhận): chạy script ngay trước khi chụp,
@@ -23,6 +23,7 @@ const arg = (name, def) => {
 const DAYS = Number(arg('days', 5));
 const TARGET_PATIENTS = Number(arg('patients', 170));
 const WITH_RECEPTION = !process.argv.includes('--no-reception');
+const WAIT_DEMO = process.argv.includes('--wait-demo'); // thêm người chờ với thời gian chờ khác nhau + ca "Chờ lâu" đỏ + vài người chưa có sinh hiệu
 const WAITING_PER_DOCTOR = Number(arg('waiting', 8)); // số người chờ khám của MỖI bác sĩ (đã thu tiền, chưa vào khám)
 
 // ---------- gọi API ----------
@@ -545,6 +546,32 @@ async function ensureOneDoing(doctors) {
   }
 }
 
+// Chế độ chụp màn hình `--wait-demo`: thêm người chờ khám với thời gian chờ KHÁC NHAU (có vài ca vượt ngưỡng → nhãn "Chờ lâu" đỏ)
+// và vài người CHƯA có sinh hiệu để nhập thử ở màn khám. Đặt ngưỡng cảnh báo 30 phút. Chỉ chạy một lần mỗi ngày.
+const WAIT_DEMO_MINUTES = [4, 8, 13, 19, 26, 33, 47, 62, 88];
+const WAIT_DEMO_NO_VITALS = new Set([1, 3, 6]); // chỉ số trong WAIT_DEMO_MINUTES: 8, 19 và 47 phút (ca 47 phút đang đỏ)
+async function seedWaitDemo(doctors, patients) {
+  await call(ADMIN, 'PATCH', '/clinic-settings', { overdueWaitWarningMinutes: 30 });
+  const items = await getAll(ADMIN, `/reception/list?date=${TODAY}`);
+  const r = rng(`cho-lau-${TODAY}`);
+  const used = new Set(items.map((e) => e.patientId));
+  const idByPhone = new Map(patients.map((p) => [p.phone, p.id]));
+  (await getAll(ADMIN, `/appointments?date=${TODAY}`)).forEach((a) => { const id = idByPhone.get(a.phone); if (id) used.add(id); });
+  const base = { isPriority: false, allowsDeferredPayment: false, patientSourceCode: 'TU_DEN', examFormCode: 'THUONG' };
+  let added = 0;
+  for (const [i, minutes] of WAIT_DEMO_MINUTES.entries()) {
+    const d = doctors[i % doctors.length];
+    const p = poolFor(d.dept, patients, used, r)[0];
+    if (!p) continue;
+    used.add(p.id);
+    const vitals = WAIT_DEMO_NO_VITALS.has(i) ? {} : vitalsFor(r, p);
+    const reg = await call(ADMIN, 'POST', '/reception/direct', { ...base, receptionTypeCode: r() < 0.25 ? 'TAI_KHAM' : 'KHAM_MOI', patientId: p.id, checkedInAt: new Date(NOW.getTime() - minutes * 60_000).toISOString(), chiefComplaint: pick(r, DEPT[d.dept].reasons), doctorId: d.id, services: SERVICE(d.dept), ...vitals });
+    await pay(reg.encounterId ?? reg.id ?? reg.encounter?.id);
+    added++;
+  }
+  log(`Chờ khám (chế độ chụp màn hình): thêm ${added} người, thời gian chờ ${WAIT_DEMO_MINUTES.join('/')} phút, ngưỡng "Chờ lâu" 30 phút.`);
+}
+
 // ---------- chạy ----------
 log(`Dựng dữ liệu mẫu: hôm nay ${TODAY} ${toHHMM(NOW_MIN)} · ${DAYS} ngày lịch hẹn · ${TARGET_PATIENTS} bệnh nhân`);
 await ensureStaff();
@@ -562,6 +589,7 @@ if (WITH_RECEPTION) {
   await normalizeDoing(doctors);
   await topUpWaiting(doctors, patients);
   await ensureOneDoing(doctors);
+  if (WAIT_DEMO) await seedWaitDemo(doctors, patients);
 }
 await diversifyFutureDays(dates.slice(0, DAYS));
 log('Xong. Đăng nhập bằng tài khoản toàn quyền: giamdoc / ' + PASSWORD);

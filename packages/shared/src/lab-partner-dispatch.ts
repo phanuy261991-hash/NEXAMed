@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { paraclinicalResultValueViewSchema } from './paraclinical-result';
 
 /**
  * "Gửi mẫu đối tác" — hàng đợi gửi mẫu xét nghiệm cho đối tác (docs/DECISIONS.md #291, mockup đã duyệt 06/11/2026).
@@ -145,9 +146,44 @@ export type ReceiveLabPartnerResultResponse = z.infer<typeof receiveLabPartnerRe
 export const rejectLabPartnerItemRequestSchema = z.object({ reason: z.string().trim().min(2).max(500) });
 export type RejectLabPartnerItemRequest = z.infer<typeof rejectLabPartnerItemRequestSchema>;
 
-/** Bác sĩ duyệt kết quả đối tác (ký); nhận xét/kết luận là tuỳ chọn. */
-export const approveLabPartnerResultRequestSchema = z.object({ conclusionText: z.string().trim().max(2000).optional() });
+/**
+ * Số chỉ số người nhận kết quả gõ từ PDF của đối tác (docs/DECISIONS.md #316, tuỳ chọn): mỗi dòng một chỉ số của danh mục phòng khám; `valueText` trống/`null` = để trống chỉ số đó.
+ * Chỉ gửi các dòng cần lưu — chỉ số không có mặt trong danh sách giữ nguyên giá trị đã lưu.
+ */
+export const labPartnerIndicatorValueInputSchema = z.object({
+  indicatorId: z.string().uuid(),
+  valueText: z.string().trim().max(200).nullable(),
+});
+export type LabPartnerIndicatorValueInput = z.infer<typeof labPartnerIndicatorValueInputSchema>;
+
+export const saveLabPartnerIndicatorsRequestSchema = z.object({ values: z.array(labPartnerIndicatorValueInputSchema).max(200) });
+export type SaveLabPartnerIndicatorsRequest = z.infer<typeof saveLabPartnerIndicatorsRequestSchema>;
+
+/** Bác sĩ duyệt kết quả đối tác (ký); nhận xét/kết luận là tuỳ chọn; `values` là số chỉ số bác sĩ sửa lại cho khớp PDF (cùng khuôn lưu chỉ số), ghi trước khi ký. */
+export const approveLabPartnerResultRequestSchema = z.object({
+  conclusionText: z.string().trim().max(2000).optional(),
+  values: z.array(labPartnerIndicatorValueInputSchema).max(200).optional(),
+});
 export type ApproveLabPartnerResultRequest = z.infer<typeof approveLabPartnerResultRequestSchema>;
+
+/**
+ * Bảng chỉ số của MỘT dịch vụ đã nhận kết quả đối tác: danh sách chỉ số của danh mục phòng khám kèm khoảng tham chiếu chọn theo giới tính × tuổi bệnh nhân, giá trị đã lưu và cờ ↑ ↓.
+ * `editable` = chưa duyệt (đã duyệt là bản ký, chỉ đọc). Dịch vụ chưa khai chỉ số nào thì `indicators` rỗng — kết quả vẫn duyệt bằng PDF.
+ */
+export const labPartnerIndicatorSheetSchema = z.object({
+  itemId: z.string().uuid(),
+  serviceName: z.string(),
+  editable: z.boolean(),
+  indicators: z.array(paraclinicalResultValueViewSchema),
+  /** Người nhập số lần gần nhất và giờ lưu; `null` khi chưa ai nhập. */
+  enteredByName: z.string().nullable(),
+  enteredAt: z.string().nullable(),
+});
+export type LabPartnerIndicatorSheet = z.infer<typeof labPartnerIndicatorSheetSchema>;
+
+/** Tóm tắt cột "Chỉ số" ở danh sách "Đã có kết quả": `total` = số chỉ số của danh mục, `filled` = số chỉ số đã có giá trị. */
+export const labPartnerIndicatorSummarySchema = z.object({ total: z.number().int().nonnegative(), filled: z.number().int().nonnegative() });
+export type LabPartnerIndicatorSummary = z.infer<typeof labPartnerIndicatorSummarySchema>;
 
 /** Trả lại kỹ thuật viên (sai tệp, thiếu trang): bỏ kết quả đã nhận, mẫu về "Đã gửi chờ kết quả", đảo bút toán công nợ. Chỉ khi chưa duyệt. */
 export const returnLabPartnerResultRequestSchema = z.object({ reason: z.string().trim().min(2).max(500) });
@@ -185,6 +221,8 @@ export const labPartnerDoneRowSchema = z.object({
   fileName: z.string(),
   /** Đường dẫn ký có hạn tới tệp PDF (60 phút). */
   fileUrl: z.string(),
+  /** Số chỉ số đã nhập từ PDF (xem `labPartnerIndicatorSummarySchema`). */
+  indicators: labPartnerIndicatorSummarySchema,
 });
 export type LabPartnerDoneRow = z.infer<typeof labPartnerDoneRowSchema>;
 

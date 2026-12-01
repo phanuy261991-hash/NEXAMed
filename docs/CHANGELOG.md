@@ -2,6 +2,25 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 01/12/2026 (phần 2) — Hộp "Diễn biến" ở màn khám: chỉ số xét nghiệm + sinh hiệu + in biểu đồ (`docs/DECISIONS.md` #317, code xong, chưa kiểm Chrome)
+
+- Màn khám có nút "Xem diễn biến" (cạnh dải sinh hiệu và ở khối Kết quả CLS) mở hộp 2 tab: Chỉ số xét nghiệm (danh sách + biểu đồ + bảng, khoảng 3/12 tháng/Tất cả, ô tích chọn chỉ số để in) và Sinh hiệu (mạch, huyết áp 2 đường, nhiệt độ, SpO2, cân nặng, BMI theo các lượt khám); trẻ dưới 13 tuổi không tô dải bình thường. In biểu đồ theo mẫu in báo cáo, không ô chữ ký, có nhật ký in.
+- Máy chủ thêm `GET /encounters/by-patient/:id/vital-trend` và `POST .../progress-print` (không migration). Test: API 7 ca (có công ty B + chi nhánh khác), core +3, web +14.
+
+## 01/12/2026 — Nhập chỉ số từ PDF đối tác (`docs/DECISIONS.md` #316)
+
+- Kết quả PDF của đối tác nay nhập được số chỉ số cạnh PDF (tuỳ chọn): người nhận kết quả gõ số, cờ ↑ ↓ tự tính theo khoảng tham chiếu danh mục, bác sĩ đối chiếu/sửa rồi duyệt (ký cả PDF lẫn số). Danh sách có cột "Chỉ số" (Chỉ PDF / Nhập dở / Đã nhập). Kết quả đã duyệt hiện chip bất thường ở hồ sơ bệnh nhân, có điểm trên biểu đồ diễn biến, kèm tên đối tác. Không migration, không quyền mới.
+- Test: API 6 ca mới (có công ty B + chi nhánh khác + đột biến), web +8, Chrome thật localhost và IP LAN HTTP.
+
+## 30/11/2026 — Đổi font toàn app sang Be Vietnam Pro; bộ lọc ẩn vào nút "Bộ lọc" (`docs/DECISIONS.md` #314, #315)
+
+- Font đóng gói trong app (chạy LAN không Internet), chữ đưa về tầm font cũ bằng `font-size-adjust`, chữ đậm trên màn hình dùng nét Medium; bệnh án PDF nhúng font. Menu 14px, số lớn giữ nguyên cỡ gốc.
+- Sửa lỗi cột bảng bị ép hẹp có từ trước (Tồn kho, Tra cứu kết quả, Phiếu chỉ định, Thuốc & Vật tư, Nhà cung cấp, Sổ kho, Bệnh nhân) bằng hàm dùng chung `grid-columns.ts`.
+- Tiếp nhận: khung bác sĩ hẹp lại, nút Đổi bác sĩ/Hủy gộp thành ⋮, ô tìm kiếm thu thành kính lúp. Bỏ hai dòng chú thích mockup thừa.
+- Bộ lọc popup (`FilterPopover`, `CollapsibleSearch`) cho 29 tab báo cáo theo kỳ, Tra cứu kết quả, Phiếu chỉ định, Yêu cầu cấp hàng, Đơn đặt hàng NCC; các màn còn lại làm ở phiên sau.
+- Bộ kiểm giao diện thêm kiểm font thật, chữ xuống dòng, cột quá hẹp. Test web 925 xanh, typecheck + lint sạch.
+- Nút "Bộ lọc" đổi thành icon phễu (chip báo số bộ lọc đang bật); áp thêm cho Ca thu ngân, Nhật ký hoạt động, Sổ kho, Hao hụt điều chuyển, Thanh toán NCC, Bảng kê đối tác, Phiếu nhập/xuất kho, Hàng đợi cận lâm sàng, Sổ khám bệnh và chip cho 8 tab báo cáo còn thiếu. Nút ⋮ ở Tiếp nhận thành icon phẳng. Menu trái: cha 16px, con 14,5px.
+
 ## 29/11/2026 (phần 4) — Công tắc "Bắt buộc CCCD/CMND với bệnh nhân từ 18 tuổi" (`docs/DECISIONS.md` #313)
 
 - Cấu hình chung có khối "Hồ sơ bệnh nhân" với công tắc (mặc định BẬT, giữ luật cũ). TẮT: CCCD luôn tuỳ chọn ở form thêm bệnh nhân, lúc Tiếp nhận và Nhập Excel; hồ sơ đã có không bị ảnh hưởng; CCCD có ghi mà sai vẫn bị chặn. Máy chủ và form theo cùng công tắc. Không migration.

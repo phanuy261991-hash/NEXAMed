@@ -1,6 +1,7 @@
 import type {
   ApproveLabPartnerResultRequest,
   ImportInspectResponse,
+  LabPartnerIndicatorSheet,
   LabPartnerPendingSummary,
   LabPartnerPriceImportCommitResponse,
   LabPartnerPriceImportPreviewResponse,
@@ -13,6 +14,7 @@ import type {
   ReceiveLabPartnerResultResponse,
   RejectLabPartnerItemRequest,
   ReturnLabPartnerResultRequest,
+  SaveLabPartnerIndicatorsRequest,
   ListLabPartnerPendingResponse,
   ListLabPartnerQueueQuery,
   ListLabPartnerSentResponse,
@@ -87,6 +89,15 @@ export async function rejectLabPartnerItem(itemId: string, body: RejectLabPartne
 
 export async function approveLabPartnerResult(itemId: string, body: ApproveLabPartnerResultRequest): Promise<void> {
   unwrap(await getApiClient().POST('/api/v1/lab-partner-dispatch/items/{itemId}/approve', { params: { path: { itemId } }, body }));
+}
+
+/** Bảng chỉ số của một dịch vụ đã nhận kết quả đối tác (docs/DECISIONS.md #316). */
+export async function getLabPartnerIndicators(itemId: string): Promise<LabPartnerIndicatorSheet> {
+  return unwrap(await getApiClient().GET('/api/v1/lab-partner-dispatch/items/{itemId}/indicators', { params: { path: { itemId } } })) as LabPartnerIndicatorSheet;
+}
+
+export async function saveLabPartnerIndicators(itemId: string, body: SaveLabPartnerIndicatorsRequest): Promise<{ total: number; filled: number }> {
+  return unwrap(await getApiClient().PUT('/api/v1/lab-partner-dispatch/items/{itemId}/indicators', { params: { path: { itemId } }, body })) as { total: number; filled: number };
 }
 
 export async function returnLabPartnerResult(itemId: string, body: ReturnLabPartnerResultRequest): Promise<void> {

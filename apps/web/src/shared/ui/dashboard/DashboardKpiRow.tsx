@@ -55,9 +55,9 @@ export function DashboardKpiRow({ items, minCardWidth = 220 }: { items: Dashboar
             {item.trend && <Sparkline values={item.trend.values} color={item.solid ? '#ffffff' : SPARKLINE_COLOR[item.tone]} ariaLabel={item.trend.label} />}
           </div>
           {item.delta && (
-            <span className={`mt-2.5 flex items-center gap-1 text-[13px] font-medium ${item.solid ? 'text-blue-100' : DELTA_CLASS[item.delta.tone]}`}>
-              {item.delta.direction === 'up' && <ArrowUp size={12} weight="bold" aria-hidden="true" />}
-              {item.delta.direction === 'down' && <ArrowDown size={12} weight="bold" aria-hidden="true" />}
+            <span className={`mt-2.5 flex items-start gap-1 text-xs font-medium leading-snug ${item.solid ? 'text-blue-100' : DELTA_CLASS[item.delta.tone]}`}>
+              {item.delta.direction === 'up' && <ArrowUp size={12} weight="bold" aria-hidden="true" className="mt-[3px] flex-none" />}
+              {item.delta.direction === 'down' && <ArrowDown size={12} weight="bold" aria-hidden="true" className="mt-[3px] flex-none" />}
               {item.delta.text}
             </span>
           )}

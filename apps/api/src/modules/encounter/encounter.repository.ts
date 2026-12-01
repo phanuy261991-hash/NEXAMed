@@ -439,6 +439,27 @@ export class EncounterRepository {
   }
 
   /**
+   * "Diễn biến" ở màn khám, tab Sinh hiệu (docs/DECISIONS.md #317): ngày sinh của bệnh nhân (null = không có bệnh nhân này trong công ty → 404) và sinh hiệu qua mọi lượt khám CÒN HIỆU LỰC
+   * (bỏ lượt đã huỷ/không đến), mọi chi nhánh (đi theo người bệnh), mới nhất trước, tối đa `limit` dòng. Không có số tiền nên không phải che gì.
+   */
+  async findPatientVitalTrend(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    patientId: string,
+    limit: number,
+  ): Promise<{ dob: Date; rows: Array<VitalSign & { encounter: { encounterNo: string | null; doctorId: string | null } }> } | null> {
+    const patient = await tx.patient.findFirst({ where: { tenantId, id: patientId, deletedAt: null }, select: { dob: true } });
+    if (!patient) return null;
+    const rows = await tx.vitalSign.findMany({
+      where: { tenantId, deletedAt: null, encounter: { tenantId, patientId, deletedAt: null, status: { notIn: ['CANCELLED', 'NO_SHOW'] } } },
+      orderBy: { measuredAt: 'desc' },
+      take: limit,
+      include: { encounter: { select: { encounterNo: true, doctorId: true } } },
+    });
+    return { dob: patient.dob, rows };
+  }
+
+  /**
    * Trang "Hồ sơ bệnh nhân" (`GET /encounters/patient-clinical-summary`) — cố ý KHÔNG lọc theo
    * `data_scope` của `encounter.read` (đã chốt: xem đầy đủ mọi bác sĩ, liên tục chăm sóc), gate
    * bằng `patient.read` (global) ở tầng controller. `vitalSigns` KHÔNG lọc theo `status` lượt khám
