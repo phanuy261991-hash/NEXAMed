@@ -26,7 +26,7 @@ const VIEW_ITEMS: ReadonlyArray<{ id: VitalView; label: string }> = [
 ];
 
 /**
- * Thẻ "Sinh hiệu theo lượt khám" của hồ sơ bệnh nhân có thêm chế độ Biểu đồ (docs/DECISIONS.md #319, mockup đã duyệt 02/12/2026): nút chuyển Bảng / Biểu đồ ở đầu thẻ, mặc định mở Bảng
+ * Thẻ "Sinh hiệu theo lượt khám" của hồ sơ bệnh nhân có thêm chế độ Biểu đồ (docs/DECISIONS.md #319, mockup đã duyệt 01/12/2026): nút chuyển Bảng / Biểu đồ ở đầu thẻ, mặc định mở Bảng
  * như cũ (chỉ tải dữ liệu biểu đồ khi bấm "Biểu đồ"). Biểu đồ dùng lại `VitalProgressTab` và bản in của hộp "Diễn biến" ở màn khám: sinh hiệu mọi lượt khám còn hiệu lực, mọi chi nhánh; khoảng
  * 3 tháng / 12 tháng / Tất cả chỉ lọc điểm hiển thị; "In biểu đồ" in cả sáu biểu đồ. Quyền giống màn khám (`encounter.read_clinical`); thiếu quyền thì chỉ thấy bảng, không có nút chuyển.
  */

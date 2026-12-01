@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { Icon } from '@phosphor-icons/react';
 
 /**
- * Pill thông tin có nhãn: nền trắng, viền mảnh 1px, nhãn nhạt + giá trị đậm (docs/DECISIONS.md #320, mockup đã chốt 02/12/2026). Dùng cho dòng thông tin bệnh nhân (Mã BN, giới, tuổi/ngày sinh, SĐT...)
+ * Pill thông tin có nhãn: nền trắng, viền mảnh 1px, nhãn nhạt + giá trị đậm (docs/DECISIONS.md #320, mockup đã chốt 01/12/2026). Dùng cho dòng thông tin bệnh nhân (Mã BN, giới, tuổi/ngày sinh, SĐT...)
  * ở hồ sơ bệnh nhân và màn khám cho cùng một kiểu. `accent` = viền + giá trị xanh (dùng cho Mã BN). Giá trị dài (địa chỉ) tự cắt `…` trong khung của hàng chứa nó, tên đầy đủ ở `title`.
  */
 export function InfoPill({

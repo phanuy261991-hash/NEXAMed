@@ -2,13 +2,13 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
-## 02/12/2026 (phần 2) — Cảnh báo dị ứng thanh đỏ đặc + pill thông tin bệnh nhân (`docs/DECISIONS.md` #320)
+## 01/12/2026 (phần 5) — Cảnh báo dị ứng thanh đỏ đặc + pill thông tin bệnh nhân (`docs/DECISIONS.md` #320)
 
 - Banner dị ứng ở hồ sơ bệnh nhân và màn khám đổi sang thanh nền đỏ đặc, chữ trắng, chip trắng (không còn nền hồng nhạt viền hồng nhạt). Dòng Mã BN / giới / tuổi / SĐT dùng pill viền mảnh nền trắng (`InfoPill`) cho cả hai màn.
 - Sửa: danh sách "+N" không còn đóng ngay khi vừa rê chuột vừa bấm; pill địa chỉ dài không tràn khung ở màn hẹp.
 - Test: web 957 đạt, Chrome thật localhost và IP LAN 33/33.
 
-## 02/12/2026 — Biểu đồ sinh hiệu ở hồ sơ bệnh nhân (`docs/DECISIONS.md` #319)
+## 01/12/2026 (phần 4) — Biểu đồ sinh hiệu ở hồ sơ bệnh nhân (`docs/DECISIONS.md` #319)
 
 - Thẻ "Sinh hiệu theo lượt khám" ở hồ sơ có nút chuyển Bảng / Biểu đồ: biểu đồ 6 đại lượng, khoảng 3/12 tháng/Tất cả, nút mắt mở lượt khám, "In biểu đồ" (cả 6 biểu đồ, có nhật ký in). Mặc định vẫn là Bảng; người không có quyền xem lâm sàng chỉ thấy bảng. Dùng lại API và bản in của hộp "Diễn biến", không migration.
 - Test: web +2, Chrome thật localhost và IP LAN 26/26. Thêm test đột biến cho truy vấn sinh hiệu (xoá mềm) ở API.
