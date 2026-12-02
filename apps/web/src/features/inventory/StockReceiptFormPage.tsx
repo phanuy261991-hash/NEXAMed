@@ -27,6 +27,7 @@ import { useActorDepartmentId, useDataScope, useHasPermission } from '../auth/us
 import { useCashAccountsQuery } from '../cash-book/cash-account.queries';
 import { BaseQuantityHint } from '../drug/BaseQuantityHint';
 import { useDrugsQuery } from '../drug/drug.queries';
+import { DRUG_SEARCH_RESULT_LIMIT, DrugResultLimitHint } from '../drug/DrugResultLimitHint';
 import { QuickAddItemDialog } from '../drug/QuickAddItemDialog';
 import { QuickAddItemRow } from '../drug/QuickAddItemRow';
 import { isNoItemMatch } from '../drug/quick-add-search';
@@ -317,7 +318,7 @@ export function StockReceiptFormPage() {
   // còn giữ giá trị cũ tới 300ms sau, khiến dropdown kết quả cũ còn hiện thêm 1 khoảng ngắn sau khi
   // đã thêm dòng — bấm thêm lần nữa trong khoảng đó tạo ra 2 dòng trùng cùng 1 thuốc.
   const isSearchingDrug = drugQuery.trim() !== '';
-  const drugSearchQuery = useDrugsQuery({ q: debouncedDrugQuery.trim() || undefined });
+  const drugSearchQuery = useDrugsQuery({ q: debouncedDrugQuery.trim() || undefined, limit: DRUG_SEARCH_RESULT_LIMIT }, { enabled: isSearchingDrug });
   const searchResults = isSearchingDrug ? (drugSearchQuery.data?.items ?? []) : [];
   // Chỉ coi là "không có mặt hàng nào" khi kết quả của ĐÚNG chuỗi đang gõ đã về và rỗng; phiếu nhận theo đơn đặt hàng không thêm được mặt hàng ngoài đơn nên không mở hộp thêm nhanh.
   const noItemMatches = isNoItemMatch({ query: drugQuery, debouncedQuery: debouncedDrugQuery, isSuccess: drugSearchQuery.isSuccess, isFetching: drugSearchQuery.isFetching, rawResultCount: searchResults.length });
@@ -719,6 +720,7 @@ export function StockReceiptFormPage() {
                       <Plus size={15} weight="bold" className="text-blue-600" aria-hidden="true" />
                     </button>
                   ))}
+                  <DrugResultLimitHint shown={drugSearchQuery.data?.items.length ?? 0} total={drugSearchQuery.data?.totalCount} className="px-1 py-1 text-xs text-slate-400" />
                 </div>
               )}
             </div>

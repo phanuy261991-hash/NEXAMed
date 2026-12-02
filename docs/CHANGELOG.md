@@ -7,6 +7,7 @@
 - Danh mục tải theo lô 100 mặt hàng khi cuộn (tìm/lọc ở máy chủ, thanh "Đang hiển thị X / Y dòng"), thay vì tải cả danh sách 2 MB; trang đầu 112 KB, 30–90 ms. Gõ ô tìm khi đã tải nhiều dòng không còn đứng hình (dòng bảng tách thành thành phần `memo`). Lỗi tải lô kế không còn thay cả bảng bằng khung lỗi.
 - Ô chọn thuốc khi kê đơn/đơn mẫu chỉ tìm khi đã gõ, hiện tối đa 50 kết quả kèm "Đang hiện 50 / N"; trước đây chưa gõ gì vẫn tải cả danh sách và gửi mọi id lên hỏi tồn kho (hỏng ở kho đủ lớn).
 - `GET /drugs` nhận `limit`/`cursor` (không truyền = như cũ). Test: API +3 ca (đột biến bắt), Chrome thật localhost + IP LAN 26/26 và 9/9.
+- Cùng cách sửa cho ô tìm mặt hàng ở Phiếu nhập/xuất, Điều chuyển, Kiểm kê, Yêu cầu cấp hàng, Đơn đặt hàng NCC, Phát thuốc: mở trang không còn tải cả danh sách, gõ mới tìm và hiện tối đa 50 kết quả kèm "Đang hiện 50 / N". Kiểm kê chỉ tải đủ danh mục khi mở "Thêm theo nhóm".
 
 ## 02/12/2026 — Lịch làm việc: thiết kế lại lưới của tôi + nhân viên (`docs/DECISIONS.md` #324)
 

@@ -19,6 +19,7 @@ import { useCollapsedGroups } from '../../shared/hooks/useCollapsedGroups';
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
 import { useActorDepartmentId, useDataScope, useHasPermission } from '../auth/usePermission';
 import { useDrugsQuery } from '../drug/drug.queries';
+import { DRUG_SEARCH_RESULT_LIMIT, DrugResultLimitHint } from '../drug/DrugResultLimitHint';
 import { useWarehousesQuery } from '../drug/warehouse.queries';
 import { useReferenceCatalogQuery } from '../reference-catalog/reference-catalog.queries';
 import { getDrugBatchBalances } from './inventory.api';
@@ -155,7 +156,7 @@ export function StockCountFormPage() {
 
   const debouncedDrugQuery = useDebouncedValue(drugQuery, 300);
   const isSearchingDrug = drugQuery.trim() !== '';
-  const drugSearchQuery = useDrugsQuery({ q: debouncedDrugQuery.trim() || undefined });
+  const drugSearchQuery = useDrugsQuery({ q: debouncedDrugQuery.trim() || undefined, limit: DRUG_SEARCH_RESULT_LIMIT }, { enabled: isSearchingDrug });
   const existingDrugIds = useMemo(() => new Set(lines.map((l) => l.drugId)), [lines]);
   const searchResults = isSearchingDrug ? (drugSearchQuery.data?.items ?? []).filter((d) => !existingDrugIds.has(d.id)) : [];
 
@@ -169,7 +170,8 @@ export function StockCountFormPage() {
   }, [balancesQuery.data]);
 
   // Danh mục đầy đủ (không lọc theo ô tìm) — phục vụ panel "Thêm theo nhóm".
-  const allDrugsQuery = useDrugsQuery({});
+  // Chỉ tải cả danh mục khi mở panel "Thêm theo nhóm" (kho nghìn mặt hàng, #325).
+  const allDrugsQuery = useDrugsQuery({}, { enabled: groupPanelOpen });
   const groupCatalogQuery = useReferenceCatalogQuery('DRUG_GROUP');
 
   function makeFlatLine(drug: DrugSummary): DraftLine {
@@ -532,6 +534,7 @@ export function StockCountFormPage() {
                       <span className="font-medium text-slate-900">{d.name}</span> <span className="text-xs font-semibold text-slate-400">({d.code})</span>
                     </button>
                   ))}
+                  <DrugResultLimitHint shown={drugSearchQuery.data?.items.length ?? 0} total={drugSearchQuery.data?.totalCount} className="px-3 py-2 text-xs text-slate-400" />
                 </div>
               )}
             </div>

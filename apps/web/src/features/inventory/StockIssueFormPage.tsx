@@ -16,6 +16,7 @@ import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
 import { useActorDepartmentId, useDataScope, useHasPermission } from '../auth/usePermission';
 import { useDepartmentOptionsQuery } from '../department/department.queries';
 import { useDrugsQuery } from '../drug/drug.queries';
+import { DRUG_SEARCH_RESULT_LIMIT, DrugResultLimitHint } from '../drug/DrugResultLimitHint';
 import { useSuppliersQuery } from '../drug/supplier.queries';
 import { useWarehousesQuery } from '../drug/warehouse.queries';
 import { SupplierDebtAdjustmentBadge } from '../supplier-debt/SupplierDebtAdjustmentBadge';
@@ -191,7 +192,7 @@ export function StockIssueFormPage() {
 
   const debouncedDrugQuery = useDebouncedValue(drugQuery, 300);
   const isSearchingDrug = drugQuery.trim() !== '';
-  const drugSearchQuery = useDrugsQuery({ q: debouncedDrugQuery.trim() || undefined });
+  const drugSearchQuery = useDrugsQuery({ q: debouncedDrugQuery.trim() || undefined, limit: DRUG_SEARCH_RESULT_LIMIT }, { enabled: isSearchingDrug });
   const existingDrugIds = useMemo(() => new Set(lines.map((l) => l.drugId)), [lines]);
   const searchResults = isSearchingDrug ? (drugSearchQuery.data?.items ?? []).filter((d) => !existingDrugIds.has(d.id)) : [];
 
@@ -495,6 +496,7 @@ export function StockIssueFormPage() {
                     <span className="font-medium text-slate-900">{d.name}</span> <span className="text-xs font-semibold text-slate-400">({d.code})</span>
                   </button>
                 ))}
+                <DrugResultLimitHint shown={drugSearchQuery.data?.items.length ?? 0} total={drugSearchQuery.data?.totalCount} className="px-3 py-2 text-xs text-slate-400" />
               </div>
             )}
           </div>

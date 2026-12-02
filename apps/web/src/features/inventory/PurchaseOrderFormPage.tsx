@@ -19,6 +19,7 @@ import { makeDraftId } from '../../shared/make-draft-id';
 import { useHasPermission } from '../auth/usePermission';
 import { BaseQuantityHint } from '../drug/BaseQuantityHint';
 import { useDrugsQuery } from '../drug/drug.queries';
+import { DRUG_SEARCH_RESULT_LIMIT, DrugResultLimitHint } from '../drug/DrugResultLimitHint';
 import { QuickAddItemDialog } from '../drug/QuickAddItemDialog';
 import { QuickAddItemRow } from '../drug/QuickAddItemRow';
 import { isNoItemMatch } from '../drug/quick-add-search';
@@ -181,7 +182,7 @@ export function PurchaseOrderFormPage() {
 
   const debouncedDrugQuery = useDebouncedValue(drugQuery, 300);
   const isSearching = drugQuery.trim() !== '';
-  const drugSearch = useDrugsQuery({ q: debouncedDrugQuery.trim() || undefined });
+  const drugSearch = useDrugsQuery({ q: debouncedDrugQuery.trim() || undefined, limit: DRUG_SEARCH_RESULT_LIMIT }, { enabled: isSearching });
   const existingDrugIds = useMemo(() => new Set(lines.map((l) => l.drugId)), [lines]);
   const searchResults = isSearching ? (drugSearch.data?.items ?? []).filter((d) => !existingDrugIds.has(d.id)) : [];
   // Chỉ coi là "không có mặt hàng nào" khi kết quả của ĐÚNG chuỗi đang gõ đã về và rỗng (không phải đang chờ, không phải chỉ vì mặt hàng đã có sẵn trong đơn).
@@ -433,6 +434,7 @@ export function PurchaseOrderFormPage() {
                   <span className="font-medium text-slate-900">{d.name}</span> <span className="text-xs font-semibold text-slate-400">({d.code})</span>
                 </button>
               ))}
+              <DrugResultLimitHint shown={drugSearch.data?.items.length ?? 0} total={drugSearch.data?.totalCount} className="px-3 py-2 text-xs text-slate-400" />
             </div>
           )}
         </div>

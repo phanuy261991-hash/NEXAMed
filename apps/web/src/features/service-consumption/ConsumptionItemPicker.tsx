@@ -3,6 +3,7 @@ import { MagnifyingGlass } from '@phosphor-icons/react';
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { useDrugsQuery } from '../drug/drug.queries';
+import { DRUG_SEARCH_RESULT_LIMIT } from '../drug/DrugResultLimitHint';
 import type { ConsumptionPickItem } from './consumption-model';
 
 /**
@@ -32,7 +33,7 @@ export function ConsumptionItemPicker({
   // Kết quả chỉ ứng với từ khoá đã ổn định: lúc đang gõ (từ khoá chưa kịp truyền sang máy chủ) KHÔNG cho Enter chọn nhầm kết quả của từ khoá trước.
   const settled = query === debounced;
   const searching = debounced.trim() !== '';
-  const search = useDrugsQuery({ q: debounced.trim() || undefined });
+  const search = useDrugsQuery({ q: debounced.trim() || undefined, limit: DRUG_SEARCH_RESULT_LIMIT }, { enabled: searching });
   const results = searching ? (search.data?.items ?? []).filter((d) => !excludeDrugIds.includes(d.id)).slice(0, 8) : [];
 
   useEffect(() => {

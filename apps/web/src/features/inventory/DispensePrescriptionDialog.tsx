@@ -16,6 +16,7 @@ import { formatVnd } from '../../shared/format/currency';
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
 import { useActorDepartmentId, useDataScope, useHasPermission } from '../auth/usePermission';
 import { useDrugsQuery } from '../drug/drug.queries';
+import { DRUG_SEARCH_RESULT_LIMIT, DrugResultLimitHint } from '../drug/DrugResultLimitHint';
 import { useWarehousesQuery } from '../drug/warehouse.queries';
 import { useCreateStockIssueMutation, usePrescriptionDispenseStatusQuery } from './inventory.queries';
 import { MedicineLabelPrintPanel } from './MedicineLabelPrintPanel';
@@ -131,7 +132,7 @@ export function DispensePrescriptionDialog({ prescriptionId, onClose, onDispense
   const [success, setSuccess] = useState<SuccessInfo | null>(null);
   const [otcQuery, setOtcQuery] = useState('');
   const debouncedOtcQuery = useDebouncedValue(otcQuery, 300);
-  const otcSearch = useDrugsQuery({ q: debouncedOtcQuery.trim() || undefined, prescriptionOnly: false, sellableOnly: true });
+  const otcSearch = useDrugsQuery({ q: debouncedOtcQuery.trim() || undefined, prescriptionOnly: false, sellableOnly: true, limit: DRUG_SEARCH_RESULT_LIMIT }, { enabled: otcQuery.trim() !== '' });
 
   // Dòng đã phát ĐỦ — chỉ đọc, tính thẳng từ query, không đưa vào draft (không bao giờ sửa được).
   const fullyDispensedLines = statusQuery.data?.lines.filter((l) => l.remainingQuantity === 0) ?? [];
@@ -625,6 +626,7 @@ export function DispensePrescriptionDialog({ prescriptionId, onClose, onDispense
                           {d.defaultSellPrice !== null && <span className="ml-1.5 text-xs text-slate-500">{formatVnd(d.defaultSellPrice)}</span>}
                         </button>
                       ))}
+                      <DrugResultLimitHint shown={otcSearch.data?.items.length ?? 0} total={otcSearch.data?.totalCount} className="px-1 py-1 text-xs text-slate-400" />
                     </div>
                   )}
                 </div>

@@ -9,6 +9,7 @@ import { ReasonConfirmDialog } from '../../shared/ui/ReasonConfirmDialog';
 import { SegmentedToggle } from '../../shared/ui/SegmentedToggle';
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
 import { useDrugsQuery } from '../drug/drug.queries';
+import { DRUG_SEARCH_RESULT_LIMIT } from '../drug/DrugResultLimitHint';
 import { useAddStockRequestLinesMutation, useNoteStockRequestMutation, useWithdrawStockRequestLinesMutation } from './stock-request.queries';
 
 const textareaClass = 'w-full rounded-md border border-slate-300 px-3 py-2 text-[14px] font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20';
@@ -115,7 +116,7 @@ export function StockRequestAddLinesDialog({ request, onClose }: { request: Stoc
   const debounced = useDebouncedValue(query, 300);
   const [drafts, setDrafts] = useState<AddLineDraft[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const search = useDrugsQuery({ q: debounced.trim() || undefined });
+  const search = useDrugsQuery({ q: debounced.trim() || undefined, limit: DRUG_SEARCH_RESULT_LIMIT }, { enabled: query.trim() !== '' });
   const taken = useMemo(() => new Set([...request.lines.map((l) => l.drugId), ...drafts.map((d) => d.drugId)]), [request.lines, drafts]);
   const results = query.trim() === '' ? [] : (search.data?.items ?? []).filter((d) => !taken.has(d.id)).slice(0, 8);
   const afterAccept = request.status === 'ACCEPTED';

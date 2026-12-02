@@ -17,6 +17,7 @@ import { makeDraftId } from '../../shared/make-draft-id';
 import { showBranchInfo } from '../branch/branch-visibility';
 import { useAuthStore } from '../auth/auth.store';
 import { useDrugsQuery } from '../drug/drug.queries';
+import { DRUG_SEARCH_RESULT_LIMIT, DrugResultLimitHint } from '../drug/DrugResultLimitHint';
 import { useStockBalancesQuery } from './inventory.queries';
 import {
   useCreateStockRequestMutation,
@@ -128,7 +129,7 @@ export function StockRequestFormPage() {
 
   const debouncedDrugQuery = useDebouncedValue(drugQuery, 300);
   const isSearching = drugQuery.trim() !== '';
-  const drugSearch = useDrugsQuery({ q: debouncedDrugQuery.trim() || undefined });
+  const drugSearch = useDrugsQuery({ q: debouncedDrugQuery.trim() || undefined, limit: DRUG_SEARCH_RESULT_LIMIT }, { enabled: isSearching });
   const existingDrugIds = useMemo(() => new Set(lines.map((l) => l.drugId)), [lines]);
   const searchResults = isSearching ? (drugSearch.data?.items ?? []).filter((d) => !existingDrugIds.has(d.id)) : [];
 
@@ -373,6 +374,7 @@ export function StockRequestFormPage() {
                   <span className="font-medium text-slate-900">{d.name}</span> <span className="text-xs font-semibold text-slate-400">({d.code})</span>
                 </button>
               ))}
+              <DrugResultLimitHint shown={drugSearch.data?.items.length ?? 0} total={drugSearch.data?.totalCount} className="px-3 py-2 text-xs text-slate-400" />
             </div>
           )}
         </div>
