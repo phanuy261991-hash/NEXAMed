@@ -79,7 +79,7 @@ Menu con "Hẹn tái khám" ở "Tiếp nhận và Đặt lịch": 4 tab, tìm k
 
 ## Bàn giao mới nhất
 
-Hiện KHÔNG có file bàn giao mở (phiên 02/12/2026 đã làm xong việc dở của lưới Lịch làm việc, chi tiết ở DECISIONS #324 + CHANGELOG). Việc kế tiếp: chủ dự án xem các chỗ khác mockup của #324; commit + push; phát hành `0.9.8` khi sẵn sàng (xem dòng "Gói dev `0.9.8-beta.1`" ở trên).
+**`docs/handoffs/HANDOFF-KhoLon-LichLamViec-BoCai-2026-12-02.md`** (chốt 02/12/2026, ĐỌC TRƯỚC): mọi việc đã commit + push (`54625875`); không có việc dở bắt buộc. Gồm: lưới Lịch làm việc (#324, đã chốt), gói dev 0.9.8-beta.2 nâng cấp đạt, kiểm bộ cài Docker thật, Danh mục Thuốc & Vật tư cho kho > 2.000 mặt hàng (#325, chốt không cuộn ảo); việc chờ duy nhất: phát hành `0.9.8` khi chủ dự án muốn; kèm trạng thái máy dev và các bẫy.
 
 Các bản bàn giao cũ đã được gỡ khỏi thư mục làm việc (chủ dự án chốt chỉ giữ bản mới nhất; không đọc lại). Khi cần tra một việc cũ: tìm theo số quyết định/ngày trong `docs/DECISIONS.md` và `docs/CHANGELOG.md` trước; cần đúng bản bàn giao thì `git log --all --diff-filter=D --name-only -- docs/handoffs` để tìm commit gỡ rồi `git show <commit>^:docs/handoffs/<tên tệp>`.
 
