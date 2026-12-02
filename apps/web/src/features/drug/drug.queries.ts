@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CreateDrugRequest, DrugItemType, UpdateDrugRequest } from '@nexamed/shared';
 import { useAppConfig } from '../../app/AppConfigProvider';
 import type { ImportInput } from '../../shared/api/import-file';
@@ -6,7 +6,10 @@ import { queryKey } from '../../shared/api/query-keys';
 import { commitDrugImport, createDrug, getDrug, listDrugs, updateDrug } from './drug.api';
 
 /** Dữ liệu do `clinic_admin` sửa qua UI quản lý — không `staleTime: Infinity`, invalidate sau mỗi mutation. */
-export function useDrugsQuery(params: { q?: string; itemType?: DrugItemType; includeInactive?: boolean; prescriptionOnly?: boolean; sellableOnly?: boolean } = {}) {
+export function useDrugsQuery(
+  params: { q?: string; itemType?: DrugItemType; includeInactive?: boolean; prescriptionOnly?: boolean; sellableOnly?: boolean; limit?: number } = {},
+  options: { enabled?: boolean } = {},
+) {
   const { tenantId } = useAppConfig();
   return useQuery({
     queryKey: queryKey(
@@ -17,9 +20,48 @@ export function useDrugsQuery(params: { q?: string; itemType?: DrugItemType; inc
       params.includeInactive ? 'all' : 'active',
       params.prescriptionOnly === undefined ? 'any' : String(params.prescriptionOnly),
       params.sellableOnly ? 'sellable' : 'all-items',
+      params.limit === undefined ? 'no-limit' : `limit-${params.limit}`,
     ),
     queryFn: () =>
-      listDrugs({ q: params.q, itemType: params.itemType, includeInactive: params.includeInactive ?? false, prescriptionOnly: params.prescriptionOnly, sellableOnly: params.sellableOnly }),
+      listDrugs({
+        q: params.q,
+        itemType: params.itemType,
+        includeInactive: params.includeInactive ?? false,
+        prescriptionOnly: params.prescriptionOnly,
+        sellableOnly: params.sellableOnly,
+        limit: params.limit,
+        cursor: undefined,
+      }),
+    // `limit` (#325): ô tìm thuốc chỉ cần vài chục kết quả đầu — kho nghìn mặt hàng không tải cả danh sách; kết quả kèm `totalCount` để báo "còn N kết quả khác". Không truyền = tải đủ như cũ.
+    enabled: options.enabled ?? true,
+  });
+}
+
+/** Số mặt hàng mỗi lô của Danh mục Thuốc & Vật tư — kho hàng nghìn mặt hàng không tải cả danh sách một lần (#325). */
+const DRUG_PAGE_SIZE = 100;
+
+/**
+ * Danh mục Thuốc & Vật tư — cuộn tải theo lô, tìm/lọc ở máy chủ. `totalCount` (tổng số dòng khớp bộ lọc) chỉ có ở lô đầu. Cùng tiền tố khoá `drug` với `useDrugsQuery` nên mọi
+ * mutation thuốc làm mới cả hai. Chỗ chọn thuốc khác (kê đơn, kho...) vẫn dùng `useDrugsQuery` tải đủ danh sách để chọn/tìm tại chỗ.
+ */
+export function useDrugsPageQuery(params: { q?: string; itemType?: DrugItemType; includeInactive?: boolean }) {
+  const { tenantId } = useAppConfig();
+  return useInfiniteQuery({
+    queryKey: queryKey(tenantId, 'drug', 'page', params.q ?? '', params.itemType ?? 'ANY', params.includeInactive ? 'all' : 'active'),
+    queryFn: ({ pageParam }: { pageParam: string | undefined }) =>
+      listDrugs({
+        q: params.q,
+        itemType: params.itemType,
+        includeInactive: params.includeInactive ?? false,
+        prescriptionOnly: undefined,
+        sellableOnly: undefined,
+        limit: DRUG_PAGE_SIZE,
+        cursor: pageParam,
+      }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    // Giữ danh sách cũ trong lúc gõ tìm/đổi bộ lọc để bảng không nhấp nháy về khung xương.
+    placeholderData: keepPreviousData,
   });
 }
 

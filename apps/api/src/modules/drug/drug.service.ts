@@ -154,14 +154,24 @@ export class DrugService {
 
   async list(tenantId: string, query: ListDrugsQuery): Promise<ListDrugsResponse> {
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
-      const rows = await this.drugRepository.list(tx, tenantId, {
+      const filters = {
         q: query.q,
         itemType: query.itemType,
         includeInactive: query.includeInactive,
         prescriptionOnly: query.prescriptionOnly,
         sellableOnly: query.sellableOnly,
-      });
-      return { items: rows.map((r) => this.toSummary(r)) };
+      };
+      const rows = await this.drugRepository.list(tx, tenantId, { ...filters, limit: query.limit, cursor: query.cursor });
+      if (!query.limit) return { items: rows.map((r) => this.toSummary(r)) };
+      // Phân trang (#325): lấy dư 1 dòng; trang đầu (không cursor) kèm tổng số dòng khớp bộ lọc.
+      const hasMore = rows.length > query.limit;
+      const page = hasMore ? rows.slice(0, query.limit) : rows;
+      const totalCount = query.cursor ? undefined : await this.drugRepository.count(tx, tenantId, filters);
+      return {
+        items: page.map((r) => this.toSummary(r)),
+        nextCursor: hasMore ? page[page.length - 1]!.id : null,
+        ...(totalCount !== undefined ? { totalCount } : {}),
+      };
     });
   }
 

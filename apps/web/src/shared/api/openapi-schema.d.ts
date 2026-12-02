@@ -15042,6 +15042,8 @@ export interface paths {
                     includeInactive?: boolean | ("true" | "false");
                     prescriptionOnly?: boolean | ("true" | "false");
                     sellableOnly?: boolean | ("true" | "false");
+                    limit?: number;
+                    cursor?: string;
                 };
                 header?: never;
                 path?: never;
@@ -15133,6 +15135,8 @@ export interface paths {
                                     isActive: boolean;
                                     version: number;
                                 }[];
+                                nextCursor?: string | null;
+                                totalCount?: number;
                             };
                             meta: Record<string, never>;
                         };

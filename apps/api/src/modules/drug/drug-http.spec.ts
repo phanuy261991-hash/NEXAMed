@@ -476,6 +476,81 @@ describe('HTTP e2e — /api/v1/drugs', () => {
     expect(res.body.data.items.some((d: { name: string }) => d.name === 'Bơm tiêm GĐ1')).toBe(true);
   });
 
+  // #325 — phân trang cursor cho Danh mục Thuốc & Vật tư (kho hàng nghìn mặt hàng): chỉ khi truyền `limit`; không truyền = trả tất cả như cũ.
+  it('#325 phân trang — duyệt hết các trang đúng thứ tự tên/id, không lặp, không sót (kể cả trùng tên); totalCount chỉ ở trang đầu; nextCursor null ở trang cuối', async () => {
+    const prefix = `Phantrang${randomUUID().replace(/-/g, '').slice(0, 8)}`;
+    // 5 mặt hàng, hai cặp trùng tên (thứ tự phải ổn định nhờ id) — tạo xen kẽ để thứ tự tạo khác thứ tự tên.
+    const names = [`${prefix} B`, `${prefix} A`, `${prefix} B`, `${prefix} C`, `${prefix} A`];
+    for (const name of names) await createDrug(clinicAdminToken, { name });
+
+    const all = await request(app.getHttpServer()).get('/api/v1/drugs').query({ q: prefix }).set(authed(doctorToken));
+    expect(all.status).toBe(200);
+    expect(all.body.data.items).toHaveLength(5);
+    // Không truyền `limit` → giữ nguyên hình dạng cũ, không có nextCursor/totalCount.
+    expect(all.body.data).not.toHaveProperty('nextCursor');
+    expect(all.body.data).not.toHaveProperty('totalCount');
+    const expectedIds = all.body.data.items.map((d: { id: string }) => d.id);
+    expect(all.body.data.items.map((d: { name: string }) => d.name)).toEqual([...names].sort());
+
+    const collected: string[] = [];
+    let cursor: string | undefined;
+    const pageSizes: number[] = [];
+    for (let guard = 0; guard < 10; guard++) {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/drugs')
+        .query({ q: prefix, limit: 2, ...(cursor ? { cursor } : {}) })
+        .set(authed(doctorToken));
+      expect(res.status).toBe(200);
+      pageSizes.push(res.body.data.items.length);
+      collected.push(...res.body.data.items.map((d: { id: string }) => d.id));
+      if (guard === 0) expect(res.body.data.totalCount).toBe(5);
+      else expect(res.body.data).not.toHaveProperty('totalCount');
+      cursor = res.body.data.nextCursor ?? undefined;
+      if (!cursor) break;
+    }
+    expect(pageSizes).toEqual([2, 2, 1]);
+    expect(collected).toEqual(expectedIds);
+    expect(new Set(collected).size).toBe(5);
+  });
+
+  it('#325 phân trang — lọc itemType/includeInactive áp cho cả đếm và các trang; limit/cursor sai định dạng → 400', async () => {
+    const prefix = `Phantrang${randomUUID().replace(/-/g, '').slice(0, 8)}`;
+    const hidden = await createDrug(clinicAdminToken, { name: `${prefix} An`, itemType: 'SUPPLY' });
+    await createDrug(clinicAdminToken, { name: `${prefix} Bom`, itemType: 'SUPPLY' });
+    await createDrug(clinicAdminToken, { name: `${prefix} Cam`, itemType: 'MEDICINE' });
+    await request(app.getHttpServer())
+      .patch(`/api/v1/drugs/${hidden.body.data.id as string}`)
+      .set(authed(clinicAdminToken))
+      .send({ isActive: false, version: hidden.body.data.version });
+
+    const supplies = await request(app.getHttpServer()).get('/api/v1/drugs').query({ q: prefix, itemType: 'SUPPLY', limit: 10 }).set(authed(doctorToken));
+    expect(supplies.body.data.totalCount).toBe(1);
+    expect(supplies.body.data.items).toHaveLength(1);
+    expect(supplies.body.data.nextCursor).toBeNull();
+    const withHidden = await request(app.getHttpServer()).get('/api/v1/drugs').query({ q: prefix, itemType: 'SUPPLY', includeInactive: 'true', limit: 10 }).set(authed(doctorToken));
+    expect(withHidden.body.data.totalCount).toBe(2);
+
+    expect((await request(app.getHttpServer()).get('/api/v1/drugs').query({ limit: 201 }).set(authed(doctorToken))).status).toBe(400);
+    expect((await request(app.getHttpServer()).get('/api/v1/drugs').query({ limit: 0 }).set(authed(doctorToken))).status).toBe(400);
+    expect((await request(app.getHttpServer()).get('/api/v1/drugs').query({ limit: 10, cursor: 'khong-phai-uuid' }).set(authed(doctorToken))).status).toBe(400);
+  });
+
+  it('#325 phân trang — cách ly tenant: tenant B không thấy mặt hàng tenant A ở trang đầu, đếm, hay khi dùng id của tenant A làm cursor', async () => {
+    const prefix = `Phantrang${randomUUID().replace(/-/g, '').slice(0, 8)}`;
+    const created = await createDrug(clinicAdminToken, { name: `${prefix} A` });
+    await createDrug(clinicAdminToken, { name: `${prefix} B` });
+    const idA = created.body.data.id as string;
+
+    const first = await request(app.getHttpServer()).get('/api/v1/drugs').query({ q: prefix, limit: 10 }).set(authed(tenantBAdminToken));
+    expect(first.status).toBe(200);
+    expect(first.body.data.items).toHaveLength(0);
+    expect(first.body.data.totalCount).toBe(0);
+
+    const withForeignCursor = await request(app.getHttpServer()).get('/api/v1/drugs').query({ limit: 200, cursor: idA }).set(authed(tenantBAdminToken));
+    expect(withForeignCursor.status).toBe(200);
+    expect(withForeignCursor.body.data.items.some((d: { name: string }) => d.name.startsWith(prefix))).toBe(false);
+  });
+
   // Rà soát #151 đối chiếu tài liệu quy chuẩn kho thuốc/VTYT — bổ sung bắt buộc Nhóm thuốc/Đường
   // dùng/Hoạt chất (chỉ Thuốc) và Giá bán/Hãng sản xuất (cả 2 loại), cùng 2 trường mới Rx/OTC +
   // phân loại kiểm soát đặc biệt (docs/DECISIONS.md #151).

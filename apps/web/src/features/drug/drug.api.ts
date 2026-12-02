@@ -21,6 +21,8 @@ export async function listDrugs(query: ListDrugsQuery): Promise<ListDrugsRespons
           includeInactive: query.includeInactive ? 'true' : undefined,
           prescriptionOnly: query.prescriptionOnly === undefined ? undefined : query.prescriptionOnly ? 'true' : 'false',
           sellableOnly: query.sellableOnly ? 'true' : undefined,
+          limit: query.limit,
+          cursor: query.cursor,
         },
       },
     }),

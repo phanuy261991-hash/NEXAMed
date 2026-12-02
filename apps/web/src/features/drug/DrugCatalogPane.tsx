@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { EMPTY_LIST } from '../../shared/empty-list';
 import { useSearchParams } from 'react-router-dom';
 import { ArrowCounterClockwise, CaretDown, ClockCounterClockwise, DownloadSimple, Eye, EyeSlash, FirstAidKit, MagnifyingGlass, PencilSimple, Pill, Plus, Prohibit, Trash, UploadSimple, WarningCircle, X } from '@phosphor-icons/react';
@@ -39,7 +39,9 @@ import { validateUnitChain } from './drug-unit-chain';
 import { DrugImportDialog } from './DrugImportDialog';
 import { exportDrugs } from './drug.api';
 import { formatDobDisplay } from '../../shared/format/date';
-import { useCreateDrugMutation, useDrugsQuery, useUpdateDrugMutation } from './drug.queries';
+import { useCreateDrugMutation, useDrugQuery, useDrugsPageQuery, useUpdateDrugMutation } from './drug.queries';
+import { useInfiniteScrollSentinel } from '../../shared/hooks/useInfiniteScrollSentinel';
+import { InfiniteListFooter, InfiniteScrollTail } from '../../shared/ui/InfiniteListFooter';
 import { getDrug } from './drug.api';
 import { DrugItemTypeBadge, ITEM_TYPE_LABEL } from './drug-item-type';
 import { useUnitNameByCode } from './useUnitNameByCode';
@@ -130,6 +132,110 @@ interface FormUnitRow {
   sellPriceDisplay: string;
 }
 
+interface DrugRowHandlers {
+  onOpen: (id: string) => void;
+  onToggle: (id: string) => void;
+  onEdit: (item: DrugSummary) => void;
+  onDeactivate: (item: DrugSummary) => void;
+  onReactivate: (item: DrugSummary) => void;
+}
+
+/** Một dòng của Danh mục Thuốc & Vật tư — `memo` để kho hàng nghìn mặt hàng không bị dựng lại cả bảng mỗi lần gõ ô tìm hay tải thêm lô (#325). Chỉ nhận giá trị nguyên thuỷ + `d` (đổi khi mặt hàng được tải lại). */
+const DrugRow = memo(function DrugRow({
+  d,
+  isOpen,
+  checked,
+  canManage,
+  groupName,
+  unitName,
+  handlers,
+}: {
+  d: DrugSummary;
+  isOpen: boolean;
+  checked: boolean;
+  canManage: boolean;
+  groupName: string | undefined;
+  unitName: string | undefined;
+  handlers: DrugRowHandlers;
+}) {
+  return (
+      <tr
+        tabIndex={0}
+        onClick={() => handlers.onOpen(d.id)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handlers.onOpen(d.id);
+          }
+        }}
+        className={`cursor-pointer border-b border-slate-100 ${isOpen ? 'bg-blue-50/70' : 'hover:bg-slate-50'} ${d.isActive ? '' : 'opacity-50'}`}
+      >
+        <td className="px-3 py-2.5 text-center" onClick={(e) => e.stopPropagation()}>
+          <SelectionCheckbox checked={checked} onChange={() => handlers.onToggle(d.id)} ariaLabel={`Chọn ${d.name}`} />
+        </td>
+        <td className="px-1 py-2.5 text-center">
+          <Eye size={15} weight="regular" className={isOpen ? 'text-blue-600' : 'text-slate-400'} aria-hidden="true" />
+        </td>
+        <td className="whitespace-nowrap px-3 py-2.5 text-center font-semibold tabular-nums text-slate-800">{d.code}</td>
+        <td className="px-3 py-2.5 text-left">
+          <div className="flex flex-wrap items-center gap-y-1 font-medium text-slate-900">
+            {d.name}
+            {d.itemType === 'MEDICINE' && <ControlTypeBadge controlType={d.controlType} />}
+            {d.itemType === 'MEDICINE' && d.isTraditional && (
+              <span className="ml-2 inline-block shrink-0 whitespace-nowrap rounded-full bg-brand-teal px-2 py-0.5 text-[11px] font-semibold text-white">Đông y</span>
+            )}
+          </div>
+          {d.activeIngredient && <div className="truncate text-xs font-medium text-slate-500">{d.activeIngredient}</div>}
+        </td>
+        <td className="px-3 py-2.5 text-center">
+          <DrugItemTypeBadge itemType={d.itemType} />
+        </td>
+        <td className="px-3 py-2.5 text-left font-medium text-slate-700">
+          {d.drugGroupCode ? (groupName ?? d.drugGroupCode) : <span className="text-slate-400">{d.itemType === 'SUPPLY' ? 'Chưa phân nhóm' : '—'}</span>}
+        </td>
+        <td className="px-3 py-2.5 text-center">
+          {d.itemType === 'SUPPLY' && d.supplyUsageNature ? (
+            <StatusBadge tone={d.supplyUsageNature === 'SINGLE_USE' ? 'success' : 'warning'}>{SUPPLY_USAGE_NATURE_LABEL[d.supplyUsageNature]}</StatusBadge>
+          ) : (
+            <span className="text-slate-400">—</span>
+          )}
+        </td>
+        <td className="px-3 py-2.5 text-center font-medium text-slate-700">{d.baseUnitCode ? (unitName ?? d.baseUnitCode) : d.unit ?? '—'}</td>
+        <td className="px-3 py-2.5 text-center font-medium tabular-nums text-slate-900">
+          {d.internalUseOnly ? (
+            <span className="inline-block whitespace-nowrap rounded-md bg-slate-300 px-2 py-0.5 text-xs font-semibold text-slate-600">Chỉ dùng nội bộ</span>
+          ) : d.defaultSellPrice !== null ? (
+            `${d.defaultSellPrice.toLocaleString('vi-VN')} đ`
+          ) : (
+            '—'
+          )}
+        </td>
+        <td className="px-3 py-2.5 text-center">
+          {d.isBatchManaged ? (
+            <span className="inline-block whitespace-nowrap rounded-md bg-blue-600 px-2 py-0.5 text-xs font-semibold text-white">Theo lô</span>
+          ) : (
+            <span className="inline-block rounded-md bg-slate-300 px-2 py-0.5 text-xs font-semibold text-slate-600">Không</span>
+          )}
+        </td>
+        <td className="px-3 py-2.5 text-center">
+          <StatusBadge tone={d.isActive ? 'success' : 'neutral'}>{d.isActive ? 'Đang dùng' : 'Đã ẩn'}</StatusBadge>
+        </td>
+        {canManage && (
+          <td className="px-3 py-2.5 text-center" onClick={(e) => e.stopPropagation()}>
+            <div className="flex flex-nowrap items-center justify-center gap-1.5">
+              <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => handlers.onEdit(d)} />
+              {d.isActive ? (
+                <RowActionButton icon={Prohibit} label="Ẩn" tone="danger" onClick={() => handlers.onDeactivate(d)} />
+              ) : (
+                <RowActionButton icon={ArrowCounterClockwise} label="Kích hoạt lại" tone="primary" onClick={() => handlers.onReactivate(d)} />
+              )}
+            </div>
+          </td>
+        )}
+      </tr>
+  );
+});
+
 /**
  * Danh mục Thuốc & Vật tư y tế (Sprint 4, S4-03; mở rộng Giai đoạn 1 của Kho Thuốc & Vật tư y tế —
  * docs/DECISIONS.md #146, mockup Artifact duyệt qua nhiều vòng). Pill "Thuốc & Vật tư" trong trang
@@ -165,7 +271,8 @@ export function DrugCatalogPane() {
     setDetailTab('info');
   }
 
-  const query = useDrugsQuery({ q: debouncedSearch.trim() || undefined, itemType: itemTypeFilter === 'ALL' ? undefined : itemTypeFilter, includeInactive });
+  // Cuộn tải theo lô, tìm/lọc ở máy chủ (#325) — kho nghìn mặt hàng không tải cả danh sách một lần.
+  const query = useDrugsPageQuery({ q: debouncedSearch.trim() || undefined, itemType: itemTypeFilter === 'ALL' ? undefined : itemTypeFilter, includeInactive });
   const createMutation = useCreateDrugMutation();
   const updateMutation = useUpdateDrugMutation();
 
@@ -206,7 +313,15 @@ export function DrugCatalogPane() {
   const drugRouteNameByCode = useMemo(() => new Map((drugRouteQuery.data?.items ?? []).map((i) => [i.code, i.name])), [drugRouteQuery.data]);
   const activeIngredientNameByCode = useMemo(() => new Map((activeIngredientQuery.data?.items ?? []).map((i) => [i.code, i.name])), [activeIngredientQuery.data]);
 
-  const items = query.data?.items ?? EMPTY_LIST;
+  const items = useMemo(() => query.data?.pages.flatMap((p) => p.items) ?? EMPTY_LIST, [query.data]);
+  const totalCount = query.data?.pages[0]?.totalCount ?? items.length;
+  // Đọc cờ lỗi tải-thêm trước khi `query` bị thu hẹp kiểu theo nhánh hiển thị bên dưới.
+  const nextPageFailed = query.isFetchNextPageError;
+  const sentinelRef = useInfiniteScrollSentinel({
+    enabled: (query.hasNextPage ?? false) && !query.isFetchingNextPage && !query.isError,
+    onReach: () => void query.fetchNextPage(),
+    watchKey: items.length,
+  });
   const itemIds = items.map((d) => d.id);
   const rowSelection = useRowSelection(itemIds);
   const guard = useEditedRecordGuard({
@@ -216,7 +331,10 @@ export function DrugCatalogPane() {
     onFresh: (fresh) => setModal((prev) => (fresh && prev ? { ...prev, mode: 'edit', item: fresh } : null)),
     onReloaded: () => void query.refetch(),
   });
-  const selectedItem = items.find((d) => d.id === selectedId) ?? null;
+  // Danh sách chỉ giữ các lô đã tải: mặt hàng mở từ liên kết ngoài (`?drugId=`) có thể chưa nằm trong đó nên đọc riêng theo id.
+  const selectedInList = items.find((d) => d.id === selectedId) ?? null;
+  const selectedFallbackQuery = useDrugQuery(selectedId !== null && selectedInList === null ? selectedId : null);
+  const selectedItem = selectedInList ?? selectedFallbackQuery.data ?? null;
 
   // Mở thẳng panel chi tiết + đúng tab khi điều hướng từ nơi khác (ví dụ "Tồn kho" bấm tên thuốc
   // sang thẳng tab "Tồn kho theo lô") — chỉ mở 1 lần khi danh sách vừa tải xong, không lặp lại mỗi
@@ -224,15 +342,14 @@ export function DrugCatalogPane() {
   const [searchParams] = useSearchParams();
   const deepLinkHandledRef = useRef(false);
   useEffect(() => {
-    if (deepLinkHandledRef.current || items.length === 0) return;
+    if (deepLinkHandledRef.current || !query.isSuccess) return;
     const deepLinkDrugId = searchParams.get('drugId');
     if (!deepLinkDrugId) return;
     deepLinkHandledRef.current = true;
-    if (!items.some((d) => d.id === deepLinkDrugId)) return;
     setSelectedId(deepLinkDrugId);
     const tab = searchParams.get('tab');
     if (tab === 'batches' || tab === 'ledger' || tab === 'history') setDetailTab(tab);
-  }, [items, searchParams]);
+  }, [query.isSuccess, searchParams]);
 
   /** Lỗi thao tác nhanh ở danh sách: xung đột phiên bản → báo rõ + tải lại danh sách; lỗi khác dùng câu thống nhất. */
   function handleActionError(err: unknown) {
@@ -272,6 +389,20 @@ export function DrugCatalogPane() {
     setActionError(null);
     updateMutation.mutate({ id: item.id, body: { isActive: true, version: item.version } }, { onError: handleActionError });
   }
+
+  // Dòng bảng là thành phần `memo` (#325): bộ xử lý phải ỔN ĐỊNH (đọc giá trị mới nhất qua ref) thì gõ ô tìm/chọn dòng/tải lô kế mới không dựng lại hàng nghìn dòng.
+  const latestRowActions = useRef({ openDetail, toggle: rowSelection.toggle, handleReactivate });
+  latestRowActions.current = { openDetail, toggle: rowSelection.toggle, handleReactivate };
+  const rowHandlers = useMemo<DrugRowHandlers>(
+    () => ({
+      onOpen: (id) => latestRowActions.current.openDetail(id),
+      onToggle: (id) => latestRowActions.current.toggle(id),
+      onEdit: (item) => setModal({ mode: 'edit', itemType: item.itemType, item }),
+      onDeactivate: (item) => setDeactivateTarget(item),
+      onReactivate: (item) => latestRowActions.current.handleReactivate(item),
+    }),
+    [],
+  );
 
   return (
     <div className="flex h-full flex-col">
@@ -353,7 +484,8 @@ export function DrugCatalogPane() {
       </div>
 
       {actionError && <ErrorBanner message={actionError} />}
-      {query.isError && <ErrorBanner message="Không tải được danh mục." onRetry={() => query.refetch()} />}
+      {/* Lỗi tải LÔ KẾ không thay bảng bằng khung lỗi (các dòng đã có giữ nguyên, thanh dưới bảng báo lỗi + "Thử lại"). */}
+      {query.isError && !nextPageFailed && <ErrorBanner message="Không tải được danh mục." onRetry={() => query.refetch()} />}
 
       {query.isLoading && (
         <div className="space-y-2">
@@ -367,9 +499,9 @@ export function DrugCatalogPane() {
         <EmptyState icon={MagnifyingGlass} title="Chưa có mặt hàng nào" description="Thêm thuốc/vật tư mới hoặc thử từ khoá khác." />
       )}
 
-      {query.isSuccess && items.length > 0 && (
-        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white">
-          <div className="scroll-hover h-full overflow-auto">
+      {query.data !== undefined && items.length > 0 && (
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white">
+          <div className="scroll-hover min-h-0 flex-1 overflow-auto">
             <table className="w-full min-w-[1208px] border-collapse text-sm">
               <thead className="sticky top-0 z-10">
                 <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
@@ -393,85 +525,29 @@ export function DrugCatalogPane() {
               </thead>
               <tbody>
                 {items.map((d) => (
-                  <tr
+                  <DrugRow
                     key={d.id}
-                    tabIndex={0}
-                    onClick={() => openDetail(d.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        openDetail(d.id);
-                      }
-                    }}
-                    className={`cursor-pointer border-b border-slate-100 ${selectedId === d.id ? 'bg-blue-50/70' : 'hover:bg-slate-50'} ${d.isActive ? '' : 'opacity-50'}`}
-                  >
-                    <td className="px-3 py-2.5 text-center" onClick={(e) => e.stopPropagation()}>
-                      <SelectionCheckbox checked={rowSelection.isSelected(d.id)} onChange={() => rowSelection.toggle(d.id)} ariaLabel={`Chọn ${d.name}`} />
-                    </td>
-                    <td className="px-1 py-2.5 text-center">
-                      <Eye size={15} weight="regular" className={selectedId === d.id ? 'text-blue-600' : 'text-slate-400'} aria-hidden="true" />
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2.5 text-center font-semibold tabular-nums text-slate-800">{d.code}</td>
-                    <td className="px-3 py-2.5 text-left">
-                      <div className="flex flex-wrap items-center gap-y-1 font-medium text-slate-900">
-                        {d.name}
-                        {d.itemType === 'MEDICINE' && <ControlTypeBadge controlType={d.controlType} />}
-                        {d.itemType === 'MEDICINE' && d.isTraditional && (
-                          <span className="ml-2 inline-block shrink-0 whitespace-nowrap rounded-full bg-brand-teal px-2 py-0.5 text-[11px] font-semibold text-white">Đông y</span>
-                        )}
-                      </div>
-                      {d.activeIngredient && <div className="truncate text-xs font-medium text-slate-500">{d.activeIngredient}</div>}
-                    </td>
-                    <td className="px-3 py-2.5 text-center">
-                      <DrugItemTypeBadge itemType={d.itemType} />
-                    </td>
-                    <td className="px-3 py-2.5 text-left font-medium text-slate-700">
-                      {d.drugGroupCode ? ((d.itemType === 'SUPPLY' ? supplyGroupCatalog.nameByCode : drugGroupNameByCode).get(d.drugGroupCode) ?? d.drugGroupCode) : <span className="text-slate-400">{d.itemType === 'SUPPLY' ? 'Chưa phân nhóm' : '—'}</span>}
-                    </td>
-                    <td className="px-3 py-2.5 text-center">
-                      {d.itemType === 'SUPPLY' && d.supplyUsageNature ? (
-                        <StatusBadge tone={d.supplyUsageNature === 'SINGLE_USE' ? 'success' : 'warning'}>{SUPPLY_USAGE_NATURE_LABEL[d.supplyUsageNature]}</StatusBadge>
-                      ) : (
-                        <span className="text-slate-400">—</span>
-                      )}
-                    </td>
-                    <td className="px-3 py-2.5 text-center font-medium text-slate-700">{d.baseUnitCode ? (unitNameByCode.get(d.baseUnitCode) ?? d.baseUnitCode) : d.unit ?? '—'}</td>
-                    <td className="px-3 py-2.5 text-center font-medium tabular-nums text-slate-900">
-                      {d.internalUseOnly ? (
-                        <span className="inline-block whitespace-nowrap rounded-md bg-slate-300 px-2 py-0.5 text-xs font-semibold text-slate-600">Chỉ dùng nội bộ</span>
-                      ) : d.defaultSellPrice !== null ? (
-                        `${d.defaultSellPrice.toLocaleString('vi-VN')} đ`
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                    <td className="px-3 py-2.5 text-center">
-                      {d.isBatchManaged ? (
-                        <span className="inline-block whitespace-nowrap rounded-md bg-blue-600 px-2 py-0.5 text-xs font-semibold text-white">Theo lô</span>
-                      ) : (
-                        <span className="inline-block rounded-md bg-slate-300 px-2 py-0.5 text-xs font-semibold text-slate-600">Không</span>
-                      )}
-                    </td>
-                    <td className="px-3 py-2.5 text-center">
-                      <StatusBadge tone={d.isActive ? 'success' : 'neutral'}>{d.isActive ? 'Đang dùng' : 'Đã ẩn'}</StatusBadge>
-                    </td>
-                    {canManage && (
-                      <td className="px-3 py-2.5 text-center" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex flex-nowrap items-center justify-center gap-1.5">
-                          <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => setModal({ mode: 'edit', itemType: d.itemType, item: d })} />
-                          {d.isActive ? (
-                            <RowActionButton icon={Prohibit} label="Ẩn" tone="danger" onClick={() => setDeactivateTarget(d)} />
-                          ) : (
-                            <RowActionButton icon={ArrowCounterClockwise} label="Kích hoạt lại" tone="primary" onClick={() => handleReactivate(d)} />
-                          )}
-                        </div>
-                      </td>
-                    )}
-                  </tr>
+                    d={d}
+                    isOpen={selectedId === d.id}
+                    checked={rowSelection.isSelected(d.id)}
+                    canManage={canManage}
+                    groupName={d.drugGroupCode ? (d.itemType === 'SUPPLY' ? supplyGroupCatalog.nameByCode : drugGroupNameByCode).get(d.drugGroupCode) : undefined}
+                    unitName={d.baseUnitCode ? unitNameByCode.get(d.baseUnitCode) : undefined}
+                    handlers={rowHandlers}
+                  />
                 ))}
               </tbody>
             </table>
+            <InfiniteScrollTail sentinelRef={sentinelRef} hasNextPage={query.hasNextPage ?? false} isFetchingNextPage={query.isFetchingNextPage} />
           </div>
+          <InfiniteListFooter
+            loaded={items.length}
+            total={totalCount}
+            hasNextPage={query.hasNextPage ?? false}
+            isFetchingNextPage={query.isFetchingNextPage}
+            isLoadMoreError={nextPageFailed}
+            onRetry={() => void query.fetchNextPage()}
+          />
         </div>
       )}
 

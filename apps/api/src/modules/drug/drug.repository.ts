@@ -153,8 +153,23 @@ export class DrugRepository {
   list(
     tx: Prisma.TransactionClient,
     tenantId: string,
-    params: { q?: string; itemType?: DrugItemType; includeInactive: boolean; prescriptionOnly?: boolean; sellableOnly?: boolean },
+    params: { q?: string; itemType?: DrugItemType; includeInactive: boolean; prescriptionOnly?: boolean; sellableOnly?: boolean; limit?: number; cursor?: string },
   ): Promise<DrugWithDetails[]> {
+    return tx.drug.findMany({
+      where: this.buildListWhere(tenantId, params),
+      include: DETAIL_INCLUDE,
+      // Tên rồi id: cùng tên (hai lô hàng hoá trùng tên) vẫn có thứ tự ổn định để cursor không bỏ sót/lặp dòng.
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      // Phân trang (#325): lấy dư 1 dòng để biết còn trang sau; cursor thuộc cùng `where` (tenant + bộ lọc) nên id của công ty khác không tìm thấy dòng nào.
+      ...(params.limit ? { take: params.limit + 1 } : {}),
+      ...(params.cursor ? { cursor: { id: params.cursor }, skip: 1 } : {}),
+    });
+  }
+
+  private buildListWhere(
+    tenantId: string,
+    params: { q?: string; itemType?: DrugItemType; includeInactive: boolean; prescriptionOnly?: boolean; sellableOnly?: boolean },
+  ): Prisma.DrugWhereInput {
     const where: Prisma.DrugWhereInput = {
       tenantId,
       deletedAt: null,
@@ -175,7 +190,12 @@ export class DrugRepository {
         { shortcutCode: { equals: normalized } },
       ];
     }
-    return tx.drug.findMany({ where, include: DETAIL_INCLUDE, orderBy: { name: 'asc' } });
+    return where;
+  }
+
+  /** Tổng số dòng khớp bộ lọc (không phân trang) — trang đầu của danh sách phân trang hiện "N mặt hàng". Dùng CÙNG điều kiện với `list`. */
+  count(tx: Prisma.TransactionClient, tenantId: string, params: { q?: string; itemType?: DrugItemType; includeInactive: boolean; prescriptionOnly?: boolean; sellableOnly?: boolean }): Promise<number> {
+    return tx.drug.count({ where: this.buildListWhere(tenantId, params) });
   }
 
   /** Nhập/Xuất Excel Thuốc & Vật tư (#210) — mã + gõ tắt của MỌI mặt hàng (kể cả đã ẩn) để đối chiếu trùng hàng loạt, không N+1. */

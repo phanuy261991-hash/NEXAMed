@@ -443,10 +443,21 @@ export const listDrugsQuerySchema = z.object({
     .union([z.boolean(), z.enum(['true', 'false'])])
     .optional()
     .transform((v) => (typeof v === 'string' ? v === 'true' : v)),
+  /**
+   * Phân trang cursor (#325) — CHỈ Danh mục Thuốc & Vật tư truyền `limit` (kho nghìn mặt hàng, tải cả danh sách mất ~0,7 giây và 2 MB). Không truyền `limit` = trả TẤT CẢ như cũ
+   * (màn kê đơn, nhập/xuất kho, kiểm kê... cần cả danh sách để chọn/tìm tại chỗ). Sắp theo tên rồi id, `cursor` là id của dòng cuối trang trước.
+   */
+  limit: z.coerce.number().int().min(1).max(200).optional(),
+  cursor: z.string().uuid().optional(),
 });
 export type ListDrugsQuery = z.infer<typeof listDrugsQuerySchema>;
 
-export const listDrugsResponseSchema = z.object({ items: z.array(drugSummarySchema) });
+/** `nextCursor`/`totalCount` chỉ có khi truy vấn có `limit`; `totalCount` (tổng số dòng khớp bộ lọc) chỉ ở trang đầu (không có `cursor`). */
+export const listDrugsResponseSchema = z.object({
+  items: z.array(drugSummarySchema),
+  nextCursor: z.string().nullable().optional(),
+  totalCount: z.number().int().nonnegative().optional(),
+});
 export type ListDrugsResponse = z.infer<typeof listDrugsResponseSchema>;
 
 // ============ Nhà cung cấp (docs/DECISIONS.md #146, GĐ1) ============

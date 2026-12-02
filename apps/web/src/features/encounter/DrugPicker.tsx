@@ -18,6 +18,9 @@ import { useDrugsQuery } from '../drug/drug.queries';
  * điều hướng bàn phím (↑/↓ duyệt kết quả, Enter chọn, Escape đóng), và badge tồn kho (CHỈ hiện khi
  * tenant bật "Có kho thuốc" — `pharmacyStockTrackingEnabled`, mặc định bật).
  */
+/** Số kết quả tối đa mỗi lần tìm ở ô chọn thuốc kê đơn (#325) — vượt thì hiện "Đang hiện X / Y kết quả đầu tiên". */
+const PICKER_RESULT_LIMIT = 50;
+
 export interface DrugPickerHandle {
   /** Đưa focus về ô tìm thuốc — dùng khi Enter ở dòng cuối (Hướng dẫn dùng) của một dòng thuốc
    * trong `PrescriptionPanel.tsx`, đúng phạm vi "điều hướng bàn phím toàn bộ dòng kê đơn". */
@@ -47,7 +50,8 @@ export const DrugPicker = forwardRef<DrugPickerHandle, {
   const debounced = useDebouncedValue(query, 300);
   const isSearching = debounced.trim() !== '';
   // Kê đơn chỉ thấy hàng CÓ THỂ BÁN/KÊ — loại "Chỉ dùng nội bộ" (#297, cả Thuốc lẫn Vật tư); máy chủ cũng từ chối nếu client cũ cố kê.
-  const searchQuery = useDrugsQuery({ q: debounced.trim() || undefined, sellableOnly: true });
+  // Kho nghìn mặt hàng (#325): chỉ tìm khi ĐÃ GÕ và chỉ lấy vài chục kết quả đầu. Trước đây chưa gõ gì vẫn tải cả danh sách rồi gửi mọi id thuốc lên hỏi tồn kho (địa chỉ dài hàng chục KB, vượt giới hạn máy chủ).
+  const searchQuery = useDrugsQuery({ q: debounced.trim() || undefined, sellableOnly: true, limit: PICKER_RESULT_LIMIT }, { enabled: isSearching });
 
   const results = (searchQuery.data?.items ?? []).filter((item) => !excludeDrugIds.includes(item.id));
 
@@ -195,6 +199,11 @@ export const DrugPicker = forwardRef<DrugPickerHandle, {
               </button>
             );
           })}
+          {(searchQuery.data?.totalCount ?? 0) > (searchQuery.data?.items.length ?? 0) && (
+            <p className="px-1 py-1 text-xs text-slate-400">
+              Đang hiện {(searchQuery.data?.items.length ?? 0).toLocaleString('vi-VN')} / {(searchQuery.data?.totalCount ?? 0).toLocaleString('vi-VN')} kết quả đầu tiên. Gõ thêm để thu hẹp.
+            </p>
+          )}
           {canAddFreeText && (
             <button
               id="drug-picker-option-free-text"
