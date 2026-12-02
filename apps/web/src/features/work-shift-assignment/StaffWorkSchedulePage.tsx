@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
-import { CaretLeft, CaretRight, CheckSquare, DownloadSimple, Lock, MagnifyingGlass, Plus, UploadSimple, WarningCircle, X as XIcon } from '@phosphor-icons/react';
+import { useEffect, useState } from 'react';
+import { DownloadSimple, Lock, MagnifyingGlass, UploadSimple } from '@phosphor-icons/react';
+import type { WorkShiftAssignmentItem, WorkShiftItem } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { Button } from '../../shared/ui/Button';
@@ -14,124 +15,84 @@ import { ShiftSwapHistoryPane } from '../shift-swap/ShiftSwapHistoryPane';
 import { useShiftSwapUnseenCountQuery } from '../shift-swap/shift-swap.queries';
 import { ScheduleSubmissionsPane } from './ScheduleSubmissionsPane';
 import { useScheduleSubmissionPendingCountQuery } from './schedule-submission.queries';
-import { SelectionToolbar } from '../../shared/ui/SelectionToolbar';
 import { useRowSelection } from '../../shared/hooks/useRowSelection';
 import { useUserAccountsQuery } from '../user-account/user-account.queries';
 import { useDepartmentsQuery } from '../department/department.queries';
 import { useAllowStaffSelfScheduleEnabledQuery, useWorkShiftsQuery } from '../clinic/clinic.queries';
 import { WORK_SHIFT_COLOR_HEX } from '../clinic/WorkShiftFormModal';
+import { ExportMonthDialog } from './ExportMonthDialog';
 import { ImportExcelDialog } from './ImportExcelDialog';
+import { StaffByShiftGrid } from './StaffByShiftGrid';
+import { StaffByStaffGrid } from './StaffByStaffGrid';
 import { WorkShiftPickerModal } from './WorkShiftPickerModal';
-import { exportWorkShiftAssignments } from './work-shift-assignment.api';
+import { BulkApplyBar, ScheduleNav, ScheduleViewToggle } from './schedule-controls';
+import { addDays, formatDDMM, formatWeekRange, getTodayDateString, getWeekStart, monthOfWeek, weekDays, weekdayIndex } from './schedule-dates';
+import { formatMonthLabel } from './schedule-month';
+import { buildItemsByUserDay, type StaffPerson } from './staff-schedule-model';
 import {
   useBulkCreateWorkShiftAssignmentsMutation,
   useCreateWorkShiftAssignmentMutation,
   useDeleteWorkShiftAssignmentMutation,
+  useWorkShiftAssignmentBusinessHoursQuery,
   useWorkShiftAssignmentMonthLockStatusQuery,
   useWorkShiftAssignmentsQuery,
 } from './work-shift-assignment.queries';
 
-function toDateOnlyUtc(dateStr: string): Date {
-  return new Date(`${dateStr}T00:00:00.000Z`);
-}
-function fromDateOnlyUtc(date: Date): string {
-  return date.toISOString().slice(0, 10);
-}
-function getTodayDateString(): string {
-  const now = new Date();
-  return fromDateOnlyUtc(new Date(now.getTime() + 7 * 60 * 60_000));
-}
-function formatDDMM(dateStr: string): string {
-  const [, m, d] = dateStr.split('-');
-  return `${d}/${m}`;
-}
-function addMonths(monthStr: string, delta: number): string {
-  const [year, month] = monthStr.split('-').map(Number);
-  const d = new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1 + delta, 1));
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
-}
-function formatMonthLabel(monthStr: string): string {
-  const [year, month] = monthStr.split('-');
-  return `Tháng ${Number(month)}/${year}`;
-}
-/** Số ngày của tháng — mẹo "ngày 0 của tháng kế tiếp", cùng kỹ thuật `MyWorkSchedulePage.tsx`. */
-function getDaysInMonth(monthStr: string): string[] {
-  const [year, month] = monthStr.split('-').map(Number);
-  const count = new Date(Date.UTC(year ?? 1970, month ?? 1, 0)).getUTCDate();
-  return Array.from({ length: count }, (_, i) => `${monthStr}-${String(i + 1).padStart(2, '0')}`);
-}
-const WEEKDAY_FULL_LABELS = ['Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy', 'Chủ nhật'];
-/** 0=CN..6=T7 (UTC) → chỉ số trong `WEEKDAY_FULL_LABELS` (0=Thứ hai). */
-function weekdayLabelIndex(dateStr: string): number {
-  const utcDay = toDateOnlyUtc(dateStr).getUTCDay();
-  return utcDay === 0 ? 6 : utcDay - 1;
-}
-
-const NAME_COL_WIDTH = 192;
-const VISIBLE_DAY_COLUMNS = 7;
-const MIN_DAY_COL_WIDTH = 132;
+/** `days[i]` (Thứ 2 → CN) khớp thứ tự khoá của `BusinessHours` (`clinic.ts`). */
+const WEEKDAY_KEYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as const;
 
 /**
- * "Lịch làm việc nhân viên" (Giai đoạn 2 của #101) — chỉ clinic_admin (scope global) truy cập,
- * xem/tạo/xoá TOÀN BỘ nhân viên, không giới hạn thời gian (khác "Lịch làm việc của tôi"). Mọi ô
- * (kể cả đã có ca) sửa/xoá được ngay — không khoá.
- *
- * Lưới hiện NGUYÊN 1 THÁNG liên mạch (cột tên nhân viên cố định bên trái qua `position: sticky`,
- * mỗi lần chỉ thấy đúng 7 cột ngày — cùng mật độ/kích thước thẻ ca như trước) — cuộn ngang để xem
- * các tuần tiếp theo, khớp SNAP đúng ranh giới tuần (`scroll-snap-type`, không dừng giữa chừng).
- * Độ rộng mỗi cột ngày đo bằng `ResizeObserver` để luôn vừa đúng 7 cột trong khung nhìn hiện có,
- * responsive theo màn hình thay vì hardcode 1 con số.
+ * "Lịch làm việc nhân viên" (Giai đoạn 2 của #101) — chỉ clinic_admin (scope global) truy cập, xem/tạo/xoá TOÀN BỘ nhân viên, không giới hạn thời gian
+ * (khác "Lịch làm việc của tôi"). Thiết kế lại 01/12/2026 theo mockup "Lưới đăng ký ca" bản gộp: điều hướng THEO TUẦN (7 ngày một màn hình), hai chế độ xem —
+ * Theo nhân viên (chủ đạo) và Theo ca. Tuần có thể trải hai tháng; ô khoá tính theo từng ngày. Xuất/Nhập Excel vẫn theo tháng.
  */
-function StaffMonthScheduleView() {
+function StaffWeekScheduleView() {
   useBreadcrumb([{ label: 'Lịch làm việc' }, { label: 'Lịch làm việc nhân viên' }]);
 
   const today = getTodayDateString();
-  const [monthAnchor, setMonthAnchor] = useState(() => today.slice(0, 7));
-  const days = getDaysInMonth(monthAnchor);
+  const [weekStart, setWeekStart] = useState(() => getWeekStart(today));
+  const days = weekDays(weekStart);
+  const exportMonth = monthOfWeek(days);
 
+  const [mode, setMode] = useState<'staff' | 'shift'>('staff');
   /** `dates.length === 1` → tạo đơn (`createMutation`); nhiều ngày → bulk-apply (`bulkMutation`). */
   const [picker, setPicker] = useState<{ userId: string; dates: string[] } | null>(null);
   const [departmentFilter, setDepartmentFilter] = useState('');
   const [search, setSearch] = useState('');
   const [importOpen, setImportOpen] = useState(false);
-  const [exporting, setExporting] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
   /** "Chọn nhiều ngày" theo TỪNG DÒNG nhân viên — chỉ 1 dòng active cùng lúc, tránh áp nhầm ca cho
    * người khác (chốt qua AskUserQuestion 2026-09-03). Đổi dòng active thì tự xoá lựa chọn cũ. */
   const [bulkUserId, setBulkUserId] = useState<string | null>(null);
   const selection = useRowSelection(days);
+  const [shiftSaveError, setShiftSaveError] = useState<string | null>(null);
 
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [dayColWidth, setDayColWidth] = useState(MIN_DAY_COL_WIDTH);
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const measure = () => {
-      const width = Math.floor((el.clientWidth - NAME_COL_WIDTH) / VISIBLE_DAY_COLUMNS);
-      setDayColWidth(Math.max(MIN_DAY_COL_WIDTH, width));
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  // "Khoá bảng ca" theo tháng (2026-09-03) — trang này chỉ có 1 view Tháng, gọi đúng 1 tháng.
-  // `monthLockedAbsolute` là trạng thái THẬT của tháng (không tính quyền); `unlockedForEditing` là
-  // lựa chọn CHỦ ĐỘNG của người xem (chỉ có tác dụng nếu họ có quyền `canBypassLock`) — mặc định
-  // LUÔN hiện giao diện khoá (ẩn nút) dù có quyền mở khoá hay không, phải bấm "Sửa" mới lộ nút thao
-  // tác (chốt qua phản hồi trực tiếp chủ dự án, 2026-09-03: không tự động mở khoá chỉ vì có quyền).
-  const lockStatusQuery = useWorkShiftAssignmentMonthLockStatusQuery(monthAnchor);
-  const canBypassLock = lockStatusQuery.data?.canBypass ?? false;
-  const monthLockedAbsolute = lockStatusQuery.data?.locked ?? false;
+  // "Khoá bảng ca" theo tháng (2026-09-03) — một tuần trải tối đa 2 tháng nên luôn gọi đúng 2 hook cố định (React Query tự dedupe khi trùng tháng).
+  // `monthLockedAbsolute` là trạng thái THẬT của tháng (không tính quyền); `unlockedForEditing` là lựa chọn CHỦ ĐỘNG của người xem (chỉ có tác dụng nếu họ có quyền
+  // `canBypassLock`) — mặc định LUÔN hiện giao diện khoá, phải bấm "Sửa" mới lộ nút thao tác (chốt qua phản hồi trực tiếp chủ dự án, 2026-09-03).
+  const monthA = days[0]!.slice(0, 7);
+  const monthB = days[6]!.slice(0, 7);
+  const lockStatusAQuery = useWorkShiftAssignmentMonthLockStatusQuery(monthA);
+  const lockStatusBQuery = useWorkShiftAssignmentMonthLockStatusQuery(monthB);
+  const canBypassLock = lockStatusAQuery.data?.canBypass ?? lockStatusBQuery.data?.canBypass ?? false;
+  const lockedAbsolute = [...new Set([monthA, monthB])].filter((m) => (m === monthA ? lockStatusAQuery.data?.locked : lockStatusBQuery.data?.locked));
   const [unlockedForEditing, setUnlockedForEditing] = useState(false);
-  useEffect(() => setUnlockedForEditing(false), [monthAnchor]);
-  const monthLocked = monthLockedAbsolute && !unlockedForEditing;
+  useEffect(() => {
+    setUnlockedForEditing(false);
+    setBulkUserId(null);
+    selection.clear();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ đặt lại khi đổi tuần
+  }, [weekStart]);
+  const isDayLocked = (day: string) => lockedAbsolute.includes(day.slice(0, 7)) && !unlockedForEditing;
+  const everyMonthLocked = !unlockedForEditing && lockedAbsolute.length === new Set([monthA, monthB]).size;
   const [lockErrorToast, setLockErrorToast] = useState<string | null>(null);
   function showLockErrorIfApplicable(err: unknown) {
     if (err instanceof ApiError && err.code === 'WORK_SHIFT_ASSIGNMENT_MONTH_LOCKED') {
       setLockErrorToast(err.message);
       setTimeout(() => setLockErrorToast(null), 5000);
+      return err.message;
     }
+    return err instanceof ApiError ? err.message : 'Không lưu được. Thử lại.';
   }
 
   const usersQuery = useUserAccountsQuery();
@@ -142,38 +103,38 @@ function StaffMonthScheduleView() {
   // đã giới hạn chỉ clinic_admin (Sidebar.tsx STAFF_SCHEDULE_ROLES), vốn luôn có user_account.read.
   const departmentsQuery = useDepartmentsQuery();
   const shiftsQuery = useWorkShiftsQuery();
-  const listQuery = useWorkShiftAssignmentsQuery(days[0]!, days[days.length - 1]!);
+  const listQuery = useWorkShiftAssignmentsQuery(days[0]!, days[6]!);
+  const businessHoursQuery = useWorkShiftAssignmentBusinessHoursQuery();
   const createMutation = useCreateWorkShiftAssignmentMutation();
   const bulkMutation = useBulkCreateWorkShiftAssignmentsMutation();
   const deleteMutation = useDeleteWorkShiftAssignmentMutation();
 
   const departments = (departmentsQuery.data?.items ?? []).filter((d) => d.isActive);
+  const departmentNameById = new Map((departmentsQuery.data?.items ?? []).map((d) => [d.id, d.name]));
   const trimmedSearch = search.trim().toLowerCase();
-  const staff = (usersQuery.data?.items ?? [])
+  const staff: StaffPerson[] = (usersQuery.data?.items ?? [])
     .filter((u) => !u.roleNames.includes('system_admin'))
     .filter((u) => !departmentFilter || u.departmentId === departmentFilter)
     .filter((u) => !trimmedSearch || (u.displayName ?? u.fullName).toLowerCase().includes(trimmedSearch))
-    // Chỉ hiện nhân viên đã TỒN TẠI tại tháng đang xem (2026-09-03, chủ dự án phát hiện lúc dùng
-    // thử) — tránh 2 lỗi ngược chiều nhau: (1) hiện tên nhân viên mới tạo ở tháng TRƯỚC ngày họ
-    // được tạo; (2) MẤT hẳn nhân viên đã nghỉ việc khỏi tháng họ CÒN làm (lọc cứng `isActive` trước
-    // đây xoá luôn lịch sử). Nhân viên đang hoạt động: hiện từ `createdAt` trở đi. Nhân viên đã
-    // nghỉ (`isActive=false`): CHỈ hiện tới hết tháng nghỉ (xấp xỉ bằng `updatedAt` — lần sửa gần
-    // nhất, đủ dùng cho mục đích hiển thị lịch), tháng sau đó ẩn hẳn. So sánh chuỗi YYYY-MM là đủ.
+    // Chỉ hiện nhân viên đã TỒN TẠI trong tuần đang xem (2026-09-03, chủ dự án phát hiện lúc dùng thử) — tránh 2 lỗi ngược chiều nhau:
+    // (1) hiện tên nhân viên mới tạo ở thời điểm TRƯỚC ngày họ được tạo; (2) MẤT hẳn nhân viên đã nghỉ việc khỏi tháng họ CÒN làm.
+    // Nhân viên đang hoạt động: hiện từ `createdAt` trở đi. Nhân viên đã nghỉ (`isActive=false`): CHỈ hiện tới hết tháng nghỉ (xấp xỉ bằng `updatedAt`).
+    // So sánh chuỗi YYYY-MM là đủ.
     .filter((u) => {
-      const monthCreated = u.createdAt.slice(0, 7);
-      if (monthCreated > monthAnchor) return false;
-      if (!u.isActive && u.updatedAt.slice(0, 7) < monthAnchor) return false;
+      if (u.createdAt.slice(0, 7) > monthB) return false;
+      if (!u.isActive && u.updatedAt.slice(0, 7) < monthA) return false;
       return true;
-    });
-  const workShifts = shiftsQuery.data?.items ?? [];
+    })
+    .map((u) => ({ id: u.id, name: u.displayName ?? u.fullName, subtitle: (u.departmentId && departmentNameById.get(u.departmentId)) || null }));
+  const workShifts: WorkShiftItem[] = [...(shiftsQuery.data?.items ?? [])].filter((s) => s.isActive).sort((a, b) => a.startTime.localeCompare(b.startTime));
   const items = listQuery.data?.items ?? [];
-  const itemsByUserDay = new Map<string, typeof items>();
-  for (const item of items) {
-    const key = `${item.userId}|${item.workDate}`;
-    const list = itemsByUserDay.get(key) ?? [];
-    list.push(item);
-    itemsByUserDay.set(key, list);
-  }
+  const itemsByUserDay = buildItemsByUserDay(items);
+
+  /** `null` = chưa cấu hình Giờ làm việc — coi như MỌI ngày đều mở. */
+  const businessHours = businessHoursQuery.data?.businessHours ?? null;
+  const isDayClosed = (day: string) => (businessHours ? businessHours[WEEKDAY_KEYS[weekdayIndex(day)]!] === null : false);
+  /** Ngày còn thêm/xoá được: chưa khoá, và (chưa qua hoặc có quyền "Sửa lịch đã khoá" — #224). */
+  const canEditDay = (day: string) => !isDayLocked(day) && (day >= today || canBypassLock);
 
   const loading = usersQuery.isPending || shiftsQuery.isPending || listQuery.isPending;
   const error = usersQuery.error ?? shiftsQuery.error ?? listQuery.error;
@@ -198,20 +159,46 @@ function StaffMonthScheduleView() {
     selection.clear();
   }
 
-  async function handleExport() {
-    setExporting(true);
+  /** Lưu hộp "Sửa người" của chế độ Theo ca: thêm người mới rồi xoá người bị bỏ chọn. Lỗi → giữ hộp mở, hiện lỗi trong hộp. */
+  async function handleShiftSave(shift: WorkShiftItem, day: string, addUserIds: string[], removeItems: WorkShiftAssignmentItem[]): Promise<boolean> {
+    setShiftSaveError(null);
     try {
-      await exportWorkShiftAssignments(monthAnchor);
-    } finally {
-      setExporting(false);
+      for (const userId of addUserIds) {
+        await createMutation.mutateAsync({ workShiftId: shift.id, workDate: day, userId });
+      }
+      for (const item of removeItems) {
+        await deleteMutation.mutateAsync({ id: item.id, version: item.version });
+      }
+      return true;
+    } catch (err) {
+      setShiftSaveError(showLockErrorIfApplicable(err));
+      return false;
     }
   }
+
+  const bulkPerson = staff.find((p) => p.id === bulkUserId);
+  const selectedDays = [...selection.selectedIds].sort();
+  const lockBanner =
+    'flex flex-shrink-0 items-center gap-2 rounded-lg border border-l-[3px] px-3 py-2 text-[12.5px] font-medium';
 
   return (
     <div className="flex h-full flex-col gap-3 p-3">
       <h1 className="sr-only">Lịch làm việc nhân viên</h1>
 
-      <div className="flex flex-shrink-0 flex-wrap items-center gap-2.5 px-1">
+      <div className="flex flex-shrink-0 flex-wrap items-center gap-2 px-1">
+        <ScheduleViewToggle
+          value={mode}
+          options={[
+            { value: 'staff', label: 'Theo nhân viên' },
+            { value: 'shift', label: 'Theo ca' },
+          ]}
+          onChange={(v) => {
+            setMode(v);
+            setBulkUserId(null);
+            selection.clear();
+          }}
+          ariaLabel="Cách xem lịch"
+        />
         <Combobox
           id="staff-schedule-department"
           value={departmentFilter}
@@ -224,46 +211,28 @@ function StaffMonthScheduleView() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Tìm nhân viên..."
+            placeholder="Tìm nhân viên…"
+            aria-label="Tìm nhân viên"
             className="min-w-[200px] rounded-md border border-slate-300 py-1.5 pl-8 pr-2.5 text-[13px] font-medium text-slate-900 placeholder:text-slate-400"
           />
         </div>
-        <div className="ml-auto flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setMonthAnchor((m) => addMonths(m, -1))}
-            aria-label="Tháng trước"
-            className="flex h-8 w-8 items-center justify-center rounded-md border border-slate-300 text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-          >
-            <CaretLeft size={15} weight="bold" />
-          </button>
-          <span className="min-w-[128px] rounded-md border border-slate-300 px-3.5 py-1.5 text-center text-[13.5px] font-semibold text-slate-900">
-            {formatMonthLabel(monthAnchor)}
-          </span>
-          <button
-            type="button"
-            onClick={() => setMonthAnchor((m) => addMonths(m, 1))}
-            aria-label="Tháng sau"
-            className="flex h-8 w-8 items-center justify-center rounded-md border border-slate-300 text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-          >
-            <CaretRight size={15} weight="bold" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setMonthAnchor(today.slice(0, 7))}
-            className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-          >
-            Tháng này
-          </button>
-          <span className="mx-0.5 h-6 w-px bg-slate-200" aria-hidden="true" />
-          <Button type="button" variant="secondary" className="px-3 py-1.5 text-xs" onClick={() => void handleExport()} loading={exporting}>
+        <div className="ml-auto flex items-center gap-2">
+          <ScheduleNav
+            label={formatWeekRange(days)}
+            onPrev={() => setWeekStart((w) => addDays(w, -7))}
+            onNext={() => setWeekStart((w) => addDays(w, 7))}
+            onToday={() => setWeekStart(getWeekStart(today))}
+            todayLabel="Tuần này"
+            prevLabel="Tuần trước"
+            nextLabel="Tuần sau"
+          />
+          <Button type="button" variant="secondary" className="px-3 py-1.5 text-[13px]" onClick={() => setExportOpen(true)}>
             <DownloadSimple size={14} weight="bold" aria-hidden="true" />
             Xuất Excel
           </Button>
-          {/* Nhập Excel là thao tác GHI theo tháng — ẩn khi tháng đang xem đã khoá (Xuất Excel/Tải
-              mẫu chỉ đọc, không bị ảnh hưởng). */}
-          {!monthLocked && (
-            <Button type="button" variant="secondary" className="px-3 py-1.5 text-xs" onClick={() => setImportOpen(true)}>
+          {/* Nhập Excel là thao tác GHI theo tháng — ẩn khi mọi tháng trong tuần đã khoá (Xuất Excel chỉ đọc, không bị ảnh hưởng). */}
+          {!everyMonthLocked && (
+            <Button type="button" variant="secondary" className="px-3 py-1.5 text-[13px]" onClick={() => setImportOpen(true)}>
               <UploadSimple size={14} weight="bold" aria-hidden="true" />
               Nhập Excel
             </Button>
@@ -271,42 +240,27 @@ function StaffMonthScheduleView() {
         </div>
       </div>
 
-      {/* "Khoá bảng ca" theo tháng — nền ĐẶC (không nhạt, đúng #106) để gây chú ý. 3 biến thể: (1)
-          khoá + KHÔNG có quyền mở → chỉ báo, không có nút; (2) khoá + có quyền nhưng CHƯA bấm "Sửa"
-          → cùng cảnh báo, thêm nút "Sửa"; (3) đã bấm "Sửa" (unlockedForEditing) → dải nhắc đang ở
-          chế độ sửa tạm thời + nút "Khoá lại". Mặc định LUÔN ở trạng thái (1)/(2) — có quyền không
-          tự động mở khoá (chốt qua phản hồi trực tiếp chủ dự án). */}
-      {monthLocked && (
-        <div className="flex flex-shrink-0 items-center gap-2.5 rounded-md bg-amber-500 px-3.5 py-2.5 text-white shadow-sm">
-          <WarningCircle size={18} weight="fill" className="flex-shrink-0" aria-hidden="true" />
-          <span className="flex-1 text-[13px] font-semibold">
-            Lịch làm việc {formatMonthLabel(monthAnchor)} đã khoá (đã qua ngày chốt bảng ca)
-            {!canBypassLock && ' — liên hệ người có quyền "Sửa lịch đã khoá" để mở khoá.'}
-          </span>
-          {canBypassLock && (
-            <Button
-              type="button"
-              variant="secondary"
-              className="px-3.5 py-1.5 text-xs font-semibold transition-colors active:bg-amber-100 active:text-amber-800"
-              onClick={() => setUnlockedForEditing(true)}
-            >
-              Sửa
-            </Button>
-          )}
-        </div>
-      )}
-      {monthLockedAbsolute && !monthLocked && (
-        <div className="flex flex-shrink-0 items-center gap-2.5 rounded-md bg-slate-700 px-3.5 py-2.5 text-white shadow-sm">
-          <Lock size={16} weight="bold" className="flex-shrink-0" aria-hidden="true" />
-          <span className="flex-1 text-[13px] font-semibold">
-            Đang chỉnh sửa lịch {formatMonthLabel(monthAnchor)} dù đã khoá — mọi thay đổi vẫn được ghi nhận.
-          </span>
-          <Button
-            type="button"
-            variant="secondary"
-            className="px-3.5 py-1.5 text-xs font-semibold transition-colors active:bg-slate-200 active:text-slate-900"
-            onClick={() => setUnlockedForEditing(false)}
-          >
+      {/* "Khoá bảng ca" theo tháng — dải phẳng (đúng mockup): mỗi tháng đã khoá trong tuần một dải. Có quyền "Sửa lịch đã khoá" thì thêm nút "Sửa"; đã bấm "Sửa" thì
+          dải chuyển sang trạng thái đang sửa tạm + nút "Khoá lại". Mặc định LUÔN khoá giao diện dù có quyền hay không. */}
+      {!unlockedForEditing &&
+        lockedAbsolute.map((m) => (
+          <div key={m} className={`${lockBanner} border-amber-200 border-l-amber-500 bg-amber-50 text-amber-700`}>
+            <Lock size={14} weight="bold" className="flex-shrink-0" aria-hidden="true" />
+            <span className="flex-1">
+              {formatMonthLabel(m)} đã khoá, chỉ người có quyền &quot;Sửa lịch đã khoá&quot; thêm được ca.
+            </span>
+            {canBypassLock && (
+              <Button type="button" variant="secondary" className="px-3 py-1 text-xs" onClick={() => setUnlockedForEditing(true)}>
+                Sửa
+              </Button>
+            )}
+          </div>
+        ))}
+      {unlockedForEditing && lockedAbsolute.length > 0 && (
+        <div className={`${lockBanner} border-slate-200 border-l-slate-500 bg-slate-50 text-slate-700`}>
+          <Lock size={14} weight="bold" className="flex-shrink-0" aria-hidden="true" />
+          <span className="flex-1">Đang chỉnh sửa lịch {lockedAbsolute.map(formatMonthLabel).join(', ')} dù đã khoá — mọi thay đổi vẫn được ghi nhận.</span>
+          <Button type="button" variant="secondary" className="px-3 py-1 text-xs" onClick={() => setUnlockedForEditing(false)}>
             Khoá lại
           </Button>
         </div>
@@ -317,44 +271,14 @@ function StaffMonthScheduleView() {
         </div>
       )}
 
-      {!loading && !error && (
-        <div className="flex flex-shrink-0 flex-wrap items-center gap-2 px-1">
-          {workShifts.length > 0 && (
-            <>
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Chú thích ca:</span>
-              {workShifts.map((s) => (
-                <span
-                  key={s.id}
-                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold text-white shadow-sm"
-                  style={{ background: WORK_SHIFT_COLOR_HEX[s.color] }}
-                >
-                  {s.name}
-                  <span className="font-semibold opacity-85">
-                    {s.startTime}–{s.endTime}
-                  </span>
-                </span>
-              ))}
-            </>
-          )}
-          <div className="ml-auto flex items-center gap-1.5">
-            <span className="text-xs font-semibold text-slate-400">Cuộn tuần</span>
-            <button
-              type="button"
-              aria-label="Cuộn 1 tuần trước"
-              onClick={() => scrollRef.current?.scrollBy({ left: -dayColWidth * VISIBLE_DAY_COLUMNS, behavior: 'smooth' })}
-              className="flex h-8 w-8 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-            >
-              <CaretLeft size={15} weight="bold" />
-            </button>
-            <button
-              type="button"
-              aria-label="Cuộn 1 tuần sau"
-              onClick={() => scrollRef.current?.scrollBy({ left: dayColWidth * VISIBLE_DAY_COLUMNS, behavior: 'smooth' })}
-              className="flex h-8 w-8 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-            >
-              <CaretRight size={15} weight="bold" />
-            </button>
-          </div>
+      {!loading && !error && workShifts.length > 0 && (
+        <div className="flex flex-shrink-0 flex-wrap items-center gap-3.5 px-1 text-[12.5px] text-slate-700">
+          {workShifts.map((s) => (
+            <span key={s.id} className="inline-flex items-center gap-1.5">
+              <i className="inline-block h-2 w-2 rounded-full" style={{ background: WORK_SHIFT_COLOR_HEX[s.color] }} />
+              {s.name} <em className="not-italic tabular-nums text-slate-400">{s.startTime}–{s.endTime}</em>
+            </span>
+          ))}
         </div>
       )}
 
@@ -377,158 +301,63 @@ function StaffMonthScheduleView() {
         />
       )}
 
-      {!loading && !error && (
-        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white">
-          <div ref={scrollRef} className="scroll-hover h-full overflow-auto">
-            <table className="border-separate border-spacing-0 text-sm" style={{ width: NAME_COL_WIDTH + dayColWidth * days.length }}>
-              <thead className="sticky top-0 z-20">
-                <tr className="bg-slate-100">
-                  <th
-                    className="sticky left-0 z-30 border-b-2 border-r border-blue-600 bg-slate-100 px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-800"
-                    style={{ width: NAME_COL_WIDTH, minWidth: NAME_COL_WIDTH }}
-                  >
-                    Nhân viên
-                  </th>
-                  {days.map((day) => {
-                    const isToday = day === today;
-                    return (
-                      <th
-                        key={day}
-                        className="border-b-2 border-r border-slate-300 bg-slate-100 px-2 py-2.5 text-center border-b-blue-600"
-                        style={{ width: dayColWidth, minWidth: dayColWidth }}
-                      >
-                        <div className="flex items-center justify-center gap-1.5">
-                          <span className={`text-[12.5px] font-semibold ${isToday ? 'text-blue-600' : 'text-slate-500'}`}>
-                            {WEEKDAY_FULL_LABELS[weekdayLabelIndex(day)]}
-                          </span>
-                          <span
-                            className={`flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-[12px] font-semibold ${
-                              isToday ? 'bg-blue-600 text-white' : 'text-slate-700'
-                            }`}
-                          >
-                            {Number(day.slice(8, 10))}
-                          </span>
-                        </div>
-                      </th>
-                    );
-                  })}
-                </tr>
-              </thead>
-              <tbody>
-                {staff.map((person) => {
-                  const rowBulkActive = bulkUserId === person.id;
-                  return (
-                    <tr key={person.id}>
-                      <td
-                        className="sticky left-0 z-10 border-b border-r border-slate-300 bg-white px-4 py-2.5"
-                        style={{ width: NAME_COL_WIDTH, minWidth: NAME_COL_WIDTH }}
-                      >
-                        <div className="flex flex-col gap-1">
-                          <span className="truncate font-semibold text-slate-900">{person.displayName ?? person.fullName}</span>
-                          {person.employeeCode && <span className="text-[11px] font-medium text-slate-400">{person.employeeCode}</span>}
-                          {!monthLocked && (
-                            <div className="flex flex-wrap items-center gap-1">
-                              <Button
-                                type="button"
-                                variant={rowBulkActive ? 'primary' : 'secondary'}
-                                className="gap-1 px-1.5 py-1 text-[10.5px]"
-                                onClick={() => {
-                                  setBulkUserId(rowBulkActive ? null : person.id);
-                                  selection.clear();
-                                }}
-                              >
-                                <CheckSquare size={11} weight="bold" aria-hidden="true" />
-                                {rowBulkActive ? 'Đang chọn' : 'Chọn nhiều ngày'}
-                              </Button>
-                              {rowBulkActive && (
-                                <Button type="button" variant="secondary" className="px-1.5 py-1 text-[10.5px]" onClick={() => selection.toggleAll()}>
-                                  {selection.allLoadedSelected ? 'Bỏ chọn cả tháng' : 'Chọn cả tháng'}
-                                </Button>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      </td>
-                      {days.map((day) => {
-                        const dayItems = itemsByUserDay.get(`${person.id}|${day}`) ?? [];
-                        return (
-                          <td
-                            key={day}
-                            className="border-b border-r border-slate-300 px-1.5 py-2 align-top"
-                            style={{ width: dayColWidth, minWidth: dayColWidth }}
-                          >
-                            <div className="flex flex-col gap-1.5">
-                              {rowBulkActive && (day >= today || canBypassLock) && (
-                                <label className="flex items-center justify-center gap-1.5 pb-0.5 text-[10.5px] text-slate-400">
-                                  <input type="checkbox" checked={selection.isSelected(day)} onChange={() => selection.toggle(day)} className="h-3.5 w-3.5" />
-                                  Chọn
-                                </label>
-                              )}
-                              {dayItems.map((item) => (
-                                <div
-                                  key={item.id}
-                                  className="flex items-center gap-1 rounded-md px-2 py-2 text-[11px] font-semibold text-white shadow-sm"
-                                  style={{ background: WORK_SHIFT_COLOR_HEX[item.workShiftColor] }}
-                                >
-                                  {(!item.canEdit || monthLocked) && (
-                                    <Lock size={9} weight="bold" className="flex-shrink-0 text-white/80" aria-hidden="true" />
-                                  )}
-                                  <span className="min-w-0 flex-1 truncate">{item.workShiftName}</span>
-                                  {item.canEdit && !monthLocked && (
-                                    <button
-                                      type="button"
-                                      aria-label="Xoá ca"
-                                      onClick={() =>
-                                        deleteMutation.mutate({ id: item.id, version: item.version }, { onError: showLockErrorIfApplicable })
-                                      }
-                                      className="flex-shrink-0 rounded p-0.5 text-white/75 hover:bg-white/20 hover:text-white"
-                                    >
-                                      <XIcon size={10} weight="bold" />
-                                    </button>
-                                  )}
-                                </div>
-                              ))}
-                              {/* Ngày đã qua: chỉ người có quyền "Sửa lịch đã khoá" thêm được (chốt 2026-10-09, #224). */}
-                              {!rowBulkActive && !monthLocked && (day >= today || canBypassLock) && (
-                                <Button
-                                  type="button"
-                                  variant="add"
-                                  className="w-full justify-center gap-1 px-1.5 py-1.5 text-[11px]"
-                                  onClick={() => setPicker({ userId: person.id, dates: [day] })}
-                                >
-                                  <Plus size={11} weight="bold" aria-hidden="true" />
-                                  Thêm ca
-                                </Button>
-                              )}
-                            </div>
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
+      {!loading && !error && mode === 'staff' && (
+        <StaffByStaffGrid
+          days={days}
+          today={today}
+          staff={staff}
+          itemsByUserDay={itemsByUserDay}
+          isDayClosed={isDayClosed}
+          isDayLocked={isDayLocked}
+          canBypassLock={canBypassLock}
+          monthLocked={everyMonthLocked}
+          bulkUserId={bulkUserId}
+          bulkSelected={selection.isSelected}
+          onBulkRow={(userId) => {
+            setBulkUserId(userId);
+            selection.clear();
+          }}
+          onBulkToggle={selection.toggle}
+          onAdd={(userId, day) => setPicker({ userId, dates: [day] })}
+          onRemove={(item) => deleteMutation.mutate({ id: item.id, version: item.version }, { onError: showLockErrorIfApplicable })}
+        />
       )}
 
-      <SelectionToolbar count={selection.selectedCount} onClear={selection.clear}>
-        <Button
-          type="button"
-          className="px-3 py-1 text-xs"
-          onClick={() => bulkUserId && setPicker({ userId: bulkUserId, dates: [...selection.selectedIds] })}
-        >
-          Áp dụng ca cho {selection.selectedCount} ngày đã chọn
-        </Button>
-      </SelectionToolbar>
+      {!loading && !error && mode === 'shift' && (
+        <StaffByShiftGrid
+          days={days}
+          today={today}
+          workShifts={workShifts}
+          staff={staff}
+          itemsByUserDay={itemsByUserDay}
+          isDayClosed={isDayClosed}
+          canEditDay={canEditDay}
+          saving={createMutation.isPending || deleteMutation.isPending}
+          saveError={shiftSaveError}
+          onSave={handleShiftSave}
+          onClearError={() => setShiftSaveError(null)}
+        />
+      )}
+
+      {mode === 'staff' && bulkUserId && (
+        <BulkApplyBar
+          count={selection.selectedCount}
+          message={`Đang chọn ngày cho ${bulkPerson?.name ?? 'nhân viên'}.`}
+          actionLabel={`Áp dụng ca cho ${selection.selectedCount} ngày`}
+          onApply={() => setPicker({ userId: bulkUserId, dates: selectedDays })}
+          onClear={() => {
+            selection.clear();
+            setBulkUserId(null);
+          }}
+        />
+      )}
 
       {picker && (
         <WorkShiftPickerModal
           subtitle={
             picker.dates.length === 1
-              ? `Ngày ${formatDDMM(picker.dates[0]!)} — ${staff.find((p) => p.id === picker.userId)?.displayName ?? ''}`
-              : `Áp dụng cho ${picker.dates.length} ngày đã chọn — ${staff.find((p) => p.id === picker.userId)?.displayName ?? ''}`
+              ? `Ngày ${formatDDMM(picker.dates[0]!)} — ${staff.find((p) => p.id === picker.userId)?.name ?? ''}`
+              : `Áp dụng cho ${picker.dates.length} ngày đã chọn — ${staff.find((p) => p.id === picker.userId)?.name ?? ''}`
           }
           workShifts={workShifts}
           saving={createMutation.isPending || bulkMutation.isPending}
@@ -538,21 +367,15 @@ function StaffMonthScheduleView() {
         />
       )}
 
-      {importOpen && (
-        <ImportExcelDialog
-          defaultMonth={monthAnchor}
-          onClose={() => setImportOpen(false)}
-          onImported={() => void listQuery.refetch()}
-        />
-      )}
+      {importOpen && <ImportExcelDialog defaultMonth={exportMonth} onClose={() => setImportOpen(false)} onImported={() => void listQuery.refetch()} />}
+      {exportOpen && <ExportMonthDialog defaultMonth={exportMonth} onClose={() => setExportOpen(false)} />}
     </div>
   );
 }
 
 /**
- * "Lịch làm việc nhân viên" — các tab (#224/#225, mockup đã duyệt): "Lịch theo tháng" (lưới cũ, giữ nguyên),
- * "Đăng ký ca" (duyệt đăng ký tháng — cần `work_shift_assignment.approve`), "Đơn xin nghỉ" (cần
- * `leave_request.read`), "Đổi ca" (lịch sử — cần `shift_swap.read` scope global). Mỗi tab có chấm số riêng.
+ * "Lịch làm việc nhân viên" — các tab (#224/#225, mockup đã duyệt): "Lịch theo tháng" (lưới, nay điều hướng theo tuần), "Đăng ký ca" (duyệt đăng ký tháng — cần
+ * `work_shift_assignment.approve`), "Đơn xin nghỉ" (cần `leave_request.read`), "Đổi ca" (lịch sử — cần `shift_swap.read` scope global). Mỗi tab có chấm số riêng.
  */
 export function StaffWorkSchedulePage() {
   useBreadcrumb([{ label: 'Lịch làm việc' }, { label: 'Lịch làm việc nhân viên' }]);
@@ -573,7 +396,7 @@ export function StaffWorkSchedulePage() {
     ...(canReadLeave ? [{ id: 'leave' as const, label: 'Đơn xin nghỉ', badge: leavePending }] : []),
     ...(canReadSwap ? [{ id: 'swap' as const, label: 'Đổi ca', badge: swapUnseen }] : []),
   ];
-  if (tabs.length === 1) return <StaffMonthScheduleView />;
+  if (tabs.length === 1) return <StaffWeekScheduleView />;
 
   return (
     <div className="flex h-full flex-col">
@@ -582,7 +405,7 @@ export function StaffWorkSchedulePage() {
       </div>
       {tab === 'month' ? (
         <div className="min-h-0 flex-1">
-          <StaffMonthScheduleView />
+          <StaffWeekScheduleView />
         </div>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col p-3">

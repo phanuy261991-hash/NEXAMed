@@ -2,6 +2,11 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 02/12/2026 — Lịch làm việc: thiết kế lại lưới của tôi + nhân viên (`docs/DECISIONS.md` #324)
+
+- Lịch của tôi: Tuần là danh sách theo ngày (ca bật/tắt như nút, tổng giờ bên phải), Tháng là lịch + ngăn bên theo ngày; chọn nhiều ngày có thanh áp dụng nền tối; dải chỉ số phẳng. Lịch nhân viên: Theo nhân viên (chip ca nền nhạt cùng màu ca, hàng "Số người làm") và Theo ca (bấm ô sửa người, hàng "Chưa có ca"); điều hướng theo tuần thay vì tháng, Xuất Excel có hộp chọn tháng. Chỉ giao diện, không đổi API/migration/quyền.
+- Test: web 975 đạt (+22), typecheck + lint sạch, Chrome thật localhost và IP LAN 37/37, quét quyền 7 vai trò ĐẠT.
+
 ## 01/12/2026 (phần 8) — Lịch hẹn: phạm vi "Do tôi tạo" bật/tắt theo phòng khám (`docs/DECISIONS.md` #323)
 
 - Công tắc mới ở Cấu hình hệ thống › Lịch hẹn (mặc định TẮT). Bật: ma trận Vai trò & Phân quyền có thêm mức "Do tôi tạo" cho xem/sửa/huỷ lịch hẹn; vai trò đó vẫn thấy ô bận nhưng họ tên, SĐT, mã, nguồn, lý do lịch người khác tạo bị xoá ngay ở máy chủ; mở/sửa/huỷ lịch người khác bị chặn (403 có thông báo), vẫn Tiếp nhận được (ghi nhật ký). Danh sách có cột "Người tạo".

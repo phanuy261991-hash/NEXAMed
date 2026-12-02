@@ -9,7 +9,7 @@ import { CircleNotch } from '@phosphor-icons/react';
  * phải thứ tự trong chuỗi class ở HTML, nên override qua `className` bị chữ trắng trên nền
  * trắng (phát hiện thật khi kiểm bằng trình duyệt ở S2-08, nút "Huỷ" vô hình).
  */
-type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'add' | 'amber' | 'amberSolid' | 'info' | 'success' | 'dangerGhost';
+type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'add' | 'amber' | 'amberSolid' | 'info' | 'success' | 'dangerGhost' | 'onDark';
 
 const VARIANT_CLASSNAME: Record<ButtonVariant, string> = {
   primary: 'bg-blue-600 text-white hover:bg-blue-700 active:bg-blue-800',
@@ -37,6 +37,8 @@ const VARIANT_CLASSNAME: Record<ButtonVariant, string> = {
   // "Hoàn tiền & khoá ví" — khác `danger` (nền đỏ đặc, dùng cho hành động phá huỷ như "Hủy lượt
   // khám") vì đây là thao tác quản lý ít khẩn cấp hơn — viền/chữ đỏ, nền trắng, đúng mockup `.btn-danger`.
   dangerGhost: 'bg-white text-rose-700 ring-1 ring-inset ring-rose-300 hover:bg-rose-50 active:bg-rose-100',
+  // Nút phụ trên thanh nền tối (thanh áp dụng khi chọn nhiều ngày, Lịch làm việc) — viền xám, chữ sáng.
+  onDark: 'bg-transparent text-slate-200 ring-1 ring-inset ring-slate-600 hover:bg-white/10 active:bg-white/15',
 };
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
