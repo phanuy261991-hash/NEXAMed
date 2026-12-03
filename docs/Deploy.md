@@ -206,6 +206,8 @@ Kết quả: thư mục gói gồm `images/` (6 file `.tar.gz`: api, web, backup
 
 #### PHẦN 3 — Linux / NAS / VPS
 
+> Hướng dẫn từng bước đầy đủ (chuẩn bị máy, chép gói, cài kiểu LAN/NAS HTTP và VPS HTTPS, luyện trên máy ảo): xem `docs/Deploy-Linux-VPS.md`.
+
 Giải nén gói, rồi chạy `chmod +x nexamed-setup.sh && ./nexamed-setup.sh`. Lệnh in link dạng `http://<IP>:8090/?key=<mã>` (cổng chỉ mở tạm, cần mã, tự đóng khi cài xong); mở link đó bằng trình duyệt trên máy tính của bạn rồi làm như Phần 2. Không muốn mở cổng ra ngoài: `./nexamed-setup.sh --tunnel`, rồi từ máy tính chạy `ssh -L 8090:localhost:8090 <tài-khoản>@<IP>` và vào `http://localhost:8090`. Tuỳ chọn: `--version <phiên bản>`, `--port <cổng>`.
 - **Kiểu "VPS"** cần tên miền đã trỏ về máy (bản ghi A) và cổng 80, 443 mở từ Internet; Caddy tự xin và gia hạn chứng chỉ HTTPS.
 - **Kiểu "SaaS"** cần file chứng chỉ wildcard `.crt` và `.key` (bao `*.tên-miền` và `tên-miền`), tải lên ngay trong trang; sau khi cài có bước kích hoạt OTP cho người vận hành.
@@ -481,6 +483,8 @@ Mục tiêu (PRD mục 5): p95 thời gian phản hồi API < 500 ms với 10 ng
 - `docs/Hybrid Authorization.md` là tài liệu định hướng phân quyền cho giai đoạn platform/đa module (Centralized Identity + Module-Specific Authorization) — **chỉ tham khảo**, chưa triển khai.
 
 ### 3.0. Chế độ SaaS — đã code (15/10/2026, `docs/DECISIONS.md` #237), CHƯA có hạ tầng thật
+
+> Hướng dẫn cài từng bước (chứng chỉ wildcard, trình cài đặt, OTP, tạo công ty, gia hạn chứng chỉ, luyện trên máy ảo): xem `docs/Deploy-SaaS.md`.
 
 Phần mã đã có; chưa dựng hạ tầng. **Bản on-prem/VPS riêng/NAS KHÔNG bị ảnh hưởng và không đổi bước triển khai nào** (mặc định `DEPLOYMENT_MODE=single`, `config.json` có `tenantId`).
 

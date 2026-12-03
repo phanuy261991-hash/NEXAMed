@@ -2,6 +2,16 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 03/12/2026 (phần 2) — Luyện kiểu SaaS trên máy ảo (`docs/Deploy-SaaS.md`)
+
+- Cài kiểu "Hệ thống SaaS" bằng bộ cài `0.9.7` trên máy ảo Ubuntu Server 26.10 (tên miền giả `nexamed.test`, chứng chỉ wildcard tự ký có cả `nexamed.test` và `*.nexamed.test`), mở bộ cài qua `--tunnel`. Đạt: kích hoạt OTP, đăng nhập `admin.nexamed.test`, tạo công ty `phongkham01`, khách đăng nhập `phongkham01.nexamed.test` và đặt mật khẩu mới, khoá/mở khoá công ty, hai loại tài khoản không dùng chéo được. Chưa kiểm: đặt lại mật khẩu quản trị công ty, thay chứng chỉ wildcard, DNS wildcard + chứng chỉ hợp lệ trên hạ tầng thật.
+- Ghi vào tài liệu: lỗi `DNS_PROBE_FINISHED_NXDOMAIN` khi mã công ty trên thanh địa chỉ khác dòng trong file hosts.
+
+## 03/12/2026 — Hướng dẫn triển khai Linux/NAS/VPS từng bước (`docs/Deploy-Linux-VPS.md`)
+
+- Kiểm bộ cài `0.9.7` trên máy ảo VirtualBox (Ubuntu Server 26.10, Docker Engine), cả hai kiểu đều đạt: (1) "Tại phòng khám" (HTTP + IP `192.168.56.101`, không Caddy, cổng 443 đóng, máy chủ khởi động lại tự lên); (2) "VPS" với tên miền giả `nexamed.test` và Caddy `local_certs` (sửa Caddyfile lúc bước xin chứng chỉ, cần `sudo` vì `.env` quyền root), đăng nhập được qua HTTPS. Nâng cấp `0.9.7` → `0.9.8-beta.2` rồi Quay lui về `0.9.7` (kiểu LAN) cũng đạt. "Dọn gói cũ" cũng đạt (dọn 1 bản cũ, xoá 21,2 MB, giữ bản đang chạy + bản mới trong gói). Chưa kiểm: NAS thật, Let's Encrypt thật.
+- Chốt hướng triển khai: máy chủ trong LAN (Linux, NAS, VPS đặt trong LAN) dùng kiểu "Tại phòng khám" (HTTP + IP); VPS ngoài Internet dùng kiểu "VPS" (HTTPS, tên miền thật).
+
 ## 02/12/2026 (chiều) — Danh mục Thuốc & Vật tư chạy được ở kho hơn 2.000 mặt hàng (`docs/DECISIONS.md` #325)
 
 - Danh mục tải theo lô 100 mặt hàng khi cuộn (tìm/lọc ở máy chủ, thanh "Đang hiển thị X / Y dòng"), thay vì tải cả danh sách 2 MB; trang đầu 112 KB, 30–90 ms. Gõ ô tìm khi đã tải nhiều dòng không còn đứng hình (dòng bảng tách thành thành phần `memo`). Lỗi tải lô kế không còn thay cả bảng bằng khung lỗi.
