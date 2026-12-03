@@ -28,6 +28,10 @@ Xem trên trình duyệt: `pnpm --filter @nexamed/web build`, đặt `apps/web/d
 
 `node scripts/demo-data/seed-demo-pharmacy.mjs` thêm khoảng 65 thuốc nội khoa người lớn (kháng sinh, giảm đau, hô hấp, tim mạch, mỡ máu, đái tháo đường, tiêu hoá, dị ứng, vitamin...), 12 vật tư y tế, 4 nhà cung cấp, rồi nhập kho nhiều lô có hạn dùng (có vài mặt hàng tồn thấp và vài lô sắp hết hạn để trang cảnh báo có dữ liệu). Chạy sau khi đã dựng công ty bằng `seed-demo-clinic.mjs`; chạy lại không tạo trùng.
 
+## Dữ liệu cho tab "Hình ảnh & Tài liệu"
+
+`seed-demo-documents.mjs` (chạy sau `seed-demo-history.mjs`) dựng 11 tệp trên 4 ngày tải, thư mục tự tạo, 3 hợp đồng/giấy tờ và 1 ảnh đính ở lượt khám hôm nay cho bệnh nhân Nguyễn Văn Hùng. Ngày tải do máy chủ ghi nên phải chạy API phụ cổng 3002 nạp `fake-clock.cjs` (lệnh ở đầu tệp). Ảnh/PDF do Chrome vẽ, chỉ minh hoạ. Chạy lại không tạo trùng.
+
 ## Lưu ý về giờ
 
 Danh sách "Bệnh nhân trong ngày" và hàng chờ dựng theo giờ máy lúc chạy (giờ chờ tính từ lúc tiếp nhận), nên chạy ngay trước khi chụp, tốt nhất trong giờ làm việc 08:30–17:00. Lịch hẹn các ngày sau luôn ở tương lai nên chụp lịch hẹn lúc nào cũng đẹp.
