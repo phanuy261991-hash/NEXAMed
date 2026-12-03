@@ -1,4 +1,4 @@
-import type { Prisma, PrismaClient, ReferenceCatalogCategory } from '@prisma/client';
+import type { Prisma, PrismaClient, ReferenceCatalogCategory, ReferenceCatalogDirection } from '@prisma/client';
 import {
   CATALOG_SEQUENCE_PREFIX,
   DOSAGE_FORM_ITEMS,
@@ -36,7 +36,7 @@ interface SourceItem {
  * Chèn các dòng còn thiếu cho MỘT tenant — `ON CONFLICT DO NOTHING` theo (tenant_id, category, code), nên chạy lại bao nhiêu lần cũng
  * KHÔNG ghi đè tên/thứ tự/cờ ẩn mà `clinic_admin` của tenant đã chỉnh qua UI (danh mục riêng theo tenant từ docs/DECISIONS.md #230).
  */
-async function insertMissing(client: SeedClient, rows: Prisma.ReferenceCatalogCreateManyInput[]): Promise<void> {
+export async function insertMissing(client: SeedClient, rows: Prisma.ReferenceCatalogCreateManyInput[]): Promise<void> {
   if (rows.length === 0) return;
   await (client as Prisma.TransactionClient).referenceCatalog.createMany({ data: rows, skipDuplicates: true });
 }
@@ -147,12 +147,12 @@ async function seedDefaultPriceType(client: SeedClient, tenantId: string, actorI
  * Nạp theo TÊN (mã ngắn tuần tự tự sinh, #113): mục đã có cùng tên trong tenant được BỎ QUA, không ghi đè mô tả/thứ tự.
  * Bộ đếm mã nằm trong `code_sequence` của tenant (khoá `CATALOG:<tiền tố>`).
  */
-async function seedByName(
+export async function seedByName(
   client: SeedClient,
   tenantId: string,
   actorId: string,
-  category: 'UNIT' | 'LAB_RESULT_UNIT' | 'TECH_SERVICE_CATEGORY',
-  items: readonly { name: string; description?: string | null; abbreviation?: string | null }[],
+  category: 'UNIT' | 'LAB_RESULT_UNIT' | 'TECH_SERVICE_CATEGORY' | keyof typeof REFERENCE_CATALOG_SHORT_CODE_PREFIXES,
+  items: readonly { name: string; description?: string | null; abbreviation?: string | null; capColor?: string | null; direction?: ReferenceCatalogDirection | null }[],
   /** Khoá so khớp tên với mục đã có (mặc định: tên đúng từng chữ). Nhóm dịch vụ dùng khoá bỏ dấu + không phân biệt hoa/thường để "Sinh hoá" khớp "Sinh hóa" đã do phòng khám tự đặt. */
   matchKey: (name: string) => string = (name) => name,
 ): Promise<void> {
@@ -174,6 +174,8 @@ async function seedByName(
           name: item.name,
           description: item.description ?? null,
           abbreviation: item.abbreviation ?? null,
+          capColor: item.capColor ?? null,
+          direction: item.direction ?? null,
           sortOrder,
           createdBy: actorId,
           updatedBy: actorId,

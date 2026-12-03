@@ -2,6 +2,10 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 03/12/2026 (phần 4) — Dữ liệu mẫu ban đầu cho danh mục nhỏ (`docs/DECISIONS.md` #326)
+
+- Công ty MỚI có sẵn: Nguồn khách hàng (13), Loại tiếp nhận (4), Hình thức khám (15), Lý do ưu tiên (12), Học vị (10), Chức danh (11), Loại thu chi (8), Loại mẫu bệnh phẩm (8, kèm màu nắp), Vị trí lưu kho (4), Nước sản xuất (12), Hãng sản xuất (120). Chỉ công ty tạo mới (trình cài đặt, Khu quản trị SaaS, script dev); công ty đang chạy không đổi. Không có mặt hàng có giá, không nạp Hình thức điều trị. Không migration, không `db:seed`.
+
 ## 03/12/2026 (phần 3) — Phát hành `0.9.8` + dữ liệu mẫu tab "Hình ảnh & Tài liệu"
 
 - Phát hành `0.9.8`: tag `v0.9.8` (`331884a2`), gói giao khách dựng từ tag, ZIP 1,05 GB + SHA-256 + hướng dẫn cài ở `giao-khach-0.9.8`. Gồm Lịch hẹn mới (#322, #323), Lịch làm việc mới (#324), Danh mục Thuốc & Vật tư cho kho lớn (#325) và các việc từ `0.9.7`. Cần `db:deploy` (migration `20261202090000_data_scope_created`) + `db:seed` + khởi động lại API.

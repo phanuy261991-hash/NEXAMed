@@ -32,6 +32,7 @@ import type { RequestMeta } from '../../common/request-meta';
 import { generateTempPassword } from '../../infrastructure/crypto/temp-password';
 import { seedDefaultRolesForTenant } from '../../infrastructure/persistence/seed-tenant-roles';
 import { seedTenantDefaultCatalogs } from '../../infrastructure/persistence/seed-tenant-catalogs';
+import { seedTenantStarterCatalogs } from '../../infrastructure/persistence/seed-starter-catalogs';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { TenantHostService } from '../tenant-context/tenant-host.service';
 import { PlatformAuditRepository } from './platform-audit.repository';
@@ -107,6 +108,7 @@ export class PlatformTenantService {
           });
           await seedDefaultRolesForTenant(tx, tenantId, operatorId);
           await seedTenantDefaultCatalogs(tx, tenantId, operatorId);
+          await seedTenantStarterCatalogs(tx, tenantId, operatorId);
           const adminRole = await tx.role.findFirstOrThrow({ where: { tenantId, name: ADMIN_ROLE, deletedAt: null } });
           const admin = await tx.userAccount.create({
             data: {
