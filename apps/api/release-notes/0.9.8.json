@@ -1,0 +1,29 @@
+{
+  "version": "0.9.8",
+  "releasedAt": "2026-12-03",
+  "features": [
+    "Đổi mật khẩu ngay trên thẻ đăng nhập: tài khoản mới hoặc được cấp lại mật khẩu nhận mật khẩu tạm và phải đặt mật khẩu mới trước khi vào hệ thống.",
+    "Nhập Excel theo từng bước (chọn sheet, ghép cột, xem trước, sửa lỗi rồi mới ghi) cho Thuốc và Vật tư, Dịch vụ kỹ thuật, Giá trả đối tác, Bệnh nhân, Bảng giá và Lịch làm việc; có bảng Liều mẫu của thuốc và tải danh sách dòng lỗi.",
+    "Lịch sử đăng nhập và địa chỉ máy truy cập ở phần quản trị tài khoản.",
+    "Nhập chỉ số xét nghiệm từ kết quả PDF của đối tác; kết quả đã duyệt hiện ở hồ sơ bệnh nhân và biểu đồ diễn biến.",
+    "Hộp \"Diễn biến\" ở màn khám: xem diễn biến chỉ số xét nghiệm và sinh hiệu của bệnh nhân qua các lần khám, chọn khoảng thời gian và in biểu đồ.",
+    "Hồ sơ bệnh nhân có thêm chế độ Biểu đồ cho sinh hiệu (mặc định vẫn là bảng), kèm nút In biểu đồ.",
+    "Lịch hẹn thiết kế lại: thanh công cụ có số đếm theo trạng thái, thẻ lịch hẹn nền nhạt, danh sách có nhãn \"Trễ hẹn\", khung Đặt lịch nhanh chia 3 khối.",
+    "Tuỳ chọn \"Chỉ xem chi tiết lịch hẹn do mình tạo\" (Cấu hình hệ thống, mục Lịch hẹn, mặc định tắt): bật thì có thêm mức \"Do tôi tạo\" ở phân quyền, nhân viên chỉ thấy tên và số điện thoại ở lịch do chính mình tạo; danh sách có cột Người tạo.",
+    "Lịch làm việc thiết kế lại: Lịch của tôi có Tuần (danh sách theo ngày) và Tháng (lịch kèm ngăn chi tiết); Lịch nhân viên có Theo nhân viên và Theo ca (bấm ô để thêm/bớt người), xem theo tuần, hàng Số người làm, Xuất Excel chọn tháng."
+  ],
+  "improvements": [
+    "Toàn bộ giao diện dùng font Be Vietnam Pro, chạy được cả khi không có Internet.",
+    "Bộ lọc ở nhiều màn hình gọn lại thành nút \"Bộ lọc\" và các thẻ hiển thị bộ lọc đang bật.",
+    "Hộp \"Chọn phòng làm việc hôm nay\" làm lại: mỗi phòng một thẻ có tầng và bác sĩ khác đang dùng, có ô tìm khi từ 8 phòng, Enter để xác nhận.",
+    "Cảnh báo dị ứng dạng thanh đỏ đặc, dễ thấy hơn; dòng Mã BN, tuổi, giới, SĐT là các thẻ viền mảnh, giống nhau ở hồ sơ bệnh nhân và màn khám.",
+    "Công tắc \"Bắt buộc CCCD/CMND với bệnh nhân từ 18 tuổi\" ở Cấu hình chung.",
+    "Danh sách tài khoản tìm kiếm và tải theo lô, mượt hơn khi có nhiều tài khoản.",
+    "Danh mục Thuốc và Vật tư mở nhanh và gõ tìm không bị đứng khi kho có hàng nghìn mặt hàng: danh mục tải dần theo lô khi cuộn.",
+    "Ô tìm thuốc và vật tư ở kê đơn, Phiếu nhập, Phiếu xuất, Điều chuyển, Kiểm kê, Yêu cầu cấp hàng, Đơn đặt hàng NCC và Phát thuốc chỉ tìm khi đã gõ, hiện tối đa 50 kết quả kèm dòng hướng dẫn gõ thêm để thu hẹp."
+  ],
+  "fixes": [
+    "Cột của nhiều bảng bị ép hẹp (Tồn kho, Tra cứu kết quả, Phiếu chỉ định, Thuốc và Vật tư, Nhà cung cấp, Sổ kho, Bệnh nhân) đã hiển thị đúng độ rộng.",
+    "Danh sách dị ứng \"+N\" không còn đóng ngay khi vừa rê chuột vừa bấm; mũi tên Cao/Thấp ở kết quả hiển thị đồng nhất trên mọi máy."
+  ]
+}
