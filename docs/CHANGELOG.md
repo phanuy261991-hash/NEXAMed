@@ -2,6 +2,11 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 03/12/2026 (phần 3) — Phát hành `0.9.8` + dữ liệu mẫu tab "Hình ảnh & Tài liệu"
+
+- Phát hành `0.9.8`: tag `v0.9.8` (`331884a2`), gói giao khách dựng từ tag, ZIP 1,05 GB + SHA-256 + hướng dẫn cài ở `giao-khach-0.9.8`. Gồm Lịch hẹn mới (#322, #323), Lịch làm việc mới (#324), Danh mục Thuốc & Vật tư cho kho lớn (#325) và các việc từ `0.9.7`. Cần `db:deploy` (migration `20261202090000_data_scope_created`) + `db:seed` + khởi động lại API.
+- Thêm `scripts/demo-data/seed-demo-documents.mjs`: dữ liệu mẫu cho tab "Hình ảnh & Tài liệu" của bệnh nhân Nguyễn Văn Hùng (11 tệp trên 4 ngày, thư mục tự tạo, 3 hợp đồng/giấy tờ, 1 ảnh đính ở lượt khám hôm nay).
+
 ## 03/12/2026 (phần 2) — Luyện kiểu SaaS trên máy ảo (`docs/Deploy-SaaS.md`)
 
 - Cài kiểu "Hệ thống SaaS" bằng bộ cài `0.9.7` trên máy ảo Ubuntu Server 26.10 (tên miền giả `nexamed.test`, chứng chỉ wildcard tự ký có cả `nexamed.test` và `*.nexamed.test`), mở bộ cài qua `--tunnel`. Đạt: kích hoạt OTP, đăng nhập `admin.nexamed.test`, tạo công ty `phongkham01`, khách đăng nhập `phongkham01.nexamed.test` và đặt mật khẩu mới, khoá/mở khoá công ty, hai loại tài khoản không dùng chéo được. Chưa kiểm: đặt lại mật khẩu quản trị công ty, thay chứng chỉ wildcard, DNS wildcard + chứng chỉ hợp lệ trên hạ tầng thật.
