@@ -1,0 +1,13 @@
+{
+  "version": "0.9.9",
+  "releasedAt": "2026-12-04",
+  "features": [
+    "Công ty mới tạo có sẵn dữ liệu mẫu cho các danh mục nhỏ: Nguồn khách hàng, Loại tiếp nhận, Hình thức khám, Lý do ưu tiên, Học vị, Chức danh, Loại thu chi, Loại mẫu bệnh phẩm, Vị trí lưu kho, Nước sản xuất, Hãng sản xuất. Công ty đang dùng không bị thêm dòng nào."
+  ],
+  "improvements": [
+    "Ba loại thu chi hệ thống (Tạm ứng bệnh nhân, Thanh toán công nợ nhà cung cấp, Nhà cung cấp hoàn tiền) hiện nhãn \"Hệ thống\"; không ẩn hay đổi chiều thu/chi được, chỉ đổi được tên và thứ tự."
+  ],
+  "fixes": [
+    "Sau khi đặt mật khẩu mới ở lần đăng nhập đầu, trang Tổng quan không còn báo \"Bạn cần đổi mật khẩu trước khi tiếp tục\" cho tới khi tải lại trang."
+  ]
+}
