@@ -37,7 +37,12 @@ export async function getMe(): Promise<MeResponse> {
   return unwrap(await getApiClient().GET('/api/v1/auth/me', {})) as MeResponse;
 }
 
-/** Mở rộng ADM-01 — dùng cho cả luồng bắt buộc lần đầu (`mustChangePassword`) lẫn đổi tự nguyện. */
+/**
+ * Mở rộng ADM-01 — dùng cho cả luồng bắt buộc lần đầu (`mustChangePassword`) lẫn đổi tự nguyện. Máy chủ thu hồi phiên cũ và cấp token MỚI (#305):
+ * phải đặt vào client ngay, nếu không các yêu cầu kế tiếp còn gửi token cũ và bị 403 `PASSWORD_CHANGE_REQUIRED` cho tới khi tải lại trang.
+ */
 export async function changePassword(body: ChangePasswordRequest): Promise<ChangePasswordResponse> {
-  return unwrap(await getApiClient().POST('/api/v1/auth/change-password', { body })) as ChangePasswordResponse;
+  const result = unwrap(await getApiClient().POST('/api/v1/auth/change-password', { body })) as ChangePasswordResponse;
+  if (result.accessToken) setAccessToken(result.accessToken);
+  return result;
 }

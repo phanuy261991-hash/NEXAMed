@@ -2,6 +2,11 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 04/12/2026 (phần 2) — Sửa: đổi mật khẩu lần đầu xong, Tổng quan báo "Bạn cần đổi mật khẩu" (`docs/DECISIONS.md` #328)
+
+- Nguyên nhân: `changePassword()` ở `apps/web/src/features/auth/auth.api.ts` không đặt token mới vào client (khác `login`/`refresh`/`switchBranch`) nên các yêu cầu kế tiếp còn gửi token cũ và bị 403 `PASSWORD_CHANGE_REQUIRED` tới khi tải lại trang. Có từ #305 (cả bản `0.9.8`). Sửa một dòng + spec `auth.api.spec.ts` (đỏ trước, xanh sau). Chỉ web, không migration.
+- Kiểm cài mới thật qua `nexamed-setup` (gói `0.9.9-beta.1` dựng từ mã hiện tại, sandbox Docker riêng, HTTP qua IP LAN): công ty mới có đủ dữ liệu mẫu #326 (12/12 danh mục đúng số dòng, 3 dòng hệ thống của Loại thu chi), không lỗi JS/5xx. Sandbox, ảnh `0.9.9-beta.1` và gói đã gỡ.
+
 ## 04/12/2026 — Máy chủ chặn ẩn/đổi chiều/đổi mã 3 loại thu chi hệ thống (`docs/DECISIONS.md` #327)
 
 - `PATIENT_ADVANCE`, `SUPPLIER_DEBT_PAYMENT`, `SUPPLIER_REFUND`: `DELETE`/`PATCH isActive=false`, `PATCH direction`, `PATCH code` khác mã cũ → 422 `REFERENCE_CATALOG_SYSTEM_ITEM`; vẫn đổi được tên + thứ tự, vẫn khôi phục được dòng đã lỡ ẩn. Web ẩn nút "Xoá" ở các dòng này. Hằng số + hàm `isSystemReferenceCatalogItem` ở `packages/core/src/reference-catalog/system-codes.ts`. Không migration, không `db:seed`.
