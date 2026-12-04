@@ -2,6 +2,17 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 04/12/2026 — Máy chủ chặn ẩn/đổi chiều/đổi mã 3 loại thu chi hệ thống (`docs/DECISIONS.md` #327)
+
+- `PATIENT_ADVANCE`, `SUPPLIER_DEBT_PAYMENT`, `SUPPLIER_REFUND`: `DELETE`/`PATCH isActive=false`, `PATCH direction`, `PATCH code` khác mã cũ → 422 `REFERENCE_CATALOG_SYSTEM_ITEM`; vẫn đổi được tên + thứ tự, vẫn khôi phục được dòng đã lỡ ẩn. Web ẩn nút "Xoá" ở các dòng này. Hằng số + hàm `isSystemReferenceCatalogItem` ở `packages/core/src/reference-catalog/system-codes.ts`. Không migration, không `db:seed`.
+- Test: core +2, API 7 ca mới (cô lập công ty B, đối chiếu seed ↔ hằng số, đột biến 4/4 bị bắt), 103 test liên quan xanh, typecheck + lint toàn cục sạch, Chrome IP LAN 37/37.
+
+## 03/12/2026 (phần 5) — Kiểm Chrome dữ liệu mẫu danh mục (#326) + sửa hiển thị dòng hệ thống của "Loại thu chi"
+
+- Kiểm Chrome thật qua IP LAN HTTP trên 2 công ty mới (CSDL tạm, đã xoá): `scripts/ui-audit/starter-catalog-check.cjs` **36/36** — đủ số dòng/tên của 11 danh mục ở đúng màn hình, Hình thức điều trị 0 dòng, thêm/ẩn một dòng, Học vị/Chức danh trong form tài khoản, công ty B không thấy dòng của A, đăng nhập lần đầu qua bước đặt mật khẩu.
+- Phát hiện (có từ trước #326): 3 dòng hệ thống của "Loại thu chi" (`PATIENT_ADVANCE`, `SUPPLIER_DEBT_PAYMENT`, `SUPPLIER_REFUND`, không có chiều thu/chi vì code tự đặt chiều khi lập phiếu ví/công nợ NCC) bị hiện là "Chi tiền", và mở "Sửa" gán sẵn "Chi tiền" → lưu là dòng đó lọt vào form lập phiếu tay. Đã sửa ở `ReferenceCatalogPane.tsx`: dòng hệ thống hiện nhãn "Hệ thống", form Sửa không có ô "Loại" và không gửi `direction`. Kiểm Chrome: 3 dòng nhãn "Hệ thống", lưu giữ nguyên vẫn "Hệ thống", form Phiếu chi/Phiếu thu không liệt kê loại hệ thống, dòng mẫu (TC…) vẫn sửa được chiều.
+- Ẩn một dòng hệ thống KHÔNG làm hỏng phiếu tự sinh: thử thật (ẩn `PATIENT_ADVANCE` rồi nạp ví + tất toán ví) vẫn ra phiếu `PTU…`/`PCU…`; báo cáo dòng tiền đọc cả mục đã ẩn nên vẫn có tên loại. Lớp chặn phía máy chủ đã làm hôm sau (mục 04/12/2026 ở trên).
+
 ## 03/12/2026 (phần 4) — Dữ liệu mẫu ban đầu cho danh mục nhỏ (`docs/DECISIONS.md` #326)
 
 - Công ty MỚI có sẵn: Nguồn khách hàng (13), Loại tiếp nhận (4), Hình thức khám (15), Lý do ưu tiên (12), Học vị (10), Chức danh (11), Loại thu chi (8), Loại mẫu bệnh phẩm (8, kèm màu nắp), Vị trí lưu kho (4), Nước sản xuất (12), Hãng sản xuất (120). Chỉ công ty tạo mới (trình cài đặt, Khu quản trị SaaS, script dev); công ty đang chạy không đổi. Không có mặt hàng có giá, không nạp Hình thức điều trị. Không migration, không `db:seed`.

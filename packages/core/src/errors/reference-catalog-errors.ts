@@ -48,3 +48,12 @@ export class ExamTypePriceOverlapError extends DomainError {
     super('Đã có đơn giá khác cùng Loại giá dịch vụ trùng khoảng ngày hiệu lực.');
   }
 }
+
+/** Ẩn, đổi mã hoặc gán chiều thu/chi cho mục danh mục do hệ thống tự dùng (`system-codes.ts`, Loại thu chi của ví tạm ứng / công nợ NCC). 422 mặc định. */
+export class ReferenceCatalogSystemItemError extends DomainError {
+  readonly code = 'REFERENCE_CATALOG_SYSTEM_ITEM';
+
+  constructor() {
+    super('Đây là loại thu chi hệ thống tự dùng khi lập phiếu ví/công nợ nhà cung cấp, không ẩn hoặc đổi chiều thu/chi được. Vẫn đổi được tên hiển thị.');
+  }
+}

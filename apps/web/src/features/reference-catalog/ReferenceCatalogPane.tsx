@@ -348,9 +348,13 @@ export function ReferenceCatalogPane({
                     )}
                     {category === 'INCOME_EXPENSE_TYPE' && (
                       <td className="px-4 py-2 text-center">
-                        <StatusBadge tone={item.direction === 'INCOME' ? 'success' : 'warning'}>
-                          {item.direction === 'INCOME' ? 'Thu tiền' : 'Chi tiền'}
-                        </StatusBadge>
+                        {item.direction == null ? (
+                          <StatusBadge tone="neutral">Hệ thống</StatusBadge>
+                        ) : (
+                          <StatusBadge tone={item.direction === 'INCOME' ? 'success' : 'warning'}>
+                            {item.direction === 'INCOME' ? 'Thu tiền' : 'Chi tiền'}
+                          </StatusBadge>
+                        )}
                       </td>
                     )}
                     {category === 'PRICE_TYPE' && (
@@ -372,7 +376,10 @@ export function ReferenceCatalogPane({
                         {item.isActive ? (
                           <div className="flex items-center justify-center gap-1.5">
                             <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => setModal({ mode: 'edit', item })} />
-                            <RowActionButton icon={Trash} label="Xoá" tone="danger" onClick={() => setDeactivateTarget(item)} />
+                            {/* Dòng hệ thống của Loại thu chi (không có chiều) không ẩn được — máy chủ cũng chặn. */}
+                            {!(category === 'INCOME_EXPENSE_TYPE' && item.direction == null) && (
+                              <RowActionButton icon={Trash} label="Xoá" tone="danger" onClick={() => setDeactivateTarget(item)} />
+                            )}
                           </div>
                         ) : (
                           <div className="flex items-center justify-center">
@@ -554,6 +561,8 @@ function ItemFormModal({
   const isUnit = category === 'UNIT';
   // "Loại thu chi" (2026-09-05) — chỉ category này có "Loại" (Chi tiền/Thu tiền).
   const isIncomeExpenseType = category === 'INCOME_EXPENSE_TYPE';
+  // Dòng hệ thống (không có chiều thu/chi, vd. "Tạm ứng bệnh nhân"): mã do hệ thống tự gắn khi lập phiếu — KHÔNG gán chiều ở đây, nếu không dòng này lọt vào form lập phiếu tay.
+  const isSystemIncomeExpense = isIncomeExpenseType && mode === 'edit' && item?.direction == null;
   // Lấy mẫu xét nghiệm có tem mã vạch (docs/DECISIONS.md #220): Mẫu bệnh phẩm có "Màu nắp ống", Nhóm dịch vụ có "Viết tắt" in trên tem.
   const isSpecimenType = category === 'SPECIMEN_TYPE';
   const isTechCategory = category === 'TECH_SERVICE_CATEGORY';
@@ -591,7 +600,7 @@ function ItemFormModal({
       fullName: showBytFields && fullName.trim() !== '' ? fullName.trim() : undefined,
       capColor: isSpecimenType ? (capColor !== '' ? capColor : mode === 'edit' ? null : undefined) : undefined,
       abbreviation: isTechCategory ? (abbreviation.trim() !== '' ? abbreviation.trim() : mode === 'edit' ? null : undefined) : undefined,
-      direction: isIncomeExpenseType ? direction : undefined,
+      direction: isIncomeExpenseType && !isSystemIncomeExpense ? direction : undefined,
       isDefault: isPriceType ? isDefault : undefined,
       isActive: hasDescriptionAndStatus ? isActive : undefined,
     };
@@ -733,7 +742,7 @@ function ItemFormModal({
             </div>
           )}
 
-          {isIncomeExpenseType && (
+          {isIncomeExpenseType && !isSystemIncomeExpense && (
             <div className="flex flex-col gap-1.5">
               <label htmlFor="rc-direction" className="text-sm font-semibold text-slate-800">
                 Loại <span className="text-rose-500">*</span>

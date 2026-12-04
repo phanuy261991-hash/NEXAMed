@@ -11,6 +11,8 @@ import {
   ReferenceCatalogDuplicateCodeError,
   ReferenceCatalogInvalidAbbreviationError,
   ReferenceCatalogInvalidTreatmentFormCodeError,
+  ReferenceCatalogSystemItemError,
+  isSystemReferenceCatalogItem,
 } from '@nexamed/core';
 import { CodeSequenceRepository } from '../../infrastructure/persistence/code-sequence.repository';
 import {
@@ -303,6 +305,14 @@ export class ReferenceCatalogService {
       }
       const nextCode = this.normalizeCodeForCategory(existing.category, dto.code);
 
+      // Mục hệ thống tự dùng (Loại thu chi của ví/công nợ NCC): chỉ đổi được tên + thứ tự; ẩn/đổi mã/gán chiều làm sai phiếu tự sinh hoặc lọt vào form lập phiếu tay.
+      if (
+        isSystemReferenceCatalogItem(existing.category, existing.code) &&
+        (dto.isActive === false || dto.direction !== undefined || (nextCode !== undefined && nextCode !== existing.code))
+      ) {
+        throw new ReferenceCatalogSystemItemError();
+      }
+
       // Loại giá mặc định (#268): đặt mặc định chỉ cho PRICE_TYPE đang dùng, và bỏ cờ mục mặc định cũ TRƯỚC khi ghi (cùng giao dịch —
       // lệch `version` ở bước ghi sau sẽ rollback cả bước bỏ cờ này). Ẩn mục đang là mặc định qua PATCH cũng bỏ luôn cờ của chính nó.
       if (dto.isDefault === true) {
@@ -385,6 +395,10 @@ export class ReferenceCatalogService {
       const existing = await this.referenceCatalogRepository.findById(tx, tenantId, id);
       if (!existing) {
         throw new NotFoundException();
+      }
+      // Cho khôi phục (công ty lỡ ẩn từ trước), không cho ẩn.
+      if (!isActive && isSystemReferenceCatalogItem(existing.category, existing.code)) {
+        throw new ReferenceCatalogSystemItemError();
       }
 
       const count = await this.referenceCatalogRepository.setActive(tx, tenantId, id, expectedVersion, isActive, actorId);
