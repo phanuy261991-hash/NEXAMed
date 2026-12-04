@@ -82,7 +82,7 @@ Menu con "Hẹn tái khám" ở "Tiếp nhận và Đặt lịch": 4 tab, tìm k
 
 ## Bàn giao mới nhất
 
-**`docs/handoffs/HANDOFF-ChanLoaiThuChiHeThong-KiemChrome-2026-12-04.md`** (chốt 04/12/2026, ĐỌC TRƯỚC): kiểm Chrome dữ liệu mẫu danh mục #326 (37/37) + sửa hiển thị và chặn phía máy chủ 3 loại thu chi hệ thống (#327) đã xong + test + commit/push; cách dựng CSDL tạm kiểm công ty MỚI, bẫy đã gặp. Còn dở: kiểm cài mới qua `nexamed-setup`, chủ dự án nâng cấp thử `0.9.8` ở `C:\NEXAMed-onprem-test`. Dev server đang tắt.
+**`docs/handoffs/HANDOFF-GoiNhi-ChotQuyetDinh-PhatHanh099-2026-12-04.md`** (chốt 04/12/2026, ĐỌC TRƯỚC): phát hành `0.9.9` (kèm sửa lỗi token #328, kiểm cài mới qua `nexamed-setup`), dọn Docker; **gói Nhi khoa ĐÃ CHỐT hết câu hỏi (DECISIONS #329: loại phòng khám theo từng chi nhánh, Đa khoa là loại mặc định) — kế tiếp là đọc tài liệu bắt buộc rồi dựng mockup N0 + N1 cho chủ dự án duyệt, CHƯA có code**; quy trình beta → bản chính, bẫy nén ZIP bằng `tar`. Dev server đang tắt.
 
 Các bản bàn giao cũ đã được gỡ khỏi thư mục làm việc (chủ dự án chốt chỉ giữ bản mới nhất; không đọc lại). Khi cần tra một việc cũ: tìm theo số quyết định/ngày trong `docs/DECISIONS.md` và `docs/CHANGELOG.md` trước; cần đúng bản bàn giao thì `git log --all --diff-filter=D --name-only -- docs/handoffs` để tìm commit gỡ rồi `git show <commit>^:docs/handoffs/<tên tệp>`.
 

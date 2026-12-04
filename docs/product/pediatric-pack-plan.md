@@ -1,6 +1,6 @@
-# Kế hoạch gói Nhi khoa (v1.5) — bản nháp, CHƯA làm
+# Kế hoạch gói Nhi khoa (v1.5) — ĐÃ CHỐT 7 câu mở (04/12/2026), đang làm mockup N0 + N1
 
-**Ngày lập**: 2026-10-21. **Trạng thái**: chỉ là kế hoạch; chủ dự án bảo tạm dừng, làm việc khác. Chưa có dòng code, bảng, migration hay mockup nào. Chưa có quyết định mới ở `docs/DECISIONS.md` (khi chốt các câu mục 4 thì ghi quyết định mới).
+**Ngày lập**: 2026-10-21. **Trạng thái (04/12/2026)**: chủ dự án yêu cầu làm gói Nhi và đã chốt toàn bộ các câu mục 4 + hướng "loại phòng khám theo từng chi nhánh" — xem `docs/DECISIONS.md` #329 (câu trả lời nằm ở đó, mục 4 dưới đây giữ nguyên làm lịch sử câu hỏi). Chưa có dòng code, bảng, migration nào; kế tiếp là mockup N0 (chọn loại phòng khám) + N1 (nhập liệu nhi) chờ duyệt. Khác bản nháp ban đầu: có màn hình chọn loại phòng khám (không chỉ script), `branch.enabled_specialties` theo chi nhánh (không phải `tenant.enabled_specialties`), "Đa khoa" là một loại mặc định.
 
 Nguồn gốc: `docs/product/multi-specialty-analysis.md` (hướng "Specialty Pack"), `docs/DECISIONS.md` #033/#058/#069/#070/#071/#072 (bản cũ ở `docs/archive/DECISIONS-001-099.md`), `docs/product/prd.md` phase v1.5. Thứ tự đã chốt từ trước: **Nhi trước, Sản sau**; viết cụ thể gói Nhi trên kernel hiện có, không dựng khung Specialty Pack tổng quát; gating tối thiểu làm cùng gói Nhi; template engine mẫu in chỉ trích xuất khi làm gói Sản; bác sĩ chuyên khoa đã thẩm định mẫu bệnh án + luồng dữ liệu (22/08/2026).
 
