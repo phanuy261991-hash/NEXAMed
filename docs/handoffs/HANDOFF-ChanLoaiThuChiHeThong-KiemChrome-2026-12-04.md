@@ -1,12 +1,12 @@
 # HANDOFF — Kiểm Chrome dữ liệu mẫu danh mục (#326) + chặn Loại thu chi hệ thống (#327) — chốt phiên 2026-12-04
 
-Hội thoại tiếng Việt; commit + push thẳng `master`, không PR. Bản bàn giao này là bản duy nhất (bản 03/12 đã gỡ). Hash commit: xem `git log -3`.
+Hội thoại tiếng Việt; commit + push thẳng `master`, không PR. Bản bàn giao này là bản duy nhất (bản 03/12 đã gỡ). Commit chính: `dfaa960d` (đã push, `master` = `origin/master`).
 
 ## 1. Đã xong trong phiên
 - **Kiểm Chrome thật dữ liệu mẫu danh mục (#326)**: công ty MỚI trong CSDL tạm, IP LAN HTTP, kịch bản `scripts/ui-audit/starter-catalog-check.cjs` **37/37** — 11 danh mục đúng số dòng/tên ở đúng màn hình (Nguồn KH 13, Loại tiếp nhận 4, Hình thức khám 15, Lý do ưu tiên 12, Loại thu chi 8 mẫu, Học vị 10, Chức danh 11, Mẫu bệnh phẩm 8 + màu nắp, Hãng SX 120, Nước SX 12, Vị trí lưu kho 4), Hình thức điều trị 0 dòng, Học vị/Chức danh trong form tài khoản, thêm/ẩn 1 dòng, công ty B không thấy dòng của A, bước đặt mật khẩu lần đầu. Không có lỗi JS/5xx.
 - **Phát hiện + sửa (có từ trước #326)**: "Loại thu chi" có 3 dòng HỆ THỐNG `PATIENT_ADVANCE`, `SUPPLIER_DEBT_PAYMENT`, `SUPPLIER_REFUND` (không có chiều thu/chi; code tự gắn mã + chiều khi lập phiếu ví/công nợ NCC). Giao diện hiện chúng "Chi tiền" và form Sửa gán sẵn "Chi tiền" → lưu là lọt vào form lập phiếu tay. Đã sửa: nhãn "Hệ thống", form Sửa không có ô "Loại", ẩn nút "Xoá" (`ReferenceCatalogPane.tsx`).
 - **Chặn phía máy chủ (DECISIONS #327)**: ẩn (`DELETE`/`PATCH isActive=false`), gán `direction`, đổi `code` của 3 mã trên → 422 `REFERENCE_CATALOG_SYSTEM_ITEM`; vẫn đổi tên/thứ tự và vẫn Khôi phục được. Hằng số `SYSTEM_INCOME_EXPENSE_TYPE_CODES` + `isSystemReferenceCatalogItem` ở `packages/core/src/reference-catalog/system-codes.ts`; kiểm ở `ReferenceCatalogService.update/setActive`. Thử thật: ẩn `PATIENT_ADVANCE` KHÔNG làm hỏng nạp/tất toán ví (phiếu vẫn ra) — chặn là để tránh gán chiều làm lọt form lập phiếu tay.
-- **Test**: core +2; API 7 ca mới `reference-catalog-system-items-http.spec.ts` (công ty B + id chéo → 404, đối chiếu seed ↔ hằng số, đột biến 4/4 bị bắt); 103 test nhóm reference-catalog/persistence xanh; typecheck + lint toàn cục sạch; full API 1 lượt trước push (xem CHANGELOG/commit nếu có ghi kết quả).
+- **Test**: core +2; API 7 ca mới `reference-catalog-system-items-http.spec.ts` (công ty B + id chéo → 404, đối chiếu seed ↔ hằng số, đột biến 4/4 bị bắt); 103 test nhóm reference-catalog/persistence xanh; typecheck + lint toàn cục sạch; full API 1 lượt: 170 file / 2609 test đạt (1 bỏ qua), mất ~15 phút ở máy ít RAM.
 - Sửa 3 đường dẫn mất dấu `\` trong CURRENT/TASK; ghi README bộ kiểm, CHANGELOG (04/12 + 03/12 phần 5), TASK, CURRENT, DECISIONS #327.
 
 ## 2. Việc còn lại
