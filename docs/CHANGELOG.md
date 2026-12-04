@@ -6,7 +6,7 @@
 
 - Bản beta `0.9.9-beta.1` dựng trước (ghi chú beta chỉ ở máy dev), cài mới vào sandbox Docker qua `nexamed-setup` và kiểm Chrome thật: đặt mật khẩu lần đầu xong 0 yêu cầu API lỗi (trước sửa: 22 lỗi 403), Loại thu chi 11 dòng, 0 lỗi JS. Sau đó viết `apps/api/release-notes/0.9.9.json`, `node scripts/release.mjs 0.9.9` (commit `29fa6fe3`, tag `v0.9.9`), push; gói giao khách dựng từ tag (bản dựng 479), ZIP + SHA-256 + hướng dẫn ở `giao-khach-0.9.9`.
 - Bài học đóng gói: `ZipFile.CreateFromDirectory` của PowerShell 5.1 ghi đường dẫn bằng `\` trong ZIP (Linux/NAS giải nén ra tên tệp sai); ZIP giao khách tạo bằng `tar.exe -a -c -f` (dấu `/`, như bản `0.9.8`). Lần push đầu `master` + tag cùng lúc bị GitHub từ chối tạm thời (`commit_refs_rules`), push riêng từng phần thì qua.
-- Dọn dung lượng: gỡ sandbox/ảnh/gói beta, container và volume Docker cũ, 3,3 GB build cache. Nén file ổ ảo Docker (`docker_data.vhdx`) cần quyền Administrator + `diskpart` (phiên làm việc không có quyền), chủ dự án tự nén.
+- Dọn dung lượng: gỡ sandbox/ảnh/gói beta, container và volume Docker cũ, 3,3 GB build cache. Nén file ổ ảo Docker (`docker_data.vhdx`) cần quyền Administrator + `diskpart` (phiên làm việc không có quyền), chủ dự án tự nén: 29,2 → 27,9 GB (ít vì sau lần dọn trước đã dựng lại ảnh `0.9.8`/`0.9.9` và build cache; muốn thu nhỏ nhiều hơn thì xoá ảnh `nexamed-*:0.9.8` rồi nén lại).
 
 ## 04/12/2026 (phần 2) — Sửa: đổi mật khẩu lần đầu xong, Tổng quan báo "Bạn cần đổi mật khẩu" (`docs/DECISIONS.md` #328)
 
