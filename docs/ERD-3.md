@@ -30,3 +30,13 @@ Migration `20261127100000_import_alias` (FORCE RLS ngay trong migration). Tên t
 | `import_alias` | Một tên đã được ghép | `domain` (chỗ nhập, hiện chỉ `catalog`; các chỗ nhập sau — mặt hàng, ca, nhân viên — dùng lại bảng bằng domain riêng), `alias_key` (khoá tên chuẩn hoá, dạng `<danh mục>|<tên bỏ dấu, hạ chữ>`), `alias_label` (tên gốc trong file), `target_ref` (mã mục được ghép; KHÔNG khoá ngoại vì mục có thể bị ẩn sau đó — lúc nhập lại máy chủ bỏ qua lựa chọn đã nhớ nếu mục không còn dùng được) |
 
 Chỉ mục duy nhất một phần `import_alias_key` `(tenant_id, domain, alias_key)` khi `deleted_at IS NULL`: một tên chỉ ghép với MỘT mục; đổi lựa chọn = cập nhật dòng (`version` + 1) bằng một câu lệnh `INSERT ... ON CONFLICT DO UPDATE` nguyên tử. Chỉ lựa chọn "mục có sẵn" được nhớ; "Tạo mới" không tạo dòng nhớ vì lần sau tên đã khớp đúng mục vừa tạo. Không có giao diện sửa/xoá lựa chọn đã nhớ ở giai đoạn này.
+
+### 3.28 Loại phòng khám theo chi nhánh (v2.04, `docs/DECISIONS.md` #329, #330, gói Nhi khoa N0)
+
+Migration `20261208090000_branch_enabled_specialties`: thêm cột vào bảng `branch` (đã có `tenant_id`/RLS, không tạo bảng mới).
+
+| Cột | Kiểu | Đặc thù |
+|---|---|---|
+| `branch.enabled_specialties` | `TEXT[] NOT NULL DEFAULT '{general}'` | Loại phòng khám của chi nhánh: `general` (Đa khoa) hoặc `pediatric` (Nhi khoa). CHECK không rỗng. Bản đầu chọn MỘT loại; kiểu mảng để sau này một chi nhánh bật nhiều chuyên khoa mà không đổi cột. |
+
+`encounter.specialty` (đã có) được ĐÓNG DẤU theo loại của chi nhánh lúc Tiếp nhận (`resolveEncounterSpecialty` ở `packages/shared/src/specialty.ts`); đổi loại sau chỉ áp cho lượt khám mới, lượt cũ giữ nguyên dấu. Đổi loại ghi nhật ký kiểm toán `branch.specialty_changed` (giá trị cũ/mới). Chi nhánh có sẵn tự nhận `{general}` nên không đổi hành vi công ty hiện hữu.

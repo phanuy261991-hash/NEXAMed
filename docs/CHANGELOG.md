@@ -2,6 +2,14 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 08/12/2026 — Gói Nhi khoa N0: chọn loại phòng khám theo chi nhánh (`docs/DECISIONS.md` #329, #330)
+
+- Backend: cột `branch.enabled_specialties` (mặc định `{general}`), `PATCH /branches/:id` nhận `enabledSpecialties`, đóng dấu `encounter.specialty` lúc Tiếp nhận, nhật ký `branch.specialty_changed`, phiên `auth/me` trả loại của từng chi nhánh. Spec `branch-specialty-http.spec.ts` 11/11 (cô lập công ty B + chi nhánh khác).
+- Web (Khu quản trị → Cấu hình hệ thống → Chi nhánh): cột "Loại" ở bảng (cột Thao tác cố định bên phải để không bị đẩy ra ngoài ở màn 1280), khối 2 thẻ chọn Đa khoa / Nhi khoa ở form Sửa, hộp xác nhận "Đổi loại" (chỉ áp cho lượt khám mới). Form Thêm chưa có khối này vì API tạo chi nhánh chưa nhận trường. Nhãn chốt là "Loại" (chủ dự án bỏ chữ "phòng khám").
+- Kiểm: typecheck + lint sạch, API đầy đủ 2620 đạt, web nhóm `branch` 22/22, shared 5/5; Chrome thật qua IP LAN `scripts/ui-audit/branch-specialty-check.cjs` 25/25 (đổi loại thật, lỗi 503/409 giữ dữ liệu không lộ mã thô, khổ 1280–2560 không cuộn ngang); đo font `branch-specialty-font-check.cjs` 19/19 (Be Vietnam Pro, độ đậm ≤ 500); quét quyền 7 vai trò trang Cấu hình hệ thống đạt.
+- Sửa script `role-access-sweep.cjs`: `UI_AUDIT_TENANT` thắng `/config.json` của máy chủ dev (trình duyệt từng đăng nhập nhầm công ty) và KHÔNG báo ĐẠT khi có vai trò không đăng nhập được (trước đây báo "ĐẠT" suông khi cả 7 vai trò đều lỗi đăng nhập).
+- Tài liệu: `docs/ERD-3.md` mục 3.28, `docs/ERD.md` v2.04.
+
 ## 04/12/2026 (phần 3) — Phát hành `0.9.9`
 
 - Bản beta `0.9.9-beta.1` dựng trước (ghi chú beta chỉ ở máy dev), cài mới vào sandbox Docker qua `nexamed-setup` và kiểm Chrome thật: đặt mật khẩu lần đầu xong 0 yêu cầu API lỗi (trước sửa: 22 lỗi 403), Loại thu chi 11 dòng, 0 lỗi JS. Sau đó viết `apps/api/release-notes/0.9.9.json`, `node scripts/release.mjs 0.9.9` (commit `29fa6fe3`, tag `v0.9.9`), push; gói giao khách dựng từ tag (bản dựng 479), ZIP + SHA-256 + hướng dẫn ở `giao-khach-0.9.9`.
