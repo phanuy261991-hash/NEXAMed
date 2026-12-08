@@ -123,19 +123,19 @@ export function BranchPane() {
 
       {query.isSuccess && items.length > 0 && (
         <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white">
-          <div className="scroll-hover h-full overflow-y-auto">
-            <table className="w-full border-collapse text-sm">
+          <div className="scroll-hover h-full overflow-auto">
+            <table className="w-full min-w-[900px] border-collapse text-sm">
               <thead className="sticky top-0 z-10">
                 <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                  <th className="w-28 px-4 py-2.5 text-left">Mã</th>
+                  <th className="w-24 px-4 py-2.5 text-left">Mã</th>
                   <th className="px-4 py-2.5 text-left">Tên chi nhánh</th>
                   <th className="px-4 py-2.5 text-left">Địa chỉ</th>
-                  <th className="w-36 px-4 py-2.5 text-center">Điện thoại</th>
-                  <th className="w-44 px-4 py-2.5 text-center">Loại phòng khám</th>
-                  <th className="w-28 px-4 py-2.5 text-center">Mã KCB</th>
-                  <th className="w-28 px-4 py-2.5 text-center">Nhân viên</th>
-                  <th className="w-36 px-4 py-2.5 text-center">Trạng thái</th>
-                  {canManage && <th className="w-24 px-4 py-2.5 text-center">Thao tác</th>}
+                  <th className="w-32 px-4 py-2.5 text-center">Điện thoại</th>
+                  <th className="w-28 px-3 py-2.5 text-center whitespace-nowrap">Loại</th>
+                  <th className="w-20 px-3 py-2.5 text-center">Mã KCB</th>
+                  <th className="w-20 px-3 py-2.5 text-center">Nhân viên</th>
+                  <th className="w-32 px-3 py-2.5 text-center">Trạng thái</th>
+                  {canManage && <th className="sticky right-0 z-10 w-20 bg-slate-100 px-3 py-2.5 text-center">Thao tác</th>}
                 </tr>
               </thead>
               <tbody>
@@ -170,7 +170,7 @@ export function BranchPane() {
                       <StatusBadge tone={b.isActive ? 'success' : 'neutral'}>{b.isActive ? 'Đang hoạt động' : 'Ngưng dùng'}</StatusBadge>
                     </td>
                     {canManage && (
-                      <td className="px-4 py-2 text-center">
+                      <td className="sticky right-0 z-10 bg-white px-3 py-2 text-center">
                         <div className="flex items-center justify-center gap-1.5">
                           <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => setModal({ mode: 'edit', branch: b })} />
                           {b.isActive && !b.isDefault && <RowActionButton icon={Trash} label="Ngưng dùng" tone="danger" onClick={() => setDeactivateTarget(b)} />}

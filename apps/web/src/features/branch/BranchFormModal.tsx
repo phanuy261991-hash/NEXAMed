@@ -188,8 +188,8 @@ export function BranchFormModal({
 
         {mode === 'edit' && (
           <div className="mt-7">
-            <BoxedSection badge="Loại phòng khám">
-              <div role="radiogroup" aria-label="Loại phòng khám" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <BoxedSection badge="Loại">
+              <div role="radiogroup" aria-label="Loại" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {SPECIALTY_ORDER.map((id) => {
                   const choice = SPECIALTY_CHOICES[id];
                   const selected = specialty === id;
@@ -239,7 +239,7 @@ export function BranchFormModal({
       {confirmingSpecialty && branch && (
         <ConfirmDialog
           icon={TreeStructure}
-          title="Đổi loại phòng khám"
+          title="Đổi loại"
           rows={[
             { label: 'Chi nhánh', value: branch.name },
             { label: 'Loại hiện tại', value: SPECIALTY_CHOICES[originalSpecialty].label },
