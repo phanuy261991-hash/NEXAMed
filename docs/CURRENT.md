@@ -82,7 +82,7 @@ Menu con "Hẹn tái khám" ở "Tiếp nhận và Đặt lịch": 4 tab, tìm k
 
 ## Bàn giao mới nhất
 
-**`docs/handoffs/HANDOFF-GoiNhi-ChotQuyetDinh-PhatHanh099-2026-12-04.md`** (chốt 04/12/2026, ĐỌC TRƯỚC): phát hành `0.9.9` (kèm sửa lỗi token #328, kiểm cài mới qua `nexamed-setup`), dọn Docker; **gói Nhi khoa ĐÃ CHỐT hết câu hỏi (DECISIONS #329: loại phòng khám theo từng chi nhánh, Đa khoa là loại mặc định) — kế tiếp là đọc tài liệu bắt buộc rồi dựng mockup N0 + N1 cho chủ dự án duyệt, CHƯA có code**; quy trình beta → bản chính, bẫy nén ZIP bằng `tar`. Dev server đang tắt.
+**`docs/handoffs/HANDOFF-GoiNhi-MockupN0N1-DangDo-2026-12-08.md`** (chốt 08/12/2026, ĐỌC TRƯỚC): gói Nhi khoa (DECISIONS #329) — đã đọc đủ tài liệu và **viết xong 9 màn mockup N0 + N1** (nguồn ở `C:ProjectsNEXAMed-demo-packagemockup-nhi`), **CHƯA đăng lên Artifact** (artifact rỗng đã tạo, lần đăng đầu bị từ chối do đường dẫn rút gọn) và CHƯA hỏi chủ dự án các câu chốt; chưa có code. Kèm bẫy phát hành/nén ZIP bằng `tar` từ bản 04/12. Dev server đang tắt.
 
 Các bản bàn giao cũ đã được gỡ khỏi thư mục làm việc (chủ dự án chốt chỉ giữ bản mới nhất; không đọc lại). Khi cần tra một việc cũ: tìm theo số quyết định/ngày trong `docs/DECISIONS.md` và `docs/CHANGELOG.md` trước; cần đúng bản bàn giao thì `git log --all --diff-filter=D --name-only -- docs/handoffs` để tìm commit gỡ rồi `git show <commit>^:docs/handoffs/<tên tệp>`.
 
