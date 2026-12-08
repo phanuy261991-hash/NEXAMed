@@ -14,6 +14,12 @@ import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper
 import { provisionBranchDefaults } from '../../infrastructure/persistence/seed-tenant-roles';
 import type { RequestMeta } from '../../common/request-meta';
 import { BranchRepository } from './branch.repository';
+import { parseEnabledSpecialties } from './branch-access.service';
+
+/** Hai danh sách loại phòng khám giống nhau (không phân biệt thứ tự). */
+function sameSpecialties(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && [...a].sort().join('|') === [...b].sort().join('|');
+}
 
 /**
  * Quản lý chi nhánh của công ty (docs/DECISIONS.md #231) — quyền `branch.read`/`branch.manage` (mặc định chỉ clinic_admin). Chi nhánh mặc định
@@ -87,6 +93,7 @@ export class BranchService {
         address: dto.address,
         phone: dto.phone,
         facilityCode: dto.facilityCode,
+        enabledSpecialties: dto.enabledSpecialties,
         isActive: dto.isActive,
       });
       if (count === 0) throw new ConcurrentModificationError();
@@ -102,6 +109,21 @@ export class BranchService {
         ip: meta.ip,
         userAgent: meta.userAgent,
       });
+
+      // Đổi loại phòng khám (#329): ghi riêng một dòng nhật ký có giá trị cũ → mới (chỉ áp cho lượt khám tạo sau đó).
+      const before = parseEnabledSpecialties(existing.enabledSpecialties);
+      if (dto.enabledSpecialties !== undefined && !sameSpecialties(before, dto.enabledSpecialties)) {
+        await writeAuditLog(tx, tenantId, {
+          actorId,
+          action: 'branch.specialty_changed',
+          entityType: 'branch',
+          entityId: id,
+          beforeJson: { enabledSpecialties: before },
+          afterJson: { enabledSpecialties: dto.enabledSpecialties },
+          ip: meta.ip,
+          userAgent: meta.userAgent,
+        });
+      }
 
       const updated = await this.branchRepository.findById(tx, tenantId, id);
       if (!updated) throw new NotFoundException();
@@ -127,6 +149,7 @@ export class BranchService {
       isDefault: row.isDefault,
       phone: row.phone,
       facilityCode: row.facilityCode ?? null,
+      enabledSpecialties: parseEnabledSpecialties(row.enabledSpecialties),
       isActive: row.isActive,
       staffCount,
       version: row.version,

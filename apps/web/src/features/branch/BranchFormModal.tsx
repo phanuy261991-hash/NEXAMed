@@ -1,13 +1,19 @@
 import { useRef, useState } from 'react';
 import { TreeStructure } from '@phosphor-icons/react';
-import type { BranchSummary } from '@nexamed/shared';
+import type { BranchSummary, SpecialtyId } from '@nexamed/shared';
 import { Button } from '../../shared/ui/Button';
+import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import { ModalHeader } from '../../shared/ui/ModalHeader';
 import { BoxedSection } from '../../shared/ui/BoxedSection';
 import { SaveFlashBanner } from '../../shared/ui/SaveFlashBanner';
 import { RecordFormNotice } from '../../shared/ui/RecordFormNotice';
 import { useSaveFlash } from '../../shared/hooks/useSaveFlash';
 import { useSaveAttempt } from '../../shared/hooks/useSaveAttempt';
+import { SPECIALTY_CHOICES, SPECIALTY_ORDER, selectedSpecialty, specialtiesToSubmit } from './branch-specialty';
+
+/** Thẻ chọn 1-trong-nhiều theo token "Lựa chọn" (`ui-guidelines.md` mục 2.1, 12). */
+const CHOICE_UNSELECTED = 'border-slate-300 bg-white hover:border-blue-400 hover:bg-brand-teal-tint';
+const CHOICE_SELECTED = 'border-brand-teal bg-brand-teal text-white';
 
 const inputClassName =
   'w-full rounded-md border border-slate-300 px-3 py-2 text-[15px] font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20';
@@ -18,6 +24,8 @@ export interface BranchSubmitDto {
   phone: string | null;
   /** Mã cơ sở khám chữa bệnh 5 chữ số (#242) — null = chưa nhập (dùng mã công ty). */
   facilityCode: string | null;
+  /** Chỉ có khi người dùng ĐỔI loại phòng khám lúc Sửa (#329) — không đổi thì không gửi. */
+  enabledSpecialties?: SpecialtyId[];
 }
 
 /**
@@ -46,18 +54,41 @@ export function BranchFormModal({
   const [values, setValues] = useState({ name: branch?.name ?? '', address: branch?.address ?? '', phone: branch?.phone ?? '', facilityCode: branch?.facilityCode ?? '' });
   const { flashVisible, triggerFlash } = useSaveFlash();
   const { saveError, run } = useSaveAttempt();
+  const originalSpecialty = selectedSpecialty(branch?.enabledSpecialties ?? []);
+  const [specialty, setSpecialty] = useState<SpecialtyId>(originalSpecialty);
+  const [confirmingSpecialty, setConfirmingSpecialty] = useState(false);
+  const specialtyChanged = mode === 'edit' && specialty !== originalSpecialty;
 
   const facilityCodeValid = values.facilityCode === '' || /^\d{5}$/.test(values.facilityCode);
   const isValid = values.name.trim() !== '' && facilityCodeValid && !stale;
 
   function buildDto(): BranchSubmitDto {
-    return { name: values.name.trim(), address: values.address.trim() || null, phone: values.phone.trim() || null, facilityCode: values.facilityCode || null };
+    const enabledSpecialties = mode === 'edit' ? specialtiesToSubmit(branch?.enabledSpecialties ?? [], specialty) : undefined;
+    return {
+      name: values.name.trim(),
+      address: values.address.trim() || null,
+      phone: values.phone.trim() || null,
+      facilityCode: values.facilityCode || null,
+      ...(enabledSpecialties ? { enabledSpecialties } : {}),
+    };
+  }
+
+  async function save() {
+    const ok = await run(() => onSubmit(buildDto()));
+    // Lỗi lưu hiện ở khung thông báo trong form (dữ liệu giữ nguyên) nên phải đóng hộp xác nhận để người dùng thấy.
+    setConfirmingSpecialty(false);
+    if (ok) onCancel();
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!isValid) return;
-    if (await run(() => onSubmit(buildDto()))) onCancel();
+    // Đổi loại phòng khám ảnh hưởng cách nhập liệu của cả chi nhánh nên luôn hỏi lại một lần (mockup N0-3).
+    if (specialtyChanged) {
+      setConfirmingSpecialty(true);
+      return;
+    }
+    await save();
   }
 
   async function handleSaveAndContinue() {
@@ -155,6 +186,37 @@ export function BranchFormModal({
           </div>
         </BoxedSection>
 
+        {mode === 'edit' && (
+          <div className="mt-7">
+            <BoxedSection badge="Loại phòng khám">
+              <div role="radiogroup" aria-label="Loại phòng khám" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {SPECIALTY_ORDER.map((id) => {
+                  const choice = SPECIALTY_CHOICES[id];
+                  const selected = specialty === id;
+                  const ChoiceIcon = choice.icon;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => setSpecialty(id)}
+                      className={`flex items-start gap-3 rounded-lg border px-4 py-3.5 text-left transition-colors ${selected ? CHOICE_SELECTED : CHOICE_UNSELECTED}`}
+                    >
+                      <ChoiceIcon size={22} weight="regular" className={`mt-0.5 flex-none ${selected ? '' : 'text-slate-500'}`} aria-hidden="true" />
+                      <span className="min-w-0">
+                        <span className={`block text-[15px] font-semibold ${selected ? '' : 'text-slate-900'}`}>{choice.label}</span>
+                        <span className={`mt-0.5 block text-[13px] ${selected ? 'text-white/90' : 'text-slate-500'}`}>{choice.description}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-3 text-xs text-slate-500">Đổi loại chỉ áp cho lượt khám mới.</p>
+            </BoxedSection>
+          </div>
+        )}
+
         <div className="mt-4">
           <RecordFormNotice stale={stale} saveError={saveError} onReload={mode === 'edit' ? onReload : undefined} />
         </div>
@@ -173,6 +235,30 @@ export function BranchFormModal({
           </Button>
         </div>
       </form>
+
+      {confirmingSpecialty && branch && (
+        <ConfirmDialog
+          icon={TreeStructure}
+          title="Đổi loại phòng khám"
+          rows={[
+            { label: 'Chi nhánh', value: branch.name },
+            { label: 'Loại hiện tại', value: SPECIALTY_CHOICES[originalSpecialty].label },
+            { label: 'Đổi sang', value: SPECIALTY_CHOICES[specialty].label },
+          ]}
+          note={SPECIALTY_CHOICES[specialty].confirmNote}
+          onClose={() => setConfirmingSpecialty(false)}
+          actions={
+            <>
+              <Button type="button" variant="secondary" disabled={submitting} onClick={() => setConfirmingSpecialty(false)}>
+                Huỷ
+              </Button>
+              <Button type="button" loading={submitting} onClick={() => void save()}>
+                Xác nhận đổi
+              </Button>
+            </>
+          }
+        />
+      )}
     </div>
   );
 }

@@ -62,6 +62,7 @@ export interface paths {
                                         name: string;
                                         address: string | null;
                                         isDefault: boolean;
+                                        enabledSpecialties: ("general" | "pediatric")[];
                                     }[];
                                     /** Format: uuid */
                                     currentBranchId: string | null;
@@ -267,6 +268,7 @@ export interface paths {
                                     name: string;
                                     address: string | null;
                                     isDefault: boolean;
+                                    enabledSpecialties: ("general" | "pediatric")[];
                                 }[];
                                 /** Format: uuid */
                                 currentBranchId: string | null;
@@ -483,6 +485,7 @@ export interface paths {
                                     name: string;
                                     address: string | null;
                                     isDefault: boolean;
+                                    enabledSpecialties: ("general" | "pediatric")[];
                                     phone: string | null;
                                     facilityCode: string | null;
                                     isActive: boolean;
@@ -560,6 +563,7 @@ export interface paths {
                                 name: string;
                                 address: string | null;
                                 isDefault: boolean;
+                                enabledSpecialties: ("general" | "pediatric")[];
                                 phone: string | null;
                                 facilityCode: string | null;
                                 isActive: boolean;
@@ -1919,6 +1923,7 @@ export interface paths {
                                     name: string;
                                     address: string | null;
                                     isDefault: boolean;
+                                    enabledSpecialties: ("general" | "pediatric")[];
                                     phone: string | null;
                                     facilityCode: string | null;
                                     isActive: boolean;
@@ -2000,6 +2005,7 @@ export interface paths {
                         address?: string | null;
                         phone?: string | null;
                         facilityCode?: string | null;
+                        enabledSpecialties?: ("general" | "pediatric")[];
                         isActive?: boolean;
                         version: number;
                     };
@@ -2020,6 +2026,7 @@ export interface paths {
                                 name: string;
                                 address: string | null;
                                 isDefault: boolean;
+                                enabledSpecialties: ("general" | "pediatric")[];
                                 phone: string | null;
                                 facilityCode: string | null;
                                 isActive: boolean;

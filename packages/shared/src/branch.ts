@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { facilityCodeSchema } from './business-code';
+import { enabledSpecialtiesSchema } from './specialty';
 
 /**
  * "Chi nhánh" (docs/DECISIONS.md #231, mô hình B của #075) — `tenant` = công ty, chi nhánh nằm BÊN TRONG. Mọi tenant luôn có ít nhất 1
@@ -13,6 +14,8 @@ export const branchLiteSchema = z.object({
   name: z.string(),
   address: z.string().nullable(),
   isDefault: z.boolean(),
+  /** Loại phòng khám của chi nhánh (#329): quyết định ô nhập chuyên khoa hiện ở chi nhánh này. Mặc định `['general']`. */
+  enabledSpecialties: enabledSpecialtiesSchema,
 });
 export type BranchLite = z.infer<typeof branchLiteSchema>;
 
@@ -41,6 +44,8 @@ export const updateBranchRequestSchema = z.object({
   address: z.string().trim().max(500).nullable().optional(),
   phone: z.string().trim().max(50).nullable().optional(),
   facilityCode: facilityCodeSchema.nullable().optional(),
+  /** Đổi loại phòng khám (#329) — chỉ áp cho lượt khám tạo SAU lúc lưu; lượt đã tạo giữ chuyên khoa cũ. */
+  enabledSpecialties: enabledSpecialtiesSchema.optional(),
   isActive: z.boolean().optional(),
   version: z.number().int().positive(),
 });

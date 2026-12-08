@@ -145,6 +145,18 @@
                                   },
                                   "isDefault": {
                                     "type": "boolean"
+                                  },
+                                  "enabledSpecialties": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "enum": [
+                                        "general",
+                                        "pediatric"
+                                      ]
+                                    },
+                                    "minItems": 1,
+                                    "maxItems": 2
                                   }
                                 },
                                 "required": [
@@ -152,7 +164,8 @@
                                   "code",
                                   "name",
                                   "address",
-                                  "isDefault"
+                                  "isDefault",
+                                  "enabledSpecialties"
                                 ]
                               }
                             },
@@ -505,6 +518,18 @@
                               },
                               "isDefault": {
                                 "type": "boolean"
+                              },
+                              "enabledSpecialties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "general",
+                                    "pediatric"
+                                  ]
+                                },
+                                "minItems": 1,
+                                "maxItems": 2
                               }
                             },
                             "required": [
@@ -512,7 +537,8 @@
                               "code",
                               "name",
                               "address",
-                              "isDefault"
+                              "isDefault",
+                              "enabledSpecialties"
                             ]
                           }
                         },
@@ -895,6 +921,18 @@
                               "isDefault": {
                                 "type": "boolean"
                               },
+                              "enabledSpecialties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "general",
+                                    "pediatric"
+                                  ]
+                                },
+                                "minItems": 1,
+                                "maxItems": 2
+                              },
                               "phone": {
                                 "type": [
                                   "string",
@@ -923,6 +961,7 @@
                               "name",
                               "address",
                               "isDefault",
+                              "enabledSpecialties",
                               "phone",
                               "facilityCode",
                               "isActive",
@@ -1087,6 +1126,18 @@
                         "isDefault": {
                           "type": "boolean"
                         },
+                        "enabledSpecialties": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "general",
+                              "pediatric"
+                            ]
+                          },
+                          "minItems": 1,
+                          "maxItems": 2
+                        },
                         "phone": {
                           "type": [
                             "string",
@@ -1115,6 +1166,7 @@
                         "name",
                         "address",
                         "isDefault",
+                        "enabledSpecialties",
                         "phone",
                         "facilityCode",
                         "isActive",
@@ -4213,6 +4265,18 @@
                               "isDefault": {
                                 "type": "boolean"
                               },
+                              "enabledSpecialties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "general",
+                                    "pediatric"
+                                  ]
+                                },
+                                "minItems": 1,
+                                "maxItems": 2
+                              },
                               "phone": {
                                 "type": [
                                   "string",
@@ -4241,6 +4305,7 @@
                               "name",
                               "address",
                               "isDefault",
+                              "enabledSpecialties",
                               "phone",
                               "facilityCode",
                               "isActive",
@@ -4386,6 +4451,18 @@
                     ],
                     "pattern": "^\\d{5}$"
                   },
+                  "enabledSpecialties": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "general",
+                        "pediatric"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 2
+                  },
                   "isActive": {
                     "type": "boolean"
                   },
@@ -4431,6 +4508,18 @@
                         "isDefault": {
                           "type": "boolean"
                         },
+                        "enabledSpecialties": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "general",
+                              "pediatric"
+                            ]
+                          },
+                          "minItems": 1,
+                          "maxItems": 2
+                        },
                         "phone": {
                           "type": [
                             "string",
@@ -4459,6 +4548,7 @@
                         "name",
                         "address",
                         "isDefault",
+                        "enabledSpecialties",
                         "phone",
                         "facilityCode",
                         "isActive",

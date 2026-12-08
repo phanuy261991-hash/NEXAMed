@@ -66,6 +66,7 @@ const ACTION_LABELS: Record<string, string> = {
   'branch.updated': 'Sửa chi nhánh',
   'branch.deactivated': 'Ngưng chi nhánh',
   'branch.reactivated': 'Khôi phục chi nhánh',
+  'branch.specialty_changed': 'Đổi loại phòng khám của chi nhánh',
   'user_account.branches_updated': 'Đổi chi nhánh làm việc của tài khoản',
   'encounter.history_viewed_cross_branch': 'Xem lịch sử khám ở chi nhánh khác',
   'encounter.prescription_printed_with_national_id': 'In đơn thuốc có số CCCD bệnh nhân',

@@ -15,6 +15,7 @@ export interface UpdateBranchData {
   address?: string | null;
   phone?: string | null;
   facilityCode?: string | null;
+  enabledSpecialties?: string[];
   isActive?: boolean;
 }
 

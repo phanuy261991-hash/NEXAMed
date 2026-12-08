@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { Encounter, VitalSign } from '@prisma/client';
+import { resolveEncounterSpecialty } from '@nexamed/shared';
 
 export interface CreateEncounterData {
   encounterNo: string;
@@ -100,11 +101,14 @@ export interface EncounterHistoryRow {
 @Injectable()
 export class EncounterRepository {
   /** Luôn tạo thẳng ở `CHECKED_IN` — v1 không có luồng nào tạo encounter ở `SCHEDULED` (xem comment trong schema.prisma). */
-  create(tx: Prisma.TransactionClient, tenantId: string, branchId: string, actorId: string, data: CreateEncounterData): Promise<Encounter> {
+  async create(tx: Prisma.TransactionClient, tenantId: string, branchId: string, actorId: string, data: CreateEncounterData): Promise<Encounter> {
+    // Đóng dấu chuyên khoa theo loại phòng khám của chi nhánh TẠI THỜI ĐIỂM tiếp nhận (#329): đổi loại sau này chỉ áp cho lượt mới, lượt cũ giữ nguyên.
+    const branch = await tx.branch.findFirst({ where: { tenantId, id: branchId }, select: { enabledSpecialties: true } });
     return tx.encounter.create({
       data: {
         tenantId,
         branchId,
+        specialty: resolveEncounterSpecialty(branch?.enabledSpecialties ?? []),
         patientId: data.patientId,
         doctorId: data.doctorId,
         departmentId: data.departmentId,

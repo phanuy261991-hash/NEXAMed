@@ -1,10 +1,19 @@
 import { Injectable } from '@nestjs/common';
 import type { Branch, Prisma } from '@prisma/client';
-import type { BranchLite } from '@nexamed/shared';
+import { specialtyIdSchema, DEFAULT_SPECIALTY_ID, type BranchLite, type SpecialtyId } from '@nexamed/shared';
 import { BranchRepository } from './branch.repository';
 
+/** Cột `enabled_specialties` là TEXT[] tự do; mã lạ (dữ liệu cũ/hỏng) bị bỏ, danh sách rỗng → Đa khoa, để phiên không hỏng vì một dòng sai. */
+export function parseEnabledSpecialties(raw: readonly string[]): SpecialtyId[] {
+  const ids = raw.flatMap((id) => {
+    const parsed = specialtyIdSchema.safeParse(id);
+    return parsed.success ? [parsed.data] : [];
+  });
+  return ids.length > 0 ? ids : [DEFAULT_SPECIALTY_ID];
+}
+
 export function toBranchLite(row: Branch): BranchLite {
-  return { id: row.id, code: row.code, name: row.name, address: row.address, isDefault: row.isDefault };
+  return { id: row.id, code: row.code, name: row.name, address: row.address, isDefault: row.isDefault, enabledSpecialties: parseEnabledSpecialties(row.enabledSpecialties) };
 }
 
 /**

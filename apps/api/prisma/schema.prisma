@@ -5442,6 +5442,8 @@ model Branch {
   // Mã cơ sở khám chữa bệnh 5 chữ số (#242) — 5 ký tự đầu của mã đơn thuốc chuẩn Bộ Y tế. NULL = dùng mã công ty (tenant.facility_code).
   // CHECK `^[0-9]{5}$` khai ở migration (Prisma không biểu diễn được).
   facilityCode String? @map("facility_code")
+  // Loại phòng khám của chi nhánh (#329): danh sách mã chuyên khoa (`general` | `pediatric`), ≥ 1 phần tử (CHECK ở migration). Đóng dấu vào `encounter.specialty` lúc tiếp nhận.
+  enabledSpecialties String[] @default(["general"]) @map("enabled_specialties")
   isDefault    Boolean @default(false) @map("is_default")
   isActive     Boolean @default(true) @map("is_active")
 

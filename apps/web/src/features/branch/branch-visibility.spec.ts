@@ -3,8 +3,8 @@ import type { BranchLite } from '@nexamed/shared';
 import { getAuthRedirect } from '../auth/auth-redirect';
 import { findCurrentBranch, hasMultipleBranches, needsBranchSelection, showBranchInfo } from './branch-visibility';
 
-const b1: BranchLite = { id: '11111111-1111-4111-8111-111111111111', code: 'CN00001', name: 'Cơ sở chính', address: null, isDefault: true };
-const b2: BranchLite = { id: '22222222-2222-4222-8222-222222222222', code: 'CN00002', name: 'Chi nhánh Quận 7', address: 'Q7', isDefault: false };
+const b1: BranchLite = { id: '11111111-1111-4111-8111-111111111111', code: 'CN00001', name: 'Cơ sở chính', address: null, isDefault: true, enabledSpecialties: ['general'] };
+const b2: BranchLite = { id: '22222222-2222-4222-8222-222222222222', code: 'CN00002', name: 'Chi nhánh Quận 7', address: 'Q7', isDefault: false, enabledSpecialties: ['general'] };
 
 describe('hiện/ẩn giao diện chi nhánh', () => {
   it('công ty/tài khoản 1 chi nhánh: ẩn hoàn toàn, không bao giờ phải chọn', () => {

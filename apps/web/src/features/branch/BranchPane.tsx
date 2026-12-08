@@ -15,6 +15,7 @@ import { useEditedRecordGuard } from '../../shared/hooks/useStaleRecordWatch';
 import { listBranches } from './branch.api';
 import { useBranchesQuery, useCreateBranchMutation, useUpdateBranchMutation } from './branch.queries';
 import { BranchFormModal, type BranchSubmitDto } from './BranchFormModal';
+import { selectedSpecialty, specialtyLabel } from './branch-specialty';
 
 const inputClassName =
   'w-full rounded-md border border-slate-300 px-3 py-2 text-[15px] font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20';
@@ -130,6 +131,7 @@ export function BranchPane() {
                   <th className="px-4 py-2.5 text-left">Tên chi nhánh</th>
                   <th className="px-4 py-2.5 text-left">Địa chỉ</th>
                   <th className="w-36 px-4 py-2.5 text-center">Điện thoại</th>
+                  <th className="w-44 px-4 py-2.5 text-center">Loại phòng khám</th>
                   <th className="w-28 px-4 py-2.5 text-center">Mã KCB</th>
                   <th className="w-28 px-4 py-2.5 text-center">Nhân viên</th>
                   <th className="w-36 px-4 py-2.5 text-center">Trạng thái</th>
@@ -149,6 +151,17 @@ export function BranchPane() {
                     </td>
                     <td className="max-w-[360px] truncate px-4 py-2 text-left text-slate-600" title={b.address ?? undefined}>{b.address ?? '—'}</td>
                     <td className="px-4 py-2 text-center text-slate-600">{b.phone ?? '—'}</td>
+                    <td className="px-4 py-2 text-center">
+                      <span
+                        className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                          selectedSpecialty(b.enabledSpecialties) === 'general'
+                            ? 'border-slate-300 bg-slate-100 text-slate-700'
+                            : 'border-brand-teal bg-brand-teal-tint text-brand-teal-active'
+                        }`}
+                      >
+                        {specialtyLabel(selectedSpecialty(b.enabledSpecialties))}
+                      </span>
+                    </td>
                     <td className="px-4 py-2 text-center" title={b.facilityCode ? 'Mã cơ sở khám chữa bệnh của chi nhánh' : 'Chưa nhập — dùng mã của công ty (Thông tin phòng khám)'}>
                       {b.facilityCode ? <span className="font-semibold tabular-nums text-slate-800">{b.facilityCode}</span> : <span className="text-slate-400">—</span>}
                     </td>
