@@ -125,6 +125,8 @@ async function login(browser, username) {
       state.bad.set(`${res.request().method()} ${p} -> ${s}`, true);
     }
   });
+  // Ép trình duyệt đăng nhập đúng công ty chọn bằng UI_AUDIT_TENANT (không sửa config.json trên đĩa).
+  if (process.env.UI_AUDIT_TENANT) await page.route('**/config.json', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ apiBaseUrl: '', tenantId: TENANT }) }));
   await page.goto(WEB + '/login');
   await page.fill('#username', username);
   await page.fill('#password', PASS);
@@ -206,11 +208,12 @@ async function visit(session, who, route, menuHrefs) {
 
 (async () => {
   const cfg = await (await fetch(WEB + '/config.json')).json().catch(() => ({}));
-  TENANT = cfg.tenantId || process.env.UI_AUDIT_TENANT;
+  TENANT = process.env.UI_AUDIT_TENANT || cfg.tenantId; // biến môi trường thắng: /config.json của máy chủ dev có thể trỏ công ty khác
   if (!TENANT) throw new Error('Không biết mã công ty: đặt UI_AUDIT_TENANT hoặc để /config.json trả tenantId');
 
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
   const skipped = [];
+  const unverifiedRoles = [];
   let customRoutesChecked = 0;
   let customRoutesSkipped = 0;
 
@@ -226,6 +229,7 @@ async function visit(session, who, route, menuHrefs) {
       const session = await login(browser, `rl.${role}`);
       if (!session) {
         console.log(`[${role}] KHÔNG đăng nhập được — bỏ qua`);
+        unverifiedRoles.push(role);
         continue;
       }
       const menuHrefs = await menuLinks(session.page);
@@ -323,6 +327,12 @@ async function visit(session, who, route, menuHrefs) {
   // Phần custom mà không kiểm được vai trò nào thì KHÔNG được báo ĐẠT (lần chạy 27/10/2026 từng "đạt" suông vì mọi vai trò đều lỗi 409).
   if (SECTIONS.includes('custom') && customRoutesChecked === 0) {
     console.log('LỖI KỊCH BẢN: phần custom không kiểm được vai trò nào — kết quả không có giá trị.');
+    process.exitCode = 2;
+    return;
+  }
+  // Vai trò không đăng nhập được = chưa kiểm gì → KHÔNG được báo ĐẠT suông.
+  if (unverifiedRoles.length > 0) {
+    console.log(`LỖI KỊCH BẢN: ${unverifiedRoles.length} vai trò không đăng nhập được (${unverifiedRoles.join(', ')}) — kết quả không có giá trị.`);
     process.exitCode = 2;
     return;
   }
