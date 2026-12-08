@@ -2868,6 +2868,14 @@
                     "minLength": 3,
                     "maxLength": 50
                   },
+                  "specialty": {
+                    "type": "string",
+                    "enum": [
+                      "general",
+                      "pediatric"
+                    ],
+                    "default": "general"
+                  },
                   "operatorNote": {
                     "type": "string",
                     "maxLength": 1000

@@ -1353,6 +1353,11 @@ export interface paths {
                         contactEmail?: string;
                         adminFullName: string;
                         adminUsername: string;
+                        /**
+                         * @default general
+                         * @enum {string}
+                         */
+                        specialty?: "general" | "pediatric";
                         operatorNote?: string;
                     };
                 };

@@ -6,7 +6,7 @@ Bản dài cũ (từng đợt, kèm chi tiết kiểm thử và mọi mục "XON
 
 ## Bàn giao mới nhất (ĐỌC TRƯỚC)
 
-**`docs/handoffs/HANDOFF-GoiNhi-N0-BackendXong-WebConLai-2026-12-08.md`** — gói Nhi khoa (DECISIONS #329, #330): mockup 12 màn đã duyệt (https://claude.ai/artifact/NHjDNaFBVQqeatWhcvftDN, nguồn `C:\Projects\NEXAMed-demo-package\mockup-nhi`), N0 backend xong, các điều chủ dự án chốt, danh sách việc N0 web và N1. Chỉ đọc bản bàn giao mới nhất; bỏ qua mọi bản cũ.
+**`docs/handoffs/HANDOFF-GoiNhi-N0-N0b-Xong-N1-ConLai-2026-12-08.md`** — gói Nhi khoa (DECISIONS #329, #330): mockup N0+N1 đã duyệt (https://claude.ai/artifact/NHjDNaFBVQqeatWhcvftDN), N0 + N0b (chọn loại ở trình cài đặt/SaaS) đã code, N0b CHƯA commit (chờ full API), việc kế là N1; phân gói làm sau. Chỉ đọc bản bàn giao mới nhất; bỏ qua mọi bản cũ.
 
 ## Bức tranh hiện tại
 
@@ -20,7 +20,8 @@ Bản dài cũ (từng đợt, kèm chi tiết kiểm thử và mọi mục "XON
 - **Hướng**: "loại phòng khám theo từng chi nhánh" (`branch.enabled_specialties`, mặc định `general`; bản đầu chọn MỘT loại: Đa khoa / Nhi khoa), đổi lúc nào cũng được nhưng chỉ áp cho lượt khám mới (`encounter.specialty` đóng dấu lúc tiếp nhận). Lộ trình: N0 loại phòng khám → N1 vòng đầu + tiền sử sinh + tuổi theo tháng → N2 biểu đồ tăng trưởng WHO → N3 liều theo cân nặng. Kế hoạch `docs/product/pediatric-pack-plan.md`.
 - **N0 backend: XONG, đã commit (85b0d784)** (cột + migration `20261208090000_branch_enabled_specialties` đã áp vào DB dev, nhật ký `branch.specialty_changed`, đóng dấu `encounter.specialty`, spec `branch-specialty-http.spec.ts` 11/11).
 - **N0 web (08/12/2026, XONG, đã commit)**: đã làm cột "Loại" ở `BranchPane`, khối 2 thẻ chọn + hộp xác nhận đổi loại ở `BranchFormModal` (chỉ ở chế độ Sửa — API tạo chi nhánh chưa nhận trường này), mô hình thuần `features/branch/branch-specialty.ts` + spec, sinh lại `openapi.json` + `openapi-schema.d.ts`; typecheck web sạch, test web nhóm `branch` 22/22, lint sạch. **Đã xong thêm**: spec shared 5/5, Chrome thật qua IP LAN 25/25 (đổi loại thật, lỗi 503/409 giữ dữ liệu, khổ 1280–2560), đo font 19/19, quét quyền 7 vai trò đạt, tài liệu (ERD-3 mục 3.28, ERD.md v2.04, CHANGELOG, DECISIONS #330). Nhãn giao diện chốt "Loại". **Còn**: làm mới phiên (`auth/me`) sau khi đổi loại — làm cùng N1 khi có chỗ dùng.
-- **Việc tiếp theo đã được chủ dự án đồng ý (08/12/2026)**: chọn loại phòng khám ngay ở bộ cài đặt `nexamed-setup` và Khu quản trị SaaS khi tạo công ty (chỉ hiện Đa khoa + Nhi khoa; Sản–Phụ khoa thêm khi có gói). Làm SAU N0 web: vẽ mockup → chủ dự án duyệt → code (cần thêm trường vào lệnh tạo công ty ở backend).
+- **N0b (08/12/2026, code + kiểm xong, chờ commit/push)**: chọn loại phòng khám ở trình cài đặt (LAN/VPS) và trang Thêm công ty SaaS, chỉ áp chi nhánh đầu tiên; mockup đã duyệt. Kiểm Chrome thật 16/16 + 15/15. Còn: full API 1 lượt, commit/push, rồi N1 (vòng đầu, tiền sử sinh, tuổi theo tháng).
+- **Phân gói (chưa làm, chủ dự án chốt làm SAU)**: gói/mô-đun tính tiền; loại phòng khám KHÔNG tính tiền. Khung tham khảo `PRICING.md` (trang bán hàng): Core + mô-đun mở rộng + 3 gói Phòng mạch/Phòng khám/Chuỗi. Cần lớp "quyền dùng mô-đun" theo công ty (hiện chỉ có công tắc nhỏ, chưa có công tắc cho Cận lâm sàng, Sổ quỹ/Ví, Công nợ NCC, Lịch làm việc, Báo cáo, Nhiều chi nhánh).
 - **Chủ dự án dặn**: bám sát mockup nhưng dùng component + phông Be Vietnam Pro thật của app (mockup dùng phông sai); không tự cắt phần tử mockup; kiểm Chrome thật.
 
 ## Đang chờ / việc treo

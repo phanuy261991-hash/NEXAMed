@@ -2,6 +2,15 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 08/12/2026 (phần 2) — Gói Nhi khoa N0b: chọn loại phòng khám lúc cài đặt và lúc tạo công ty SaaS (`docs/DECISIONS.md` #330)
+
+- Mockup `N0b` (https://claude.ai/artifact/2SudMymCSuhV8YjCfESbk9) chủ dự án duyệt 08/12/2026 sau 4 câu chốt: nhãn "Loại phòng khám", chọn sẵn Đa khoa, chỉ áp cho chi nhánh ĐẦU TIÊN, kiểu SaaS của trình cài đặt không có ô này.
+- Backend: `createPlatformTenantRequestSchema` thêm `specialty` (mặc định `general`); `seedDefaultRolesForTenant`/`ensureDefaultBranch` nhận loại và ghi `branch.enabled_specialties` của chi nhánh mặc định lúc TẠO tenant; `db:seed:pilot-tenant` đọc biến `TENANT_SPECIALTY` (`general`|`pediatric`, lạ thì dừng trước khi tạo gì).
+- Trình cài đặt (`apps/setup`): ô "Loại phòng khám" ở bước Thông tin (kiểu Tại phòng khám và VPS), dòng "Loại phòng khám" ở bước Xem lại, truyền `TENANT_SPECIALTY` cho lệnh tạo phòng khám; `validateSpecialty` (bỏ trống = Đa khoa, giá trị lạ = lỗi ô `specialty`).
+- Web: tách `SpecialtyPicker` (dùng chung form Sửa chi nhánh và trang Thêm công ty của khu quản trị nền tảng).
+- Lỗi tìm ra khi kiểm Chrome thật: (1) trang Thêm công ty trắng vì web import GIÁ TRỊ `DEFAULT_SPECIALTY_ID` từ `@nexamed/shared` (web chỉ được `import type` — typecheck/lint không bắt), sửa dùng literal `'general'`; (2) `platform.api.ts` hiện thẳng thông điệp thô của máy chủ ở lỗi 5xx (vd. `ECONNREFUSED ...`), nay đi qua `friendlyApiMessage` (#255).
+- Kiểm: API `platform-saas-http.spec.ts` 18/18 (thêm ca Nhi khoa + loại lạ + công ty khác không đổi), setup 140/140, web nhóm `branch`+`platform` 26/26; Chrome thật qua IP LAN `scripts/ui-audit/setup-specialty-check.cjs` 16/16 (máy chủ cài đặt thật + dịch vụ giả) và `scripts/ui-audit/platform-specialty-check.cjs` 15/15 (route giả, không ghi dữ liệu; lỗi 503 giữ dữ liệu, 4 cỡ màn hình, phông).
+
 ## 08/12/2026 — Gói Nhi khoa N0: chọn loại phòng khám theo chi nhánh (`docs/DECISIONS.md` #329, #330)
 
 - Backend: cột `branch.enabled_specialties` (mặc định `{general}`), `PATCH /branches/:id` nhận `enabledSpecialties`, đóng dấu `encounter.specialty` lúc Tiếp nhận, nhật ký `branch.specialty_changed`, phiên `auth/me` trả loại của từng chi nhánh. Spec `branch-specialty-http.spec.ts` 11/11 (cô lập công ty B + chi nhánh khác).

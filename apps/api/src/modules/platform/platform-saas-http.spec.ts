@@ -254,6 +254,29 @@ describe('HTTP e2e — SaaS: tên miền phụ, cô lập công ty, khu quản t
     expect(login.res.status, JSON.stringify(login.res.body)).toBe(200);
     expect(login.res.body.data.user.mustChangePassword).toBe(true);
     expect((await clinicLogin(A(), tenantCId, adminCUsername, tempPasswordC)).res.status).toBe(404);
+
+    // Không gửi loại phòng khám = Đa khoa (#329/#330).
+    const branchesC = await ctx.privileged.branch.findMany({ where: { tenantId: tenantCId, deletedAt: null }, select: { enabledSpecialties: true } });
+    expect(branchesC.map((b) => b.enabledSpecialties)).toEqual([['general']]);
+  }, 120_000);
+
+  it('tạo công ty chọn Nhi khoa: chi nhánh đầu tiên mang loại Nhi, loại lạ bị từ chối, công ty khác không bị ảnh hưởng (#329/#330)', async () => {
+    const base = { name: 'Phòng khám Nhi E', contactName: 'Liên hệ E', contactPhone: '0900000005', adminFullName: 'Quản trị E', adminUsername: 'quantri-e' };
+    const bad = await P().post('/platform/tenants', { ...base, code: `te-${suffix}`, specialty: 'cardiology' }, platformToken);
+    expect(bad.status, JSON.stringify(bad.body)).toBeGreaterThanOrEqual(400);
+    expect(bad.status).toBeLessThan(500);
+    expect(await ctx.privileged.tenant.count({ where: { code: `te-${suffix}` } })).toBe(0);
+
+    const created = await P().post('/platform/tenants', { ...base, code: `te-${suffix}`, specialty: 'pediatric' }, platformToken);
+    expect(created.status, JSON.stringify(created.body)).toBe(200);
+    const tenantEId = created.body.data.tenant.id as string;
+    fixture.trackTenant(tenantEId);
+    const branchesE = await ctx.privileged.branch.findMany({ where: { tenantId: tenantEId, deletedAt: null }, select: { isDefault: true, enabledSpecialties: true } });
+    expect(branchesE).toEqual([{ isDefault: true, enabledSpecialties: ['pediatric'] }]);
+
+    // Công ty A (tạo trước, không chọn loại) vẫn Đa khoa: loại chỉ ghi vào công ty vừa tạo.
+    const branchesA = await ctx.privileged.branch.findMany({ where: { tenantId: fixture.tenantA.id, deletedAt: null }, select: { enabledSpecialties: true } });
+    expect(branchesA.every((b) => b.enabledSpecialties.length === 1 && b.enabledSpecialties[0] === 'general')).toBe(true);
   }, 120_000);
 
   it('danh sách + chi tiết: chỉ số đếm vận hành, lọc theo trạng thái và từ khoá, không có dữ liệu bệnh nhân', async () => {

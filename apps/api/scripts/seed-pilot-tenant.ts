@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { randomBytes } from 'node:crypto';
 import { PrismaClient } from '@prisma/client';
 import * as argon2 from 'argon2';
+import { DEFAULT_SPECIALTY_ID, specialtyIdSchema } from '@nexamed/shared';
 import { seedPermissionCatalog } from '../src/infrastructure/persistence/seed-permissions';
 import { seedDefaultRolesForTenant } from '../src/infrastructure/persistence/seed-tenant-roles';
 import { seedTenantDefaultCatalogs } from '../src/infrastructure/persistence/seed-tenant-catalogs';
@@ -17,7 +18,7 @@ import { seedTenantStarterCatalogs } from '../src/infrastructure/persistence/see
  * — không dùng để tạo thêm tài khoản cho tenant đã có (dùng UI "Danh mục quản lý tài khoản" sau
  * khi đăng nhập lần đầu).
  *
- * Dùng: TENANT_NAME="..." ADMIN_USERNAME="..." ADMIN_FULL_NAME="..." [ADMIN_PASSWORD="..."] \
+ * Dùng: TENANT_NAME="..." ADMIN_USERNAME="..." ADMIN_FULL_NAME="..." [ADMIN_PASSWORD="..."] [TENANT_SPECIALTY=general|pediatric] \
  *   pnpm --filter @nexamed/api run db:seed:pilot-tenant
  * Không truyền ADMIN_PASSWORD thì script tự sinh mật khẩu mạnh và in ra ĐÚNG MỘT LẦN — không
  * lưu lại ở đâu khác, phải đổi ngay sau lần đăng nhập đầu (`mustChangePassword`, đã enforce sẵn
@@ -43,6 +44,10 @@ async function main() {
   const tenantName = requireEnv('TENANT_NAME');
   const adminUsername = requireEnv('ADMIN_USERNAME');
   const adminFullName = requireEnv('ADMIN_FULL_NAME');
+  // Loại phòng khám của chi nhánh đầu tiên (#329/#330); không đặt = Đa khoa. Giá trị lạ thì dừng NGAY, không tạo gì.
+  const specialtyParsed = specialtyIdSchema.safeParse(process.env.TENANT_SPECIALTY?.trim() || DEFAULT_SPECIALTY_ID);
+  if (!specialtyParsed.success) throw new Error('TENANT_SPECIALTY không hợp lệ: chỉ nhận general hoặc pediatric.');
+  const specialty = specialtyParsed.data;
   const adminPasswordInput = process.env.ADMIN_PASSWORD?.trim();
   const generatedPassword = adminPasswordInput ? null : generateStrongPassword();
   const adminPassword = adminPasswordInput ?? generatedPassword!;
@@ -77,7 +82,7 @@ async function main() {
     });
 
     await seedPermissionCatalog(prisma);
-    await seedDefaultRolesForTenant(prisma, tenant.id, SYSTEM_ACTOR);
+    await seedDefaultRolesForTenant(prisma, tenant.id, SYSTEM_ACTOR, specialty);
     await seedTenantDefaultCatalogs(prisma, tenant.id, SYSTEM_ACTOR);
     await seedTenantStarterCatalogs(prisma, tenant.id, SYSTEM_ACTOR);
     const adminRole = await prisma.role.findFirstOrThrow({ where: { tenantId: tenant.id, name: 'clinic_admin' } });

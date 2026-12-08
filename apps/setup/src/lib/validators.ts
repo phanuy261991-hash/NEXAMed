@@ -35,6 +35,16 @@ export function validateRequiredText(input: string, label: string, maxLength = 1
   return { ok: true, value };
 }
 
+/** Loại phòng khám của chi nhánh đầu tiên (#329/#330). Bỏ trống = Đa khoa; giá trị lạ là lỗi (không đoán). Trình cài đặt không import `@nexamed/shared` nên khai báo lại. */
+export const SPECIALTY_LABEL = { general: 'Đa khoa', pediatric: 'Nhi khoa' } as const;
+export type ClinicSpecialty = keyof typeof SPECIALTY_LABEL;
+
+export function validateSpecialty(input: unknown): Validation<ClinicSpecialty> {
+  if (input === undefined || input === null || input === '') return { ok: true, value: 'general' };
+  if (input === 'general' || input === 'pediatric') return { ok: true, value: input };
+  return fail('Chọn loại phòng khám.');
+}
+
 /** Tên đăng nhập: 3-50 ký tự gồm chữ, số, `.`, `_`, `-`; không dấu cách (người dùng gõ nhiều lần mỗi ngày). */
 export function validateUsername(input: string): Validation {
   const value = input.trim();

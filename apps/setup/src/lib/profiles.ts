@@ -3,6 +3,8 @@
  * Hàm thuần — không đọc đĩa, không gọi Docker — để test được hết các biến thể (LAN / VPS / SaaS).
  */
 import {
+  type ClinicSpecialty,
+  SPECIALTY_LABEL,
   type Validation,
   assessPassword,
   validateBackupDir,
@@ -12,6 +14,7 @@ import {
   validateLanAddress,
   validatePort,
   validateRequiredText,
+  validateSpecialty,
   validateUsername,
 } from './validators';
 
@@ -37,6 +40,8 @@ export interface InstallAnswers {
   clinicName?: string;
   adminFullName?: string;
   adminUsername?: string;
+  /** LAN/VPS: loại phòng khám của chi nhánh đầu tiên; không có = Đa khoa. */
+  specialty?: ClinicSpecialty;
   /** SaaS: người vận hành. */
   operatorFullName?: string;
   operatorUsername?: string;
@@ -167,6 +172,7 @@ export function buildPlan(answers: InstallAnswers): InstallPlan {
         ['Kiểu triển khai', PROFILE_LABEL.lan],
         ['Địa chỉ truy cập', origin],
         ['Phòng khám', answers.clinicName ?? ''],
+        ['Loại phòng khám', SPECIALTY_LABEL[answers.specialty ?? 'general']],
         ['Quản trị viên', `${answers.adminFullName ?? ''} (${answers.adminUsername ?? ''})`],
         ['Sao lưu', backupSummary],
       ],
@@ -200,6 +206,7 @@ export function buildPlan(answers: InstallAnswers): InstallPlan {
         ['Địa chỉ truy cập', origin],
         ['Chứng chỉ HTTPS', `Tự xin và gia hạn cho ${domain} (email ${answers.acmeEmail ?? ''})`],
         ['Phòng khám', answers.clinicName ?? ''],
+        ['Loại phòng khám', SPECIALTY_LABEL[answers.specialty ?? 'general']],
         ['Quản trị viên', `${answers.adminFullName ?? ''} (${answers.adminUsername ?? ''})`],
         ['Sao lưu', backupSummary],
       ],
@@ -277,6 +284,7 @@ export function validateAnswers(raw: Partial<InstallAnswers> & { operatorPasswor
     value.clinicName = collect(errors, 'clinicName', validateRequiredText(raw.clinicName ?? '', 'tên phòng khám'));
     value.adminFullName = collect(errors, 'adminFullName', validateRequiredText(raw.adminFullName ?? '', 'họ tên quản trị viên'));
     value.adminUsername = collect(errors, 'adminUsername', validateUsername(raw.adminUsername ?? ''));
+    value.specialty = collect(errors, 'specialty', validateSpecialty(raw.specialty));
   }
 
   return Object.keys(errors).length > 0 ? { ok: false, errors } : { ok: true, value };

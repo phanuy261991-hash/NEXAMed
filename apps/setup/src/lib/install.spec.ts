@@ -103,6 +103,17 @@ describe('cài mới kiểu LAN', () => {
     expect(job.view().log.join('\n')).not.toContain('7KqV-mT2x-Pa9n');
   });
 
+  it('loại phòng khám truyền cho lệnh tạo phòng khám qua TENANT_SPECIALTY (mặc định Đa khoa)', async () => {
+    const def = setup(lan);
+    await def.job.run();
+    const seedDef = def.shell.calls.find((c) => c.line.includes('db:seed:pilot-tenant'))!;
+    expect(seedDef.options?.env?.TENANT_SPECIALTY).toBe('general');
+    expect(seedDef.line).toContain('TENANT_SPECIALTY');
+    const nhi = setup({ ...lan, specialty: 'pediatric' });
+    await nhi.job.run();
+    expect(nhi.shell.calls.find((c) => c.line.includes('db:seed:pilot-tenant'))!.options?.env?.TENANT_SPECIALTY).toBe('pediatric');
+  });
+
   it('chạy lại không sinh lại khoá hệ thống đã có', async () => {
     const first = setup(lan);
     await first.job.run();

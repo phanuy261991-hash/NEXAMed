@@ -1,6 +1,6 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
 import { BRANCH_CODE_PREFIX, DEFAULT_ROLE_PERMISSIONS, formatShortSequentialCode, permissionKey } from '@nexamed/core';
-import { USER_ROLES } from '@nexamed/shared';
+import { DEFAULT_SPECIALTY_ID, USER_ROLES, type SpecialtyId } from '@nexamed/shared';
 import { CodeSequenceRepository } from './code-sequence.repository';
 import { seedSystemReferenceDataForTenant } from './seed-reference-catalog';
 
@@ -49,7 +49,7 @@ export async function ensureDefaultCashAccount(tx: Prisma.TransactionClient, ten
  * Chi nhánh MẶC ĐỊNH (docs/DECISIONS.md #231) — mọi tenant luôn có ít nhất 1 chi nhánh (giống "Khoa chung" #064); tên/địa chỉ/SĐT lấy từ `tenant`.
  * Tạo nếu chưa có; trả chi nhánh mặc định. Phòng khám 1 chi nhánh không thấy khái niệm này trên giao diện.
  */
-export async function ensureDefaultBranch(tx: Prisma.TransactionClient, tenantId: string, actorId: string): Promise<{ id: string }> {
+export async function ensureDefaultBranch(tx: Prisma.TransactionClient, tenantId: string, actorId: string, specialty: SpecialtyId = DEFAULT_SPECIALTY_ID): Promise<{ id: string }> {
   const existing = await tx.branch.findFirst({ where: { tenantId, isDefault: true, deletedAt: null }, select: { id: true } });
   if (existing) {
     return existing;
@@ -63,6 +63,7 @@ export async function ensureDefaultBranch(tx: Prisma.TransactionClient, tenantId
       name: tenant?.name ?? 'Cơ sở chính',
       address: tenant?.address ?? null,
       phone: tenant?.phone ?? null,
+      enabledSpecialties: [specialty],
       isDefault: true,
       isActive: true,
       createdBy: actorId,
@@ -148,6 +149,8 @@ export async function seedDefaultRolesForTenant(
   tx: Prisma.TransactionClient | PrismaClient,
   tenantId: string,
   actorId: string,
+  /** Loại phòng khám của chi nhánh mặc định lúc TẠO tenant (#329/#330); chi nhánh đã có thì giữ nguyên. */
+  specialty: SpecialtyId = DEFAULT_SPECIALTY_ID,
 ): Promise<void> {
   const existingDefaultDepartment = await tx.department.findFirst({ where: { tenantId, isDefault: true } });
   if (!existingDefaultDepartment) {
@@ -156,7 +159,7 @@ export async function seedDefaultRolesForTenant(
     });
   }
 
-  const defaultBranch = await ensureDefaultBranch(tx as Prisma.TransactionClient, tenantId, actorId);
+  const defaultBranch = await ensureDefaultBranch(tx as Prisma.TransactionClient, tenantId, actorId, specialty);
   await ensureDefaultCashAccount(tx as Prisma.TransactionClient, tenantId, actorId, defaultBranch.id);
   await ensureDefaultWarehouse(tx as Prisma.TransactionClient, tenantId, actorId, defaultBranch.id);
   // Dòng danh mục BẮT BUỘC cho hệ thống (CASH/WALLET, loại thu chi hệ thống, từ viết tắt ICD-10) — danh mục riêng theo tenant (#230).

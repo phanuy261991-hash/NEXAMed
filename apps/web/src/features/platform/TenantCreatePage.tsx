@@ -1,12 +1,13 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { CheckCircle } from '@phosphor-icons/react';
 import { useNavigate } from 'react-router-dom';
-import type { CreatePlatformTenantResponse } from '@nexamed/shared';
+import type { CreatePlatformTenantResponse, SpecialtyId } from '@nexamed/shared';
 import { copyText } from '../../shared/format/clipboard';
 import { BoxedSection } from '../../shared/ui/BoxedSection';
 import { Button } from '../../shared/ui/Button';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { Textarea } from '../../shared/ui/Textarea';
+import { SpecialtyPicker } from '../branch/SpecialtyPicker';
 import { PlatformApiError } from './platform.api';
 import { TENANT_CODE_PATTERN, previewLoginHost } from './platform-format';
 import { useCreateTenantMutation } from './platform.queries';
@@ -89,6 +90,7 @@ export function TenantCreatePage() {
   const [adminFullName, setAdminFullName] = useState('');
   const [adminUsername, setAdminUsername] = useState('');
   const [operatorNote, setOperatorNote] = useState('');
+  const [specialty, setSpecialty] = useState<SpecialtyId>('general');
 
   const loginHost = previewLoginHost(code, window.location.host);
   const codeValid = TENANT_CODE_PATTERN.test(code);
@@ -107,6 +109,7 @@ export function TenantCreatePage() {
         contactEmail: contactEmail.trim() || undefined,
         adminFullName: adminFullName.trim(),
         adminUsername: adminUsername.trim(),
+        specialty,
         operatorNote: operatorNote.trim() || undefined,
       });
       setCreated(result);
@@ -144,6 +147,11 @@ export function TenantCreatePage() {
             <input id="t-email" type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} className={inputClassName} />
           </Field>
         </div>
+      </BoxedSection>
+
+      <BoxedSection badge="Loại phòng khám">
+        <SpecialtyPicker value={specialty} onChange={setSpecialty} ariaLabel="Loại phòng khám" />
+        <p className="mt-3 text-xs font-medium text-slate-500">Áp cho chi nhánh đầu tiên. Khách đổi sau được ở Quản trị, Cấu hình hệ thống, Chi nhánh.</p>
       </BoxedSection>
 
       <BoxedSection badge="Tài khoản quản trị đầu tiên">

@@ -11,6 +11,7 @@ import type {
   ResetTenantAdminPasswordResponse,
   UpdatePlatformTenantRequest,
 } from '@nexamed/shared';
+import { friendlyApiMessage } from '../../shared/api/api-message';
 
 /**
  * Gọi API khu quản trị nền tảng (docs/DECISIONS.md #237). Tách khỏi `shared/api/client.ts` (client của phòng khám): khu này dùng token người vận hành RIÊNG, không có làm mới phiên,
@@ -48,7 +49,8 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   if (!res.ok) {
     // Token hết hạn/không hợp lệ (không phải lỗi đăng nhập) → về màn đăng nhập.
     if (res.status === 401 && accessToken && !path.startsWith('/platform/auth/')) onUnauthorized?.();
-    throw new PlatformApiError(json?.error?.message ?? 'Có lỗi xảy ra, vui lòng thử lại.', json?.error?.code ?? 'UNKNOWN', res.status);
+    // Thông điệp thô của máy chủ (tiếng Anh/kỹ thuật) không được lộ ra giao diện (#255): qua `friendlyApiMessage`.
+    throw new PlatformApiError(friendlyApiMessage(res.status, json?.error?.message), json?.error?.code ?? 'UNKNOWN', res.status);
   }
   return json?.data as T;
 }

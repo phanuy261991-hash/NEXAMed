@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DEFAULT_SPECIALTY_ID, specialtyIdSchema } from './specialty';
 
 /**
  * Khu quản trị nền tảng SaaS (docs/DECISIONS.md #237) — hợp đồng giữa máy chủ và web. CHỈ có ở chế độ SaaS; chỉ số đếm và thông tin vận hành, KHÔNG có dữ liệu bệnh nhân.
@@ -104,6 +105,8 @@ export const createPlatformTenantRequestSchema = z.object({
   contactEmail: optionalText(150),
   adminFullName: z.string().trim().min(1).max(100),
   adminUsername: z.string().trim().min(3).max(50),
+  /** Loại phòng khám của chi nhánh ĐẦU TIÊN (#329/#330); không gửi = Đa khoa. Đổi sau ở Quản trị → Chi nhánh. */
+  specialty: specialtyIdSchema.default(DEFAULT_SPECIALTY_ID),
   operatorNote: optionalText(1000),
 });
 export type CreatePlatformTenantRequest = z.infer<typeof createPlatformTenantRequestSchema>;

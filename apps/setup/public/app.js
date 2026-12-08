@@ -10,12 +10,12 @@
     vps: { name: 'VPS riêng của khách', sub: 'Có tên miền, tự bật HTTPS', badge: ['Có HTTPS', 'alt'], bullets: ['Truy cập qua Internet bằng tên miền riêng', 'Tự xin và gia hạn chứng chỉ HTTPS', 'Một phòng khám hoặc chuỗi chi nhánh'] },
     saas: { name: 'Hệ thống SaaS', sub: 'Nhiều công ty, mỗi công ty một tên miền phụ', badge: ['Nhà cung cấp', 'amber'], bullets: ['Một hệ thống phục vụ nhiều công ty', 'Có khu quản trị cho người vận hành', 'Dành cho nhà cung cấp, không phải phòng khám'] },
   };
-  var INFO_FIELDS = ['lanAddress', 'webPort', 'clinicName', 'adminFullName', 'adminUsername', 'domain', 'acmeEmail', 'operatorFullName', 'operatorUsername', 'operatorPassword', 'operatorPasswordConfirm', 'certificate'];
+  var INFO_FIELDS = ['lanAddress', 'webPort', 'clinicName', 'adminFullName', 'adminUsername', 'specialty', 'domain', 'acmeEmail', 'operatorFullName', 'operatorUsername', 'operatorPassword', 'operatorPasswordConfirm', 'certificate'];
   var BACKUP_FIELDS = ['backupDir', 'backupHourVn', 'backupRetentionDays'];
 
   var S = {
     detect: null, scene: 'install', step: 'check', profile: 'lan',
-    a: { backupHourVn: 2, backupRetentionDays: 14, webPort: 80, lanAddress: '' },
+    a: { backupHourVn: 2, backupRetentionDays: 14, webPort: 80, lanAddress: '', specialty: 'general' },
     pre: null, errors: {}, extra: [], password: null, cert: null, review: null, job: null, result: null, otp: null,
     ack: false, ackKey: false, keyDownloaded: false, busy: false, error: null, closed: false, skipDns: false, timer: null,
     cleanup: null, cleanupError: false, cleanDlg: false, cleanAck: false, cleaning: false, cleanJob: null, cleanJustDone: false, cleanTimer: null,
@@ -81,6 +81,16 @@
     return '<div><h2>Bạn muốn triển khai theo kiểu nào?</h2><p class="lead">Chọn một kiểu. Các bước sau tự đổi theo lựa chọn, không phải cài mỗi kiểu một cách khác nhau.</p></div><div class="cards" role="radiogroup" aria-label="Kiểu triển khai">' + cards + '</div>';
   }
 
+  /** Loại phòng khám của chi nhánh đầu tiên (#329/#330): hai thẻ chọn, Đa khoa chọn sẵn. Chỉ cấu hình chức năng, không liên quan gói/giá. */
+  var SPECIALTIES = [['general', 'Đa khoa', 'Khám tổng quát như hiện nay.'], ['pediatric', 'Nhi khoa', 'Thêm vòng đầu, tiền sử sinh, tuổi theo tháng.']];
+  function specialtyBox(a) {
+    var cards = SPECIALTIES.map(function (s) {
+      return '<button class="card" type="button" role="radio" aria-checked="' + ((a.specialty || 'general') === s[0]) + '" data-specialty="' + s[0] + '"><h3>' + s[1] + '</h3><p>' + s[2] + '</p></button>';
+    }).join('');
+    return '<div class="box"><span class="t">Loại phòng khám</span><div class="cards" role="radiogroup" aria-label="Loại phòng khám" style="grid-template-columns:repeat(2,minmax(0,1fr))">' + cards + '</div>' +
+      (S.errors.specialty ? '<span class="hint bad">' + esc(S.errors.specialty) + '</span>' : '<p class="hint" style="margin:10px 0 0">Đổi sau được ở Quản trị, Cấu hình hệ thống, Chi nhánh.</p>') + '</div>';
+  }
+
   function viewInfo() {
     var p = S.profile, a = S.a, h = '<div><h2>Thông tin ' + (p === 'saas' ? 'hệ thống và người vận hành' : 'phòng khám') + '</h2></div>';
     var rows = S.extra.length ? rowsHtml(S.extra) : '';
@@ -89,7 +99,7 @@
       var options = ips.map(function (ip) {
         return '<label class="radio"><input type="radio" name="addr" value="' + ip + '"' + (a.lanAddress === ip ? ' checked' : '') + '><span><b>http://' + ip + '</b><br><span class="hint">Nhân viên cùng mạng nội bộ vào được bằng địa chỉ này. Nên đặt IP cố định cho máy này.</span></span></label>';
       }).join('') + '<label class="radio"><input type="radio" name="addr" value="localhost"' + (a.lanAddress === 'localhost' ? ' checked' : '') + '><span><b>Chỉ trên máy này (http://localhost)</b><br><span class="hint">Dùng khi chỉ một máy tính sử dụng.</span></span></label>';
-      h += '<div class="box"><span class="t">Phòng khám</span><div class="grid2">' + field('clinicName', 'Tên phòng khám', a.clinicName, { span: true }) + field('adminFullName', 'Họ tên quản trị viên', a.adminFullName) + field('adminUsername', 'Tên đăng nhập', a.adminUsername, { hint: 'Mật khẩu tạm được tạo tự động ở cuối.' }) + '</div></div>' +
+      h += '<div class="box"><span class="t">Phòng khám</span><div class="grid2">' + field('clinicName', 'Tên phòng khám', a.clinicName, { span: true }) + field('adminFullName', 'Họ tên quản trị viên', a.adminFullName) + field('adminUsername', 'Tên đăng nhập', a.adminUsername, { hint: 'Mật khẩu tạm được tạo tự động ở cuối.' }) + '</div></div>' + specialtyBox(a) +
         '<div class="box"><span class="t">Nhân viên truy cập bằng địa chỉ nào?</span><div class="radios">' + options + '</div>' + '<details class="guide"><summary>Router không giữ được IP cố định cho máy này? Xem hướng dẫn</summary>' +
         '<p>Ứng dụng vẫn chạy khi IP đổi, chỉ là nhân viên phải mở địa chỉ IP mới. Để IP không đổi, đặt IP tĩnh ngay trên máy này:</p>' +
         '<ol><li><b>Tìm router:</b> mở Command Prompt (Windows, gõ cmd), gõ <code>ipconfig</code>, xem dòng <b>Default Gateway</b> (ví dụ 192.168.1.1).</li>' +
@@ -99,7 +109,7 @@
         '<div class="grid2" style="margin-top:12px">' + field('webPort', 'Cổng truy cập', a.webPort, { inputmode: 'numeric', hint: a.webPort === 80 ? 'Cổng 80: nhân viên không cần gõ số cổng.' : 'Nhân viên gõ thêm :' + a.webPort + ' sau địa chỉ.' }) + '</div></div>';
     } else if (p === 'vps') {
       h += '<div class="box"><span class="t">Tên miền và HTTPS</span><div class="grid2">' + field('domain', 'Tên miền', a.domain, { hint: 'Đã trỏ về địa chỉ IP của VPS này.' }) + field('acmeEmail', 'Email nhận thông báo chứng chỉ', a.acmeEmail, { hint: 'Nhà cấp chứng chỉ gửi nhắc khi sắp hết hạn.', autocomplete: 'email' }) + (rows ? '<div class="span2">' + rows + '</div>' : '') + '</div></div>' +
-        '<div class="box"><span class="t">Phòng khám</span><div class="grid2">' + field('clinicName', 'Tên phòng khám', a.clinicName, { span: true }) + field('adminFullName', 'Họ tên quản trị viên', a.adminFullName) + field('adminUsername', 'Tên đăng nhập', a.adminUsername) + '</div></div>' +
+        '<div class="box"><span class="t">Phòng khám</span><div class="grid2">' + field('clinicName', 'Tên phòng khám', a.clinicName, { span: true }) + field('adminFullName', 'Họ tên quản trị viên', a.adminFullName) + field('adminUsername', 'Tên đăng nhập', a.adminUsername) + '</div></div>' + specialtyBox(a) +
         (S.dnsFailed ? '<label class="check2"><input type="checkbox" id="skipDns"' + (S.skipDns ? ' checked' : '') + '><span>Tôi biết tên miền chưa trỏ đúng, vẫn tiếp tục (Caddy sẽ không xin được chứng chỉ cho tới khi DNS đúng).</span></label>' : '');
     } else {
       var certHtml = S.cert ? (S.cert.ok ? check('ok', 'Chứng chỉ hợp lệ', 'Bao ' + (S.cert.names || []).join(', ') + '. Hiệu lực đến ' + new Date(S.cert.validTo).toLocaleDateString('vi-VN') + '.', '✓') : '<div class="err"><span>Chứng chỉ chưa dùng được</span><ol>' + S.cert.errors.map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('') + '</ol></div>') : '';
@@ -524,6 +534,7 @@
     var t = e.target.closest ? e.target : null; if (!t) return;
     var b;
     if ((b = t.closest('[data-profile]'))) { S.profile = b.getAttribute('data-profile'); S.errors = {}; return render(); }
+    if ((b = t.closest('[data-specialty]'))) { S.a.specialty = b.getAttribute('data-specialty'); delete S.errors.specialty; return render(); }
     if ((b = t.closest('[data-copy]'))) { var old = b.textContent; copyText(b.getAttribute('data-copy')).then(function () { b.textContent = 'Đã chép'; setTimeout(function () { b.textContent = old; }, 1500); }); return; }
     if (t.closest('#back')) { var ids = stepIds(); var i = ids.indexOf(S.step); return go(S.step === 'progress' ? 'review' : ids[Math.max(0, i - 1)]); }
     if (t.closest('#recheck')) return loadPre();

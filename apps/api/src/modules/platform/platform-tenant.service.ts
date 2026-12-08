@@ -106,7 +106,7 @@ export class PlatformTenantService {
             createdBy: operatorId,
             updatedBy: operatorId,
           });
-          await seedDefaultRolesForTenant(tx, tenantId, operatorId);
+          await seedDefaultRolesForTenant(tx, tenantId, operatorId, dto.specialty);
           await seedTenantDefaultCatalogs(tx, tenantId, operatorId);
           await seedTenantStarterCatalogs(tx, tenantId, operatorId);
           const adminRole = await tx.role.findFirstOrThrow({ where: { tenantId, name: ADMIN_ROLE, deletedAt: null } });

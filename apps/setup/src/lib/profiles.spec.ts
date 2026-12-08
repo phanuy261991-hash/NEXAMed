@@ -115,6 +115,22 @@ describe('validateAnswers', () => {
       expect(checked.value.backupRetentionDays).toBe(14);
     }
   });
+  it('loại phòng khám: bỏ trống = Đa khoa, chọn Nhi khoa được, giá trị lạ là lỗi ở ô specialty, SaaS không có ô này', () => {
+    const blank = validateAnswers(lan);
+    expect(blank.ok && blank.value.specialty).toBe('general');
+    const pediatric = validateAnswers({ ...lan, specialty: 'pediatric' });
+    expect(pediatric.ok && pediatric.value.specialty).toBe('pediatric');
+    const bad = validateAnswers({ ...lan, specialty: 'cardiology' as never });
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) expect(Object.keys(bad.errors)).toEqual(['specialty']);
+    const saas = validateAnswers({ profile: 'saas', domain: 'nexamed.vn', operatorFullName: 'Vận Hành', operatorUsername: 'vanhanh', operatorPassword: 'Vanhanh@2026!', operatorPasswordConfirm: 'Vanhanh@2026!', backupDir: 'D:\\b', backupHourVn: 2, specialty: 'pediatric' });
+    expect(saas.ok && saas.value.specialty).toBeUndefined();
+  });
+  it('bảng "Xem lại" có dòng Loại phòng khám (LAN và VPS), mặc định Đa khoa', () => {
+    const row = (a: InstallAnswers) => buildPlan(a).summary.find((r) => r[0] === 'Loại phòng khám')?.[1];
+    expect(row(lan)).toBe('Đa khoa');
+    expect(row({ ...lan, specialty: 'pediatric' })).toBe('Nhi khoa');
+  });
   it('gom lỗi theo từng ô', () => {
     const checked = validateAnswers({ ...lan, lanAddress: '999.1.1.1', webPort: 0, adminUsername: 'a', backupDir: 'abc', backupHourVn: 30 });
     expect(checked.ok).toBe(false);
