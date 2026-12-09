@@ -26,7 +26,7 @@ export function ParaclinicalOrderQuickViewDialog({ row, group, onClose }: { row:
   const fields: { label: string; value: string }[] = [
     { label: 'Bệnh nhân', value: row.patientName },
     { label: 'Mã bệnh nhân', value: row.patientCode },
-    { label: 'Tuổi · Giới tính', value: `${row.ageYears ?? '—'} · ${genderShort(row.gender)}` },
+    { label: 'Tuổi · Giới tính', value: `${row.ageLabel || '—'} · ${genderShort(row.gender)}` },
     { label: 'Loại dịch vụ', value: SERVICE_KIND_LABELS[row.serviceKind] },
     group === 'lab'
       ? { label: 'Mẫu bệnh phẩm', value: row.specimenNames.length > 0 ? row.specimenNames.join(', ') : '—' }

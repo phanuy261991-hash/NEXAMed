@@ -187,7 +187,7 @@ export function VisitBookTab({ scope }: { scope: ReportScopeState }) {
                   <div role="cell" className="text-center font-semibold text-slate-800">{r.encounterNo}</div>
                   <div role="cell" className="text-center font-semibold text-slate-800">{r.patientCode}</div>
                   <div role="cell" className="min-w-0 truncate font-semibold text-slate-900" title={r.patientName}>{r.patientName}</div>
-                  <div role="cell" className="text-center tabular-nums">{r.ageYears ?? ''}</div>
+                  <div role="cell" className="text-center tabular-nums">{r.ageLabel}</div>
                   <div role="cell" className="text-center">{GENDER_LABEL[r.gender] ?? r.gender}</div>
                   {multiBranch && <div role="cell" className="min-w-0 truncate text-slate-700" title={r.branchName}>{r.branchName}</div>}
                   <div role="cell" className="min-w-0 truncate" title={r.diagnosisCode ? `${r.diagnosisCode} ${r.diagnosisName ?? ''}` : undefined}>

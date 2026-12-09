@@ -37,6 +37,8 @@ export const paraclinicalQueueRowSchema = z.object({
   patientName: z.string(),
   patientCode: z.string(),
   ageYears: z.number().int().nullable(),
+  /** Tuổi hiển thị (trẻ dưới 36 tháng theo ngày/tháng — `formatPatientAge`, gói Nhi N1-6). `ageYears` giữ cho nơi cần số. */
+  ageLabel: z.string(),
   gender: z.enum(['male', 'female', 'other']).nullable(),
   serviceKind: technicalServiceKindSchema,
   serviceNames: z.array(z.string()),
@@ -292,6 +294,8 @@ export const paraclinicalLookupRowSchema = z.object({
   patientName: z.string(),
   patientCode: z.string(),
   ageYears: z.number().int().nullable(),
+  /** Tuổi hiển thị — xem `formatPatientAge`. */
+  ageLabel: z.string(),
   gender: z.enum(['male', 'female', 'other']).nullable(),
   serviceNames: z.array(z.string()),
   serviceCount: z.number().int().nonnegative(),

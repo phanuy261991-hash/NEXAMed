@@ -122,6 +122,7 @@ describe('bản in Sổ khám bệnh', () => {
     patientCode: 'BN2611000001',
     patientName: 'Nguyễn Thị Mai',
     ageYears: 34,
+    ageLabel: '34 tuổi',
     gender: 'female',
     visitDate: '2026-11-04',
     branchId: '00000000-0000-4000-8000-000000000003',
@@ -137,9 +138,9 @@ describe('bản in Sổ khám bệnh', () => {
   const options = { ...ctx, multiBranch: false, filterLines: ['Chẩn đoán chính: J06'] };
 
   it('dòng đủ cột, dịch vụ nối bằng dấu chấm phẩy, có dòng cộng tiền', () => {
-    const spec = buildVisitBookPrintSpec([row(), row({ ageYears: null, diagnosisCode: null, doctorName: null, services: [], amount: 0 })], 2, options);
+    const spec = buildVisitBookPrintSpec([row(), row({ ageYears: null, ageLabel: '', diagnosisCode: null, doctorName: null, services: [], amount: 0 })], 2, options);
     const rows = spec.sections[0]!.rows;
-    expect(rows[0]).toEqual(['1', '04/11', 'LK2611000001', 'BN2611000001', 'Nguyễn Thị Mai', '34', 'Nữ', 'J06.9 Nhiễm trùng hô hấp trên cấp', 'BS. An', 'Khám nội; Xét nghiệm máu', (385000).toLocaleString('vi-VN')]);
+    expect(rows[0]).toEqual(['1', '04/11', 'LK2611000001', 'BN2611000001', 'Nguyễn Thị Mai', '34 tuổi', 'Nữ', 'J06.9 Nhiễm trùng hô hấp trên cấp', 'BS. An', 'Khám nội; Xét nghiệm máu', (385000).toLocaleString('vi-VN')]);
     expect(rows[1]).toEqual(['2', '04/11', 'LK2611000001', 'BN2611000001', 'Nguyễn Thị Mai', '', 'Nữ', '', '', '', '0']);
     expect(spec.sections[0]!.totalRows?.[0]?.[spec.sections[0]!.columns.length - 1]).toBe((385000).toLocaleString('vi-VN'));
     expect(spec.subtitleLines).toContain('Chẩn đoán chính: J06');

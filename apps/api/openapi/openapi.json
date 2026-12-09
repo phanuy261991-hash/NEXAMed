@@ -11502,6 +11502,11 @@
                     "minimum": 0,
                     "maximum": 2500
                   },
+                  "headCircumferenceMm": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 800
+                  },
                   "receptionTypeCode": {
                     "type": "string",
                     "minLength": 1
@@ -11910,6 +11915,11 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 2500
+                  },
+                  "headCircumferenceMm": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 800
                   },
                   "receptionTypeCode": {
                     "type": "string",
@@ -12740,6 +12750,11 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 2500
+                  },
+                  "headCircumferenceMm": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 800
                   }
                 }
               }
@@ -12813,6 +12828,12 @@
                             "null"
                           ]
                         },
+                        "headCircumferenceMm": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
                         "measuredAt": {
                           "type": "string"
                         },
@@ -12854,6 +12875,7 @@
                         "spo2",
                         "weightGram",
                         "heightMm",
+                        "headCircumferenceMm",
                         "measuredAt",
                         "warnings"
                       ]
@@ -13068,6 +13090,12 @@
                                   "null"
                                 ]
                               },
+                              "headCircumferenceMm": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
                               "bpSystolic": {
                                 "type": [
                                   "integer",
@@ -13105,6 +13133,7 @@
                               "measuredAt",
                               "weightGram",
                               "heightMm",
+                              "headCircumferenceMm",
                               "bpSystolic",
                               "bpDiastolic",
                               "temperatureC",
@@ -13770,6 +13799,12 @@
                                   "null"
                                 ]
                               },
+                              "headCircumferenceMm": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
                               "bpSystolic": {
                                 "type": [
                                   "integer",
@@ -13819,6 +13854,7 @@
                               "measuredAt",
                               "weightGram",
                               "heightMm",
+                              "headCircumferenceMm",
                               "bpSystolic",
                               "bpDiastolic",
                               "temperatureC",
@@ -15869,6 +15905,12 @@
                                 "null"
                               ]
                             },
+                            "headCircumferenceMm": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
                             "measuredAt": {
                               "type": "string"
                             },
@@ -15910,6 +15952,7 @@
                             "spo2",
                             "weightGram",
                             "heightMm",
+                            "headCircumferenceMm",
                             "measuredAt",
                             "warnings"
                           ]
@@ -55147,6 +55190,628 @@
         }
       }
     },
+    "/api/v1/patients/{patientId}/birth-history": {
+      "get": {
+        "tags": [
+          "patient"
+        ],
+        "summary": "Tiền sử sinh của bệnh nhân (gói Nhi N1, #330) — dữ liệu theo bệnh nhân, chung cả công ty; branchAllowsWrite cho biết chi nhánh đang làm việc có loại Nhi để ghi không",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "patientId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "item": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "patientId": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "gestationalAgeWeeks": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "deliveryMethod": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "deliveryMethodName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "birthWeightGram": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "birthLengthMm": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "birthHeadCircumferenceMm": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "apgar1": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "apgar5": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "note": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "updatedAt": {
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "patientId",
+                            "gestationalAgeWeeks",
+                            "deliveryMethod",
+                            "deliveryMethodName",
+                            "birthWeightGram",
+                            "birthLengthMm",
+                            "birthHeadCircumferenceMm",
+                            "apgar1",
+                            "apgar5",
+                            "note",
+                            "updatedAt",
+                            "version"
+                          ]
+                        },
+                        "branchAllowsWrite": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "item",
+                        "branchAllowsWrite"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền patient_birth_history.read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy hồ sơ (không tồn tại hoặc thuộc tenant khác)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "patient"
+        ],
+        "summary": "Ghi tiền sử sinh (gói Nhi N1, #330) — không version = tạo mới, có version = sửa; chỉ ở chi nhánh loại Nhi",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "patientId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "gestationalAgeWeeks": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 20,
+                    "maximum": 45
+                  },
+                  "deliveryMethod": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "birthWeightGram": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 300,
+                    "maximum": 8000
+                  },
+                  "birthLengthMm": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 200,
+                    "maximum": 700
+                  },
+                  "birthHeadCircumferenceMm": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 150,
+                    "maximum": 500
+                  },
+                  "apgar1": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 10
+                  },
+                  "apgar5": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 10
+                  },
+                  "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 500
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Lưu thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "item": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "patientId": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "gestationalAgeWeeks": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "deliveryMethod": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "deliveryMethodName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "birthWeightGram": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "birthLengthMm": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "birthHeadCircumferenceMm": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "apgar1": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "apgar5": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "note": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "updatedAt": {
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "patientId",
+                            "gestationalAgeWeeks",
+                            "deliveryMethod",
+                            "deliveryMethodName",
+                            "birthWeightGram",
+                            "birthLengthMm",
+                            "birthHeadCircumferenceMm",
+                            "apgar1",
+                            "apgar5",
+                            "note",
+                            "updatedAt",
+                            "version"
+                          ]
+                        },
+                        "branchAllowsWrite": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "item",
+                        "branchAllowsWrite"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ hoặc không có thông tin nào",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền patient_birth_history.update",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy hồ sơ (không tồn tại hoặc thuộc tenant khác)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Chi nhánh không phải loại Nhi (SPECIALTY_NOT_ENABLED), hồ sơ đã gộp, hoặc dữ liệu đã được người khác cập nhật (CONCURRENT_MODIFICATION)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/patients/{patientId}/insurance-cards": {
       "get": {
         "tags": [
@@ -62017,6 +62682,9 @@
                                   "null"
                                 ]
                               },
+                              "ageLabel": {
+                                "type": "string"
+                              },
                               "gender": {
                                 "type": "string"
                               },
@@ -62072,6 +62740,7 @@
                               "patientCode",
                               "patientName",
                               "ageYears",
+                              "ageLabel",
                               "gender",
                               "visitDate",
                               "branchId",
@@ -79568,7 +80237,8 @@
                 "LAB_RESULT_UNIT",
                 "TREATMENT_FORM",
                 "SERVICE_DECLINE_REASON",
-                "SUPPLY_GROUP"
+                "SUPPLY_GROUP",
+                "BIRTH_DELIVERY_METHOD"
               ]
             },
             "required": true,
@@ -79642,7 +80312,8 @@
                                   "LAB_RESULT_UNIT",
                                   "TREATMENT_FORM",
                                   "SERVICE_DECLINE_REASON",
-                                  "SUPPLY_GROUP"
+                                  "SUPPLY_GROUP",
+                                  "BIRTH_DELIVERY_METHOD"
                                 ]
                               },
                               "code": {
@@ -79973,7 +80644,8 @@
                       "LAB_RESULT_UNIT",
                       "TREATMENT_FORM",
                       "SERVICE_DECLINE_REASON",
-                      "SUPPLY_GROUP"
+                      "SUPPLY_GROUP",
+                      "BIRTH_DELIVERY_METHOD"
                     ]
                   },
                   "code": {
@@ -80137,7 +80809,8 @@
                             "LAB_RESULT_UNIT",
                             "TREATMENT_FORM",
                             "SERVICE_DECLINE_REASON",
-                            "SUPPLY_GROUP"
+                            "SUPPLY_GROUP",
+                            "BIRTH_DELIVERY_METHOD"
                           ]
                         },
                         "code": {
@@ -80609,7 +81282,8 @@
                             "LAB_RESULT_UNIT",
                             "TREATMENT_FORM",
                             "SERVICE_DECLINE_REASON",
-                            "SUPPLY_GROUP"
+                            "SUPPLY_GROUP",
+                            "BIRTH_DELIVERY_METHOD"
                           ]
                         },
                         "code": {
@@ -80992,7 +81666,8 @@
                             "LAB_RESULT_UNIT",
                             "TREATMENT_FORM",
                             "SERVICE_DECLINE_REASON",
-                            "SUPPLY_GROUP"
+                            "SUPPLY_GROUP",
+                            "BIRTH_DELIVERY_METHOD"
                           ]
                         },
                         "code": {
@@ -81377,7 +82052,8 @@
                             "LAB_RESULT_UNIT",
                             "TREATMENT_FORM",
                             "SERVICE_DECLINE_REASON",
-                            "SUPPLY_GROUP"
+                            "SUPPLY_GROUP",
+                            "BIRTH_DELIVERY_METHOD"
                           ]
                         },
                         "code": {
@@ -93463,7 +94139,8 @@
                                   "LAB_RESULT_UNIT",
                                   "TREATMENT_FORM",
                                   "SERVICE_DECLINE_REASON",
-                                  "SUPPLY_GROUP"
+                                  "SUPPLY_GROUP",
+                                  "BIRTH_DELIVERY_METHOD"
                                 ]
                               },
                               "name": {
@@ -157610,6 +158287,9 @@
                                   "null"
                                 ]
                               },
+                              "ageLabel": {
+                                "type": "string"
+                              },
                               "gender": {
                                 "type": [
                                   "string",
@@ -157775,6 +158455,7 @@
                               "patientName",
                               "patientCode",
                               "ageYears",
+                              "ageLabel",
                               "gender",
                               "serviceKind",
                               "serviceNames",
@@ -158072,6 +158753,9 @@
                                   "null"
                                 ]
                               },
+                              "ageLabel": {
+                                "type": "string"
+                              },
                               "gender": {
                                 "type": [
                                   "string",
@@ -158133,6 +158817,7 @@
                               "patientName",
                               "patientCode",
                               "ageYears",
+                              "ageLabel",
                               "gender",
                               "serviceNames",
                               "serviceCount",
@@ -164107,6 +164792,9 @@
                                   "null"
                                 ]
                               },
+                              "ageLabel": {
+                                "type": "string"
+                              },
                               "gender": {
                                 "type": [
                                   "string",
@@ -164272,6 +164960,7 @@
                               "patientName",
                               "patientCode",
                               "ageYears",
+                              "ageLabel",
                               "gender",
                               "serviceKind",
                               "serviceNames",
@@ -164569,6 +165258,9 @@
                                   "null"
                                 ]
                               },
+                              "ageLabel": {
+                                "type": "string"
+                              },
                               "gender": {
                                 "type": [
                                   "string",
@@ -164630,6 +165322,7 @@
                               "patientName",
                               "patientCode",
                               "ageYears",
+                              "ageLabel",
                               "gender",
                               "serviceNames",
                               "serviceCount",

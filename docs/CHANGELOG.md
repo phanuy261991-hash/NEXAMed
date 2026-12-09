@@ -2,6 +2,14 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 09/12/2026 — Gói Nhi khoa N1: vòng đầu, tiền sử sinh, tuổi theo tháng/ngày (`docs/DECISIONS.md` #331)
+
+- Migration `20261209090000_pediatric_birth_history`: `vital_sign.head_circumference_mm` + bảng 1–1 `patient_birth_history` (FORCE RLS, theo bệnh nhân). Quyền mới `patient_birth_history.read/update` (lễ tân, bác sĩ, quản trị) — cần `db:seed` rồi khởi động lại API để đồng bộ vào vai trò.
+- API `GET/PUT /patients/:patientId/birth-history`; vòng đầu trong sinh hiệu lúc Tiếp nhận và ở `POST /reception/encounters/:id/vital-signs`; ghi chỉ ở loại Nhi (409 `SPECIALTY_NOT_ENABLED`); gộp hồ sơ chuyển tiền sử sinh; OpenAPI + kiểu web sinh lại.
+- Web: thẻ/khung/hộp Tiền sử sinh, khối ở Tiếp nhận, ô Vòng đầu, chip màn khám, cân nặng 2 số lẻ ở Nhi; tuổi mới (dưới 1 tháng "N ngày", 1–12 tháng "X tháng Y ngày", 12–36 tháng "N tháng") ở hồ sơ/hàng đợi/màn khám/cận lâm sàng/sổ khám bệnh/phiếu in; `ageLabel` thêm vào DTO không có ngày sinh. Làm mới phiên sau khi đổi loại chi nhánh.
+- "Cách sinh" là danh mục quản lý được (`BIRTH_DELIVERY_METHOD`, migration `20261209100000_birth_delivery_method_catalog`): 3 mục có sẵn, thêm/sửa/ẩn ở Danh mục dùng chung (mục này chỉ hiện khi công ty có chi nhánh Nhi); sau khi kéo về cần `db:deploy` + `db:seed`.
+- Kiểm: API `patient-birth-history-http.spec.ts` 12/12 (cô lập công ty khác + chi nhánh khác loại, khoá lạc quan, gộp hồ sơ, vòng đầu), spec chống lệch web↔shared; nhóm API report/clinical-order/paraclinical/encounter/patient/reception 865/865; web 1001/1001; shared + core xanh. Chrome thật qua IP LAN `scripts/ui-audit/birth-history-check.cjs` (thêm/sửa bằng Enter, kiểm khoảng, mất mạng + 409 + xung đột giữ dữ liệu, Tiếp nhận ghi thật, màn khám) tất cả đạt; `birth-history-font-check.cjs`: mọi phần tử ở 5 vùng vẽ bằng Be Vietnam Pro; quét quyền 7 vai trò (patients/encounters/reception) đạt.
+
 ## 08/12/2026 (phần 2) — Gói Nhi khoa N0b: chọn loại phòng khám lúc cài đặt và lúc tạo công ty SaaS (`docs/DECISIONS.md` #330)
 
 - Mockup `N0b` (https://claude.ai/artifact/2SudMymCSuhV8YjCfESbk9) chủ dự án duyệt 08/12/2026 sau 4 câu chốt: nhãn "Loại phòng khám", chọn sẵn Đa khoa, chỉ áp cho chi nhánh ĐẦU TIÊN, kiểu SaaS của trình cài đặt không có ô này.

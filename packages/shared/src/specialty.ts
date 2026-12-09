@@ -47,3 +47,35 @@ export function resolveEncounterSpecialty(enabled: readonly string[]): Specialty
   }
   return DEFAULT_SPECIALTY_ID;
 }
+
+/** Nhóm trường/chức năng chuyên khoa một chi nhánh có. Khai báo MỘT chỗ — nơi dùng tra bảng này, không rẽ nhánh theo tên loại. */
+export interface SpecialtyCapabilities {
+  /** Ô "Vòng đầu" trong sinh hiệu (bé dưới 6 tuổi). */
+  headCircumference: boolean;
+  /** Ghi/sửa "Tiền sử sinh" của bệnh nhân. Chi nhánh không có thì chỉ ĐỌC dữ liệu đã có. */
+  birthHistory: boolean;
+  /** Bước nhập cân nặng (gram): 100 g như hiện nay, 10 g (2 số lẻ theo kg) cho nhi. Chỉ là độ mịn ô nhập — máy chủ không ép. */
+  weightStepGram: number;
+}
+
+const SPECIALTY_CAPABILITIES: Record<SpecialtyId, SpecialtyCapabilities> = {
+  general: { headCircumference: false, birthHistory: false, weightStepGram: 100 },
+  pediatric: { headCircumference: true, birthHistory: true, weightStepGram: 10 },
+};
+
+/** Tuổi tối đa (năm, không gồm) còn nhập vòng đầu ở loại Nhi — từ mốc này trở lên ô bị ẩn. */
+export const HEAD_CIRCUMFERENCE_MAX_AGE_YEARS = 6;
+
+/** Khả năng của chi nhánh = hợp khả năng của mọi loại đang bật. Mã lạ bị bỏ; danh sách rỗng → như Đa khoa. */
+export function specialtyCapabilities(enabled: readonly string[]): SpecialtyCapabilities {
+  const result: SpecialtyCapabilities = { ...SPECIALTY_CAPABILITIES.general };
+  for (const id of enabled) {
+    const parsed = specialtyIdSchema.safeParse(id);
+    if (!parsed.success) continue;
+    const caps = SPECIALTY_CAPABILITIES[parsed.data];
+    result.headCircumference ||= caps.headCircumference;
+    result.birthHistory ||= caps.birthHistory;
+    result.weightStepGram = Math.min(result.weightStepGram, caps.weightStepGram);
+  }
+  return result;
+}

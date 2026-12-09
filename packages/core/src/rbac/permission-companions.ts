@@ -34,6 +34,9 @@ export const PERMISSION_COMPANIONS: Readonly<Record<string, readonly string[]>> 
   // "Hẹn tái khám": ghi lần nhắc cần xem danh sách. "Khách không làm dịch vụ" là nút trên phiếu thu nên cần xem được phiếu.
   'follow_up.remind': ['follow_up.read'],
   // Hình ảnh & Tài liệu (#299): tải lên/xoá chỉ có ích khi xem được danh sách của nhóm đó.
+  // Tiền sử sinh (#330): sửa chỉ có ích khi xem được.
+  // Hộp Thêm/Sửa chọn "Cách sinh" từ danh mục nên cần đọc danh mục.
+  'patient_birth_history.update': ['patient_birth_history.read', 'reference_catalog.read'],
   'patient_document.upload': ['patient_document.read'],
   'patient_document.delete': ['patient_document.read'],
   'patient_contract.upload': ['patient_contract.read'],

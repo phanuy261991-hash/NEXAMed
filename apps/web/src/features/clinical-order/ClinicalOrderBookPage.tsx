@@ -1,3 +1,4 @@
+import { computeAgeLabel } from '../patient/patient-form.utils';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ClipboardText, Eye, Printer } from '@phosphor-icons/react';
 import type { ClinicalOrderListGroup, ClinicalOrderListProgress, ClinicalOrderListRow } from '@nexamed/shared';
@@ -202,7 +203,7 @@ export function ClinicalOrderBookPage() {
                     <td className="px-3 text-left">
                       <div className="truncate font-semibold text-slate-900">{row.patientName}</div>
                       <div className="truncate text-xs font-medium text-slate-500">
-                        {row.patientCode} · {row.ageYears ?? '—'} · {genderShort(row.patientGender === 'male' || row.patientGender === 'female' || row.patientGender === 'other' ? row.patientGender : null)}
+                        {row.patientCode} · {computeAgeLabel(row.patientDob) || '—'} · {genderShort(row.patientGender === 'male' || row.patientGender === 'female' || row.patientGender === 'other' ? row.patientGender : null)}
                       </div>
                     </td>
                     <td className="px-3 text-left">

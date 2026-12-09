@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { Heartbeat } from '@phosphor-icons/react';
 import type { VitalSignResponse } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
+import { ageInYears } from '../../shared/format/age';
 import { Button } from '../../shared/ui/Button';
+import { capabilitiesOf, showsHeadCircumference } from '../branch/specialty-capabilities';
 import { useRecordVitalSignsMutation } from './encounter.queries';
 
 interface FieldState {
@@ -14,6 +16,7 @@ interface FieldState {
   spo2: string;
   weightKg: string;
   heightCm: string;
+  headCm: string;
 }
 
 function toFieldState(vitals: VitalSignResponse | null): FieldState {
@@ -26,6 +29,7 @@ function toFieldState(vitals: VitalSignResponse | null): FieldState {
     spo2: vitals?.spo2 != null ? String(vitals.spo2) : '',
     weightKg: vitals?.weightGram != null ? String(vitals.weightGram / 1000) : '',
     heightCm: vitals?.heightMm != null ? String(vitals.heightMm / 10) : '',
+    headCm: vitals?.headCircumferenceMm != null ? String(vitals.headCircumferenceMm / 10) : '',
   };
 }
 
@@ -45,12 +49,20 @@ function toNumber(raw: string): number | undefined {
 export function VitalSignsDialog({
   encounterId,
   current,
+  specialty,
+  patientDob,
   onClose,
 }: {
   encounterId: string;
   current: VitalSignResponse | null;
+  /** Chuyên khoa đã đóng dấu vào lượt khám (`encounter.specialty`) — quyết định ô Vòng đầu và độ mịn cân nặng (gói Nhi N1, #330). */
+  specialty: string;
+  patientDob: string;
   onClose: () => void;
 }) {
+  const caps = capabilitiesOf([specialty]);
+  const showHead = showsHeadCircumference(caps, ageInYears(patientDob));
+  const weightStep = String(caps.weightStepGram / 1000);
   const [fields, setFields] = useState<FieldState>(() => toFieldState(current));
   const [error, setError] = useState<string | null>(null);
   const mutation = useRecordVitalSignsMutation(encounterId);
@@ -63,6 +75,7 @@ export function VitalSignsDialog({
     setError(null);
     const weightKg = toNumber(fields.weightKg);
     const heightCm = toNumber(fields.heightCm);
+    const headCm = showHead ? toNumber(fields.headCm) : undefined;
     const body = {
       pulse: toNumber(fields.pulse),
       temperatureC: toNumber(fields.temperatureC),
@@ -72,6 +85,7 @@ export function VitalSignsDialog({
       spo2: toNumber(fields.spo2),
       weightGram: weightKg !== undefined ? Math.round(weightKg * 1000) : undefined,
       heightMm: heightCm !== undefined ? Math.round(heightCm * 10) : undefined,
+      headCircumferenceMm: headCm !== undefined ? Math.round(headCm * 10) : undefined,
     };
     if (Object.values(body).every((v) => v === undefined)) {
       setError('Phải nhập ít nhất một chỉ số sinh hiệu.');
@@ -105,15 +119,16 @@ export function VitalSignsDialog({
             {current ? 'Ghi lại lần đo mới — thay thế giá trị hiển thị hiện tại.' : 'Lễ tân chưa nhập sinh hiệu lúc tiếp nhận — bác sĩ có thể bổ sung ở đây.'}
           </p>
 
-          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className={`mt-4 grid grid-cols-2 gap-3 ${showHead ? 'sm:grid-cols-3' : 'sm:grid-cols-4'}`}>
             <VitalInput id="vs-pulse" label="Mạch (l/p)" value={fields.pulse} onChange={(v) => set('pulse', v)} />
             <VitalInput id="vs-temp" label="Nhiệt độ (°C)" value={fields.temperatureC} onChange={(v) => set('temperatureC', v)} step="0.1" />
             <VitalInput id="vs-spo2" label="SpO2 (%)" value={fields.spo2} onChange={(v) => set('spo2', v)} />
             <VitalInput id="vs-rr" label="Nhịp thở (l/p)" value={fields.respiratoryRate} onChange={(v) => set('respiratoryRate', v)} />
             <VitalInput id="vs-bps" label="HA tâm thu" value={fields.bpSystolic} onChange={(v) => set('bpSystolic', v)} />
             <VitalInput id="vs-bpd" label="HA tâm trương" value={fields.bpDiastolic} onChange={(v) => set('bpDiastolic', v)} />
-            <VitalInput id="vs-weight" label="Cân nặng (kg)" value={fields.weightKg} onChange={(v) => set('weightKg', v)} step="0.1" />
+            <VitalInput id="vs-weight" label="Cân nặng (kg)" value={fields.weightKg} onChange={(v) => set('weightKg', v)} step={weightStep} />
             <VitalInput id="vs-height" label="Chiều cao (cm)" value={fields.heightCm} onChange={(v) => set('heightCm', v)} step="0.1" />
+            {showHead && <VitalInput id="vs-head" label="Vòng đầu (cm)" value={fields.headCm} onChange={(v) => set('headCm', v)} step="0.1" />}
           </div>
 
           {error && <p className="mt-3 text-xs font-medium text-rose-600">{error}</p>}

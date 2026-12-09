@@ -2,6 +2,7 @@ import type { ConsultationPatient, CreatePatientRequest, PatientAddress, Patient
 import { EMPTY_PATIENT_FORM, type FamilyHistoryRowDraft, type PatientFormValues } from './PatientFormFields';
 import { FAMILY_RELATION_LABELS } from './family-relation';
 import { makeDraftId } from '../../shared/make-draft-id';
+import { formatAgeLabel } from '../../shared/format/age';
 
 export { FAMILY_RELATION_LABELS };
 
@@ -190,21 +191,11 @@ export function computeBirthYear(dob: string): string {
 }
 
 /**
- * Tuổi hiển thị — `>= 3 tuổi` hiện "X tuổi", `< 3 tuổi` hiện "X tháng tuổi" (yêu cầu chủ dự án).
- * Tính theo tháng tròn trước, quy đổi ra năm khi đủ ngưỡng — tránh sai lệch quanh ranh giới ngày
- * trong tháng (ví dụ sinh 31/1, hôm nay 1/3 → chưa đủ 1 tháng tròn).
+ * Tuổi hiển thị (gói Nhi N1-6, docs/DECISIONS.md #330, mọi công ty): dưới 1 tháng "N ngày", 1–12 tháng "X tháng Y ngày", 12–36 tháng "N tháng", từ 36 tháng "N tuổi".
+ * Mọi chỗ hiện tuổi trên web đi qua hàm này; quy tắc ở `shared/format/age.ts`.
  */
 export function computeAgeLabel(dob: string): string {
-  const birth = new Date(dob);
-  if (Number.isNaN(birth.getTime())) return '';
-  const now = new Date();
-
-  let months = (now.getFullYear() - birth.getFullYear()) * 12 + (now.getMonth() - birth.getMonth());
-  if (now.getDate() < birth.getDate()) months -= 1;
-  if (months < 0) return '';
-
-  const years = Math.floor(months / 12);
-  return years >= 3 ? `${years} tuổi` : `${months} tháng tuổi`;
+  return formatAgeLabel(dob);
 }
 
 /**

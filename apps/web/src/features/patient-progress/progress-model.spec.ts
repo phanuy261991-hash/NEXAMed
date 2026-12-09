@@ -33,6 +33,7 @@ const item = (over: Partial<PatientVitalTrendItem>): PatientVitalTrendItem => ({
   id: over.id ?? 'v',
   encounterId: 'e',
   measuredAt: '2026-11-30T02:00:00.000Z',
+  headCircumferenceMm: null,
   weightGram: null,
   heightMm: null,
   bpSystolic: null,

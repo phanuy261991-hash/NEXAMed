@@ -1,3 +1,4 @@
+import { computeAgeLabel } from '../patient/patient-form.utils';
 import { useMemo, useState } from 'react';
 import { ArrowsClockwise, CheckCircle, FilePdf, Plus, Trash, Warning } from '@phosphor-icons/react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -180,7 +181,7 @@ function ResultForm({ group, itemId, form }: { group: ParaclinicalGroup; itemId:
     <form onSubmit={handleSubmit} className="flex h-full min-h-0 flex-col">
       <div className="flex flex-shrink-0 flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-white px-6 py-3">
         <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
-          <InfoBlock label="Bệnh nhân" primary={form.patientName} secondary={`${form.patientCode} · ${genderShort(form.patientGender)} · ${form.ageYears ?? '—'} tuổi`} />
+          <InfoBlock label="Bệnh nhân" primary={form.patientName} secondary={`${form.patientCode} · ${genderShort(form.patientGender)} · ${computeAgeLabel(form.patientDob) || '—'}`} />
           <InfoBlock
             label="Dịch vụ"
             primary={serviceNames.length === 1 ? serviceNames[0]! : `${serviceNames.length} dịch vụ`}

@@ -38,3 +38,12 @@ export class InsuranceDisabledError extends DomainError {
     super('Phòng khám chưa bật "Áp dụng BHYT" ở Cấu hình phòng khám.');
   }
 }
+
+/** Loại phòng khám của chi nhánh đang làm việc không có chức năng này (gói Nhi N1, #330) — vd. ghi tiền sử sinh/vòng đầu ở chi nhánh Đa khoa. 409. */
+export class SpecialtyNotEnabledError extends DomainError {
+  readonly code = 'SPECIALTY_NOT_ENABLED';
+
+  constructor() {
+    super('Loại phòng khám của chi nhánh này không có chức năng này.');
+  }
+}

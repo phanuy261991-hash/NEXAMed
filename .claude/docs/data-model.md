@@ -254,6 +254,11 @@ Cân nặng/chiều cao lưu số nguyên (gram, mm) để tránh số thực; n
 
 **Ngưỡng cảnh báo ngoài giới hạn sinh lý (REC-03)** — `packages/core/src/vital-sign/vital-sign-thresholds.ts` (`evaluateVitalSignWarnings()`), theo 3 nhóm tuổi (< 1 tuổi / 1–12 tuổi / ≥13 tuổi) cho mạch + nhịp thở, ngưỡng chung cho nhiệt độ/SpO2, 2 nhóm cho huyết áp (dưới/từ 13 tuổi) — hằng số cố định trong code, **không** đọc từ `tenant_setting` (khác ngưỡng no-show). Luôn chỉ cảnh báo, không bao giờ chặn lưu — xem `docs/DECISIONS.md`.
 
+**Vòng đầu (gói Nhi N1, #330)**: cột `head_circumference_mm` (INT, mm, CHECK 1–800), nhập ở chi nhánh loại Nhi cho bé dưới 6 tuổi.
+
+### patient_birth_history (gói Nhi N1, `docs/DECISIONS.md` #330/#331)
+1–1 với `patient` (theo bệnh nhân, CHUNG cả công ty — không `branch_id`): `gestational_age_weeks`, `delivery_method` (MÃ danh mục `BIRTH_DELIVERY_METHOD` — quản lý ở Danh mục dùng chung, chỉ hiện khi công ty có chi nhánh Nhi; 3 mã seed `NORMAL`/`CESAREAN`/`ASSISTED`), `birth_weight_gram`, `birth_length_mm`, `birth_head_circumference_mm`, `apgar_1`, `apgar_5`, `note`. Mọi trường tuỳ chọn, CHECK khoảng ở CSDL (khớp `BIRTH_HISTORY_LIMITS` ở `packages/shared`). Quyền riêng `patient_birth_history.read/update`; ghi chỉ ở chi nhánh loại Nhi (409 `SPECIALTY_NOT_ENABLED`). `PUT /patients/:id/birth-history`: không `version` = tạo, có `version` = sửa (khoá lạc quan). Nhật ký chỉ ghi tên trường đổi. Chi tiết: `docs/ERD-3.md` mục 3.29.
+
 ### encounter_service_item (đã hiện thực — ngoài kế hoạch sau Sprint 4, `docs/DECISIONS.md` #080)
 `encounter_id`, `exam_type_code`, `exam_type_name` (2 cột bắt buộc, snapshot Loại khám), `price_type_code?`, `unit_code?`, `exam_type_price?` (bigint, 3 cột NULLABLE — dịch vụ chưa cấu hình đơn giá hiệu lực ở `exam_type_price` vẫn thêm được), `quantity` (default 1).
 

@@ -40,3 +40,22 @@ Migration `20261208090000_branch_enabled_specialties`: thêm cột vào bảng `
 | `branch.enabled_specialties` | `TEXT[] NOT NULL DEFAULT '{general}'` | Loại phòng khám của chi nhánh: `general` (Đa khoa) hoặc `pediatric` (Nhi khoa). CHECK không rỗng. Bản đầu chọn MỘT loại; kiểu mảng để sau này một chi nhánh bật nhiều chuyên khoa mà không đổi cột. |
 
 `encounter.specialty` (đã có) được ĐÓNG DẤU theo loại của chi nhánh lúc Tiếp nhận (`resolveEncounterSpecialty` ở `packages/shared/src/specialty.ts`); đổi loại sau chỉ áp cho lượt khám mới, lượt cũ giữ nguyên dấu. Đổi loại ghi nhật ký kiểm toán `branch.specialty_changed` (giá trị cũ/mới). Chi nhánh có sẵn tự nhận `{general}` nên không đổi hành vi công ty hiện hữu.
+
+### 3.29 Tiền sử sinh + vòng đầu (v2.05, `docs/DECISIONS.md` #330, #331, gói Nhi khoa N1)
+
+Migration `20261209090000_pediatric_birth_history`.
+
+- `vital_sign.head_circumference_mm INTEGER NULL` + CHECK 1–800. Theo lượt khám (kế thừa chi nhánh qua `encounter`); máy chủ chỉ nhận khi `encounter.specialty` có khả năng vòng đầu (409 `SPECIALTY_NOT_ENABLED` nếu không).
+- Bảng **`patient_birth_history`** — 1–1 với `patient`, theo BỆNH NHÂN nên CHUNG cả công ty (không có `branch_id`), đủ 8 cột bắt buộc + FORCE RLS + composite FK `(tenant_id, patient_id)`. Unique một phần `(tenant_id, patient_id) WHERE deleted_at IS NULL`.
+
+| Cột | Kiểu | Đặc thù |
+|---|---|---|
+| `gestational_age_weeks` | SMALLINT NULL | CHECK 20–45 |
+| `delivery_method` | TEXT NULL | MÃ mục danh mục `BIRTH_DELIVERY_METHOD` (không FK cứng, đúng khuôn `payment.method`); 3 mã seed `NORMAL`/`CESAREAN`/`ASSISTED`, mục thêm mới `CBxxxxx`. CHECK cố định đã bỏ ở migration `20261209100000_birth_delivery_method_catalog` |
+| `birth_weight_gram` | INTEGER NULL | CHECK 300–8000 |
+| `birth_length_mm` | INTEGER NULL | CHECK 200–700 |
+| `birth_head_circumference_mm` | INTEGER NULL | CHECK 150–500 |
+| `apgar_1`, `apgar_5` | SMALLINT NULL | CHECK 0–10 |
+| `note` | TEXT NULL | CHECK ≤ 500 ký tự |
+
+Mọi trường tuỳ chọn. Quyền riêng `patient_birth_history.read/update` (mặc định lễ tân, bác sĩ, quản trị). Ghi chỉ ở chi nhánh loại Nhi; gộp hồ sơ chuyển dòng sang hồ sơ đích khi đích chưa có.

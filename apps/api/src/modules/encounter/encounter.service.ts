@@ -2327,6 +2327,7 @@ export class EncounterService {
       spo2: vitalSign.spo2,
       weightGram: vitalSign.weightGram,
       heightMm: vitalSign.heightMm,
+      headCircumferenceMm: vitalSign.headCircumferenceMm,
       measuredAt: vitalSign.measuredAt.toISOString(),
       warnings,
     };
@@ -2339,6 +2340,7 @@ export class EncounterService {
       measuredAt: vitalSign.measuredAt.toISOString(),
       weightGram: vitalSign.weightGram,
       heightMm: vitalSign.heightMm,
+      headCircumferenceMm: vitalSign.headCircumferenceMm,
       bpSystolic: vitalSign.bpSystolic,
       bpDiastolic: vitalSign.bpDiastolic,
       temperatureC: vitalSign.temperatureDeciC !== null ? vitalSign.temperatureDeciC / TEMPERATURE_DECI_PER_CELSIUS : null,

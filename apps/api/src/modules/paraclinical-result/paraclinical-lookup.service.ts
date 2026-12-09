@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { countAbnormalLabValues, resolveRecentDateRange, stripVietnameseDiacritics, summarizeLookupResult } from '@nexamed/core';
-import { calculateAgeYears, type ListParaclinicalLookupQuery, type ListParaclinicalLookupResponse, type ParaclinicalLookupRow, type ParaclinicalReference } from '@nexamed/shared';
+import { calculateAgeYears, formatPatientAge, type ListParaclinicalLookupQuery, type ListParaclinicalLookupResponse, type ParaclinicalLookupRow, type ParaclinicalReference } from '@nexamed/shared';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { ClinicalOrderRepository, type LookupOrderRow } from '../clinical-order/clinical-order.repository';
 import { UserAccountRepository } from '../iam/user-account.repository';
@@ -109,6 +109,7 @@ export class ParaclinicalLookupService {
           patientName: patient.fullName,
           patientCode: patient.patientCode,
           ageYears: calculateAgeYears(patient.dob.toISOString()),
+          ageLabel: formatPatientAge(patient.dob.toISOString()),
           gender: toGender(patient.gender),
           serviceNames: items.map((i) => i.name),
           serviceCount: items.length,

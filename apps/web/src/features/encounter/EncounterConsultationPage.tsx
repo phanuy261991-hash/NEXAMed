@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowCounterClockwise,
+  Baby,
   CalendarBlank,
   CaretRight,
   CheckCircle,
@@ -46,6 +47,10 @@ import { ActionMenu } from '../../shared/ui/ActionMenu';
 import { InsuranceBadge } from '../insurance-card/InsuranceBadge';
 import { Button } from '../../shared/ui/Button';
 import { InfoPill } from '../../shared/ui/InfoPill';
+import { formatWeightKg } from '../../shared/format/weight';
+import { BirthHistoryConsultCard } from '../birth-history/BirthHistoryCard';
+import { capabilitiesOf } from '../branch/specialty-capabilities';
+import { specialtyLabel } from '../branch/branch-specialty';
 import { OverflowTabs } from '../../shared/ui/OverflowTabs';
 import { EncounterImagesTab } from '../patient-document/EncounterImagesTab';
 import { useEncounterDocumentsQuery } from '../patient-document/patient-document.queries';
@@ -897,6 +902,7 @@ export function EncounterConsultationPage() {
       : null;
   const bmiClass = bmi != null ? classifyBmi(bmi) : null;
   const warningFields = new Set((vitalSigns?.warnings ?? []).map((w) => w.field));
+  const encounterCaps = capabilitiesOf([encounter.specialty]);
   const receptionTypeName = encounter.receptionTypeCode
     ? (receptionTypeCatalogQuery.data?.items.find((i) => i.code === encounter.receptionTypeCode)?.name ?? null)
     : null;
@@ -944,6 +950,11 @@ export function EncounterConsultationPage() {
             <InfoPill icon={Phone} label="SĐT">
               {patient.phone}
             </InfoPill>
+            {encounter.specialty !== 'general' && (
+              <InfoPill icon={Baby} label="Lượt khám">
+                {specialtyLabel(encounter.specialty)}
+              </InfoPill>
+            )}
             {receptionTypeName && (
               <span className="whitespace-nowrap rounded-full bg-blue-100 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-blue-700">
                 {receptionTypeName}
@@ -971,10 +982,13 @@ export function EncounterConsultationPage() {
               <VitalChip label="SpO2" value={vitalSigns.spo2} unit="%" tier={warningFields.has('spo2') ? 'danger' : 'normal'} />
               <VitalChip
                 label="Cân nặng"
-                value={vitalSigns.weightGram != null ? Math.round(vitalSigns.weightGram / 1000) : null}
+                value={formatWeightKg(vitalSigns.weightGram, encounterCaps.weightStepGram)}
                 unit="kg"
                 tier={warningFields.has('weightGram') ? 'danger' : 'normal'}
               />
+              {vitalSigns.headCircumferenceMm != null && (
+                <VitalChip label="Vòng đầu" value={String(vitalSigns.headCircumferenceMm / 10).replace('.', ',')} unit="cm" tier={warningFields.has('headCircumferenceMm') ? 'danger' : 'normal'} />
+              )}
               <VitalChip
                 label="BMI"
                 value={bmi != null ? bmi.toFixed(1) : null}
@@ -1028,7 +1042,7 @@ export function EncounterConsultationPage() {
       )}
 
       {vitalsDialogOpen && (
-        <VitalSignsDialog encounterId={encounterId} current={vitalSigns} onClose={() => setVitalsDialogOpen(false)} />
+        <VitalSignsDialog encounterId={encounterId} current={vitalSigns} specialty={encounter.specialty} patientDob={patient.dob} onClose={() => setVitalsDialogOpen(false)} />
       )}
 
       {openHistoryItem && (
@@ -1074,6 +1088,8 @@ export function EncounterConsultationPage() {
           {historyPanelTab === 'personal' && (
             <div className="scroll-hover flex-1 overflow-y-auto p-3">
               <div className="flex flex-col gap-3">
+                <BirthHistoryConsultCard patientId={patient.id} patientName={patient.fullName} />
+
                 <HistoryBoxCard title="Tiền sử dị ứng" onAdd={() => setHistoryDialogOpen(true)}>
                   {patient.allergens.length === 0 ? (
                     <p className="text-[13px] text-slate-400">Chưa ghi nhận dị ứng nào.</p>

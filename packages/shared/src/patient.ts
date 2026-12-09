@@ -137,6 +137,29 @@ export function calculateAgeMonths(dob: string, now: Date = new Date()): number 
 }
 
 /**
+ * Tuổi hiển thị (gói Nhi N1-6, docs/DECISIONS.md #330, MỌI công ty): dưới 1 tháng "N ngày"; 1 đến dưới 12 tháng "X tháng Y ngày" (ngày lẻ 0 thì bỏ);
+ * 12 đến dưới 36 tháng "N tháng"; từ 36 tháng "N tuổi". Theo ngày lịch Việt Nam. Bản web ở `apps/web/src/shared/format/age.ts` (web không import giá trị từ gói này) — hai bản dùng chung bảng ca trong spec.
+ */
+export function formatPatientAge(dob: string, now: Date = new Date()): string {
+  const birth = toVietnamCalendarDay(new Date(dob));
+  const today = toVietnamCalendarDay(now);
+  let months = (today.year - birth.year) * 12 + (today.month - birth.month);
+  if (today.date < birth.date) months -= 1;
+  if (months < 0) return '';
+  if (months >= 36) return `${Math.floor(months / 12)} tuổi`;
+  if (months >= 12) return `${months} tháng`;
+  // Mốc "tròn tháng": cùng ngày của tháng thứ `months` sau ngày sinh, kẹp về cuối tháng nếu tháng đó ngắn hơn (31/1 + 1 tháng = 28/2).
+  const anchorIndex = birth.year * 12 + birth.month + months;
+  const anchorYear = Math.floor(anchorIndex / 12);
+  const anchorMonth = anchorIndex % 12;
+  const lastDay = new Date(Date.UTC(anchorYear, anchorMonth + 1, 0)).getUTCDate();
+  const anchor = Date.UTC(anchorYear, anchorMonth, Math.min(birth.date, lastDay));
+  const days = Math.round((Date.UTC(today.year, today.month, today.date) - anchor) / 86_400_000);
+  if (months === 0) return `${days} ngày`;
+  return days === 0 ? `${months} tháng` : `${months} tháng ${days} ngày`;
+}
+
+/**
  * PAT-01 mở rộng (docs/DECISIONS.md #035, yêu cầu chủ dự án): bệnh nhân từ 18 tuổi bắt buộc có
  * CCCD; dưới 18 vẫn tuỳ chọn (khớp edge case "trẻ em/người không giấy tờ" đã có ở
  * .claude/docs/clinical-workflow.md). **Chỉ áp cho TẠO MỚI** — không áp lại cho sửa hồ sơ (tránh

@@ -8,6 +8,7 @@ import { PatientRepository } from './patient.repository';
 import { PatientAllergenRepository } from './patient-allergen.repository';
 import { PatientConditionRepository } from './patient-condition.repository';
 import { PatientFamilyHistoryRepository, type FamilyHistoryRowInput } from './patient-family-history.repository';
+import { PatientBirthHistoryRepository } from './patient-birth-history.repository';
 import { PatientInsuranceCardRepository } from './patient-insurance-card.repository';
 import { EncounterRepository } from '../encounter/encounter.repository';
 import { PatientDocumentRepository } from '../patient-document/patient-document.repository';
@@ -28,6 +29,7 @@ export class PatientMergeService {
     private readonly patientConditionRepository: PatientConditionRepository,
     private readonly patientFamilyHistoryRepository: PatientFamilyHistoryRepository,
     private readonly insuranceCardRepository: PatientInsuranceCardRepository,
+    private readonly birthHistoryRepository: PatientBirthHistoryRepository,
     private readonly encounterRepository: EncounterRepository,
     private readonly documentRepository: PatientDocumentRepository,
   ) {}
@@ -77,6 +79,9 @@ export class PatientMergeService {
       // Thẻ BHYT (S2-04, #243) — chuyển MỌI thẻ của hồ sơ nguồn sang hồ sơ đích (không mất thẻ; trùng số chỉ là cảnh báo mềm).
       const movedInsuranceCardCount = await this.insuranceCardRepository.moveAll(tx, tenantId, dto.sourceId, dto.targetId, actorId);
 
+      // Tiền sử sinh (gói Nhi N1, #330) — mỗi bệnh nhân một dòng: chuyển sang hồ sơ đích CHỈ khi đích chưa có (đã có thì giữ của đích, bản nguồn vẫn nằm ở hồ sơ nguồn).
+      const movedBirthHistory = await this.birthHistoryRepository.moveIfTargetEmpty(tx, tenantId, dto.sourceId, dto.targetId, actorId);
+
       // Hình ảnh & Tài liệu (#299) — chuyển MỌI tệp và thư mục tự tạo sang hồ sơ đích (tab là nơi tổng hợp duy nhất, không để tệp mồ côi ở hồ sơ đã gộp).
       const movedDocumentCount = await this.documentRepository.moveAll(tx, tenantId, dto.sourceId, dto.targetId, actorId);
 
@@ -92,7 +97,7 @@ export class PatientMergeService {
         action: 'patient.merged',
         entityType: 'patient',
         entityId: dto.sourceId,
-        afterJson: { mergedIntoId: dto.targetId, movedEncounterCount, movedInsuranceCardCount, movedDocumentCount },
+        afterJson: { mergedIntoId: dto.targetId, movedEncounterCount, movedInsuranceCardCount, movedDocumentCount, movedBirthHistory },
         ip: meta.ip,
         userAgent: meta.userAgent,
       });

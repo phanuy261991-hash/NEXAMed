@@ -33,6 +33,8 @@ const intakeVitalSignFieldsSchema = z.object({
   spo2: z.number().int().min(0).max(100).optional(),
   weightGram: z.number().int().min(0).max(300_000).optional(),
   heightMm: z.number().int().min(0).max(2_500).optional(),
+  // Vòng đầu (mm) — gói Nhi N1 (#330); máy chủ chỉ nhận ở chi nhánh loại Nhi.
+  headCircumferenceMm: z.number().int().min(1).max(800).optional(),
 });
 
 /**
@@ -272,6 +274,7 @@ export const vitalSignResponseSchema = z.object({
   spo2: z.number().int().nullable(),
   weightGram: z.number().int().nullable(),
   heightMm: z.number().int().nullable(),
+  headCircumferenceMm: z.number().int().nullable(),
   measuredAt: z.string(),
   warnings: z.array(vitalSignWarningSchema),
 });
@@ -288,6 +291,7 @@ export const patientVitalSignHistoryItemSchema = z.object({
   measuredAt: z.string(),
   weightGram: z.number().int().nullable(),
   heightMm: z.number().int().nullable(),
+  headCircumferenceMm: z.number().int().nullable(),
   bpSystolic: z.number().int().nullable(),
   bpDiastolic: z.number().int().nullable(),
   temperatureC: z.number().nullable(),

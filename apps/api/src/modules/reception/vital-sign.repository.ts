@@ -11,6 +11,7 @@ export interface CreateVitalSignData {
   spo2: number | null;
   weightGram: number | null;
   heightMm: number | null;
+  headCircumferenceMm: number | null;
   measuredAt: Date;
 }
 
@@ -34,6 +35,7 @@ export class VitalSignRepository {
         spo2: data.spo2,
         weightGram: data.weightGram,
         heightMm: data.heightMm,
+        headCircumferenceMm: data.headCircumferenceMm,
         measuredAt: data.measuredAt,
         createdBy: actorId,
         updatedBy: actorId,

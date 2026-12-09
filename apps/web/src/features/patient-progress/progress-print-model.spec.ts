@@ -34,7 +34,7 @@ describe('labPrintCharts', () => {
 });
 
 const vital = (over: Partial<PatientVitalTrendItem>): PatientVitalTrendItem => ({
-  id: 'v', encounterId: 'e', measuredAt: '2026-11-30T02:00:00.000Z', weightGram: null, heightMm: null, bpSystolic: null, bpDiastolic: null, temperatureC: null, pulse: null, spo2: null, encounterNo: null, doctorName: null, ...over,
+  id: 'v', encounterId: 'e', measuredAt: '2026-11-30T02:00:00.000Z', weightGram: null, heightMm: null, headCircumferenceMm: null, bpSystolic: null, bpDiastolic: null, temperatureC: null, pulse: null, spo2: null, encounterNo: null, doctorName: null, ...over,
 });
 
 describe('vitalPrintCharts', () => {

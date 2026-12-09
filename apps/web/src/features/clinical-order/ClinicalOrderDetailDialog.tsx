@@ -1,3 +1,4 @@
+import { computeAgeLabel } from '../patient/patient-form.utils';
 import { useEffect, useState } from 'react';
 import { ClipboardText } from '@phosphor-icons/react';
 import type { ClinicalOrderItemView, ClinicalOrderListRow, TechnicalServiceKind } from '@nexamed/shared';
@@ -88,7 +89,7 @@ export function ClinicalOrderDetailDialog({ row, onClose }: { row: ClinicalOrder
               <dt className="text-sm font-medium text-slate-500">Bệnh nhân</dt>
               <dd className="text-[15px] font-semibold text-slate-900">{row.patientName}</dd>
               <dd className="text-xs font-medium text-slate-500">
-                {row.patientCode} · {row.ageYears ?? '—'} tuổi · {genderShort(row.patientGender === 'male' || row.patientGender === 'female' || row.patientGender === 'other' ? row.patientGender : null)}
+                {row.patientCode} · {computeAgeLabel(row.patientDob) || '—'} · {genderShort(row.patientGender === 'male' || row.patientGender === 'female' || row.patientGender === 'other' ? row.patientGender : null)}
               </dd>
             </div>
             <div>

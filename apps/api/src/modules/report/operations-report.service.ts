@@ -27,7 +27,7 @@ import type {
   VisitBookRow,
   WaitingReport,
 } from '@nexamed/shared';
-import { VISIT_BOOK_MAX_RANGE_DAYS } from '@nexamed/shared';
+import { VISIT_BOOK_MAX_RANGE_DAYS, formatPatientAge } from '@nexamed/shared';
 import { ReportBranchScopeService, type ReportBranchScope } from '../../common/report-branch-scope.service';
 import { REPORT_EXPORT_ROW_LIMIT } from '../../common/report-table-excel';
 import type { RequestMeta } from '../../common/request-meta';
@@ -287,6 +287,8 @@ export class OperationsReportService {
           patientCode: r.patientCode,
           patientName: r.patientName,
           ageYears: ageInYears(r.dob, r.visitDate),
+          // Tuổi hiển thị tại ngày khám (gói Nhi N1-6): giữa trưa giờ Việt Nam của ngày khám để không lệch sang ngày khác.
+          ageLabel: r.dob ? formatPatientAge(r.dob, new Date(`${r.visitDate}T12:00:00+07:00`)) : '',
           gender: r.gender,
           visitDate: r.visitDate,
           branchId: r.branchId,

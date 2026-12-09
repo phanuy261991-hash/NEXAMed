@@ -97,6 +97,10 @@ export async function seedSystemReferenceDataForTenant(client: SeedClient, tenan
     { ...base, category: 'SERVICE_DECLINE_REASON', code: 'DONE_ELSEWHERE', name: 'Đã làm ở nơi khác', sortOrder: 2 },
     { ...base, category: 'SERVICE_DECLINE_REASON', code: 'REFUSED', name: 'Khách không đồng ý làm', sortOrder: 3 },
     { ...base, category: 'SERVICE_DECLINE_REASON', code: 'DOCTOR_CHANGED', name: 'Bác sĩ đổi chỉ định', sortOrder: 4 },
+    // "Cách sinh" (Tiền sử sinh, gói Nhi N1, #331) — 3 mã CỐ ĐỊNH vì mã được lưu lên `patient_birth_history.delivery_method`; phòng khám sửa TÊN, ẩn hoặc thêm mục mới được.
+    { ...base, category: 'BIRTH_DELIVERY_METHOD', code: 'NORMAL', name: 'Sinh thường', sortOrder: 0 },
+    { ...base, category: 'BIRTH_DELIVERY_METHOD', code: 'CESAREAN', name: 'Sinh mổ', sortOrder: 1 },
+    { ...base, category: 'BIRTH_DELIVERY_METHOD', code: 'ASSISTED', name: 'Sinh có hỗ trợ (hút, forceps)', sortOrder: 2 },
   ]);
 }
 

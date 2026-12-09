@@ -86,6 +86,8 @@ export const referenceCatalogCategorySchema = z.enum([
   'SERVICE_DECLINE_REASON',
   // "Phân nhóm VTYT" (docs/DECISIONS.md #297) — danh mục MỞ cho vật tư y tế (dùng lại cột drug.drug_group_code), thêm nhanh ở ô chọn; seed sẵn 3 giá trị khởi tạo.
   'SUPPLY_GROUP',
+  // "Cách sinh" của Tiền sử sinh (gói Nhi N1, docs/DECISIONS.md #331) — danh mục MỞ: 3 mã cố định seed sẵn (NORMAL/CESAREAN/ASSISTED), phòng khám thêm/sửa/ẩn được; mã mới tự sinh.
+  'BIRTH_DELIVERY_METHOD',
 ]);
 export type ReferenceCatalogCategory = z.infer<typeof referenceCatalogCategorySchema>;
 

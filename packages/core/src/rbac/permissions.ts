@@ -89,6 +89,9 @@ export const PERMISSIONS: readonly PermissionDefinition[] = [
   { module: 'patient_document', action: 'read', description: 'Xem hình ảnh và tài liệu lâm sàng của bệnh nhân (kết quả cận lâm sàng, ảnh lâm sàng, loại khác)' },
   { module: 'patient_document', action: 'upload', description: 'Tải lên, sửa thông tin và xếp thư mục cho hình ảnh, tài liệu lâm sàng' },
   { module: 'patient_document', action: 'delete', description: 'Xoá hình ảnh, tài liệu lâm sàng của bệnh nhân' },
+  // Tiền sử sinh (gói Nhi N1, #330) — quyền RIÊNG để lễ tân nhập trước cho bác sĩ mà không phải mở quyền xem dữ liệu lâm sàng khác. `update` = thêm và sửa.
+  { module: 'patient_birth_history', action: 'read', description: 'Xem tiền sử sinh của bệnh nhân (tuổi thai, cách sinh, cân nặng và chiều dài lúc sinh, Apgar)' },
+  { module: 'patient_birth_history', action: 'update', description: 'Ghi và sửa tiền sử sinh của bệnh nhân (chỉ ở chi nhánh loại Nhi khoa)' },
   { module: 'patient_contract', action: 'read', description: 'Xem hợp đồng và giấy tờ dịch vụ của bệnh nhân' },
   { module: 'patient_contract', action: 'upload', description: 'Tải lên, sửa thông tin và xếp thư mục cho hợp đồng, giấy tờ dịch vụ' },
   { module: 'patient_contract', action: 'delete', description: 'Xoá hợp đồng, giấy tờ dịch vụ của bệnh nhân' },
@@ -349,6 +352,8 @@ export function permissionKey(p: Pick<PermissionDefinition, 'module' | 'action'>
  */
 export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, DataScope>>> = {
   receptionist: {
+    'patient_birth_history.read': 'global',
+    'patient_birth_history.update': 'global',
     'patient.read': 'global',
     'patient.create': 'global',
     'patient.update': 'global',
@@ -501,6 +506,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, D
     'work_shift.read': 'global',
   },
   doctor: {
+    'patient_birth_history.read': 'global',
+    'patient_birth_history.update': 'global',
     'service_consumption.read': 'global',
     'service_consumption.record': 'global',
     'patient.read': 'global',
@@ -590,6 +597,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, D
     'work_shift.read': 'global',
   },
   clinic_admin: {
+    'patient_birth_history.read': 'global',
+    'patient_birth_history.update': 'global',
     'service_consumption.read': 'global',
     'service_consumption.record': 'global',
     'service_consumption.reverse': 'global',

@@ -10,6 +10,7 @@
 const ENTITY_TYPE_LABELS: Record<string, string> = {
   patient: 'Bệnh nhân',
   insurance_card: 'Thẻ BHYT',
+  patient_birth_history: 'Tiền sử sinh',
   patient_document: 'Hình ảnh, tài liệu bệnh nhân',
   patient_document_folder: 'Thư mục hình ảnh, tài liệu',
   encounter: 'Lượt khám',

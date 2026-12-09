@@ -1,3 +1,4 @@
+import { computeAgeLabel } from '../patient/patient-form.utils';
 import type { ParaclinicalResultForm, ParaclinicalResultSection } from '@nexamed/shared';
 import { resolveApiUrl } from '../../shared/api/client';
 import { formatDobDisplay } from '../../shared/format/date';
@@ -68,7 +69,7 @@ export function ParaclinicalResultPrintView({ form, display = 'print' }: { form:
                   <span className="text-slate-500">Ngày sinh</span>
                   <strong>
                     {formatDobDisplay(form.patientDob)}
-                    {form.ageYears !== null ? ` (${form.ageYears} tuổi)` : ''}
+                    {computeAgeLabel(form.patientDob) ? ` (${computeAgeLabel(form.patientDob)})` : ''}
                   </strong>
                   <span className="text-slate-500">Bác sĩ chỉ định</span>
                   <strong>{form.doctorName ?? '—'}</strong>

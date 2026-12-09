@@ -208,6 +208,8 @@ import {
   diagnosisSuggestionResponseSchema,
   icd10SuggestionStatusSchema,
   createInsuranceCardRequestSchema,
+  birthHistoryResponseSchema,
+  saveBirthHistoryRequestSchema,
   createPatientDocumentFolderRequestSchema,
   listPatientDocumentEncounterOptionsResponseSchema,
   listPatientDocumentsQuerySchema,
@@ -3580,6 +3582,38 @@ registry.registerPath({
     401: errorResponse('Thiếu hoặc sai access token'),
     403: errorResponse('Không có quyền invoice.read'),
     404: errorResponse('Không tìm thấy lượt khám trong chi nhánh đang làm việc'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/patients/{patientId}/birth-history',
+  tags: ['patient'],
+  summary: 'Tiền sử sinh của bệnh nhân (gói Nhi N1, #330) — dữ liệu theo bệnh nhân, chung cả công ty; branchAllowsWrite cho biết chi nhánh đang làm việc có loại Nhi để ghi không',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ patientId: z.string().uuid() }) },
+  responses: {
+    200: jsonResponse('Thành công', envelope(birthHistoryResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền patient_birth_history.read'),
+    404: errorResponse('Không tìm thấy hồ sơ (không tồn tại hoặc thuộc tenant khác)'),
+  },
+});
+
+registry.registerPath({
+  method: 'put',
+  path: '/api/v1/patients/{patientId}/birth-history',
+  tags: ['patient'],
+  summary: 'Ghi tiền sử sinh (gói Nhi N1, #330) — không version = tạo mới, có version = sửa; chỉ ở chi nhánh loại Nhi',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ patientId: z.string().uuid() }), body: { content: { 'application/json': { schema: saveBirthHistoryRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Lưu thành công', envelope(birthHistoryResponseSchema)),
+    400: errorResponse('Dữ liệu không hợp lệ hoặc không có thông tin nào'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền patient_birth_history.update'),
+    404: errorResponse('Không tìm thấy hồ sơ (không tồn tại hoặc thuộc tenant khác)'),
+    409: errorResponse('Chi nhánh không phải loại Nhi (SPECIALTY_NOT_ENABLED), hồ sơ đã gộp, hoặc dữ liệu đã được người khác cập nhật (CONCURRENT_MODIFICATION)'),
   },
 });
 

@@ -274,7 +274,7 @@ describe('HTTP e2e — Khám bệnh và vận hành (/api/v1/reports/operations)
       expect(d.nextCursor).toBeNull();
       expect(d.items.map((r: { encounterId: string }) => r.encounterId)).toEqual([encounters.v3, encounters.v4, encounters.v2, encounters.v1]);
       const v1 = d.items[3];
-      expect(v1).toMatchObject({ patientName: 'Nguyễn Thị Ánh Nguyệt', gender: 'female', ageYears: 36, visitDate: '2026-09-07', diagnosisCode: icdPrimary.code, diagnosisName: icdPrimary.nameVi, branchId: branchA });
+      expect(v1).toMatchObject({ patientName: 'Nguyễn Thị Ánh Nguyệt', gender: 'female', ageYears: 36, ageLabel: '36 tuổi', visitDate: '2026-09-07', diagnosisCode: icdPrimary.code, diagnosisName: icdPrimary.nameVi, branchId: branchA });
       expect(typeof v1.doctorName).toBe('string');
     });
 

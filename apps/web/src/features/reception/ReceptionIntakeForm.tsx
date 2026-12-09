@@ -37,6 +37,11 @@ import {
 import { patientDetailToFormValues, toCreatePatientRequest, toUpdatePatientRequest } from '../patient/patient-form.utils';
 import { EMPTY_PATIENT_FORM, PatientFormFields, type PatientFormValues } from '../patient/PatientFormFields';
 import { PatientMatchDialog } from '../patient/PatientMatchDialog';
+import { saveBirthHistory } from '../birth-history/birth-history.api';
+import { ReceptionBirthHistoryBlock, useReceptionBirthHistory } from '../birth-history/ReceptionBirthHistoryBlock';
+import { EMPTY_BIRTH_HISTORY_FORM, birthHistoryToRequest, hasAnyBirthHistoryInput, validateBirthHistory, type BirthHistoryFormValues } from '../birth-history/birth-history-view';
+import { showsHeadCircumference, useBranchCapabilities } from '../branch/specialty-capabilities';
+import { ageInYears } from '../../shared/format/age';
 import { createInsuranceCard, uploadInsuranceCardPhoto } from '../insurance-card/insurance-card.api';
 import type { InsuranceCardDraft } from '../insurance-card/insurance-card-view';
 import { ReceptionInsuranceBlock } from '../insurance-card/ReceptionInsuranceBlock';
@@ -65,6 +70,7 @@ interface VitalValues {
   spo2: string;
   weightKg: string;
   heightCm: string;
+  headCm: string;
 }
 
 const EMPTY_VITALS: VitalValues = {
@@ -76,6 +82,7 @@ const EMPTY_VITALS: VitalValues = {
   spo2: '',
   weightKg: '',
   heightCm: '',
+  headCm: '',
 };
 
 function toNumber(v: string): number | undefined {
@@ -152,6 +159,8 @@ export function ReceptionIntakeForm({
   const [insuranceCardChoice, setInsuranceCardChoice] = useState<string | null | undefined>(undefined);
   /** Thẻ BHYT nhập cho hồ sơ MỚI (chưa lưu): tạo sau khi tạo hồ sơ, lúc bấm Lưu tiếp nhận. */
   const [insuranceCardDraft, setInsuranceCardDraft] = useState<InsuranceCardDraft | null>(null);
+  /** Tiền sử sinh nhập nháp (gói Nhi N1-7, #330): ghi sau khi có hồ sơ, lúc bấm Lưu tiếp nhận. */
+  const [birthDraft, setBirthDraft] = useState<BirthHistoryFormValues>(EMPTY_BIRTH_HISTORY_FORM);
   /** Đóng popup "trùng SĐT"/"trùng CCCD" thì không tự bật lại cho tới khi giá trị field đó đổi khác. */
   const [phoneMatchDismissed, setPhoneMatchDismissed] = useState(false);
   const [nationalIdMatchDismissed, setNationalIdMatchDismissed] = useState(false);
@@ -334,6 +343,7 @@ export function ReceptionIntakeForm({
     setVitals(EMPTY_VITALS);
     setInsuranceCardDraft(null);
     setInsuranceCardChoice(undefined);
+    setBirthDraft(EMPTY_BIRTH_HISTORY_FORM);
     setError(null);
   }
 
@@ -498,6 +508,14 @@ export function ReceptionIntakeForm({
   const heightMm = toNumber(vitals.heightCm) !== undefined ? Math.round(Number(vitals.heightCm) * 10) : undefined;
   const bmi = computeBmi(weightGram, heightMm);
 
+  // Gói Nhi N1 (#330): ô Vòng đầu + cân nặng 2 số lẻ theo loại phòng khám của chi nhánh; khối Tiền sử sinh cho bé dưới 6 tuổi.
+  const branchCaps = useBranchCapabilities();
+  const showHeadCircumference = showsHeadCircumference(branchCaps, ageInYears(formValues.dob));
+  const headCircumferenceMm = showHeadCircumference && toNumber(vitals.headCm) !== undefined ? Math.round(Number(vitals.headCm) * 10) : undefined;
+  const birth = useReceptionBirthHistory(matchedPatient?.id ?? null, formValues.dob);
+  const birthErrors = birth.visible && birth.existing === null ? validateBirthHistory(birthDraft) : {};
+  const birthPending = birth.needsDraftSave(birth.existing) && hasAnyBirthHistoryInput(birthDraft);
+
   const phoneMatches = matchedPatient ? [] : (phoneMatchQuery.data?.items ?? []);
   const nationalIdMatches = matchedPatient ? [] : (nationalIdMatchQuery.data?.items ?? []);
 
@@ -510,6 +528,7 @@ export function ReceptionIntakeForm({
     examFormCode !== '' &&
     serviceLines.length > 0 &&
     (!isPriority || priorityReasonCode !== '') &&
+    Object.keys(birthErrors).length === 0 &&
     routingComplete;
 
   function buildVitalsPayload() {
@@ -522,6 +541,7 @@ export function ReceptionIntakeForm({
       spo2: toNumber(vitals.spo2),
       weightGram,
       heightMm,
+      headCircumferenceMm,
     };
   }
 
@@ -577,6 +597,12 @@ export function ReceptionIntakeForm({
         setInsuranceCardDraft(null);
       } else if (matchedPatient === null) {
         insuranceCardId = insuranceCardChoice === null ? null : undefined;
+      }
+
+      // Tiền sử sinh nháp (gói Nhi N1-7): hồ sơ đã có id nên ghi được. Ghi XONG mới xoá nháp để bấm lại không ghi trùng; lỗi thì dừng, dữ liệu nhập vẫn còn.
+      if (birthPending) {
+        await saveBirthHistory(patientId, birthHistoryToRequest(birthDraft));
+        setBirthDraft(EMPTY_BIRTH_HISTORY_FORM);
       }
 
       // Điều phối Bác sĩ/Khoa ("Hàng đợi ảo", #064) — CHỈ gửi field đúng nhánh đang chọn (server tự
@@ -1072,7 +1098,7 @@ export function ReceptionIntakeForm({
           <VitalField
             id="intake-weight"
             label="Cân nặng (kg)"
-            step="0.1"
+            step={String(branchCaps.weightStepGram / 1000)}
             value={vitals.weightKg}
             onChange={(v) => setVitals((p) => ({ ...p, weightKg: v }))}
           />
@@ -1083,13 +1109,35 @@ export function ReceptionIntakeForm({
             value={vitals.heightCm}
             onChange={(v) => setVitals((p) => ({ ...p, heightCm: v }))}
           />
+          {showHeadCircumference && (
+            <VitalField id="intake-head" label="Vòng đầu (cm)" step="0.1" value={vitals.headCm} onChange={(v) => setVitals((p) => ({ ...p, headCm: v }))} />
+          )}
+          {showHeadCircumference && (
+            <div className="col-span-2 flex items-center justify-between gap-4 self-end rounded-lg border border-blue-100 bg-blue-50 px-5 py-3.5 sm:col-span-3">
+              <p className="text-[12.5px] font-semibold uppercase tracking-wide text-blue-700">Chỉ số khối cơ thể (BMI)</p>
+              <div className="flex-none text-[28px] font-semibold leading-none text-blue-700">{bmi !== null ? bmi.toFixed(1) : '—'}</div>
+            </div>
+          )}
         </div>
 
-        <div className="mt-4 flex items-center justify-between gap-4 rounded-lg border border-blue-100 bg-blue-50 px-5 py-3.5">
-          <p className="text-[12.5px] font-semibold uppercase tracking-wide text-blue-700">Chỉ số khối cơ thể (BMI)</p>
-          <div className="flex-none text-[28px] font-semibold leading-none text-blue-700">{bmi !== null ? bmi.toFixed(1) : '—'}</div>
-        </div>
+        {!showHeadCircumference && (
+          <div className="mt-4 flex items-center justify-between gap-4 rounded-lg border border-blue-100 bg-blue-50 px-5 py-3.5">
+            <p className="text-[12.5px] font-semibold uppercase tracking-wide text-blue-700">Chỉ số khối cơ thể (BMI)</p>
+            <div className="flex-none text-[28px] font-semibold leading-none text-blue-700">{bmi !== null ? bmi.toFixed(1) : '—'}</div>
+          </div>
+        )}
       </div>
+
+      {birth.visible && !birth.loading && (
+        <ReceptionBirthHistoryBlock
+          patientId={matchedPatient?.id ?? null}
+          patientName={formValues.fullName}
+          existing={birth.existing}
+          draft={birthDraft}
+          errors={birthErrors}
+          onDraftChange={setBirthDraft}
+        />
+      )}
 
       <div className={sectionBoxClassName}>
         <span className={sectionBadgeTealClassName}>Chỉ định dịch vụ khám</span>

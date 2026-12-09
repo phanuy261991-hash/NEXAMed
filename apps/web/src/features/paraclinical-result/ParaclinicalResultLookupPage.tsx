@@ -201,7 +201,7 @@ export function ParaclinicalResultLookupPage() {
                     <td className="px-3 text-left">
                       <div className="truncate font-semibold text-slate-900">{row.patientName}</div>
                       <div className="truncate text-xs font-medium text-slate-500">
-                        {row.patientCode} · {row.ageYears ?? '—'} · {genderShort(row.gender)}
+                        {row.patientCode} · {row.ageLabel || '—'} · {genderShort(row.gender)}
                       </div>
                     </td>
                     <td className="px-3 text-left">

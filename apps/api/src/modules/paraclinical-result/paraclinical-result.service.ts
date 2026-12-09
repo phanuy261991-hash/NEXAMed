@@ -31,6 +31,7 @@ import {
 } from '@nexamed/core';
 import {
   calculateAgeYears,
+  formatPatientAge,
   type DataScope,
   PARACLINICAL_DICOM_MAX_BYTES,
   PARACLINICAL_DICOM_MAX_COUNT,
@@ -232,6 +233,7 @@ export class ParaclinicalResultService {
           patientName: patient.fullName,
           patientCode: patient.patientCode,
           ageYears: calculateAgeYears(patient.dob.toISOString()),
+          ageLabel: formatPatientAge(patient.dob.toISOString()),
           gender: toGender(patient.gender),
           serviceKind: first.serviceKind,
           serviceNames,

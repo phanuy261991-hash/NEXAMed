@@ -329,7 +329,7 @@ export function ParaclinicalQueuePage({ group }: { group: ParaclinicalGroup }) {
                         {row.patientName}
                       </div>
                       <div className="text-[11.5px] text-slate-500">
-                        {row.patientCode} · {row.ageYears ?? '—'} · {genderShort(row.gender)}
+                        {row.patientCode} · {row.ageLabel || '—'} · {genderShort(row.gender)}
                       </div>
                     </div>
                     <div className="min-w-0 px-2.5 text-left font-medium text-slate-900" title={row.serviceNames.join(', ')}>

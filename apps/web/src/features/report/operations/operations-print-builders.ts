@@ -181,7 +181,7 @@ export function buildVisitBookPrintSpec(rows: readonly VisitBookRow[], total: nu
           r.encounterNo,
           r.patientCode,
           r.patientName,
-          r.ageYears === null ? '' : String(r.ageYears),
+          r.ageLabel,
           GENDER_LABEL[r.gender] ?? r.gender,
           ...(multi ? [r.branchName] : []),
           r.diagnosisCode ? `${r.diagnosisCode} ${r.diagnosisName ?? ''}`.trim() : '',

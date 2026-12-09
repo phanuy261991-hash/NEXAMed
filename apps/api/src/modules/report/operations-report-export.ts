@@ -62,7 +62,7 @@ export function buildVisitBookExcel(rows: readonly VisitBookRow[], total: number
           r.encounterNo,
           r.patientCode,
           r.patientName,
-          r.ageYears,
+          r.ageLabel,
           GENDER_LABEL[r.gender] ?? r.gender,
           ...(multiBranch ? [r.branchName] : []),
           r.diagnosisCode ?? '',

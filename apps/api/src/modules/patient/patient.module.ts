@@ -6,6 +6,9 @@ import { PatientRepository } from './patient.repository';
 import { PatientAllergenRepository } from './patient-allergen.repository';
 import { PatientConditionRepository } from './patient-condition.repository';
 import { PatientFamilyHistoryRepository } from './patient-family-history.repository';
+import { PatientBirthHistoryController } from './patient-birth-history.controller';
+import { PatientBirthHistoryRepository } from './patient-birth-history.repository';
+import { PatientBirthHistoryService } from './patient-birth-history.service';
 import { PatientInsuranceCardController } from './patient-insurance-card.controller';
 import { PatientInsuranceCardRepository } from './patient-insurance-card.repository';
 import { PatientInsuranceCardService } from './patient-insurance-card.service';
@@ -39,7 +42,7 @@ import { PatientImportService } from './patient-import.service';
 @Module({
   imports: [ClinicModule, ReferenceCatalogModule, ImportAliasModule],
   // `PatientImportController` PHẢI đứng trước `PatientController` (`GET patients/import-template` không bị `:id` nuốt).
-  controllers: [PatientImportController, PatientController, PatientInsuranceCardController],
+  controllers: [PatientImportController, PatientController, PatientInsuranceCardController, PatientBirthHistoryController],
   providers: [
     PatientService,
     PatientImportService,
@@ -49,8 +52,11 @@ import { PatientImportService } from './patient-import.service';
     PatientFamilyHistoryRepository,
     PatientInsuranceCardRepository,
     PatientInsuranceCardService,
+    PatientBirthHistoryRepository,
+    PatientBirthHistoryService,
     { provide: PATIENT_READER_PORT, useClass: PatientReaderAdapter },
   ],
-  exports: [PatientService, PatientRepository, PatientAllergenRepository, PatientConditionRepository, PatientFamilyHistoryRepository, PatientInsuranceCardRepository, PatientInsuranceCardService, PATIENT_READER_PORT],
+  // `PatientBirthHistoryRepository` export (gói Nhi N1, #330) — gộp hồ sơ (`PatientMergeModule`) chuyển tiền sử sinh sang hồ sơ đích.
+  exports: [PatientBirthHistoryRepository, PatientService,PatientRepository, PatientAllergenRepository, PatientConditionRepository, PatientFamilyHistoryRepository, PatientInsuranceCardRepository, PatientInsuranceCardService, PATIENT_READER_PORT],
 })
 export class PatientModule {}

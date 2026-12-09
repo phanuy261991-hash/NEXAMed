@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Plus, Warning } from '@phosphor-icons/react';
+import { PencilSimple, Plus, Warning } from '@phosphor-icons/react';
 import type { PatientAllergenItem } from '@nexamed/shared';
 
 /**
@@ -87,19 +87,34 @@ export function AllergyBanner({ allergens }: { allergens: PatientAllergenItem[] 
  * `PatientHistoryDialog`, dùng chung cho cả 3 khung vì đó là dialog sửa cả 3 mục cùng lúc) trên
  * cùng 1 khung viền. Trích xuất cùng đợt với `AllergyBanner` (dùng lần 2 ở trang "Hồ sơ bệnh nhân").
  */
-export function HistoryBoxCard({ title, onAdd, children }: { title: string; onAdd: () => void; children: React.ReactNode }) {
+export function HistoryBoxCard({
+  title,
+  onAdd,
+  actionLabel = 'Thêm',
+  children,
+}: {
+  title: string;
+  /** Không truyền thì không có nút (khung chỉ đọc). */
+  onAdd?: () => void;
+  /** "Thêm" (mặc định, có dấu +) hoặc "Sửa" (có bút chì) — khung đã có dữ liệu dùng "Sửa" (gói Nhi N1, Tiền sử sinh). */
+  actionLabel?: 'Thêm' | 'Sửa';
+  children: React.ReactNode;
+}) {
+  const ActionIcon = actionLabel === 'Sửa' ? PencilSimple : Plus;
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-3.5 shadow-sm">
       <div className="mb-2 flex items-center justify-between gap-2">
         <h3 className="text-[11px] font-semibold uppercase tracking-wide text-slate-700">{title}</h3>
-        <button
-          type="button"
-          onClick={onAdd}
-          className="flex flex-shrink-0 items-center gap-1 rounded-full border border-dashed border-blue-400 bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-600 hover:bg-blue-100"
-        >
-          <Plus size={11} weight="bold" aria-hidden="true" />
-          Thêm
-        </button>
+        {onAdd && (
+          <button
+            type="button"
+            onClick={onAdd}
+            className="flex flex-shrink-0 items-center gap-1 rounded-full border border-dashed border-blue-400 bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-600 hover:bg-blue-100"
+          >
+            <ActionIcon size={11} weight="bold" aria-hidden="true" />
+            {actionLabel}
+          </button>
+        )}
       </div>
       {children}
     </div>

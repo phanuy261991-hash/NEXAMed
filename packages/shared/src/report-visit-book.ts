@@ -46,6 +46,8 @@ export const visitBookRowSchema = z.object({
   patientName: z.string(),
   /** Tuổi tròn năm tại ngày khám; `null` khi ngày sinh không hợp lệ. */
   ageYears: z.number().int().nullable(),
+  /** Tuổi hiển thị tại ngày khám — xem `formatPatientAge` (gói Nhi N1-6). */
+  ageLabel: z.string(),
   gender: z.string(),
   /** Ngày khám `YYYY-MM-DD` theo lịch Việt Nam. */
   visitDate: z.string(),

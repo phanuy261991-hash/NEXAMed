@@ -12,6 +12,7 @@ import {
   EncounterAlreadyExistsError,
   EncounterNotCheckedInError,
   PatientAlreadyMergedError,
+  SpecialtyNotEnabledError,
   computeReceptionDayCounts,
   computeReceptionTabCounts,
   decodeKeysetCursor,
@@ -29,6 +30,7 @@ import {
 } from '@nexamed/core';
 import {
   calculateAgeYears,
+  specialtyCapabilities,
   type CheckInRequest,
   type DataScope,
   type EncounterServiceItemInput,
@@ -88,6 +90,7 @@ interface IntakeVitalSignFields {
   spo2?: number;
   weightGram?: number;
   heightMm?: number;
+  headCircumferenceMm?: number;
 }
 
 function hasAnyVitalSign(dto: IntakeVitalSignFields): boolean {
@@ -99,8 +102,16 @@ function hasAnyVitalSign(dto: IntakeVitalSignFields): boolean {
     dto.respiratoryRate !== undefined ||
     dto.spo2 !== undefined ||
     dto.weightGram !== undefined ||
-    dto.heightMm !== undefined
+    dto.heightMm !== undefined ||
+    dto.headCircumferenceMm !== undefined
   );
+}
+
+/** Vòng đầu (gói Nhi N1, #330) chỉ nhận ở lượt khám loại Nhi — chuyên khoa đã đóng dấu vào lượt khám lúc tiếp nhận. Vi phạm → 409 `SPECIALTY_NOT_ENABLED`. */
+function assertHeadCircumferenceAllowed(encounterSpecialty: string, dto: IntakeVitalSignFields): void {
+  if (dto.headCircumferenceMm !== undefined && !specialtyCapabilities([encounterSpecialty]).headCircumference) {
+    throw new SpecialtyNotEnabledError();
+  }
 }
 
 /**
@@ -213,6 +224,7 @@ export class ReceptionService {
       await this.encounterServiceItemRepository.createMany(tx, tenantId, actorId, created.id, mapServiceItems(dto.services));
       await this.createInvoiceForEncounter(tx, tenantId, actorId, created.id, dto.patientId, meta);
       if (hasAnyVitalSign(dto)) {
+        assertHeadCircumferenceAllowed(created.specialty, dto);
         await this.createIntakeVitalSign(tx, tenantId, actorId, created.id, dto, meta);
       }
       return toEncounterSummary(created);
@@ -277,6 +289,7 @@ export class ReceptionService {
       });
 
       if (hasAnyVitalSign(dto)) {
+        assertHeadCircumferenceAllowed(created.specialty, dto);
         await this.createIntakeVitalSign(tx, tenantId, actorId, created.id, dto, meta);
       }
 
@@ -308,6 +321,7 @@ export class ReceptionService {
       spo2: dto.spo2 ?? null,
       weightGram: dto.weightGram ?? null,
       heightMm: dto.heightMm ?? null,
+      headCircumferenceMm: dto.headCircumferenceMm ?? null,
       measuredAt: new Date(),
     });
     await writeAuditLog(tx, tenantId, {
@@ -628,6 +642,7 @@ export class ReceptionService {
         throw new EncounterNotCheckedInError();
       }
 
+      assertHeadCircumferenceAllowed(encounter.specialty, dto);
       const temperatureDeciC = dto.temperatureC !== undefined ? Math.round(dto.temperatureC * TEMPERATURE_DECI_PER_CELSIUS) : null;
       const measuredAt = new Date();
 
@@ -641,6 +656,7 @@ export class ReceptionService {
         spo2: dto.spo2 ?? null,
         weightGram: dto.weightGram ?? null,
         heightMm: dto.heightMm ?? null,
+        headCircumferenceMm: dto.headCircumferenceMm ?? null,
         measuredAt,
       });
 
@@ -684,6 +700,7 @@ export class ReceptionService {
       spo2: vitalSign.spo2,
       weightGram: vitalSign.weightGram,
       heightMm: vitalSign.heightMm,
+      headCircumferenceMm: vitalSign.headCircumferenceMm,
       measuredAt: vitalSign.measuredAt.toISOString(),
       warnings,
     };

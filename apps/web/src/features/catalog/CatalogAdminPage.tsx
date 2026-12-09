@@ -3,6 +3,7 @@ import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { ConfigScreenShell, type ConfigScreenPill } from '../../shared/ui/ConfigScreenShell';
 import { ReferenceCatalogPane } from '../reference-catalog/ReferenceCatalogPane';
 import { GeoPane } from '../geo/GeoPane';
+import { useCompanyHasSpecialty } from '../branch/specialty-capabilities';
 
 /**
  * Mỗi danh mục là một pill riêng (chế độ "pill phẳng" của `ConfigScreenShell`, không có `items` —
@@ -32,7 +33,11 @@ const PILLS: ConfigScreenPill[] = [
   { key: 'treatment-form', label: 'Hình thức điều trị' },
   // "Khách không làm dịch vụ" (docs/DECISIONS.md #280) — lý do thu ngân chọn khi bỏ một dịch vụ kỹ thuật bác sĩ đã chỉ định.
   { key: 'service-decline-reason', label: 'Lý do không làm dịch vụ' },
+  // Gói Nhi N1 (#331) — chỉ hiện khi công ty có chi nhánh loại Nhi (xem `BIRTH_PILL_KEY`).
+  { key: 'birth-delivery-method', label: 'Cách sinh' },
 ];
+/** Mục chỉ có nghĩa với loại phòng khám Nhi: ẩn khi công ty không có chi nhánh nào bật Nhi khoa. */
+const BIRTH_PILL_KEY = 'birth-delivery-method';
 const FIRST_PILL = PILLS[0]!;
 
 /**
@@ -44,8 +49,10 @@ const FIRST_PILL = PILLS[0]!;
  * `ClinicConfigPage` (vẫn dùng chế độ có `items`).
  */
 export function CatalogAdminPage() {
+  const hasPediatric = useCompanyHasSpecialty('pediatric');
+  const pills = hasPediatric ? PILLS : PILLS.filter((p) => p.key !== BIRTH_PILL_KEY);
   const [activePillKey, setActivePillKey] = useState(FIRST_PILL.key);
-  const activePill = PILLS.find((p) => p.key === activePillKey) ?? FIRST_PILL;
+  const activePill = pills.find((p) => p.key === activePillKey) ?? FIRST_PILL;
 
   // Đoạn cuối breadcrumb phải đổi theo pill đang chọn — nếu không, đứng ở "Nguồn khách hàng" vẫn
   // hiện breadcrumb "Danh mục dùng chung" như đứng yên, sai vị trí thực tế đang xem.
@@ -58,25 +65,26 @@ export function CatalogAdminPage() {
   return (
     <ConfigScreenShell
       pageLabel="Danh mục dùng chung"
-      pills={PILLS}
-      activePillKey={activePillKey}
+      pills={pills}
+      activePillKey={activePill.key}
       onSelectPill={setActivePillKey}
     >
-      {activePillKey === 'ethnicity' && <ReferenceCatalogPane category="ETHNICITY" categoryLabel="Dân tộc" />}
-      {activePillKey === 'nationality' && <ReferenceCatalogPane category="NATIONALITY" categoryLabel="Quốc tịch" />}
-      {activePillKey === 'occupation' && <ReferenceCatalogPane category="OCCUPATION" categoryLabel="Nghề nghiệp" />}
-      {activePillKey === 'patient-source' && <ReferenceCatalogPane category="PATIENT_SOURCE" categoryLabel="Nguồn khách hàng" />}
-      {activePillKey === 'reception-type' && <ReferenceCatalogPane category="RECEPTION_TYPE" categoryLabel="Loại tiếp nhận" />}
-      {activePillKey === 'exam-form' && <ReferenceCatalogPane category="EXAM_FORM" categoryLabel="Hình thức khám" />}
-      {activePillKey === 'priority-reason' && <ReferenceCatalogPane category="PRIORITY_REASON" categoryLabel="Lý do ưu tiên" />}
-      {activePillKey === 'price-type' && <ReferenceCatalogPane category="PRICE_TYPE" categoryLabel="Loại giá dịch vụ" />}
-      {activePillKey === 'unit' && <ReferenceCatalogPane category="UNIT" categoryLabel="Đơn vị tính" />}
-      {activePillKey === 'payment-method' && <ReferenceCatalogPane category="PAYMENT_METHOD" categoryLabel="Hình thức thanh toán" />}
-      {activePillKey === 'income-expense-type' && <ReferenceCatalogPane category="INCOME_EXPENSE_TYPE" categoryLabel="Loại thu chi" />}
-      {activePillKey === 'treatment-form' && <ReferenceCatalogPane category="TREATMENT_FORM" categoryLabel="Hình thức điều trị" />}
-      {activePillKey === 'service-decline-reason' && <ReferenceCatalogPane category="SERVICE_DECLINE_REASON" categoryLabel="Lý do không làm dịch vụ" />}
-      {activePillKey === 'province' && <GeoPane mode="province" />}
-      {activePillKey === 'ward' && <GeoPane mode="ward" />}
+      {activePill.key === 'ethnicity' && <ReferenceCatalogPane category="ETHNICITY" categoryLabel="Dân tộc" />}
+      {activePill.key === 'nationality' && <ReferenceCatalogPane category="NATIONALITY" categoryLabel="Quốc tịch" />}
+      {activePill.key === 'occupation' && <ReferenceCatalogPane category="OCCUPATION" categoryLabel="Nghề nghiệp" />}
+      {activePill.key === 'patient-source' && <ReferenceCatalogPane category="PATIENT_SOURCE" categoryLabel="Nguồn khách hàng" />}
+      {activePill.key === 'reception-type' && <ReferenceCatalogPane category="RECEPTION_TYPE" categoryLabel="Loại tiếp nhận" />}
+      {activePill.key === 'exam-form' && <ReferenceCatalogPane category="EXAM_FORM" categoryLabel="Hình thức khám" />}
+      {activePill.key === 'priority-reason' && <ReferenceCatalogPane category="PRIORITY_REASON" categoryLabel="Lý do ưu tiên" />}
+      {activePill.key === 'price-type' && <ReferenceCatalogPane category="PRICE_TYPE" categoryLabel="Loại giá dịch vụ" />}
+      {activePill.key === 'unit' && <ReferenceCatalogPane category="UNIT" categoryLabel="Đơn vị tính" />}
+      {activePill.key === 'payment-method' && <ReferenceCatalogPane category="PAYMENT_METHOD" categoryLabel="Hình thức thanh toán" />}
+      {activePill.key === 'income-expense-type' && <ReferenceCatalogPane category="INCOME_EXPENSE_TYPE" categoryLabel="Loại thu chi" />}
+      {activePill.key === 'treatment-form' && <ReferenceCatalogPane category="TREATMENT_FORM" categoryLabel="Hình thức điều trị" />}
+      {activePill.key === 'service-decline-reason' && <ReferenceCatalogPane category="SERVICE_DECLINE_REASON" categoryLabel="Lý do không làm dịch vụ" />}
+      {activePill.key === BIRTH_PILL_KEY && <ReferenceCatalogPane category="BIRTH_DELIVERY_METHOD" categoryLabel="Cách sinh" />}
+      {activePill.key === 'province' && <GeoPane mode="province" />}
+      {activePill.key === 'ward' && <GeoPane mode="ward" />}
     </ConfigScreenShell>
   );
 }

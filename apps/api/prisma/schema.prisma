@@ -155,6 +155,7 @@ model Tenant {
   patientAllergens            PatientAllergen[]
   patientConditions           PatientCondition[]
   insuranceCards              InsuranceCard[]
+  patientBirthHistories       PatientBirthHistory[]
   patientDocuments            PatientDocument[]
   patientDocumentFolders      PatientDocumentFolder[]
   importAliases               ImportAlias[]
@@ -955,6 +956,7 @@ enum ReferenceCatalogCategory {
   // "Khách không làm dịch vụ" (docs/DECISIONS.md #280) — lý do thu ngân chọn khi bỏ một dịch vụ kỹ thuật bác sĩ đã chỉ định. Lý do được lưu lên
   // dòng chỉ định và IN ra bệnh án ("Đã chỉ định nhưng không thực hiện"), nên dòng đã dùng chỉ ẩn chứ không xoá. Seed sẵn 5 lý do, mã tự sinh như UNIT.
   SERVICE_DECLINE_REASON
+  BIRTH_DELIVERY_METHOD
   // "Phân nhóm VTYT" (docs/DECISIONS.md #297) — danh mục MỞ cho vật tư y tế, dùng lại cột drug.drug_group_code. Seed sẵn 3 giá trị.
   SUPPLY_GROUP
 
@@ -1415,6 +1417,8 @@ model Patient {
   conditions        PatientCondition[]
   // Thẻ BHYT (S2-04, #243) — nhiều thẻ mỗi bệnh nhân, dùng chung cả công ty.
   insuranceCards    InsuranceCard[]
+  // Tiền sử sinh (gói Nhi N1, #330) — tối đa một dòng còn hiệu lực mỗi bệnh nhân, dùng chung cả công ty.
+  birthHistories    PatientBirthHistory[]
   documents         PatientDocument[]
   documentFolders   PatientDocumentFolder[]
   familyHistoryRows PatientFamilyHistory[]
@@ -1743,6 +1747,8 @@ model VitalSign {
   spo2             Int?     @db.SmallInt
   weightGram       Int?     @map("weight_gram")
   heightMm         Int?     @map("height_mm")
+  // Vòng đầu (mm) — gói Nhi N1 (#330), chỉ nhập ở chi nhánh loại Nhi.
+  headCircumferenceMm Int?  @map("head_circumference_mm")
   measuredAt       DateTime @map("measured_at") @db.Timestamptz(6)
 
   // 8 cột bắt buộc
@@ -4408,6 +4414,38 @@ model InsuranceCard {
 
   @@unique([tenantId, id])
   @@map("insurance_card")
+}
+
+// Tiền sử sinh (gói Nhi N1, docs/DECISIONS.md #329/#330) — bảng 1–1 theo BỆNH NHÂN, dùng chung cả công ty (không có branch_id).
+// Mọi trường đều tuỳ chọn. Cân nặng lưu gram, chiều dài/vòng đầu lưu mm. delivery_method: NORMAL | CESAREAN | ASSISTED (CSDL có CHECK).
+model PatientBirthHistory {
+  id                       String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId                 String    @map("tenant_id") @db.Uuid
+  patientId                String    @map("patient_id") @db.Uuid
+  gestationalAgeWeeks      Int?      @map("gestational_age_weeks") @db.SmallInt
+  deliveryMethod           String?   @map("delivery_method")
+  birthWeightGram          Int?      @map("birth_weight_gram")
+  birthLengthMm            Int?      @map("birth_length_mm")
+  birthHeadCircumferenceMm Int?      @map("birth_head_circumference_mm")
+  apgar1                   Int?      @map("apgar_1") @db.SmallInt
+  apgar5                   Int?      @map("apgar_5") @db.SmallInt
+  note                     String?
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id])
+  // Composite FK (tenant_id, patient_id) -> patient(tenant_id, id): chống trỏ chéo tenant.
+  patient Patient @relation(fields: [tenantId, patientId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@map("patient_birth_history")
 }
 
 // Tiền sử gia đình có cấu trúc (Sprint 5) — ma trận Quan hệ huyết thống x Bệnh lý (ICD-10) + tuổi
