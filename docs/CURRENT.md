@@ -2,7 +2,7 @@
 
 Bức tranh HIỆN TẠI của dự án (viết lại bản gọn 09/12/2026). **Không phải nhật ký**: nhật ký ở `docs/CHANGELOG.md`, quyết định ở `docs/DECISIONS.md`, việc chưa xong ở `docs/TASK.md`. Bản dài cũ (mọi đợt đến 09/12/2026): `docs/archive/CURRENT-den-2026-12-09.md` (và các bản trước cùng thư mục) — chỉ mở khi cần tra một mục cụ thể.
 
-**Bàn giao mới nhất (đọc cùng file này): `docs/handoffs/HANDOFF-2026-12-09.md`.** Bản cũ ở `docs/archive/handoffs/`, bỏ qua.
+**Bàn giao mới nhất (đọc cùng file này): `docs/handoffs/HANDOFF-2026-12-09-N2.md`.** Bản cũ ở `docs/archive/handoffs/`, bỏ qua.
 
 ## Bức tranh hiện tại
 
@@ -15,7 +15,7 @@ Bức tranh HIỆN TẠI của dự án (viết lại bản gọn 09/12/2026). *
 
 - **Hướng**: loại phòng khám THEO CHI NHÁNH (`branch.enabled_specialties`, mặc định `general`; chọn MỘT loại: Đa khoa / Nhi khoa), đổi lúc nào cũng được nhưng chỉ áp cho lượt khám mới (`encounter.specialty` đóng dấu lúc tiếp nhận). Khả năng theo loại khai báo ở một bảng (`features/branch/specialty-capabilities.ts` ↔ `packages/shared/src/specialty.ts`, spec chống lệch ở API). Kế hoạch: `docs/product/pediatric-pack-plan.md`.
 - **XONG**: N0 (loại theo chi nhánh), N0b (chọn loại ở trình cài đặt + tạo công ty SaaS), N1 (vòng đầu, tiền sử sinh, danh mục "Cách sinh" quản lý được và chỉ hiện khi công ty có chi nhánh Nhi, tuổi theo tháng/ngày cho mọi công ty, quyền `patient_birth_history`; commit `89daf59b`). Đã kiểm đường chạy thật `TENANT_SPECIALTY` với DB trống.
-- **CHỜ**: N2 (biểu đồ tăng trưởng WHO: script LMS + `GrowthChart`) và N3 (liều theo cân nặng, quy tắc do phòng khám nhập, thuốc nước bước 0,1 mL) — mỗi cái cần MOCKUP RIÊNG, chờ chủ dự án duyệt rõ ràng ("duyệt"/"làm đi") rồi mới code. Ngoài đợt: mẫu bệnh án nhi, sổ tiêm chủng, hồ sơ quản lý dài hạn, gói Sản–Phụ khoa.
+- **CHỜ**: N2 (biểu đồ tăng trưởng WHO: script LMS + `GrowthChart`) và N3 (liều theo cân nặng, quy tắc do phòng khám nhập, thuốc nước bước 0,1 mL) — mỗi cái cần MOCKUP RIÊNG, chờ chủ dự án duyệt rõ ràng ("duyệt"/"làm đi") rồi mới code. **Mockup N2 ĐÃ DUYỆT 09/12/2026; đang code — XONG lõi tính + API (#333, chưa commit), CÒN web** (https://claude.ai/artifact/9ZcoNSDpnqoAszhgapNcR6; nhãn theo định nghĩa WHO; nguồn dữ liệu `docs/product/who-growth-data-sources.md`). Đã vào kế hoạch 09/12/2026 (#332, `pediatric-pack-plan.md` mục 3b, chưa mockup): bổ sung N2 (tuổi hiệu chỉnh sinh non, z-score đủ chỉ số 0–5 + 5–19 tuổi), bổ sung N3 (chống chỉ định theo tuổi), N-HT hoàn thiện nhỏ, N4 sổ tiêm chủng + kho vắc-xin, N5 mẫu bệnh án nhi, N6 hồ sơ quản lý dài hạn. Ngoài đợt: gói Sản–Phụ khoa.
 - **Phân gói (làm SAU)**: gói/mô-đun là thứ TÍNH TIỀN; loại phòng khám KHÔNG tính tiền, không có quyền dùng riêng. Khung `PRICING.md` (trang bán hàng). Cần lớp "quyền dùng mô-đun" theo công ty (chưa có công tắc cho Cận lâm sàng, Sổ quỹ/Ví, Công nợ NCC, Lịch làm việc, Báo cáo, Nhiều chi nhánh).
 
 ## Đang chờ / việc treo

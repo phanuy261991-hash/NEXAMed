@@ -1,4 +1,4 @@
-# Kế hoạch gói Nhi khoa (v1.5) — ĐÃ CHỐT 7 câu mở (04/12/2026), đang làm mockup N0 + N1
+# Kế hoạch gói Nhi khoa (v1.5) — ĐÃ CHỐT 7 câu mở (04/12/2026); N0–N1 xong; N2–N6 + đợt hoàn thiện nhỏ đã vào kế hoạch (09/12/2026, mục 3b)
 
 **Ngày lập**: 2026-10-21. **Trạng thái (04/12/2026)**: chủ dự án yêu cầu làm gói Nhi và đã chốt toàn bộ các câu mục 4 + hướng "loại phòng khám theo từng chi nhánh" — xem `docs/DECISIONS.md` #329 (câu trả lời nằm ở đó, mục 4 dưới đây giữ nguyên làm lịch sử câu hỏi). Chưa có dòng code, bảng, migration nào; kế tiếp là mockup N0 (chọn loại phòng khám) + N1 (nhập liệu nhi) chờ duyệt. Khác bản nháp ban đầu: có màn hình chọn loại phòng khám (không chỉ script), `branch.enabled_specialties` theo chi nhánh (không phải `tenant.enabled_specialties`), "Đa khoa" là một loại mặc định.
 
@@ -7,7 +7,7 @@ Nguồn gốc: `docs/product/multi-specialty-analysis.md` (hướng "Specialty P
 ## 1. Phạm vi đã chốt trong phiên 20/10/2026
 - **Nhi thuần**: mỗi tenant chỉ bật 1 chuyên khoa, máy chủ tự suy `encounter.specialty`, không hỏi lễ tân. Vẫn viết để sau này thêm được chế độ chọn khi đa khoa.
 - Gói Nhi bản đầu gồm 3 phần: **tăng trưởng + vòng đầu**, **tiền sử sinh**, **liều thuốc theo cân nặng (PRE-06)**.
-- **Chưa làm**: sổ tiêm chủng, mẫu bệnh án nhi (Tầng 3 — mẫu in), gói Sản. Sản làm sau Nhi, trích xuất phần dùng chung lúc đó.
+- **Chưa làm** (đã đổi 09/12/2026): sổ tiêm chủng, mẫu bệnh án nhi (Tầng 3 — mẫu in) và hồ sơ quản lý dài hạn nay là N4–N6, xem mục 3b. Gói Sản vẫn làm sau Nhi, trích xuất phần dùng chung lúc đó.
 - Bước kế tiếp đã chọn: khảo sát code + lập kế hoạch (tài liệu này), rồi mới làm mockup cho chủ dự án duyệt.
 
 ## 2. Hiện trạng code (đã kiểm 20/10/2026)
@@ -28,6 +28,42 @@ Nguồn gốc: `docs/product/multi-specialty-analysis.md` (hướng "Specialty P
 | N3 | **Liều theo cân nặng (PRE-06)**: hàm lượng có cấu trúc cho thuốc, quy tắc liều nhi theo từng thuốc, cảnh báo ở màn kê đơn (tái dùng khuôn công tắc "cảnh báo/chặn" của Kho Thuốc GĐ5) | 7–9 ngày |
 
 Tổng khoảng 22–28 ngày công (thô; chưa tính chờ duyệt mockup/dữ liệu; số cũ 15–20 ngày ở #070 không dùng lại — #071 mục 3.2).
+
+## 3b. Mở rộng đã đưa vào kế hoạch (09/12/2026, `docs/DECISIONS.md` #332)
+Nguồn: tài liệu chức năng phần mềm nhi khoa + Z-score do chủ dự án cung cấp (ngoài repo), đã đối chiếu với code. Chủ dự án chốt ĐƯA VÀO KẾ HOẠCH toàn bộ mục dưới; mỗi giai đoạn vẫn: mockup riêng → chủ dự án duyệt RÕ RÀNG → code. Thứ tự đề xuất (chủ dự án chỉnh được): N2 → N3 → N-HT → N4 → N5 → N6. Chưa ước lượng công, ước sau khảo sát + mockup từng giai đoạn.
+
+**Bổ sung vào N2 (tăng trưởng WHO)**
+- **Tuổi hiệu chỉnh trẻ sinh non**: hàm thuần ở `packages/core` dùng `patient_birth_history.gestational_age_weeks` (dưới 37 tuần, áp đến 24 tháng); biểu đồ và z-score dùng tuổi hiệu chỉnh khi có, luôn ghi rõ đang dùng tuổi nào.
+- **Z-score đủ chỉ số**: 0–5 tuổi gồm cân nặng/tuổi, chiều dài–cao/tuổi, cân nặng/chiều dài–cao, BMI/tuổi, vòng đầu/tuổi; 5–19 tuổi gồm chiều cao/tuổi, BMI/tuổi và cân nặng/tuổi (5–10 tuổi). **Chủ dự án CHỐT làm đủ cả hai dải 0–5 và 5–19 tuổi** (09/12/2026; dữ liệu sinh bằng script nên chi phí thêm nhỏ, cân nặng/chiều cao là chỉ số chính để phát hiện gầy còm); cách bố trí các biểu đồ chốt khi duyệt mockup.
+- **Dữ liệu**: Claude tải bảng LMS gốc từ `cdn.who.int` rồi sinh file bằng script, bác sĩ nhi đối chiếu vài mốc; không tự gõ số. Đã tải ĐỦ 18 tệp xlsx (nam + nữ) từ `cdn.who.int` về thư mục tạm, đã mở kiểm: 0–5 tuổi (cân nặng/tuổi, chiều dài–cao/tuổi, vòng đầu/tuổi, BMI/tuổi theo ngày 0–1856; cân nặng/chiều dài 45–110 cm; cân nặng/chiều cao 65–120 cm), 5–19 tuổi (chiều cao/tuổi, BMI/tuổi theo tháng 61–228; cân nặng/tuổi 61–120 tháng). Đã đối chiếu: SD−2 cân nặng/tuổi bé trai ngày 0 = 2,459 kg và ngày 1856 = 14,175 kg, trùng bảng công bố. Lưu ý đường dẫn: tệp cân nặng/tuổi 5–10 tuổi trên trang WHO nằm trong thư mục `weight-for-age-(5-10-years)` nhưng tên tệp ghi `hfa-...`, nội dung bên trong đúng là cân nặng/tuổi (sheet `wfa_*`). Khi code vẫn phải tải lại bằng script và để bác sĩ nhi đối chiếu vài mốc.
+- **Mockup N2 (chờ chủ dự án duyệt RÕ RÀNG)**: https://claude.ai/artifact/9ZcoNSDpnqoAszhgapNcR6 (8 bảng: tab Tăng trưởng đủ tháng / sinh non / 5–19 tuổi, khung ở màn khám, hộp sinh hiệu có Z, hộp biểu đồ, các trạng thái lỗi/trống, bản in A4). Nguồn: `C:\Projects\NEXAMed-demo-package\mockup-nhi-n2`.
+
+- **Nhãn đánh giá: theo đúng định nghĩa WHO** (chủ dự án chốt 09/12/2026, không chờ bác sĩ nhi duyệt riêng; khi code đối chiếu lại tài liệu diễn giải của WHO). 0–5 tuổi: cân nặng/tuổi dưới −2 nhẹ cân, dưới −3 nhẹ cân nặng, trên +2 cân nặng cao (cần xem thêm cân nặng/chiều dài hoặc BMI); chiều dài–cao/tuổi dưới −2 thấp còi, dưới −3 thấp còi nặng, trên +3 rất cao; cân nặng/chiều dài và BMI/tuổi dưới −2 gầy còm, dưới −3 gầy còm nặng, trên +1 nguy cơ thừa cân, trên +2 thừa cân, trên +3 béo phì. 5–19 tuổi: chiều cao/tuổi dưới −2 thấp còi, dưới −3 thấp còi nặng; BMI/tuổi dưới −2 gầy còm, dưới −3 gầy còm nặng, trên +1 thừa cân, trên +2 béo phì; cân nặng/tuổi (đến 10 tuổi) dưới −2 nhẹ cân, dưới −3 nhẹ cân nặng. Vòng đầu: WHO KHÔNG đặt tên nhãn, nên chỉ ghi mốc "Dưới −2 SD", "Trên +2 SD" (và ±3), không viết "đầu nhỏ/đầu to" để không chẩn đoán thay bác sĩ. Cờ "giá trị không thể xảy ra" của WHO (ví dụ cân nặng/tuổi dưới −6 hoặc trên +5) chỉ cảnh báo kiểm tra lại số đo, không chặn lưu.
+
+**Bổ sung vào N3 (liều theo cân nặng)**
+- **Chống chỉ định theo tuổi** (ví dụ nhóm quinolone, tetracycline, aspirin): quy tắc "tuổi tối thiểu" theo từng thuốc, PHÒNG KHÁM TỰ NHẬP, không nạp sẵn (tránh kéo theo trách nhiệm chuyên môn, đúng hướng câu 4), dùng chung công tắc cảnh báo/chặn của N3.
+
+**N-HT — đợt hoàn thiện nhỏ** (ba việc nhỏ, một mockup gộp)
+1. **Khoảng tham chiếu xét nghiệm theo tháng/ngày tuổi**: `lab_indicator_reference` hiện chỉ có `age_from_years`/`age_to_years` (năm), dải 0–1 tuổi quá thô cho sơ sinh; thêm đơn vị tuổi bằng migration forward-only, dữ liệu cũ giữ nguyên nghĩa.
+2. **Gợi ý ưu tiên khám cho trẻ dưới 2 tháng tuổi** ở Tiếp nhận: dùng cờ `is_priority` + danh mục `PRIORITY_REASON` có sẵn; chỉ GỢI Ý, lễ tân bấm xác nhận (tinh thần #200: gợi ý được, tự gán không).
+3. **Loại lịch hẹn** (bệnh lý / tái khám / dinh dưỡng / tiêm chủng…): danh mục quản lý được gắn vào `appointment` (hiện chỉ có `reason` tự do); giá trị "tiêm chủng" dùng được khi N4 xong.
+- Câu mở khi làm mockup: ba việc này áp cho MỌI công ty (như tuổi theo tháng/ngày ở #331) hay chỉ chi nhánh loại Nhi; danh mục loại lịch hẹn chung công ty.
+
+**N4 — Sổ tiêm chủng + kho vắc-xin theo lô**
+- Sổ mũi tiêm điện tử THEO BỆNH NHÂN (chung công ty), gồm cả mũi tiêm ở nơi khác; lịch tiêm đề xuất theo ngày sinh + khoảng cách tối thiểu giữa các mũi.
+- Danh mục vắc-xin và lịch tiêm quản lý được. Câu mở: nạp sẵn lịch theo chương trình tiêm chủng của Bộ Y tế (tải nguồn chính thức, bác sĩ đối chiếu) hay phòng khám tự nhập.
+- Kho vắc-xin tái dùng kho thuốc có sẵn (lô, hạn dùng, FEFO, thẻ kho append-only), THEO CHI NHÁNH; phần mới là phiếu chỉ định tiêm và nhiệt độ bảo quản (câu mở: ghi tay hay không). Giữ nguyên tắc "chỉ Phiếu xuất kho mới sinh tiền/trừ kho".
+- Câu mở: mũi tiêm có thành dịch vụ/thủ thuật tính tiền ở Thu ngân không. Liên thông hệ thống tiêm chủng quốc gia: ngoài đợt, nếu làm thì qua port.
+
+**N5 — Mẫu bệnh án nhi (Tầng 3, mẫu in)**
+- Dựng trên khuôn mẫu bệnh án hiện có (MS 15/BV-01, #269–#272); bác sĩ chuyên khoa đã thẩm định mẫu + luồng dữ liệu (22/08/2026). Cần mẫu gốc từ bác sĩ/Bộ Y tế trước mockup.
+- Câu mở: kế hoạch cũ để trích xuất template engine mẫu in khi làm gói Sản; N5 vẫn viết cụ thể cho Nhi hay trích xuất sớm.
+
+**N6 — Hồ sơ quản lý dài hạn** (câu 7 mục 4, #269)
+- Tầng dữ liệu mới giữa `patient` và `encounter` (một hồ sơ ↔ nhiều lượt khám), theo người bệnh = chung công ty; dòng thời gian tab "Hồ sơ bệnh án" thành hai tầng hồ sơ → lượt khám. Các câu mở đã ghi ở mục 4 câu 7 (bảng riêng hay nhãn trên `encounter`, ai mở/đóng, đóng rồi còn thêm lượt khám không).
+- Sổ tiêm chủng là ứng viên hồ sơ dài hạn đầu tiên. Đề xuất: N4 làm sổ độc lập theo bệnh nhân, N6 sau và gắn lại; chốt khi làm mockup N4.
+
+**Đã nêu nhưng CHƯA đưa vào kế hoạch** (chờ chủ dự án): nhắc lịch Zalo/SMS (v1.1 sau pilot 4 tuần, `NotificationPort` đang no-op); LIS/PACS (ngoài v1, chỉ có DICOM tuỳ chọn); báo cáo mùa bệnh và tỷ lệ bệnh nhi quay lại; phiếu hướng dẫn dùng thuốc cỡ chữ lớn.
 
 ## 4. Câu cần chủ dự án quyết trước khi làm mockup (CHƯA chốt)
 1. **Dữ liệu WHO**: tôi tải bảng LMS công bố của WHO rồi sinh file dữ liệu bằng script (bác sĩ nhi đối chiếu mẫu vài mốc), hay chủ dự án cung cấp file (như ICD-10)? Không tự gõ số.
