@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SPECIALTY_ID, SPECIALTY_IDS, SPECIALTY_OPTIONS, enabledSpecialtiesSchema, resolveEncounterSpecialty, specialtyLabel } from './specialty';
+import { DEFAULT_SPECIALTY_ID, SPECIALTY_IDS, SPECIALTY_OPTIONS, enabledSpecialtiesSchema, resolveEncounterSpecialty, specialtyCapabilities, specialtyLabel } from './specialty';
 import { updateBranchRequestSchema } from './branch';
 
 describe('loại phòng khám (specialty)', () => {
@@ -27,6 +27,14 @@ describe('loại phòng khám (specialty)', () => {
     expect(resolveEncounterSpecialty(['general', 'pediatric'])).toBe('pediatric');
     expect(resolveEncounterSpecialty(['obstetric'])).toBe('general');
     expect(resolveEncounterSpecialty(['obstetric', 'pediatric'])).toBe('pediatric');
+  });
+
+  it('biểu đồ tăng trưởng chỉ có ở loại Nhi; hợp các loại đang bật, mã lạ bị bỏ', () => {
+    expect(specialtyCapabilities(['general']).growthChart).toBe(false);
+    expect(specialtyCapabilities([]).growthChart).toBe(false);
+    expect(specialtyCapabilities(['pediatric']).growthChart).toBe(true);
+    expect(specialtyCapabilities(['general', 'pediatric']).growthChart).toBe(true);
+    expect(specialtyCapabilities(['obstetric']).growthChart).toBe(false);
   });
 
   it('nhãn: mã lạ hiện nguyên mã', () => {

@@ -55812,6 +55812,1455 @@
         }
       }
     },
+    "/api/v1/growth/by-patient/{patientId}": {
+      "get": {
+        "tags": [
+          "growth"
+        ],
+        "summary": "Tăng trưởng WHO của bệnh nhân (gói Nhi N2, #332) — số đo cân nặng/chiều cao/vòng đầu qua mọi lượt khám còn hiệu lực (mọi chi nhánh, mới nhất trước) kèm Z-score, phân vị, nhãn; useCorrectedAge=false xem theo tuổi thực; ghi nhật ký xem",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "patientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ],
+              "default": "true"
+            },
+            "required": false,
+            "name": "useCorrectedAge",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "sex": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "male",
+                            "female",
+                            null
+                          ]
+                        },
+                        "dob": {
+                          "type": "string"
+                        },
+                        "ageYears": {
+                          "type": "integer"
+                        },
+                        "gestationalAgeWeeks": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "correctionApplicable": {
+                          "type": "boolean"
+                        },
+                        "useCorrectedAge": {
+                          "type": "boolean"
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "age": {
+                                "type": "object",
+                                "properties": {
+                                  "chronologicalDays": {
+                                    "type": "integer"
+                                  },
+                                  "effectiveDays": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ]
+                                  },
+                                  "corrected": {
+                                    "type": "boolean"
+                                  },
+                                  "correctionDays": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "chronologicalDays",
+                                  "effectiveDays",
+                                  "corrected",
+                                  "correctionDays"
+                                ]
+                              },
+                              "bmi": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "results": {
+                                "type": "object",
+                                "properties": {
+                                  "WEIGHT_FOR_AGE": {
+                                    "type": "object",
+                                    "properties": {
+                                      "indicator": {
+                                        "type": "string",
+                                        "enum": [
+                                          "WEIGHT_FOR_AGE",
+                                          "LENGTH_HEIGHT_FOR_AGE",
+                                          "HEAD_CIRCUMFERENCE_FOR_AGE",
+                                          "BMI_FOR_AGE",
+                                          "WEIGHT_FOR_LENGTH_HEIGHT"
+                                        ]
+                                      },
+                                      "value": {
+                                        "type": "number"
+                                      },
+                                      "z": {
+                                        "type": "number"
+                                      },
+                                      "percentile": {
+                                        "type": "number"
+                                      },
+                                      "label": {
+                                        "type": "string"
+                                      },
+                                      "tone": {
+                                        "type": "string",
+                                        "enum": [
+                                          "normal",
+                                          "warning",
+                                          "danger"
+                                        ]
+                                      },
+                                      "implausible": {
+                                        "type": "boolean"
+                                      },
+                                      "band": {
+                                        "type": "string",
+                                        "enum": [
+                                          "0-5",
+                                          "5-19"
+                                        ]
+                                      },
+                                      "lying": {
+                                        "type": "boolean"
+                                      }
+                                    },
+                                    "required": [
+                                      "indicator",
+                                      "value",
+                                      "z",
+                                      "percentile",
+                                      "label",
+                                      "tone",
+                                      "implausible",
+                                      "band"
+                                    ]
+                                  },
+                                  "LENGTH_HEIGHT_FOR_AGE": {
+                                    "type": "object",
+                                    "properties": {
+                                      "indicator": {
+                                        "type": "string",
+                                        "enum": [
+                                          "WEIGHT_FOR_AGE",
+                                          "LENGTH_HEIGHT_FOR_AGE",
+                                          "HEAD_CIRCUMFERENCE_FOR_AGE",
+                                          "BMI_FOR_AGE",
+                                          "WEIGHT_FOR_LENGTH_HEIGHT"
+                                        ]
+                                      },
+                                      "value": {
+                                        "type": "number"
+                                      },
+                                      "z": {
+                                        "type": "number"
+                                      },
+                                      "percentile": {
+                                        "type": "number"
+                                      },
+                                      "label": {
+                                        "type": "string"
+                                      },
+                                      "tone": {
+                                        "type": "string",
+                                        "enum": [
+                                          "normal",
+                                          "warning",
+                                          "danger"
+                                        ]
+                                      },
+                                      "implausible": {
+                                        "type": "boolean"
+                                      },
+                                      "band": {
+                                        "type": "string",
+                                        "enum": [
+                                          "0-5",
+                                          "5-19"
+                                        ]
+                                      },
+                                      "lying": {
+                                        "type": "boolean"
+                                      }
+                                    },
+                                    "required": [
+                                      "indicator",
+                                      "value",
+                                      "z",
+                                      "percentile",
+                                      "label",
+                                      "tone",
+                                      "implausible",
+                                      "band"
+                                    ]
+                                  },
+                                  "HEAD_CIRCUMFERENCE_FOR_AGE": {
+                                    "type": "object",
+                                    "properties": {
+                                      "indicator": {
+                                        "type": "string",
+                                        "enum": [
+                                          "WEIGHT_FOR_AGE",
+                                          "LENGTH_HEIGHT_FOR_AGE",
+                                          "HEAD_CIRCUMFERENCE_FOR_AGE",
+                                          "BMI_FOR_AGE",
+                                          "WEIGHT_FOR_LENGTH_HEIGHT"
+                                        ]
+                                      },
+                                      "value": {
+                                        "type": "number"
+                                      },
+                                      "z": {
+                                        "type": "number"
+                                      },
+                                      "percentile": {
+                                        "type": "number"
+                                      },
+                                      "label": {
+                                        "type": "string"
+                                      },
+                                      "tone": {
+                                        "type": "string",
+                                        "enum": [
+                                          "normal",
+                                          "warning",
+                                          "danger"
+                                        ]
+                                      },
+                                      "implausible": {
+                                        "type": "boolean"
+                                      },
+                                      "band": {
+                                        "type": "string",
+                                        "enum": [
+                                          "0-5",
+                                          "5-19"
+                                        ]
+                                      },
+                                      "lying": {
+                                        "type": "boolean"
+                                      }
+                                    },
+                                    "required": [
+                                      "indicator",
+                                      "value",
+                                      "z",
+                                      "percentile",
+                                      "label",
+                                      "tone",
+                                      "implausible",
+                                      "band"
+                                    ]
+                                  },
+                                  "BMI_FOR_AGE": {
+                                    "type": "object",
+                                    "properties": {
+                                      "indicator": {
+                                        "type": "string",
+                                        "enum": [
+                                          "WEIGHT_FOR_AGE",
+                                          "LENGTH_HEIGHT_FOR_AGE",
+                                          "HEAD_CIRCUMFERENCE_FOR_AGE",
+                                          "BMI_FOR_AGE",
+                                          "WEIGHT_FOR_LENGTH_HEIGHT"
+                                        ]
+                                      },
+                                      "value": {
+                                        "type": "number"
+                                      },
+                                      "z": {
+                                        "type": "number"
+                                      },
+                                      "percentile": {
+                                        "type": "number"
+                                      },
+                                      "label": {
+                                        "type": "string"
+                                      },
+                                      "tone": {
+                                        "type": "string",
+                                        "enum": [
+                                          "normal",
+                                          "warning",
+                                          "danger"
+                                        ]
+                                      },
+                                      "implausible": {
+                                        "type": "boolean"
+                                      },
+                                      "band": {
+                                        "type": "string",
+                                        "enum": [
+                                          "0-5",
+                                          "5-19"
+                                        ]
+                                      },
+                                      "lying": {
+                                        "type": "boolean"
+                                      }
+                                    },
+                                    "required": [
+                                      "indicator",
+                                      "value",
+                                      "z",
+                                      "percentile",
+                                      "label",
+                                      "tone",
+                                      "implausible",
+                                      "band"
+                                    ]
+                                  },
+                                  "WEIGHT_FOR_LENGTH_HEIGHT": {
+                                    "type": "object",
+                                    "properties": {
+                                      "indicator": {
+                                        "type": "string",
+                                        "enum": [
+                                          "WEIGHT_FOR_AGE",
+                                          "LENGTH_HEIGHT_FOR_AGE",
+                                          "HEAD_CIRCUMFERENCE_FOR_AGE",
+                                          "BMI_FOR_AGE",
+                                          "WEIGHT_FOR_LENGTH_HEIGHT"
+                                        ]
+                                      },
+                                      "value": {
+                                        "type": "number"
+                                      },
+                                      "z": {
+                                        "type": "number"
+                                      },
+                                      "percentile": {
+                                        "type": "number"
+                                      },
+                                      "label": {
+                                        "type": "string"
+                                      },
+                                      "tone": {
+                                        "type": "string",
+                                        "enum": [
+                                          "normal",
+                                          "warning",
+                                          "danger"
+                                        ]
+                                      },
+                                      "implausible": {
+                                        "type": "boolean"
+                                      },
+                                      "band": {
+                                        "type": "string",
+                                        "enum": [
+                                          "0-5",
+                                          "5-19"
+                                        ]
+                                      },
+                                      "lying": {
+                                        "type": "boolean"
+                                      }
+                                    },
+                                    "required": [
+                                      "indicator",
+                                      "value",
+                                      "z",
+                                      "percentile",
+                                      "label",
+                                      "tone",
+                                      "implausible",
+                                      "band"
+                                    ]
+                                  }
+                                }
+                              },
+                              "vitalSignId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "encounterId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "encounterNo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "branchId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "branchName": {
+                                "type": "string"
+                              },
+                              "measuredAt": {
+                                "type": "string"
+                              },
+                              "measuredOn": {
+                                "type": "string"
+                              },
+                              "weightGram": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "heightMm": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "headCircumferenceMm": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "age",
+                              "bmi",
+                              "results",
+                              "vitalSignId",
+                              "encounterId",
+                              "encounterNo",
+                              "branchId",
+                              "branchName",
+                              "measuredAt",
+                              "measuredOn",
+                              "weightGram",
+                              "heightMm",
+                              "headCircumferenceMm"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "sex",
+                        "dob",
+                        "ageYears",
+                        "gestationalAgeWeeks",
+                        "correctionApplicable",
+                        "useCorrectedAge",
+                        "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "patientId hoặc tham số không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền encounter.read_clinical",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Bệnh nhân không có trong công ty",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/growth/by-patient/{patientId}/preview": {
+      "post": {
+        "tags": [
+          "growth"
+        ],
+        "summary": "Tính thử Z-score cho số đo đang nhập ở hộp sinh hiệu (gói Nhi N2, #332) — không ghi gì; số đo ở body vì là dữ liệu sức khoẻ; evaluation = null khi hồ sơ không có giới tính nam/nữ",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "patientId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "measuredOn": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "weightGram": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 300000
+                  },
+                  "heightMm": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2500
+                  },
+                  "headCircumferenceMm": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 800
+                  },
+                  "useCorrectedAge": {
+                    "type": "boolean",
+                    "default": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "evaluation": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "age": {
+                              "type": "object",
+                              "properties": {
+                                "chronologicalDays": {
+                                  "type": "integer"
+                                },
+                                "effectiveDays": {
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
+                                },
+                                "corrected": {
+                                  "type": "boolean"
+                                },
+                                "correctionDays": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "chronologicalDays",
+                                "effectiveDays",
+                                "corrected",
+                                "correctionDays"
+                              ]
+                            },
+                            "bmi": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "results": {
+                              "type": "object",
+                              "properties": {
+                                "WEIGHT_FOR_AGE": {
+                                  "type": "object",
+                                  "properties": {
+                                    "indicator": {
+                                      "type": "string",
+                                      "enum": [
+                                        "WEIGHT_FOR_AGE",
+                                        "LENGTH_HEIGHT_FOR_AGE",
+                                        "HEAD_CIRCUMFERENCE_FOR_AGE",
+                                        "BMI_FOR_AGE",
+                                        "WEIGHT_FOR_LENGTH_HEIGHT"
+                                      ]
+                                    },
+                                    "value": {
+                                      "type": "number"
+                                    },
+                                    "z": {
+                                      "type": "number"
+                                    },
+                                    "percentile": {
+                                      "type": "number"
+                                    },
+                                    "label": {
+                                      "type": "string"
+                                    },
+                                    "tone": {
+                                      "type": "string",
+                                      "enum": [
+                                        "normal",
+                                        "warning",
+                                        "danger"
+                                      ]
+                                    },
+                                    "implausible": {
+                                      "type": "boolean"
+                                    },
+                                    "band": {
+                                      "type": "string",
+                                      "enum": [
+                                        "0-5",
+                                        "5-19"
+                                      ]
+                                    },
+                                    "lying": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "indicator",
+                                    "value",
+                                    "z",
+                                    "percentile",
+                                    "label",
+                                    "tone",
+                                    "implausible",
+                                    "band"
+                                  ]
+                                },
+                                "LENGTH_HEIGHT_FOR_AGE": {
+                                  "type": "object",
+                                  "properties": {
+                                    "indicator": {
+                                      "type": "string",
+                                      "enum": [
+                                        "WEIGHT_FOR_AGE",
+                                        "LENGTH_HEIGHT_FOR_AGE",
+                                        "HEAD_CIRCUMFERENCE_FOR_AGE",
+                                        "BMI_FOR_AGE",
+                                        "WEIGHT_FOR_LENGTH_HEIGHT"
+                                      ]
+                                    },
+                                    "value": {
+                                      "type": "number"
+                                    },
+                                    "z": {
+                                      "type": "number"
+                                    },
+                                    "percentile": {
+                                      "type": "number"
+                                    },
+                                    "label": {
+                                      "type": "string"
+                                    },
+                                    "tone": {
+                                      "type": "string",
+                                      "enum": [
+                                        "normal",
+                                        "warning",
+                                        "danger"
+                                      ]
+                                    },
+                                    "implausible": {
+                                      "type": "boolean"
+                                    },
+                                    "band": {
+                                      "type": "string",
+                                      "enum": [
+                                        "0-5",
+                                        "5-19"
+                                      ]
+                                    },
+                                    "lying": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "indicator",
+                                    "value",
+                                    "z",
+                                    "percentile",
+                                    "label",
+                                    "tone",
+                                    "implausible",
+                                    "band"
+                                  ]
+                                },
+                                "HEAD_CIRCUMFERENCE_FOR_AGE": {
+                                  "type": "object",
+                                  "properties": {
+                                    "indicator": {
+                                      "type": "string",
+                                      "enum": [
+                                        "WEIGHT_FOR_AGE",
+                                        "LENGTH_HEIGHT_FOR_AGE",
+                                        "HEAD_CIRCUMFERENCE_FOR_AGE",
+                                        "BMI_FOR_AGE",
+                                        "WEIGHT_FOR_LENGTH_HEIGHT"
+                                      ]
+                                    },
+                                    "value": {
+                                      "type": "number"
+                                    },
+                                    "z": {
+                                      "type": "number"
+                                    },
+                                    "percentile": {
+                                      "type": "number"
+                                    },
+                                    "label": {
+                                      "type": "string"
+                                    },
+                                    "tone": {
+                                      "type": "string",
+                                      "enum": [
+                                        "normal",
+                                        "warning",
+                                        "danger"
+                                      ]
+                                    },
+                                    "implausible": {
+                                      "type": "boolean"
+                                    },
+                                    "band": {
+                                      "type": "string",
+                                      "enum": [
+                                        "0-5",
+                                        "5-19"
+                                      ]
+                                    },
+                                    "lying": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "indicator",
+                                    "value",
+                                    "z",
+                                    "percentile",
+                                    "label",
+                                    "tone",
+                                    "implausible",
+                                    "band"
+                                  ]
+                                },
+                                "BMI_FOR_AGE": {
+                                  "type": "object",
+                                  "properties": {
+                                    "indicator": {
+                                      "type": "string",
+                                      "enum": [
+                                        "WEIGHT_FOR_AGE",
+                                        "LENGTH_HEIGHT_FOR_AGE",
+                                        "HEAD_CIRCUMFERENCE_FOR_AGE",
+                                        "BMI_FOR_AGE",
+                                        "WEIGHT_FOR_LENGTH_HEIGHT"
+                                      ]
+                                    },
+                                    "value": {
+                                      "type": "number"
+                                    },
+                                    "z": {
+                                      "type": "number"
+                                    },
+                                    "percentile": {
+                                      "type": "number"
+                                    },
+                                    "label": {
+                                      "type": "string"
+                                    },
+                                    "tone": {
+                                      "type": "string",
+                                      "enum": [
+                                        "normal",
+                                        "warning",
+                                        "danger"
+                                      ]
+                                    },
+                                    "implausible": {
+                                      "type": "boolean"
+                                    },
+                                    "band": {
+                                      "type": "string",
+                                      "enum": [
+                                        "0-5",
+                                        "5-19"
+                                      ]
+                                    },
+                                    "lying": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "indicator",
+                                    "value",
+                                    "z",
+                                    "percentile",
+                                    "label",
+                                    "tone",
+                                    "implausible",
+                                    "band"
+                                  ]
+                                },
+                                "WEIGHT_FOR_LENGTH_HEIGHT": {
+                                  "type": "object",
+                                  "properties": {
+                                    "indicator": {
+                                      "type": "string",
+                                      "enum": [
+                                        "WEIGHT_FOR_AGE",
+                                        "LENGTH_HEIGHT_FOR_AGE",
+                                        "HEAD_CIRCUMFERENCE_FOR_AGE",
+                                        "BMI_FOR_AGE",
+                                        "WEIGHT_FOR_LENGTH_HEIGHT"
+                                      ]
+                                    },
+                                    "value": {
+                                      "type": "number"
+                                    },
+                                    "z": {
+                                      "type": "number"
+                                    },
+                                    "percentile": {
+                                      "type": "number"
+                                    },
+                                    "label": {
+                                      "type": "string"
+                                    },
+                                    "tone": {
+                                      "type": "string",
+                                      "enum": [
+                                        "normal",
+                                        "warning",
+                                        "danger"
+                                      ]
+                                    },
+                                    "implausible": {
+                                      "type": "boolean"
+                                    },
+                                    "band": {
+                                      "type": "string",
+                                      "enum": [
+                                        "0-5",
+                                        "5-19"
+                                      ]
+                                    },
+                                    "lying": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "indicator",
+                                    "value",
+                                    "z",
+                                    "percentile",
+                                    "label",
+                                    "tone",
+                                    "implausible",
+                                    "band"
+                                  ]
+                                }
+                              }
+                            }
+                          },
+                          "required": [
+                            "age",
+                            "bmi",
+                            "results"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "evaluation"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ hoặc không có số đo nào",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền encounter.read_clinical",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Bệnh nhân không có trong công ty",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/growth/reference-curve": {
+      "get": {
+        "tags": [
+          "growth"
+        ],
+        "summary": "Đường −3, −2, 0, +2, +3 SD của WHO cho biểu đồ (gói Nhi N2, #332) — theo tháng tuổi hoặc theo chiều dài–cao (cân nặng/chiều dài–cao); dữ liệu công bố, không có dữ liệu bệnh nhân",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WEIGHT_FOR_AGE",
+                "LENGTH_HEIGHT_FOR_AGE",
+                "HEAD_CIRCUMFERENCE_FOR_AGE",
+                "BMI_FOR_AGE",
+                "WEIGHT_FOR_LENGTH_HEIGHT"
+              ]
+            },
+            "required": true,
+            "name": "indicator",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "male",
+                "female"
+              ]
+            },
+            "required": true,
+            "name": "sex",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "age",
+                "length"
+              ]
+            },
+            "required": true,
+            "name": "kind",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "required": false,
+            "name": "fromMonths",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "required": false,
+            "name": "toMonths",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "required": false,
+            "name": "stepMonths",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "required": false,
+            "name": "fromCm",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "required": false,
+            "name": "toCm",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "required": false,
+            "name": "stepCm",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "required": false,
+            "name": "lying",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "points": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "x": {
+                                "type": "number"
+                              },
+                              "values": {
+                                "type": "array",
+                                "items": {
+                                  "type": "number"
+                                }
+                              }
+                            },
+                            "required": [
+                              "x",
+                              "values"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "points"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Chỉ số, giới tính hoặc khoảng vẽ không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền encounter.read_clinical",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/patients/{patientId}/insurance-cards": {
       "get": {
         "tags": [

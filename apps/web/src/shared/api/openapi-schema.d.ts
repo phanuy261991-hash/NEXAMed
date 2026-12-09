@@ -21802,6 +21802,506 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/growth/by-patient/{patientId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tăng trưởng WHO của bệnh nhân (gói Nhi N2, #332) — số đo cân nặng/chiều cao/vòng đầu qua mọi lượt khám còn hiệu lực (mọi chi nhánh, mới nhất trước) kèm Z-score, phân vị, nhãn; useCorrectedAge=false xem theo tuổi thực; ghi nhật ký xem */
+        get: {
+            parameters: {
+                query?: {
+                    useCorrectedAge?: "true" | "false";
+                };
+                header?: never;
+                path: {
+                    patientId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** @enum {string|null} */
+                                sex: "male" | "female" | null;
+                                dob: string;
+                                ageYears: number;
+                                gestationalAgeWeeks: number | null;
+                                correctionApplicable: boolean;
+                                useCorrectedAge: boolean;
+                                items: {
+                                    age: {
+                                        chronologicalDays: number;
+                                        effectiveDays: number | null;
+                                        corrected: boolean;
+                                        correctionDays: number;
+                                    };
+                                    bmi: number | null;
+                                    results: {
+                                        WEIGHT_FOR_AGE?: {
+                                            /** @enum {string} */
+                                            indicator: "WEIGHT_FOR_AGE" | "LENGTH_HEIGHT_FOR_AGE" | "HEAD_CIRCUMFERENCE_FOR_AGE" | "BMI_FOR_AGE" | "WEIGHT_FOR_LENGTH_HEIGHT";
+                                            value: number;
+                                            z: number;
+                                            percentile: number;
+                                            label: string;
+                                            /** @enum {string} */
+                                            tone: "normal" | "warning" | "danger";
+                                            implausible: boolean;
+                                            /** @enum {string} */
+                                            band: "0-5" | "5-19";
+                                            lying?: boolean;
+                                        };
+                                        LENGTH_HEIGHT_FOR_AGE?: {
+                                            /** @enum {string} */
+                                            indicator: "WEIGHT_FOR_AGE" | "LENGTH_HEIGHT_FOR_AGE" | "HEAD_CIRCUMFERENCE_FOR_AGE" | "BMI_FOR_AGE" | "WEIGHT_FOR_LENGTH_HEIGHT";
+                                            value: number;
+                                            z: number;
+                                            percentile: number;
+                                            label: string;
+                                            /** @enum {string} */
+                                            tone: "normal" | "warning" | "danger";
+                                            implausible: boolean;
+                                            /** @enum {string} */
+                                            band: "0-5" | "5-19";
+                                            lying?: boolean;
+                                        };
+                                        HEAD_CIRCUMFERENCE_FOR_AGE?: {
+                                            /** @enum {string} */
+                                            indicator: "WEIGHT_FOR_AGE" | "LENGTH_HEIGHT_FOR_AGE" | "HEAD_CIRCUMFERENCE_FOR_AGE" | "BMI_FOR_AGE" | "WEIGHT_FOR_LENGTH_HEIGHT";
+                                            value: number;
+                                            z: number;
+                                            percentile: number;
+                                            label: string;
+                                            /** @enum {string} */
+                                            tone: "normal" | "warning" | "danger";
+                                            implausible: boolean;
+                                            /** @enum {string} */
+                                            band: "0-5" | "5-19";
+                                            lying?: boolean;
+                                        };
+                                        BMI_FOR_AGE?: {
+                                            /** @enum {string} */
+                                            indicator: "WEIGHT_FOR_AGE" | "LENGTH_HEIGHT_FOR_AGE" | "HEAD_CIRCUMFERENCE_FOR_AGE" | "BMI_FOR_AGE" | "WEIGHT_FOR_LENGTH_HEIGHT";
+                                            value: number;
+                                            z: number;
+                                            percentile: number;
+                                            label: string;
+                                            /** @enum {string} */
+                                            tone: "normal" | "warning" | "danger";
+                                            implausible: boolean;
+                                            /** @enum {string} */
+                                            band: "0-5" | "5-19";
+                                            lying?: boolean;
+                                        };
+                                        WEIGHT_FOR_LENGTH_HEIGHT?: {
+                                            /** @enum {string} */
+                                            indicator: "WEIGHT_FOR_AGE" | "LENGTH_HEIGHT_FOR_AGE" | "HEAD_CIRCUMFERENCE_FOR_AGE" | "BMI_FOR_AGE" | "WEIGHT_FOR_LENGTH_HEIGHT";
+                                            value: number;
+                                            z: number;
+                                            percentile: number;
+                                            label: string;
+                                            /** @enum {string} */
+                                            tone: "normal" | "warning" | "danger";
+                                            implausible: boolean;
+                                            /** @enum {string} */
+                                            band: "0-5" | "5-19";
+                                            lying?: boolean;
+                                        };
+                                    };
+                                    /** Format: uuid */
+                                    vitalSignId: string;
+                                    /** Format: uuid */
+                                    encounterId: string;
+                                    encounterNo: string | null;
+                                    /** Format: uuid */
+                                    branchId: string;
+                                    branchName: string;
+                                    measuredAt: string;
+                                    measuredOn: string;
+                                    weightGram: number | null;
+                                    heightMm: number | null;
+                                    headCircumferenceMm: number | null;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description patientId hoặc tham số không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền encounter.read_clinical */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Bệnh nhân không có trong công ty */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/growth/by-patient/{patientId}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tính thử Z-score cho số đo đang nhập ở hộp sinh hiệu (gói Nhi N2, #332) — không ghi gì; số đo ở body vì là dữ liệu sức khoẻ; evaluation = null khi hồ sơ không có giới tính nam/nữ */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    patientId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        measuredOn?: string;
+                        weightGram?: number;
+                        heightMm?: number;
+                        headCircumferenceMm?: number;
+                        /** @default true */
+                        useCorrectedAge?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                evaluation: {
+                                    age: {
+                                        chronologicalDays: number;
+                                        effectiveDays: number | null;
+                                        corrected: boolean;
+                                        correctionDays: number;
+                                    };
+                                    bmi: number | null;
+                                    results: {
+                                        WEIGHT_FOR_AGE?: {
+                                            /** @enum {string} */
+                                            indicator: "WEIGHT_FOR_AGE" | "LENGTH_HEIGHT_FOR_AGE" | "HEAD_CIRCUMFERENCE_FOR_AGE" | "BMI_FOR_AGE" | "WEIGHT_FOR_LENGTH_HEIGHT";
+                                            value: number;
+                                            z: number;
+                                            percentile: number;
+                                            label: string;
+                                            /** @enum {string} */
+                                            tone: "normal" | "warning" | "danger";
+                                            implausible: boolean;
+                                            /** @enum {string} */
+                                            band: "0-5" | "5-19";
+                                            lying?: boolean;
+                                        };
+                                        LENGTH_HEIGHT_FOR_AGE?: {
+                                            /** @enum {string} */
+                                            indicator: "WEIGHT_FOR_AGE" | "LENGTH_HEIGHT_FOR_AGE" | "HEAD_CIRCUMFERENCE_FOR_AGE" | "BMI_FOR_AGE" | "WEIGHT_FOR_LENGTH_HEIGHT";
+                                            value: number;
+                                            z: number;
+                                            percentile: number;
+                                            label: string;
+                                            /** @enum {string} */
+                                            tone: "normal" | "warning" | "danger";
+                                            implausible: boolean;
+                                            /** @enum {string} */
+                                            band: "0-5" | "5-19";
+                                            lying?: boolean;
+                                        };
+                                        HEAD_CIRCUMFERENCE_FOR_AGE?: {
+                                            /** @enum {string} */
+                                            indicator: "WEIGHT_FOR_AGE" | "LENGTH_HEIGHT_FOR_AGE" | "HEAD_CIRCUMFERENCE_FOR_AGE" | "BMI_FOR_AGE" | "WEIGHT_FOR_LENGTH_HEIGHT";
+                                            value: number;
+                                            z: number;
+                                            percentile: number;
+                                            label: string;
+                                            /** @enum {string} */
+                                            tone: "normal" | "warning" | "danger";
+                                            implausible: boolean;
+                                            /** @enum {string} */
+                                            band: "0-5" | "5-19";
+                                            lying?: boolean;
+                                        };
+                                        BMI_FOR_AGE?: {
+                                            /** @enum {string} */
+                                            indicator: "WEIGHT_FOR_AGE" | "LENGTH_HEIGHT_FOR_AGE" | "HEAD_CIRCUMFERENCE_FOR_AGE" | "BMI_FOR_AGE" | "WEIGHT_FOR_LENGTH_HEIGHT";
+                                            value: number;
+                                            z: number;
+                                            percentile: number;
+                                            label: string;
+                                            /** @enum {string} */
+                                            tone: "normal" | "warning" | "danger";
+                                            implausible: boolean;
+                                            /** @enum {string} */
+                                            band: "0-5" | "5-19";
+                                            lying?: boolean;
+                                        };
+                                        WEIGHT_FOR_LENGTH_HEIGHT?: {
+                                            /** @enum {string} */
+                                            indicator: "WEIGHT_FOR_AGE" | "LENGTH_HEIGHT_FOR_AGE" | "HEAD_CIRCUMFERENCE_FOR_AGE" | "BMI_FOR_AGE" | "WEIGHT_FOR_LENGTH_HEIGHT";
+                                            value: number;
+                                            z: number;
+                                            percentile: number;
+                                            label: string;
+                                            /** @enum {string} */
+                                            tone: "normal" | "warning" | "danger";
+                                            implausible: boolean;
+                                            /** @enum {string} */
+                                            band: "0-5" | "5-19";
+                                            lying?: boolean;
+                                        };
+                                    };
+                                } | null;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ hoặc không có số đo nào */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền encounter.read_clinical */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Bệnh nhân không có trong công ty */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/growth/reference-curve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đường −3, −2, 0, +2, +3 SD của WHO cho biểu đồ (gói Nhi N2, #332) — theo tháng tuổi hoặc theo chiều dài–cao (cân nặng/chiều dài–cao); dữ liệu công bố, không có dữ liệu bệnh nhân */
+        get: {
+            parameters: {
+                query: {
+                    indicator: "WEIGHT_FOR_AGE" | "LENGTH_HEIGHT_FOR_AGE" | "HEAD_CIRCUMFERENCE_FOR_AGE" | "BMI_FOR_AGE" | "WEIGHT_FOR_LENGTH_HEIGHT";
+                    sex: "male" | "female";
+                    kind: "age" | "length";
+                    fromMonths?: number | null;
+                    toMonths?: number | null;
+                    stepMonths?: number | null;
+                    fromCm?: number | null;
+                    toCm?: number | null;
+                    stepCm?: number | null;
+                    lying?: "true" | "false";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                points: {
+                                    x: number;
+                                    values: number[];
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Chỉ số, giới tính hoặc khoảng vẽ không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền encounter.read_clinical */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/patients/{patientId}/insurance-cards": {
         parameters: {
             query?: never;

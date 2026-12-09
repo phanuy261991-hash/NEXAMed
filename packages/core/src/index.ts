@@ -111,3 +111,8 @@ export * from './technical-service-import/parse-cells';
 export * from './report/patient-report-math';
 export * from './report/clinical-report-math';
 export * from './report/quality-report-math';
+export * from './growth/growth-age';
+export * from './growth/growth-z-score';
+export * from './growth/growth-assessment';
+export * from './growth/who-tables';
+export * from './growth/evaluate-growth-measurement';

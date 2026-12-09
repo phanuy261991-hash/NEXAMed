@@ -15,6 +15,7 @@ import { ReferenceCatalogModule } from './modules/reference-catalog/reference-ca
 import { GeoModule } from './modules/geo/geo.module';
 import { Icd10Module } from './modules/icd10/icd10.module';
 import { EncounterModule } from './modules/encounter/encounter.module';
+import { GrowthModule } from './modules/growth/growth.module';
 import { ReceptionModule } from './modules/reception/reception.module';
 import { AllergenModule } from './modules/allergen/allergen.module';
 import { DrugModule } from './modules/drug/drug.module';
@@ -105,6 +106,7 @@ import { TenantContextMiddleware } from './common/tenant-context.middleware';
     ParaclinicalProgressReaderModule,
     EncounterBillingReaderModule,
     EncounterModule,
+    GrowthModule,
     BillingModule,
     ClinicalOrderModule,
     ParaclinicalResultModule,

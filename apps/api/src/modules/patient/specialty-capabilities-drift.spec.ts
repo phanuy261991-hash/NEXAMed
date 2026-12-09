@@ -13,7 +13,7 @@ describe('bảng khả năng chuyên khoa khớp giữa shared và web', () => {
   it('từng loại: cờ khả năng giống nhau', () => {
     for (const id of SPECIALTY_IDS) {
       const caps = specialtyCapabilities([id]);
-      const line = `${id}: { headCircumference: ${caps.headCircumference}, birthHistory: ${caps.birthHistory}, weightStepGram: ${caps.weightStepGram} }`;
+      const line = `${id}: { headCircumference: ${caps.headCircumference}, birthHistory: ${caps.birthHistory}, weightStepGram: ${caps.weightStepGram}, growthChart: ${caps.growthChart} }`;
       expect(webFile, `bảng web thiếu hoặc lệch dòng của loại ${id}`).toContain(line);
     }
   });

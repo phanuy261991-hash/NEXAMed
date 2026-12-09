@@ -210,6 +210,13 @@ import {
   createInsuranceCardRequestSchema,
   birthHistoryResponseSchema,
   saveBirthHistoryRequestSchema,
+  getPatientGrowthQuerySchema,
+  growthIndicatorSchema,
+  growthSexSchema,
+  growthReferenceCurveResponseSchema,
+  patientGrowthResponseSchema,
+  previewGrowthRequestSchema,
+  previewGrowthResponseSchema,
   createPatientDocumentFolderRequestSchema,
   listPatientDocumentEncounterOptionsResponseSchema,
   listPatientDocumentsQuerySchema,
@@ -3614,6 +3621,67 @@ registry.registerPath({
     403: errorResponse('Không có quyền patient_birth_history.update'),
     404: errorResponse('Không tìm thấy hồ sơ (không tồn tại hoặc thuộc tenant khác)'),
     409: errorResponse('Chi nhánh không phải loại Nhi (SPECIALTY_NOT_ENABLED), hồ sơ đã gộp, hoặc dữ liệu đã được người khác cập nhật (CONCURRENT_MODIFICATION)'),
+  },
+});
+
+/** Mô tả query của đường tham chiếu (bản thật là union theo `kind` có kiểm khoảng vẽ — `getGrowthReferenceCurveQuerySchema`; OpenAPI không biểu diễn được nên khai phẳng). */
+const growthReferenceCurveDocQuery = z.object({
+  indicator: growthIndicatorSchema,
+  sex: growthSexSchema,
+  kind: z.enum(['age', 'length']),
+  fromMonths: z.coerce.number().optional(),
+  toMonths: z.coerce.number().optional(),
+  stepMonths: z.coerce.number().optional(),
+  fromCm: z.coerce.number().optional(),
+  toCm: z.coerce.number().optional(),
+  stepCm: z.coerce.number().optional(),
+  lying: z.enum(['true', 'false']).optional(),
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/growth/by-patient/{patientId}',
+  tags: ['growth'],
+  summary: 'Tăng trưởng WHO của bệnh nhân (gói Nhi N2, #332) — số đo cân nặng/chiều cao/vòng đầu qua mọi lượt khám còn hiệu lực (mọi chi nhánh, mới nhất trước) kèm Z-score, phân vị, nhãn; useCorrectedAge=false xem theo tuổi thực; ghi nhật ký xem',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ patientId: z.string().uuid() }), query: getPatientGrowthQuerySchema },
+  responses: {
+    200: jsonResponse('Thành công', envelope(patientGrowthResponseSchema)),
+    400: errorResponse('patientId hoặc tham số không hợp lệ'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền encounter.read_clinical'),
+    404: errorResponse('Bệnh nhân không có trong công ty'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/growth/by-patient/{patientId}/preview',
+  tags: ['growth'],
+  summary: 'Tính thử Z-score cho số đo đang nhập ở hộp sinh hiệu (gói Nhi N2, #332) — không ghi gì; số đo ở body vì là dữ liệu sức khoẻ; evaluation = null khi hồ sơ không có giới tính nam/nữ',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ patientId: z.string().uuid() }), body: { content: { 'application/json': { schema: previewGrowthRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Thành công', envelope(previewGrowthResponseSchema)),
+    400: errorResponse('Dữ liệu không hợp lệ hoặc không có số đo nào'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền encounter.read_clinical'),
+    404: errorResponse('Bệnh nhân không có trong công ty'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/growth/reference-curve',
+  tags: ['growth'],
+  summary: 'Đường −3, −2, 0, +2, +3 SD của WHO cho biểu đồ (gói Nhi N2, #332) — theo tháng tuổi hoặc theo chiều dài–cao (cân nặng/chiều dài–cao); dữ liệu công bố, không có dữ liệu bệnh nhân',
+  security: [{ bearerAuth: [] }],
+  request: { query: growthReferenceCurveDocQuery },
+  responses: {
+    200: jsonResponse('Thành công', envelope(growthReferenceCurveResponseSchema)),
+    400: errorResponse('Chỉ số, giới tính hoặc khoảng vẽ không hợp lệ'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền encounter.read_clinical'),
   },
 });
 

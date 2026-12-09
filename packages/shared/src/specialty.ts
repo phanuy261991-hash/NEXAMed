@@ -56,11 +56,13 @@ export interface SpecialtyCapabilities {
   birthHistory: boolean;
   /** Bước nhập cân nặng (gram): 100 g như hiện nay, 10 g (2 số lẻ theo kg) cho nhi. Chỉ là độ mịn ô nhập — máy chủ không ép. */
   weightStepGram: number;
+  /** Biểu đồ tăng trưởng WHO (tab "Tăng trưởng", khung ở màn khám, Z-score ở hộp sinh hiệu) cho bệnh nhân từ 19 tuổi trở xuống. */
+  growthChart: boolean;
 }
 
 const SPECIALTY_CAPABILITIES: Record<SpecialtyId, SpecialtyCapabilities> = {
-  general: { headCircumference: false, birthHistory: false, weightStepGram: 100 },
-  pediatric: { headCircumference: true, birthHistory: true, weightStepGram: 10 },
+  general: { headCircumference: false, birthHistory: false, weightStepGram: 100, growthChart: false },
+  pediatric: { headCircumference: true, birthHistory: true, weightStepGram: 10, growthChart: true },
 };
 
 /** Tuổi tối đa (năm, không gồm) còn nhập vòng đầu ở loại Nhi — từ mốc này trở lên ô bị ẩn. */
@@ -75,6 +77,7 @@ export function specialtyCapabilities(enabled: readonly string[]): SpecialtyCapa
     const caps = SPECIALTY_CAPABILITIES[parsed.data];
     result.headCircumference ||= caps.headCircumference;
     result.birthHistory ||= caps.birthHistory;
+    result.growthChart ||= caps.growthChart;
     result.weightStepGram = Math.min(result.weightStepGram, caps.weightStepGram);
   }
   return result;
