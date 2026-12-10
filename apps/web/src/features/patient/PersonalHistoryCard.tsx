@@ -21,7 +21,7 @@ export function PersonalHistoryCard({
   const habitConditions = conditions.filter((c) => isHabitConditionCode(c.icd10Code));
 
   return (
-    <HistoryBoxCard title="Tiền sử bản thân" onAdd={onAdd}>
+    <HistoryBoxCard title="Tiền sử bản thân" frameKey="personal" onAdd={onAdd}>
       {diseaseConditions.length === 0 && habitConditions.length === 0 && !personalHistory ? (
         <p className="text-[13px] text-slate-400">Chưa ghi nhận.</p>
       ) : (

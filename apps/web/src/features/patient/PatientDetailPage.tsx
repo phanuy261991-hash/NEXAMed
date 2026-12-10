@@ -30,13 +30,17 @@ import { PatientParaclinicalResultsTab, useCanSeePatientParaclinicalTab } from '
 import { PatientMedicalRecordTab } from '../medical-record/PatientMedicalRecordTab';
 import { PatientDocumentsTab } from '../patient-document/PatientDocumentsTab';
 import { usePatientDocumentsEnabledQuery } from '../clinic/clinic.queries';
+import { useCompanyHasSpecialty } from '../branch/specialty-capabilities';
+import { PatientGrowthTab } from '../growth/PatientGrowthTab';
+import { GROWTH_MAX_AGE_YEARS } from '../growth/growth-model';
 
-type ProfileTabId = 'info' | 'wallet' | 'record' | 'history' | 'cls' | 'documents';
+type ProfileTabId = 'info' | 'wallet' | 'record' | 'history' | 'growth' | 'cls' | 'documents';
 
 const TABS: { id: ProfileTabId; label: string; comingSoon: boolean }[] = [
   { id: 'info', label: 'Thông tin cá nhân', comingSoon: false },
   { id: 'wallet', label: 'Ví tạm ứng', comingSoon: false },
   { id: 'record', label: 'Hồ sơ bệnh án', comingSoon: false },
+  { id: 'growth', label: 'Tăng trưởng', comingSoon: false },
   { id: 'history', label: 'Lịch sử khám', comingSoon: false },
   { id: 'cls', label: 'Kết quả cận lâm sàng', comingSoon: false },
   { id: 'documents', label: 'Hình ảnh & Tài liệu', comingSoon: false },
@@ -66,8 +70,13 @@ export function PatientDetailPage() {
   // Công tắc "Dùng Hình ảnh & Tài liệu" (#299 giai đoạn 3): tắt thì ẩn tab; máy chủ cũng từ chối (409).
   const documentsFeatureEnabled = usePatientDocumentsEnabledQuery().data?.enabled === true;
   const canSeeDocumentsTab = documentsFeatureEnabled && (canReadClinicalDocuments || canReadContractDocuments);
+  // Tab "Tăng trưởng" (gói Nhi N2, #333): chỉ khi công ty có chi nhánh Nhi, bệnh nhân từ 19 tuổi trở xuống và người xem có quyền xem hồ sơ khám (cùng quyền với xu hướng sinh hiệu).
+  const companyHasPediatric = useCompanyHasSpecialty('pediatric');
+  const patientDob = query.data?.dob;
+  const canSeeGrowthTab = companyHasPediatric && canSeeMedicalRecordTab && patientDob !== undefined && calculateAgeYears(patientDob) <= GROWTH_MAX_AGE_YEARS;
   const visibleTabs = TABS.filter(
-    (tab) => (tab.id !== 'cls' || canSeeParaclinicalTab) && (tab.id !== 'record' || canSeeMedicalRecordTab) && (tab.id !== 'documents' || canSeeDocumentsTab),
+    (tab) =>
+      (tab.id !== 'cls' || canSeeParaclinicalTab) && (tab.id !== 'record' || canSeeMedicalRecordTab) && (tab.id !== 'growth' || canSeeGrowthTab) && (tab.id !== 'documents' || canSeeDocumentsTab),
   );
 
   const [activeTab, setActiveTab] = useState<ProfileTabId>('info');
@@ -207,6 +216,7 @@ export function PatientDetailPage() {
       )}
       {activeTab === 'wallet' && <PatientWalletTab patientId={patient.id} />}
       {activeTab === 'record' && canSeeMedicalRecordTab && <PatientMedicalRecordTab patient={patient} />}
+      {activeTab === 'growth' && canSeeGrowthTab && <PatientGrowthTab patientId={patient.id} patientName={patient.fullName} patientCode={patient.patientCode} canEditProfile={canEdit && !merged} onEditProfile={() => setEditing(true)} onShowHistory={() => setActiveTab('history')} />}
       {activeTab === 'history' && <PatientEncounterHistoryTab patientId={patient.id} mergedIntoId={patient.mergedIntoId} />}
       {activeTab === 'cls' && canSeeParaclinicalTab && <PatientParaclinicalResultsTab patientId={patient.id} />}
       {activeTab === 'documents' && canSeeDocumentsTab && <PatientDocumentsTab patientId={patient.id} patientName={patient.fullName} merged={merged} />}

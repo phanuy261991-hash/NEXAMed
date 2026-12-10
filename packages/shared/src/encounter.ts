@@ -341,7 +341,7 @@ export type PatientVitalTrendResponse = z.infer<typeof patientVitalTrendResponse
 
 /** Ghi nhật ký "In biểu đồ diễn biến" (chỉ đếm số biểu đồ, không chứa giá trị). */
 export const recordPatientProgressPrintRequestSchema = z.object({
-  kind: z.enum(['LAB', 'VITALS']),
+  kind: z.enum(['LAB', 'VITALS', 'GROWTH']),
   count: z.number().int().min(1).max(50),
 });
 export type RecordPatientProgressPrintRequest = z.infer<typeof recordPatientProgressPrintRequestSchema>;

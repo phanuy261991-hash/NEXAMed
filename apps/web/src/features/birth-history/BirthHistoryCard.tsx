@@ -109,7 +109,7 @@ export function BirthHistoryConsultCard({ patientId, patientName, locked = false
 
   return (
     <>
-      <HistoryBoxCard title="Tiền sử sinh" onAdd={editable ? () => setDialogOpen(true) : undefined} actionLabel={item ? 'Sửa' : 'Thêm'}>
+      <HistoryBoxCard title="Tiền sử sinh" frameKey="birth" onAdd={editable ? () => setDialogOpen(true) : undefined} actionLabel={item ? 'Sửa' : 'Thêm'}>
         {item ? <BirthHistoryRows item={item} columns="compact" /> : <p className="text-[13px] text-slate-400">Chưa ghi nhận.</p>}
       </HistoryBoxCard>
       {dialogOpen && <BirthHistoryDialog patientId={patientId} patientName={patientName} item={item} onClose={() => setDialogOpen(false)} />}

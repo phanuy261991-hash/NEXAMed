@@ -27,5 +27,5 @@ export function usePatientIndicatorTrendsQueries(patientId: string, keys: Readon
 
 /** Ghi nhật ký "In biểu đồ diễn biến" khi người dùng bấm In (không chặn việc in). */
 export function useRecordProgressPrintMutation(patientId: string) {
-  return useMutation({ mutationFn: (body: { kind: 'LAB' | 'VITALS'; count: number }) => recordPatientProgressPrint(patientId, body) });
+  return useMutation({ mutationFn: (body: { kind: 'LAB' | 'VITALS' | 'GROWTH'; count: number }) => recordPatientProgressPrint(patientId, body) });
 }

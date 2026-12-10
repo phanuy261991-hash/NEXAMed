@@ -2,6 +2,12 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 10/12/2026 — Gói Nhi khoa N2: giao diện biểu đồ tăng trưởng WHO (`docs/DECISIONS.md` #333)
+
+- Web: tab "Tăng trưởng" ở hồ sơ bệnh nhân (thẻ Z, biểu đồ WHO tự vẽ SVG `GrowthChart`, bảng các lần đo, dải 0–5/5–19 tuổi, tuổi hiệu chỉnh cho bé sinh non, đủ trạng thái trống/thiếu giới tính/lỗi); khung "Tăng trưởng" + hộp biểu đồ ở màn khám; các khung cột trái màn khám thu gọn được và nhớ theo từng người; hộp sinh hiệu hiện Z-score khi gõ + cảnh báo số đo bất thường; in A4 "Biểu đồ tăng trưởng".
+- API/shared: điểm ghi nhật ký in "Diễn biến" nhận thêm `kind = 'GROWTH'` (chỉ đếm số biểu đồ); OpenAPI + kiểu web sinh lại.
+- Kiểm: web 1021 ca, shared 156, core 982, `growth-check.cjs` (Chrome thật qua IP LAN) đạt toàn bộ.
+
 ## 09/12/2026 — Gói Nhi khoa N1: vòng đầu, tiền sử sinh, tuổi theo tháng/ngày (`docs/DECISIONS.md` #331)
 
 - Migration `20261209090000_pediatric_birth_history`: `vital_sign.head_circumference_mm` + bảng 1–1 `patient_birth_history` (FORCE RLS, theo bệnh nhân). Quyền mới `patient_birth_history.read/update` (lễ tân, bác sĩ, quản trị) — cần `db:seed` rồi khởi động lại API để đồng bộ vào vai trò.

@@ -209,6 +209,9 @@ describe('HTTP e2e — diễn biến sinh hiệu của bệnh nhân (/api/v1/enc
     expect(ok.status, JSON.stringify(ok.body)).toBe(200);
     const logged = await privileged.auditLog.findFirst({ where: { tenantId: fixture.tenantA.id, action: 'patient_progress.printed', entityId: patientId } });
     expect(logged?.afterJson).toEqual({ kind: 'VITALS', count: 6 });
+    // Biểu đồ tăng trưởng WHO (gói Nhi N2) dùng chung điểm ghi nhật ký in này.
+    expect((await post(doctorToken, { kind: 'GROWTH', count: 4 })).status).toBe(200);
+    expect(await privileged.auditLog.count({ where: { tenantId: fixture.tenantA.id, action: 'patient_progress.printed', entityId: patientId } })).toBe(2);
     expect((await post(doctorToken, { kind: 'KHAC', count: 1 })).status).toBe(400);
     expect((await post(doctorToken, { kind: 'LAB', count: 0 })).status).toBe(400);
     expect((await post(receptionistToken, { kind: 'LAB', count: 1 })).status).toBe(403);

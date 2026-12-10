@@ -74,3 +74,7 @@ Dùng chung `layout-audit.cjs` (cùng đăng nhập, cùng danh sách trang):
 ## Dữ liệu mẫu ban đầu của danh mục nhỏ (#326, 03/12/2026)
 
 - `starter-catalog-check.cjs` — công ty MỚI (tạo bằng `db:seed:pilot-tenant`, KHÔNG dùng công ty đang chạy): 11 danh mục đúng số dòng/tên ở đúng màn hình, Hình thức điều trị 0 dòng, Loại thu chi (8 dòng mẫu + 3 dòng hệ thống nhãn "Hệ thống", form Sửa không gán chiều, form lập phiếu tay không liệt kê loại hệ thống), Học vị/Chức danh trong form tài khoản, thêm/ẩn một dòng, công ty B không thấy dòng của A, bước đặt mật khẩu lần đầu. Cần hai công ty trong MỘT CSDL tạm (`UI_AUDIT_TENANT_A/B`, `UI_AUDIT_PASS`; chạy lại sau lần đầu thì đặt `UI_AUDIT_PASS_A/B` = mật khẩu mới). Tự tạo dòng KIEMDM nên chỉ chạy trên CSDL tạm. Kỳ vọng 37/37.
+
+## Biểu đồ tăng trưởng WHO — gói Nhi N2 (#333, 10/12/2026)
+
+- `growth-check.cjs` — tab "Tăng trưởng" (thẻ Z, biểu đồ, bảng, dải 0–5/5–19, tuổi hiệu chỉnh bé sinh non, trống/thiếu giới tính/người lớn không có tab, lỗi 503 + Thử lại, 404, đường chuẩn lỗi), in (PDF A4 + nhật ký GROWTH), màn khám (khung, thu gọn có nhớ qua tải lại, hộp biểu đồ, Z tức thời ở hộp sinh hiệu + cảnh báo bất thường), độ đậm chữ, 1280/1920/2560 px. Tự dựng bệnh nhân KIEMTT, đổi chi nhánh mặc định sang Nhi rồi trả về Đa khoa. Số đo dựng bằng `/reception/direct` mang giờ đo = lúc tạo nên mọi điểm cùng một ngày; kiểm chuỗi nhiều ngày bằng cách giả lập phản hồi `/growth/by-patient`. Cần `UI_AUDIT_WEB` = địa chỉ IP LAN hiện tại.

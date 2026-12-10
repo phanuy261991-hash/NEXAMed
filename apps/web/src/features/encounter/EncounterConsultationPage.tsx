@@ -50,6 +50,9 @@ import { InfoPill } from '../../shared/ui/InfoPill';
 import { formatWeightKg } from '../../shared/format/weight';
 import { BirthHistoryConsultCard } from '../birth-history/BirthHistoryCard';
 import { capabilitiesOf } from '../branch/specialty-capabilities';
+import { GrowthConsultCard } from '../growth/GrowthConsultCard';
+import { GROWTH_MAX_AGE_YEARS } from '../growth/growth-model';
+import { FrameCollapseContext, useFrameCollapseStore } from '../patient/frame-collapse';
 import { specialtyLabel } from '../branch/branch-specialty';
 import { OverflowTabs } from '../../shared/ui/OverflowTabs';
 import { EncounterImagesTab } from '../patient-document/EncounterImagesTab';
@@ -209,6 +212,7 @@ export function EncounterConsultationPage() {
   const resultReturnedKey = (clinicalOrderQuery.data?.order?.items ?? []).filter((i) => i.resultReturnedAt !== null).map((i) => `${i.id}:${i.resultReturnedAt}`).join('|');
   const clinicalOrderCount = (clinicalOrderQuery.data?.order?.items.filter((i) => i.packageId === null).length ?? 0) + (clinicalOrderQuery.data?.order?.packages.length ?? 0);
   const doctorDisplayName = useAuthStore((s) => s.user?.displayName ?? s.user?.fullName) ?? '';
+  const frameCollapse = useFrameCollapseStore(`nexamed.consult-frames.${useAuthStore((s) => s.user?.id) ?? 'anon'}`);
 
   useBreadcrumb([
     { label: 'Khám bệnh', to: '/reception/doctor-queue' },
@@ -1042,7 +1046,7 @@ export function EncounterConsultationPage() {
       )}
 
       {vitalsDialogOpen && (
-        <VitalSignsDialog encounterId={encounterId} current={vitalSigns} specialty={encounter.specialty} patientDob={patient.dob} onClose={() => setVitalsDialogOpen(false)} />
+        <VitalSignsDialog encounterId={encounterId} patientId={patient.id} current={vitalSigns} specialty={encounter.specialty} patientDob={patient.dob} onClose={() => setVitalsDialogOpen(false)} />
       )}
 
       {openHistoryItem && (
@@ -1087,10 +1091,13 @@ export function EncounterConsultationPage() {
 
           {historyPanelTab === 'personal' && (
             <div className="scroll-hover flex-1 overflow-y-auto p-3">
+              <FrameCollapseContext.Provider value={frameCollapse}>
               <div className="flex flex-col gap-3">
                 <BirthHistoryConsultCard patientId={patient.id} patientName={patient.fullName} />
 
-                <HistoryBoxCard title="Tiền sử dị ứng" onAdd={() => setHistoryDialogOpen(true)}>
+                {encounterCaps.growthChart && calculateAgeYears(patient.dob) <= GROWTH_MAX_AGE_YEARS && <GrowthConsultCard patientId={patient.id} patientName={patient.fullName} patientCode={patient.patientCode} />}
+
+                <HistoryBoxCard title="Tiền sử dị ứng" frameKey="allergy" onAdd={() => setHistoryDialogOpen(true)}>
                   {patient.allergens.length === 0 ? (
                     <p className="text-[13px] text-slate-400">Chưa ghi nhận dị ứng nào.</p>
                   ) : (
@@ -1108,6 +1115,7 @@ export function EncounterConsultationPage() {
 
                 <FamilyHistoryCard familyHistoryRows={patient.familyHistoryRows} onAdd={() => setHistoryDialogOpen(true)} />
               </div>
+              </FrameCollapseContext.Provider>
             </div>
           )}
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { PencilSimple, Plus, Warning } from '@phosphor-icons/react';
+import { CaretDown, PencilSimple, Plus, Warning } from '@phosphor-icons/react';
 import type { PatientAllergenItem } from '@nexamed/shared';
+import { useFrameCollapse } from './frame-collapse';
 
 /**
  * Chip 1 dị ứng — dùng chung cho phần hiện sẵn (`onBar`: nền trắng trên thanh đỏ) lẫn danh sách đầy đủ trong dropdown "xem thêm" (nền đỏ đặc chữ trắng trên nền trắng của dropdown).
@@ -91,6 +92,7 @@ export function HistoryBoxCard({
   title,
   onAdd,
   actionLabel = 'Thêm',
+  frameKey,
   children,
 }: {
   title: string;
@@ -98,13 +100,27 @@ export function HistoryBoxCard({
   onAdd?: () => void;
   /** "Thêm" (mặc định, có dấu +) hoặc "Sửa" (có bút chì) — khung đã có dữ liệu dùng "Sửa" (gói Nhi N1, Tiền sử sinh). */
   actionLabel?: 'Thêm' | 'Sửa';
+  /** Có khoá + đang ở màn khám (có `FrameCollapseContext`) thì tiêu đề bấm được để thu gọn/xổ khung; lựa chọn được nhớ theo từng người. */
+  frameKey?: string;
   children: React.ReactNode;
 }) {
+  const frames = useFrameCollapse();
+  const collapsible = frameKey !== undefined && frames !== null;
+  const collapsed = collapsible && frames.isCollapsed(frameKey);
   const ActionIcon = actionLabel === 'Sửa' ? PencilSimple : Plus;
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-3.5 shadow-sm">
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <h3 className="text-[11px] font-semibold uppercase tracking-wide text-slate-700">{title}</h3>
+      <div className={`${collapsed ? '' : 'mb-2 '}flex items-center justify-between gap-2`}>
+        <h3 className="text-[11px] font-semibold uppercase tracking-wide text-slate-700">
+          {collapsible ? (
+            <button type="button" onClick={() => frames.toggle(frameKey)} aria-expanded={!collapsed} className="flex items-center gap-1 uppercase tracking-wide hover:text-blue-600">
+              <CaretDown size={11} weight="bold" className={collapsed ? '-rotate-90' : ''} aria-hidden="true" />
+              {title}
+            </button>
+          ) : (
+            title
+          )}
+        </h3>
         {onAdd && (
           <button
             type="button"
@@ -116,7 +132,7 @@ export function HistoryBoxCard({
           </button>
         )}
       </div>
-      {children}
+      {!collapsed && children}
     </div>
   );
 }

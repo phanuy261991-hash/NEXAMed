@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Heartbeat } from '@phosphor-icons/react';
 import type { VitalSignResponse } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
 import { ageInYears } from '../../shared/format/age';
 import { Button } from '../../shared/ui/Button';
 import { capabilitiesOf, showsHeadCircumference } from '../branch/specialty-capabilities';
+import { GrowthPreviewSummary, GrowthZHint } from '../growth/GrowthPreview';
+import { useGrowthPreview, useInvalidatePatientGrowth } from '../growth/growth.queries';
 import { useRecordVitalSignsMutation } from './encounter.queries';
 
 interface FieldState {
@@ -33,6 +35,14 @@ function toFieldState(vitals: VitalSignResponse | null): FieldState {
   };
 }
 
+/** Đổi số gõ sang đơn vị lưu; ngoài khoảng máy chủ nhận thì bỏ (chưa tính Z thay vì gọi lỗi). */
+function toUnit(raw: string, factor: number, max: number): number | undefined {
+  const n = toNumber(raw);
+  if (n === undefined) return undefined;
+  const value = Math.round(n * factor);
+  return value >= 1 && value <= max ? value : undefined;
+}
+
 function toNumber(raw: string): number | undefined {
   const trimmed = raw.trim();
   if (trimmed === '') return undefined;
@@ -48,12 +58,15 @@ function toNumber(raw: string): number | undefined {
  */
 export function VitalSignsDialog({
   encounterId,
+  patientId,
   current,
   specialty,
   patientDob,
   onClose,
 }: {
   encounterId: string;
+  /** Bệnh nhân của lượt khám — để tính thử Z-score WHO khi nhập cân nặng/chiều cao/vòng đầu (gói Nhi N2). */
+  patientId: string;
   current: VitalSignResponse | null;
   /** Chuyên khoa đã đóng dấu vào lượt khám (`encounter.specialty`) — quyết định ô Vòng đầu và độ mịn cân nặng (gói Nhi N1, #330). */
   specialty: string;
@@ -66,6 +79,14 @@ export function VitalSignsDialog({
   const [fields, setFields] = useState<FieldState>(() => toFieldState(current));
   const [error, setError] = useState<string | null>(null);
   const mutation = useRecordVitalSignsMutation(encounterId);
+  const invalidateGrowth = useInvalidatePatientGrowth(patientId);
+  const growthOn = caps.growthChart && (ageInYears(patientDob) ?? 99) <= 19;
+  const preview = useGrowthPreview(
+    patientId,
+    { weightGram: toUnit(fields.weightKg, 1000, 300_000), heightMm: toUnit(fields.heightCm, 10, 2_500), headCircumferenceMm: showHead ? toUnit(fields.headCm, 10, 800) : undefined },
+    growthOn,
+  );
+  const results = preview.data?.evaluation?.results;
 
   function set<K extends keyof FieldState>(key: K, value: string) {
     setFields((f) => ({ ...f, [key]: value }));
@@ -93,6 +114,7 @@ export function VitalSignsDialog({
     }
     try {
       await mutation.mutateAsync(body);
+      void invalidateGrowth();
       onClose();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Không lưu được sinh hiệu, vui lòng thử lại.');
@@ -102,7 +124,7 @@ export function VitalSignsDialog({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4" role="dialog" aria-modal="true" aria-labelledby="vital-signs-title">
       <form
-        className="w-full max-w-lg overflow-hidden rounded-xl bg-white shadow-2xl"
+        className="w-full max-w-2xl overflow-hidden rounded-xl bg-white shadow-2xl"
         onSubmit={(e) => {
           e.preventDefault();
           void handleSubmit();
@@ -126,10 +148,11 @@ export function VitalSignsDialog({
             <VitalInput id="vs-rr" label="Nhịp thở (l/p)" value={fields.respiratoryRate} onChange={(v) => set('respiratoryRate', v)} />
             <VitalInput id="vs-bps" label="HA tâm thu" value={fields.bpSystolic} onChange={(v) => set('bpSystolic', v)} />
             <VitalInput id="vs-bpd" label="HA tâm trương" value={fields.bpDiastolic} onChange={(v) => set('bpDiastolic', v)} />
-            <VitalInput id="vs-weight" label="Cân nặng (kg)" value={fields.weightKg} onChange={(v) => set('weightKg', v)} step={weightStep} />
-            <VitalInput id="vs-height" label="Chiều cao (cm)" value={fields.heightCm} onChange={(v) => set('heightCm', v)} step="0.1" />
-            {showHead && <VitalInput id="vs-head" label="Vòng đầu (cm)" value={fields.headCm} onChange={(v) => set('headCm', v)} step="0.1" />}
+            <VitalInput id="vs-weight" label="Cân nặng (kg)" value={fields.weightKg} onChange={(v) => set('weightKg', v)} step={weightStep} hint={growthOn ? <GrowthZHint result={results?.WEIGHT_FOR_AGE} /> : undefined} />
+            <VitalInput id="vs-height" label="Chiều cao (cm)" value={fields.heightCm} onChange={(v) => set('heightCm', v)} step="0.1" hint={growthOn ? <GrowthZHint result={results?.LENGTH_HEIGHT_FOR_AGE} /> : undefined} />
+            {showHead && <VitalInput id="vs-head" label="Vòng đầu (cm)" value={fields.headCm} onChange={(v) => set('headCm', v)} step="0.1" hint={growthOn ? <GrowthZHint result={results?.HEAD_CIRCUMFERENCE_FOR_AGE} /> : undefined} />}
           </div>
+          {growthOn && <GrowthPreviewSummary evaluation={preview.data?.evaluation} />}
 
           {error && <p className="mt-3 text-xs font-medium text-rose-600">{error}</p>}
         </div>
@@ -153,12 +176,14 @@ function VitalInput({
   value,
   onChange,
   step,
+  hint,
 }: {
   id: string;
   label: string;
   value: string;
   onChange: (value: string) => void;
   step?: string;
+  hint?: ReactNode;
 }) {
   return (
     <div>
@@ -174,6 +199,7 @@ function VitalInput({
         onChange={(e) => onChange(e.target.value)}
         className="w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-[15px] font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
       />
+      {hint}
     </div>
   );
 }

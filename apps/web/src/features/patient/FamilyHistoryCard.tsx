@@ -8,7 +8,7 @@ import { HistoryBoxCard } from './AllergyBanner';
  */
 export function FamilyHistoryCard({ familyHistoryRows, onAdd }: { familyHistoryRows: PatientFamilyHistoryItem[]; onAdd: () => void }) {
   return (
-    <HistoryBoxCard title="Tiền sử gia đình" onAdd={onAdd}>
+    <HistoryBoxCard title="Tiền sử gia đình" frameKey="family" onAdd={onAdd}>
       {familyHistoryRows.length === 0 ? (
         <p className="text-[13px] text-slate-400">Chưa ghi nhận.</p>
       ) : (

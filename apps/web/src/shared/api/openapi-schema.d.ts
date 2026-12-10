@@ -5750,7 +5750,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        kind: "LAB" | "VITALS";
+                        kind: "LAB" | "VITALS" | "GROWTH";
                         count: number;
                     };
                 };
