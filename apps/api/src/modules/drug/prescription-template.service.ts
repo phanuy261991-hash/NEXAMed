@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConcurrentModificationError } from '@nexamed/core';
-import { resolvePrescriptionItemDose } from '@nexamed/shared';
+import { areItemDosesOnDrugGrid, resolvePrescriptionItemDose } from '@nexamed/shared';
 import type { Drug } from '@prisma/client';
 import type {
   CreatePrescriptionTemplateRequest,
@@ -106,6 +106,9 @@ export class PrescriptionTemplateService {
    * toCreateItemData()`. */
   private toItemData(item: CreatePrescriptionTemplateRequest['items'][number], drugs: Map<string, Drug>) {
     const drug = drugs.get(item.drugId);
+    if (!areItemDosesOnDrugGrid(item, drug ? drug.doseStepMilli / 1000 : null)) {
+      throw new BadRequestException(`Liều của ${drug?.name ?? 'thuốc'} không đúng bước liều của thuốc (¼ hoặc 0,1 nếu thuốc đặt bước 0,1).`);
+    }
     // Đơn mẫu không lưu tên đơn vị liều: chỉ cần biết thuốc CÓ đơn vị liều hay không (quyết kiểu kê cố định + dung tích để tính số lượng), nên mã đủ dùng.
     const dose = resolvePrescriptionItemDose(item, drug ? { doseMode: drug.doseMode, doseUnitName: drug.doseUnitCode, dosePerBaseUnit: drug.dosePerBaseUnit === null ? null : Number(drug.dosePerBaseUnit) } : null);
     if (dose.doseMode === 'SCHEDULED' && dose.durationDays === null) {

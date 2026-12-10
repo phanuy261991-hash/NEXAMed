@@ -1,21 +1,11 @@
 import { useState } from 'react';
-import { doseToQuartersPreview, formatDoseAmountPreview, formatDoseDecimalPreview, parseDoseInput } from './prescription-dose-preview';
+import { formatDoseAmountPreview, formatDoseDecimalPreview, parseDoseInput } from './prescription-dose-preview';
 
 /**
  * Các ô nhập liều dùng theo buổi có hỗ trợ liều LẺ (#241, mockup đã duyệt) — dùng chung cho màn kê đơn,
  * hộp "Sửa đơn" và trang "Đơn thuốc mẫu". Nhận/trả giá trị dạng CHUỖI SỐ THẬP PHÂN chuẩn ('' | '0.5' | '1') để
  * khớp `DraftLine` sẵn có; hiển thị dạng ½, 1½.
  */
-
-/** Dãy liều gợi ý Sáng·Trưa·Chiều·Tối. Thuốc không chia được chỉ nhận các dãy số nguyên. */
-export const DOSE_PATTERNS: readonly (readonly [number, number, number, number])[] = [
-  [1, 0, 0, 0],
-  [1, 0, 0, 1],
-  [1, 1, 0, 1],
-  [1, 1, 1, 1],
-  [0.5, 0, 0, 0.5],
-  [0.5, 0.5, 0.5, 0.5],
-];
 
 function formatDoseText(value: string, decimal = false): string {
   if (value === '') return '';
@@ -34,6 +24,7 @@ export function DoseInput({
   onFocus,
   disabled,
   decimal = false,
+  step,
 }: {
   id?: string;
   label: string;
@@ -44,6 +35,8 @@ export function DoseInput({
   disabled?: boolean;
   /** Hiện kiểu thập phân (2,5) thay vì ký hiệu ½ ¼ — cho liều tính bằng ml. */
   decimal?: boolean;
+  /** Bước liều của thuốc (#334): 0,1 thì ô nhận thêm 0,1/2,3...; bỏ trống = lưới ¼. */
+  step?: number;
 }) {
   // `null` = đang hiển thị giá trị đã chốt; chuỗi = người dùng đang gõ dở.
   const [editingText, setEditingText] = useState<string | null>(null);
@@ -57,7 +50,7 @@ export function DoseInput({
 
   function commit() {
     if (editingText === null) return;
-    const parsed = parseDoseInput(editingText);
+    const parsed = parseDoseInput(editingText, step);
     setEditingText(null);
     if (parsed === null) return;
     const next = parsed === '' ? '' : String(parsed);
@@ -90,44 +83,59 @@ export function DoseInput({
   );
 }
 
-const PILL_BASE = 'rounded-full border px-2.5 py-0.5 font-mono text-[13px] font-semibold tabular-nums transition-colors';
-const PILL_IDLE = 'border-slate-300 bg-white text-slate-800 hover:border-blue-400 hover:bg-brand-teal-tint';
-const PILL_ON = 'border-brand-teal bg-brand-teal text-white';
+export const INPUT_BOX =
+  'h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-50 disabled:text-slate-400';
 
-/** Dãy pill liều gợi ý — bấm điền 4 ô, bấm lại pill đang chọn thì xoá (`onPick(null)`). */
-export function DosePatternPills({
-  doses,
-  splittable,
+/** Ô có hậu tố đơn vị bên phải ("gói", "lần / 24 tiếng") — đúng mockup màn 3; dùng chung cho dải nhập nhanh và "Khi cần". */
+export function SuffixField({
+  id,
+  label,
+  value,
+  suffix,
+  suffixWidthClass,
   disabled,
-  onPick,
+  inputMode = 'decimal',
+  onChange,
+  onBlur,
+  onFocus,
+  onKeyDown,
 }: {
-  /** 4 liều hiện tại (Sáng, Trưa, Chiều, Tối) dạng số. */
-  doses: readonly [number, number, number, number];
-  splittable: boolean;
+  id: string;
+  label: string;
+  value: string;
+  suffix: string;
+  suffixWidthClass: string;
   disabled?: boolean;
-  onPick: (pattern: readonly [number, number, number, number] | null) => void;
+  inputMode?: 'decimal' | 'numeric';
+  onChange: (v: string) => void;
+  onBlur?: () => void;
+  onFocus?: () => void;
+  onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
 }) {
-  const hasAny = doses.some((d) => doseToQuartersPreview(d) > 0);
-  const patterns = splittable ? DOSE_PATTERNS : DOSE_PATTERNS.filter((p) => p.every((d) => doseToQuartersPreview(d) % 4 === 0));
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <span className="mr-0.5 text-xs font-semibold text-slate-500">Gợi ý liều (Sáng · Trưa · Chiều · Tối)</span>
-      {patterns.map((p) => {
-        const on = hasAny && p.every((d, i) => doseToQuartersPreview(d) === doseToQuartersPreview(doses[i]!));
-        return (
-          <button
-            key={p.join('-')}
-            type="button"
-            disabled={disabled}
-            aria-pressed={on}
-            aria-label={`Sáng ${formatDoseAmountPreview(p[0])}, Trưa ${formatDoseAmountPreview(p[1])}, Chiều ${formatDoseAmountPreview(p[2])}, Tối ${formatDoseAmountPreview(p[3])}`}
-            onClick={() => onPick(on ? null : p)}
-            className={`${PILL_BASE} ${on ? PILL_ON : PILL_IDLE} disabled:opacity-50`}
-          >
-            {p.map(formatDoseAmountPreview).join('·')}
-          </button>
-        );
-      })}
+    <div>
+      <label htmlFor={id} className="mb-1 block text-[13px] font-semibold text-slate-800">
+        {label}
+      </label>
+      <div className="relative">
+        <input
+          id={id}
+          type="text"
+          inputMode={inputMode}
+          autoComplete="off"
+          value={value}
+          disabled={disabled}
+          onChange={(e) => onChange(e.target.value)}
+          onBlur={onBlur}
+          onFocus={(e) => {
+            e.currentTarget.select();
+            onFocus?.();
+          }}
+          onKeyDown={onKeyDown}
+          className={`${INPUT_BOX} ${suffixWidthClass}`}
+        />
+        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-600">{suffix}</span>
+      </div>
     </div>
   );
 }
@@ -139,11 +147,11 @@ const QUICK_CHIPS: readonly { label: string; value: number }[] = [
   { label: '2', value: 2 },
 ];
 
-/** Hàng nút chọn nhanh ¼ · ½ · 1 · 2 cho ô liều đang đứng (`onPick(null)` = xoá ô). */
-export function DoseQuickChips({ onPick }: { onPick: (value: number | null) => void }) {
+/** Hàng nút chọn nhanh ¼ · ½ · 1 · 2 cho một ô liều (`onPick(null)` = xoá ô). */
+export function DoseQuickChips({ label = 'Điền nhanh', onPick }: { label?: string; onPick: (value: number | null) => void }) {
   return (
     <div className="flex items-center gap-1.5">
-      <span className="text-xs font-semibold text-slate-500">Điền nhanh</span>
+      <span className="text-xs font-semibold text-slate-500">{label}</span>
       {QUICK_CHIPS.map((c) => (
         <button
           key={c.label}

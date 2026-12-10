@@ -2,6 +2,15 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 10/12/2026 (phần 3) — N3 UX kê đơn: dải "Nhập nhanh" + bước liều 0,1 mL (`docs/DECISIONS.md` #335)
+
+- DB: migration `20261210110000_dose_grid_twentieth` — lưới liều 1/20 (CHECK `prescription_item_dose_grid_check`, `prescription_template_item_dose_grid_check`, `*_dose_mode_check`, `drug_dose_preset_dose_check`); `ERD-3.md`, `ERD.md` v2.07.
+- shared/core: đổi tên theo lưới mới (`doseToUnits`, `doseAmountSchema`, `unitsPerBaseUnit`…); mới `isDoseOnDrugGrid`, `areItemDosesOnDrugGrid` (¼ luôn hợp lệ, thuốc bước 0,1 nhận thêm bội của 0,1).
+- API: kiểm bước liều khi lưu đơn nháp/đính chính, đơn thuốc mẫu và liều mẫu của thuốc (400 tiếng Việt); form thuốc mở bước `0,1 (thuốc nước mL)`.
+- Web: dải "Nhập nhanh" (`DoseQuickBand`, `dose-quick-fill.ts`): Mỗi lần × Số lần hoặc Cách nhau N tiếng × Số ngày tự rải vào bốn buổi; khung vàng "quá dày/không chia đều" + "Chuyển sang Khi cần"; Enter đi Mỗi lần → Số lần → Số ngày → Hướng dẫn dùng; con trỏ nhảy vào "Mỗi lần" sau khi thêm thuốc; bỏ hàng dãy liều gợi ý cũ.
+- Sửa lỗi: (1) thuốc ĐẦU TIÊN của đơn mất con trỏ — nguyên nhân: đơn đổi id từ `new` nên các dòng nạp lại từ máy chủ với khoá mới, ô vừa focus bị dựng lại; nay giữ khoá dòng theo `drugId` khi nạp lại. (2) `timesFromGapHours(5)` trả "không chia đều" thay vì "quá dày" (so số lần đã làm tròn xuống); nay so `24 / gap > 4`. Test chặn tái phạm: `dose-quick-fill.spec.ts`, `quick-band-check.cjs`. (3) Excel nhập liều mẫu: lưới schema nới sang 1/20 nên liều 0,3 lọt qua bước xem trước (full API đỏ 1 ca `drug-import-http` "Liều mẫu"); nay `drug-import.service.ts` kiểm thêm `isDoseOnDrugGrid` bước ¼ (Excel chưa có cột bước liều). Test: ca đó trong `drug-import-http.spec.ts`.
+- Kiểm: shared 159 ca, web encounter + drug 160 ca, API `prescription-dose-control-http.spec` 19 ca (có cô lập công ty), `scripts/ui-audit/quick-band-check.cjs` đạt toàn bộ qua Chrome thật (IP LAN HTTP, 1280/1920/2560). `pnpm typecheck` + `pnpm lint` sạch.
+
 ## 10/12/2026 (phần 2) — N3 "Kiểm soát liều khi kê đơn" cho mọi thuốc (`docs/DECISIONS.md` #334)
 
 - DB: bảng `drug_dose_rule` (quy tắc liều theo khoảng tuổi/cân nặng, chung cả công ty), `drug.dose_strength_mg/per` (hàm lượng), `drug.dose_step_milli` (bước liều); `ERD-3.md`, `ERD.md` v2.06.

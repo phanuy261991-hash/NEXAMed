@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { allBranchesQuerySchema } from './branch';
-import { doseModeSchema, doseQuarterSchema, hasAnyDose } from './prescription';
+import { doseModeSchema, doseAmountSchema, hasAnyDose } from './prescription';
 import { MAX_DRUG_DOSE_RULES, doseStepSchema, doseStrengthSchema, drugDoseRuleInputSchema, drugDoseRuleItemSchema } from './drug-dose-rule';
 
 /**
@@ -65,10 +65,10 @@ export const dosePerBaseUnitSchema = z
 export const drugDosePresetInputSchema = z
   .object({
     name: z.string().trim().min(1, 'Nhập tên nhóm (ví dụ Người lớn).').max(60),
-    doseMorning: doseQuarterSchema,
-    doseNoon: doseQuarterSchema,
-    doseAfternoon: doseQuarterSchema,
-    doseEvening: doseQuarterSchema,
+    doseMorning: doseAmountSchema,
+    doseNoon: doseAmountSchema,
+    doseAfternoon: doseAmountSchema,
+    doseEvening: doseAmountSchema,
   })
   .refine((p) => hasAnyDose(p), { message: 'Liều mẫu phải có ít nhất một buổi lớn hơn 0.', path: ['doseMorning'] });
 export type DrugDosePresetInput = z.infer<typeof drugDosePresetInputSchema>;

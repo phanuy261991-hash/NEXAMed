@@ -50,8 +50,8 @@ export function parseDosePerBaseUnit(text: string): number | null {
 }
 
 /** Một ô liều: để trống = 0; sai định dạng/không phải bội ¼ = `null`. */
-function parseCell(text: string): number | null {
-  const parsed = parseDoseInput(text);
+function parseCell(text: string, doseStep?: number): number | null {
+  const parsed = parseDoseInput(text, doseStep);
   if (parsed === '') return 0;
   return parsed;
 }
@@ -66,7 +66,7 @@ export interface DoseConfigIssue {
  * Lỗi cấu hình liều hiện tại (rỗng = hợp lệ): đơn vị liều và dung tích cùng có hoặc cùng không; mỗi dòng liều mẫu có tên + liều hợp lệ (bội ¼) + ít nhất một buổi > 0; tên không trùng.
  * Khớp luật của máy chủ (`checkDoseConfig`, `drugDosePresetInputSchema`) để báo lỗi sớm tại form.
  */
-export function validateDoseConfig(input: { doseUnitCode: string; dosePerBaseUnit: string; rows: DosePresetRow[] }): DoseConfigIssue[] {
+export function validateDoseConfig(input: { doseUnitCode: string; dosePerBaseUnit: string; rows: DosePresetRow[]; doseStep?: number }): DoseConfigIssue[] {
   const issues: DoseConfigIssue[] = [];
   const hasUnit = input.doseUnitCode.trim() !== '';
   const per = parseDosePerBaseUnit(input.dosePerBaseUnit);
@@ -83,9 +83,9 @@ export function validateDoseConfig(input: { doseUnitCode: string; dosePerBaseUni
       issues.push({ row: index, message: 'Nhập tên nhóm (ví dụ Người lớn).' });
       return;
     }
-    const cells = DOSE_FIELDS.map((f) => parseCell(row[f]));
+    const cells = DOSE_FIELDS.map((f) => parseCell(row[f], input.doseStep));
     if (cells.some((c) => c === null)) {
-      issues.push({ row: index, message: `Liều của "${name}" phải là số, bội của ¼ (ví dụ 2,5 hoặc 10).` });
+      issues.push({ row: index, message: input.doseStep === 0.1 ? `Liều của "${name}" phải là số, bội của ¼ hoặc 0,1 (ví dụ 2,5 hoặc 4,1).` : `Liều của "${name}" phải là số, bội của ¼ (ví dụ 2,5 hoặc 10).` });
       return;
     }
     if (cells.every((c) => c === 0)) issues.push({ row: index, message: `"${name}" phải có ít nhất một buổi lớn hơn 0.` });
@@ -97,15 +97,15 @@ export function validateDoseConfig(input: { doseUnitCode: string; dosePerBaseUni
 }
 
 /** Dữ liệu gửi máy chủ — bỏ dòng trống. Chỉ gọi khi `validateDoseConfig` không còn lỗi. */
-export function buildDosePresets(rows: DosePresetRow[]): DrugDosePresetInput[] {
+export function buildDosePresets(rows: DosePresetRow[], doseStep?: number): DrugDosePresetInput[] {
   return rows
     .filter((row) => !isPresetRowEmpty(row))
     .map((row) => ({
       name: row.name.trim(),
-      doseMorning: parseCell(row.doseMorning) ?? 0,
-      doseNoon: parseCell(row.doseNoon) ?? 0,
-      doseAfternoon: parseCell(row.doseAfternoon) ?? 0,
-      doseEvening: parseCell(row.doseEvening) ?? 0,
+      doseMorning: parseCell(row.doseMorning, doseStep) ?? 0,
+      doseNoon: parseCell(row.doseNoon, doseStep) ?? 0,
+      doseAfternoon: parseCell(row.doseAfternoon, doseStep) ?? 0,
+      doseEvening: parseCell(row.doseEvening, doseStep) ?? 0,
     }));
 }
 

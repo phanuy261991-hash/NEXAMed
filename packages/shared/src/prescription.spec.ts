@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   amendPrescriptionRequestSchema,
-  computePrescriptionExactQuarters,
+  areItemDosesOnDrugGrid,
+  computePrescriptionExactUnits,
   computePrescriptionQuantity,
-  doseQuarterSchema,
+  doseAmountSchema,
   formatDoseAmount,
   formatDoseSummary,
   hasAnyDose,
   hasFractionalDose,
+  isDoseOnDrugGrid,
   savePrescriptionItemsRequestSchema,
 } from './prescription';
 
@@ -48,7 +50,13 @@ describe('liều lẻ (#241)', () => {
 
   it('tổng lẻ thì LÀM TRÒN LÊN: ½ × 1 lần × 7 ngày = 3,5 → 4 viên', () => {
     expect(computePrescriptionQuantity(P(0.5, 0, 0, 0), 7)).toBe(4);
-    expect(computePrescriptionExactQuarters(P(0.5, 0, 0, 0), 7)).toBe(14);
+    expect(computePrescriptionExactUnits(P(0.5, 0, 0, 0), 7)).toBe(70);
+  });
+
+  it('thuốc nước bước 0,1 mL: 4,5 mL × 3 lần × 5 ngày = 67,5 mL → 2 chai 60 mL, không sai số số thực', () => {
+    expect(computePrescriptionExactUnits(P(4.5, 4.5, 0, 4.5), 5)).toBe(1350);
+    expect(computePrescriptionQuantity(P(4.5, 4.5, 0, 4.5), 5, 60)).toBe(2);
+    expect(computePrescriptionExactUnits(P(0.1, 0.1, 0.1, 0), 3)).toBe(18);
   });
 
   it('¼ viên: ¼ × 3 lần × 5 ngày = 3,75 → 4; đúng 4 viên khi chia hết', () => {
@@ -60,12 +68,32 @@ describe('liều lẻ (#241)', () => {
     expect(computePrescriptionQuantity(P(0.75, 0.75, 0.75, 0), 3)).toBe(7);
   });
 
-  it('doseQuarterSchema chỉ nhận bội của ¼ trong 0..99,75', () => {
-    expect(doseQuarterSchema.safeParse(0.25).success).toBe(true);
-    expect(doseQuarterSchema.safeParse(1.5).success).toBe(true);
-    expect(doseQuarterSchema.safeParse(0.3).success).toBe(false);
-    expect(doseQuarterSchema.safeParse(-0.5).success).toBe(false);
-    expect(doseQuarterSchema.safeParse(100).success).toBe(false);
+  it('isDoseOnDrugGrid: ¼ luôn hợp lệ; chỉ thuốc bước 0,1 nhận thêm bội của 0,1', () => {
+    expect(isDoseOnDrugGrid(0.25)).toBe(true);
+    expect(isDoseOnDrugGrid(1.5, 0.5)).toBe(true);
+    expect(isDoseOnDrugGrid(4.1)).toBe(false);
+    expect(isDoseOnDrugGrid(4.1, 0.25)).toBe(false);
+    expect(isDoseOnDrugGrid(4.1, 0.1)).toBe(true);
+    expect(isDoseOnDrugGrid(4.5, 0.1)).toBe(true);
+    expect(isDoseOnDrugGrid(0.25, 0.1)).toBe(true);
+    expect(isDoseOnDrugGrid(0.33, 0.1)).toBe(false);
+  });
+
+  it('areItemDosesOnDrugGrid: kiểm cả 4 buổi lẫn liều mỗi lần của "Khi cần"', () => {
+    expect(areItemDosesOnDrugGrid(P(4.1, 0, 0, 4.1), 0.1)).toBe(true);
+    expect(areItemDosesOnDrugGrid(P(4.1, 0, 0, 4.1))).toBe(false);
+    expect(areItemDosesOnDrugGrid({ ...P(0, 0, 0, 0), singleDose: 2.3 }, 0.1)).toBe(true);
+    expect(areItemDosesOnDrugGrid({ ...P(0, 0, 0, 0), singleDose: 2.3 }, 0.25)).toBe(false);
+    expect(areItemDosesOnDrugGrid({ ...P(1, 0, 0, 0), singleDose: null })).toBe(true);
+  });
+
+  it('doseAmountSchema nhận bội của 1/20 (¼ và 0,1) trong 0..99,75', () => {
+    expect(doseAmountSchema.safeParse(0.25).success).toBe(true);
+    expect(doseAmountSchema.safeParse(1.5).success).toBe(true);
+    expect(doseAmountSchema.safeParse(0.3).success).toBe(true);
+    expect(doseAmountSchema.safeParse(0.33).success).toBe(false);
+    expect(doseAmountSchema.safeParse(-0.5).success).toBe(false);
+    expect(doseAmountSchema.safeParse(100).success).toBe(false);
   });
 
   it('formatDoseAmount hiện phân số: 0,5 → ½, 1,5 → 1½, 2 → 2, 0,25 → ¼, 0 → 0', () => {

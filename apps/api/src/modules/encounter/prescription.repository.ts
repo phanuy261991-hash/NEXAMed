@@ -181,6 +181,8 @@ export interface DrugDoseConfig {
   doseMode: DoseMode;
   doseUnitName: string | null;
   dosePerBaseUnit: number | null;
+  /** Bước liều của thuốc (#334): 0,25 / 0,5 / 0,1 — quyết lưới liều được nhận (`isDoseOnDrugGrid`). */
+  doseStep: number;
 }
 
 /** Chỗ DUY NHẤT gọi Prisma cho bảng `prescription`/`prescription_item` (Sprint 4, S4-01/02/04) — theo .claude/docs/coding-standards.md. */
@@ -198,7 +200,7 @@ export class PrescriptionRepository {
     if (drugIds.length === 0) return new Map();
     const rows = await tx.drug.findMany({
       where: { tenantId, id: { in: drugIds }, deletedAt: null },
-      select: { id: true, name: true, internalUseOnly: true, doseMode: true, doseUnitCode: true, dosePerBaseUnit: true },
+      select: { id: true, name: true, internalUseOnly: true, doseMode: true, doseUnitCode: true, dosePerBaseUnit: true, doseStepMilli: true },
     });
     // Đơn vị liều của thuốc lưu bằng MÃ danh mục "Đơn vị tính" — chụp vào dòng đơn bằng TÊN hiển thị (mã không còn nghĩa khi in). Không tìm thấy tên thì giữ mã.
     const unitCodes = [...new Set(rows.map((r) => r.doseUnitCode).filter((c): c is string => c !== null))];
@@ -207,7 +209,7 @@ export class PrescriptionRepository {
     return new Map(
       rows.map((r) => [
         r.id,
-        { internalUseOnly: r.internalUseOnly, name: r.name, doseMode: r.doseMode, doseUnitName: r.doseUnitCode === null ? null : (nameByCode.get(r.doseUnitCode) ?? r.doseUnitCode), dosePerBaseUnit: r.dosePerBaseUnit === null ? null : Number(r.dosePerBaseUnit) },
+        { internalUseOnly: r.internalUseOnly, name: r.name, doseMode: r.doseMode, doseUnitName: r.doseUnitCode === null ? null : (nameByCode.get(r.doseUnitCode) ?? r.doseUnitCode), dosePerBaseUnit: r.dosePerBaseUnit === null ? null : Number(r.dosePerBaseUnit), doseStep: r.doseStepMilli / 1000 },
       ]),
     );
   }

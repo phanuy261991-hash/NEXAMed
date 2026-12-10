@@ -6,8 +6,11 @@
  * lượng THẬT lúc lưu luôn do backend tính lại — các hàm này chỉ dùng để xem trước/hiển thị ở web.
  * Sửa logic ở bản gốc thì PHẢI sửa lại y hệt ở đây.
  *
- * Liều lẻ (#241): bước nhỏ nhất ¼ viên, mọi phép cộng/nhân đi qua SỐ NGUYÊN theo đơn vị ¼ viên.
+ * Liều lẻ (#241, #334): lưới 1/20 đơn vị liều (¼ cho viên, 0,1 cho thuốc nước mL), mọi phép cộng/nhân đi qua SỐ NGUYÊN theo đơn vị 1/20.
  */
+
+/** Số nấc của một đơn vị liều — khớp `DOSE_GRID` ở shared. */
+export const DOSE_GRID_PREVIEW = 20;
 export interface PrescriptionDosePeriodsPreview {
   doseMorning: number;
   doseNoon: number;
@@ -15,36 +18,38 @@ export interface PrescriptionDosePeriodsPreview {
   doseEvening: number;
 }
 
-/** Liều → số nguyên đơn vị ¼ viên (1 viên = 4). */
-export function doseToQuartersPreview(dose: number): number {
-  return Math.round(dose * 4);
+/** Liều → số nguyên đơn vị 1/20 (1 đơn vị liều = 20). */
+export function doseToUnitsPreview(dose: number): number {
+  return Math.round(dose * DOSE_GRID_PREVIEW);
 }
 
-/** Tổng theo đơn vị ¼ viên (số nguyên) trước khi làm tròn. */
-export function computePrescriptionExactQuartersPreview(periods: PrescriptionDosePeriodsPreview, durationDays: number): number {
+/** Tổng theo đơn vị 1/20 (số nguyên) trước khi làm tròn. */
+export function computePrescriptionExactUnitsPreview(periods: PrescriptionDosePeriodsPreview, durationDays: number): number {
   const perDay =
-    doseToQuartersPreview(periods.doseMorning) +
-    doseToQuartersPreview(periods.doseNoon) +
-    doseToQuartersPreview(periods.doseAfternoon) +
-    doseToQuartersPreview(periods.doseEvening);
+    doseToUnitsPreview(periods.doseMorning) +
+    doseToUnitsPreview(periods.doseNoon) +
+    doseToUnitsPreview(periods.doseAfternoon) +
+    doseToUnitsPreview(periods.doseEvening);
   return perDay * durationDays;
 }
 
-/** Bao nhiêu "¼ đơn vị liều" thì tròn 1 đơn vị nhỏ nhất — khớp `quartersPerBaseUnit` ở shared (viên/gói = 4; dung dịch 60 ml/Hộp = 240). */
-export function quartersPerBaseUnitPreview(dosePerBaseUnit?: number | null): number {
-  return dosePerBaseUnit && dosePerBaseUnit > 0 ? Math.max(1, Math.round(dosePerBaseUnit * 4)) : 4;
+/** Bao nhiêu "1/20 đơn vị liều" thì tròn 1 đơn vị nhỏ nhất — khớp `unitsPerBaseUnit` ở shared (viên/gói = 20; dung dịch 60 ml/Hộp = 1200). */
+export function unitsPerBaseUnitPreview(dosePerBaseUnit?: number | null): number {
+  return dosePerBaseUnit && dosePerBaseUnit > 0 ? Math.max(1, Math.round(dosePerBaseUnit * DOSE_GRID_PREVIEW)) : DOSE_GRID_PREVIEW;
 }
 
 /** Tổng số nguyên đã LÀM TRÒN LÊN — khớp `computePrescriptionQuantity` ở backend. */
 export function computePrescriptionQuantityPreview(periods: PrescriptionDosePeriodsPreview, durationDays: number, dosePerBaseUnit?: number | null): number {
-  return Math.ceil(computePrescriptionExactQuartersPreview(periods, durationDays) / quartersPerBaseUnitPreview(dosePerBaseUnit));
+  return Math.ceil(computePrescriptionExactUnitsPreview(periods, durationDays) / unitsPerBaseUnitPreview(dosePerBaseUnit));
 }
 
 /** Liều một buổi dạng đọc được: 0,5 → "½", 1,5 → "1½", 2 → "2", 0,25 → "¼". */
 export function formatDoseAmountPreview(dose: number): string {
-  const quarters = doseToQuartersPreview(dose);
-  const whole = Math.floor(quarters / 4);
-  const frac = ['', '¼', '½', '¾'][quarters % 4] ?? '';
+  const units = doseToUnitsPreview(dose);
+  // Không nằm trên lưới ¼ (liều 0,1 của thuốc nước): hiện số thập phân. Khớp `formatDoseAmount` ở shared.
+  if (units % 5 !== 0) return formatDoseDecimalPreview(dose);
+  const whole = Math.floor(units / DOSE_GRID_PREVIEW);
+  const frac = ['', '¼', '½', '¾'][(units % DOSE_GRID_PREVIEW) / 5] ?? '';
   if (whole === 0 && frac === '') return '0';
   return `${whole > 0 ? whole : ''}${frac}`;
 }
@@ -85,21 +90,30 @@ export function formatPrescriptionDosePreview(
 
 /** Có liều lẻ (không phải số nguyên viên) ở ít nhất một buổi. */
 export function hasFractionalDosePreview(periods: PrescriptionDosePeriodsPreview): boolean {
-  return [periods.doseMorning, periods.doseNoon, periods.doseAfternoon, periods.doseEvening].some((d) => doseToQuartersPreview(d) % 4 !== 0);
+  return [periods.doseMorning, periods.doseNoon, periods.doseAfternoon, periods.doseEvening].some((d) => doseToUnitsPreview(d) % DOSE_GRID_PREVIEW !== 0);
 }
 
 /** Số thập phân kiểu Việt cho tổng lẻ: 10 → "2,5". */
-export function formatQuarterTotalVi(quarters: number): string {
-  return String(Math.round((quarters / 4) * 100) / 100).replace('.', ',');
+export function formatUnitTotalVi(units: number): string {
+  return String(Math.round((units / DOSE_GRID_PREVIEW) * 100) / 100).replace('.', ',');
 }
 
 const GLYPH_VALUE: Record<string, number> = { '¼': 0.25, '½': 0.5, '¾': 0.75 };
 
+function isMultipleOfPreview(dose: number, step: number): boolean {
+  return Math.abs(dose / step - Math.round(dose / step)) < 1e-9;
+}
+
+/** Liều có nằm trên lưới của thuốc không — khớp `isDoseOnDrugGrid` ở shared: ¼ luôn hợp lệ, bước 0,1 nhận thêm bội của 0,1. */
+export function isDoseOnDrugGridPreview(dose: number, doseStep?: number | null): boolean {
+  return isMultipleOfPreview(dose, 0.25) || (doseStep === 0.1 && isMultipleOfPreview(dose, 0.1));
+}
+
 /**
- * Đọc liều người dùng gõ: `0,5` / `0.5` / `1/2` / `1 1/2` / `½` / `1½`. Trả `''` nếu để trống, `null` nếu không hợp lệ
- * (không phải bội của ¼ hoặc sai định dạng) — nơi gọi quay về giá trị cũ.
+ * Đọc liều người dùng gõ: `0,5` / `0.5` / `1/2` / `1 1/2` / `½` / `1½` (thuốc bước 0,1 nhận thêm `0,1`, `2,3`...). Trả `''` nếu để trống, `null` nếu không hợp lệ
+ * (không nằm trên lưới của thuốc hoặc sai định dạng) — nơi gọi quay về giá trị cũ.
  */
-export function parseDoseInput(text: string): number | '' | null {
+export function parseDoseInput(text: string, doseStep?: number | null): number | '' | null {
   const t = text.trim().replace(',', '.');
   if (t === '') return '';
   let value: number;
@@ -115,5 +129,5 @@ export function parseDoseInput(text: string): number | '' | null {
     return null;
   }
   if (!Number.isFinite(value) || value > 99.75) return null;
-  return Math.abs(value * 4 - Math.round(value * 4)) < 1e-9 ? value : null;
+  return isDoseOnDrugGridPreview(value, doseStep) ? value : null;
 }

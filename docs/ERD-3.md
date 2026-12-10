@@ -78,3 +78,13 @@ Migration `20261210090000_drug_dose_control` + `20261210100000_drug_dose_step`. 
 | `max_per_dose`, `max_per_day` | INTEGER NULL | trần mỗi lần (mg) và mỗi ngày (mg/kg hoặc mg theo kind), ×1000 |
 
 CHECK `drug_dose_rule_kind_check`: CONTRAINDICATED chỉ có khoảng tuổi, KHÔNG có liều/trần; ba kiểu còn lại bắt buộc có liều thấp + cao. Chồng khoảng tuổi + cân nặng giữa các dòng cùng thuốc bị chặn ở tầng ứng dụng (422 `DRUG_DOSE_RULE_INVALID`).
+
+## Lưới liều 1/20 (`docs/DECISIONS.md` #335, 10/12/2026)
+
+Migration `20261210110000_dose_grid_twentieth`. Không đổi kiểu cột (NUMERIC(5,2) đủ chỗ cho 0,05); chỉ nới CHECK từ bội của ¼ sang bội của 1/20 (bội chung nhỏ nhất của ¼ và 0,1) để thuốc nước bước 0,1 mL lưu được liều như 4,1 hay 4,5. Bước liều thật của từng thuốc (¼/0,5/0,1) do máy chủ kiểm (`isDoseOnDrugGrid`), CHECK chỉ là chốt chặn thô nhất.
+
+| Bảng | CHECK (sau migration) |
+|---|---|
+| `prescription_item` | `prescription_item_dose_grid_check` (đổi tên từ `prescription_item_dose_quarter_check`; 4 buổi ≥ 0, `* 20` nguyên) + `prescription_item_dose_mode_check` (`single_dose * 20` nguyên) |
+| `prescription_template_item` | `prescription_template_item_dose_grid_check` (đổi tên từ `*_dose_quarter_check`) + `prescription_template_item_dose_mode_check` |
+| `drug_dose_preset` | `drug_dose_preset_dose_check` (giữ tên, `* 20` thay `* 4`) |

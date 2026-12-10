@@ -1237,7 +1237,7 @@ function DrugFormModal({
       registrationNumber.trim() === '' ||
       dosageForm.trim() === '' ||
       countryOfOrigin.trim() === '');
-  const doseIssues = isMedicine ? validateDoseConfig({ doseUnitCode, dosePerBaseUnit, rows: dosePresetRows }) : [];
+  const doseIssues = isMedicine ? validateDoseConfig({ doseUnitCode, dosePerBaseUnit, rows: dosePresetRows, doseStep: Number(doseStep) }) : [];
   const doseRuleIssues = isMedicine ? validateDoseRules(doseRuleRows, doseStrengthMg, doseStrengthPer) : [];
   // Máy chủ cũng chặn chuỗi đơn vị sai (#275) nhưng chỉ trả câu chung — form báo trước đúng lý do.
   const unitChainIssues = validateUnitChain({ baseUnitCode, rows: units });
@@ -1284,7 +1284,7 @@ function DrugFormModal({
       doseMode: isMedicine ? doseMode : ('SCHEDULED' as const),
       doseUnitCode: isMedicine && doseUnitCode !== '' ? doseUnitCode : null,
       dosePerBaseUnit: isMedicine && doseUnitCode !== '' ? (Number(dosePerBaseUnit.trim().replace(',', '.')) || null) : null,
-      dosePresets: isMedicine ? buildDosePresets(dosePresetRows) : [],
+      dosePresets: isMedicine ? buildDosePresets(dosePresetRows, Number(doseStep)) : [],
       // "Kiểm soát liều" (#334) — CHỈ Thuốc; `isInvalid` đã chặn submit khi quy tắc còn lỗi.
       doseStrengthMg: isMedicine ? parsePositive(doseStrengthMg) : null,
       doseStrengthPer: isMedicine ? parsePositive(doseStrengthPer) : null,

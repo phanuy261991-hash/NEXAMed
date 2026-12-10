@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  computePrescriptionExactQuartersPreview,
+  computePrescriptionExactUnitsPreview,
   computePrescriptionQuantityPreview,
   formatDoseAmountPreview,
-  formatQuarterTotalVi,
+  formatUnitTotalVi,
   hasFractionalDosePreview,
   parseDoseInput,
 } from './prescription-dose-preview';
@@ -24,6 +24,21 @@ describe('parseDoseInput (#241)', () => {
     expect(parseDoseInput(text)).toBe(expected);
   });
 
+  it('thuốc bước 0,1 mL nhận 4,1 và 4,5; thuốc bước ¼ thì 4,1 sai', () => {
+    expect(parseDoseInput('4,1', 0.1)).toBe(4.1);
+    expect(parseDoseInput('4,5', 0.1)).toBe(4.5);
+    expect(parseDoseInput('½', 0.1)).toBe(0.5);
+    expect(parseDoseInput('4,1')).toBeNull();
+    expect(parseDoseInput('4,1', 0.25)).toBeNull();
+    expect(parseDoseInput('4,15', 0.1)).toBeNull();
+  });
+
+  it('tổng thuốc nước: 4,5 mL × 3 lần × 5 ngày = 67,5 mL → 2 chai 60 mL', () => {
+    const p = { doseMorning: 4.5, doseNoon: 4.5, doseAfternoon: 0, doseEvening: 4.5 };
+    expect(computePrescriptionExactUnitsPreview(p, 5)).toBe(1350);
+    expect(computePrescriptionQuantityPreview(p, 5, 60)).toBe(2);
+  });
+
   it('để trống → chuỗi rỗng (xoá ô)', () => {
     expect(parseDoseInput('')).toBe('');
     expect(parseDoseInput('   ')).toBe('');
@@ -39,12 +54,12 @@ describe('tổng số / hiển thị liều lẻ (khớp bản gốc ở package
 
   it('làm tròn lên khi tổng lẻ, ghi rõ số lẻ gốc', () => {
     expect(computePrescriptionQuantityPreview(P(0.5, 0, 0, 0), 7)).toBe(4);
-    expect(formatQuarterTotalVi(computePrescriptionExactQuartersPreview(P(0.5, 0, 0, 0), 7))).toBe('3,5');
+    expect(formatUnitTotalVi(computePrescriptionExactUnitsPreview(P(0.5, 0, 0, 0), 7))).toBe('3,5');
   });
 
   it('tổng nguyên thì không lẻ', () => {
     expect(computePrescriptionQuantityPreview(P(0.5, 0, 0, 0.5), 5)).toBe(5);
-    expect(computePrescriptionExactQuartersPreview(P(0.5, 0, 0, 0.5), 5) % 4).toBe(0);
+    expect(computePrescriptionExactUnitsPreview(P(0.5, 0, 0, 0.5), 5) % 20).toBe(0);
   });
 
   it('hiển thị phân số và nhận diện liều lẻ', () => {
@@ -58,13 +73,13 @@ describe('tổng số / hiển thị liều lẻ (khớp bản gốc ở package
 import {
   formatDoseDecimalPreview,
   formatPrescriptionDosePreview,
-  quartersPerBaseUnitPreview,
+  unitsPerBaseUnitPreview,
 } from './prescription-dose-preview';
 
 describe('bản sao client của kiểu kê "Khi cần"/ml (#267)', () => {
   it('quy đổi dung tích và số lượng', () => {
-    expect(quartersPerBaseUnitPreview()).toBe(4);
-    expect(quartersPerBaseUnitPreview(60)).toBe(240);
+    expect(unitsPerBaseUnitPreview()).toBe(20);
+    expect(unitsPerBaseUnitPreview(60)).toBe(1200);
     expect(computePrescriptionQuantityPreview({ doseMorning: 5, doseNoon: 0, doseAfternoon: 0, doseEvening: 5 }, 5, 60)).toBe(1);
     expect(computePrescriptionQuantityPreview({ doseMorning: 10, doseNoon: 0, doseAfternoon: 0, doseEvening: 10 }, 7, 60)).toBe(3);
     expect(computePrescriptionQuantityPreview({ doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 1 }, 3)).toBe(6);

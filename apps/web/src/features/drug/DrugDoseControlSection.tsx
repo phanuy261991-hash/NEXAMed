@@ -19,10 +19,11 @@ import {
   type DoseRuleRow,
 } from './dose-rule-form';
 
-/** Bước liều của thuốc (mL/viên): máy chủ nhận ¼, ½, 0,1; giao diện chỉ mời chọn các bước dòng đơn đang nhập được. */
+/** Bước liều của thuốc (#334): ¼ (mặc định), ½ hoặc 0,1 — 0,1 dành cho thuốc nước tính theo mL, ô liều trên đơn nhận thêm 0,1/2,3... */
 export const DOSE_STEP_OPTIONS: ComboboxOption[] = [
   { value: '0.25', label: '¼ (0,25)' },
   { value: '0.5', label: '½ (0,5)' },
+  { value: '0.1', label: '0,1 (thuốc nước mL)' },
 ];
 
 const GRID = 'grid grid-cols-[minmax(0,1.3fr)_minmax(0,1.2fr)_minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1.4fr)_minmax(0,1.2fr)_76px] items-center gap-x-3';

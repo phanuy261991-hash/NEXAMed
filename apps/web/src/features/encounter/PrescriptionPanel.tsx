@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, CheckCircle, ClockCounterClockwise, Info, PencilSimple, Pill, Plus, Stack, Warning, X } from '@phosphor-icons/react';
 import type { DoseMode, PrescriptionItem, PrescriptionResponse, PrescriptionTemplate } from '@nexamed/shared';
 import { formatPrescriptionDosePreview } from './prescription-dose-preview';
@@ -191,7 +191,9 @@ export function PrescriptionPanel({
   const currentKey = prescription?.id ?? 'new';
   if (currentKey !== draftKey) {
     setDraftKey(currentKey);
-    setDraftLines(markDaysOwn((prescription?.items ?? []).map(itemToDraft)));
+    // Thuốc ĐẦU TIÊN tạo đơn mới (id đổi từ 'new'): giữ khoá của dòng đã có theo thuốc để ô đang đứng con trỏ không bị dựng lại (mất con trỏ giữa lúc gõ liều).
+    const keyByDrugId = new Map(draftLines.flatMap((l) => (l.drugId !== null ? [[l.drugId, l.key] as const] : [])));
+    setDraftLines(markDaysOwn((prescription?.items ?? []).map((item) => ({ ...itemToDraft(item), ...(item.drugId !== null && keyByDrugId.has(item.drugId) ? { key: keyByDrugId.get(item.drugId)! } : {}) }))));
     setAdvice(prescription?.doctorAdvice ?? '');
   }
   // `is_splittable` THẬT của từng thuốc lấy từ đơn đã lưu (server resolve) — dòng vừa thêm từ đơn mẫu/đơn lần trước chưa có thì coi là chia được.
@@ -207,6 +209,8 @@ export function PrescriptionPanel({
   const onHandByDrugId = onHandQuery.data?.onHandByDrugId ?? {};
 
   const drugPickerRef = useRef<DrugPickerHandle>(null);
+  /** Dòng vừa thêm: con trỏ nhảy vào ô "Mỗi lần" (hoặc "Liều mỗi lần" của kiểu Khi cần) để gõ liều ngay, không cần với chuột (#335). */
+  const [focusLineKey, setFocusLineKey] = useState<string | null>(null);
   const [templateModalOpen, setTemplateModalOpen] = useState(false);
   /** Bug thật phát hiện lúc verify Playwright (Kho Thuốc GĐ5): `signMutation`/`printMutation` không
    * có `onError` nào — bấm "Ký đơn" khi bị `PRESCRIPTION_STOCK_INSUFFICIENT` (422, "Chặn kê vượt
@@ -233,8 +237,19 @@ export function PrescriptionPanel({
 
   /** Thêm thuốc là LƯU NHÁP NGAY (#241) để cảnh báo trùng hoạt chất/không chia được hiện liền — dòng mới nhận số ngày chung của đơn, liều để trống. */
   function handleAddDrug(drug: { drugId: string; drugName: string; unitCode: string | null; isSplittable: boolean; doseMode: DoseMode }) {
-    persistDraft([...draftLines, emptyDoseLine(drug, masterDaysOf(draftLines))]);
+    const line = emptyDoseLine(drug, masterDaysOf(draftLines));
+    persistDraft([...draftLines, line]);
+    setFocusLineKey(line.key);
   }
+
+  useEffect(() => {
+    if (focusLineKey === null) return;
+    const el = document.getElementById(`dose-${focusLineKey}-quick-per`) ?? document.getElementById(`dose-${focusLineKey}-single-dose`);
+    if (el) {
+      el.focus();
+      setFocusLineKey(null);
+    }
+  }, [focusLineKey, draftLines]);
 
   /** "Kê thuốc tự do, không qua danh mục" (mở rộng Kho Thuốc GĐ5) — thêm 1 dòng chỉ có tên tự do,
    * `drugId=null`. Chỉ gọi được khi `DrugPicker.tsx` tự xác nhận tenant đã bật công tắc. */
@@ -668,6 +683,7 @@ export function PrescriptionPanel({
                       line={line}
                       canEdit={canEdit}
                       showAids
+                      quickDays={{ onChange: (v) => handleDaysChange(line.key, v), onCommit: () => persistDraft(draftLines) }}
                       daysField={
                         <div className="w-16">
                           <LineInput dense label="Số ngày" type="number" value={line.durationDays} onBlurCommit={() => persistDraft(draftLines)} onChange={(v) => handleDaysChange(line.key, v)} disabled={!canEdit} />
@@ -712,6 +728,7 @@ export function PrescriptionPanel({
                     <div className="mt-2 flex items-end gap-2">
                       <div className="flex-1">
                         <LineInput
+                          id={`dose-${line.key}-instruction`}
                           label="Hướng dẫn dùng"
                           underline
                           value={line.instruction}
@@ -1203,6 +1220,7 @@ function PrescriptionTemplateModal({
 /** Export dùng chung — `PrescriptionTemplateCatalogPage.tsx` (trang quản lý "Đơn thuốc mẫu" trong
  * Quản trị, docs/DECISIONS.md #196) tái dùng nguyên input này cho cùng khuôn liều theo buổi. */
 export function LineInput({
+  id,
   label,
   value,
   onChange,
@@ -1213,6 +1231,7 @@ export function LineInput({
   dense = false,
   underline = false,
 }: {
+  id?: string;
   label: string;
   value: string;
   onChange: (v: string) => void;
@@ -1231,6 +1250,7 @@ export function LineInput({
     <label className={`flex flex-col gap-0.5 text-xs font-semibold text-slate-600 ${dense ? 'text-center' : ''}`}>
       {label}
       <input
+        id={id}
         type={type}
         min={dense ? 0 : undefined}
         value={value}

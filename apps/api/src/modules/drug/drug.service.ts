@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { ConcurrentModificationError, DrugBaseUnitChangeBlockedError, DrugDoseRuleInvalidError, describeRuleAge, findOverlappingDoseRules, DrugBatchManagementChangeBlockedError, DrugDuplicateCodeError, DrugDuplicateShortcutCodeError } from '@nexamed/core';
-import type { CreateDrugRequest, DrugSummary, ListDrugsQuery, ListDrugsResponse, UpdateDrugRequest } from '@nexamed/shared';
+import { areItemDosesOnDrugGrid, type CreateDrugRequest, type DrugSummary, type ListDrugsQuery, type ListDrugsResponse, type UpdateDrugRequest } from '@nexamed/shared';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
 import type { RequestMeta } from '../../common/request-meta';
@@ -35,6 +35,12 @@ function normalizeShortcutCode(raw: string | null | undefined): string | null {
 }
 
 const toMilliOrNull = (v: number | null | undefined): number | null => (v === null || v === undefined ? null : Math.round(v * 1000));
+
+/** Liều mẫu phải nằm trên lưới của thuốc (#334): thuốc không đặt bước 0,1 chỉ nhận bội của ¼ như trước. */
+function assertPresetsOnDoseGrid(presets: { name: string; doseMorning: number; doseNoon: number; doseAfternoon: number; doseEvening: number }[], doseStep: number): void {
+  const bad = presets.find((p) => !areItemDosesOnDrugGrid(p, doseStep));
+  if (bad) throw new BadRequestException(`Liều mẫu "${bad.name}" không đúng bước liều của thuốc (¼ hoặc 0,1 nếu thuốc đặt bước 0,1).`);
+}
 
 /**
  * Quy tắc liều (#334) kiểm TRƯỚC khi ghi: (1) có quy tắc theo mg thì phải khai hàm lượng; (2) các dòng cùng thuốc không chồng khoảng tuổi + cân nặng (một bệnh nhân khớp hai dòng thì không biết áp dòng nào).
@@ -162,6 +168,7 @@ export class DrugService {
     await this.drugIngredientRepository.replaceForDrug(tx, tenantId, created.id, actorId, dto.ingredients);
     await this.drugUnitRepository.replaceForDrug(tx, tenantId, created.id, actorId, dto.units);
     if (dto.itemType === 'MEDICINE') {
+      assertPresetsOnDoseGrid(dto.dosePresets, dto.doseStep);
       await this.drugDosePresetRepository.replaceForDrug(tx, tenantId, created.id, actorId, dto.dosePresets);
       assertDoseRulesValid(dto.doseRules.map((r, i) => ({ ...r, id: String(i) })), dto.doseStrengthMg ?? null);
       await this.drugDoseRuleRepository.replaceForDrug(tx, tenantId, created.id, actorId, dto.doseRules);
@@ -329,6 +336,7 @@ export class DrugService {
         await this.drugUnitRepository.replaceForDrug(tx, tenantId, id, actorId, dto.units);
       }
       if (dto.dosePresets !== undefined) {
+        assertPresetsOnDoseGrid(dto.dosePresets, dto.doseStep ?? existing.doseStepMilli / 1000);
         await this.drugDosePresetRepository.replaceForDrug(tx, tenantId, id, actorId, dto.dosePresets);
       }
       // Kiểm soát liều (#334): đổi quy tắc HOẶC chỉ đổi hàm lượng đều phải kiểm lại cả bộ (chồng khoảng, thiếu hàm lượng) theo trạng thái SAU khi lưu.

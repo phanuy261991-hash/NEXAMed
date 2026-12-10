@@ -233,6 +233,86 @@ describe('HTTP e2e — Kiểm soát liều khi kê đơn', () => {
     });
   });
 
+  describe('lưới liều 1/20 và bước liều 0,1 mL (#335)', () => {
+    const scheduled = (drugId: string, dose: number, days = 5) => ({ drugId, doseMode: 'SCHEDULED', doseMorning: dose, doseNoon: dose, doseAfternoon: 0, doseEvening: dose, durationDays: days });
+
+    it('thuốc bước 0,1 nhận 4,5 và 4,1; tổng 4,5 × 3 lần × 5 ngày = 67,5 mL → 2 chai 60 mL', async () => {
+      const drug = await createDrug('Siro bước 0,1');
+      expect((await setRules(drug, { doseStep: 0.1 })).status).toBe(200);
+      const encounterId = await prepareEncounter('2023-01-01', 20_000);
+      const res = await save(encounterId, [scheduled(drug.id, 4.5)]);
+      expect(res.status).toBe(200);
+      expect(res.body.data.items[0]).toMatchObject({ doseMorning: 4.5, quantity: 2 });
+      const res41 = await save(encounterId, [scheduled(drug.id, 4.1)]);
+      expect(res41.status).toBe(200);
+      expect(res41.body.data.items[0].doseMorning).toBe(4.1);
+      // "Khi cần": liều mỗi lần cũng theo bước 0,1 (thuốc cấu hình kiểu kê "Khi cần").
+      const prn = await createDrug('Siro khi cần bước 0,1');
+      expect((await setRules(prn, { doseStep: 0.1, doseMode: 'AS_NEEDED' })).status).toBe(200);
+      const asNeeded = await save(encounterId, [{ drugId: prn.id, doseMode: 'AS_NEEDED', singleDose: 2.3, quantity: 1 }]);
+      expect(asNeeded.status, JSON.stringify(asNeeded.body)).toBe(200);
+    });
+
+    it('thuốc bước ¼ (mặc định) từ chối 4,1 (400 tiếng Việt) nhưng vẫn nhận ¼; liều lệch lưới 1/20 bị schema chặn (400)', async () => {
+      const drug = await createDrug('Siro bước ¼');
+      const encounterId = await prepareEncounter('2023-01-01', 20_000);
+      const bad = await save(encounterId, [scheduled(drug.id, 4.1)]);
+      expect(bad.status).toBe(400);
+      expect(JSON.stringify(bad.body)).toContain('bước liều');
+      const quarter = await save(encounterId, [scheduled(drug.id, 4.25)]);
+      expect(quarter.status).toBe(200);
+      const offGrid = await save(encounterId, [scheduled(drug.id, 4.33)]);
+      expect(offGrid.status).toBe(400);
+    });
+
+    it('thuốc bước 0,1 vẫn nhận liều ¼ (đơn cũ nạp lại không bị chặn)', async () => {
+      const drug = await createDrug('Siro bước 0,1 nhận ¼');
+      await setRules(drug, { doseStep: 0.1 });
+      const encounterId = await prepareEncounter('2023-01-01', 20_000);
+      expect((await save(encounterId, [scheduled(drug.id, 4.25)])).status).toBe(200);
+    });
+
+    it('đơn thuốc mẫu: thuốc bước 0,1 lưu được 4,1; thuốc bước ¼ bị từ chối 4,1', async () => {
+      const fine = await createDrug('Siro mẫu bước 0,1');
+      await setRules(fine, { doseStep: 0.1 });
+      const coarse = await createDrug('Siro mẫu bước ¼');
+      const post = (drugId: string) =>
+        http().post('/api/v1/prescription-templates').set(authed(clinicAdminToken)).send({ name: `Mẫu ${randomUUID().slice(0, 6)}`, items: [{ drugId, doseMorning: 4.1, doseNoon: 0, doseAfternoon: 0, doseEvening: 4.1, durationDays: 3 }] });
+      expect((await post(fine.id)).status).toBe(200);
+      const refused = await post(coarse.id);
+      expect(refused.status).toBe(400);
+      expect(JSON.stringify(refused.body)).toContain('bước liều');
+    });
+
+    it('liều mẫu của thuốc: bước 0,1 nhận 4,1; bước ¼ từ chối; đổi bước về ¼ khi còn liều mẫu 4,1 thì lưu lại liều mẫu bị từ chối', async () => {
+      const drug = await createDrug('Siro liều mẫu');
+      const preset = (dose: number) => ({ name: 'Trẻ nhỏ', doseMorning: dose, doseNoon: 0, doseAfternoon: 0, doseEvening: dose });
+      const refused = await setRules(drug, { dosePresets: [preset(4.1)] });
+      expect(refused.status).toBe(400);
+      expect((await setRules(drug, { doseStep: 0.1, dosePresets: [preset(4.1)] })).status).toBe(200);
+      expect((await setRules(drug, { doseStep: 0.25, dosePresets: [preset(4.1)] })).status).toBe(400);
+    });
+
+    it('CHECK của DB nhận 1/20 và chặn lệch lưới (kể cả khi bỏ qua API)', async () => {
+      const drug = await createDrug('Siro CHECK');
+      const encounterId = await prepareEncounter('2023-01-01', 20_000);
+      expect((await save(encounterId, [scheduled(drug.id, 4.5)])).status).toBe(200);
+      const prescriptionId = (await privileged.prescription.findFirstOrThrow({ where: { tenantId: fixture.tenantA.id, encounterId } })).id as string;
+      const row = { tenantId: fixture.tenantA.id, prescriptionId, drugId: drug.id, doseMorning: 0.1, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 1, quantity: 1, createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR };
+      await expect(privileged.prescriptionItem.create({ data: { ...row, doseMorning: 0.33 } as never })).rejects.toThrow();
+      await expect(privileged.prescriptionItem.create({ data: { ...row, doseMorning: 0.1 } as never })).resolves.toMatchObject({ prescriptionId });
+    });
+
+    it('công ty khác không kê được thuốc của công ty này (cô lập tenant)', async () => {
+      const drug = await createDrug('Siro cô lập bước');
+      await setRules(drug, { doseStep: 0.1 });
+      const res = await http().patch(`/api/v1/drugs/${drug.id}`).set(authed(tenantBAdminToken)).send({ version: drug.version, doseStep: 0.25 });
+      expect(res.status).toBe(404);
+      const still = await http().get(`/api/v1/drugs/${drug.id}`).set(authed(clinicAdminToken));
+      expect(still.body.data.doseStep).toBe(0.1);
+    });
+  });
+
   describe('cảnh báo trên đơn nháp', () => {
     it('bé 20 kg: 10 mL/lần = 240 mg = 12 mg/kg → trong quy tắc, có dòng xác nhận + gợi ý; 20 mL/lần → cảnh báo lệch liều', async () => {
       const drug = await createDrug('Siro theo cân');

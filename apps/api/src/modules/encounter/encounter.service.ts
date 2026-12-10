@@ -84,7 +84,7 @@ import {
   maxDataScope,
   DrugInternalUseOnlyError,
 } from '@nexamed/core';
-import { FAMILY_RELATION_LABELS, TREATMENT_DIRECTION_LABELS, type PrescriptionKind, calculateAgeMonths, calculateAgeYears, formatPrescriptionDose, hasFractionalPrescriptionDose, isPrescriptionDoseComplete, resolvePrescriptionItemDose } from '@nexamed/shared';
+import { FAMILY_RELATION_LABELS, TREATMENT_DIRECTION_LABELS, type PrescriptionKind, areItemDosesOnDrugGrid, calculateAgeMonths, calculateAgeYears, formatPrescriptionDose, hasFractionalPrescriptionDose, isPrescriptionDoseComplete, resolvePrescriptionItemDose } from '@nexamed/shared';
 import type {
   AmendClinicalNoteRequest,
   AmendDiagnosesRequest,
@@ -2130,7 +2130,12 @@ export class EncounterService {
    * rồi làm tròn lên). Kiểu "Khi cần" lấy số lượng bác sĩ nhập. Kiểu kê + đơn vị liều chốt theo cấu hình thuốc hiện tại và CHỤP vào dòng (#267) — `resolvePrescriptionItemDose`.
    */
   private toCreateItemData(item: SavePrescriptionItemsRequest['items'][number], doseConfigs: Map<string, DrugDoseConfig>) {
-    const dose = resolvePrescriptionItemDose(item, item.drugId !== undefined ? (doseConfigs.get(item.drugId) ?? null) : null);
+    const config = item.drugId !== undefined ? (doseConfigs.get(item.drugId) ?? null) : null;
+    // Lưới liều theo bước của thuốc (#334): thuốc không đặt bước 0,1 chỉ nhận bội của ¼ như trước; dòng tự do cũng chỉ ¼.
+    if (!areItemDosesOnDrugGrid(item, config?.doseStep)) {
+      throw new BadRequestException(`Liều của ${config?.name ?? 'thuốc kê tự do'} không đúng bước liều của thuốc (¼ hoặc 0,1 nếu thuốc đặt bước 0,1).`);
+    }
+    const dose = resolvePrescriptionItemDose(item, config);
     if (dose.doseMode === 'SCHEDULED' && dose.durationDays === null) {
       // Chỉ xảy ra khi thuốc tính liều bằng ml cấu hình "Theo buổi" mà khách gửi dòng "Khi cần" (bỏ số ngày) — không tự bịa số ngày.
       throw new BadRequestException('Thuốc này kê theo buổi nên cần nhập số ngày dùng.');

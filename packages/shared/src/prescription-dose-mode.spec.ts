@@ -5,7 +5,7 @@ import {
   formatPrescriptionDose,
   hasFractionalPrescriptionDose,
   isPrescriptionDoseComplete,
-  quartersPerBaseUnit,
+  unitsPerBaseUnit,
   resolvePrescriptionItemDose,
   savePrescriptionItemsRequestSchema,
 } from './prescription';
@@ -13,12 +13,12 @@ import {
 const NO_PERIODS = { doseMorning: 0, doseNoon: 0, doseAfternoon: 0, doseEvening: 0 };
 const ML_CONFIG = { doseMode: 'SCHEDULED' as const, doseUnitName: 'ml', dosePerBaseUnit: 60 };
 
-describe('quartersPerBaseUnit / computePrescriptionQuantity với dung tích (#267)', () => {
-  it('viên/gói: 4 phần tư = 1 đơn vị; dung dịch 60 ml: 240', () => {
-    expect(quartersPerBaseUnit()).toBe(4);
-    expect(quartersPerBaseUnit(null)).toBe(4);
-    expect(quartersPerBaseUnit(60)).toBe(240);
-    expect(quartersPerBaseUnit(2.5)).toBe(10);
+describe('unitsPerBaseUnit / computePrescriptionQuantity với dung tích (#267)', () => {
+  it('viên/gói: 20 phần hai mươi = 1 đơn vị; dung dịch 60 ml: 1200', () => {
+    expect(unitsPerBaseUnit()).toBe(20);
+    expect(unitsPerBaseUnit(null)).toBe(20);
+    expect(unitsPerBaseUnit(60)).toBe(1200);
+    expect(unitsPerBaseUnit(2.5)).toBe(50);
   });
 
   it('Zyrtec: (5+5) ml × 5 ngày = 50 ml → 1 Hộp 60 ml; 60 ml tròn 1; 61,5 ml → 2', () => {
@@ -109,13 +109,14 @@ describe('schema gửi lên (#267)', () => {
     expect(savePrescriptionItemsRequestSchema.safeParse({ items: [{ drugId, doseMorning: 1, durationDays: 3 }] }).success).toBe(true);
   });
 
-  it('số lượng "Khi cần" phải là số nguyên 0..9999, liều mỗi lần là bội ¼', () => {
+  it('số lượng "Khi cần" phải là số nguyên 0..9999, liều mỗi lần là bội của 1/20', () => {
     const bad = (extra: Record<string, unknown>) => savePrescriptionItemsRequestSchema.safeParse({ items: [{ drugId, doseMode: 'AS_NEEDED', singleDose: 1, quantity: 1, ...extra }] }).success;
     expect(bad({})).toBe(true);
     expect(bad({ quantity: -1 })).toBe(false);
     expect(bad({ quantity: 2.5 })).toBe(false);
     expect(bad({ quantity: 10000 })).toBe(false);
-    expect(bad({ singleDose: 0.3 })).toBe(false);
+    expect(bad({ singleDose: 0.3 })).toBe(true);
+    expect(bad({ singleDose: 0.33 })).toBe(false);
   });
 
   it('đính chính: "Khi cần" thiếu số lượng hoặc liều mỗi lần bị từ chối', () => {

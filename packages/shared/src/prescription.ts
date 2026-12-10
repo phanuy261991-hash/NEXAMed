@@ -24,7 +24,7 @@ import { patientAddressSchema } from './patient';
  */
 /**
  * Liều MỘT buổi (#241, mockup đã duyệt): bước nhỏ nhất ¼ viên (0, ¼, ½, ¾, 1, 1¼...). Số thực nhưng bội
- * của 0,25 nên biểu diễn chính xác; mọi phép tính tổng đi qua `doseToQuarters` (số nguyên).
+ * của 0,25 nên biểu diễn chính xác; mọi phép tính tổng đi qua `doseToUnits` (số nguyên).
  */
 /**
  * Cách kê liều của một thuốc / một dòng đơn (docs/DECISIONS.md #267): `SCHEDULED` = theo buổi (Sáng/Trưa/Chiều/Tối × số ngày, số lượng tự tính);
@@ -35,28 +35,56 @@ export type DoseMode = z.infer<typeof doseModeSchema>;
 
 export const DOSE_STEP = 0.25;
 export const MAX_DOSE_PER_PERIOD = 99.75;
-export const doseQuarterSchema = z
+/**
+ * Lưới liều lưu trên đơn (#334): 1/20 đơn vị liều — bội chung nhỏ nhất của ¼ (viên/gói) và 0,1 (thuốc nước mL), nên cộng/nhân bằng SỐ NGUYÊN không sai số.
+ * Lưới này chỉ là giới hạn DB/schema; bước liều thật của từng thuốc (¼, 0,5 hoặc 0,1) do `isDoseOnDrugGrid` kiểm ở máy chủ.
+ */
+export const DOSE_GRID = 20;
+export const doseAmountSchema = z
   .number()
   .min(0)
   .max(MAX_DOSE_PER_PERIOD)
-  .refine((v) => Math.abs(v * 4 - Math.round(v * 4)) < 1e-9, { message: 'Liều phải là bội của ¼ viên (ví dụ ¼, ½, 1, 1½).' });
+  .refine((v) => Math.abs(v * DOSE_GRID - Math.round(v * DOSE_GRID)) < 1e-9, { message: 'Liều phải là bội của ¼ (viên) hoặc 0,1 (thuốc nước), ví dụ ¼, ½, 1, 1½, 2,5.' });
 
 export const prescriptionDosePeriodsSchema = z.object({
-  doseMorning: doseQuarterSchema,
-  doseNoon: doseQuarterSchema,
-  doseAfternoon: doseQuarterSchema,
-  doseEvening: doseQuarterSchema,
+  doseMorning: doseAmountSchema,
+  doseNoon: doseAmountSchema,
+  doseAfternoon: doseAmountSchema,
+  doseEvening: doseAmountSchema,
 });
 export type PrescriptionDosePeriods = z.infer<typeof prescriptionDosePeriodsSchema>;
 
-/** Liều → số nguyên đơn vị ¼ viên (1 viên = 4), để cộng/nhân không sai số số thực. */
-export function doseToQuarters(dose: number): number {
-  return Math.round(dose * 4);
+/** Liều → số nguyên đơn vị 1/20 (1 đơn vị liều = 20), để cộng/nhân không sai số số thực. */
+export function doseToUnits(dose: number): number {
+  return Math.round(dose * DOSE_GRID);
+}
+
+/** `dose` có là bội của `step` không (sai số số thực ≤ 1e-9). */
+function isMultipleOf(dose: number, step: number): boolean {
+  return Math.abs(dose / step - Math.round(dose / step)) < 1e-9;
+}
+
+/**
+ * Liều có nằm trên lưới được phép của thuốc không (#334). Lưới ¼ luôn hợp lệ (mọi đơn cũ đều nằm trên lưới này); riêng thuốc đặt bước 0,1 thì nhận thêm bội của 0,1.
+ * Cố ý KHÔNG từ chối liều ¼ ở thuốc bước 0,1 hay bước 0,5 — đơn cũ nạp lại để sửa không bị chặn; bước chỉ quyết phần gợi ý và nút chọn ở giao diện.
+ */
+export function isDoseOnDrugGrid(dose: number, doseStep?: number | null): boolean {
+  return isMultipleOf(dose, 0.25) || (doseStep === 0.1 && isMultipleOf(dose, 0.1));
+}
+
+/** Các liều của một dòng đơn (4 buổi + liều mỗi lần của "Khi cần") — đầu vào của `areItemDosesOnDrugGrid`. */
+export interface ItemDoseAmounts extends PrescriptionDosePeriods {
+  singleDose?: number | null;
+}
+
+/** Mọi liều của dòng đều nằm trên lưới của thuốc (#334). Dòng kê tự do (không có thuốc) truyền `doseStep` bỏ trống = chỉ lưới ¼. */
+export function areItemDosesOnDrugGrid(item: ItemDoseAmounts, doseStep?: number | null): boolean {
+  return [item.doseMorning, item.doseNoon, item.doseAfternoon, item.doseEvening, item.singleDose ?? 0].every((d) => isDoseOnDrugGrid(d, doseStep));
 }
 
 /** Dòng có liều LẺ (không phải số nguyên viên) ở bất kỳ buổi nào — dùng cho cảnh báo thuốc không chia được. */
 export function hasFractionalDose(periods: PrescriptionDosePeriods): boolean {
-  return [periods.doseMorning, periods.doseNoon, periods.doseAfternoon, periods.doseEvening].some((d) => doseToQuarters(d) % 4 !== 0);
+  return [periods.doseMorning, periods.doseNoon, periods.doseAfternoon, periods.doseEvening].some((d) => doseToUnits(d) % DOSE_GRID !== 0);
 }
 
 /** Số lượng tối đa nhập thẳng ở dòng kiểu "Khi cần" (#267). */
@@ -68,15 +96,15 @@ export const MAX_AS_NEEDED_QUANTITY = 9999;
  */
 /** Bốn liều theo buổi của dòng đơn/đơn mẫu GỬI LÊN: bỏ trống = 0 (dòng "Khi cần" không có buổi nào). Phản hồi vẫn luôn có đủ bốn số. */
 export const prescriptionDosePeriodsInputShape = {
-  doseMorning: doseQuarterSchema.default(0),
-  doseNoon: doseQuarterSchema.default(0),
-  doseAfternoon: doseQuarterSchema.default(0),
-  doseEvening: doseQuarterSchema.default(0),
+  doseMorning: doseAmountSchema.default(0),
+  doseNoon: doseAmountSchema.default(0),
+  doseAfternoon: doseAmountSchema.default(0),
+  doseEvening: doseAmountSchema.default(0),
 };
 
 export const prescriptionDoseModeFieldsShape = {
   doseMode: doseModeSchema.optional(),
-  singleDose: doseQuarterSchema.optional(),
+  singleDose: doseAmountSchema.optional(),
   quantity: z.number().int().min(0).max(MAX_AS_NEEDED_QUANTITY).optional(),
 };
 
@@ -115,7 +143,7 @@ const prescriptionItemInputSchema = z
 
 /** Dòng đã có liều dùng ít nhất 1 buổi trong ngày (Sáng/Trưa/Chiều/Tối). */
 export function hasAnyDose(periods: PrescriptionDosePeriods): boolean {
-  return doseToQuarters(periods.doseMorning) + doseToQuarters(periods.doseNoon) + doseToQuarters(periods.doseAfternoon) + doseToQuarters(periods.doseEvening) > 0;
+  return doseToUnits(periods.doseMorning) + doseToUnits(periods.doseNoon) + doseToUnits(periods.doseAfternoon) + doseToUnits(periods.doseEvening) > 0;
 }
 
 /** Dòng đơn đã đủ liều để ký (#267): "Theo buổi" cần ít nhất 1 buổi > 0; "Khi cần" cần liều mỗi lần > 0 VÀ số lượng > 0. */
@@ -129,7 +157,7 @@ export function isPrescriptionDoseComplete(item: PrescriptionDosePeriods & { dos
  */
 export function hasFractionalPrescriptionDose(item: PrescriptionDosePeriods & { doseMode?: DoseMode; singleDose?: number | null; doseUnitName?: string | null }): boolean {
   if (item.doseUnitName) return false;
-  if (item.doseMode === 'AS_NEEDED') return doseToQuarters(item.singleDose ?? 0) % 4 !== 0;
+  if (item.doseMode === 'AS_NEEDED') return doseToUnits(item.singleDose ?? 0) % DOSE_GRID !== 0;
   return hasFractionalDose(item);
 }
 
@@ -137,20 +165,20 @@ export function hasFractionalPrescriptionDose(item: PrescriptionDosePeriods & { 
  * frontend (xem trước lúc còn đang gõ, trước khi lưu — `apps/web` không được import `@nexamed/core`,
  * #073, nên hàm thuần này đặt ở đây thay vì `packages/core`). */
 export function computePrescriptionQuantity(periods: PrescriptionDosePeriods, durationDays: number, dosePerBaseUnit?: number | null): number {
-  return Math.ceil(computePrescriptionExactQuarters(periods, durationDays) / quartersPerBaseUnit(dosePerBaseUnit));
+  return Math.ceil(computePrescriptionExactUnits(periods, durationDays) / unitsPerBaseUnit(dosePerBaseUnit));
 }
 
 /**
- * Bao nhiêu "¼ đơn vị liều" thì tròn 1 đơn vị nhỏ nhất (đơn vị kho): thuốc viên/gói = 4 (1 viên = 4 phần tư); dung dịch tính theo ml = 4 × dung tích mỗi Hộp (60 ml → 240).
- * Dung tích là bội của ¼ nên nhân 4 luôn ra số nguyên (#267).
+ * Bao nhiêu "1/20 đơn vị liều" thì tròn 1 đơn vị nhỏ nhất (đơn vị kho): thuốc viên/gói = 20 (1 viên = 20 nấc); dung dịch tính theo ml = 20 × dung tích mỗi Hộp (60 ml → 1200).
+ * Dung tích là bội của ¼ nên nhân 20 luôn ra số nguyên (#267, #334).
  */
-export function quartersPerBaseUnit(dosePerBaseUnit?: number | null): number {
-  return dosePerBaseUnit && dosePerBaseUnit > 0 ? Math.max(1, Math.round(dosePerBaseUnit * 4)) : 4;
+export function unitsPerBaseUnit(dosePerBaseUnit?: number | null): number {
+  return dosePerBaseUnit && dosePerBaseUnit > 0 ? Math.max(1, Math.round(dosePerBaseUnit * DOSE_GRID)) : DOSE_GRID;
 }
 
-/** Tổng số theo đơn vị ¼ viên (số nguyên) trước khi làm tròn — `% 4 !== 0` nghĩa là tổng lẻ, đã bị LÀM TRÒN LÊN. */
-export function computePrescriptionExactQuarters(periods: PrescriptionDosePeriods, durationDays: number): number {
-  const perDay = doseToQuarters(periods.doseMorning) + doseToQuarters(periods.doseNoon) + doseToQuarters(periods.doseAfternoon) + doseToQuarters(periods.doseEvening);
+/** Tổng số theo đơn vị 1/20 (số nguyên) trước khi làm tròn — `% DOSE_GRID !== 0` nghĩa là tổng lẻ, đã bị LÀM TRÒN LÊN. */
+export function computePrescriptionExactUnits(periods: PrescriptionDosePeriods, durationDays: number): number {
+  const perDay = doseToUnits(periods.doseMorning) + doseToUnits(periods.doseNoon) + doseToUnits(periods.doseAfternoon) + doseToUnits(periods.doseEvening);
   return perDay * durationDays;
 }
 
@@ -221,9 +249,11 @@ export function resolvePrescriptionItemDose(item: PrescriptionItemDoseInput, con
 
 /** Liều một buổi dạng đọc được: 0,5 → "½", 1,5 → "1½", 2 → "2", 0,25 → "¼". */
 export function formatDoseAmount(dose: number): string {
-  const quarters = doseToQuarters(dose);
-  const whole = Math.floor(quarters / 4);
-  const frac = ['', '¼', '½', '¾'][quarters % 4] ?? '';
+  const units = doseToUnits(dose);
+  // Không nằm trên lưới ¼ (thuốc nước bước 0,1 bị gọi nhầm): hiện số thập phân thay vì làm tròn sai.
+  if (units % 5 !== 0) return formatDoseDecimal(dose);
+  const whole = Math.floor(units / DOSE_GRID);
+  const frac = ['', '¼', '½', '¾'][(units % DOSE_GRID) / 5] ?? '';
   if (whole === 0 && frac === '') return '0';
   return `${whole > 0 ? whole : ''}${frac}`;
 }

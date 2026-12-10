@@ -335,6 +335,7 @@ function PrescriptionTemplateFormDialog({
                 line={line}
                 canEdit
                 showAids
+                quickDays={{ onChange: (v) => updateLine(line.key, { durationDays: v }), onCommit: () => undefined }}
                 daysField={
                   <div className="w-16">
                     <LineInput dense label="Số ngày" type="number" value={line.durationDays} onChange={(v) => updateLine(line.key, { durationDays: v })} />

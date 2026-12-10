@@ -19,6 +19,7 @@ import {
 import {
   createDrugRequestSchema,
   drugDosePresetInputSchema,
+  isDoseOnDrugGrid,
   DRUG_IMPORT_EXAMPLE_CODE_PREFIX,
   DRUG_IMPORT_MAX_ROWS,
   MAX_DRUG_DOSE_PRESETS,
@@ -647,7 +648,8 @@ export class DrugImportService {
       let doseOk = true;
       for (const [key, field] of [['morning', 'doseMorning'], ['noon', 'doseNoon'], ['afternoon', 'doseAfternoon'], ['evening', 'doseEvening']] as const) {
         const dose = parseImportStrength(r.cells[key]);
-        if (!dose.ok) {
+        // Excel chưa có cột bước liều nên thuốc nhập vào có bước ¼: lưới 1/20 của schema nhận cả 0,1 nhưng ở đây chỉ nhận bội của ¼ (#335).
+        if (!dose.ok || !isDoseOnDrugGrid((dose.value ?? 0) / 1000)) {
           e('Liều phải là số không âm, bội của ¼ (0,25 / 0,5 / 1 / 1,5...).', key);
           doseOk = false;
         } else doses[field] = (dose.value ?? 0) / 1000;

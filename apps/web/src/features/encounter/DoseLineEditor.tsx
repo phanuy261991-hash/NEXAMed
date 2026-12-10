@@ -3,17 +3,19 @@ import type { DoseMode, DrugSummary } from '@nexamed/shared';
 import { Button } from '../../shared/ui/Button';
 import { useDrugQuery } from '../drug/drug.queries';
 import { unitLabel, useUnitNameByCode } from '../drug/useUnitNameByCode';
-import { DoseInput, DosePatternPills, DoseQuickChips } from './dose-controls';
+import { DoseInput, INPUT_BOX, SuffixField } from './dose-controls';
+import { DoseQuickBand } from './DoseQuickBand';
 import { AS_NEEDED_WHEN_SUGGESTIONS, buildAsNeededInstruction, parsePositiveInt } from './as-needed-instruction';
 import {
-  computePrescriptionExactQuartersPreview,
+  DOSE_GRID_PREVIEW,
+  computePrescriptionExactUnitsPreview,
   formatDoseAmountPreview,
   formatDoseDecimalPreview,
   singleDoseText,
   formatPrescriptionDosePreview,
-  formatQuarterTotalVi,
+  formatUnitTotalVi,
   parseDoseInput,
-  quartersPerBaseUnitPreview,
+  unitsPerBaseUnitPreview,
 } from './prescription-dose-preview';
 import { padSmallQuantity } from '../../shared/format/pad-small-quantity';
 
@@ -62,6 +64,8 @@ export interface LineDoseConfig {
   doseUnitName: string | null;
   dosePerBaseUnit: number | null;
   presets: DrugSummary['dosePresets'];
+  /** Bước liều của thuốc (#334): 0,25 / 0,5 / 0,1 — quyết lưới liều ô nhập nhận (0,1 chỉ khi thuốc đặt bước 0,1). Dòng kê tự do: 0,25. */
+  doseStep: number;
 }
 
 /** Đọc cấu hình liều của thuốc trong dòng. Dòng kê tự do và thuốc chưa tải xong: không có đơn vị liều, không liều mẫu. */
@@ -73,12 +77,13 @@ export function useLineDoseConfig(drugId: string | null): LineDoseConfig {
     doseUnitName: drug?.doseUnitCode ? unitLabel(unitNameByCode, drug.doseUnitCode) : null,
     dosePerBaseUnit: drug?.doseUnitCode ? (drug.dosePerBaseUnit ?? null) : null,
     presets: drug?.dosePresets ?? [],
+    doseStep: drug?.doseStep ?? 0.25,
   };
 }
 
-/** Liều mỗi lần người dùng gõ ("1,5", "1/2", "½") → số; sai định dạng/để trống → 0. */
+/** Liều mỗi lần người dùng gõ ("1,5", "1/2", "½") → số; sai định dạng/để trống → 0. Chỗ đọc lại giá trị ĐÃ chốt nên nhận cả lưới 0,1 (ô nhập mới là nơi kiểm bước liều của thuốc). */
 export function parseSingleDose(text: string): number {
-  const parsed = parseDoseInput(text);
+  const parsed = parseDoseInput(text, 0.1);
   return typeof parsed === 'number' ? parsed : 0;
 }
 
@@ -88,16 +93,16 @@ export function lineDoseNumbers(line: Pick<DoseLineState, DoseField>): [number, 
   return [Number(line.doseMorning) || 0, Number(line.doseNoon) || 0, Number(line.doseAfternoon) || 0, Number(line.doseEvening) || 0];
 }
 
-/** Số theo đơn vị ¼ (chưa làm tròn) của kiểu "Theo buổi" — `% quartersPerBaseUnit !== 0` nghĩa là bị làm tròn lên. */
-export function lineExactQuarters(line: DoseLineState): number {
+/** Số theo đơn vị ¼ (chưa làm tròn) của kiểu "Theo buổi" — `% unitsPerBaseUnit !== 0` nghĩa là bị làm tròn lên. */
+export function lineExactUnits(line: DoseLineState): number {
   const [m, n, a, e] = lineDoseNumbers(line);
-  return computePrescriptionExactQuartersPreview({ doseMorning: m, doseNoon: n, doseAfternoon: a, doseEvening: e }, Number(line.durationDays) || 0);
+  return computePrescriptionExactUnitsPreview({ doseMorning: m, doseNoon: n, doseAfternoon: a, doseEvening: e }, Number(line.durationDays) || 0);
 }
 
 /** Số lượng kê/xuất kho của dòng (khớp backend): "Khi cần" = số bác sĩ nhập; "Theo buổi" = tổng ÷ dung tích, làm tròn lên. */
 export function lineQuantity(line: DoseLineState, config: Pick<LineDoseConfig, 'dosePerBaseUnit'>): number {
   if (line.doseMode === 'AS_NEEDED') return Math.max(0, Math.floor(Number(line.quantity) || 0));
-  return Math.ceil(lineExactQuarters(line) / quartersPerBaseUnitPreview(config.dosePerBaseUnit));
+  return Math.ceil(lineExactUnits(line) / unitsPerBaseUnitPreview(config.dosePerBaseUnit));
 }
 
 /** Dòng đã đủ liều để ký — "Khi cần" cần liều mỗi lần VÀ số lượng; "Theo buổi" cần ít nhất một buổi. */
@@ -133,57 +138,6 @@ export function lineDoseRequest(line: DoseLineState): {
   return { doseMode: 'SCHEDULED', doseMorning: m, doseNoon: n, doseAfternoon: a, doseEvening: e, durationDays: Math.max(1, Number(line.durationDays) || 1) };
 }
 
-const INPUT_BOX =
-  'h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-50 disabled:text-slate-400';
-
-/** Ô có hậu tố đơn vị bên phải ("gói", "lần / 24 tiếng") — đúng mockup màn 3. */
-function SuffixField({
-  id,
-  label,
-  value,
-  suffix,
-  suffixWidthClass,
-  disabled,
-  inputMode = 'decimal',
-  onChange,
-  onBlur,
-  onFocus,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  suffix: string;
-  suffixWidthClass: string;
-  disabled?: boolean;
-  inputMode?: 'decimal' | 'numeric';
-  onChange: (v: string) => void;
-  onBlur?: () => void;
-  onFocus?: () => void;
-}) {
-  return (
-    <div>
-      <label htmlFor={id} className="mb-1 block text-[13px] font-semibold text-slate-800">
-        {label}
-      </label>
-      <div className="relative">
-        <input
-          id={id}
-          type="text"
-          inputMode={inputMode}
-          autoComplete="off"
-          value={value}
-          disabled={disabled}
-          onChange={(e) => onChange(e.target.value)}
-          onBlur={onBlur}
-          onFocus={onFocus}
-          className={`${INPUT_BOX} ${suffixWidthClass}`}
-        />
-        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-600">{suffix}</span>
-      </div>
-    </div>
-  );
-}
-
 /** Dòng "Xem trước trên đơn và nhãn" cuối mỗi dòng thuốc: liều · số ngày · SL (+ câu dặn với "Khi cần"). */
 export function DoseLinePreview({ line }: { line: DoseLineState }) {
   const config = useLineDoseConfig(line.drugId);
@@ -214,6 +168,7 @@ export function DoseLineEditor({
   line,
   canEdit,
   showAids,
+  quickDays,
   daysField,
   daysHint,
   onPatch,
@@ -223,8 +178,10 @@ export function DoseLineEditor({
   idPrefix: string;
   line: DoseLineState;
   canEdit: boolean;
-  /** Hiện gợi ý dãy liều + nút điền nhanh ¼ · ½ · 1 · 2 (chỉ màn kê đơn chính, không ở hộp "Sửa đơn"). */
+  /** Hiện dải nhập nhanh "Mỗi lần × Số lần × Số ngày" (chỉ màn kê đơn chính và đơn mẫu, không ở hộp "Sửa đơn"). */
   showAids: boolean;
+  /** Ô "Số ngày" của dải nhập nhanh ghi vào cùng số ngày với ô `daysField` — nơi gọi có logic "số ngày chung" riêng. Thiếu thì dải không có ô Số ngày. */
+  quickDays?: { onChange: (v: string) => void; onCommit: () => void };
   /** Ô "Số ngày" do nơi gọi dựng (có logic "số ngày chung" riêng của màn kê đơn). */
   daysField: ReactNode;
   /** Dòng gợi ý dưới hàng liều ("Số ngày chung của đơn", nút "Theo chung"). */
@@ -239,13 +196,11 @@ export function DoseLineEditor({
   const config = useLineDoseConfig(line.drugId);
   const unitNameByCode = useUnitNameByCode();
   const baseUnitName = line.unitCode ? unitLabel(unitNameByCode, line.unitCode) : '';
-  const [focusedField, setFocusedField] = useState<DoseField>('doseMorning');
   const [when, setWhen] = useState('');
   const [maxPerDay, setMaxPerDay] = useState('');
   const [minGap, setMinGap] = useState('');
   const inMl = config.doseUnitName !== null;
   const unitText = config.doseUnitName ?? baseUnitName.toLocaleLowerCase('vi-VN');
-  const splittable = line.isSplittable;
 
   /** Thuốc tính liều bằng ml: kiểu kê cố định theo cấu hình thuốc, không đổi được trên dòng. Thuốc viên/gói và dòng tự do đổi được. */
   const canSwitchMode = canEdit && !inMl;
@@ -259,9 +214,11 @@ export function DoseLineEditor({
     return m === preset.doseMorning && n === preset.doseNoon && a === preset.doseAfternoon && e === preset.doseEvening;
   };
 
-  function pickPattern(pattern: readonly [number, number, number, number] | null) {
-    const v = (n: number | undefined) => (pattern === null ? '' : String(n ?? 0));
-    onCommit({ doseMorning: v(pattern?.[0]), doseNoon: v(pattern?.[1]), doseAfternoon: v(pattern?.[2]), doseEvening: v(pattern?.[3]) });
+  /** Cách nhau quá dày: sang "Khi cần", điền sẵn liều mỗi lần, số lần tối đa và khoảng cách tối thiểu vào khối soạn câu dặn. */
+  function switchToAsNeeded(info: { gap: number; maxPerDay: number; singleDose: string }) {
+    setMaxPerDay(String(info.maxPerDay));
+    setMinGap(String(info.gap));
+    onCommit({ doseMode: 'AS_NEEDED', singleDose: info.singleDose });
   }
 
   function insertSentence() {
@@ -314,7 +271,7 @@ export function DoseLineEditor({
             disabled={!canEdit}
             onChange={(v) => onPatch({ singleDose: v })}
             onBlur={() => {
-              const parsed = parseDoseInput(line.singleDose);
+              const parsed = parseDoseInput(line.singleDose, config.doseStep);
               // Sai định dạng (không phải bội ¼) → xoá ô thay vì gửi giá trị mà máy chủ sẽ từ chối.
               onCommit({ singleDose: parsed === null || parsed === '' ? '' : formatDoseDecimalPreview(parsed) });
             }}
@@ -374,12 +331,12 @@ export function DoseLineEditor({
   }
 
   // ---- "Theo buổi" (viên/gói hoặc ml)
-  const exactQuarters = lineExactQuarters(line);
-  const perUnitQuarters = quartersPerBaseUnitPreview(config.dosePerBaseUnit);
-  const quantity = Math.ceil(exactQuarters / perUnitQuarters);
-  const roundedUp = !inMl && exactQuarters % 4 !== 0;
+  const exactUnits = lineExactUnits(line);
+  const perUnitUnits = unitsPerBaseUnitPreview(config.dosePerBaseUnit);
+  const quantity = Math.ceil(exactUnits / perUnitUnits);
+  const roundedUp = !inMl && exactUnits % DOSE_GRID_PREVIEW !== 0;
   const totalLabelSuffix = inMl ? ` (${config.doseUnitName})` : '';
-  const leftover = inMl && config.dosePerBaseUnit ? Math.round((quantity * perUnitQuarters - exactQuarters) / 4 * 100) / 100 : 0;
+  const leftover = inMl && config.dosePerBaseUnit ? Math.round(((quantity * perUnitUnits - exactUnits) / DOSE_GRID_PREVIEW) * 100) / 100 : 0;
 
   return (
     <div>
@@ -408,6 +365,17 @@ export function DoseLineEditor({
           })}
         </div>
       )}
+      {canEdit && showAids && (
+        <DoseQuickBand
+          idPrefix={idPrefix}
+          line={line}
+          config={config}
+          unitText={config.doseUnitName ?? unitText}
+          quickDays={quickDays}
+          onCommit={onCommit}
+          onSwitchToAsNeeded={switchToAsNeeded}
+        />
+      )}
       <div className="mt-2 flex flex-wrap items-end gap-4">
         {DOSE_SLOTS.map(({ field, label }) => (
           <div key={field} className="w-14">
@@ -417,7 +385,7 @@ export function DoseLineEditor({
               value={line[field]}
               decimal={inMl}
               disabled={!canEdit}
-              onFocus={() => setFocusedField(field)}
+              step={config.doseStep}
               onCommit={(v) => onCommit({ [field]: v } as Partial<DoseLineState>)}
             />
           </div>
@@ -430,7 +398,7 @@ export function DoseLineEditor({
             <div className="min-w-[116px] rounded-md border border-slate-200 bg-slate-50 px-3 py-1">
               <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-600">Tổng dùng</div>
               <div className="text-[17px] font-semibold text-slate-900">
-                {formatQuarterTotalVi(exactQuarters)} {config.doseUnitName}
+                {formatUnitTotalVi(exactUnits)} {config.doseUnitName}
               </div>
             </div>
             <span className="pb-1.5 text-lg font-semibold text-slate-300">→</span>
@@ -447,7 +415,7 @@ export function DoseLineEditor({
             <div className="text-[15px] font-semibold text-blue-700">
               {quantity} {baseUnitName}
             </div>
-            {roundedUp && <div className="text-[11px] font-semibold text-amber-700">{formatQuarterTotalVi(exactQuarters)} làm tròn lên</div>}
+            {roundedUp && <div className="text-[11px] font-semibold text-amber-700">{formatUnitTotalVi(exactUnits)} làm tròn lên</div>}
           </div>
         )}
       </div>
@@ -458,15 +426,6 @@ export function DoseLineEditor({
         </p>
       )}
       {daysHint}
-      {canEdit && showAids && !inMl && (
-        // Hàng gợi ý luôn chiếm chỗ (chỉ đổi visibility) để bấm pill đầu không bị đẩy xuống giữa lúc nhấn chuột.
-        <div className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-2">
-          <DosePatternPills doses={lineDoseNumbers(line)} splittable={splittable} onPick={pickPattern} />
-          <div className="invisible group-focus-within:visible">
-            <DoseQuickChips onPick={(value) => onCommit({ [focusedField]: value === null ? '' : String(value) } as Partial<DoseLineState>)} />
-          </div>
-        </div>
-      )}
     </div>
   );
 }
