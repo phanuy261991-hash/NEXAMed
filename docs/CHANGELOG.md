@@ -7,6 +7,7 @@
 - Web: tab "Tăng trưởng" ở hồ sơ bệnh nhân (thẻ Z, biểu đồ WHO tự vẽ SVG `GrowthChart`, bảng các lần đo, dải 0–5/5–19 tuổi, tuổi hiệu chỉnh cho bé sinh non, đủ trạng thái trống/thiếu giới tính/lỗi); khung "Tăng trưởng" + hộp biểu đồ ở màn khám; các khung cột trái màn khám thu gọn được và nhớ theo từng người; hộp sinh hiệu hiện Z-score khi gõ + cảnh báo số đo bất thường; in A4 "Biểu đồ tăng trưởng".
 - API/shared: điểm ghi nhật ký in "Diễn biến" nhận thêm `kind = 'GROWTH'` (chỉ đếm số biểu đồ); OpenAPI + kiểu web sinh lại.
 - Kiểm: web 1021 ca, shared 156, core 982, `growth-check.cjs` (Chrome thật qua IP LAN) đạt toàn bộ.
+- Sửa lỗi: nút "In biểu đồ" bấm không mở hộp in (từ lần bấm thứ hai trở đi, và ở màn khám). Nguyên nhân: `GrowthPrintView` đặt cờ `fired` trước khi hẹn giờ 150 ms; đường chuẩn đã có trong bộ nhớ đệm nên effect chạy ngay lúc mount, StrictMode (dev) huỷ hẹn giờ rồi effect chạy lại thấy cờ đã đặt nên không hẹn lại. Cách xử lý: đặt cờ TRONG hàm hẹn giờ, effect chỉ phụ thuộc `settled`, `onReady` đọc qua ref. Kiểm Chrome thật: bấm 3 lần liên tiếp ở tab hồ sơ và ở hộp biểu đồ màn khám đều gọi `print()` (mã cũ chỉ lần đầu).
 
 ## 09/12/2026 — Gói Nhi khoa N1: vòng đầu, tiền sử sinh, tuổi theo tháng/ngày (`docs/DECISIONS.md` #331)
 

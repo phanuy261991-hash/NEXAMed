@@ -239,6 +239,14 @@ function dateAgo(months, days = 0) {
   if ((await page.locator('[role="dialog"]').count()) > 0) await page.keyboard.press('Enter');
   await page.waitForFunction(() => window.__printed >= 1, null, { timeout: 15000 }).catch(() => {});
   check('In: gọi hộp in của trình duyệt', (await page.evaluate(() => window.__printed)) >= 1);
+  // Chặn tái phạm lỗi 10/12: đường chuẩn đã nằm trong bộ nhớ đệm (lần in thứ 2 trở đi) thì tờ in vẫn phải mở hộp in (StrictMode huỷ hẹn giờ).
+  for (let n = 2; n <= 3; n++) {
+    await page.getByRole('button', { name: 'In biểu đồ' }).click();
+    await page.waitForTimeout(600);
+    if ((await page.locator('[role="dialog"]').count()) > 0) await page.keyboard.press('Enter');
+    await page.waitForFunction((k) => window.__printed >= k, n, { timeout: 8000 }).catch(() => {});
+  }
+  check('In: bấm 3 lần liên tiếp đều mở hộp in (kể cả khi đường chuẩn đã nạp sẵn)', (await page.evaluate(() => window.__printed)) === 3, String(await page.evaluate(() => window.__printed)));
   check('In: nhật ký GROWTH + số biểu đồ, không chứa số đo', printed.some((b) => b && b.includes('"kind":"GROWTH"') && b.includes('"count":4') && !/weight|gram/i.test(b)), JSON.stringify(printed));
   const sheetText = await page.evaluate(() => [...document.querySelectorAll('body > *')].map((e) => e.textContent || '').join('\n'));
   check('tờ in có tiêu đề, người bệnh, ô ký, ghi chú', sheetText.includes('BIỂU ĐỒ TĂNG TRƯỞNG') && sheetText.includes('Bé trai') && sheetText.includes('Bác sĩ khám bệnh') && sheetText.includes('chỉ để tham khảo'));

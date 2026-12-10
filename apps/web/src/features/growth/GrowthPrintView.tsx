@@ -47,14 +47,20 @@ export function GrowthPrintView({
   const curves = useQueries({ queries: plans.map((plan) => growthReferenceCurveOptions(tenantId, plan.referenceQuery)) });
   const settled = curves.every((c) => !c.isPending);
   const fired = useRef(false);
+  // Giữ `onReady` mới nhất trong ref để effect chỉ phụ thuộc `settled`.
+  const onReadyRef = useRef(onReady);
+  onReadyRef.current = onReady;
   useEffect(() => {
-    if (settled && !fired.current) {
+    if (!settled) return;
+    // Chờ React vẽ xong các biểu đồ rồi mới mở hộp in. Cờ `fired` đặt TRONG hàm hẹn giờ (không phải lúc đăng ký): effect bị huỷ rồi chạy lại
+    // (StrictMode ở dev) thì hẹn giờ cũ bị xoá và hẹn giờ mới vẫn chạy, không để lọt mất lần in.
+    const timer = setTimeout(() => {
+      if (fired.current) return;
       fired.current = true;
-      // Chờ React vẽ xong các biểu đồ rồi mới mở hộp in.
-      const timer = setTimeout(onReady, 150);
-      return () => clearTimeout(timer);
-    }
-  }, [settled, onReady]);
+      onReadyRef.current();
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [settled]);
 
   if (sex === null) return null;
   const rows = buildTableRows(items.slice(0, MAX_TABLE_ROWS), band, data.dob);
