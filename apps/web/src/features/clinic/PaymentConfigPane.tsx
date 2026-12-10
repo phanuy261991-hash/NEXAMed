@@ -55,6 +55,8 @@ export function PaymentConfigPane() {
   const pharmacyStockTrackingEnabled = settingsQuery.data?.pharmacyStockTrackingEnabled ?? true;
   const prescriptionStockBlockEnabled = settingsQuery.data?.prescriptionStockBlockEnabled ?? false;
   const prescriptionSplitBlockEnabled = settingsQuery.data?.prescriptionSplitBlockEnabled ?? false;
+  const prescriptionDoseControlEnabled = settingsQuery.data?.prescriptionDoseControlEnabled ?? true;
+  const prescriptionDoseBlockEnabled = settingsQuery.data?.prescriptionDoseBlockEnabled ?? false;
   const allowFreeTextPrescriptionEnabled = settingsQuery.data?.allowFreeTextPrescriptionEnabled ?? false;
   const paraclinicalBeforePaymentEnabled = settingsQuery.data?.paraclinicalBeforePaymentEnabled ?? false;
   const specimenScanRequired = settingsQuery.data?.specimenScanRequired ?? false;
@@ -62,6 +64,12 @@ export function PaymentConfigPane() {
 
   return (
     <div className="space-y-8">
+      {updateMutation.isError && (
+        <ErrorBanner
+          message="Chưa lưu được cấu hình. Công tắc vẫn giữ như cũ."
+          onRetry={() => updateMutation.variables && updateMutation.mutate(updateMutation.variables)}
+        />
+      )}
       <div className={sectionBoxClassName}>
         <span className={sectionBadgeClassName}>Thanh toán sau</span>
 
@@ -420,6 +428,52 @@ export function PaymentConfigPane() {
               disabled={updateMutation.isPending}
               onChange={(e) => updateMutation.mutate({ prescriptionSplitBlockEnabled: e.target.checked })}
               aria-label="Chặn kê liều lẻ cho thuốc không chia được"
+            />
+            <span className="absolute inset-0 rounded-full bg-slate-300 transition-colors peer-checked:bg-brand-teal peer-disabled:opacity-60" />
+            <span className="absolute left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5" />
+          </label>
+        </div>
+
+        <div className="mt-6 flex items-start justify-between gap-5 border-t border-slate-100 pt-6">
+          <div>
+            <p className="text-[14.5px] font-semibold text-slate-900">Kiểm soát liều khi kê đơn</p>
+            <p className="mt-1 max-w-2xl text-[13px] leading-snug text-slate-500">
+              Bật (mặc định): đơn có thuốc đã khai quy tắc liều sẽ được đối chiếu với tuổi và cân nặng bệnh nhân, bác sĩ thấy cảnh báo và gợi ý liều.
+              <br />
+              Tắt: không kiểm liều, quy tắc đã nhập vẫn được giữ.
+            </p>
+          </div>
+          <label className="relative mt-0.5 inline-flex h-6 w-11 flex-shrink-0 cursor-pointer items-center">
+            <input
+              type="checkbox"
+              className="peer sr-only"
+              checked={prescriptionDoseControlEnabled}
+              disabled={updateMutation.isPending}
+              onChange={(e) => updateMutation.mutate({ prescriptionDoseControlEnabled: e.target.checked })}
+              aria-label="Kiểm soát liều khi kê đơn"
+            />
+            <span className="absolute inset-0 rounded-full bg-slate-300 transition-colors peer-checked:bg-brand-teal peer-disabled:opacity-60" />
+            <span className="absolute left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5" />
+          </label>
+        </div>
+
+        <div className="mt-6 flex items-start justify-between gap-5 border-t border-slate-100 pt-6">
+          <div>
+            <p className="text-[14.5px] font-semibold text-slate-900">Chặn ký khi liều vi phạm quy tắc</p>
+            <p className="mt-1 max-w-2xl text-[13px] leading-snug text-slate-500">
+              Tắt (mặc định): vượt liều chỉ cảnh báo, bác sĩ vẫn ký được và có thể &quot;Bỏ qua cảnh báo này&quot;.
+              <br />
+              Bật: không cho ký khi liều vượt trần mỗi lần, mỗi ngày hoặc thuốc chống chỉ định theo tuổi. Cần bật &quot;Kiểm soát liều khi kê đơn&quot;.
+            </p>
+          </div>
+          <label className="relative mt-0.5 inline-flex h-6 w-11 flex-shrink-0 cursor-pointer items-center">
+            <input
+              type="checkbox"
+              className="peer sr-only"
+              checked={prescriptionDoseBlockEnabled}
+              disabled={updateMutation.isPending || !prescriptionDoseControlEnabled}
+              onChange={(e) => updateMutation.mutate({ prescriptionDoseBlockEnabled: e.target.checked })}
+              aria-label="Chặn ký khi liều vi phạm quy tắc"
             />
             <span className="absolute inset-0 rounded-full bg-slate-300 transition-colors peer-checked:bg-brand-teal peer-disabled:opacity-60" />
             <span className="absolute left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5" />

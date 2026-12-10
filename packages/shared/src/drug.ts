@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { allBranchesQuerySchema } from './branch';
 import { doseModeSchema, doseQuarterSchema, hasAnyDose } from './prescription';
+import { MAX_DRUG_DOSE_RULES, doseStepSchema, doseStrengthSchema, drugDoseRuleInputSchema, drugDoseRuleItemSchema } from './drug-dose-rule';
 
 /**
  * Danh mục Thuốc & Vật tư y tế (Sprint 4 S4-03, mở rộng Giai đoạn 1 của Kho Thuốc & Vật tư y tế —
@@ -74,7 +75,7 @@ export type DrugDosePresetInput = z.infer<typeof drugDosePresetInputSchema>;
 
 /** Đơn vị liều và dung tích CÙNG có hoặc CÙNG không; tên liều mẫu không trùng nhau. Chỉ kiểm khi payload có mặt các trường (update một phần: `undefined` = không đổi). */
 function checkDoseConfig(
-  data: { doseUnitCode?: string | null; dosePerBaseUnit?: number | null; dosePresets?: { name: string }[] },
+  data: { doseUnitCode?: string | null; dosePerBaseUnit?: number | null; dosePresets?: { name: string }[]; doseStrengthMg?: number | null; doseStrengthPer?: number | null },
   ctx: z.RefinementCtx,
 ): void {
   if (data.doseUnitCode !== undefined || data.dosePerBaseUnit !== undefined) {
@@ -82,6 +83,13 @@ function checkDoseConfig(
     const hasPer = data.dosePerBaseUnit !== undefined && data.dosePerBaseUnit !== null;
     if (hasUnit && !hasPer) ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Nhập "Mỗi đơn vị bán chứa bao nhiêu" khi đã chọn đơn vị liều.', path: ['dosePerBaseUnit'] });
     if (hasPer && !hasUnit) ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Chọn đơn vị liều khi đã nhập dung tích.', path: ['doseUnitCode'] });
+  }
+  // Hàm lượng: hai ô CÙNG có hoặc CÙNG không; có quy tắc theo mg thì bắt buộc khai hàm lượng để đổi mg ↔ đơn vị liều.
+  if (data.doseStrengthMg !== undefined || data.doseStrengthPer !== undefined) {
+    const hasMg = data.doseStrengthMg !== undefined && data.doseStrengthMg !== null;
+    const hasPer = data.doseStrengthPer !== undefined && data.doseStrengthPer !== null;
+    if (hasMg && !hasPer) ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Nhập “Trong mỗi” (số đơn vị liều chứa hàm lượng này).', path: ['doseStrengthPer'] });
+    if (hasPer && !hasMg) ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Nhập hàm lượng (mg).', path: ['doseStrengthMg'] });
   }
   const seen = new Set<string>();
   (data.dosePresets ?? []).forEach((p, i) => {
@@ -256,6 +264,11 @@ export const createDrugRequestSchema = z
     doseUnitCode: z.string().min(1).nullable().optional(),
     dosePerBaseUnit: dosePerBaseUnitSchema.nullable().optional(),
     dosePresets: z.array(drugDosePresetInputSchema).max(MAX_DRUG_DOSE_PRESETS).default([]),
+    // Kiểm soát liều (#334): hàm lượng "doseStrengthMg mg trong mỗi doseStrengthPer đơn vị liều" + các dòng quy tắc (bulk-replace).
+    doseStrengthMg: doseStrengthSchema.nullable().optional(),
+    doseStrengthPer: doseStrengthSchema.nullable().optional(),
+    doseRules: z.array(drugDoseRuleInputSchema).max(MAX_DRUG_DOSE_RULES).default([]),
+    doseStep: doseStepSchema.default(0.25),
     // Mở rộng #151 (rà soát chi tiết theo tài liệu quy chuẩn) — CHỈ có ý nghĩa với MEDICINE, bắt
     // buộc qua `checkMedicineRequiredFields` (3 dòng dưới), còn lại tùy chọn. `dosageForm`/
     // `countryOfOrigin`/`storageConditions` là MÃ tham chiếu reference_catalog (Combobox
@@ -321,6 +334,10 @@ export const updateDrugRequestSchema = z
     doseUnitCode: z.string().min(1).nullable().optional(),
     dosePerBaseUnit: dosePerBaseUnitSchema.nullable().optional(),
     dosePresets: z.array(drugDosePresetInputSchema).max(MAX_DRUG_DOSE_PRESETS).optional(),
+    doseStrengthMg: doseStrengthSchema.nullable().optional(),
+    doseStrengthPer: doseStrengthSchema.nullable().optional(),
+    doseRules: z.array(drugDoseRuleInputSchema).max(MAX_DRUG_DOSE_RULES).optional(),
+    doseStep: doseStepSchema.optional(),
     registrationNumber: z.string().min(1).nullable().optional(),
     dosageForm: z.string().min(1).nullable().optional(),
     countryOfOrigin: z.string().min(1).nullable().optional(),
@@ -392,6 +409,12 @@ export const drugSummarySchema = z.object({
   doseUnitCode: z.string().nullable(),
   dosePerBaseUnit: z.number().nullable(),
   dosePresets: z.array(drugDosePresetItemSchema),
+  /** Kiểm soát liều (#334): hàm lượng (mg trong mỗi `doseStrengthPer` đơn vị liều; null = chưa khai) + các dòng quy tắc theo `sortOrder`. */
+  doseStrengthMg: z.number().nullable(),
+  doseStrengthPer: z.number().nullable(),
+  doseRules: z.array(drugDoseRuleItemSchema),
+  /** Bước liều (#334): 0,25 / 0,5 / 0,1. */
+  doseStep: doseStepSchema,
   registrationNumber: z.string().nullable(),
   dosageForm: z.string().nullable(),
   countryOfOrigin: z.string().nullable(),

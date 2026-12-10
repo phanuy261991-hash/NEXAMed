@@ -56,6 +56,7 @@ export * from './vital-sign/vital-sign-thresholds';
 export * from './vital-sign/bmi';
 export * from './insurance/insurance-card';
 export * from './prescription/warnings';
+export * from './prescription/dose-check';
 export * from './prescription/prescription-kind';
 export * from './prescription-interop/token-lifecycle';
 export * from './prescription-interop/gateway-errors';

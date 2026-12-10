@@ -138,6 +138,32 @@ export class PrescriptionWarningNotAcknowledgeableError extends DomainError {
 }
 
 /**
+ * Quy tắc liều của một thuốc không hợp lệ khi lưu (#334): hai dòng chồng khoảng tuổi + cân nặng (một bệnh nhân khớp cả hai), hoặc có quy tắc theo mg mà thuốc chưa khai hàm lượng. 422.
+ */
+export class DrugDoseRuleInvalidError extends DomainError {
+  readonly code = 'DRUG_DOSE_RULE_INVALID';
+
+  constructor(message: string) {
+    super(message);
+  }
+}
+
+/**
+ * "Chặn ký khi liều vi phạm quy tắc" (#334) — phòng khám bật `prescriptionDoseBlockEnabled` và đơn có chống chỉ định theo tuổi hoặc liều vượt mức tối đa. Chặn lúc KÝ/đính chính;
+ * `details` mang thông điệp từng vi phạm để web nêu đúng dòng nào. 422 mặc định.
+ */
+export class PrescriptionDoseViolationError extends DomainError {
+  readonly code = 'PRESCRIPTION_DOSE_VIOLATION';
+
+  readonly details: { drugId: string; drugName: string; message: string }[];
+
+  constructor(violations: { drugId: string; drugName: string; message: string }[]) {
+    super(`Không ký được: đơn vi phạm quy tắc liều của phòng khám. ${violations.map((v) => v.message).join(' ')}`);
+    this.details = violations;
+  }
+}
+
+/**
  * "Chặn kê liều lẻ cho thuốc không chia được" (#241) — tenant bật `prescriptionSplitBlockEnabled` và đơn có dòng
  * thuốc `is_splittable=false` kê liều lẻ (¼, ½...). Chặn lúc KÝ/đính chính (cùng khuôn `PrescriptionStockInsufficientError`),
  * `details` mang danh sách thuốc vi phạm để FE nêu đúng dòng nào. 422 mặc định (vi phạm quy tắc nghiệp vụ).

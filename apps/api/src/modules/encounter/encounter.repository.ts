@@ -308,6 +308,20 @@ export class EncounterRepository {
     });
   }
 
+  /**
+   * Dữ liệu bệnh nhân cho "Kiểm soát liều" (#334): ngày sinh + cân nặng ở lần đo MỚI NHẤT có cân nặng (mọi lượt khám của bệnh nhân, mọi chi nhánh — số đo đi theo người bệnh, cùng cách đồ thị tăng trưởng).
+   */
+  async findDoseCheckPatientInfo(tx: Prisma.TransactionClient, tenantId: string, patientId: string): Promise<{ dob: Date; weightGram: number | null; weightMeasuredAt: Date | null } | null> {
+    const patient = await tx.patient.findFirst({ where: { tenantId, id: patientId, deletedAt: null }, select: { dob: true } });
+    if (!patient) return null;
+    const latest = await tx.vitalSign.findFirst({
+      where: { tenantId, deletedAt: null, weightGram: { not: null }, encounter: { patientId, deletedAt: null } },
+      orderBy: { measuredAt: 'desc' },
+      select: { weightGram: true, measuredAt: true },
+    });
+    return { dob: patient.dob, weightGram: latest?.weightGram ?? null, weightMeasuredAt: latest?.measuredAt ?? null };
+  }
+
   findByIdWithConsultationContext(tx: Prisma.TransactionClient, tenantId: string, id: string): Promise<EncounterWithConsultationPatient | null> {
     return tx.encounter.findFirst({
       where: { tenantId, id, deletedAt: null },

@@ -44,6 +44,8 @@ import {
   DEFAULT_PHARMACY_STOCK_TRACKING_ENABLED,
   DEFAULT_PRESCRIPTION_STOCK_BLOCK_ENABLED,
   DEFAULT_PRESCRIPTION_SPLIT_BLOCK_ENABLED,
+  DEFAULT_PRESCRIPTION_DOSE_CONTROL_ENABLED,
+  DEFAULT_PRESCRIPTION_DOSE_BLOCK_ENABLED,
   DEFAULT_SIDEBAR_AUTO_COLLAPSE_ENABLED,
   DEFAULT_SOLO_CLINIC_WORKFLOW_ENABLED,
   DEFAULT_SLOT_DURATION_MINUTES,
@@ -145,6 +147,9 @@ const prescriptionStockBlockEnabledSchema = z.boolean();
 // "Chặn kê liều lẻ cho thuốc không chia được" (#241) — tắt theo mặc định (chỉ cảnh báo, có "Bỏ qua").
 const PRESCRIPTION_SPLIT_BLOCK_ENABLED_KEY = 'prescription_split_block_enabled';
 const prescriptionSplitBlockEnabledSchema = z.boolean();
+// "Kiểm soát liều khi kê đơn" (#334) — bật theo mặc định; "Chặn ký khi liều vi phạm" tắt theo mặc định.
+const PRESCRIPTION_DOSE_CONTROL_ENABLED_KEY = 'prescription_dose_control_enabled';
+const PRESCRIPTION_DOSE_BLOCK_ENABLED_KEY = 'prescription_dose_block_enabled';
 // "Kê thuốc tự do, không qua danh mục" (mở rộng Kho Thuốc GĐ5) — tắt theo mặc định cho tenant chưa
 // từng cấu hình, giữ nguyên ràng buộc `drugId` bắt buộc.
 const ALLOW_FREE_TEXT_PRESCRIPTION_ENABLED_KEY = 'allow_free_text_prescription_enabled';
@@ -545,6 +550,26 @@ export class ClinicSettingsRepository {
 
   upsertPrescriptionSplitBlockEnabled(tx: Prisma.TransactionClient, tenantId: string, actorId: string, value: boolean) {
     return this.upsert(tx, tenantId, actorId, PRESCRIPTION_SPLIT_BLOCK_ENABLED_KEY, value);
+  }
+
+  async getPrescriptionDoseControlEnabled(tx: Prisma.TransactionClient, tenantId: string): Promise<boolean> {
+    const setting = await tx.tenantSetting.findFirst({ where: { tenantId, key: PRESCRIPTION_DOSE_CONTROL_ENABLED_KEY } });
+    const parsed = prescriptionSplitBlockEnabledSchema.safeParse(setting?.valueJson);
+    return parsed.success ? parsed.data : DEFAULT_PRESCRIPTION_DOSE_CONTROL_ENABLED;
+  }
+
+  upsertPrescriptionDoseControlEnabled(tx: Prisma.TransactionClient, tenantId: string, actorId: string, value: boolean) {
+    return this.upsert(tx, tenantId, actorId, PRESCRIPTION_DOSE_CONTROL_ENABLED_KEY, value);
+  }
+
+  async getPrescriptionDoseBlockEnabled(tx: Prisma.TransactionClient, tenantId: string): Promise<boolean> {
+    const setting = await tx.tenantSetting.findFirst({ where: { tenantId, key: PRESCRIPTION_DOSE_BLOCK_ENABLED_KEY } });
+    const parsed = prescriptionSplitBlockEnabledSchema.safeParse(setting?.valueJson);
+    return parsed.success ? parsed.data : DEFAULT_PRESCRIPTION_DOSE_BLOCK_ENABLED;
+  }
+
+  upsertPrescriptionDoseBlockEnabled(tx: Prisma.TransactionClient, tenantId: string, actorId: string, value: boolean) {
+    return this.upsert(tx, tenantId, actorId, PRESCRIPTION_DOSE_BLOCK_ENABLED_KEY, value);
   }
 
   async getAllowFreeTextPrescriptionEnabled(tx: Prisma.TransactionClient, tenantId: string): Promise<boolean> {

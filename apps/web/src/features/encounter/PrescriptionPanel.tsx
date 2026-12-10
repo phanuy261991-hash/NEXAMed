@@ -2,6 +2,9 @@ import { useRef, useState } from 'react';
 import { ArrowRight, CheckCircle, ClockCounterClockwise, Info, PencilSimple, Pill, Plus, Stack, Warning, X } from '@phosphor-icons/react';
 import type { DoseMode, PrescriptionItem, PrescriptionResponse, PrescriptionTemplate } from '@nexamed/shared';
 import { formatPrescriptionDosePreview } from './prescription-dose-preview';
+import { DoseCheckBanner, DoseLineCheck } from './DoseCheckNotes';
+import { applySuggestionPatch, blockedDoseDrugNames } from './dose-check-ui';
+import { useInvalidateConsultation } from './encounter.queries';
 import { DoseLineEditor, DoseLinePreview, lineDoseRequest, lineHasDose, singleDoseText } from './DoseLineEditor';
 import { AdviceTemplateDialog } from '../advice-template/AdviceTemplateDialog';
 import { Textarea } from '../../shared/ui/Textarea';
@@ -105,6 +108,7 @@ export function PrescriptionPanel({
   diagnosisLabel,
   adviceText,
   followUpLabel,
+  onOpenVitals,
 }: {
   encounterId: string;
   prescription: PrescriptionResponse;
@@ -122,6 +126,8 @@ export function PrescriptionPanel({
   /** Lời dặn bác sĩ + ngày hẹn tái khám đã định dạng (docs/DECISIONS.md #222) — in cuối đơn thuốc; bỏ trống thì không in. */
   adviceText?: string;
   followUpLabel?: string;
+  /** Mở hộp "Sinh hiệu" của trang khám — nút "Nhập cân nặng"/"Cập nhật sinh hiệu" ở khối kiểm liều (#334). */
+  onOpenVitals?: () => void;
 }) {
   const doctorName = useAuthStore((s) => s.user?.displayName ?? s.user?.fullName) ?? '';
   // "Thời điểm dùng thuốc" (docs/DECISIONS.md #155) — chỉ gợi ý ghép câu vào ô "Hướng dẫn dùng"
@@ -141,6 +147,8 @@ export function PrescriptionPanel({
   const amendMutation = useAmendPrescriptionMutation(encounterId);
   // "Bỏ qua cảnh báo này cho đơn hiện tại" (#228) — chỉ cảnh báo trùng hoạt chất, chỉ đơn nháp, lý do không bắt buộc.
   const ackMutation = useAcknowledgePrescriptionWarningMutation(encounterId);
+  const refreshConsultation = useInvalidateConsultation(encounterId);
+  const [doseRetrying, setDoseRetrying] = useState(false);
   const [ackOpenKey, setAckOpenKey] = useState<string | null>(null);
   const [ackReason, setAckReason] = useState('');
   const [ackError, setAckError] = useState<string | null>(null);
@@ -392,7 +400,24 @@ export function PrescriptionPanel({
   const warnings = allWarnings.filter((w) => w.kind !== 'not_splittable');
   const splitBlocked = splitBlockEnabled && splitWarnings.length > 0;
   const hasLineWithoutDose = draftLines.some((l) => !lineHasDose(l));
-  const signBlockedMessage = splitBlocked ? 'Còn thuốc không chia được đang kê liều lẻ.' : hasLineWithoutDose ? 'Còn thuốc chưa nhập liều dùng.' : '';
+  const doseCheck = prescription?.doseCheck ?? null;
+  const doseBlockedNames = blockedDoseDrugNames(doseCheck, draftLines);
+  const signBlockedMessage = splitBlocked
+    ? 'Còn thuốc không chia được đang kê liều lẻ.'
+    : doseBlockedNames.length > 0
+      ? `Còn ${doseBlockedNames.length} thuốc bị chặn (${doseBlockedNames.join(', ')}), chưa ký được.`
+      : hasLineWithoutDose
+        ? 'Còn thuốc chưa nhập liều dùng.'
+        : '';
+
+  async function retryDoseCheck() {
+    setDoseRetrying(true);
+    try {
+      await refreshConsultation();
+    } finally {
+      setDoseRetrying(false);
+    }
+  }
 
   function submitAck(key: string, acknowledged: boolean) {
     if (!prescription) return;
@@ -596,6 +621,9 @@ export function PrescriptionPanel({
             </div>
             </div>
           )}
+          <div className="mb-2 empty:hidden">
+            <DoseCheckBanner doseCheck={doseCheck} canEdit={canEdit} retrying={doseRetrying} onRetry={() => void retryDoseCheck()} onOpenVitals={onOpenVitals} />
+          </div>
           {draftLines.length === 0 ? (
             <p className="mb-3 text-sm text-slate-500">Chưa có dòng thuốc nào — tìm và thêm thuốc bên dưới.</p>
           ) : (
@@ -666,6 +694,19 @@ export function PrescriptionPanel({
                         pending={ackMutation.isPending}
                         onAcknowledge={() => submitAck(splitWarning.key, true)}
                         onRestore={() => submitAck(splitWarning.key, false)}
+                      />
+                    )}
+                    {doseCheck && !doseCheck.unavailable && line.drugId && (
+                      <DoseLineCheck
+                        findings={doseCheck.findings.filter((f) => f.drugId === line.drugId)}
+                        inRule={doseCheck.inRule.filter((r) => r.drugId === line.drugId).map((r) => r.message)}
+                        suggestion={doseCheck.suggestions.find((x) => x.drugId === line.drugId) ?? null}
+                        blockEnabled={doseCheck.blockEnabled}
+                        canEdit={canEdit}
+                        pending={ackMutation.isPending}
+                        onAcknowledge={(key) => submitAck(key, true)}
+                        onRestore={(key) => submitAck(key, false)}
+                        onApply={(value) => commitLine(line.key, applySuggestionPatch(line, value))}
                       />
                     )}
                     <div className="mt-2 flex items-end gap-2">

@@ -178,6 +178,8 @@ export interface ClinicConfigReaderPort {
   getPrescriptionStockBlockEnabled(tenantId: string): Promise<boolean>;
   /** "Chặn kê liều lẻ cho thuốc không chia được" (#241) — mặc định tắt (chỉ cảnh báo). */
   getPrescriptionSplitBlockEnabled(tenantId: string): Promise<boolean>;
+  /** "Kiểm soát liều khi kê đơn" (#334): `enabled` mặc định BẬT; `blockEnabled` (chặn ký khi liều vi phạm) mặc định TẮT. */
+  getPrescriptionDoseControl(tenantId: string): Promise<{ enabled: boolean; blockEnabled: boolean }>;
 
   /**
    * "Kê thuốc tự do, không qua danh mục" (mở rộng Kho Thuốc GĐ5, đảo ngược 1 điểm của #190) — tắt

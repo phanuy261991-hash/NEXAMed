@@ -9088,6 +9088,12 @@
                         "prescriptionSplitBlockEnabled": {
                           "type": "boolean"
                         },
+                        "prescriptionDoseControlEnabled": {
+                          "type": "boolean"
+                        },
+                        "prescriptionDoseBlockEnabled": {
+                          "type": "boolean"
+                        },
                         "allowFreeTextPrescriptionEnabled": {
                           "type": "boolean"
                         },
@@ -9169,6 +9175,8 @@
                         "pharmacyStockTrackingEnabled",
                         "prescriptionStockBlockEnabled",
                         "prescriptionSplitBlockEnabled",
+                        "prescriptionDoseControlEnabled",
+                        "prescriptionDoseBlockEnabled",
                         "allowFreeTextPrescriptionEnabled",
                         "paraclinicalBeforePaymentEnabled",
                         "specimenScanRequired",
@@ -16945,6 +16953,188 @@
                                 ]
                               }
                             },
+                            "doseCheck": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "blockEnabled": {
+                                  "type": "boolean"
+                                },
+                                "unavailable": {
+                                  "type": "boolean"
+                                },
+                                "findings": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "key": {
+                                        "type": "string"
+                                      },
+                                      "code": {
+                                        "type": "string",
+                                        "enum": [
+                                          "CONTRAINDICATED_AGE",
+                                          "OVER_MAX_PER_DOSE",
+                                          "OVER_MAX_PER_DAY",
+                                          "ABOVE_RULE_DOSE",
+                                          "BELOW_RULE_DOSE",
+                                          "DOSES_PER_DAY_OUT_OF_RULE"
+                                        ]
+                                      },
+                                      "itemId": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                      },
+                                      "drugId": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                      },
+                                      "severity": {
+                                        "type": "string",
+                                        "enum": [
+                                          "warning",
+                                          "blockable"
+                                        ]
+                                      },
+                                      "message": {
+                                        "type": "string"
+                                      },
+                                      "acknowledged": {
+                                        "type": [
+                                          "object",
+                                          "null"
+                                        ],
+                                        "properties": {
+                                          "at": {
+                                            "type": "string"
+                                          },
+                                          "byName": {
+                                            "type": "string"
+                                          },
+                                          "reason": {
+                                            "type": [
+                                              "string",
+                                              "null"
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "at",
+                                          "byName",
+                                          "reason"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "code",
+                                      "itemId",
+                                      "drugId",
+                                      "severity",
+                                      "message",
+                                      "acknowledged"
+                                    ]
+                                  }
+                                },
+                                "inRule": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "itemId": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                      },
+                                      "drugId": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                      },
+                                      "message": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "itemId",
+                                      "drugId",
+                                      "message"
+                                    ]
+                                  }
+                                },
+                                "suggestions": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "itemId": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                      },
+                                      "drugId": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                      },
+                                      "text": {
+                                        "type": "string"
+                                      },
+                                      "low": {
+                                        "type": "number"
+                                      },
+                                      "high": {
+                                        "type": "number"
+                                      },
+                                      "applyValue": {
+                                        "type": "number"
+                                      },
+                                      "unit": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "itemId",
+                                      "drugId",
+                                      "text",
+                                      "low",
+                                      "high",
+                                      "applyValue",
+                                      "unit"
+                                    ]
+                                  }
+                                },
+                                "weightNotice": {
+                                  "type": [
+                                    "object",
+                                    "null"
+                                  ],
+                                  "properties": {
+                                    "code": {
+                                      "type": "string",
+                                      "enum": [
+                                        "WEIGHT_MISSING",
+                                        "WEIGHT_STALE"
+                                      ]
+                                    },
+                                    "message": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "code",
+                                    "message"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "blockEnabled",
+                                "unavailable",
+                                "findings",
+                                "inRule",
+                                "suggestions",
+                                "weightNotice"
+                              ]
+                            },
                             "prescriptionNo": {
                               "type": [
                                 "string",
@@ -17033,6 +17223,7 @@
                             "items",
                             "doctorAdvice",
                             "warnings",
+                            "doseCheck",
                             "prescriptionNo",
                             "standardMode",
                             "documents",
@@ -21087,6 +21278,188 @@
                             ]
                           }
                         },
+                        "doseCheck": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "blockEnabled": {
+                              "type": "boolean"
+                            },
+                            "unavailable": {
+                              "type": "boolean"
+                            },
+                            "findings": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "code": {
+                                    "type": "string",
+                                    "enum": [
+                                      "CONTRAINDICATED_AGE",
+                                      "OVER_MAX_PER_DOSE",
+                                      "OVER_MAX_PER_DAY",
+                                      "ABOVE_RULE_DOSE",
+                                      "BELOW_RULE_DOSE",
+                                      "DOSES_PER_DAY_OUT_OF_RULE"
+                                    ]
+                                  },
+                                  "itemId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "severity": {
+                                    "type": "string",
+                                    "enum": [
+                                      "warning",
+                                      "blockable"
+                                    ]
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  },
+                                  "acknowledged": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "at": {
+                                        "type": "string"
+                                      },
+                                      "byName": {
+                                        "type": "string"
+                                      },
+                                      "reason": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "at",
+                                      "byName",
+                                      "reason"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "code",
+                                  "itemId",
+                                  "drugId",
+                                  "severity",
+                                  "message",
+                                  "acknowledged"
+                                ]
+                              }
+                            },
+                            "inRule": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "itemId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "itemId",
+                                  "drugId",
+                                  "message"
+                                ]
+                              }
+                            },
+                            "suggestions": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "itemId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "text": {
+                                    "type": "string"
+                                  },
+                                  "low": {
+                                    "type": "number"
+                                  },
+                                  "high": {
+                                    "type": "number"
+                                  },
+                                  "applyValue": {
+                                    "type": "number"
+                                  },
+                                  "unit": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "itemId",
+                                  "drugId",
+                                  "text",
+                                  "low",
+                                  "high",
+                                  "applyValue",
+                                  "unit"
+                                ]
+                              }
+                            },
+                            "weightNotice": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "code": {
+                                  "type": "string",
+                                  "enum": [
+                                    "WEIGHT_MISSING",
+                                    "WEIGHT_STALE"
+                                  ]
+                                },
+                                "message": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "message"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "blockEnabled",
+                            "unavailable",
+                            "findings",
+                            "inRule",
+                            "suggestions",
+                            "weightNotice"
+                          ]
+                        },
                         "prescriptionNo": {
                           "type": [
                             "string",
@@ -21175,6 +21548,7 @@
                         "items",
                         "doctorAdvice",
                         "warnings",
+                        "doseCheck",
                         "prescriptionNo",
                         "standardMode",
                         "documents",
@@ -21688,6 +22062,188 @@
                             ]
                           }
                         },
+                        "doseCheck": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "blockEnabled": {
+                              "type": "boolean"
+                            },
+                            "unavailable": {
+                              "type": "boolean"
+                            },
+                            "findings": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "code": {
+                                    "type": "string",
+                                    "enum": [
+                                      "CONTRAINDICATED_AGE",
+                                      "OVER_MAX_PER_DOSE",
+                                      "OVER_MAX_PER_DAY",
+                                      "ABOVE_RULE_DOSE",
+                                      "BELOW_RULE_DOSE",
+                                      "DOSES_PER_DAY_OUT_OF_RULE"
+                                    ]
+                                  },
+                                  "itemId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "severity": {
+                                    "type": "string",
+                                    "enum": [
+                                      "warning",
+                                      "blockable"
+                                    ]
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  },
+                                  "acknowledged": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "at": {
+                                        "type": "string"
+                                      },
+                                      "byName": {
+                                        "type": "string"
+                                      },
+                                      "reason": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "at",
+                                      "byName",
+                                      "reason"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "code",
+                                  "itemId",
+                                  "drugId",
+                                  "severity",
+                                  "message",
+                                  "acknowledged"
+                                ]
+                              }
+                            },
+                            "inRule": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "itemId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "itemId",
+                                  "drugId",
+                                  "message"
+                                ]
+                              }
+                            },
+                            "suggestions": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "itemId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "text": {
+                                    "type": "string"
+                                  },
+                                  "low": {
+                                    "type": "number"
+                                  },
+                                  "high": {
+                                    "type": "number"
+                                  },
+                                  "applyValue": {
+                                    "type": "number"
+                                  },
+                                  "unit": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "itemId",
+                                  "drugId",
+                                  "text",
+                                  "low",
+                                  "high",
+                                  "applyValue",
+                                  "unit"
+                                ]
+                              }
+                            },
+                            "weightNotice": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "code": {
+                                  "type": "string",
+                                  "enum": [
+                                    "WEIGHT_MISSING",
+                                    "WEIGHT_STALE"
+                                  ]
+                                },
+                                "message": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "message"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "blockEnabled",
+                            "unavailable",
+                            "findings",
+                            "inRule",
+                            "suggestions",
+                            "weightNotice"
+                          ]
+                        },
                         "prescriptionNo": {
                           "type": [
                             "string",
@@ -21776,6 +22332,7 @@
                         "items",
                         "doctorAdvice",
                         "warnings",
+                        "doseCheck",
                         "prescriptionNo",
                         "standardMode",
                         "documents",
@@ -22510,6 +23067,188 @@
                             ]
                           }
                         },
+                        "doseCheck": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "blockEnabled": {
+                              "type": "boolean"
+                            },
+                            "unavailable": {
+                              "type": "boolean"
+                            },
+                            "findings": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "code": {
+                                    "type": "string",
+                                    "enum": [
+                                      "CONTRAINDICATED_AGE",
+                                      "OVER_MAX_PER_DOSE",
+                                      "OVER_MAX_PER_DAY",
+                                      "ABOVE_RULE_DOSE",
+                                      "BELOW_RULE_DOSE",
+                                      "DOSES_PER_DAY_OUT_OF_RULE"
+                                    ]
+                                  },
+                                  "itemId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "severity": {
+                                    "type": "string",
+                                    "enum": [
+                                      "warning",
+                                      "blockable"
+                                    ]
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  },
+                                  "acknowledged": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "at": {
+                                        "type": "string"
+                                      },
+                                      "byName": {
+                                        "type": "string"
+                                      },
+                                      "reason": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "at",
+                                      "byName",
+                                      "reason"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "code",
+                                  "itemId",
+                                  "drugId",
+                                  "severity",
+                                  "message",
+                                  "acknowledged"
+                                ]
+                              }
+                            },
+                            "inRule": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "itemId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "itemId",
+                                  "drugId",
+                                  "message"
+                                ]
+                              }
+                            },
+                            "suggestions": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "itemId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "text": {
+                                    "type": "string"
+                                  },
+                                  "low": {
+                                    "type": "number"
+                                  },
+                                  "high": {
+                                    "type": "number"
+                                  },
+                                  "applyValue": {
+                                    "type": "number"
+                                  },
+                                  "unit": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "itemId",
+                                  "drugId",
+                                  "text",
+                                  "low",
+                                  "high",
+                                  "applyValue",
+                                  "unit"
+                                ]
+                              }
+                            },
+                            "weightNotice": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "code": {
+                                  "type": "string",
+                                  "enum": [
+                                    "WEIGHT_MISSING",
+                                    "WEIGHT_STALE"
+                                  ]
+                                },
+                                "message": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "message"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "blockEnabled",
+                            "unavailable",
+                            "findings",
+                            "inRule",
+                            "suggestions",
+                            "weightNotice"
+                          ]
+                        },
                         "prescriptionNo": {
                           "type": [
                             "string",
@@ -22598,6 +23337,7 @@
                         "items",
                         "doctorAdvice",
                         "warnings",
+                        "doseCheck",
                         "prescriptionNo",
                         "standardMode",
                         "documents",
@@ -23028,6 +23768,188 @@
                             ]
                           }
                         },
+                        "doseCheck": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "blockEnabled": {
+                              "type": "boolean"
+                            },
+                            "unavailable": {
+                              "type": "boolean"
+                            },
+                            "findings": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "code": {
+                                    "type": "string",
+                                    "enum": [
+                                      "CONTRAINDICATED_AGE",
+                                      "OVER_MAX_PER_DOSE",
+                                      "OVER_MAX_PER_DAY",
+                                      "ABOVE_RULE_DOSE",
+                                      "BELOW_RULE_DOSE",
+                                      "DOSES_PER_DAY_OUT_OF_RULE"
+                                    ]
+                                  },
+                                  "itemId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "severity": {
+                                    "type": "string",
+                                    "enum": [
+                                      "warning",
+                                      "blockable"
+                                    ]
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  },
+                                  "acknowledged": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "at": {
+                                        "type": "string"
+                                      },
+                                      "byName": {
+                                        "type": "string"
+                                      },
+                                      "reason": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "at",
+                                      "byName",
+                                      "reason"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "code",
+                                  "itemId",
+                                  "drugId",
+                                  "severity",
+                                  "message",
+                                  "acknowledged"
+                                ]
+                              }
+                            },
+                            "inRule": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "itemId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "itemId",
+                                  "drugId",
+                                  "message"
+                                ]
+                              }
+                            },
+                            "suggestions": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "itemId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "text": {
+                                    "type": "string"
+                                  },
+                                  "low": {
+                                    "type": "number"
+                                  },
+                                  "high": {
+                                    "type": "number"
+                                  },
+                                  "applyValue": {
+                                    "type": "number"
+                                  },
+                                  "unit": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "itemId",
+                                  "drugId",
+                                  "text",
+                                  "low",
+                                  "high",
+                                  "applyValue",
+                                  "unit"
+                                ]
+                              }
+                            },
+                            "weightNotice": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "code": {
+                                  "type": "string",
+                                  "enum": [
+                                    "WEIGHT_MISSING",
+                                    "WEIGHT_STALE"
+                                  ]
+                                },
+                                "message": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "message"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "blockEnabled",
+                            "unavailable",
+                            "findings",
+                            "inRule",
+                            "suggestions",
+                            "weightNotice"
+                          ]
+                        },
                         "prescriptionNo": {
                           "type": [
                             "string",
@@ -23116,6 +24038,7 @@
                         "items",
                         "doctorAdvice",
                         "warnings",
+                        "doseCheck",
                         "prescriptionNo",
                         "standardMode",
                         "documents",
@@ -23576,6 +24499,188 @@
                             ]
                           }
                         },
+                        "doseCheck": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "blockEnabled": {
+                              "type": "boolean"
+                            },
+                            "unavailable": {
+                              "type": "boolean"
+                            },
+                            "findings": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "code": {
+                                    "type": "string",
+                                    "enum": [
+                                      "CONTRAINDICATED_AGE",
+                                      "OVER_MAX_PER_DOSE",
+                                      "OVER_MAX_PER_DAY",
+                                      "ABOVE_RULE_DOSE",
+                                      "BELOW_RULE_DOSE",
+                                      "DOSES_PER_DAY_OUT_OF_RULE"
+                                    ]
+                                  },
+                                  "itemId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "severity": {
+                                    "type": "string",
+                                    "enum": [
+                                      "warning",
+                                      "blockable"
+                                    ]
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  },
+                                  "acknowledged": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "at": {
+                                        "type": "string"
+                                      },
+                                      "byName": {
+                                        "type": "string"
+                                      },
+                                      "reason": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "at",
+                                      "byName",
+                                      "reason"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "code",
+                                  "itemId",
+                                  "drugId",
+                                  "severity",
+                                  "message",
+                                  "acknowledged"
+                                ]
+                              }
+                            },
+                            "inRule": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "itemId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "itemId",
+                                  "drugId",
+                                  "message"
+                                ]
+                              }
+                            },
+                            "suggestions": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "itemId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "text": {
+                                    "type": "string"
+                                  },
+                                  "low": {
+                                    "type": "number"
+                                  },
+                                  "high": {
+                                    "type": "number"
+                                  },
+                                  "applyValue": {
+                                    "type": "number"
+                                  },
+                                  "unit": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "itemId",
+                                  "drugId",
+                                  "text",
+                                  "low",
+                                  "high",
+                                  "applyValue",
+                                  "unit"
+                                ]
+                              }
+                            },
+                            "weightNotice": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "code": {
+                                  "type": "string",
+                                  "enum": [
+                                    "WEIGHT_MISSING",
+                                    "WEIGHT_STALE"
+                                  ]
+                                },
+                                "message": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "message"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "blockEnabled",
+                            "unavailable",
+                            "findings",
+                            "inRule",
+                            "suggestions",
+                            "weightNotice"
+                          ]
+                        },
                         "prescriptionNo": {
                           "type": [
                             "string",
@@ -23664,6 +24769,7 @@
                         "items",
                         "doctorAdvice",
                         "warnings",
+                        "doseCheck",
                         "prescriptionNo",
                         "standardMode",
                         "documents",
@@ -40102,6 +41208,205 @@
                     "maxItems": 8,
                     "default": []
                   },
+                  "doseStrengthMg": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 1000000
+                  },
+                  "doseStrengthPer": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 1000000
+                  },
+                  "doseRules": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "maxLength": 60,
+                          "default": ""
+                        },
+                        "ageFrom": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "value": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1200
+                            },
+                            "unit": {
+                              "type": "string",
+                              "enum": [
+                                "DAY",
+                                "MONTH",
+                                "YEAR"
+                              ]
+                            }
+                          },
+                          "default": null,
+                          "required": [
+                            "value",
+                            "unit"
+                          ]
+                        },
+                        "ageTo": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "value": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1200
+                            },
+                            "unit": {
+                              "type": "string",
+                              "enum": [
+                                "DAY",
+                                "MONTH",
+                                "YEAR"
+                              ]
+                            }
+                          },
+                          "default": null,
+                          "required": [
+                            "value",
+                            "unit"
+                          ]
+                        },
+                        "weightFromKg": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "exclusiveMinimum": 0,
+                          "maximum": 500,
+                          "default": null
+                        },
+                        "weightToKg": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "exclusiveMinimum": 0,
+                          "maximum": 500,
+                          "default": null
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "PER_KG_PER_DAY",
+                            "PER_KG_PER_DOSE",
+                            "FIXED_PER_DOSE",
+                            "CONTRAINDICATED"
+                          ]
+                        },
+                        "doseLow": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "exclusiveMinimum": 0,
+                          "maximum": 1000000,
+                          "default": null
+                        },
+                        "doseHigh": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "exclusiveMinimum": 0,
+                          "maximum": 1000000,
+                          "default": null
+                        },
+                        "dosesPerDayMin": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 1,
+                          "maximum": 24,
+                          "default": null
+                        },
+                        "dosesPerDayMax": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 1,
+                          "maximum": 24,
+                          "default": null
+                        },
+                        "minIntervalHours": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 1,
+                          "maximum": 72,
+                          "default": null
+                        },
+                        "maxPerDoseMg": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "exclusiveMinimum": 0,
+                          "maximum": 1000000,
+                          "default": null
+                        },
+                        "maxPerDay": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "exclusiveMinimum": 0,
+                          "maximum": 1000000,
+                          "default": null
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ]
+                    },
+                    "maxItems": 12,
+                    "default": []
+                  },
+                  "doseStep": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "enum": [
+                          0.25
+                        ]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [
+                          0.5
+                        ]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [
+                          0.1
+                        ]
+                      }
+                    ],
+                    "default": 0.25
+                  },
                   "registrationNumber": {
                     "type": "string",
                     "minLength": 1
@@ -40408,6 +41713,188 @@
                             ]
                           }
                         },
+                        "doseStrengthMg": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "doseStrengthPer": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "doseRules": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "sortOrder": {
+                                "type": "integer"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "ageFrom": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "value": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 1200
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DAY",
+                                      "MONTH",
+                                      "YEAR"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "unit"
+                                ]
+                              },
+                              "ageTo": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "value": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 1200
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DAY",
+                                      "MONTH",
+                                      "YEAR"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "unit"
+                                ]
+                              },
+                              "weightFromKg": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "weightToKg": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "PER_KG_PER_DAY",
+                                  "PER_KG_PER_DOSE",
+                                  "FIXED_PER_DOSE",
+                                  "CONTRAINDICATED"
+                                ]
+                              },
+                              "doseLow": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "doseHigh": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "dosesPerDayMin": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "dosesPerDayMax": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "minIntervalHours": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "maxPerDoseMg": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "maxPerDay": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "sortOrder",
+                              "label",
+                              "ageFrom",
+                              "ageTo",
+                              "weightFromKg",
+                              "weightToKg",
+                              "kind",
+                              "doseLow",
+                              "doseHigh",
+                              "dosesPerDayMin",
+                              "dosesPerDayMax",
+                              "minIntervalHours",
+                              "maxPerDoseMg",
+                              "maxPerDay"
+                            ]
+                          }
+                        },
+                        "doseStep": {
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "enum": [
+                                0.25
+                              ]
+                            },
+                            {
+                              "type": "number",
+                              "enum": [
+                                0.5
+                              ]
+                            },
+                            {
+                              "type": "number",
+                              "enum": [
+                                0.1
+                              ]
+                            }
+                          ]
+                        },
                         "registrationNumber": {
                           "type": [
                             "string",
@@ -40626,6 +42113,10 @@
                         "doseUnitCode",
                         "dosePerBaseUnit",
                         "dosePresets",
+                        "doseStrengthMg",
+                        "doseStrengthPer",
+                        "doseRules",
+                        "doseStep",
                         "registrationNumber",
                         "dosageForm",
                         "countryOfOrigin",
@@ -41051,6 +42542,188 @@
                                   ]
                                 }
                               },
+                              "doseStrengthMg": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "doseStrengthPer": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "doseRules": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "sortOrder": {
+                                      "type": "integer"
+                                    },
+                                    "label": {
+                                      "type": "string"
+                                    },
+                                    "ageFrom": {
+                                      "type": [
+                                        "object",
+                                        "null"
+                                      ],
+                                      "properties": {
+                                        "value": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 1200
+                                        },
+                                        "unit": {
+                                          "type": "string",
+                                          "enum": [
+                                            "DAY",
+                                            "MONTH",
+                                            "YEAR"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "value",
+                                        "unit"
+                                      ]
+                                    },
+                                    "ageTo": {
+                                      "type": [
+                                        "object",
+                                        "null"
+                                      ],
+                                      "properties": {
+                                        "value": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 1200
+                                        },
+                                        "unit": {
+                                          "type": "string",
+                                          "enum": [
+                                            "DAY",
+                                            "MONTH",
+                                            "YEAR"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "value",
+                                        "unit"
+                                      ]
+                                    },
+                                    "weightFromKg": {
+                                      "type": [
+                                        "number",
+                                        "null"
+                                      ]
+                                    },
+                                    "weightToKg": {
+                                      "type": [
+                                        "number",
+                                        "null"
+                                      ]
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "PER_KG_PER_DAY",
+                                        "PER_KG_PER_DOSE",
+                                        "FIXED_PER_DOSE",
+                                        "CONTRAINDICATED"
+                                      ]
+                                    },
+                                    "doseLow": {
+                                      "type": [
+                                        "number",
+                                        "null"
+                                      ]
+                                    },
+                                    "doseHigh": {
+                                      "type": [
+                                        "number",
+                                        "null"
+                                      ]
+                                    },
+                                    "dosesPerDayMin": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
+                                    },
+                                    "dosesPerDayMax": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
+                                    },
+                                    "minIntervalHours": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
+                                    },
+                                    "maxPerDoseMg": {
+                                      "type": [
+                                        "number",
+                                        "null"
+                                      ]
+                                    },
+                                    "maxPerDay": {
+                                      "type": [
+                                        "number",
+                                        "null"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "sortOrder",
+                                    "label",
+                                    "ageFrom",
+                                    "ageTo",
+                                    "weightFromKg",
+                                    "weightToKg",
+                                    "kind",
+                                    "doseLow",
+                                    "doseHigh",
+                                    "dosesPerDayMin",
+                                    "dosesPerDayMax",
+                                    "minIntervalHours",
+                                    "maxPerDoseMg",
+                                    "maxPerDay"
+                                  ]
+                                }
+                              },
+                              "doseStep": {
+                                "anyOf": [
+                                  {
+                                    "type": "number",
+                                    "enum": [
+                                      0.25
+                                    ]
+                                  },
+                                  {
+                                    "type": "number",
+                                    "enum": [
+                                      0.5
+                                    ]
+                                  },
+                                  {
+                                    "type": "number",
+                                    "enum": [
+                                      0.1
+                                    ]
+                                  }
+                                ]
+                              },
                               "registrationNumber": {
                                 "type": [
                                   "string",
@@ -41269,6 +42942,10 @@
                               "doseUnitCode",
                               "dosePerBaseUnit",
                               "dosePresets",
+                              "doseStrengthMg",
+                              "doseStrengthPer",
+                              "doseRules",
+                              "doseStep",
                               "registrationNumber",
                               "dosageForm",
                               "countryOfOrigin",
@@ -41586,6 +43263,188 @@
                             ]
                           }
                         },
+                        "doseStrengthMg": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "doseStrengthPer": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "doseRules": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "sortOrder": {
+                                "type": "integer"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "ageFrom": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "value": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 1200
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DAY",
+                                      "MONTH",
+                                      "YEAR"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "unit"
+                                ]
+                              },
+                              "ageTo": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "value": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 1200
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DAY",
+                                      "MONTH",
+                                      "YEAR"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "unit"
+                                ]
+                              },
+                              "weightFromKg": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "weightToKg": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "PER_KG_PER_DAY",
+                                  "PER_KG_PER_DOSE",
+                                  "FIXED_PER_DOSE",
+                                  "CONTRAINDICATED"
+                                ]
+                              },
+                              "doseLow": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "doseHigh": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "dosesPerDayMin": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "dosesPerDayMax": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "minIntervalHours": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "maxPerDoseMg": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "maxPerDay": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "sortOrder",
+                              "label",
+                              "ageFrom",
+                              "ageTo",
+                              "weightFromKg",
+                              "weightToKg",
+                              "kind",
+                              "doseLow",
+                              "doseHigh",
+                              "dosesPerDayMin",
+                              "dosesPerDayMax",
+                              "minIntervalHours",
+                              "maxPerDoseMg",
+                              "maxPerDay"
+                            ]
+                          }
+                        },
+                        "doseStep": {
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "enum": [
+                                0.25
+                              ]
+                            },
+                            {
+                              "type": "number",
+                              "enum": [
+                                0.5
+                              ]
+                            },
+                            {
+                              "type": "number",
+                              "enum": [
+                                0.1
+                              ]
+                            }
+                          ]
+                        },
                         "registrationNumber": {
                           "type": [
                             "string",
@@ -41804,6 +43663,10 @@
                         "doseUnitCode",
                         "dosePerBaseUnit",
                         "dosePresets",
+                        "doseStrengthMg",
+                        "doseStrengthPer",
+                        "doseRules",
+                        "doseStep",
                         "registrationNumber",
                         "dosageForm",
                         "countryOfOrigin",
@@ -42140,6 +44003,203 @@
                       ]
                     },
                     "maxItems": 8
+                  },
+                  "doseStrengthMg": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 1000000
+                  },
+                  "doseStrengthPer": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 1000000
+                  },
+                  "doseRules": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "maxLength": 60,
+                          "default": ""
+                        },
+                        "ageFrom": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "value": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1200
+                            },
+                            "unit": {
+                              "type": "string",
+                              "enum": [
+                                "DAY",
+                                "MONTH",
+                                "YEAR"
+                              ]
+                            }
+                          },
+                          "default": null,
+                          "required": [
+                            "value",
+                            "unit"
+                          ]
+                        },
+                        "ageTo": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "value": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1200
+                            },
+                            "unit": {
+                              "type": "string",
+                              "enum": [
+                                "DAY",
+                                "MONTH",
+                                "YEAR"
+                              ]
+                            }
+                          },
+                          "default": null,
+                          "required": [
+                            "value",
+                            "unit"
+                          ]
+                        },
+                        "weightFromKg": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "exclusiveMinimum": 0,
+                          "maximum": 500,
+                          "default": null
+                        },
+                        "weightToKg": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "exclusiveMinimum": 0,
+                          "maximum": 500,
+                          "default": null
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "PER_KG_PER_DAY",
+                            "PER_KG_PER_DOSE",
+                            "FIXED_PER_DOSE",
+                            "CONTRAINDICATED"
+                          ]
+                        },
+                        "doseLow": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "exclusiveMinimum": 0,
+                          "maximum": 1000000,
+                          "default": null
+                        },
+                        "doseHigh": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "exclusiveMinimum": 0,
+                          "maximum": 1000000,
+                          "default": null
+                        },
+                        "dosesPerDayMin": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 1,
+                          "maximum": 24,
+                          "default": null
+                        },
+                        "dosesPerDayMax": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 1,
+                          "maximum": 24,
+                          "default": null
+                        },
+                        "minIntervalHours": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 1,
+                          "maximum": 72,
+                          "default": null
+                        },
+                        "maxPerDoseMg": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "exclusiveMinimum": 0,
+                          "maximum": 1000000,
+                          "default": null
+                        },
+                        "maxPerDay": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "exclusiveMinimum": 0,
+                          "maximum": 1000000,
+                          "default": null
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ]
+                    },
+                    "maxItems": 12
+                  },
+                  "doseStep": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "enum": [
+                          0.25
+                        ]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [
+                          0.5
+                        ]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [
+                          0.1
+                        ]
+                      }
+                    ]
                   },
                   "registrationNumber": {
                     "type": [
@@ -42491,6 +44551,188 @@
                             ]
                           }
                         },
+                        "doseStrengthMg": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "doseStrengthPer": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "doseRules": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "sortOrder": {
+                                "type": "integer"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "ageFrom": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "value": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 1200
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DAY",
+                                      "MONTH",
+                                      "YEAR"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "unit"
+                                ]
+                              },
+                              "ageTo": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "value": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 1200
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DAY",
+                                      "MONTH",
+                                      "YEAR"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "unit"
+                                ]
+                              },
+                              "weightFromKg": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "weightToKg": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "PER_KG_PER_DAY",
+                                  "PER_KG_PER_DOSE",
+                                  "FIXED_PER_DOSE",
+                                  "CONTRAINDICATED"
+                                ]
+                              },
+                              "doseLow": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "doseHigh": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "dosesPerDayMin": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "dosesPerDayMax": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "minIntervalHours": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "maxPerDoseMg": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "maxPerDay": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "sortOrder",
+                              "label",
+                              "ageFrom",
+                              "ageTo",
+                              "weightFromKg",
+                              "weightToKg",
+                              "kind",
+                              "doseLow",
+                              "doseHigh",
+                              "dosesPerDayMin",
+                              "dosesPerDayMax",
+                              "minIntervalHours",
+                              "maxPerDoseMg",
+                              "maxPerDay"
+                            ]
+                          }
+                        },
+                        "doseStep": {
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "enum": [
+                                0.25
+                              ]
+                            },
+                            {
+                              "type": "number",
+                              "enum": [
+                                0.5
+                              ]
+                            },
+                            {
+                              "type": "number",
+                              "enum": [
+                                0.1
+                              ]
+                            }
+                          ]
+                        },
                         "registrationNumber": {
                           "type": [
                             "string",
@@ -42709,6 +44951,10 @@
                         "doseUnitCode",
                         "dosePerBaseUnit",
                         "dosePresets",
+                        "doseStrengthMg",
+                        "doseStrengthPer",
+                        "doseRules",
+                        "doseStep",
                         "registrationNumber",
                         "dosageForm",
                         "countryOfOrigin",
@@ -51732,6 +53978,12 @@
                         "prescriptionSplitBlockEnabled": {
                           "type": "boolean"
                         },
+                        "prescriptionDoseControlEnabled": {
+                          "type": "boolean"
+                        },
+                        "prescriptionDoseBlockEnabled": {
+                          "type": "boolean"
+                        },
                         "allowFreeTextPrescriptionEnabled": {
                           "type": "boolean"
                         },
@@ -51813,6 +54065,8 @@
                         "pharmacyStockTrackingEnabled",
                         "prescriptionStockBlockEnabled",
                         "prescriptionSplitBlockEnabled",
+                        "prescriptionDoseControlEnabled",
+                        "prescriptionDoseBlockEnabled",
                         "allowFreeTextPrescriptionEnabled",
                         "paraclinicalBeforePaymentEnabled",
                         "specimenScanRequired",
@@ -52177,6 +54431,12 @@
                   "prescriptionSplitBlockEnabled": {
                     "type": "boolean"
                   },
+                  "prescriptionDoseControlEnabled": {
+                    "type": "boolean"
+                  },
+                  "prescriptionDoseBlockEnabled": {
+                    "type": "boolean"
+                  },
                   "allowFreeTextPrescriptionEnabled": {
                     "type": "boolean"
                   },
@@ -52499,6 +54759,12 @@
                         "prescriptionSplitBlockEnabled": {
                           "type": "boolean"
                         },
+                        "prescriptionDoseControlEnabled": {
+                          "type": "boolean"
+                        },
+                        "prescriptionDoseBlockEnabled": {
+                          "type": "boolean"
+                        },
                         "allowFreeTextPrescriptionEnabled": {
                           "type": "boolean"
                         },
@@ -52580,6 +54846,8 @@
                         "pharmacyStockTrackingEnabled",
                         "prescriptionStockBlockEnabled",
                         "prescriptionSplitBlockEnabled",
+                        "prescriptionDoseControlEnabled",
+                        "prescriptionDoseBlockEnabled",
                         "allowFreeTextPrescriptionEnabled",
                         "paraclinicalBeforePaymentEnabled",
                         "specimenScanRequired",

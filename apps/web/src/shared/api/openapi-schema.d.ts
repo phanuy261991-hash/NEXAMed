@@ -3750,6 +3750,8 @@ export interface paths {
                                 pharmacyStockTrackingEnabled: boolean;
                                 prescriptionStockBlockEnabled: boolean;
                                 prescriptionSplitBlockEnabled: boolean;
+                                prescriptionDoseControlEnabled: boolean;
+                                prescriptionDoseBlockEnabled: boolean;
                                 allowFreeTextPrescriptionEnabled: boolean;
                                 paraclinicalBeforePaymentEnabled: boolean;
                                 specimenScanRequired: boolean;
@@ -6679,6 +6681,50 @@ export interface paths {
                                             reason: string | null;
                                         } | null;
                                     }[];
+                                    doseCheck: {
+                                        blockEnabled: boolean;
+                                        unavailable: boolean;
+                                        findings: {
+                                            key: string;
+                                            /** @enum {string} */
+                                            code: "CONTRAINDICATED_AGE" | "OVER_MAX_PER_DOSE" | "OVER_MAX_PER_DAY" | "ABOVE_RULE_DOSE" | "BELOW_RULE_DOSE" | "DOSES_PER_DAY_OUT_OF_RULE";
+                                            /** Format: uuid */
+                                            itemId: string;
+                                            /** Format: uuid */
+                                            drugId: string;
+                                            /** @enum {string} */
+                                            severity: "warning" | "blockable";
+                                            message: string;
+                                            acknowledged: {
+                                                at: string;
+                                                byName: string;
+                                                reason: string | null;
+                                            } | null;
+                                        }[];
+                                        inRule: {
+                                            /** Format: uuid */
+                                            itemId: string;
+                                            /** Format: uuid */
+                                            drugId: string;
+                                            message: string;
+                                        }[];
+                                        suggestions: {
+                                            /** Format: uuid */
+                                            itemId: string;
+                                            /** Format: uuid */
+                                            drugId: string;
+                                            text: string;
+                                            low: number;
+                                            high: number;
+                                            applyValue: number;
+                                            unit: string;
+                                        }[];
+                                        weightNotice: {
+                                            /** @enum {string} */
+                                            code: "WEIGHT_MISSING" | "WEIGHT_STALE";
+                                            message: string;
+                                        } | null;
+                                    } | null;
                                     prescriptionNo: string | null;
                                     standardMode: boolean;
                                     documents: {
@@ -8146,6 +8192,50 @@ export interface paths {
                                         reason: string | null;
                                     } | null;
                                 }[];
+                                doseCheck: {
+                                    blockEnabled: boolean;
+                                    unavailable: boolean;
+                                    findings: {
+                                        key: string;
+                                        /** @enum {string} */
+                                        code: "CONTRAINDICATED_AGE" | "OVER_MAX_PER_DOSE" | "OVER_MAX_PER_DAY" | "ABOVE_RULE_DOSE" | "BELOW_RULE_DOSE" | "DOSES_PER_DAY_OUT_OF_RULE";
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        /** @enum {string} */
+                                        severity: "warning" | "blockable";
+                                        message: string;
+                                        acknowledged: {
+                                            at: string;
+                                            byName: string;
+                                            reason: string | null;
+                                        } | null;
+                                    }[];
+                                    inRule: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        message: string;
+                                    }[];
+                                    suggestions: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        text: string;
+                                        low: number;
+                                        high: number;
+                                        applyValue: number;
+                                        unit: string;
+                                    }[];
+                                    weightNotice: {
+                                        /** @enum {string} */
+                                        code: "WEIGHT_MISSING" | "WEIGHT_STALE";
+                                        message: string;
+                                    } | null;
+                                } | null;
                                 prescriptionNo: string | null;
                                 standardMode: boolean;
                                 documents: {
@@ -8349,6 +8439,50 @@ export interface paths {
                                         reason: string | null;
                                     } | null;
                                 }[];
+                                doseCheck: {
+                                    blockEnabled: boolean;
+                                    unavailable: boolean;
+                                    findings: {
+                                        key: string;
+                                        /** @enum {string} */
+                                        code: "CONTRAINDICATED_AGE" | "OVER_MAX_PER_DOSE" | "OVER_MAX_PER_DAY" | "ABOVE_RULE_DOSE" | "BELOW_RULE_DOSE" | "DOSES_PER_DAY_OUT_OF_RULE";
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        /** @enum {string} */
+                                        severity: "warning" | "blockable";
+                                        message: string;
+                                        acknowledged: {
+                                            at: string;
+                                            byName: string;
+                                            reason: string | null;
+                                        } | null;
+                                    }[];
+                                    inRule: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        message: string;
+                                    }[];
+                                    suggestions: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        text: string;
+                                        low: number;
+                                        high: number;
+                                        applyValue: number;
+                                        unit: string;
+                                    }[];
+                                    weightNotice: {
+                                        /** @enum {string} */
+                                        code: "WEIGHT_MISSING" | "WEIGHT_STALE";
+                                        message: string;
+                                    } | null;
+                                } | null;
                                 prescriptionNo: string | null;
                                 standardMode: boolean;
                                 documents: {
@@ -8649,6 +8783,50 @@ export interface paths {
                                         reason: string | null;
                                     } | null;
                                 }[];
+                                doseCheck: {
+                                    blockEnabled: boolean;
+                                    unavailable: boolean;
+                                    findings: {
+                                        key: string;
+                                        /** @enum {string} */
+                                        code: "CONTRAINDICATED_AGE" | "OVER_MAX_PER_DOSE" | "OVER_MAX_PER_DAY" | "ABOVE_RULE_DOSE" | "BELOW_RULE_DOSE" | "DOSES_PER_DAY_OUT_OF_RULE";
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        /** @enum {string} */
+                                        severity: "warning" | "blockable";
+                                        message: string;
+                                        acknowledged: {
+                                            at: string;
+                                            byName: string;
+                                            reason: string | null;
+                                        } | null;
+                                    }[];
+                                    inRule: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        message: string;
+                                    }[];
+                                    suggestions: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        text: string;
+                                        low: number;
+                                        high: number;
+                                        applyValue: number;
+                                        unit: string;
+                                    }[];
+                                    weightNotice: {
+                                        /** @enum {string} */
+                                        code: "WEIGHT_MISSING" | "WEIGHT_STALE";
+                                        message: string;
+                                    } | null;
+                                } | null;
                                 prescriptionNo: string | null;
                                 standardMode: boolean;
                                 documents: {
@@ -8828,6 +9006,50 @@ export interface paths {
                                         reason: string | null;
                                     } | null;
                                 }[];
+                                doseCheck: {
+                                    blockEnabled: boolean;
+                                    unavailable: boolean;
+                                    findings: {
+                                        key: string;
+                                        /** @enum {string} */
+                                        code: "CONTRAINDICATED_AGE" | "OVER_MAX_PER_DOSE" | "OVER_MAX_PER_DAY" | "ABOVE_RULE_DOSE" | "BELOW_RULE_DOSE" | "DOSES_PER_DAY_OUT_OF_RULE";
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        /** @enum {string} */
+                                        severity: "warning" | "blockable";
+                                        message: string;
+                                        acknowledged: {
+                                            at: string;
+                                            byName: string;
+                                            reason: string | null;
+                                        } | null;
+                                    }[];
+                                    inRule: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        message: string;
+                                    }[];
+                                    suggestions: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        text: string;
+                                        low: number;
+                                        high: number;
+                                        applyValue: number;
+                                        unit: string;
+                                    }[];
+                                    weightNotice: {
+                                        /** @enum {string} */
+                                        code: "WEIGHT_MISSING" | "WEIGHT_STALE";
+                                        message: string;
+                                    } | null;
+                                } | null;
                                 prescriptionNo: string | null;
                                 standardMode: boolean;
                                 documents: {
@@ -9004,6 +9226,50 @@ export interface paths {
                                         reason: string | null;
                                     } | null;
                                 }[];
+                                doseCheck: {
+                                    blockEnabled: boolean;
+                                    unavailable: boolean;
+                                    findings: {
+                                        key: string;
+                                        /** @enum {string} */
+                                        code: "CONTRAINDICATED_AGE" | "OVER_MAX_PER_DOSE" | "OVER_MAX_PER_DAY" | "ABOVE_RULE_DOSE" | "BELOW_RULE_DOSE" | "DOSES_PER_DAY_OUT_OF_RULE";
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        /** @enum {string} */
+                                        severity: "warning" | "blockable";
+                                        message: string;
+                                        acknowledged: {
+                                            at: string;
+                                            byName: string;
+                                            reason: string | null;
+                                        } | null;
+                                    }[];
+                                    inRule: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        message: string;
+                                    }[];
+                                    suggestions: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        text: string;
+                                        low: number;
+                                        high: number;
+                                        applyValue: number;
+                                        unit: string;
+                                    }[];
+                                    weightNotice: {
+                                        /** @enum {string} */
+                                        code: "WEIGHT_MISSING" | "WEIGHT_STALE";
+                                        message: string;
+                                    } | null;
+                                } | null;
                                 prescriptionNo: string | null;
                                 standardMode: boolean;
                                 documents: {
@@ -15118,6 +15384,36 @@ export interface paths {
                                         doseAfternoon: number;
                                         doseEvening: number;
                                     }[];
+                                    doseStrengthMg: number | null;
+                                    doseStrengthPer: number | null;
+                                    doseRules: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        sortOrder: number;
+                                        label: string;
+                                        ageFrom: {
+                                            value: number;
+                                            /** @enum {string} */
+                                            unit: "DAY" | "MONTH" | "YEAR";
+                                        } | null;
+                                        ageTo: {
+                                            value: number;
+                                            /** @enum {string} */
+                                            unit: "DAY" | "MONTH" | "YEAR";
+                                        } | null;
+                                        weightFromKg: number | null;
+                                        weightToKg: number | null;
+                                        /** @enum {string} */
+                                        kind: "PER_KG_PER_DAY" | "PER_KG_PER_DOSE" | "FIXED_PER_DOSE" | "CONTRAINDICATED";
+                                        doseLow: number | null;
+                                        doseHigh: number | null;
+                                        dosesPerDayMin: number | null;
+                                        dosesPerDayMax: number | null;
+                                        minIntervalHours: number | null;
+                                        maxPerDoseMg: number | null;
+                                        maxPerDay: number | null;
+                                    }[];
+                                    doseStep: 0.25 | 0.5 | 0.1;
                                     registrationNumber: string | null;
                                     dosageForm: string | null;
                                     countryOfOrigin: string | null;
@@ -15252,6 +15548,47 @@ export interface paths {
                             doseAfternoon: number;
                             doseEvening: number;
                         }[];
+                        doseStrengthMg?: number | null;
+                        doseStrengthPer?: number | null;
+                        /** @default [] */
+                        doseRules?: {
+                            /** @default  */
+                            label?: string;
+                            /** @default null */
+                            ageFrom?: {
+                                value: number;
+                                /** @enum {string} */
+                                unit: "DAY" | "MONTH" | "YEAR";
+                            } | null;
+                            /** @default null */
+                            ageTo?: {
+                                value: number;
+                                /** @enum {string} */
+                                unit: "DAY" | "MONTH" | "YEAR";
+                            } | null;
+                            /** @default null */
+                            weightFromKg?: number | null;
+                            /** @default null */
+                            weightToKg?: number | null;
+                            /** @enum {string} */
+                            kind: "PER_KG_PER_DAY" | "PER_KG_PER_DOSE" | "FIXED_PER_DOSE" | "CONTRAINDICATED";
+                            /** @default null */
+                            doseLow?: number | null;
+                            /** @default null */
+                            doseHigh?: number | null;
+                            /** @default null */
+                            dosesPerDayMin?: number | null;
+                            /** @default null */
+                            dosesPerDayMax?: number | null;
+                            /** @default null */
+                            minIntervalHours?: number | null;
+                            /** @default null */
+                            maxPerDoseMg?: number | null;
+                            /** @default null */
+                            maxPerDay?: number | null;
+                        }[];
+                        /** @default 0.25 */
+                        doseStep?: 0.25 | 0.5 | 0.1;
                         registrationNumber?: string;
                         dosageForm?: string;
                         countryOfOrigin?: string;
@@ -15330,6 +15667,36 @@ export interface paths {
                                     doseAfternoon: number;
                                     doseEvening: number;
                                 }[];
+                                doseStrengthMg: number | null;
+                                doseStrengthPer: number | null;
+                                doseRules: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    sortOrder: number;
+                                    label: string;
+                                    ageFrom: {
+                                        value: number;
+                                        /** @enum {string} */
+                                        unit: "DAY" | "MONTH" | "YEAR";
+                                    } | null;
+                                    ageTo: {
+                                        value: number;
+                                        /** @enum {string} */
+                                        unit: "DAY" | "MONTH" | "YEAR";
+                                    } | null;
+                                    weightFromKg: number | null;
+                                    weightToKg: number | null;
+                                    /** @enum {string} */
+                                    kind: "PER_KG_PER_DAY" | "PER_KG_PER_DOSE" | "FIXED_PER_DOSE" | "CONTRAINDICATED";
+                                    doseLow: number | null;
+                                    doseHigh: number | null;
+                                    dosesPerDayMin: number | null;
+                                    dosesPerDayMax: number | null;
+                                    minIntervalHours: number | null;
+                                    maxPerDoseMg: number | null;
+                                    maxPerDay: number | null;
+                                }[];
+                                doseStep: 0.25 | 0.5 | 0.1;
                                 registrationNumber: string | null;
                                 dosageForm: string | null;
                                 countryOfOrigin: string | null;
@@ -15489,6 +15856,36 @@ export interface paths {
                                     doseAfternoon: number;
                                     doseEvening: number;
                                 }[];
+                                doseStrengthMg: number | null;
+                                doseStrengthPer: number | null;
+                                doseRules: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    sortOrder: number;
+                                    label: string;
+                                    ageFrom: {
+                                        value: number;
+                                        /** @enum {string} */
+                                        unit: "DAY" | "MONTH" | "YEAR";
+                                    } | null;
+                                    ageTo: {
+                                        value: number;
+                                        /** @enum {string} */
+                                        unit: "DAY" | "MONTH" | "YEAR";
+                                    } | null;
+                                    weightFromKg: number | null;
+                                    weightToKg: number | null;
+                                    /** @enum {string} */
+                                    kind: "PER_KG_PER_DAY" | "PER_KG_PER_DOSE" | "FIXED_PER_DOSE" | "CONTRAINDICATED";
+                                    doseLow: number | null;
+                                    doseHigh: number | null;
+                                    dosesPerDayMin: number | null;
+                                    dosesPerDayMax: number | null;
+                                    minIntervalHours: number | null;
+                                    maxPerDoseMg: number | null;
+                                    maxPerDay: number | null;
+                                }[];
+                                doseStep: 0.25 | 0.5 | 0.1;
                                 registrationNumber: string | null;
                                 dosageForm: string | null;
                                 countryOfOrigin: string | null;
@@ -15628,6 +16025,45 @@ export interface paths {
                             doseAfternoon: number;
                             doseEvening: number;
                         }[];
+                        doseStrengthMg?: number | null;
+                        doseStrengthPer?: number | null;
+                        doseRules?: {
+                            /** @default  */
+                            label?: string;
+                            /** @default null */
+                            ageFrom?: {
+                                value: number;
+                                /** @enum {string} */
+                                unit: "DAY" | "MONTH" | "YEAR";
+                            } | null;
+                            /** @default null */
+                            ageTo?: {
+                                value: number;
+                                /** @enum {string} */
+                                unit: "DAY" | "MONTH" | "YEAR";
+                            } | null;
+                            /** @default null */
+                            weightFromKg?: number | null;
+                            /** @default null */
+                            weightToKg?: number | null;
+                            /** @enum {string} */
+                            kind: "PER_KG_PER_DAY" | "PER_KG_PER_DOSE" | "FIXED_PER_DOSE" | "CONTRAINDICATED";
+                            /** @default null */
+                            doseLow?: number | null;
+                            /** @default null */
+                            doseHigh?: number | null;
+                            /** @default null */
+                            dosesPerDayMin?: number | null;
+                            /** @default null */
+                            dosesPerDayMax?: number | null;
+                            /** @default null */
+                            minIntervalHours?: number | null;
+                            /** @default null */
+                            maxPerDoseMg?: number | null;
+                            /** @default null */
+                            maxPerDay?: number | null;
+                        }[];
+                        doseStep?: 0.25 | 0.5 | 0.1;
                         registrationNumber?: string | null;
                         dosageForm?: string | null;
                         countryOfOrigin?: string | null;
@@ -15706,6 +16142,36 @@ export interface paths {
                                     doseAfternoon: number;
                                     doseEvening: number;
                                 }[];
+                                doseStrengthMg: number | null;
+                                doseStrengthPer: number | null;
+                                doseRules: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    sortOrder: number;
+                                    label: string;
+                                    ageFrom: {
+                                        value: number;
+                                        /** @enum {string} */
+                                        unit: "DAY" | "MONTH" | "YEAR";
+                                    } | null;
+                                    ageTo: {
+                                        value: number;
+                                        /** @enum {string} */
+                                        unit: "DAY" | "MONTH" | "YEAR";
+                                    } | null;
+                                    weightFromKg: number | null;
+                                    weightToKg: number | null;
+                                    /** @enum {string} */
+                                    kind: "PER_KG_PER_DAY" | "PER_KG_PER_DOSE" | "FIXED_PER_DOSE" | "CONTRAINDICATED";
+                                    doseLow: number | null;
+                                    doseHigh: number | null;
+                                    dosesPerDayMin: number | null;
+                                    dosesPerDayMax: number | null;
+                                    minIntervalHours: number | null;
+                                    maxPerDoseMg: number | null;
+                                    maxPerDay: number | null;
+                                }[];
+                                doseStep: 0.25 | 0.5 | 0.1;
                                 registrationNumber: string | null;
                                 dosageForm: string | null;
                                 countryOfOrigin: string | null;
@@ -19761,6 +20227,8 @@ export interface paths {
                                 pharmacyStockTrackingEnabled: boolean;
                                 prescriptionStockBlockEnabled: boolean;
                                 prescriptionSplitBlockEnabled: boolean;
+                                prescriptionDoseControlEnabled: boolean;
+                                prescriptionDoseBlockEnabled: boolean;
                                 allowFreeTextPrescriptionEnabled: boolean;
                                 paraclinicalBeforePaymentEnabled: boolean;
                                 specimenScanRequired: boolean;
@@ -19889,6 +20357,8 @@ export interface paths {
                         pharmacyStockTrackingEnabled?: boolean;
                         prescriptionStockBlockEnabled?: boolean;
                         prescriptionSplitBlockEnabled?: boolean;
+                        prescriptionDoseControlEnabled?: boolean;
+                        prescriptionDoseBlockEnabled?: boolean;
                         allowFreeTextPrescriptionEnabled?: boolean;
                         paraclinicalBeforePaymentEnabled?: boolean;
                         specimenScanRequired?: boolean;
@@ -19976,6 +20446,8 @@ export interface paths {
                                 pharmacyStockTrackingEnabled: boolean;
                                 prescriptionStockBlockEnabled: boolean;
                                 prescriptionSplitBlockEnabled: boolean;
+                                prescriptionDoseControlEnabled: boolean;
+                                prescriptionDoseBlockEnabled: boolean;
                                 allowFreeTextPrescriptionEnabled: boolean;
                                 paraclinicalBeforePaymentEnabled: boolean;
                                 specimenScanRequired: boolean;

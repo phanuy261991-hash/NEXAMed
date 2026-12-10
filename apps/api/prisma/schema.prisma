@@ -115,6 +115,7 @@ model Tenant {
   drugs                       Drug[]
   drugUnits                   DrugUnit[]
   drugDosePresets             DrugDosePreset[]
+  drugDoseRules               DrugDoseRule[]
   drugIngredients             DrugIngredient[]
   suppliers                   Supplier[]
   warehouses                  Warehouse[]
@@ -1946,6 +1947,24 @@ enum DrugControlType {
   @@map("drug_control_type")
 }
 
+// Kiểm soát liều khi kê đơn (docs/DECISIONS.md #334).
+enum DrugDoseRuleKind {
+  PER_KG_PER_DAY
+  PER_KG_PER_DOSE
+  FIXED_PER_DOSE
+  CONTRAINDICATED
+
+  @@map("drug_dose_rule_kind")
+}
+
+enum DoseAgeUnit {
+  DAY
+  MONTH
+  YEAR
+
+  @@map("dose_age_unit")
+}
+
 /// Cách kê liều mặc định của thuốc / của dòng đơn (docs/DECISIONS.md #267): theo buổi (Sáng/Trưa/Chiều/Tối × số ngày) hoặc "Khi cần" (liều mỗi lần + số lượng nhập thẳng).
 enum DrugDoseMode {
   SCHEDULED
@@ -2010,6 +2029,11 @@ model Drug {
   // Đơn vị LIỀU khi khác đơn vị nhỏ nhất (vd "ml" cho siro bán nguyên Hộp/chai) + "mỗi đơn vị nhỏ nhất chứa bao nhiêu đơn vị liều" (vd 60). CÙNG có hoặc CÙNG không (CHECK ở migration).
   // NUMERIC(8,2) bội của 0,25 — cùng ngoại lệ có chủ đích với liều của dòng đơn (#241): quy tắc "cấm numeric" chỉ áp cho cột TIỀN.
   doseUnitCode         String?                @map("dose_unit_code")
+  // Hàm lượng để đổi mg ↔ đơn vị liều (#334): "doseStrengthMg mg trong mỗi doseStrengthPer đơn vị liều", cả hai ×1000 (số nguyên — số liệu y tế, như drug_ingredient.strength_value). CÙNG có hoặc CÙNG không (CHECK ở migration).
+  doseStrengthMg       Int?                   @map("dose_strength_mg")
+  doseStrengthPer      Int?                   @map("dose_strength_per")
+  // Bước liều (#334) ×1000: 250 (¼, mặc định) / 500 / 100 (0,1) — CHECK ở migration.
+  doseStepMilli        Int                    @default(250) @map("dose_step_milli")
   dosePerBaseUnit      Decimal?               @map("dose_per_base_unit") @db.Decimal(8, 2)
   // Mở rộng #151 (chủ dự án rà soát trực tiếp từng trường theo tài liệu quy chuẩn) — CHỈ có ý nghĩa
   // với itemType=MEDICINE, ẩn hoàn toàn cho SUPPLY ở UI (VTYT giữ nguyên hoãn, chưa mở rộng field).
@@ -2065,6 +2089,7 @@ model Drug {
   prescriptionTemplateItems PrescriptionTemplateItem[]
   units                     DrugUnit[]
   dosePresets               DrugDosePreset[]
+  doseRules                 DrugDoseRule[]
   ingredients               DrugIngredient[]
   // Kho Thuốc GĐ2 — xem model StockReceiptLine/InventoryBatch/StockLedger/StockBalance.
   stockReceiptLines         StockReceiptLine[]
@@ -2146,6 +2171,45 @@ model DrugDosePreset {
   // Unique thật (tenant_id, drug_id, sort_order) WHERE deleted_at IS NULL là PARTIAL — khai raw SQL trong migration, không khai @@unique ở đây.
   @@unique([tenantId, id])
   @@map("drug_dose_preset")
+}
+
+// Quy tắc liều của thuốc (docs/DECISIONS.md #334) — mỗi dòng áp cho một khoảng tuổi (và cân nặng) nửa mở; phòng khám TỰ nhập, hệ thống không nạp sẵn. Dữ liệu CHUNG cả công ty (không branch_id).
+// Liều/hàm lượng/trần ×1000, cân nặng gram, giờ nguyên (số nguyên — số liệu y tế). Các dòng cùng thuốc không được chồng khoảng tuổi+cân nặng (kiểm ở tầng ứng dụng, packages/core findOverlappingDoseRules). Bulk-replace như drug_dose_preset.
+model DrugDoseRule {
+  id               String          @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId         String          @map("tenant_id") @db.Uuid
+  drugId           String          @map("drug_id") @db.Uuid
+  sortOrder        Int             @map("sort_order")
+  label            String?
+  ageFromValue     Int?            @map("age_from_value")
+  ageFromUnit      DoseAgeUnit?    @map("age_from_unit")
+  ageToValue       Int?            @map("age_to_value")
+  ageToUnit        DoseAgeUnit?    @map("age_to_unit")
+  weightFromGram   Int?            @map("weight_from_gram")
+  weightToGram     Int?            @map("weight_to_gram")
+  kind             DrugDoseRuleKind
+  doseLow          Int?            @map("dose_low")
+  doseHigh         Int?            @map("dose_high")
+  dosesPerDayMin   Int?            @map("doses_per_day_min") @db.SmallInt
+  dosesPerDayMax   Int?            @map("doses_per_day_max") @db.SmallInt
+  minIntervalHours Int?            @map("min_interval_hours") @db.SmallInt
+  maxPerDose       Int?            @map("max_per_dose")
+  maxPerDay        Int?            @map("max_per_day")
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  drug   Drug   @relation(fields: [tenantId, drugId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@map("drug_dose_rule")
 }
 
 // Hoạt chất & hàm lượng (docs/DECISIONS.md #146) — sửa lỗ hổng an toàn có thật: `drug.

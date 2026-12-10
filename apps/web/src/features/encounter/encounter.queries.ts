@@ -70,7 +70,7 @@ export function useDiagnosisSuggestionsQuery(id: string, text: string, enabled: 
   });
 }
 
-function useInvalidateConsultation(id: string) {
+export function useInvalidateConsultation(id: string) {
   const { tenantId } = useAppConfig();
   const queryClient = useQueryClient();
   return () => queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'encounter', 'consultation', id) });

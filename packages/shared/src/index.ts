@@ -25,6 +25,7 @@ export * from './icd10';
 export * from './currency';
 export * from './timezone';
 export * from './drug';
+export * from './drug-dose-rule';
 export * from './drug-import';
 export * from './excel-import';
 export * from './prescription';

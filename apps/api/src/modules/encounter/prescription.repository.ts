@@ -186,6 +186,13 @@ export interface DrugDoseConfig {
 /** Chỗ DUY NHẤT gọi Prisma cho bảng `prescription`/`prescription_item` (Sprint 4, S4-01/02/04) — theo .claude/docs/coding-standards.md. */
 @Injectable()
 export class PrescriptionRepository {
+  /** Tên hiển thị của các mã đơn vị tính (danh mục UNIT) — dùng cho thông điệp kiểm soát liều khi dòng đơn kê theo đơn vị nhỏ nhất (#334). */
+  async findUnitNames(tx: Prisma.TransactionClient, tenantId: string, codes: string[]): Promise<Map<string, string>> {
+    if (codes.length === 0) return new Map();
+    const rows = await tx.referenceCatalog.findMany({ where: { tenantId, category: 'UNIT', code: { in: codes } }, select: { code: true, name: true } });
+    return new Map(rows.map((u) => [u.code, u.name]));
+  }
+
   /** Cấu hình "Cách kê liều" của các thuốc trong danh mục (#267) — 1 truy vấn cho cả đơn. Thuốc không có trong kết quả = không tồn tại/đã xoá. */
   async findDrugDoseConfigs(tx: Prisma.TransactionClient, tenantId: string, drugIds: string[]): Promise<Map<string, DrugDoseConfig>> {
     if (drugIds.length === 0) return new Map();

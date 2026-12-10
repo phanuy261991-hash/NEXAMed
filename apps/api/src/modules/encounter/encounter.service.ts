@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException, Logger } from '@nestjs/common';
 import { z } from 'zod';
 import {
   CLINIC_CONFIG_READER_PORT,
@@ -48,6 +48,12 @@ import {
   type MedicalRecordPrintOptions,
   SIGNATURE_PORT,
   STOCK_AVAILABILITY_PORT,
+  DOSE_RULES_READER_PORT,
+  type DoseRulesReaderPort,
+  type DoseControlDrugData,
+  type DoseCheckLine,
+  evaluateDoseCheck,
+  PrescriptionDoseViolationError,
   assertEncounterTransition,
   evaluateVitalSignWarnings,
   getVitalSignReferenceRanges,
@@ -105,6 +111,7 @@ import type {
   PrescriptionPrintInfo,
   PrescriptionResponse,
   PrescriptionWarning,
+  PrescriptionDoseCheck,
   ReassignEncounterRequest,
   ReleaseEncounterRequest,
   SaveClinicalNoteRequest,
@@ -193,8 +200,19 @@ interface PrescriptionKindContext {
   mapping: PrescriptionKindMapping;
 }
 
+/** "Kiểm soát liều" (#334): công tắc + quy tắc của các thuốc trong đơn, đọc TRƯỚC transaction chính (hai port tự mở transaction riêng). `enabled=false` hoặc không thuốc nào có quy tắc → không kiểm. */
+interface DoseControlContext {
+  enabled: boolean;
+  blockEnabled: boolean;
+  byDrug: Record<string, DoseControlDrugData>;
+  /** Không đọc được công tắc/quy tắc: trả "chưa kiểm được liều" và KHÔNG chặn ký (kiểm soát liều là lớp bổ trợ, không được làm hỏng việc kê đơn). */
+  unavailable?: boolean;
+}
+
 @Injectable()
 export class EncounterService {
+  private readonly logger = new Logger(EncounterService.name);
+
   constructor(
     private readonly unitOfWork: UnitOfWorkService,
     private readonly encounterRepository: EncounterRepository,
@@ -219,6 +237,7 @@ export class EncounterService {
     @Inject(PDF_RENDERER_PORT) private readonly pdfRenderer: PdfRendererPort,
     @Inject(STORAGE_PORT) private readonly storage: StoragePort,
     @Inject(STOCK_AVAILABILITY_PORT) private readonly stockAvailability: StockAvailabilityPort,
+    @Inject(DOSE_RULES_READER_PORT) private readonly doseRulesReader: DoseRulesReaderPort,
     @Inject(PARACLINICAL_RESULTS_READER_PORT) private readonly paraclinicalResultsReader: ParaclinicalResultsReaderPort,
     @Inject(REFERENCE_CATALOG_READER_PORT) private readonly referenceCatalogReader: ReferenceCatalogReaderPort,
     @Inject(PARACLINICAL_PROGRESS_READER_PORT) private readonly paraclinicalProgress: ParaclinicalProgressReaderPort,
@@ -610,6 +629,8 @@ export class EncounterService {
     const kindCtx = await this.loadKindContext(tenantId);
     // "Áp dụng BHYT" (#243) — đọc TRƯỚC transaction chính (port tự mở transaction riêng); tắt thì `insurance = null`.
     const insuranceEnabled = await this.clinicConfigReader.getInsuranceEnabled(tenantId);
+    // "Kiểm soát liều" (#334) — công tắc + quy tắc đọc TRƯỚC transaction chính (hai port tự mở transaction riêng).
+    const doseCtx = await this.loadDoseContext(tenantId, { encounterId: id });
 
     const { history: historyWithDoctorId, ...rest } = await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const encounter = await this.encounterRepository.findByIdWithConsultationContext(tx, tenantId, id);
@@ -687,7 +708,7 @@ export class EncounterService {
         history,
         diagnoses,
         clinicalNote: this.toClinicalNoteResponse(noteRows, treatmentPlanRow),
-        prescription: prescriptionRow ? this.toPrescriptionResponse(prescriptionRow, allergenRows.map((a) => a.allergenName), onHandByDrugId, kindCtx) : null,
+        prescription: prescriptionRow ? await this.toPrescriptionResponseWithDose(tx, tenantId, encounter.patientId, prescriptionRow, allergenRows.map((a) => a.allergenName), onHandByDrugId, kindCtx, doseCtx) : null,
       };
     });
 
@@ -1645,6 +1666,8 @@ export class EncounterService {
       : null;
     // Mã đơn thuốc chuẩn Bộ Y tế (#242): chế độ + bảng ánh xạ đọc TRƯỚC transaction chính (port tự mở transaction riêng).
     const kindCtx = await this.loadKindContext(tenantId);
+    // "Kiểm soát liều" (#334) — đọc TRƯỚC transaction chính, nguồn thuốc là các dòng vừa gửi lên.
+    const doseCtx = await this.loadDoseContext(tenantId, { drugIds: realDrugIds });
 
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const existing = await this.encounterRepository.findById(tx, tenantId, branchId, id);
@@ -1696,7 +1719,7 @@ export class EncounterService {
       if (!updated) {
         throw new NotFoundException();
       }
-      return this.toPrescriptionResponse(updated, allergenRows.map((a) => a.allergenName), onHandByDrugId, kindCtx);
+      return this.toPrescriptionResponseWithDose(tx, tenantId, existing.patientId, updated, allergenRows.map((a) => a.allergenName), onHandByDrugId, kindCtx, doseCtx);
     });
   }
 
@@ -1720,6 +1743,8 @@ export class EncounterService {
     const prescriptionSplitBlockEnabled = await this.clinicConfigReader.getPrescriptionSplitBlockEnabled(tenantId);
     // `DoctorDirectoryPort` tự mở transaction riêng — tra tên người bỏ qua TRƯỚC transaction chính (lưu snapshot vào dấu vết).
     const actorName = (await this.doctorDirectory.getUserFullNames(tenantId, [actorId])).get(actorId) ?? '—';
+    // "Kiểm soát liều" (#334) — cảnh báo liều cũng bỏ qua được (trừ loại chặn ký khi phòng khám bật chế độ chặn).
+    const doseCtx = await this.loadDoseContext(tenantId, { encounterId: id });
 
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const existing = await this.encounterRepository.findById(tx, tenantId, branchId, id);
@@ -1740,8 +1765,12 @@ export class EncounterService {
       const allergenNames = (await this.patientAllergenRepository.listForPatient(tx, tenantId, existing.patientId)).map((a) => a.allergenName);
       if (dto.acknowledged) {
         const target = this.computeWarnings(active.items, allergenNames).find((w) => w.key === dto.key);
-        const acknowledgeable = target?.kind === 'duplicate_active_ingredient' || (target?.kind === 'not_splittable' && !prescriptionSplitBlockEnabled);
-        if (!target || !acknowledgeable) {
+        const doseTarget = dto.key.startsWith('dose:') ? (await this.buildDoseCheck(tx, tenantId, existing.patientId, active.items, [], doseCtx))?.findings.find((f) => f.key === dto.key) : undefined;
+        const acknowledgeable =
+          target?.kind === 'duplicate_active_ingredient' ||
+          (target?.kind === 'not_splittable' && !prescriptionSplitBlockEnabled) ||
+          (doseTarget !== undefined && (doseTarget.severity === 'warning' || !doseCtx.blockEnabled));
+        if ((!target && !doseTarget) || !acknowledgeable) {
           throw new PrescriptionWarningNotAcknowledgeableError();
         }
       }
@@ -1769,7 +1798,7 @@ export class EncounterService {
       if (!updated) {
         throw new NotFoundException();
       }
-      return this.toPrescriptionResponse(updated, allergenNames, onHandByDrugId, kindCtx);
+      return this.toPrescriptionResponseWithDose(tx, tenantId, existing.patientId, updated, allergenNames, onHandByDrugId, kindCtx, doseCtx);
     });
   }
 
@@ -1822,6 +1851,8 @@ export class EncounterService {
     // Khuôn mã TUỲ CHỈNH có token [Mã cơ sở KCB] cũng cần mã cơ sở khi sinh `prescription_no` (#248) — tra TRƯỚC transaction ký, cùng lý do như trên.
     const templateFacilityCode = kindCtx.standardMode ? facilityCode : await this.businessCodeService.resolveFacilityCodeIfPrescriptionTemplateNeedsIt(tenantId, branchId);
     const prescriptionSplitBlockEnabled = await this.clinicConfigReader.getPrescriptionSplitBlockEnabled(tenantId);
+    // "Kiểm soát liều" (#334) — đọc TRƯỚC transaction ký (hai port tự mở transaction riêng).
+    const doseCtx = await this.loadDoseContext(tenantId, { encounterId: id });
     // Liên thông đơn thuốc quốc gia (#242 GĐ3): công tắc tổng đọc TRƯỚC transaction (service tự mở transaction riêng) — bật thì xếp mỗi đơn pháp lý vào hàng chờ gửi ngay trong giao dịch ký.
     const interopEnabled = (await this.interopService.getRawSettings(tenantId)).enabled;
 
@@ -1848,6 +1879,9 @@ export class EncounterService {
         throw new PrescriptionItemMissingDoseError(missingDose.map((i) => ({ drugId: i.drugId, drugName: i.drugName })));
       }
       this.assertNoNonSplittableFractionalDose(active.items, prescriptionSplitBlockEnabled);
+      // Chặn ký khi liều vi phạm quy tắc (#334) — chỉ khi phòng khám bật chế độ chặn; ngược lại chỉ ghi vào nhật ký ký đơn.
+      const doseCheck = await this.buildDoseCheck(tx, tenantId, existing.patientId, active.items, parseAcknowledgedWarnings(active.acknowledgedWarnings), doseCtx);
+      this.assertNoBlockingDoseViolation(doseCheck, active.items);
 
       if (prescriptionStockBlockEnabled && onHandByDrugId !== null) {
         const shortages = findInsufficientStock(
@@ -1864,6 +1898,8 @@ export class EncounterService {
       const allergenRows = await this.patientAllergenRepository.listForPatient(tx, tenantId, existing.patientId);
       const allergenNames = allergenRows.map((a) => a.allergenName);
       const warnings = this.computeWarnings(active.items, allergenNames, onHandByDrugId);
+      // Cảnh báo liều còn hiệu lực lúc ký (kể cả đã bỏ qua) vào nhật ký, cùng khuôn cảnh báo trùng hoạt chất.
+      const doseAudit = (doseCheck?.findings ?? []).map((f) => ({ kind: 'dose', key: f.key, message: f.message, acknowledged: f.acknowledged !== null }));
 
       const signature = await this.signaturePort.sign(tenantId, actorId, { entityType: 'prescription', entityId: active.id });
       const prescriptionNo = await this.businessCodeService.generate(tx, tenantId, actorId, 'PRESCRIPTION', signature.signedAt, { facilityCode: templateFacilityCode ?? undefined });
@@ -1892,10 +1928,10 @@ export class EncounterService {
 
       await writeAuditLog(tx, tenantId, {
         actorId,
-        action: warnings.length > 0 ? 'prescription.signed_with_warnings' : 'prescription.signed',
+        action: warnings.length > 0 || doseAudit.length > 0 ? 'prescription.signed_with_warnings' : 'prescription.signed',
         entityType: 'encounter',
         entityId: id,
-        afterJson: warnings.length > 0 ? (warnings as unknown as Prisma.InputJsonValue) : undefined,
+        afterJson: warnings.length > 0 || doseAudit.length > 0 ? ([...warnings, ...doseAudit] as unknown as Prisma.InputJsonValue) : undefined,
         ip: meta.ip,
         userAgent: meta.userAgent,
       });
@@ -1973,6 +2009,8 @@ export class EncounterService {
       ? await this.stockAvailability.getOnHandQuantities(tenantId, branchId, realDrugIds)
       : null;
     const prescriptionSplitBlockEnabled = await this.clinicConfigReader.getPrescriptionSplitBlockEnabled(tenantId);
+    // "Kiểm soát liều" (#334) — đọc TRƯỚC transaction chính, nguồn thuốc là các dòng bản đính chính.
+    const doseCtx = await this.loadDoseContext(tenantId, { drugIds: realDrugIds });
     // Mã đơn thuốc chuẩn Bộ Y tế (#242): chế độ + bảng ánh xạ đọc TRƯỚC transaction chính (port tự mở transaction riêng).
     const kindCtx = await this.loadKindContext(tenantId);
     // Mã cơ sở KCB tra TRƯỚC transaction (chỉ khi chế độ chuẩn đang bật); khi chế độ tắt mà đơn gốc đã có mã chuẩn thì lấy 5 số đầu của mã đã cấp (cùng cơ sở).
@@ -2057,6 +2095,8 @@ export class EncounterService {
       }
       // Chặn sau khi đã dựng bản mới trong transaction: ném lỗi thì cả đính chính bị huỷ (cần `is_splittable` của từng thuốc nên chỉ biết được ở đây).
       this.assertNoNonSplittableFractionalDose(updated.items, prescriptionSplitBlockEnabled);
+      // Chặn cả bản đính chính khi liều vi phạm quy tắc và phòng khám bật chế độ chặn (#334) — ném lỗi thì cả đính chính bị huỷ.
+      this.assertNoBlockingDoseViolation(await this.buildDoseCheck(tx, tenantId, existing.patientId, updated.items, [], doseCtx), updated.items);
       return this.toPrescriptionResponse(updated, allergenRows.map((a) => a.allergenName), onHandByDrugId, kindCtx);
     });
   }
@@ -2200,6 +2240,114 @@ export class EncounterService {
     return [...duplicates, ...notSplittable, ...allergies, ...shortages];
   }
 
+  /**
+   * "Kiểm soát liều" (#334): đọc công tắc + quy tắc của các thuốc TRƯỚC transaction chính. Nguồn thuốc: `drugIds` đã biết (lưu/đính chính đơn), hoặc đơn NHÁP hiện tại của lượt khám (xem, ký, bỏ qua cảnh báo).
+   * Công tắc tắt / đơn đã ký / không có thuốc nào có quy tắc → ngữ cảnh rỗng (không tốn thêm truy vấn ở transaction chính).
+   */
+  private async loadDoseContext(tenantId: string, source: { drugIds: string[] } | { encounterId: string }): Promise<DoseControlContext> {
+    try {
+      const { enabled, blockEnabled } = await this.clinicConfigReader.getPrescriptionDoseControl(tenantId);
+      const empty: DoseControlContext = { enabled, blockEnabled, byDrug: {} };
+      if (!enabled) return empty;
+      let drugIds: string[];
+      if ('drugIds' in source) {
+        drugIds = source.drugIds;
+      } else {
+        const draft = await this.unitOfWork.runInTenantScope(tenantId, (previewTx) => this.prescriptionRepository.findActiveForEncounter(previewTx, tenantId, source.encounterId));
+        if (!draft || draft.signedAt !== null) return empty;
+        drugIds = draft.items.map((i) => i.drugId).filter((v): v is string => v !== null);
+      }
+      if (drugIds.length === 0) return empty;
+      return { enabled, blockEnabled, byDrug: await this.doseRulesReader.getForDrugs(tenantId, [...new Set(drugIds)]) };
+    } catch (err) {
+      // Không ghi dữ liệu bệnh nhân vào nhật ký — chỉ loại lỗi.
+      this.logger.warn(`Không đọc được quy tắc liều (tenant ${tenantId}): ${err instanceof Error ? err.name : 'lỗi không rõ'}`);
+      return { enabled: true, blockEnabled: false, byDrug: {}, unavailable: true };
+    }
+  }
+
+  /**
+   * Tính "Kiểm soát liều" cho các dòng thuốc của đơn (#334) — chạy TRONG transaction chính (chỉ đọc bệnh nhân + sinh hiệu, không gọi port). `null` khi không có gì để kiểm.
+   * Ngày kê đơn lấy theo giờ Việt Nam (không cắt mốc ngày bằng `new Date()` thô).
+   */
+  private async buildDoseCheck(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    patientId: string,
+    items: PrescriptionWithItems['items'],
+    acknowledged: AcknowledgedWarning[],
+    ctx: DoseControlContext,
+  ): Promise<PrescriptionDoseCheck | null> {
+    if (ctx.unavailable) return { blockEnabled: false, unavailable: true, findings: [], inRule: [], suggestions: [], weightNotice: null };
+    if (!ctx.enabled || Object.keys(ctx.byDrug).length === 0) return null;
+    const checkedItems = items.filter((i): i is PrescriptionWithItems['items'][number] & { drugId: string } => i.drugId !== null && ctx.byDrug[i.drugId] !== undefined);
+    if (checkedItems.length === 0) return null;
+    const info = await this.encounterRepository.findDoseCheckPatientInfo(tx, tenantId, patientId);
+    if (!info) return null;
+    const unitNames = await this.prescriptionRepository.findUnitNames(tx, tenantId, [...new Set(checkedItems.map((i) => i.unitCode).filter((c): c is string => c !== null))]);
+
+    const lines: DoseCheckLine[] = checkedItems.map((item) => {
+      const data = ctx.byDrug[item.drugId]!;
+      const scheduled = item.doseMode === 'SCHEDULED';
+      const amounts = scheduled ? [item.doseMorning, item.doseNoon, item.doseAfternoon, item.doseEvening].filter((n) => n > 0) : item.singleDose !== null && item.singleDose > 0 ? [item.singleDose] : [];
+      return {
+        lineKey: item.id,
+        drugId: item.drugId,
+        drugName: item.drugName,
+        mgPerDoseUnit: data.mgPerDoseUnit,
+        doseUnitName: item.doseUnitName ?? (item.unitCode !== null ? (unitNames.get(item.unitCode) ?? item.unitCode) : 'đơn vị'),
+        doseStep: data.doseStep,
+        doseAmounts: amounts,
+        dailyKnown: scheduled,
+      };
+    });
+    const result = evaluateDoseCheck({
+      lines,
+      rulesByDrugId: Object.fromEntries(Object.entries(ctx.byDrug).map(([drugId, d]) => [drugId, d.rules])),
+      patient: {
+        dob: info.dob.toISOString().slice(0, 10),
+        asOf: getVietnamDateString(),
+        weightKg: info.weightGram === null ? null : info.weightGram / 1000,
+        weightMeasuredOn: info.weightMeasuredAt === null ? null : getVietnamDateString(info.weightMeasuredAt),
+      },
+    });
+    return {
+      blockEnabled: ctx.blockEnabled,
+      unavailable: false,
+      findings: result.findings.map((f) => {
+        const ack = acknowledged.find((a) => a.key === f.key);
+        return { key: f.key, code: f.code, itemId: f.lineKey, drugId: f.drugId, severity: f.severity, message: f.message, acknowledged: ack ? { at: ack.at, byName: ack.byName, reason: ack.reason } : null };
+      }),
+      inRule: result.inRule.map((r) => ({ itemId: r.lineKey, drugId: r.drugId, message: r.message })),
+      suggestions: result.suggestions.map((g) => ({ itemId: g.lineKey, drugId: g.drugId, text: g.text, low: g.low, high: g.high, applyValue: g.applyValue, unit: g.unit })),
+      weightNotice: result.weightNotice ? { code: result.weightNotice.code, message: result.weightNotice.message } : null,
+    };
+  }
+
+  /** Vi phạm chặn ký được (chống chỉ định tuổi, vượt mức tối đa) chưa được bỏ qua — chỉ có nghĩa khi phòng khám bật "Chặn ký khi liều vi phạm" (lúc đó không bỏ qua được). */
+  private assertNoBlockingDoseViolation(doseCheck: PrescriptionDoseCheck | null, items: PrescriptionWithItems['items']): void {
+    if (!doseCheck || !doseCheck.blockEnabled) return;
+    const blocking = doseCheck.findings.filter((f) => f.severity === 'blockable' && f.acknowledged === null);
+    if (blocking.length === 0) return;
+    const nameOf = (itemId: string) => items.find((i) => i.id === itemId)?.drugName ?? '';
+    throw new PrescriptionDoseViolationError(blocking.map((f) => ({ drugId: f.drugId, drugName: nameOf(f.itemId), message: f.message })));
+  }
+
+  /** Dựng phản hồi đơn kèm "Kiểm soát liều" (#334) — chỉ tính cho đơn NHÁP; đơn đã ký trả `doseCheck = null`. */
+  private async toPrescriptionResponseWithDose(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    patientId: string,
+    row: PrescriptionWithItems,
+    allergenNames: string[],
+    onHandByDrugId: Record<string, number> | null,
+    kindCtx: PrescriptionKindContext,
+    doseCtx: DoseControlContext,
+  ): Promise<PrescriptionDto> {
+    const doseCheck = row.signedAt === null ? await this.buildDoseCheck(tx, tenantId, patientId, row.items, parseAcknowledgedWarnings(row.acknowledgedWarnings), doseCtx) : null;
+    return this.toPrescriptionResponse(row, allergenNames, onHandByDrugId, kindCtx, doseCheck);
+  }
+
   /** Chế độ mã đơn chuẩn + bảng ánh xạ loại thuốc → loại đơn (#242) — đọc TRƯỚC transaction chính. */
   private async loadKindContext(tenantId: string): Promise<PrescriptionKindContext> {
     const [standardMode, mapping] = await Promise.all([
@@ -2242,6 +2390,7 @@ export class EncounterService {
     allergenNames: string[],
     onHandByDrugId: Record<string, number> | null = null,
     kindCtx: PrescriptionKindContext = { standardMode: false, mapping: DEFAULT_PRESCRIPTION_KIND_MAPPING },
+    doseCheck: PrescriptionDoseCheck | null = null,
   ): PrescriptionDto {
     const documentKindById = new Map(row.documents.map((d) => [d.id, d.kind]));
     const kindOf = (item: PrescriptionWithItems['items'][number]) => {
@@ -2265,6 +2414,7 @@ export class EncounterService {
       standardMode: kindCtx.standardMode,
       documents,
       warnings: this.computeWarnings(row.items, allergenNames, onHandByDrugId, parseAcknowledgedWarnings(row.acknowledgedWarnings)),
+      doseCheck,
       doctorAdvice: row.doctorAdvice,
       prescriptionNo: row.prescriptionNo,
       signedAt: row.signedAt ? row.signedAt.toISOString() : null,

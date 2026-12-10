@@ -11,6 +11,7 @@ import { DrugRepository } from './drug.repository';
 import { DrugIngredientRepository } from './drug-ingredient.repository';
 import { DrugUnitRepository } from './drug-unit.repository';
 import { DrugDosePresetRepository } from './drug-dose-preset.repository';
+import { DrugDoseRuleRepository } from './drug-dose-rule.repository';
 import { SupplierController } from './supplier.controller';
 import { SupplierService } from './supplier.service';
 import { SupplierRepository } from './supplier.repository';
@@ -53,6 +54,7 @@ import { PrescriptionTemplateRepository } from './prescription-template.reposito
     DrugIngredientRepository,
     DrugUnitRepository,
     DrugDosePresetRepository,
+    DrugDoseRuleRepository,
     SupplierService,
     SupplierRepository,
     WarehouseService,
@@ -60,6 +62,6 @@ import { PrescriptionTemplateRepository } from './prescription-template.reposito
     PrescriptionTemplateService,
     PrescriptionTemplateRepository,
   ],
-  exports: [DrugRepository, WarehouseRepository, SupplierRepository],
+  exports: [DrugRepository, DrugDoseRuleRepository, WarehouseRepository, SupplierRepository],
 })
 export class DrugModule {}

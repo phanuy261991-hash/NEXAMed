@@ -60,6 +60,8 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         pharmacyStockTrackingEnabled,
         prescriptionStockBlockEnabled,
         prescriptionSplitBlockEnabled,
+        prescriptionDoseControlEnabled,
+        prescriptionDoseBlockEnabled,
         allowFreeTextPrescriptionEnabled,
         paraclinicalBeforePaymentEnabled,
         specimenScanRequired,
@@ -104,6 +106,8 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         this.clinicSettingsRepository.getPharmacyStockTrackingEnabled(tx, tenantId),
         this.clinicSettingsRepository.getPrescriptionStockBlockEnabled(tx, tenantId),
         this.clinicSettingsRepository.getPrescriptionSplitBlockEnabled(tx, tenantId),
+        this.clinicSettingsRepository.getPrescriptionDoseControlEnabled(tx, tenantId),
+        this.clinicSettingsRepository.getPrescriptionDoseBlockEnabled(tx, tenantId),
         this.clinicSettingsRepository.getAllowFreeTextPrescriptionEnabled(tx, tenantId),
         this.clinicSettingsRepository.getParaclinicalBeforePaymentEnabled(tx, tenantId),
         this.clinicSettingsRepository.getSpecimenScanRequired(tx, tenantId),
@@ -149,6 +153,8 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         pharmacyStockTrackingEnabled,
         prescriptionStockBlockEnabled,
         prescriptionSplitBlockEnabled,
+        prescriptionDoseControlEnabled,
+        prescriptionDoseBlockEnabled,
         allowFreeTextPrescriptionEnabled,
         paraclinicalBeforePaymentEnabled,
         specimenScanRequired,
@@ -401,6 +407,12 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
       if (dto.prescriptionSplitBlockEnabled !== undefined) {
         await this.clinicSettingsRepository.upsertPrescriptionSplitBlockEnabled(tx, tenantId, actorId, dto.prescriptionSplitBlockEnabled);
       }
+      if (dto.prescriptionDoseControlEnabled !== undefined) {
+        await this.clinicSettingsRepository.upsertPrescriptionDoseControlEnabled(tx, tenantId, actorId, dto.prescriptionDoseControlEnabled);
+      }
+      if (dto.prescriptionDoseBlockEnabled !== undefined) {
+        await this.clinicSettingsRepository.upsertPrescriptionDoseBlockEnabled(tx, tenantId, actorId, dto.prescriptionDoseBlockEnabled);
+      }
       if (dto.allowFreeTextPrescriptionEnabled !== undefined) {
         await this.clinicSettingsRepository.upsertAllowFreeTextPrescriptionEnabled(tx, tenantId, actorId, dto.allowFreeTextPrescriptionEnabled);
       }
@@ -482,6 +494,8 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         dto.pharmacyStockTrackingEnabled !== undefined ||
         dto.prescriptionStockBlockEnabled !== undefined ||
         dto.prescriptionSplitBlockEnabled !== undefined ||
+        dto.prescriptionDoseControlEnabled !== undefined ||
+        dto.prescriptionDoseBlockEnabled !== undefined ||
         dto.allowFreeTextPrescriptionEnabled !== undefined ||
         dto.paraclinicalBeforePaymentEnabled !== undefined ||
         dto.specimenScanRequired !== undefined ||
@@ -540,6 +554,8 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         pharmacyStockTrackingEnabled,
         prescriptionStockBlockEnabled,
         prescriptionSplitBlockEnabled,
+        prescriptionDoseControlEnabled,
+        prescriptionDoseBlockEnabled,
         allowFreeTextPrescriptionEnabled,
         paraclinicalBeforePaymentEnabled,
         specimenScanRequired,
@@ -584,6 +600,8 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         this.clinicSettingsRepository.getPharmacyStockTrackingEnabled(tx, tenantId),
         this.clinicSettingsRepository.getPrescriptionStockBlockEnabled(tx, tenantId),
         this.clinicSettingsRepository.getPrescriptionSplitBlockEnabled(tx, tenantId),
+        this.clinicSettingsRepository.getPrescriptionDoseControlEnabled(tx, tenantId),
+        this.clinicSettingsRepository.getPrescriptionDoseBlockEnabled(tx, tenantId),
         this.clinicSettingsRepository.getAllowFreeTextPrescriptionEnabled(tx, tenantId),
         this.clinicSettingsRepository.getParaclinicalBeforePaymentEnabled(tx, tenantId),
         this.clinicSettingsRepository.getSpecimenScanRequired(tx, tenantId),
@@ -629,6 +647,8 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         pharmacyStockTrackingEnabled,
         prescriptionStockBlockEnabled,
         prescriptionSplitBlockEnabled,
+        prescriptionDoseControlEnabled,
+        prescriptionDoseBlockEnabled,
         allowFreeTextPrescriptionEnabled,
         paraclinicalBeforePaymentEnabled,
         specimenScanRequired,
@@ -686,6 +706,14 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
   /** `ClinicConfigReaderPort` ("Cảnh báo hạn dùng", Kho Thuốc GĐ2) — module `inventory` đọc qua port này (không có endpoint tự-phục vụ, chỉ backend rẽ nhánh lúc tính cảnh báo hạn dùng). */
   getExpiryWarningDays(tenantId: string): ReturnType<ClinicConfigReaderPort['getExpiryWarningDays']> {
     return this.unitOfWork.runInTenantScope(tenantId, (tx) => this.clinicSettingsRepository.getExpiryWarningDays(tx, tenantId));
+  }
+
+  /** `ClinicConfigReaderPort` ("Kiểm soát liều khi kê đơn", #334) — module `encounter` đọc qua port này; một lần đọc trả cả hai công tắc. */
+  getPrescriptionDoseControl(tenantId: string): ReturnType<ClinicConfigReaderPort['getPrescriptionDoseControl']> {
+    return this.unitOfWork.runInTenantScope(tenantId, async (tx) => ({
+      enabled: await this.clinicSettingsRepository.getPrescriptionDoseControlEnabled(tx, tenantId),
+      blockEnabled: await this.clinicSettingsRepository.getPrescriptionDoseBlockEnabled(tx, tenantId),
+    }));
   }
 
   /** `ClinicConfigReaderPort` ("Có kho thuốc", Kho Thuốc GĐ5) — module `encounter` đọc qua port này (không có endpoint tự-phục vụ, chỉ backend rẽ nhánh lúc kê đơn). */

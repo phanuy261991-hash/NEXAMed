@@ -36,6 +36,7 @@ import { ParaclinicalResultsReaderModule } from './modules/paraclinical-result/p
 import { PricingPortModule } from './modules/pricing/pricing-port.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
 import { StockAvailabilityModule } from './modules/inventory/stock-availability.module';
+import { DoseRulesReaderModule } from './modules/drug/dose-rules-reader.module';
 import { BillingModule } from './modules/billing/billing.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { DoctorAvailabilityModule } from './modules/doctor-availability/doctor-availability.module';
@@ -97,6 +98,8 @@ import { TenantContextMiddleware } from './common/tenant-context.middleware';
     // module thật sự đã load xong, tránh lặp lại vấn đề require()-cycle từng gặp ở `InventoryModule`).
     // Đặt SAU `InventoryModule`, TRƯỚC `EncounterModule` (nơi tiêu thụ token qua @Inject).
     StockAvailabilityModule,
+    // Kiểm soát liều (#334) — `@Global()` bind `DOSE_RULES_READER_PORT` cho `EncounterModule`; cùng khuôn trên, đặt SAU `DrugModule`, TRƯỚC `EncounterModule`.
+    DoseRulesReaderModule,
     // Cận lâm sàng — `@Global()` bind `PARACLINICAL_RESULTS_READER_PORT` cho `EncounterModule` (kết quả đã duyệt vào bệnh án PDF); cùng khuôn `StockAvailabilityModule`.
     ParaclinicalResultsReaderModule,
     // Huỷ lượt khám → đóng dòng chỉ định chưa bắt đầu (#219) — `@Global()`, cùng khuôn trên.

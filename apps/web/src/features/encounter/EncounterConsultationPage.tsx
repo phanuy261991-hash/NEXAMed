@@ -1453,6 +1453,7 @@ export function EncounterConsultationPage() {
                 diagnosisLabel={diagnoses.map((d) => `${d.icd10Name} (${d.icd10Code})`).join(' / ')}
                 adviceText={clinical.doctorAdvice}
                 followUpLabel={followUpPrintLabel}
+                onOpenVitals={() => setVitalsDialogOpen(true)}
               />
             </div>
             )}

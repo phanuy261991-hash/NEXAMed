@@ -59,3 +59,22 @@ Migration `20261209090000_pediatric_birth_history`.
 | `note` | TEXT NULL | CHECK ≤ 500 ký tự |
 
 Mọi trường tuỳ chọn. Quyền riêng `patient_birth_history.read/update` (mặc định lễ tân, bác sĩ, quản trị). Ghi chỉ ở chi nhánh loại Nhi; gộp hồ sơ chuyển dòng sang hồ sơ đích khi đích chưa có.
+
+## Kiểm soát liều khi kê đơn (`docs/DECISIONS.md` #334, 10/12/2026)
+
+Migration `20261210090000_drug_dose_control` + `20261210100000_drug_dose_step`. Dữ liệu CHUNG cả công ty (thuộc danh mục thuốc, không `branch_id`). Hệ thống KHÔNG nạp sẵn quy tắc nào. Số liệu y tế lưu SỐ NGUYÊN: liều/hàm lượng ×1000, cân nặng gram, giờ nguyên.
+
+- Cột mới của **`drug`**: `dose_strength_mg INTEGER NULL`, `dose_strength_per INTEGER NULL` (hàm lượng "mg trong mỗi N đơn vị liều", ×1000; CHECK cùng có hoặc cùng không, đều > 0), `dose_step_milli INTEGER NOT NULL DEFAULT 250` (bước liều ¼/0,5/0,1; CHECK IN (100, 250, 500)).
+- Bảng **`drug_dose_rule`** — mỗi thuốc nhiều dòng, đủ 8 cột bắt buộc + FORCE RLS + composite FK `(tenant_id, drug_id)`; unique `(tenant_id, id)`; chỉ mục một phần `(tenant_id, drug_id) WHERE deleted_at IS NULL`. Sửa = thay cả bộ (soft-delete dòng cũ + tạo dòng mới).
+
+| Cột | Kiểu | Đặc thù |
+|---|---|---|
+| `sort_order`, `label` | INTEGER, TEXT NULL | thứ tự hiển thị, tên nhóm |
+| `age_from_value/unit`, `age_to_value/unit` | INTEGER + enum `dose_age_unit` (DAY/MONTH/YEAR) NULL | khoảng tuổi nửa mở [từ, đến); giá trị và đơn vị cùng có hoặc cùng không |
+| `weight_from_gram`, `weight_to_gram` | INTEGER NULL | CHECK từ < đến |
+| `kind` | enum `drug_dose_rule_kind` | PER_KG_PER_DAY / PER_KG_PER_DOSE / FIXED_PER_DOSE / CONTRAINDICATED |
+| `dose_low`, `dose_high` | INTEGER NULL | mg/kg/ngày, mg/kg/lần hoặc mg/lần theo kind (×1000); CHECK thấp ≤ cao |
+| `doses_per_day_min/max`, `min_interval_hours` | SMALLINT NULL | 1–24, 1–72 |
+| `max_per_dose`, `max_per_day` | INTEGER NULL | trần mỗi lần (mg) và mỗi ngày (mg/kg hoặc mg theo kind), ×1000 |
+
+CHECK `drug_dose_rule_kind_check`: CONTRAINDICATED chỉ có khoảng tuổi, KHÔNG có liều/trần; ba kiểu còn lại bắt buộc có liều thấp + cao. Chồng khoảng tuổi + cân nặng giữa các dòng cùng thuốc bị chặn ở tầng ứng dụng (422 `DRUG_DOSE_RULE_INVALID`).

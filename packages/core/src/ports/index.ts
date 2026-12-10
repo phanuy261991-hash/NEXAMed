@@ -30,3 +30,4 @@ export * from './appointment-impact-reader.port';
 export * from './tenant-access.port';
 export * from './encryption-key-guard.port';
 export * from './doctor-shift-closure.port';
+export * from './dose-rules-reader.port';

@@ -326,6 +326,10 @@ export const clinicSettingsSchema = z.object({
    * BẬT: chặn CỨNG, không cho lưu đơn nháp có liều lẻ cho thuốc đó nên không ký được.
    */
   prescriptionSplitBlockEnabled: z.boolean(),
+  /** "Kiểm soát liều khi kê đơn" (#334) — BẬT (mặc định): đối chiếu liều trên đơn với quy tắc liều phòng khám nhập ở từng thuốc. */
+  prescriptionDoseControlEnabled: z.boolean(),
+  /** "Chặn ký khi liều vi phạm quy tắc" (#334) — TẮT (mặc định): chỉ cảnh báo. BẬT: chống chỉ định theo tuổi và liều vượt mức tối đa chặn ký (liều thấp hơn quy tắc luôn chỉ cảnh báo). */
+  prescriptionDoseBlockEnabled: z.boolean(),
   /**
    * "Kê thuốc tự do, không qua danh mục" (mở rộng Kho Thuốc GĐ5, đảo ngược 1 điểm của #190) — TẮT
    * (mặc định, an toàn — giữ nguyên ràng buộc `drugId` bắt buộc). BẬT: bác sĩ thêm được dòng thuốc
@@ -446,6 +450,8 @@ export const updateClinicSettingsRequestSchema = z.object({
   pharmacyStockTrackingEnabled: z.boolean().optional(),
   prescriptionStockBlockEnabled: z.boolean().optional(),
   prescriptionSplitBlockEnabled: z.boolean().optional(),
+  prescriptionDoseControlEnabled: z.boolean().optional(),
+  prescriptionDoseBlockEnabled: z.boolean().optional(),
   allowFreeTextPrescriptionEnabled: z.boolean().optional(),
   paraclinicalBeforePaymentEnabled: z.boolean().optional(),
   specimenScanRequired: z.boolean().optional(),
@@ -520,6 +526,10 @@ export const DEFAULT_PHARMACY_STOCK_TRACKING_ENABLED = true;
 export const DEFAULT_PRESCRIPTION_STOCK_BLOCK_ENABLED = false;
 /** Tắt theo mặc định (#241): kê liều lẻ cho thuốc không chia được chỉ CẢNH BÁO, bác sĩ có thể "Bỏ qua". */
 export const DEFAULT_PRESCRIPTION_SPLIT_BLOCK_ENABLED = false;
+/** Bật theo mặc định (#334): kiểm soát liều chỉ chạy với thuốc ĐÃ có quy tắc nên không ảnh hưởng phòng khám chưa nhập quy tắc. */
+export const DEFAULT_PRESCRIPTION_DOSE_CONTROL_ENABLED = true;
+/** Tắt theo mặc định (#334): vi phạm quy tắc liều chỉ CẢNH BÁO. */
+export const DEFAULT_PRESCRIPTION_DOSE_BLOCK_ENABLED = false;
 /** Tắt theo mặc định (mở rộng Kho Thuốc GĐ5, đảo ngược 1 điểm của #190) — giữ nguyên ràng buộc
  * `drugId` bắt buộc tới khi tenant chủ động bật "Kê thuốc tự do, không qua danh mục". */
 export const DEFAULT_ALLOW_FREE_TEXT_PRESCRIPTION_ENABLED = false;

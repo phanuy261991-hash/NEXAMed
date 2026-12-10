@@ -2,6 +2,15 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 10/12/2026 (phần 2) — N3 "Kiểm soát liều khi kê đơn" cho mọi thuốc (`docs/DECISIONS.md` #334)
+
+- DB: bảng `drug_dose_rule` (quy tắc liều theo khoảng tuổi/cân nặng, chung cả công ty), `drug.dose_strength_mg/per` (hàm lượng), `drug.dose_step_milli` (bước liều); `ERD-3.md`, `ERD.md` v2.06.
+- Lõi `packages/core`: `evaluateDoseCheck` (cảnh báo vượt liều/trần ngày, chống chỉ định theo tuổi, cộng dồn mg/ngày giữa các dòng cùng thuốc, gợi ý liều làm tròn theo bước, nhắc cân nặng thiếu/cũ) + `findOverlappingDoseRules`; port `DOSE_RULES_READER_PORT` (module đơn thuốc đọc module thuốc qua port, gọi TRƯỚC khi mở transaction).
+- API: form thuốc nhận hàm lượng, bước liều, quy tắc (thay cả bộ; chồng khoảng/thiếu hàm lượng → 422); `prescription.doseCheck` ở chi tiết lượt khám; "Bỏ qua cảnh báo này" dùng cơ chế #228 (khoá `dose:<mã>:<thuốc>:<quy tắc>`, ghi nhật ký); ký/đính chính bị chặn khi phòng khám bật chặn (422 `PRESCRIPTION_DOSE_VIOLATION`); hai công tắc cấu hình `prescriptionDoseControlEnabled` (mặc định bật) và `prescriptionDoseBlockEnabled` (mặc định tắt). Lỗi đọc quy tắc không chặn ký (`unavailable`).
+- Web: khối "Kiểm soát liều" ở form Thuốc (hàm lượng, bước liều, bảng quy tắc, hộp "Thêm quy tắc liều" có "Xem thử" và báo chồng khoảng), khối chỉ đọc ở chi tiết thuốc, hai công tắc ở Cấu hình thanh toán (lưu lỗi giữ vị trí cũ + Thử lại), cảnh báo/gợi ý/"Áp dụng"/khung đỏ/dòng xanh ngay dưới dòng thuốc ở màn kê đơn, nhắc cân nặng kèm nút mở Sinh hiệu, Ký đơn khoá kèm tên thuốc bị chặn.
+- Kiểm: web 1052 ca, core `dose-check.spec` 25 ca, API `prescription-dose-control-http.spec` 12 ca (có cô lập 2 công ty), `scripts/ui-audit/dose-control-check.cjs` (Chrome thật qua IP LAN HTTP; form, hộp quy tắc, công tắc, kê đơn, chế độ chặn, thiếu cân nặng, độ đậm chữ ≤ 600, 1280/1920/2560) đạt toàn bộ; quét quyền theo vai trò: chỉ quản trị phòng khám ghi được quy tắc/công tắc, các vai trò khác 403.
+- Chưa làm (đã báo chủ dự án): bước liều 0,1 chưa mở ở giao diện (cần lưới liều dòng đơn mịn hơn ¼); Excel nhập/xuất quy tắc (đợt riêng); cách nhập liều liền mạch hơn ở màn kê đơn (cần mockup riêng).
+
 ## 10/12/2026 — Gói Nhi khoa N2: giao diện biểu đồ tăng trưởng WHO (`docs/DECISIONS.md` #333)
 
 - Web: tab "Tăng trưởng" ở hồ sơ bệnh nhân (thẻ Z, biểu đồ WHO tự vẽ SVG `GrowthChart`, bảng các lần đo, dải 0–5/5–19 tuổi, tuổi hiệu chỉnh cho bé sinh non, đủ trạng thái trống/thiếu giới tính/lỗi); khung "Tăng trưởng" + hộp biểu đồ ở màn khám; các khung cột trái màn khám thu gọn được và nhớ theo từng người; hộp sinh hiệu hiện Z-score khi gõ + cảnh báo số đo bất thường; in A4 "Biểu đồ tăng trưởng".

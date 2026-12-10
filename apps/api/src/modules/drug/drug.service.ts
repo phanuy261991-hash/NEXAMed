@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { ConcurrentModificationError, DrugBaseUnitChangeBlockedError, DrugBatchManagementChangeBlockedError, DrugDuplicateCodeError, DrugDuplicateShortcutCodeError } from '@nexamed/core';
+import { ConcurrentModificationError, DrugBaseUnitChangeBlockedError, DrugDoseRuleInvalidError, describeRuleAge, findOverlappingDoseRules, DrugBatchManagementChangeBlockedError, DrugDuplicateCodeError, DrugDuplicateShortcutCodeError } from '@nexamed/core';
 import type { CreateDrugRequest, DrugSummary, ListDrugsQuery, ListDrugsResponse, UpdateDrugRequest } from '@nexamed/shared';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
@@ -11,6 +11,7 @@ import { BusinessCodeService } from '../clinic/business-code.service';
 import { DrugIngredientRepository } from './drug-ingredient.repository';
 import { DrugUnitRepository } from './drug-unit.repository';
 import { DrugDosePresetRepository } from './drug-dose-preset.repository';
+import { DrugDoseRuleRepository, fromMilli, toCoreDoseRule, toDoseRuleItem } from './drug-dose-rule.repository';
 
 /** `drug_tenant_id_code_key`/`drug_tenant_id_shortcut_code_key` đều tạo bằng `CREATE UNIQUE INDEX`
  * viết tay trong migration (không phải `@@unique` do `prisma migrate dev` tự sinh) — Prisma KHÔNG
@@ -33,6 +34,25 @@ function normalizeShortcutCode(raw: string | null | undefined): string | null {
   return trimmed === '' ? null : trimmed;
 }
 
+const toMilliOrNull = (v: number | null | undefined): number | null => (v === null || v === undefined ? null : Math.round(v * 1000));
+
+/**
+ * Quy tắc liều (#334) kiểm TRƯỚC khi ghi: (1) có quy tắc theo mg thì phải khai hàm lượng; (2) các dòng cùng thuốc không chồng khoảng tuổi + cân nặng (một bệnh nhân khớp hai dòng thì không biết áp dòng nào).
+ * Thông báo nêu đúng hai dòng chồng nhau để phòng khám sửa.
+ */
+function assertDoseRulesValid(rules: ReturnType<typeof toCoreDoseRule>[], strengthMg: number | null): void {
+  if (strengthMg === null && rules.some((r) => r.kind !== 'CONTRAINDICATED')) {
+    throw new DrugDoseRuleInvalidError('Nhập hàm lượng của thuốc (mg trong mỗi đơn vị liều) để hệ thống đổi liều mg sang viên/mL.');
+  }
+  const byId = new Map(rules.map((r) => [r.id, r]));
+  const [pair] = findOverlappingDoseRules(rules);
+  if (pair) {
+    const [a, b] = pair.map((id) => byId.get(id)!) as [typeof rules[number], typeof rules[number]];
+    const name = (r: typeof a) => (r.label.trim() ? `“${r.label.trim()}”` : `(${describeRuleAge(r)})`);
+    throw new DrugDoseRuleInvalidError(`Khoảng tuổi và cân nặng của dòng ${name(a)} chồng lên dòng ${name(b)}. Sửa lại để hai khoảng không giẫm lên nhau; chưa sửa thì chưa lưu được.`);
+  }
+}
+
 /**
  * Danh mục Thuốc & Vật tư y tế (Sprint 4, S4-03; mở rộng Giai đoạn 1 của Kho Thuốc & Vật tư y tế —
  * docs/DECISIONS.md #146) — THEO TENANT, phòng khám tự nhập. GĐ1 vẫn CHỈ danh mục (không tồn kho,
@@ -46,6 +66,7 @@ export class DrugService {
     private readonly drugIngredientRepository: DrugIngredientRepository,
     private readonly drugUnitRepository: DrugUnitRepository,
     private readonly drugDosePresetRepository: DrugDosePresetRepository,
+    private readonly drugDoseRuleRepository: DrugDoseRuleRepository,
     private readonly stockBalanceRepository: StockBalanceRepository,
     // Mã mặt hàng tự sinh khi client không truyền (#298 bổ sung 2) — cùng cách dịch vụ kỹ thuật sinh mã.
     private readonly businessCodeService: BusinessCodeService,
@@ -110,6 +131,10 @@ export class DrugService {
         doseMode: dto.itemType === 'MEDICINE' ? dto.doseMode : 'SCHEDULED',
         doseUnitCode: dto.itemType === 'MEDICINE' ? (dto.doseUnitCode ?? null) : null,
         dosePerBaseUnit: dto.itemType === 'MEDICINE' ? (dto.dosePerBaseUnit ?? null) : null,
+        // Kiểm soát liều (#334) — chỉ có ý nghĩa với thuốc.
+        doseStrengthMg: dto.itemType === 'MEDICINE' ? toMilliOrNull(dto.doseStrengthMg) : null,
+        doseStrengthPer: dto.itemType === 'MEDICINE' ? toMilliOrNull(dto.doseStrengthPer) : null,
+        doseStepMilli: dto.itemType === 'MEDICINE' ? Math.round(dto.doseStep * 1000) : 250,
         // Số đăng ký, Nước SX, Điều kiện bảo quản, Vị trí lưu kho, Mã vạch: mở cho CẢ Vật tư (#297, hoàn thiện quản lý Vật tư y tế).
         registrationNumber: dto.registrationNumber ?? null,
         dosageForm: dto.itemType === 'MEDICINE' ? (dto.dosageForm ?? null) : null,
@@ -138,6 +163,8 @@ export class DrugService {
     await this.drugUnitRepository.replaceForDrug(tx, tenantId, created.id, actorId, dto.units);
     if (dto.itemType === 'MEDICINE') {
       await this.drugDosePresetRepository.replaceForDrug(tx, tenantId, created.id, actorId, dto.dosePresets);
+      assertDoseRulesValid(dto.doseRules.map((r, i) => ({ ...r, id: String(i) })), dto.doseStrengthMg ?? null);
+      await this.drugDoseRuleRepository.replaceForDrug(tx, tenantId, created.id, actorId, dto.doseRules);
     }
 
     await writeAuditLog(tx, tenantId, {
@@ -268,6 +295,9 @@ export class DrugService {
           doseMode: dto.doseMode,
           doseUnitCode: dto.doseUnitCode,
           dosePerBaseUnit: dto.dosePerBaseUnit,
+          doseStrengthMg: dto.doseStrengthMg === undefined ? undefined : toMilliOrNull(dto.doseStrengthMg),
+          doseStrengthPer: dto.doseStrengthPer === undefined ? undefined : toMilliOrNull(dto.doseStrengthPer),
+          doseStepMilli: dto.doseStep === undefined ? undefined : Math.round(dto.doseStep * 1000),
           registrationNumber: dto.registrationNumber,
           dosageForm: dto.dosageForm,
           countryOfOrigin: dto.countryOfOrigin,
@@ -300,6 +330,15 @@ export class DrugService {
       }
       if (dto.dosePresets !== undefined) {
         await this.drugDosePresetRepository.replaceForDrug(tx, tenantId, id, actorId, dto.dosePresets);
+      }
+      // Kiểm soát liều (#334): đổi quy tắc HOẶC chỉ đổi hàm lượng đều phải kiểm lại cả bộ (chồng khoảng, thiếu hàm lượng) theo trạng thái SAU khi lưu.
+      if (dto.doseRules !== undefined || dto.doseStrengthMg !== undefined) {
+        const nextStrengthMg = dto.doseStrengthMg !== undefined ? (dto.doseStrengthMg ?? null) : fromMilli(existing.doseStrengthMg);
+        const nextRules = dto.doseRules !== undefined ? dto.doseRules.map((r, i) => ({ ...r, id: String(i) })) : (await this.drugDoseRuleRepository.listActiveForDrug(tx, tenantId, id)).map((row) => toCoreDoseRule(toDoseRuleItem(row)));
+        assertDoseRulesValid(nextRules, nextStrengthMg);
+      }
+      if (dto.doseRules !== undefined) {
+        await this.drugDoseRuleRepository.replaceForDrug(tx, tenantId, id, actorId, dto.doseRules);
       }
 
       await writeAuditLog(tx, tenantId, {
@@ -365,6 +404,10 @@ export class DrugService {
         doseAfternoon: Number(p.doseAfternoon),
         doseEvening: Number(p.doseEvening),
       })),
+      doseStrengthMg: fromMilli(drug.doseStrengthMg),
+      doseStrengthPer: fromMilli(drug.doseStrengthPer),
+      doseRules: drug.doseRules.map(toDoseRuleItem),
+      doseStep: (drug.doseStepMilli / 1000) as DrugSummary['doseStep'],
       registrationNumber: drug.registrationNumber,
       dosageForm: drug.dosageForm,
       countryOfOrigin: drug.countryOfOrigin,

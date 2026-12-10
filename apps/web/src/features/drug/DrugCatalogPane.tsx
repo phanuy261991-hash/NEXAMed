@@ -2,7 +2,7 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { EMPTY_LIST } from '../../shared/empty-list';
 import { useSearchParams } from 'react-router-dom';
 import { ArrowCounterClockwise, CaretDown, ClockCounterClockwise, DownloadSimple, Eye, EyeSlash, FirstAidKit, MagnifyingGlass, PencilSimple, Pill, Plus, Prohibit, Trash, UploadSimple, WarningCircle, X } from '@phosphor-icons/react';
-import type { DoseMode, DrugControlType, DrugDosePresetInput, DrugIngredientInput, DrugItemType, DrugSummary, DrugSupplyUsageNature, DrugUnitInput, StockLedgerEntry } from '@nexamed/shared';
+import type { DoseMode, DrugControlType, DrugDosePresetInput, DrugDoseRuleInput, DrugIngredientInput, DrugItemType, DrugSummary, DrugSupplyUsageNature, DrugUnitInput, StockLedgerEntry } from '@nexamed/shared';
 import { ACTION_CONFLICT_MESSAGE, describeSaveError, isConflictError } from '../../shared/api/save-error';
 import { useHasAnyPermission, useHasPermission } from '../auth/usePermission';
 import { useDrugBatchBalancesQuery, useDrugLedgerQuery } from '../inventory/inventory.queries';
@@ -34,6 +34,8 @@ import { useCreateReferenceCatalogItemMutation, useReferenceCatalogQuery } from 
 import { useCatalogCombobox, type CatalogCombobox } from '../reference-catalog/useCatalogCombobox';
 import { appendSentence } from '../../shared/format/append-sentence';
 import { DrugDoseConfigSection } from './DrugDoseConfigSection';
+import { DoseRulesTable, DrugDoseControlSection } from './DrugDoseControlSection';
+import { buildDoseRules, parsePositive, ruleRowsFromItems, validateDoseRules, type DoseRuleRow } from './dose-rule-form';
 import { buildDosePresets, presetRowsFromItem, summarizePreset, validateDoseConfig, type DosePresetRow } from './drug-dose-config';
 import { validateUnitChain } from './drug-unit-chain';
 import { DrugImportDialog } from './DrugImportDialog';
@@ -689,6 +691,24 @@ export function DrugCatalogPane() {
                     .join(' · ')}
                 />
               )}
+              {/* "Kiểm soát liều" (#334) — hàm lượng, bước liều và bảng quy tắc (chỉ đọc; sửa ở form Sửa thuốc). */}
+              {selectedItem.itemType === 'MEDICINE' && (selectedItem.doseRules.length > 0 || selectedItem.doseStrengthMg !== null) && (
+                <div className="border-b border-slate-100 py-2.5">
+                  <dt className="text-sm font-medium text-slate-500">Kiểm soát liều</dt>
+                  <dd className="mt-1 text-[15px] font-semibold text-slate-900">
+                    {selectedItem.doseStrengthMg !== null && selectedItem.doseStrengthPer !== null
+                      ? `Hàm lượng ${selectedItem.doseStrengthMg.toLocaleString('vi-VN')} mg mỗi ${selectedItem.doseStrengthPer.toLocaleString('vi-VN')} ${
+                          selectedItem.doseUnitCode ? (unitNameByCode.get(selectedItem.doseUnitCode) ?? '') : selectedItem.baseUnitCode ? (unitNameByCode.get(selectedItem.baseUnitCode) ?? '') : 'đơn vị liều'
+                        } · Bước liều ${selectedItem.doseStep === 0.25 ? '¼' : selectedItem.doseStep === 0.5 ? '½' : selectedItem.doseStep.toLocaleString('vi-VN')}`
+                      : 'Chưa khai hàm lượng'}
+                  </dd>
+                  {selectedItem.doseRules.length > 0 && (
+                    <div className="mt-2 font-normal">
+                      <DoseRulesTable items={selectedItem.doseRules} />
+                    </div>
+                  )}
+                </div>
+              )}
               {selectedItem.itemType === 'MEDICINE' && <DetailField label="Chống chỉ định / Cảnh báo" value={selectedItem.contraindications} />}
               <DetailField
                 label="Điều kiện bảo quản"
@@ -1119,6 +1139,11 @@ function DrugFormModal({
     doseUnitCode: string | null;
     dosePerBaseUnit: number | null;
     dosePresets: DrugDosePresetInput[];
+    // "Kiểm soát liều" (#334): hàm lượng (mg trong mỗi doseStrengthPer đơn vị liều), bước liều, quy tắc liều (thay cả bộ).
+    doseStrengthMg: number | null;
+    doseStrengthPer: number | null;
+    doseStep: 0.25 | 0.5 | 0.1;
+    doseRules: DrugDoseRuleInput[];
     registrationNumber?: string;
     dosageForm?: string;
     countryOfOrigin?: string;
@@ -1164,6 +1189,11 @@ function DrugFormModal({
   const [doseUnitCode, setDoseUnitCode] = useState(item?.doseUnitCode ?? '');
   const [dosePerBaseUnit, setDosePerBaseUnit] = useState(item?.dosePerBaseUnit != null ? String(item.dosePerBaseUnit).replace('.', ',') : '');
   const [dosePresetRows, setDosePresetRows] = useState<DosePresetRow[]>(presetRowsFromItem(item));
+  // "Kiểm soát liều" (#334): hàm lượng + bước liều + quy tắc liều theo tuổi/cân nặng (chuỗi để gõ dở không mất).
+  const [doseStrengthMg, setDoseStrengthMg] = useState(item?.doseStrengthMg != null ? String(item.doseStrengthMg).replace('.', ',') : '');
+  const [doseStrengthPer, setDoseStrengthPer] = useState(item?.doseStrengthPer != null ? String(item.doseStrengthPer).replace('.', ',') : '');
+  const [doseStep, setDoseStep] = useState(String(item?.doseStep ?? 0.25));
+  const [doseRuleRows, setDoseRuleRows] = useState<DoseRuleRow[]>(ruleRowsFromItems(item?.doseRules));
   // Mở rộng #151 — 3 bắt buộc (Số ĐK/Dạng bào chế/Nước SX) + 5 tùy chọn, CHỈ có ý nghĩa với Thuốc.
   const [registrationNumber, setRegistrationNumber] = useState(item?.registrationNumber ?? '');
   const [dosageForm, setDosageForm] = useState(item?.dosageForm ?? '');
@@ -1208,12 +1238,14 @@ function DrugFormModal({
       dosageForm.trim() === '' ||
       countryOfOrigin.trim() === '');
   const doseIssues = isMedicine ? validateDoseConfig({ doseUnitCode, dosePerBaseUnit, rows: dosePresetRows }) : [];
+  const doseRuleIssues = isMedicine ? validateDoseRules(doseRuleRows, doseStrengthMg, doseStrengthPer) : [];
   // Máy chủ cũng chặn chuỗi đơn vị sai (#275) nhưng chỉ trả câu chung — form báo trước đúng lý do.
   const unitChainIssues = validateUnitChain({ baseUnitCode, rows: units });
   const { saveError, run } = useSaveAttempt();
   const isInvalid =
     stale ||
     doseIssues.length > 0 ||
+    doseRuleIssues.length > 0 ||
     unitChainIssues.length > 0 ||
     code.trim() === '' ||
     name.trim() === '' ||
@@ -1253,6 +1285,11 @@ function DrugFormModal({
       doseUnitCode: isMedicine && doseUnitCode !== '' ? doseUnitCode : null,
       dosePerBaseUnit: isMedicine && doseUnitCode !== '' ? (Number(dosePerBaseUnit.trim().replace(',', '.')) || null) : null,
       dosePresets: isMedicine ? buildDosePresets(dosePresetRows) : [],
+      // "Kiểm soát liều" (#334) — CHỈ Thuốc; `isInvalid` đã chặn submit khi quy tắc còn lỗi.
+      doseStrengthMg: isMedicine ? parsePositive(doseStrengthMg) : null,
+      doseStrengthPer: isMedicine ? parsePositive(doseStrengthPer) : null,
+      doseStep: (doseStep === '0.5' ? 0.5 : doseStep === '0.1' ? 0.1 : 0.25) as 0.25 | 0.5 | 0.1,
+      doseRules: isMedicine ? buildDoseRules(doseRuleRows) : [],
       // Mở rộng #151 — CHỈ có ý nghĩa với Thuốc, `isInvalid` đã chặn submit khi 3 trường bắt buộc
       // (registrationNumber/dosageForm/countryOfOrigin) còn trống.
       registrationNumber: registrationNumber.trim() || undefined,
@@ -1302,6 +1339,10 @@ function DrugFormModal({
     setDoseUnitCode('');
     setDosePerBaseUnit('');
     setDosePresetRows([]);
+    setDoseStrengthMg('');
+    setDoseStrengthPer('');
+    setDoseStep('0.25');
+    setDoseRuleRows([]);
     setPackagingSpec('');
     userEditedPackagingSpecRef.current = false;
     codeInputRef.current?.focus();
@@ -1899,6 +1940,24 @@ function DrugFormModal({
               baseUnitLabel={baseUnitCode ? unitLabel(baseUnitCode) : ''}
               doseUnitLabel={doseUnitCode ? (doseUnitCatalog.nameByCode.get(doseUnitCode) ?? unitLabel(doseUnitCode)) : ''}
               issues={doseIssues}
+            />
+          )}
+
+          {/* KHỐI 6 — Kiểm soát liều (#334, CHỈ Thuốc): hàm lượng, bước liều, quy tắc liều theo tuổi/cân nặng. */}
+          {isMedicine && (
+            <DrugDoseControlSection
+              drugName={name.trim()}
+              ingredientText={validIngredientRows.map((r) => activeIngredientOptions.find((o) => o.value === r.activeIngredientCode)?.label ?? r.activeIngredientCode).join(' + ')}
+              strengthMg={doseStrengthMg}
+              onStrengthMgChange={setDoseStrengthMg}
+              strengthPer={doseStrengthPer}
+              onStrengthPerChange={setDoseStrengthPer}
+              perUnitLabel={doseUnitCode ? (doseUnitCatalog.nameByCode.get(doseUnitCode) ?? unitLabel(doseUnitCode)) : baseUnitCode ? unitLabel(baseUnitCode) : ''}
+              doseStep={doseStep}
+              onDoseStepChange={setDoseStep}
+              rules={doseRuleRows}
+              onRulesChange={setDoseRuleRows}
+              issues={doseRuleIssues}
             />
           )}
         </div>

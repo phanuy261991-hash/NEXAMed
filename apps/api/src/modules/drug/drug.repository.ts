@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Drug, DrugControlType, DrugDoseMode, DrugItemType, DrugSupplyUsageNature, Prisma } from '@prisma/client';
+import type { Drug, DrugDoseRule, DrugControlType, DrugDoseMode, DrugItemType, DrugSupplyUsageNature, Prisma } from '@prisma/client';
 import { stripVietnameseDiacritics } from '@nexamed/core';
 
 export interface CreateDrugData {
@@ -27,6 +27,11 @@ export interface CreateDrugData {
   doseMode?: DrugDoseMode;
   doseUnitCode?: string | null;
   dosePerBaseUnit?: number | null;
+  /** Hàm lượng (#334), số nguyên ×1000: "doseStrengthMg mg trong mỗi doseStrengthPer đơn vị liều". */
+  doseStrengthMg?: number | null;
+  doseStrengthPer?: number | null;
+  /** Bước liều ×1000 (#334): 250 / 500 / 100. */
+  doseStepMilli?: number;
   manufacturerCode: string;
   registrationNumber: string | null;
   dosageForm: string | null;
@@ -67,6 +72,9 @@ export interface UpdateDrugData {
   doseMode?: DrugDoseMode;
   doseUnitCode?: string | null;
   dosePerBaseUnit?: number | null;
+  doseStrengthMg?: number | null;
+  doseStrengthPer?: number | null;
+  doseStepMilli?: number;
   manufacturerCode?: string | null;
   registrationNumber?: string | null;
   dosageForm?: string | null;
@@ -87,6 +95,8 @@ export interface UpdateDrugData {
 
 /** Kèm hoạt chất/đơn vị quy đổi (GĐ1) — `DrugService` map sang `DrugSummary.ingredients/units`. */
 export type DrugWithDetails = Drug & {
+  /** Quy tắc liều (#334) — theo `sortOrder`. */
+  doseRules: DrugDoseRule[];
   ingredients: { id: string; activeIngredientCode: string; strengthValue: number; strengthUnitCode: string }[];
   units: { id: string; unitCode: string; sortOrder: number; factorToUnitBelow: number; sellPrice: bigint | null }[];
   /** "Liều mẫu" (#267) — theo `sortOrder`. Cột liều là Decimal ở Prisma, `DrugService` đổi sang number. */
@@ -109,6 +119,7 @@ const DETAIL_INCLUDE = {
     orderBy: { sortOrder: 'asc' as const },
     select: { id: true, name: true, sortOrder: true, doseMorning: true, doseNoon: true, doseAfternoon: true, doseEvening: true },
   },
+  doseRules: { where: { deletedAt: null }, orderBy: { sortOrder: 'asc' as const } },
 } satisfies Prisma.DrugInclude;
 
 /** Chỗ DUY NHẤT gọi Prisma cho bảng `drug` (Sprint 4, S4-03; mở rộng GĐ1, docs/DECISIONS.md #146). */

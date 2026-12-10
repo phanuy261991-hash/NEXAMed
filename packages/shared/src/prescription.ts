@@ -377,6 +377,46 @@ export const prescriptionPrintInfoSchema = z.object({
 });
 export type PrescriptionPrintInfo = z.infer<typeof prescriptionPrintInfoSchema>;
 
+/**
+ * Kiểm soát liều khi kê đơn (docs/DECISIONS.md #334) — API tính sẵn (web không import hàm tính từ core): cảnh báo, dòng "trong quy tắc", gợi ý liều và nhắc cân nặng.
+ * `itemId` = `PrescriptionItem.id` của dòng mà khung hiện DƯỚI hàng liều. Chỉ có ở đơn NHÁP khi công tắc "Kiểm soát liều" bật.
+ */
+export const prescriptionDoseFindingSchema = z.object({
+  /** Khoá ổn định để "Bỏ qua cảnh báo này" (#228). */
+  key: z.string(),
+  code: z.enum(['CONTRAINDICATED_AGE', 'OVER_MAX_PER_DOSE', 'OVER_MAX_PER_DAY', 'ABOVE_RULE_DOSE', 'BELOW_RULE_DOSE', 'DOSES_PER_DAY_OUT_OF_RULE']),
+  itemId: z.string().uuid(),
+  drugId: z.string().uuid(),
+  /** `blockable`: chặn ký khi phòng khám bật "Chặn ký khi liều vi phạm" (chống chỉ định tuổi, vượt mức tối đa). `warning`: luôn chỉ cảnh báo. */
+  severity: z.enum(['warning', 'blockable']),
+  message: z.string(),
+  acknowledged: z.object({ at: z.string(), byName: z.string(), reason: z.string().nullable() }).nullable(),
+});
+export type PrescriptionDoseFinding = z.infer<typeof prescriptionDoseFindingSchema>;
+
+export const prescriptionDoseCheckSchema = z.object({
+  /** Phòng khám đang bật chặn ký: cảnh báo `blockable` KHÔNG bỏ qua được. */
+  blockEnabled: z.boolean(),
+  /** `true` = lần này máy chủ chưa kiểm được liều (lỗi đọc quy tắc/cấu hình): web báo "Chưa kiểm được liều, thử lại sau" kèm Thử lại và KHÔNG chặn ký. */
+  unavailable: z.boolean(),
+  findings: z.array(prescriptionDoseFindingSchema),
+  inRule: z.array(z.object({ itemId: z.string().uuid(), drugId: z.string().uuid(), message: z.string() })),
+  suggestions: z.array(
+    z.object({
+      itemId: z.string().uuid(),
+      drugId: z.string().uuid(),
+      text: z.string(),
+      low: z.number(),
+      high: z.number(),
+      /** Giá trị nút "Áp dụng" theo đơn vị liều, đã làm tròn theo bước liều của thuốc. */
+      applyValue: z.number(),
+      unit: z.string(),
+    }),
+  ),
+  weightNotice: z.object({ code: z.enum(['WEIGHT_MISSING', 'WEIGHT_STALE']), message: z.string() }).nullable(),
+});
+export type PrescriptionDoseCheck = z.infer<typeof prescriptionDoseCheckSchema>;
+
 export const prescriptionSchema = z.object({
   id: z.string().uuid(),
   encounterId: z.string().uuid(),
@@ -385,6 +425,8 @@ export const prescriptionSchema = z.object({
   doctorAdvice: z.string().nullable(),
   /** Tính lại server-side mỗi lần đọc — không lưu DB, chỉ cảnh báo, không chặn ký. */
   warnings: z.array(prescriptionWarningSchema),
+  /** Kiểm soát liều (#334); `null` = công tắc tắt, đơn đã ký hoặc không có thuốc nào có quy tắc. */
+  doseCheck: prescriptionDoseCheckSchema.nullable(),
   /** "Mã đơn thuốc thật" (docs/DECISIONS.md #169) — sinh lúc KÝ (`null` khi còn nháp). Đính chính
    * (`amend`) GIỮ NGUYÊN mã của bản gốc, không sinh mã mới. */
   prescriptionNo: z.string().nullable(),
