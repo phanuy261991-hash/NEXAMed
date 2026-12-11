@@ -442,6 +442,8 @@ export class DrugImportService {
     }
 
     const canCreateCatalog = maxDataScope(await findScopesForUserPermission(tx, tenantId, actorId, 'reference_catalog', 'manage')) !== 'none';
+    // Cập nhật phần kiểm soát liều của thuốc CÓ SẴN là sửa thuốc → cần `drug.update` như form thuốc (nhập thuốc mới vẫn chỉ cần `drug.create`, #336).
+    const canUpdateDrug = maxDataScope(await findScopesForUserPermission(tx, tenantId, actorId, 'drug', 'update')) !== 'none';
 
     const catalogRows = await this.referenceCatalogService.listAllForImport(tx, tenantId, [...DRUG_IMPORT_CATEGORIES]);
     const aliases = await this.importAliasService.catalogAliases(tx, tenantId);
@@ -944,6 +946,10 @@ export class DrugImportService {
       const dc = draft.doseControl;
       const hasRules = draft.doseRules.length > 0;
       if (dc.strengthMg === undefined && dc.step === undefined && !hasRules) continue;
+      if (!canUpdateDrug) {
+        err(draft, SHEET_ITEMS, draft.rowNumber, draft.code, 'Thuốc đã có trong hệ thống: cập nhật hàm lượng, bước liều và quy tắc liều cần quyền sửa thuốc, tài khoản của bạn không có. Xoá các ô này (và dòng của thuốc ở sheet "Quy tắc liều") khỏi file hoặc nhờ quản trị viên nhập.');
+        continue;
+      }
       const nextStrengthMg = dc.strengthMg ?? (basics.doseStrengthMg === null ? null : basics.doseStrengthMg / 1000);
       const ruleProblem = doseRuleProblem(draft.doseRules, nextStrengthMg);
       if (ruleProblem) {

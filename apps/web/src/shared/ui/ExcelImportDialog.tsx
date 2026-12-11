@@ -106,7 +106,7 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
   rejectsFileName,
   tabOrder = ['existing', 'errors', 'valid', 'newCatalog'],
   tabLabels,
-  tileLabels = DEFAULT_TILES,
+  tileLabels: tileLabelsProp = DEFAULT_TILES,
   columnsNote,
   suspectHint,
   confirmLabel,
@@ -132,16 +132,16 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
   commit: { mutateAsync: (input: ImportInput) => Promise<Commit>; isPending: boolean };
   /** Cột của bảng "Hợp lệ" và "Đã có sẵn" (sau cột "Dòng"). */
   rowColumns: ImportRowColumn<Row>[];
-  /** Cột riêng của tab "Đã có sẵn" (mặc định dùng `rowColumns`). */
-  existingColumns?: ImportRowColumn<Row>[];
+  /** Cột riêng của tab "Đã có sẵn" (mặc định dùng `rowColumns`); truyền hàm để đổi theo kết quả xem trước (ví dụ chỉ thêm cột khi file có dòng cập nhật). */
+  existingColumns?: ImportRowColumn<Row>[] | ((preview: ImportPreviewLike<Row, ErrorRow>) => ImportRowColumn<Row>[]);
   categoryLabels: Record<string, string>;
   /** Tên file CSV khi tải danh sách dòng lỗi. */
   rejectsFileName: string;
   /** Thứ tự và tập tab ở bước xem trước (mặc định đủ bốn tab). */
   tabOrder?: TabId[];
   tabLabels?: Partial<Record<TabId, string>>;
-  /** Nhãn ba ô số: hợp lệ / đã có sẵn / lỗi. */
-  tileLabels?: [string, string, string];
+  /** Nhãn ba ô số: hợp lệ / đã có sẵn / lỗi; truyền hàm để đổi theo kết quả xem trước. */
+  tileLabels?: [string, string, string] | ((preview: ImportPreviewLike<Row, ErrorRow>) => [string, string, string]);
   /** Ghi chú cạnh tiêu đề bảng nhận diện cột (mặc định: tên sheet). */
   columnsNote?: string;
   /** Câu mặc định ở chân hộp thoại khi đang xem tab "Nghi trùng". */
@@ -280,6 +280,8 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
   const confirmable = preview?.meta?.confirmable ?? toCreateCount > 0;
   const resultView = step === 4 && result ? (describeResult ? describeResult(result) : defaultResultView(result, itemNoun)) : null;
   const label = (id: TabId) => tabLabels?.[id] ?? DEFAULT_TABS[id];
+  const tileLabels = typeof tileLabelsProp === 'function' ? (preview ? tileLabelsProp(preview) : DEFAULT_TILES) : tileLabelsProp;
+  const existingColumnList = typeof existingColumns === 'function' ? (preview ? existingColumns(preview) : rowColumns) : (existingColumns ?? rowColumns);
   const tabCount: Record<TabId, number> = { existing: existingCount, suspect: suspectGroups.length, errors: errorCount, valid: validCount, newCatalog: preview?.newCatalogItems.length ?? 0 };
 
   return (
@@ -390,7 +392,7 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
 
                   <div className="scroll-hover mt-2 max-h-[38vh] overflow-auto rounded-md border border-slate-200">
                     {tab === 'valid' && <RowTable rows={preview.validRows} columns={rowColumns} accent="border-l-emerald-500" empty={`Không có ${itemNoun} hợp lệ nào để nhập.`} />}
-                    {tab === 'existing' && <RowTable rows={preview.duplicateRows} columns={existingColumns ?? rowColumns} accent="border-l-slate-300" empty={`Không có ${itemNoun} nào đã tồn tại.`} />}
+                    {tab === 'existing' && <RowTable rows={preview.duplicateRows} columns={existingColumnList} accent="border-l-slate-300" empty={`Không có ${itemNoun} nào đã tồn tại.`} />}
                     {tab === 'suspect' && <SuspectList groups={suspectGroups} decisions={decisions} onChange={(key, id) => setDecisions((prev) => ({ ...prev, [key]: id }))} />}
                     {tab === 'errors' && <ErrorTable rows={preview.errorRows} showSheet={manySheets} />}
                     {tab === 'newCatalog' && <NewCatalogTable items={preview.newCatalogItems} labels={categoryLabels} />}

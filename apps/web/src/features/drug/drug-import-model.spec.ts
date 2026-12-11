@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DrugImportCommitResponse, DrugImportPreviewResponse } from '@nexamed/shared';
-import { describeDoseUpdateCell, describeDoseUpdateNote, describeDrugImportResult, toDrugImportPreview } from './drug-import-model';
+import { describeDoseUpdateCell, describeDoseUpdateNote, describeDrugImportResult, hasDoseUpdates, toDrugImportPreview } from './drug-import-model';
 
 const row = (code: string, doseRuleCount = 0) => ({ rowNumber: 2, code, name: `Thuốc ${code}`, itemType: 'MEDICINE' as const, ingredientCount: 1, unitCount: 0, doseRuleCount });
 
@@ -30,6 +30,14 @@ describe('toDrugImportPreview', () => {
     expect(view.duplicateRows.map((r) => (r as { doseUpdate?: unknown }).doseUpdate)).toEqual([undefined, { ruleCount: 2 }, { ruleCount: 0 }]);
     expect(view.meta?.confirmable).toBe(true);
     expect(view.meta?.note).toBe('Không có mặt hàng mới để nhập, cập nhật quy tắc liều của 2 thuốc có sẵn, bỏ 1 đã có sẵn');
+  });
+});
+
+describe('hasDoseUpdates', () => {
+  it('chỉ true khi có thuốc đã có sẵn được cập nhật — quyết định hiện cột "Cập nhật" và nhãn ô số', () => {
+    expect(hasDoseUpdates(toDrugImportPreview(preview({ duplicateRows: [row('B')] })))).toBe(false);
+    expect(hasDoseUpdates(toDrugImportPreview(preview({ validRows: [row('A')] })))).toBe(false);
+    expect(hasDoseUpdates(toDrugImportPreview(preview({ duplicateRows: [row('B')], doseUpdateRows: [{ rowNumber: 2, code: 'B', name: 'B', doseRuleCount: 0 }] })))).toBe(true);
   });
 });
 

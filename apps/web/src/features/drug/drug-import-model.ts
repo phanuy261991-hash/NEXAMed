@@ -41,6 +41,11 @@ export function toDrugImportPreview(data: DrugImportPreviewResponse): ImportPrev
   };
 }
 
+/** File có thuốc đã có sẵn được cập nhật phần kiểm soát liều không (quyết định hiện cột "Cập nhật" và nhãn ô số). */
+export function hasDoseUpdates(preview: Pick<ImportPreviewLike<DrugImportRow, DrugImportErrorRow>, 'duplicateRows'>): boolean {
+  return preview.duplicateRows.some((r) => r.doseUpdate !== undefined);
+}
+
 /** Chữ ở cột "Cập nhật" của tab "Đã có sẵn". */
 export function describeDoseUpdateCell(row: DrugImportRow): string {
   if (!row.doseUpdate) return 'Bỏ qua';

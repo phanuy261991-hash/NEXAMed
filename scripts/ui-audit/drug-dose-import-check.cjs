@@ -196,6 +196,17 @@ function readSheet(wb, name) {
     check('lưu thật: thuốc 1 có hàm lượng 250/5, bước 0,1, 2 quy tắc đúng thứ tự', drugs.get(K1)?.doseStrengthMg === 250 && drugs.get(K1)?.doseStrengthPer === 5 && drugs.get(K1)?.doseStep === 0.1 && labelsOf(drugs.get(K1)).join('|') === 'Trẻ nhỏ|Sơ sinh', JSON.stringify([drugs.get(K1)?.doseStrengthMg, drugs.get(K1)?.doseStep, labelsOf(drugs.get(K1))]));
     check('lưu thật: thuốc 2 (không điền gì) không có quy tắc, bước ¼', labelsOf(drugs.get(K2)).length === 0 && drugs.get(K2)?.doseStep === 0.25);
 
+    // ── 1b. Thuốc có sẵn nhưng file KHÔNG mang dữ liệu liều: hộp y như trước (nhãn "bỏ qua", không có cột "Cập nhật") ──
+    const filePlain = await build('file1b-co-san-khong-lieu.xlsx', { drugs: [drug(K1)] });
+    dlg = await openDialog();
+    await toPreview(dlg, filePlain);
+    body = await dlg.innerText();
+    check('file có thuốc sẵn KHÔNG kèm dữ liệu liều: ô số giữ nhãn "Đã có sẵn, bỏ qua", 1 đã có sẵn', tile(body, 'Đã có sẵn, bỏ qua') === 1 && !/Cập nhật quy tắc liều/.test(flat(body)), flat(body).slice(0, 200));
+    check('tab Đã có sẵn: KHÔNG có cột "Cập nhật", chân hộp là câu mặc định', !/CẬP NHẬT/.test(body) && /Không có mặt hàng nào để nhập, bỏ 1 đã có sẵn/.test(flat(body)), flat(body).slice(-160));
+    await page.screenshot({ path: path.join(OUT, '03b-co-san-khong-lieu.png') });
+    await dlg.getByRole('button', { name: '← Quay lại' }).click();
+    await dlg.getByRole('button', { name: 'Huỷ' }).click();
+
     // ── 2. Thuốc ĐÃ CÓ + thuốc mới trong cùng file ──
     const file2 = await build('file2-co-san-va-moi.xlsx', {
       drugs: [drug(K1), drug(K2, { 'Hàm lượng tính liều mg': 500, 'Hàm lượng trong mỗi': 1 }), drug(K3, { 'Hàm lượng tính liều mg': 500, 'Hàm lượng trong mỗi': 1 })],
@@ -205,7 +216,7 @@ function readSheet(wb, name) {
     await toPreview(dlg, file2);
     body = await dlg.innerText();
     check('bước 3 (có sẵn + mới): 1 hợp lệ, 2 đã có sẵn, 0 lỗi', tile(body, 'Dòng hợp lệ') === 1 && tile(body, 'Đã có sẵn') === 2 && tile(body, 'Dòng lỗi, không nhập') === 0, flat(body).slice(0, 220));
-    check('ô số thứ hai đổi nhãn thành "Đã có sẵn" (không còn "bỏ qua" vì có thuốc được cập nhật)', !/Đã có sẵn, bỏ qua/.test(flat(body)));
+    check('có thuốc được cập nhật: ô số thứ hai đổi nhãn thành "Đã có sẵn" (không còn "bỏ qua")', !/Đã có sẵn, bỏ qua/.test(flat(body)) && tile(body, 'Đã có sẵn') === 2);
     check('chân hộp nêu đúng: nhập 1, cập nhật quy tắc liều của 1 thuốc có sẵn, bỏ 1 đã có sẵn', /Sẽ nhập 1 mặt hàng, cập nhật quy tắc liều của 1 thuốc có sẵn, bỏ 1 đã có sẵn/.test(flat(body)), flat(body).slice(-200));
     await clickTab(dlg, /Đã có sẵn \(2\)/);
     body = flat(await dlg.innerText());

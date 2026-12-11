@@ -1032,6 +1032,37 @@ describe('HTTP e2e — /api/v1/drugs/import-template|export|import', () => {
       expect(errors.filter((e) => e.sheet === 'Liều mẫu').map((e) => [e.code, e.column])).toEqual([[S2, 'Sáng'], [S3, 'Sáng']]);
     });
 
+    it('thiếu quyền sửa thuốc (chỉ có drug.create): cập nhật thuốc CÓ SẴN bị báo lỗi và không ghi gì; thuốc có sẵn không kèm dữ liệu liều và thuốc MỚI kèm quy tắc vẫn nhập được', async () => {
+      const fresh = `${code}-Q`;
+      const file = await xlsx(
+        [medicine(E1, { doseStep: '½' }), medicine(E3), medicine(fresh, STRENGTH)],
+        [E1, E3, fresh].map((c) => ingredient(c)),
+        [],
+        [],
+        [rule(fresh, 'Mới hoàn toàn'), rule(E3, 'Thay thế')],
+      );
+      const preview = await upload('preview', noManageToken, file);
+      expect(preview.status, JSON.stringify(preview.body)).toBe(200);
+      const errors = preview.body.data.errorRows as { sheet: string; code: string; reason: string }[];
+      // E1 (đổi bước) và E3 (có dòng quy tắc) bị chặn, mỗi thuốc đúng một lỗi, nêu rõ quyền sửa thuốc.
+      expect(errors.map((e) => e.code).sort()).toEqual([E1, E3].sort());
+      expect(errors.every((e) => e.reason.includes('quyền sửa thuốc'))).toBe(true);
+      expect(preview.body.data.doseUpdateRows).toEqual([]);
+      expect((preview.body.data.validRows as { code: string }[]).map((r) => r.code)).toEqual([fresh]);
+
+      const res = await upload('commit', noManageToken, file);
+      expect(res.body.data).toMatchObject({ createdCount: 1, doseUpdatedCount: 0 });
+      const drugs = await readDrugs(clinicAdminToken);
+      expect(labels(drugs.get(fresh))).toEqual(['Mới hoàn toàn']);
+      expect(drugs.get(E1)?.doseStep).toBe(0.25); // không đổi
+      expect(labels(drugs.get(E3))).toEqual(['Cũ']); // không đổi
+
+      // Thuốc có sẵn mà file không mang dữ liệu liều → như cũ: "Đã có sẵn", không lỗi.
+      const same = await upload('preview', noManageToken, await xlsx([medicine(E1)], [ingredient(E1)]));
+      expect(same.body.data.errorRows).toEqual([]);
+      expect(same.body.data.duplicateRows).toHaveLength(1);
+    });
+
     it('vai trò chỉ xem (bác sĩ) vẫn 403 khi gửi file có quy tắc liều; file chỉ có dòng ví dụ VD- không sinh cập nhật nào', async () => {
       const file = await xlsx([medicine(`${code}-X`, STRENGTH)], [ingredient(`${code}-X`)], [], [], [rule(`${code}-X`, 'A')]);
       expect((await upload('preview', doctorToken, file)).status).toBe(403);
