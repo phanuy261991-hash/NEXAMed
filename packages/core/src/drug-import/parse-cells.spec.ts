@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
+  IMPORT_DOSE_AGE_UNIT_LABELS,
   IMPORT_DOSE_MODE_LABELS,
+  IMPORT_DOSE_RULE_KIND_LABELS,
+  IMPORT_DOSE_STEP_LABELS,
   normalizeImportName,
   parseImportControlType,
+  parseImportDoseAgeUnit,
   parseImportDoseMode,
+  parseImportDoseRuleKind,
+  parseImportDoseStep,
   parseImportInteger,
   parseImportItemType,
   parseImportStrength,
@@ -85,5 +91,37 @@ describe('parseImportDoseMode', () => {
     expect(parseImportDoseMode('')).toEqual({ ok: true, value: null });
     expect(parseImportDoseMode('Mỗi ngày')).toEqual({ ok: false });
     expect(IMPORT_DOSE_MODE_LABELS).toEqual({ SCHEDULED: 'Theo buổi', AS_NEEDED: 'Khi cần' });
+  });
+});
+
+describe('parseImportDoseStep (#335)', () => {
+  it('nhận ¼ ½ 0,1 dưới mọi cách viết; trống → null; lạ → lỗi', () => {
+    for (const raw of ['¼', '1/4', '0,25', '0.25', 0.25]) expect(parseImportDoseStep(raw)).toEqual({ ok: true, value: 0.25 });
+    for (const raw of ['½', '1/2', '0,5', 0.5]) expect(parseImportDoseStep(raw)).toEqual({ ok: true, value: 0.5 });
+    for (const raw of ['0,1', '0.1', 0.1]) expect(parseImportDoseStep(raw)).toEqual({ ok: true, value: 0.1 });
+    expect(parseImportDoseStep('')).toEqual({ ok: true, value: null });
+    expect(parseImportDoseStep('0,3')).toEqual({ ok: false });
+    expect(IMPORT_DOSE_STEP_LABELS).toEqual({ '0.25': '¼', '0.5': '½', '0.1': '0,1' });
+  });
+});
+
+describe('parseImportDoseRuleKind / parseImportDoseAgeUnit (#335)', () => {
+  it('kiểu liều: nhãn ngắn trong Excel và nhãn dài của form đều đọc được', () => {
+    expect(parseImportDoseRuleKind('mg/kg/ngày')).toEqual({ ok: true, value: 'PER_KG_PER_DAY' });
+    expect(parseImportDoseRuleKind('MG/KG/LẦN')).toEqual({ ok: true, value: 'PER_KG_PER_DOSE' });
+    expect(parseImportDoseRuleKind('Cố định mỗi lần')).toEqual({ ok: true, value: 'FIXED_PER_DOSE' });
+    expect(parseImportDoseRuleKind('Không dùng')).toEqual({ ok: true, value: 'CONTRAINDICATED' });
+    expect(parseImportDoseRuleKind('')).toEqual({ ok: true, value: null });
+    expect(parseImportDoseRuleKind('mg/ngày')).toEqual({ ok: false });
+    for (const label of Object.values(IMPORT_DOSE_RULE_KIND_LABELS)) expect(parseImportDoseRuleKind(label).ok).toBe(true);
+  });
+
+  it('đơn vị tuổi: ngày / tháng / tuổi (nhận cả "năm")', () => {
+    expect(parseImportDoseAgeUnit('ngày')).toEqual({ ok: true, value: 'DAY' });
+    expect(parseImportDoseAgeUnit('Tháng')).toEqual({ ok: true, value: 'MONTH' });
+    expect(parseImportDoseAgeUnit('tuổi')).toEqual({ ok: true, value: 'YEAR' });
+    expect(parseImportDoseAgeUnit('năm')).toEqual({ ok: true, value: 'YEAR' });
+    expect(parseImportDoseAgeUnit('tuần')).toEqual({ ok: false });
+    for (const label of Object.values(IMPORT_DOSE_AGE_UNIT_LABELS)) expect(parseImportDoseAgeUnit(label).ok).toBe(true);
   });
 });

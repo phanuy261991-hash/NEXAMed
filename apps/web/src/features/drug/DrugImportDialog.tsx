@@ -1,6 +1,8 @@
-import type { DrugImportCommitResponse, DrugImportPreviewResponse } from '@nexamed/shared';
+import type { DrugImportCommitResponse } from '@nexamed/shared';
+import type { ImportInput } from '../../shared/api/import-file';
 import { ExcelImportDialog, type ImportRowColumn } from '../../shared/ui/ExcelImportDialog';
 import { downloadDrugImportTemplate, inspectDrugImport, previewDrugImport } from './drug.api';
+import { describeDoseUpdateCell, describeDrugImportResult, toDrugImportPreview, type DrugImportErrorRow, type DrugImportRow } from './drug-import-model';
 import { useCommitDrugImportMutation } from './drug.queries';
 
 const CATEGORY_LABEL: Record<string, string> = {
@@ -16,37 +18,44 @@ const CATEGORY_LABEL: Record<string, string> = {
   ACTIVE_INGREDIENT: 'Hoạt chất',
 };
 
-type DrugRow = DrugImportPreviewResponse['validRows'][number];
-
-const ROW_COLUMNS: ImportRowColumn<DrugRow>[] = [
+const ROW_COLUMNS: ImportRowColumn<DrugImportRow>[] = [
   { header: 'Mã', render: (r) => <span className="font-semibold">{r.code}</span> },
   { header: 'Tên', render: (r) => r.name },
   { header: 'Loại', className: 'w-24 text-left', render: (r) => (r.itemType === 'MEDICINE' ? 'Thuốc' : 'Vật tư') },
   { header: 'Hoạt chất', className: 'w-24 text-center', render: (r) => r.ingredientCount },
   { header: 'Quy đổi', className: 'w-24 text-center', render: (r) => r.unitCount },
+  { header: 'Quy tắc liều', className: 'w-28 text-center', render: (r) => r.doseRuleCount },
 ];
+
+/** Tab "Đã có sẵn": thêm cột nói rõ thuốc nào sẽ được cập nhật phần kiểm soát liều (#336). */
+const EXISTING_COLUMNS: ImportRowColumn<DrugImportRow>[] = [...ROW_COLUMNS, { header: 'Cập nhật', className: 'w-48 text-left', render: (r) => <span className="whitespace-nowrap">{describeDoseUpdateCell(r)}</span> }];
+
+const previewDrugImportView = (input: ImportInput) => previewDrugImport(input).then(toDrugImportPreview);
 
 /** Nhập Excel "Thuốc & Vật tư" (docs/DECISIONS.md #210) — hộp thoại dùng chung `ExcelImportDialog`, chỉ khai báo chữ và cột riêng của thuốc/vật tư. */
 export function DrugImportDialog({ onClose }: { onClose: () => void }) {
   const commit = useCommitDrugImportMutation();
   return (
-    <ExcelImportDialog<DrugRow, DrugImportPreviewResponse['errorRows'][number], DrugImportCommitResponse>
+    <ExcelImportDialog<DrugImportRow, DrugImportErrorRow, DrugImportCommitResponse>
       onClose={onClose}
       title="Nhập Thuốc & Vật tư từ Excel"
       itemNoun="mặt hàng"
       templateHint={
         <>
-          Chưa có file? Tải <strong>file mẫu</strong> — có sẵn dữ liệu ví dụ và hướng dẫn điền từng cột. Mã đã có trong hệ thống được <strong>bỏ qua</strong>, không ghi đè. Chỉ nhập danh mục mặt hàng, không nhập tồn kho.
+          Chưa có file? Tải <strong>file mẫu</strong> — có sẵn dữ liệu ví dụ và hướng dẫn điền từng cột. Mã đã có trong hệ thống được <strong>bỏ qua</strong>, không ghi đè — trừ hàm lượng, bước liều và quy tắc liều của thuốc nếu file có điền. Chỉ nhập danh mục mặt hàng, không nhập tồn kho.
         </>
       }
-      fileHint="4 sheet: Thuốc & Vật tư · Hoạt chất · Quy đổi đơn vị · Liều mẫu — tối đa 2.000 mặt hàng, 5 MB"
+      fileHint="5 sheet: Thuốc & Vật tư · Hoạt chất · Quy đổi đơn vị · Liều mẫu · Quy tắc liều — tối đa 2.000 mặt hàng, 5 MB"
       exampleHint="mã bắt đầu bằng VD-"
       emptyFileHint='Kiểm tra đã điền vào sheet "Thuốc & Vật tư" (xoá dòng ví dụ rồi nhập mặt hàng thật) và lưu file trước khi chọn lại.'
       downloadTemplate={downloadDrugImportTemplate}
       inspectFile={inspectDrugImport}
-      previewFile={previewDrugImport}
+      previewFile={previewDrugImportView}
       commit={commit}
       rowColumns={ROW_COLUMNS}
+      existingColumns={EXISTING_COLUMNS}
+      tileLabels={['Dòng hợp lệ', 'Đã có sẵn', 'Dòng lỗi, không nhập']}
+      describeResult={describeDrugImportResult}
       categoryLabels={CATEGORY_LABEL}
       rejectsFileName="danh-sach-dong-loi-thuoc-vat-tu.csv"
     />

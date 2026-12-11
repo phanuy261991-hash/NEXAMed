@@ -19,7 +19,7 @@ export const DRUG_IMPORT_MAX_ROWS = 2000;
  * được bắt đầu bằng tiền tố này. So khớp không phân biệt hoa thường. */
 export const DRUG_IMPORT_EXAMPLE_CODE_PREFIX = 'VD-';
 
-/** Lỗi một dòng — `sheet` là tên sheet trong file ("Thuốc & Vật tư"/"Hoạt chất"/"Quy đổi đơn vị"). */
+/** Lỗi một dòng — `sheet` là tên sheet trong file ("Thuốc & Vật tư"/"Hoạt chất"/"Quy đổi đơn vị"/"Liều mẫu"/"Quy tắc liều"). */
 export const drugImportRowErrorSchema = z.object({
   sheet: z.string(),
   rowNumber: z.number().int(),
@@ -38,8 +38,22 @@ export const drugImportValidRowSchema = z.object({
   itemType: z.enum(['MEDICINE', 'SUPPLY']),
   ingredientCount: z.number().int(),
   unitCount: z.number().int(),
+  /** Số dòng "Quy tắc liều" của mặt hàng (#335); 0 khi không có. */
+  doseRuleCount: z.number().int(),
 });
 export type DrugImportValidRow = z.infer<typeof drugImportValidRowSchema>;
+
+/**
+ * Thuốc ĐÃ CÓ trong hệ thống mà file mang dữ liệu kiểm soát liều (#335): commit chỉ thay hàm lượng, bước liều và bộ quy tắc liều của thuốc đó (không đổi thông tin khác).
+ * `doseRuleCount` = số dòng quy tắc trong file sẽ thay cả bộ cũ; 0 khi file chỉ đổi hàm lượng/bước liều.
+ */
+export const drugImportDoseUpdateRowSchema = z.object({
+  rowNumber: z.number().int(),
+  code: z.string(),
+  name: z.string(),
+  doseRuleCount: z.number().int(),
+});
+export type DrugImportDoseUpdateRow = z.infer<typeof drugImportDoseUpdateRowSchema>;
 
 /** Mục danh mục dùng chung SẼ ĐƯỢC TẠO MỚI khi commit (tên có trong file nhưng chưa có trong danh mục). */
 export const drugImportNewCatalogItemSchema = z.object({
@@ -52,6 +66,8 @@ export const drugImportPreviewResponseSchema = z.object({
   validRows: z.array(drugImportValidRowSchema),
   /** Mã đã có trong hệ thống — luôn bỏ qua (không ghi đè). */
   duplicateRows: z.array(drugImportValidRowSchema),
+  /** Thuốc đã có sẵn nhưng file có hàm lượng/bước liều/quy tắc liều: sẽ cập nhật phần kiểm soát liều khi commit (#335). */
+  doseUpdateRows: z.array(drugImportDoseUpdateRowSchema),
   errorRows: z.array(drugImportRowErrorSchema),
   newCatalogItems: z.array(drugImportNewCatalogItemSchema),
   /** Bước "Ghép tên": các tên chưa khớp danh mục và lựa chọn hiện có (#306 GĐ3). */
@@ -64,6 +80,8 @@ export type DrugImportPreviewResponse = z.infer<typeof drugImportPreviewResponse
 export const drugImportCommitResponseSchema = z.object({
   createdCount: z.number().int(),
   duplicateCount: z.number().int(),
+  /** Số thuốc có sẵn đã cập nhật phần kiểm soát liều (#335). */
+  doseUpdatedCount: z.number().int(),
   errorCount: z.number().int(),
   newCatalogItemCount: z.number().int(),
 });

@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { ConcurrentModificationError, DrugBaseUnitChangeBlockedError, DrugDoseRuleInvalidError, describeRuleAge, findOverlappingDoseRules, DrugBatchManagementChangeBlockedError, DrugDuplicateCodeError, DrugDuplicateShortcutCodeError } from '@nexamed/core';
-import { areItemDosesOnDrugGrid, type CreateDrugRequest, type DrugSummary, type ListDrugsQuery, type ListDrugsResponse, type UpdateDrugRequest } from '@nexamed/shared';
+import { areItemDosesOnDrugGrid, type CreateDrugRequest, type DrugDoseRuleInput, type DrugSummary, type ListDrugsQuery, type ListDrugsResponse, type UpdateDrugRequest } from '@nexamed/shared';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
 import type { RequestMeta } from '../../common/request-meta';
@@ -46,7 +46,7 @@ function assertPresetsOnDoseGrid(presets: { name: string; doseMorning: number; d
  * Quy tắc liều (#334) kiểm TRƯỚC khi ghi: (1) có quy tắc theo mg thì phải khai hàm lượng; (2) các dòng cùng thuốc không chồng khoảng tuổi + cân nặng (một bệnh nhân khớp hai dòng thì không biết áp dòng nào).
  * Thông báo nêu đúng hai dòng chồng nhau để phòng khám sửa.
  */
-function assertDoseRulesValid(rules: ReturnType<typeof toCoreDoseRule>[], strengthMg: number | null): void {
+export function assertDoseRulesValid(rules: ReturnType<typeof toCoreDoseRule>[], strengthMg: number | null): void {
   if (strengthMg === null && rules.some((r) => r.kind !== 'CONTRAINDICATED')) {
     throw new DrugDoseRuleInvalidError('Nhập hàm lượng của thuốc (mg trong mỗi đơn vị liều) để hệ thống đổi liều mg sang viên/mL.');
   }
@@ -363,6 +363,44 @@ export class DrugService {
         throw new NotFoundException();
       }
       return this.toSummary(updated);
+    });
+  }
+
+  /**
+   * Nhập Excel (#335): thay hàm lượng/bước liều/bộ quy tắc liều của MỘT thuốc đã có (không đổi thông tin khác), trong transaction của lần nhập.
+   * Trường `undefined` = giữ nguyên; `doseRules` có mặt = thay cả bộ. Kiểm lại chồng khoảng/thiếu hàm lượng theo trạng thái SAU khi lưu (phòng khi dữ liệu đổi giữa xem trước và xác nhận).
+   */
+  async applyDoseControlInTx(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    actorId: string,
+    id: string,
+    input: { doseStrengthMg?: number; doseStrengthPer?: number; doseStep?: 0.25 | 0.5 | 0.1; doseRules?: DrugDoseRuleInput[] },
+    meta: RequestMeta,
+  ): Promise<void> {
+    const existing = await this.drugRepository.findById(tx, tenantId, id);
+    if (!existing || existing.itemType !== 'MEDICINE') throw new NotFoundException();
+    const nextStrengthMg = input.doseStrengthMg !== undefined ? input.doseStrengthMg : fromMilli(existing.doseStrengthMg);
+    if (input.doseRules !== undefined) {
+      assertDoseRulesValid(input.doseRules.map((r, i) => ({ ...r, id: String(i) })), nextStrengthMg);
+    }
+    const count = await this.drugRepository.updateIfVersionMatches(tx, tenantId, id, existing.version, actorId, {
+      doseStrengthMg: input.doseStrengthMg === undefined ? undefined : toMilliOrNull(input.doseStrengthMg),
+      doseStrengthPer: input.doseStrengthPer === undefined ? undefined : toMilliOrNull(input.doseStrengthPer),
+      doseStepMilli: input.doseStep === undefined ? undefined : Math.round(input.doseStep * 1000),
+    });
+    if (count === 0) throw new ConcurrentModificationError();
+    if (input.doseRules !== undefined) {
+      await this.drugDoseRuleRepository.replaceForDrug(tx, tenantId, id, actorId, input.doseRules);
+    }
+    await writeAuditLog(tx, tenantId, {
+      actorId,
+      action: 'drug.dose_control_imported',
+      entityType: 'drug',
+      entityId: id,
+      afterJson: { doseRuleCount: input.doseRules?.length ?? null },
+      ip: meta.ip,
+      userAgent: meta.userAgent,
     });
   }
 

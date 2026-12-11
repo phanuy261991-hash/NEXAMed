@@ -214,6 +214,17 @@ export class DrugRepository {
     return tx.drug.findMany({ where: { tenantId, deletedAt: null }, select: { code: true, shortcutCode: true } });
   }
 
+  /** Nhập Excel (#335): hàm lượng/bước liều hiện có của các thuốc theo mã — để kiểm quy tắc liều của thuốc ĐÃ CÓ trước khi cập nhật. Hàm lượng lưu ×1000. */
+  listDoseControlBasics(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+  ): Promise<{ id: string; code: string; itemType: 'MEDICINE' | 'SUPPLY'; doseStrengthMg: number | null; doseStrengthPer: number | null; doseStepMilli: number }[]> {
+    return tx.drug.findMany({
+      where: { tenantId, deletedAt: null },
+      select: { id: true, code: true, itemType: true, doseStrengthMg: true, doseStrengthPer: true, doseStepMilli: true },
+    });
+  }
+
   /** Kho Thuốc GĐ5 — tra 1 thuốc theo `shortcutCode` CHÍNH XÁC (đã chuẩn hoá thường), dùng cho ô
    * tìm thuốc gõ tắt (Enter ngay khi khớp đúng 1 gõ tắt, không cần chọn từ danh sách). */
   findByShortcutCode(tx: Prisma.TransactionClient, tenantId: string, shortcutCode: string): Promise<Drug | null> {

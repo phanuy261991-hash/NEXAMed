@@ -5,10 +5,17 @@ import {
   IMPORT_ITEM_TYPE_LABELS,
   IMPORT_NO_LABEL,
   IMPORT_YES_LABEL,
+  IMPORT_DOSE_AGE_UNIT_LABELS,
   IMPORT_DOSE_MODE_LABELS,
+  IMPORT_DOSE_RULE_KIND_LABELS,
+  IMPORT_DOSE_STEP_LABELS,
+  DrugDoseRuleInvalidError,
   maxDataScope,
   parseImportControlType,
+  parseImportDoseAgeUnit,
   parseImportDoseMode,
+  parseImportDoseRuleKind,
+  parseImportDoseStep,
   parseImportInteger,
   parseImportItemType,
   parseImportStrength,
@@ -18,8 +25,11 @@ import {
 } from '@nexamed/core';
 import {
   createDrugRequestSchema,
+  doseStrengthSchema,
   drugDosePresetInputSchema,
+  drugDoseRuleInputSchema,
   isDoseOnDrugGrid,
+  MAX_DRUG_DOSE_RULES,
   DRUG_IMPORT_EXAMPLE_CODE_PREFIX,
   DRUG_IMPORT_MAX_ROWS,
   MAX_DRUG_DOSE_PRESETS,
@@ -28,6 +38,8 @@ import {
   type DrugImportPreviewResponse,
   type DrugImportRowError,
   type DrugDosePresetInput,
+  type DrugDoseRuleInput,
+  type DrugImportDoseUpdateRow,
   type DrugImportValidRow,
   type DrugIngredientInput,
   type DrugUnitInput,
@@ -44,10 +56,13 @@ import { cellText, collapseSpaces, IMPORT_TRANSACTION_TIMEOUT_MS, inspectImportF
 import { ImportAliasService } from '../import-alias/import-alias.service';
 import { ReferenceCatalogService } from '../reference-catalog/reference-catalog.service';
 import { DrugRepository } from './drug.repository';
-import { DrugService } from './drug.service';
+import { assertDoseRulesValid, DrugService } from './drug.service';
+import { toDoseRuleItem } from './drug-dose-rule.repository';
 import {
   DOSE_PRESET_COLUMNS,
+  DOSE_RULE_COLUMNS,
   SHEET_DOSE_PRESETS,
+  SHEET_DOSE_RULES,
   INGREDIENT_COLUMNS,
   ITEM_COLUMNS,
   SHEET_INGREDIENTS,
@@ -65,7 +80,7 @@ import {
   type DrugImportCategory,
 } from './drug-import.workbook';
 
-const SHEET_ORDER: Record<string, number> = { [SHEET_ITEMS]: 0, [SHEET_INGREDIENTS]: 1, [SHEET_UNITS]: 2, [SHEET_DOSE_PRESETS]: 3 };
+const SHEET_ORDER: Record<string, number> = { [SHEET_ITEMS]: 0, [SHEET_INGREDIENTS]: 1, [SHEET_UNITS]: 2, [SHEET_DOSE_PRESETS]: 3, [SHEET_DOSE_RULES]: 4 };
 
 interface ItemDraft {
   rowNumber: number;
@@ -84,6 +99,15 @@ interface ItemDraft {
   ingredientRowCount: number;
   unitRowCount: number;
   dosePresetRowCount: number;
+  /** Hàm lượng/bước liều đọc từ 3 cột cuối sheet 1 (#335) — `undefined` = ô trống (thuốc mới: mặc định; thuốc có sẵn: giữ nguyên). Hàm lượng ở đơn vị đời thường (mg, số đơn vị liều). */
+  doseControl: { strengthMg?: number; strengthPer?: number; step?: 0.25 | 0.5 | 0.1 };
+  /** "Quy tắc liều" của thuốc (sheet "Quy tắc liều", #335) + số dòng của từng quy tắc trong file (để báo lỗi đúng dòng). */
+  doseRules: DrugDoseRuleInput[];
+  doseRuleRows: number[];
+  /** Số dòng quy tắc trong file của mã này (kể cả dòng lỗi/của thuốc có sẵn) — cho màn xem trước. */
+  doseRuleRowCount: number;
+  /** Thuốc có sẵn mà file mang dữ liệu kiểm soát liều: phần sẽ cập nhật khi commit (chỉ đặt khi không có lỗi). */
+  doseUpdate?: { id: string; strengthMg?: number; strengthPer?: number; step?: 0.25 | 0.5 | 0.1; rules?: DrugDoseRuleInput[] };
   /** Khoá danh mục chưa có mà mặt hàng này tham chiếu — chỉ tạo mới nếu mặt hàng hợp lệ. */
   newKeys: Set<string>;
   baseUnitCode: string | undefined;
@@ -103,6 +127,35 @@ interface Analysis {
 
 const text = cellText;
 const collapse = collapseSpaces;
+
+/** Lý do bộ quy tắc không hợp lệ (chồng khoảng tuổi/cân nặng, thiếu hàm lượng) hoặc `null` — cùng kiểm với form thuốc (`assertDoseRulesValid`). */
+function doseRuleProblem(rules: DrugDoseRuleInput[], strengthMg: number | null): string | null {
+  if (rules.length === 0) return null;
+  try {
+    assertDoseRulesValid(rules.map((r, i) => ({ ...r, id: String(i) })), strengthMg);
+    return null;
+  } catch (error) {
+    if (error instanceof DrugDoseRuleInvalidError) return error.message;
+    throw error;
+  }
+}
+
+/** Cột của sheet "Quy tắc liều" ứng với đường dẫn lỗi của `drugDoseRuleInputSchema` — để báo lỗi đúng ô. */
+const DOSE_RULE_ISSUE_COLUMN: Record<string, string> = {
+  label: 'label',
+  ageFrom: 'ageFrom',
+  ageTo: 'ageTo',
+  weightFromKg: 'weightFrom',
+  weightToKg: 'weightTo',
+  kind: 'kind',
+  doseLow: 'doseLow',
+  doseHigh: 'doseHigh',
+  dosesPerDayMin: 'dosesPerDayMin',
+  dosesPerDayMax: 'dosesPerDayMax',
+  minIntervalHours: 'minIntervalHours',
+  maxPerDoseMg: 'maxPerDoseMg',
+  maxPerDay: 'maxPerDay',
+};
 
 function isExampleCode(code: string): boolean {
   return code.toLowerCase().startsWith(DRUG_IMPORT_EXAMPLE_CODE_PREFIX.toLowerCase());
@@ -149,6 +202,7 @@ export class DrugImportService {
       const ingredients: ImportRecord[] = [];
       const units: ImportRecord[] = [];
       const dosePresets: ImportRecord[] = [];
+      const doseRules: ImportRecord[] = [];
       for (const d of drugs) {
         const medicine = d.itemType === 'MEDICINE';
         items.push({
@@ -185,6 +239,9 @@ export class DrugImportService {
           contraindications: d.contraindications ?? '',
           minStockAlert: d.minStockAlert ?? '',
           maxStockAlert: d.maxStockAlert ?? '',
+          doseStrengthMg: medicine && d.doseStrengthMg !== null ? d.doseStrengthMg / 1000 : '',
+          doseStrengthPer: medicine && d.doseStrengthPer !== null ? d.doseStrengthPer / 1000 : '',
+          doseStep: medicine ? (IMPORT_DOSE_STEP_LABELS[String(d.doseStepMilli / 1000) as keyof typeof IMPORT_DOSE_STEP_LABELS] ?? '') : '',
           // Cột phụ cuối sheet 1 — `addDataSheet` đọc khoá `__<tiêu đề>`; bộ đọc nhập bỏ qua cột này.
           '__Trạng thái': d.isActive ? 'Đang dùng' : 'Đã ẩn',
         });
@@ -199,12 +256,33 @@ export class DrugImportService {
         for (const p of d.dosePresets) {
           dosePresets.push({ code: d.code, name: p.name, morning: Number(p.doseMorning) || '', noon: Number(p.doseNoon) || '', afternoon: Number(p.doseAfternoon) || '', evening: Number(p.doseEvening) || '' });
         }
+        for (const row of d.doseRules) {
+          const r = toDoseRuleItem(row);
+          doseRules.push({
+            code: d.code,
+            label: r.label,
+            ageFrom: r.ageFrom?.value ?? '',
+            ageFromUnit: r.ageFrom ? IMPORT_DOSE_AGE_UNIT_LABELS[r.ageFrom.unit] : '',
+            ageTo: r.ageTo?.value ?? '',
+            ageToUnit: r.ageTo ? IMPORT_DOSE_AGE_UNIT_LABELS[r.ageTo.unit] : '',
+            weightFrom: r.weightFromKg ?? '',
+            weightTo: r.weightToKg ?? '',
+            kind: IMPORT_DOSE_RULE_KIND_LABELS[r.kind],
+            doseLow: r.doseLow ?? '',
+            doseHigh: r.doseHigh ?? '',
+            dosesPerDayMin: r.dosesPerDayMin ?? '',
+            dosesPerDayMax: r.dosesPerDayMax ?? '',
+            minIntervalHours: r.minIntervalHours ?? '',
+            maxPerDoseMg: r.maxPerDoseMg ?? '',
+            maxPerDay: r.maxPerDay ?? '',
+          });
+        }
         for (const u of d.units) {
           units.push({ code: d.code, unit: nameOf('UNIT', u.unitCode), factor: u.factorToUnitBelow, price: u.sellPrice === null ? '' : Number(u.sellPrice) });
         }
       }
 
-      const buffer = await buildDrugExportWorkbook(items, ingredients, units, dosePresets);
+      const buffer = await buildDrugExportWorkbook(items, ingredients, units, dosePresets, doseRules);
       await writeAuditLog(tx, tenantId, {
         actorId,
         action: 'drug.exported',
@@ -227,6 +305,7 @@ export class DrugImportService {
         { name: SHEET_INGREDIENTS, columns: INGREDIENT_COLUMNS },
         { name: SHEET_UNITS, columns: UNIT_COLUMNS },
         { name: SHEET_DOSE_PRESETS, columns: DOSE_PRESET_COLUMNS },
+        { name: SHEET_DOSE_RULES, columns: DOSE_RULE_COLUMNS },
       ],
     });
   }
@@ -279,12 +358,20 @@ export class DrugImportService {
           );
         }
 
+        // Thuốc có sẵn mà file mang hàm lượng/bước liều/quy tắc liều: chỉ thay phần kiểm soát liều (#335).
+        const doseUpdates = analysis.drafts.filter((d) => d.doseUpdate);
+        for (const draft of doseUpdates) {
+          const u = draft.doseUpdate!;
+          await this.drugService.applyDoseControlInTx(tx, tenantId, actorId, u.id, { doseStrengthMg: u.strengthMg, doseStrengthPer: u.strengthPer, doseStep: u.step, doseRules: u.rules }, meta);
+        }
+
         // Nhớ các tên đã được người dùng ghép với mục có sẵn để lần nhập sau tự ghép.
         await this.importAliasService.saveCatalogAliases(tx, tenantId, actorId, analysis.aliasesToRemember);
 
         const result: DrugImportCommitResponse = {
           createdCount: valid.length,
           duplicateCount: preview.duplicateRows.length,
+          doseUpdatedCount: doseUpdates.length,
           errorCount: preview.errorRows.length,
           newCatalogItemCount: preview.newCatalogItems.length,
         };
@@ -311,9 +398,13 @@ export class DrugImportService {
       itemType: d.itemType ?? 'MEDICINE',
       ingredientCount: d.ingredientRowCount,
       unitCount: d.unitRowCount,
+      doseRuleCount: d.existing ? d.doseRuleRowCount : d.doseRules.length,
     });
     const valid = analysis.drafts.filter((d) => d.parsed);
     const duplicates = analysis.drafts.filter((d) => d.existing);
+    const doseUpdateRows: DrugImportDoseUpdateRow[] = analysis.drafts
+      .filter((d) => d.doseUpdate)
+      .map((d) => ({ rowNumber: d.rowNumber, code: d.code, name: d.name, doseRuleCount: d.doseUpdate!.rules?.length ?? 0 }));
 
     // Chỉ tạo mới danh mục mà mặt hàng HỢP LỆ tham chiếu (mặt hàng lỗi không để lại rác trong danh mục dùng chung).
     const neededKeys = new Set<string>();
@@ -327,6 +418,7 @@ export class DrugImportService {
     return {
       validRows: valid.map(toRow),
       duplicateRows: duplicates.map(toRow),
+      doseUpdateRows,
       errorRows,
       newCatalogItems,
       mapping: analysis.mapping,
@@ -342,6 +434,7 @@ export class DrugImportService {
     const ingredientRows = readSheetRows(workbook.getWorksheet(SHEET_INGREDIENTS), SHEET_INGREDIENTS, INGREDIENT_COLUMNS, DRUG_IMPORT_MAX_ROWS * 10);
     const unitRows = readSheetRows(workbook.getWorksheet(SHEET_UNITS), SHEET_UNITS, UNIT_COLUMNS, DRUG_IMPORT_MAX_ROWS * 10);
     const dosePresetRows = readSheetRows(workbook.getWorksheet(SHEET_DOSE_PRESETS), SHEET_DOSE_PRESETS, DOSE_PRESET_COLUMNS, DRUG_IMPORT_MAX_ROWS * 10);
+    const doseRuleRows = readSheetRows(workbook.getWorksheet(SHEET_DOSE_RULES), SHEET_DOSE_RULES, DOSE_RULE_COLUMNS, DRUG_IMPORT_MAX_ROWS * 10);
 
     const realItemRows = itemRows.filter((r) => !isExampleCode(text(r.cells.code)));
     if (realItemRows.length > DRUG_IMPORT_MAX_ROWS) {
@@ -356,6 +449,7 @@ export class DrugImportService {
 
     const existingDrugs = await this.drugRepository.listCodesAndShortcuts(tx, tenantId);
     const existingCodes = new Set(existingDrugs.map((d) => d.code));
+    const existingBasics = new Map((await this.drugRepository.listDoseControlBasics(tx, tenantId)).map((d) => [d.code, d]));
     const existingShortcuts = new Set(existingDrugs.map((d) => d.shortcutCode).filter((s): s is string => !!s));
 
     const looseErrors: DrugImportRowError[] = [];
@@ -391,6 +485,31 @@ export class DrugImportService {
       return resolve(draft, category, raw, sheet, rowNumber);
     };
 
+    /** 3 cột cuối sheet 1 (#335): hàm lượng tính liều, số đơn vị liều tương ứng, bước liều. Ô trống = không đặt (thuốc mới dùng mặc định, thuốc có sẵn giữ nguyên). */
+    const parseDoseControl = (c: Record<string, Cell>, itemErr: (reason: string, key?: string) => void): ItemDraft['doseControl'] => {
+      const mg = parseImportStrength(c.doseStrengthMg);
+      const per = parseImportStrength(c.doseStrengthPer);
+      const step = parseImportDoseStep(c.doseStep);
+      const valid = (v: typeof mg): boolean => v.ok && (v.value === null || doseStrengthSchema.safeParse(v.value / 1000).success);
+      const mgOk = valid(mg);
+      const perOk = valid(per);
+      if (!mgOk) itemErr('"Hàm lượng tính liều mg" phải là số dương (tối đa 3 chữ số thập phân).', 'doseStrengthMg');
+      if (!perOk) itemErr('"Hàm lượng trong mỗi" phải là số dương (tối đa 3 chữ số thập phân).', 'doseStrengthPer');
+      const out: ItemDraft['doseControl'] = {};
+      if (mgOk && perOk) {
+        const mgValue = mg.ok ? mg.value : null;
+        const perValue = per.ok ? per.value : null;
+        if ((mgValue === null) !== (perValue === null)) itemErr('"Hàm lượng tính liều mg" và "Hàm lượng trong mỗi" phải điền cùng nhau.', mgValue === null ? 'doseStrengthMg' : 'doseStrengthPer');
+        else if (mgValue !== null && perValue !== null) {
+          out.strengthMg = mgValue / 1000;
+          out.strengthPer = perValue / 1000;
+        }
+      }
+      if (!step.ok) itemErr('"Bước liều" phải là ¼, ½ hoặc 0,1.', 'doseStep');
+      else if (step.value !== null) out.step = step.value;
+      return out;
+    };
+
     // ---- Sheet 1: mặt hàng ----
     for (const r of itemRows) {
       const code = text(r.cells.code);
@@ -409,6 +528,10 @@ export class DrugImportService {
         ingredientRowCount: 0,
         unitRowCount: 0,
         dosePresetRowCount: 0,
+        doseControl: {},
+        doseRules: [],
+        doseRuleRows: [],
+        doseRuleRowCount: 0,
         newKeys: new Set(),
         baseUnitCode: undefined,
         fields: {},
@@ -435,6 +558,8 @@ export class DrugImportService {
       if (existingCodes.has(code)) {
         draft.existing = true;
         draft.errors = [];
+        // Thuốc có sẵn bị bỏ qua hoàn toàn, TRỪ phần kiểm soát liều (#335): ô trống = giữ nguyên.
+        if (draft.itemType === 'MEDICINE') draft.doseControl = parseDoseControl(r.cells, itemErr);
         continue;
       }
       if (draft.name === '') itemErr('Thiếu Tên.', 'name');
@@ -501,6 +626,7 @@ export class DrugImportService {
       }
 
       if (medicine) {
+        draft.doseControl = parseDoseControl(c, itemErr);
         const control = parseImportControlType(c.controlType);
         if (!control.ok) itemErr('Phân loại kiểm soát phải là Thường, Độc, Gây nghiện, Hướng thần hoặc Tiền chất.', 'controlType');
         const rx = parseImportYesNo(c.isPrescriptionOnly);
@@ -528,6 +654,9 @@ export class DrugImportService {
           defaultDosage: optionalText(c.defaultDosage),
           usageInstruction: optionalText(c.usageInstruction),
           contraindications: optionalText(c.contraindications),
+          doseStrengthMg: draft.doseControl.strengthMg,
+          doseStrengthPer: draft.doseControl.strengthPer,
+          doseStep: draft.doseControl.step,
         });
       }
       draft.fields = fields;
@@ -648,9 +777,9 @@ export class DrugImportService {
       let doseOk = true;
       for (const [key, field] of [['morning', 'doseMorning'], ['noon', 'doseNoon'], ['afternoon', 'doseAfternoon'], ['evening', 'doseEvening']] as const) {
         const dose = parseImportStrength(r.cells[key]);
-        // Excel chưa có cột bước liều nên thuốc nhập vào có bước ¼: lưới 1/20 của schema nhận cả 0,1 nhưng ở đây chỉ nhận bội của ¼ (#335).
-        if (!dose.ok || !isDoseOnDrugGrid((dose.value ?? 0) / 1000)) {
-          e('Liều phải là số không âm, bội của ¼ (0,25 / 0,5 / 1 / 1,5...).', key);
+        // Lưới 1/20 của schema nhận cả 0,1; ở đây theo đúng "Bước liều" của thuốc (mặc định ¼, #335).
+        if (!dose.ok || !isDoseOnDrugGrid((dose.value ?? 0) / 1000, parent.doseControl.step ?? 0.25)) {
+          e('Liều phải là số không âm, bội của ¼ (0,25 / 0,5 / 1 / 1,5...), hoặc bội của 0,1 khi thuốc có Bước liều 0,1.', key);
           doseOk = false;
         } else doses[field] = (dose.value ?? 0) / 1000;
       }
@@ -670,6 +799,102 @@ export class DrugImportService {
       } else {
         parent.dosePresets.push(parsed.data);
       }
+    }
+
+    /** Một dòng sheet "Quy tắc liều" → quy tắc hợp lệ, hoặc `null` (đã ghi lỗi đúng ô). */
+    const parseDoseRuleRow = (c: Record<string, Cell>, e: (reason: string, key?: string) => void): DrugDoseRuleInput | null => {
+      let bad = false;
+      const fail = (reason: string, key: string): undefined => {
+        e(reason, key);
+        bad = true;
+        return undefined;
+      };
+      const age = (valueKey: string, unitKey: string): { value: number; unit: 'DAY' | 'MONTH' | 'YEAR' } | null | undefined => {
+        const v = parseImportInteger(c[valueKey]);
+        const u = parseImportDoseAgeUnit(c[unitKey]);
+        if (!v.ok) return fail('Tuổi phải là số nguyên không âm.', valueKey);
+        if (!u.ok) return fail('Đơn vị tuổi phải là ngày, tháng hoặc tuổi.', unitKey);
+        if (v.value === null && u.value === null) return null;
+        if (v.value === null) return fail('Thiếu số tuổi (đã có đơn vị).', valueKey);
+        if (u.value === null) return fail('Thiếu đơn vị tuổi (ngày, tháng hoặc tuổi).', unitKey);
+        return { value: v.value, unit: u.value };
+      };
+      const amount = (key: string, label: string): number | null | undefined => {
+        const v = parseImportStrength(c[key]);
+        if (!v.ok) return fail(`${label} phải là số (tối đa 3 chữ số thập phân).`, key);
+        return v.value === null ? null : v.value / 1000;
+      };
+      const count = (key: string, label: string): number | null | undefined => {
+        const v = parseImportInteger(c[key]);
+        if (!v.ok) return fail(`${label} phải là số nguyên không âm.`, key);
+        return v.value;
+      };
+      const kind = parseImportDoseRuleKind(c.kind);
+      if (!kind.ok) fail('Kiểu liều phải là mg/kg/ngày, mg/kg/lần, Cố định mỗi lần hoặc Không dùng.', 'kind');
+      else if (kind.value === null) fail('Thiếu Kiểu liều.', 'kind');
+      const candidate = {
+        label: collapse(text(c.label)),
+        ageFrom: age('ageFrom', 'ageFromUnit'),
+        ageTo: age('ageTo', 'ageToUnit'),
+        weightFromKg: amount('weightFrom', 'Cân nặng từ'),
+        weightToKg: amount('weightTo', 'Cân nặng đến'),
+        kind: kind.ok ? kind.value : null,
+        doseLow: amount('doseLow', 'Liều thấp'),
+        doseHigh: amount('doseHigh', 'Liều cao'),
+        dosesPerDayMin: count('dosesPerDayMin', 'Số lần ngày tối thiểu'),
+        dosesPerDayMax: count('dosesPerDayMax', 'Số lần ngày tối đa'),
+        minIntervalHours: count('minIntervalHours', 'Cách nhau tối thiểu'),
+        maxPerDoseMg: amount('maxPerDoseMg', 'Trần mỗi lần'),
+        maxPerDay: amount('maxPerDay', 'Trần mỗi ngày'),
+      };
+      if (bad) return null;
+      const parsed = drugDoseRuleInputSchema.safeParse(candidate);
+      if (!parsed.success) {
+        for (const issue of parsed.error.issues) e(issue.message, DOSE_RULE_ISSUE_COLUMN[String(issue.path[0])] ?? 'kind');
+        return null;
+      }
+      return parsed.data;
+    };
+
+    for (const r of doseRuleRows) {
+      const code = text(r.cells.code);
+      if (isExampleCode(code)) {
+        exampleRowCount++;
+        continue;
+      }
+      const where = { column: 'Mã thuốc', value: code };
+      if (code === '') {
+        err(null, SHEET_DOSE_RULES, r.rowNumber, '', 'Thiếu Mã thuốc.', where);
+        continue;
+      }
+      const parent = byCode.get(code);
+      if (!parent) {
+        err(
+          null,
+          SHEET_DOSE_RULES,
+          r.rowNumber,
+          code,
+          existingCodes.has(code) ? `Mã thuốc này đã có trong hệ thống nhưng không có ở sheet "${SHEET_ITEMS}" — thêm một dòng của thuốc vào sheet đó để cập nhật quy tắc liều.` : `Mã thuốc không có ở sheet "${SHEET_ITEMS}".`,
+          where,
+        );
+        continue;
+      }
+      // Loại sai/thiếu: lỗi gốc đã báo ở sheet 1.
+      if (parent.itemType === null) continue;
+      parent.doseRuleRowCount++;
+      const e = (reason: string, key?: string): void => err(parent, SHEET_DOSE_RULES, r.rowNumber, code, reason, key ? at(DOSE_RULE_COLUMNS, key, r.cells) : undefined);
+      if (parent.itemType === 'SUPPLY') {
+        e('Vật tư y tế không có quy tắc liều.', 'kind');
+        continue;
+      }
+      const rule = parseDoseRuleRow(r.cells, e);
+      if (!rule) continue;
+      if (parent.doseRules.length >= MAX_DRUG_DOSE_RULES) {
+        e(`Mỗi thuốc tối đa ${MAX_DRUG_DOSE_RULES} quy tắc liều.`, 'kind');
+        continue;
+      }
+      parent.doseRules.push(rule);
+      parent.doseRuleRows.push(r.rowNumber);
     }
 
     // ---- Kiểm tra cuối từng mặt hàng: giá bậc nhất quán, gõ tắt không trùng, rồi schema chung ----
@@ -697,13 +922,35 @@ export class DrugImportService {
         ingredients: draft.ingredients,
         units: draft.units,
         dosePresets: draft.dosePresets,
+        doseRules: draft.doseRules,
       });
       if (!parsed.success) {
         for (const issue of parsed.error.issues) e(SHEET_ITEMS, issue.message);
         continue;
       }
+      const ruleProblem = doseRuleProblem(draft.doseRules, draft.doseControl.strengthMg ?? null);
+      if (ruleProblem) {
+        err(draft, SHEET_DOSE_RULES, draft.doseRuleRows[0] ?? draft.rowNumber, draft.code, ruleProblem);
+        continue;
+      }
       draft.parsed = parsed.data;
       if (shortcut !== undefined) seenShortcuts.set(shortcut, draft.rowNumber);
+    }
+
+    // ---- Thuốc ĐÃ CÓ: chỉ phần kiểm soát liều được cập nhật (#335); ô trống giữ nguyên, có dòng quy tắc thì thay cả bộ ----
+    for (const draft of drafts) {
+      const basics = existingBasics.get(draft.code);
+      if (!draft.existing || draft.itemType !== 'MEDICINE' || draft.errors.length > 0 || !basics || basics.itemType !== 'MEDICINE') continue;
+      const dc = draft.doseControl;
+      const hasRules = draft.doseRules.length > 0;
+      if (dc.strengthMg === undefined && dc.step === undefined && !hasRules) continue;
+      const nextStrengthMg = dc.strengthMg ?? (basics.doseStrengthMg === null ? null : basics.doseStrengthMg / 1000);
+      const ruleProblem = doseRuleProblem(draft.doseRules, nextStrengthMg);
+      if (ruleProblem) {
+        err(draft, SHEET_DOSE_RULES, draft.doseRuleRows[0] ?? draft.rowNumber, draft.code, ruleProblem);
+        continue;
+      }
+      draft.doseUpdate = { id: basics.id, strengthMg: dc.strengthMg, strengthPer: dc.strengthPer, step: dc.step, rules: hasRules ? draft.doseRules : undefined };
     }
 
     return { drafts, looseErrors, newItems: resolver.newItems, mapping: resolver.mappingView(DRUG_IMPORT_CATEGORIES), aliasesToRemember: resolver.aliasesToRemember(), exampleRowCount };

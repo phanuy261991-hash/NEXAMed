@@ -154,3 +154,76 @@ const DOSE_MODE_TABLE: Record<string, ImportDoseMode> = {
 export function parseImportDoseMode(raw: string | number | null | undefined): ImportParseResult<ImportDoseMode> {
   return lookup(raw, DOSE_MODE_TABLE);
 }
+
+export type ImportDoseStep = 0.25 | 0.5 | 0.1;
+
+/** "Bước liều" của thuốc (#334/#335) — đúng chữ hiện ở form thuốc; một nơi cho file mẫu, file xuất và bộ đọc. */
+export const IMPORT_DOSE_STEP_LABELS: Record<`${ImportDoseStep}`, string> = { '0.25': '¼', '0.5': '½', '0.1': '0,1' };
+
+const DOSE_STEP_TABLE: Record<string, ImportDoseStep> = {
+  '¼': 0.25,
+  '1/4': 0.25,
+  '0,25': 0.25,
+  '0.25': 0.25,
+  '½': 0.5,
+  '1/2': 0.5,
+  '0,5': 0.5,
+  '0.5': 0.5,
+  '0,1': 0.1,
+  '0.1': 0.1,
+};
+
+/** Ô "Bước liều": ¼ / ½ / 0,1 (nhận cả 1/4, 0,25, 0.5...). Ô trống → mặc định ¼ ở nơi gọi. */
+export function parseImportDoseStep(raw: string | number | null | undefined): ImportParseResult<ImportDoseStep> {
+  return lookup(raw, DOSE_STEP_TABLE);
+}
+
+export type ImportDoseRuleKind = 'PER_KG_PER_DAY' | 'PER_KG_PER_DOSE' | 'FIXED_PER_DOSE' | 'CONTRAINDICATED';
+
+/** "Kiểu liều" của quy tắc liều (#334) — nhãn ngắn trong Excel (form dùng nhãn dài hơn). */
+export const IMPORT_DOSE_RULE_KIND_LABELS: Record<ImportDoseRuleKind, string> = {
+  PER_KG_PER_DAY: 'mg/kg/ngày',
+  PER_KG_PER_DOSE: 'mg/kg/lần',
+  FIXED_PER_DOSE: 'Cố định mỗi lần',
+  CONTRAINDICATED: 'Không dùng',
+};
+
+const DOSE_RULE_KIND_TABLE: Record<string, ImportDoseRuleKind> = {
+  'mg/kg/ngay': 'PER_KG_PER_DAY',
+  'mg/kg/ngay chia n lan': 'PER_KG_PER_DAY',
+  per_kg_per_day: 'PER_KG_PER_DAY',
+  'mg/kg/lan': 'PER_KG_PER_DOSE',
+  'mg/kg/lan, cach gio': 'PER_KG_PER_DOSE',
+  per_kg_per_dose: 'PER_KG_PER_DOSE',
+  'co dinh moi lan': 'FIXED_PER_DOSE',
+  'lieu co dinh moi lan': 'FIXED_PER_DOSE',
+  'co dinh': 'FIXED_PER_DOSE',
+  fixed_per_dose: 'FIXED_PER_DOSE',
+  'khong dung': 'CONTRAINDICATED',
+  'khong dung (chong chi dinh theo tuoi)': 'CONTRAINDICATED',
+  'chong chi dinh': 'CONTRAINDICATED',
+  contraindicated: 'CONTRAINDICATED',
+};
+
+export function parseImportDoseRuleKind(raw: string | number | null | undefined): ImportParseResult<ImportDoseRuleKind> {
+  return lookup(raw, DOSE_RULE_KIND_TABLE);
+}
+
+export type ImportDoseAgeUnit = 'DAY' | 'MONTH' | 'YEAR';
+
+/** Đơn vị tuổi của quy tắc liều — đúng chữ ở hộp "Thêm quy tắc liều" (ngày / tháng / tuổi). */
+export const IMPORT_DOSE_AGE_UNIT_LABELS: Record<ImportDoseAgeUnit, string> = { DAY: 'ngày', MONTH: 'tháng', YEAR: 'tuổi' };
+
+const DOSE_AGE_UNIT_TABLE: Record<string, ImportDoseAgeUnit> = {
+  ngay: 'DAY',
+  day: 'DAY',
+  thang: 'MONTH',
+  month: 'MONTH',
+  tuoi: 'YEAR',
+  nam: 'YEAR',
+  year: 'YEAR',
+};
+
+export function parseImportDoseAgeUnit(raw: string | number | null | undefined): ImportParseResult<ImportDoseAgeUnit> {
+  return lookup(raw, DOSE_AGE_UNIT_TABLE);
+}

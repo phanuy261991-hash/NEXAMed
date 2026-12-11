@@ -22,6 +22,7 @@ export const SHEET_ITEMS = 'Thuốc & Vật tư';
 export const SHEET_INGREDIENTS = 'Hoạt chất';
 export const SHEET_UNITS = 'Quy đổi đơn vị';
 export const SHEET_DOSE_PRESETS = 'Liều mẫu';
+export const SHEET_DOSE_RULES = 'Quy tắc liều';
 export const SHEET_GUIDE = 'Hướng dẫn';
 export const SHEET_CATALOG = 'Danh mục hiện có';
 
@@ -73,6 +74,9 @@ export const ITEM_COLUMNS: ImportColumn[] = [
   { key: 'contraindications', label: 'Chống chỉ định', requirement: 'medicineOnly', width: 24, guide: 'Chống chỉ định chính (văn bản tự do).' },
   { key: 'minStockAlert', label: 'Tồn tối thiểu', requirement: 'optional', width: 13, guide: 'Ngưỡng cảnh báo tồn thấp (theo đơn vị cơ sở), số nguyên.' },
   { key: 'maxStockAlert', label: 'Tồn tối đa', requirement: 'optional', width: 12, guide: 'Ngưỡng cảnh báo tồn cao (theo đơn vị cơ sở), số nguyên.' },
+  { key: 'doseStrengthMg', label: 'Hàm lượng tính liều mg', requirement: 'medicineOnly', width: 18, guide: 'Số mg của thuốc trong mỗi N đơn vị liều (N ở cột kế bên), ví dụ 500 cho "500 mg mỗi 1 viên". Chỉ cần khi có quy tắc liều theo mg. Hệ thống KHÔNG nạp sẵn quy tắc nào. Thuốc đã có sẵn: ô trống = giữ nguyên.' },
+  { key: 'doseStrengthPer', label: 'Hàm lượng trong mỗi', requirement: 'medicineOnly', width: 16, guide: 'Số đơn vị liều chứa lượng mg ở cột bên trái: 1 (mỗi viên), 5 (mỗi 5 ml)... Phải điền cùng cột "Hàm lượng tính liều mg".' },
+  { key: 'doseStep', label: 'Bước liều', requirement: 'medicineOnly', width: 11, guide: 'Nấc nhỏ nhất ở các ô liều khi kê đơn: ¼ (mặc định khi để trống), ½ hoặc 0,1 (thuốc nước tính theo mL). Thuốc đã có sẵn: ô trống = giữ nguyên.' },
 ];
 
 export const INGREDIENT_COLUMNS: ImportColumn[] = [
@@ -87,6 +91,25 @@ export const UNIT_COLUMNS: ImportColumn[] = [
   { key: 'unit', label: 'Đơn vị lớn hơn', requirement: 'required', width: 16, guide: 'Một đơn vị lớn hơn đơn vị cơ sở (Vỉ, Hộp, Thùng...). Xếp các dòng của cùng 1 mã từ NHỎ đến LỚN: dòng 1 là bậc ngay trên đơn vị cơ sở.' },
   { key: 'factor', label: 'Quy đổi ra đơn vị ngay bên dưới', requirement: 'required', width: 20, guide: '1 đơn vị ở cột bên trái = BAO NHIÊU đơn vị ngay bên dưới nó (dòng 1: bao nhiêu đơn vị cơ sở). Số nguyên dương.' },
   { key: 'price', label: 'Giá bán', requirement: 'optional', width: 12, guide: 'Giá bán riêng của đơn vị này (đồng). Điền cho TẤT CẢ các bậc của cùng 1 mã thì hệ thống tự bật "Giá theo từng đơn vị"; để trống hết thì giá suy theo tỷ lệ quy đổi.' },
+];
+
+export const DOSE_RULE_COLUMNS: ImportColumn[] = [
+  { key: 'code', label: 'Mã thuốc', requirement: 'required', width: 16, text: true, guide: 'Mã của THUỐC ở sheet "Thuốc & Vật tư" (vật tư không có quy tắc liều). Mỗi thuốc tối đa 12 dòng. Thuốc ĐÃ CÓ trong hệ thống: các dòng ở đây thay CẢ BỘ quy tắc cũ của thuốc; thuốc không có dòng nào thì giữ nguyên quy tắc hiện có.' },
+  { key: 'label', label: 'Tên nhóm', requirement: 'optional', width: 22, guide: 'Tên nhóm đối tượng (Trẻ nhỏ, Người lớn...), tối đa 60 ký tự.' },
+  { key: 'ageFrom', label: 'Tuổi từ', requirement: 'optional', width: 9, guide: 'Số nguyên 0..1200, tính từ mốc này (bao gồm). Để trống = không giới hạn dưới. Điền cùng cột "Đơn vị tuổi từ".' },
+  { key: 'ageFromUnit', label: 'Đơn vị tuổi từ', requirement: 'optional', width: 12, guide: 'ngày / tháng / tuổi.' },
+  { key: 'ageTo', label: 'Tuổi đến', requirement: 'optional', width: 9, guide: 'Mốc tuổi KHÔNG TÍNH (khoảng nửa mở: 12 tuổi nghĩa là đến 11 tuổi 11 tháng). Phải lớn hơn "Tuổi từ". Để trống = không giới hạn trên.' },
+  { key: 'ageToUnit', label: 'Đơn vị tuổi đến', requirement: 'optional', width: 12, guide: 'ngày / tháng / tuổi.' },
+  { key: 'weightFrom', label: 'Cân nặng từ kg', requirement: 'optional', width: 12, guide: 'Cân nặng tối thiểu, kg (tối đa 3 chữ số thập phân). Để trống = không giới hạn.' },
+  { key: 'weightTo', label: 'Cân nặng đến kg', requirement: 'optional', width: 12, guide: 'Cân nặng KHÔNG TÍNH, kg; phải lớn hơn "Cân nặng từ kg". Để trống = không giới hạn.' },
+  { key: 'kind', label: 'Kiểu liều', requirement: 'required', width: 18, guide: 'mg/kg/ngày (tổng liều cả ngày theo cân nặng) · mg/kg/lần · Cố định mỗi lần (mg) · Không dùng (chống chỉ định theo tuổi — cần khoảng tuổi, bỏ qua mọi cột liều).' },
+  { key: 'doseLow', label: 'Liều thấp', requirement: 'optional', width: 10, guide: 'Bắt buộc trừ kiểu "Không dùng". Đơn vị theo kiểu liều: mg/kg/ngày, mg/kg/lần hoặc mg/lần. Số dương, tối đa 3 chữ số thập phân.' },
+  { key: 'doseHigh', label: 'Liều cao', requirement: 'optional', width: 10, guide: 'Bắt buộc trừ kiểu "Không dùng"; không nhỏ hơn "Liều thấp".' },
+  { key: 'dosesPerDayMin', label: 'Số lần ngày tối thiểu', requirement: 'optional', width: 14, guide: 'Số lần dùng mỗi ngày ít nhất (1..24), tuỳ chọn.' },
+  { key: 'dosesPerDayMax', label: 'Số lần ngày tối đa', requirement: 'optional', width: 14, guide: 'Số lần dùng mỗi ngày nhiều nhất (1..24), không nhỏ hơn mức tối thiểu; tuỳ chọn.' },
+  { key: 'minIntervalHours', label: 'Cách nhau tối thiểu giờ', requirement: 'optional', width: 14, guide: 'Khoảng cách tối thiểu giữa hai lần dùng, giờ (1..72), tuỳ chọn.' },
+  { key: 'maxPerDoseMg', label: 'Trần mỗi lần mg', requirement: 'optional', width: 13, guide: 'Trần liều một lần, mg, tuỳ chọn.' },
+  { key: 'maxPerDay', label: 'Trần mỗi ngày', requirement: 'optional', width: 13, guide: 'Trần cả ngày, tuỳ chọn: mg/kg với hai kiểu theo cân nặng, mg với kiểu cố định.' },
 ];
 
 export const DOSE_PRESET_COLUMNS: ImportColumn[] = [
@@ -108,7 +131,7 @@ export const ITEM_EXAMPLES: ImportRecord[] = [
     isBatchManaged: 'Có', internalUseOnly: 'Không', drugGroup: 'Giảm đau, hạ sốt', route: 'Uống', registrationNumber: 'VD-12345-20', dosageForm: 'Viên nén', country: 'Việt Nam',
     controlType: 'Thường', isPrescriptionOnly: 'Không', isTraditional: 'Không', nationalCode: '', barcode: '8934567890123', shortcutCode: 'ptm', packagingSpec: 'Hộp 10 vỉ x 10 viên',
     storageCondition: 'Nơi khô ráo, dưới 30°C', storageLocation: 'Tủ A - Ngăn 1', defaultDosage: '1-2 viên/lần', usageInstruction: 'Uống sau ăn, cách nhau 4-6 giờ',
-    contraindications: 'Suy gan nặng', minStockAlert: 100, maxStockAlert: 2000,
+    contraindications: 'Suy gan nặng', minStockAlert: 100, maxStockAlert: 2000, doseStrengthMg: 500, doseStrengthPer: 1, doseStep: '¼',
   },
   {
     code: 'VD-THUOC-02', name: 'Amoxicillin + Acid clavulanic 625mg', itemType: 'Thuốc', baseUnit: 'Viên', price: 18000, manufacturer: 'GlaxoSmithKline',
@@ -133,6 +156,12 @@ export const INGREDIENT_EXAMPLES: ImportRecord[] = [
 export const DOSE_PRESET_EXAMPLES: ImportRecord[] = [
   { code: 'VD-THUOC-02', name: 'Người lớn', morning: 1, noon: '', afternoon: '', evening: 1 },
   { code: 'VD-THUOC-02', name: 'Trẻ em', morning: 0.5, noon: '', afternoon: '', evening: 0.5 },
+];
+
+/** Ví dụ chỉ minh hoạ CÁCH ĐIỀN — không phải khuyến cáo điều trị; phòng khám tự nhập quy tắc theo tờ hướng dẫn sử dụng. */
+export const DOSE_RULE_EXAMPLES: ImportRecord[] = [
+  { code: 'VD-THUOC-01', label: 'Trẻ nhỏ', ageFrom: 1, ageFromUnit: 'tháng', ageTo: 12, ageToUnit: 'tuổi', kind: 'mg/kg/lần', doseLow: 10, doseHigh: 15, minIntervalHours: 4, dosesPerDayMax: 4, maxPerDay: 60 },
+  { code: 'VD-THUOC-01', label: 'Sơ sinh', ageTo: 1, ageToUnit: 'tháng', kind: 'Không dùng' },
 ];
 
 export const UNIT_EXAMPLES: ImportRecord[] = [

@@ -2,6 +2,14 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 11/12/2026 — Excel nhập/xuất quy tắc liều (`docs/DECISIONS.md` #336)
+
+- Excel Thuốc & Vật tư: sheet mới "Quy tắc liều" + 3 cột cuối sheet "Thuốc & Vật tư" (Hàm lượng tính liều mg · Hàm lượng trong mỗi · Bước liều); file mẫu 7 sheet, xuất đủ và nhập lại được. Thuốc ĐÃ CÓ: ô trống giữ nguyên, có dòng quy tắc thì thay cả bộ, không có thì giữ quy tắc cũ; ghi nhật ký `drug.dose_control_imported`. Kiểm lại cùng luật form thuốc (chồng khoảng tuổi, thiếu hàm lượng); lỗi báo đúng sheet/dòng/cột. Liều mẫu kiểm theo Bước liều của thuốc (lưới ¼ luôn hợp lệ). Không đổi DB.
+- shared/core: `parseImportDoseStep`, `parseImportDoseRuleKind`, `parseImportDoseAgeUnit` + bảng nhãn; phản hồi xem trước thêm `doseRuleCount` (dòng hợp lệ), `doseUpdateRows`; phản hồi commit thêm `doseUpdatedCount`.
+- Web (`features/drug/`): hộp nhập thêm cột "Quy tắc liều", cột "Cập nhật" ở tab "Đã có sẵn", chân hộp và bước Kết quả nhắc số thuốc được cập nhật; file chỉ cập nhật vẫn bấm Nhập được; ô số "Đã có sẵn, bỏ qua" đổi thành "Đã có sẵn". Phần thuần ở `drug-import-model.ts`.
+- Sửa lỗi khi kiểm Chrome: tiêu đề cột "Cập nhật" bị căn giữa, chữ "Thay bằng N quy tắc" xuống dòng (cột có `className` thì mất `text-left` mặc định của `RowTable`). Test chặn tái phạm: `drug-dose-import-check.cjs` (đo bảng ở tab Đã có sẵn).
+- Kiểm: API `drug-import-http.spec` 41/41 (thêm 6 ca), web 1073 ca (thêm `drug-import-model.spec` 6 ca), `scripts/ui-audit/drug-dose-import-check.cjs` đạt hết qua Chrome thật (IP LAN HTTP). Chưa chạy full API + `pnpm typecheck`/`lint` toàn cục (làm trước commit).
+
 ## 10/12/2026 (phần 3) — N3 UX kê đơn: dải "Nhập nhanh" + bước liều 0,1 mL (`docs/DECISIONS.md` #335)
 
 - DB: migration `20261210110000_dose_grid_twentieth` — lưới liều 1/20 (CHECK `prescription_item_dose_grid_check`, `prescription_template_item_dose_grid_check`, `*_dose_mode_check`, `drug_dose_preset_dose_check`); `ERD-3.md`, `ERD.md` v2.07.
