@@ -27,6 +27,10 @@ export interface CreateReferenceCatalogData {
   direction?: ReferenceCatalogDirection | null;
   /** Chỉ có ý nghĩa với category PRICE_TYPE (#268) — service đã kiểm điều kiện và bỏ cờ mục khác trước khi ghi. */
   isDefault?: boolean;
+  /** #338 — chỉ ACTIVE_INGREDIENT (atcCode, crossAllergyGroupCode) và ACTIVE_INGREDIENT/CROSS_ALLERGY_GROUP (altNames). */
+  atcCode?: string | null;
+  crossAllergyGroupCode?: string | null;
+  altNames?: string[];
   /** Chỉ ItemFormModal category UNIT gửi — category khác luôn tạo mới ở trạng thái hoạt động
    * (mặc định Prisma `true`), quản lý qua action Xoá/Khôi phục riêng như trước. */
   isActive?: boolean;
@@ -49,6 +53,9 @@ export interface UpdateReferenceCatalogData {
   abbreviation?: string | null;
   direction?: ReferenceCatalogDirection | null;
   isDefault?: boolean;
+  atcCode?: string | null;
+  crossAllergyGroupCode?: string | null;
+  altNames?: string[];
   isActive?: boolean;
 }
 

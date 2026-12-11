@@ -13,6 +13,11 @@ export interface PrescriptionItemWithDrug {
   /** Tên hoạt chất CHUẨN theo cấu trúc (`drug_ingredient` → catalog `ACTIVE_INGREDIENT`) — rỗng với thuốc chưa khai cấu trúc
    * và dòng tự do. Dùng cho PRE-02 (trùng hoạt chất), KHÔNG hiển thị ra DTO. */
   ingredientNames: string[];
+  /** Tên khác của các hoạt chất đó + tên/tên khác Nhóm dị ứng chéo của chúng (#338) — chỉ cho PRE-03, KHÔNG hiển thị ra DTO. */
+  ingredientAliases: string[];
+  /** Tên khác CỦA CHÍNH hoạt chất (không gồm tên nhóm) + mã Nhóm dị ứng chéo — dùng kiểm tương tác thuốc (#338), KHÔNG hiển thị ra DTO. */
+  ingredientAltNames: string[];
+  ingredientGroupCodes: string[];
   doseMorning: number;
   doseNoon: number;
   doseAfternoon: number;
@@ -91,18 +96,29 @@ function mapDocuments(rows: PrescriptionDocument[]): PrescriptionDocumentRow[] {
 }
 
 /** Dựng `PrescriptionWithItems` từ dòng thô (items + documents) — dùng chung mọi hàm đọc. */
-function toPrescriptionWithItems(row: RawPrescriptionWithItems, nameByCode: Map<string, string>): PrescriptionWithItems {
-  return { ...row, items: mapItems(row.items, nameByCode), documents: mapDocuments(row.documents) };
+/** Hoạt chất chuẩn của một thuốc: tên + các tên dùng để khớp dị nguyên (tên khác của chính nó và tên/tên khác nhóm dị ứng chéo). */
+interface IngredientInfo {
+  name: string;
+  aliases: string[];
+  altNames: string[];
+  groupCode: string | null;
 }
 
-function mapItems(rows: RawItemWithDrug[], nameByCode: Map<string, string>): PrescriptionItemWithDrug[] {
+function toPrescriptionWithItems(row: RawPrescriptionWithItems, ingredientByCode: Map<string, IngredientInfo>): PrescriptionWithItems {
+  return { ...row, items: mapItems(row.items, ingredientByCode), documents: mapDocuments(row.documents) };
+}
+
+function mapItems(rows: RawItemWithDrug[], ingredientByCode: Map<string, IngredientInfo>): PrescriptionItemWithDrug[] {
   return rows.map((row) => ({
     id: row.id,
     drugId: row.drugId,
     freeTextDrugName: row.freeTextDrugName,
     drugName: row.drug?.name ?? row.freeTextDrugName!,
     activeIngredient: row.drug?.activeIngredient ?? null,
-    ingredientNames: (row.drug?.ingredients ?? []).map((i) => nameByCode.get(i.activeIngredientCode)).filter((n): n is string => n !== undefined),
+    ingredientNames: (row.drug?.ingredients ?? []).map((i) => ingredientByCode.get(i.activeIngredientCode)?.name).filter((n): n is string => n !== undefined),
+    ingredientAliases: [...new Set((row.drug?.ingredients ?? []).flatMap((i) => ingredientByCode.get(i.activeIngredientCode)?.aliases ?? []))],
+    ingredientAltNames: [...new Set((row.drug?.ingredients ?? []).flatMap((i) => ingredientByCode.get(i.activeIngredientCode)?.altNames ?? []))],
+    ingredientGroupCodes: [...new Set((row.drug?.ingredients ?? []).map((i) => ingredientByCode.get(i.activeIngredientCode)?.groupCode).filter((g): g is string => g !== null && g !== undefined))],
     doseMorning: Number(row.doseMorning),
     doseNoon: Number(row.doseNoon),
     doseAfternoon: Number(row.doseAfternoon),
@@ -149,11 +165,29 @@ const DOCUMENTS_INCLUDE = { where: { deletedAt: null as null }, orderBy: { creat
  * Tên hoạt chất chuẩn theo mã (`reference_catalog` category `ACTIVE_INGREDIENT`, danh mục dùng chung — không có
  * `tenant_id`) của MỌI dòng thuốc trong các đơn vừa đọc — 1 query cho cả lô.
  */
-async function loadIngredientNames(tx: Prisma.TransactionClient, tenantId: string, rows: RawItemWithDrug[]): Promise<Map<string, string>> {
+async function loadIngredientNames(tx: Prisma.TransactionClient, tenantId: string, rows: RawItemWithDrug[]): Promise<Map<string, IngredientInfo>> {
   const codes = [...new Set(rows.flatMap((r) => (r.drug?.ingredients ?? []).map((i) => i.activeIngredientCode)))];
   if (codes.length === 0) return new Map();
-  const found = await tx.referenceCatalog.findMany({ where: { tenantId, category: 'ACTIVE_INGREDIENT', code: { in: codes } }, select: { code: true, name: true } });
-  return new Map(found.map((c) => [c.code, c.name]));
+  const found = await tx.referenceCatalog.findMany({
+    where: { tenantId, category: 'ACTIVE_INGREDIENT', code: { in: codes } },
+    select: { code: true, name: true, altNames: true, crossAllergyGroupCode: true },
+  });
+  // Nhóm dị ứng chéo (#338): tên + tên khác của nhóm là tên để khớp dị nguyên → báo mọi thuốc có hoạt chất trong nhóm.
+  const groupCodes = [...new Set(found.map((c) => c.crossAllergyGroupCode).filter((g): g is string => g !== null))];
+  const groups =
+    groupCodes.length === 0
+      ? []
+      : await tx.referenceCatalog.findMany({
+          where: { tenantId, category: 'CROSS_ALLERGY_GROUP', code: { in: groupCodes } },
+          select: { code: true, name: true, altNames: true },
+        });
+  const groupByCode = new Map(groups.map((g) => [g.code, g]));
+  return new Map(
+    found.map((c) => {
+      const group = c.crossAllergyGroupCode === null ? undefined : groupByCode.get(c.crossAllergyGroupCode);
+      return [c.code, { name: c.name, aliases: [...c.altNames, ...(group ? [group.name, ...group.altNames] : [])], altNames: c.altNames, groupCode: c.crossAllergyGroupCode }];
+    }),
+  );
 }
 
 export interface CreatePrescriptionItemData {
@@ -232,10 +266,10 @@ export class PrescriptionRepository {
       where: { tenantId, encounterId: { in: encounterIds }, deletedAt: null },
       include: { items: ITEMS_INCLUDE, documents: DOCUMENTS_INCLUDE },
     })) as RawPrescriptionWithItems[];
-    const nameByCode = await loadIngredientNames(tx, tenantId, rows.flatMap((r) => r.items));
+    const ingredientByCode = await loadIngredientNames(tx, tenantId, rows.flatMap((r) => r.items));
     const result = new Map<string, PrescriptionWithItems>();
     for (const row of rows) {
-      result.set(row.encounterId, toPrescriptionWithItems(row, nameByCode));
+      result.set(row.encounterId, toPrescriptionWithItems(row, ingredientByCode));
     }
     return result;
   }

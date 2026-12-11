@@ -157,6 +157,7 @@ model Tenant {
   patientConditions           PatientCondition[]
   insuranceCards              InsuranceCard[]
   patientBirthHistories       PatientBirthHistory[]
+  drugInteractions            DrugInteraction[]
   patientDocuments            PatientDocument[]
   patientDocumentFolders      PatientDocumentFolder[]
   importAliases               ImportAlias[]
@@ -958,6 +959,8 @@ enum ReferenceCatalogCategory {
   // dòng chỉ định và IN ra bệnh án ("Đã chỉ định nhưng không thực hiện"), nên dòng đã dùng chỉ ẩn chứ không xoá. Seed sẵn 5 lý do, mã tự sinh như UNIT.
   SERVICE_DECLINE_REASON
   BIRTH_DELIVERY_METHOD
+  // Nhóm dị ứng chéo (#338) — danh mục MỞ gắn cho hoạt chất qua reference_catalog.cross_allergy_group_code.
+  CROSS_ALLERGY_GROUP
   // "Phân nhóm VTYT" (docs/DECISIONS.md #297) — danh mục MỞ cho vật tư y tế, dùng lại cột drug.drug_group_code. Seed sẵn 3 giá trị.
   SUPPLY_GROUP
 
@@ -1028,6 +1031,12 @@ model ReferenceCatalog {
   // Tối đa MỘT mục/công ty (partial unique `reference_catalog_one_default_per_category_uq`); CHECK chặn đặt cho category khác hoặc mục đã ẩn.
   // Tách cột riêng thay vì so khớp `code` cố định vì `code` sửa được qua UI (cùng lý do deactivatesAccount/countsAsCash).
   isDefault          Boolean                    @default(false) @map("is_default")
+  // Mã ATC (WHO) — CHỈ có ý nghĩa với category ACTIVE_INGREDIENT, KHÔNG bắt buộc (#338: giấy phép dùng mã ATC của WHO trong sản phẩm thương mại chưa xác minh). 7 ký tự, CHECK định dạng khi có giá trị.
+  atcCode               String?                 @map("atc_code")
+  // Mã Nhóm dị ứng chéo (category CROSS_ALLERGY_GROUP) của hoạt chất — CHỈ có ý nghĩa với ACTIVE_INGREDIENT; lưu thẳng mã (text, không FK) như mọi cột tham chiếu danh mục khác.
+  crossAllergyGroupCode String?                 @map("cross_allergy_group_code")
+  // Tên gọi khác (tên quốc tế/đồng nghĩa) — CHỈ có ý nghĩa với ACTIVE_INGREDIENT và CROSS_ALLERGY_GROUP; dùng khớp dị nguyên ở cảnh báo kê đơn.
+  altNames              String[]                @default([]) @map("alt_names")
   // Khoá lạc quan (docs/DECISIONS.md #207) — sửa/ẩn/khôi phục kèm `WHERE version = ?`, tăng 1 mỗi lần.
   // Chỉ thêm `version` (bảng toàn hệ thống vẫn không có tenant_id/updated_at... như ghi ở trên).
   version            Int                        @default(1)
@@ -4482,6 +4491,46 @@ model InsuranceCard {
 
 // Tiền sử sinh (gói Nhi N1, docs/DECISIONS.md #329/#330) — bảng 1–1 theo BỆNH NHÂN, dùng chung cả công ty (không có branch_id).
 // Mọi trường đều tuỳ chọn. Cân nặng lưu gram, chiều dài/vòng đầu lưu mm. delivery_method: NORMAL | CESAREAN | ASSISTED (CSDL có CHECK).
+// Tương tác thuốc hai tầng (docs/DECISIONS.md #338) — dữ liệu CHUNG cả công ty. Tầng BYT nạp từ QĐ 5948/QĐ-BYT (luôn Chống chỉ định, có mã nguồn), tầng CLINIC do phòng khám tự thêm.
+// Mỗi bên = danh sách TÊN hoạt chất (so khớp tên/tên khác khi kê đơn) + mã Nhóm dị ứng chéo (chỉ cặp phòng khám thêm). Tắt cặp BYT phải kèm lý do (CHECK ở DB).
+model DrugInteraction {
+  id               String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId         String    @map("tenant_id") @db.Uuid
+  tier             String
+  sourceRef        String?   @map("source_ref")
+  sourceVersion    String?   @map("source_version")
+  sideALabel       String    @map("side_a_label")
+  sideANames       String[]  @default([]) @map("side_a_names")
+  sideAGroupCodes  String[]  @default([]) @map("side_a_group_codes")
+  sideBLabel       String    @map("side_b_label")
+  sideBNames       String[]  @default([]) @map("side_b_names")
+  sideBGroupCodes  String[]  @default([]) @map("side_b_group_codes")
+  severity         String
+  // Cặp BYT in đậm: chỉ chống chỉ định trong một số bối cảnh/đối tượng hoặc nên tránh (khác 'tuyệt đối').
+  conditional      Boolean   @default(false)
+  mechanism        String?
+  consequence      String?
+  management       String?
+  isActive         Boolean   @default(true) @map("is_active")
+  disabledReason   String?   @map("disabled_reason")
+  disabledAt       DateTime? @map("disabled_at") @db.Timestamptz(6)
+  disabledBy       String?   @map("disabled_by") @db.Uuid
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, id])
+  @@map("drug_interaction")
+}
+
 model PatientBirthHistory {
   id                       String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
   tenantId                 String    @map("tenant_id") @db.Uuid

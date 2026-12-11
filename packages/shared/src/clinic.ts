@@ -330,6 +330,10 @@ export const clinicSettingsSchema = z.object({
   prescriptionDoseControlEnabled: z.boolean(),
   /** "Chặn ký khi liều vi phạm quy tắc" (#334) — TẮT (mặc định): chỉ cảnh báo. BẬT: chống chỉ định theo tuổi và liều vượt mức tối đa chặn ký (liều thấp hơn quy tắc luôn chỉ cảnh báo). */
   prescriptionDoseBlockEnabled: z.boolean(),
+  /** "Kiểm tương tác thuốc khi kê đơn" (#338) — BẬT (mặc định): đối chiếu các thuốc trong đơn với danh mục Tương tác thuốc. */
+  prescriptionInteractionControlEnabled: z.boolean(),
+  /** "Chặn ký khi có chống chỉ định tương tác" (#338) — TẮT (mặc định): chỉ cảnh báo, bác sĩ bỏ qua được kèm lý do. BẬT: cặp Chống chỉ định chưa bỏ qua thì không ký được. */
+  prescriptionInteractionBlockEnabled: z.boolean(),
   /**
    * "Kê thuốc tự do, không qua danh mục" (mở rộng Kho Thuốc GĐ5, đảo ngược 1 điểm của #190) — TẮT
    * (mặc định, an toàn — giữ nguyên ràng buộc `drugId` bắt buộc). BẬT: bác sĩ thêm được dòng thuốc
@@ -452,6 +456,8 @@ export const updateClinicSettingsRequestSchema = z.object({
   prescriptionSplitBlockEnabled: z.boolean().optional(),
   prescriptionDoseControlEnabled: z.boolean().optional(),
   prescriptionDoseBlockEnabled: z.boolean().optional(),
+  prescriptionInteractionControlEnabled: z.boolean().optional(),
+  prescriptionInteractionBlockEnabled: z.boolean().optional(),
   allowFreeTextPrescriptionEnabled: z.boolean().optional(),
   paraclinicalBeforePaymentEnabled: z.boolean().optional(),
   specimenScanRequired: z.boolean().optional(),
@@ -530,6 +536,10 @@ export const DEFAULT_PRESCRIPTION_SPLIT_BLOCK_ENABLED = false;
 export const DEFAULT_PRESCRIPTION_DOSE_CONTROL_ENABLED = true;
 /** Tắt theo mặc định (#334): vi phạm quy tắc liều chỉ CẢNH BÁO. */
 export const DEFAULT_PRESCRIPTION_DOSE_BLOCK_ENABLED = false;
+/** Bật theo mặc định (#338): kiểm tương tác chỉ cảnh báo, không chặn. */
+export const DEFAULT_PRESCRIPTION_INTERACTION_CONTROL_ENABLED = true;
+/** Tắt theo mặc định (#338): cặp Chống chỉ định chỉ CẢNH BÁO, bác sĩ bỏ qua được. */
+export const DEFAULT_PRESCRIPTION_INTERACTION_BLOCK_ENABLED = false;
 /** Tắt theo mặc định (mở rộng Kho Thuốc GĐ5, đảo ngược 1 điểm của #190) — giữ nguyên ràng buộc
  * `drugId` bắt buộc tới khi tenant chủ động bật "Kê thuốc tự do, không qua danh mục". */
 export const DEFAULT_ALLOW_FREE_TEXT_PRESCRIPTION_ENABLED = false;

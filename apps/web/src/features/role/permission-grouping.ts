@@ -28,6 +28,8 @@ export const MODULE_LABELS: Record<string, string> = {
   // chế fallback `moduleLabel()` mô tả ở trên).
   allergen_catalog: 'Danh mục Dị nguyên',
   drug: 'Danh mục Thuốc, Vật tư & Kho',
+  // Tương tác thuốc (#338) — nhãn thêm NGAY lúc tạo quyền; `permission-grouping.spec.ts` chặn nếu thiếu.
+  drug_interaction: 'Tương tác thuốc',
   // Quyền nhà cung cấp tách khỏi kho thuốc (#291) — nhãn thêm NGAY lúc tạo quyền; `permission-grouping.spec.ts` chặn nếu thiếu.
   supplier: 'Nhà cung cấp & Đối tác xét nghiệm',
   // "Gửi mẫu đối tác" (#291) — nhãn thêm NGAY lúc tạo quyền.

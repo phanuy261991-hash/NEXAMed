@@ -177,70 +177,82 @@ export class ReferenceCatalogService {
     dto: CreateReferenceCatalogRequest,
     meta: RequestMeta,
   ): Promise<ReferenceCatalogItem> {
-    return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
-      // Không nhập tay mã (mở rộng ADM-01, yêu cầu chủ dự án 2026-08-20) — web chỉ ẩn ô "Mã" cho
-      // 6 category không có nguồn dữ liệu chính thức, backend không hardcode danh sách category,
-      // chỉ tự sinh khi thiếu `code`. Mã ngắn tuần tự cấp atomic (docs/DECISIONS.md #113) nên
-      // không cần retry khi trùng — chỉ mã client TỰ NHẬP mới có thể trùng thật.
-      const providedCode = this.normalizeCodeForCategory(dto.category, dto.code);
-      if (dto.category === 'ICD10_ABBREVIATION' && providedCode === undefined) {
-        throw new ReferenceCatalogInvalidAbbreviationError();
-      }
-      if (dto.category === 'TREATMENT_FORM' && providedCode === undefined) {
-        throw new ReferenceCatalogInvalidTreatmentFormCodeError();
-      }
-      const code = providedCode ?? (await this.generateCode(tx, tenantId, actorId, dto.category));
-      // Loại giá mặc định (#268): chỉ PRICE_TYPE đang dùng; mục mặc định cũ của công ty tự bỏ cờ TRƯỚC khi ghi mục mới (cùng giao dịch).
-      if (dto.isDefault === true) {
-        if (dto.category !== 'PRICE_TYPE' || dto.isActive === false) throw new ReferenceCatalogDefaultNotAllowedError();
-        await this.referenceCatalogRepository.clearDefaultExcept(tx, tenantId, dto.category, null, actorId);
-      }
-      let created: ReferenceCatalog;
-      try {
-        created = await this.referenceCatalogRepository.create(tx, tenantId, actorId, {
-          category: dto.category,
-          code,
-          name: dto.name,
-          sortOrder: dto.sortOrder,
-          price: dto.price !== undefined ? BigInt(dto.price) : null,
-          unit: dto.unit ?? null,
-          deactivatesAccount: dto.deactivatesAccount ?? false,
-          countsAsCash: dto.countsAsCash ?? false,
-          description: dto.description ?? null,
-          bytCode: dto.bytCode ?? null,
-          fullName: dto.fullName ?? null,
-          capColor: dto.capColor ?? null,
-          abbreviation: dto.abbreviation ?? null,
-          direction: dto.direction ?? null,
-          isDefault: dto.isDefault ?? false,
-          isActive: dto.isActive ?? true,
-        });
-      } catch (err) {
-        if (dto.isDefault === true && isDefaultFlagViolation(err)) {
-          throw new ConcurrentModificationError();
-        }
-        if (isDuplicateCodeViolation(err)) {
-          throw new ReferenceCatalogDuplicateCodeError();
-        }
-        throw err;
-      }
+    return this.unitOfWork.runInTenantScope(tenantId, (tx) => this.createInTx(tx, tenantId, actorId, dto, meta));
+  }
 
-      let prices: ExamTypePrice[] | undefined;
-      if (dto.category === 'EXAM_TYPE' && dto.examTypePrices !== undefined) {
-        prices = await this.replaceExamTypePrices(tx, tenantId, created.code, actorId, dto.examTypePrices);
-      }
-
-      await writeAuditLog(tx, tenantId, {
-        actorId,
-        action: 'reference_catalog.created',
-        entityType: 'reference_catalog',
-        entityId: created.id,
-        ip: meta.ip,
-        userAgent: meta.userAgent,
+  /** Tạo MỘT mục trong transaction của người gọi (dùng chung với nhập Excel Hoạt chất, #338): cùng cấp mã, kiểm mã, nhật ký như form "Thêm". */
+  async createInTx(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    actorId: string,
+    dto: CreateReferenceCatalogRequest,
+    meta: RequestMeta,
+  ): Promise<ReferenceCatalogItem> {
+    // Không nhập tay mã (mở rộng ADM-01, yêu cầu chủ dự án 2026-08-20) — web chỉ ẩn ô "Mã" cho
+    // 6 category không có nguồn dữ liệu chính thức, backend không hardcode danh sách category,
+    // chỉ tự sinh khi thiếu `code`. Mã ngắn tuần tự cấp atomic (docs/DECISIONS.md #113) nên
+    // không cần retry khi trùng — chỉ mã client TỰ NHẬP mới có thể trùng thật.
+    const providedCode = this.normalizeCodeForCategory(dto.category, dto.code);
+    if (dto.category === 'ICD10_ABBREVIATION' && providedCode === undefined) {
+      throw new ReferenceCatalogInvalidAbbreviationError();
+    }
+    if (dto.category === 'TREATMENT_FORM' && providedCode === undefined) {
+      throw new ReferenceCatalogInvalidTreatmentFormCodeError();
+    }
+    const code = providedCode ?? (await this.generateCode(tx, tenantId, actorId, dto.category));
+    // Loại giá mặc định (#268): chỉ PRICE_TYPE đang dùng; mục mặc định cũ của công ty tự bỏ cờ TRƯỚC khi ghi mục mới (cùng giao dịch).
+    if (dto.isDefault === true) {
+      if (dto.category !== 'PRICE_TYPE' || dto.isActive === false) throw new ReferenceCatalogDefaultNotAllowedError();
+      await this.referenceCatalogRepository.clearDefaultExcept(tx, tenantId, dto.category, null, actorId);
+    }
+    let created: ReferenceCatalog;
+    try {
+      created = await this.referenceCatalogRepository.create(tx, tenantId, actorId, {
+        category: dto.category,
+        code,
+        name: dto.name,
+        sortOrder: dto.sortOrder,
+        price: dto.price !== undefined ? BigInt(dto.price) : null,
+        unit: dto.unit ?? null,
+        deactivatesAccount: dto.deactivatesAccount ?? false,
+        countsAsCash: dto.countsAsCash ?? false,
+        description: dto.description ?? null,
+        bytCode: dto.bytCode ?? null,
+        fullName: dto.fullName ?? null,
+        capColor: dto.capColor ?? null,
+        abbreviation: dto.abbreviation ?? null,
+        direction: dto.direction ?? null,
+        isDefault: dto.isDefault ?? false,
+        atcCode: dto.atcCode ?? null,
+        crossAllergyGroupCode: dto.crossAllergyGroupCode ?? null,
+        altNames: dto.altNames ?? [],
+        isActive: dto.isActive ?? true,
       });
+    } catch (err) {
+      if (dto.isDefault === true && isDefaultFlagViolation(err)) {
+        throw new ConcurrentModificationError();
+      }
+      if (isDuplicateCodeViolation(err)) {
+        throw new ReferenceCatalogDuplicateCodeError();
+      }
+      throw err;
+    }
 
-      return this.toItem(created, prices);
+    let prices: ExamTypePrice[] | undefined;
+    if (dto.category === 'EXAM_TYPE' && dto.examTypePrices !== undefined) {
+      prices = await this.replaceExamTypePrices(tx, tenantId, created.code, actorId, dto.examTypePrices);
+    }
+
+    await writeAuditLog(tx, tenantId, {
+      actorId,
+      action: 'reference_catalog.created',
+      entityType: 'reference_catalog',
+      entityId: created.id,
+      ip: meta.ip,
+      userAgent: meta.userAgent,
     });
+
+    return this.toItem(created, prices);
   }
 
   /** Dùng chung cho `create`/`update` — bulk-replace + map lỗi C20 thành `ExamTypePriceOverlapError`. */
@@ -341,6 +353,9 @@ export class ReferenceCatalogService {
           abbreviation: dto.abbreviation,
           direction: dto.direction,
           isDefault: nextIsDefault,
+          atcCode: dto.atcCode,
+          crossAllergyGroupCode: dto.crossAllergyGroupCode,
+          altNames: dto.altNames,
           isActive: dto.isActive,
         });
       } catch (err) {
@@ -444,6 +459,9 @@ export class ReferenceCatalogService {
       capColor: specimenCapColorSchema.safeParse(row.capColor).success ? (row.capColor as SpecimenCapColor) : null,
       abbreviation: row.abbreviation,
       isDefault: row.isDefault,
+      atcCode: row.atcCode,
+      crossAllergyGroupCode: row.crossAllergyGroupCode,
+      altNames: row.altNames,
       version: row.version,
       // Category khác luôn `undefined` (field không áp dụng). EXAM_TYPE luôn là MẢNG thật (kể cả
       // rỗng — ví dụ tenant khác chưa tạo đơn giá cho mục dùng chung này) chứ không phải

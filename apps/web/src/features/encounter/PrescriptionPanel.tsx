@@ -78,7 +78,28 @@ const WARNING_KIND_LABEL: Record<string, string> = {
   // khi ký, không đi qua mảng `warnings` này — xem `EncounterConsultationPage`/backend).
   stock_insufficient: 'Kê vượt tồn kho',
   not_splittable: 'Thuốc không chia được nhưng kê liều lẻ',
+  interaction: 'Tương tác',
 };
+
+type PrescriptionWarningItem = NonNullable<PrescriptionResponse>['warnings'][number];
+
+/** Tiêu đề cảnh báo: tương tác chia theo mức (mockup #338), các loại khác theo bảng nhãn. */
+function warningTitle(w: PrescriptionWarningItem): string {
+  if (w.kind === 'interaction') return w.severity === 'CONTRAINDICATED' ? 'Tương tác chống chỉ định' : 'Tương tác thận trọng';
+  return WARNING_KIND_LABEL[w.kind] ?? w.kind;
+}
+
+/** Dòng nguồn/khuyến cáo dưới cảnh báo tương tác: Bộ Y tế hay phòng khám tự thêm, kèm khuyến cáo nếu có. */
+function interactionSourceLine(w: PrescriptionWarningItem): string | null {
+  if (w.kind !== 'interaction' || !w.interaction) return null;
+  const source = w.interaction.tier === 'BYT' ? 'Nguồn: Quyết định 5948/QĐ-BYT.' : 'Nguồn: phòng khám tự thêm.';
+  return w.interaction.management ? `${source} Khuyến cáo: ${w.interaction.management}` : source;
+}
+
+/** Màu theo mức: đỏ cho dị nguyên/trùng hoạt chất/chống chỉ định, vàng cho tồn kho và thận trọng. */
+function warningTone(w: PrescriptionWarningItem): 'rose' | 'amber' {
+  return w.kind === 'stock_insufficient' || (w.kind === 'interaction' && w.severity === 'CAUTION') ? 'amber' : 'rose';
+}
 
 /**
  * Kê đơn (Sprint 4, S4-01/02/04) — tab "Kê đơn thuốc" của màn hình khám. Đơn NHÁP (`signedAt=null`)
@@ -416,6 +437,8 @@ export function PrescriptionPanel({
   const splitBlocked = splitBlockEnabled && splitWarnings.length > 0;
   const hasLineWithoutDose = draftLines.some((l) => !lineHasDose(l));
   const doseCheck = prescription?.doseCheck ?? null;
+  const interactionBlockEnabled = prescription?.interactionCheck?.blockEnabled ?? false;
+  const unverifiedInteractionNames = prescription?.interactionCheck?.unverifiedDrugNames ?? [];
   const doseBlockedNames = blockedDoseDrugNames(doseCheck, draftLines);
   const signBlockedMessage = splitBlocked
     ? 'Còn thuốc không chia được đang kê liều lẻ.'
@@ -468,7 +491,10 @@ export function PrescriptionPanel({
       {warnings.length > 0 && (
         <div className="flex flex-col gap-1.5">
           {warnings.map((w) => {
-            const canAck = !isSigned && w.kind === 'duplicate_active_ingredient';
+            const canAck = !isSigned && (w.kind === 'duplicate_active_ingredient' || w.kind === 'interaction');
+            const sourceLine = interactionSourceLine(w);
+            // "Chặn ký" bật: bỏ qua cặp chống chỉ định phải kèm lý do (server cũng kiểm).
+            const reasonRequired = w.kind === 'interaction' && w.severity === 'CONTRAINDICATED' && interactionBlockEnabled;
             if (w.acknowledged) {
               // Đã bỏ qua trên đơn này — hiện mờ kèm dấu vết (ai, lúc nào, lý do) và nút "Bật lại" khi đơn còn nháp.
               return (
@@ -476,7 +502,7 @@ export function PrescriptionPanel({
                   <CheckCircle size={16} weight="fill" className="mt-0.5 shrink-0 text-slate-400" aria-hidden="true" />
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold">
-                      Đã bỏ qua · {WARNING_KIND_LABEL[w.kind] ?? w.kind}: <span className="font-normal">{w.label}</span> — {w.drugNames.join(', ')}
+                      Đã bỏ qua · {warningTitle(w)}: <span className="font-normal">{w.label}</span> — {w.drugNames.join(', ')}
                     </p>
                     <p className="text-xs text-slate-500">
                       {w.acknowledged.byName} · {new Date(w.acknowledged.at).toLocaleString('vi-VN')}
@@ -495,14 +521,17 @@ export function PrescriptionPanel({
               <div
                 key={w.key}
                 className={`rounded-lg border p-3 text-sm font-semibold ${
-                  w.kind === 'stock_insufficient' ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-rose-200 bg-rose-50 text-rose-700'
+                  warningTone(w) === 'amber' ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-rose-200 bg-rose-50 text-rose-700'
                 }`}
               >
                 <div className="flex items-start gap-2">
                   <Warning size={16} weight="fill" className="mt-0.5 shrink-0" aria-hidden="true" />
-                  <p className="min-w-0 flex-1">
-                    {WARNING_KIND_LABEL[w.kind] ?? w.kind}: <span className="font-normal">{w.label}</span> — {w.drugNames.join(', ')}
-                  </p>
+                  <div className="min-w-0 flex-1">
+                    <p>
+                      {warningTitle(w)}: <span className="font-normal">{w.label}</span> — {w.drugNames.join(', ')}
+                    </p>
+                    {sourceLine && <p className={`mt-0.5 text-xs font-normal ${warningTone(w) === 'amber' ? 'text-amber-800' : 'text-rose-800'}`}>{sourceLine}</p>}
+                  </div>
                   {canAck && ackOpenKey !== w.key && (
                     <Button
                       type="button"
@@ -532,8 +561,9 @@ export function PrescriptionPanel({
                       onChange={(e) => setAckReason(e.target.value)}
                       maxLength={300}
                       autoFocus
-                      aria-label="Lý do bỏ qua cảnh báo (không bắt buộc)"
-                      placeholder="Lý do (không bắt buộc), ví dụ: cố ý tăng liều"
+                      aria-label={reasonRequired ? 'Lý do bỏ qua cảnh báo (bắt buộc)' : 'Lý do bỏ qua cảnh báo (không bắt buộc)'}
+                      placeholder={reasonRequired ? 'Lý do (bắt buộc khi bật Chặn ký)' : 'Lý do (không bắt buộc), ví dụ: cố ý tăng liều'}
+                      required={reasonRequired}
                       className="min-w-[260px] flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-normal text-slate-800 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                     />
                     <Button type="submit" className="px-3 py-1.5 text-xs" loading={ackMutation.isPending}>
@@ -553,6 +583,15 @@ export function PrescriptionPanel({
             </p>
           )}
         </div>
+      )}
+
+      {unverifiedInteractionNames.length > 0 && (
+        <p className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-[13px] text-slate-600">
+          <Info size={15} className="shrink-0 text-slate-400" aria-hidden="true" />
+          <span>
+            Chưa kiểm được tương tác: <b className="font-semibold">{unverifiedInteractionNames.join(', ')}</b> (thuốc kê tự do, chưa có hoạt chất).
+          </span>
+        </p>
       )}
 
       {isSigned ? (

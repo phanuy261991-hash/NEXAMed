@@ -21,6 +21,7 @@ const ENTITY_TYPE_LABELS: Record<string, string> = {
   user_account: 'Tài khoản người dùng',
   role: 'Vai trò',
   reference_catalog: 'Danh mục dùng chung',
+  drug_interaction: 'Tương tác thuốc',
   allergen: 'Dị nguyên',
   allergen_group: 'Nhóm dị nguyên',
   department: 'Khoa/Phòng',

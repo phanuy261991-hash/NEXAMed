@@ -143,6 +143,7 @@ describe('markNoShowForAllTenants — S5-07, APP-05', () => {
       getSpecimenScanRequired: () => Promise.reject(new Error('không dùng trong test này')),
       getPrescriptionSplitBlockEnabled: () => Promise.reject(new Error('không dùng trong test này')),
       getPrescriptionDoseControl: () => Promise.reject(new Error('không dùng trong test này')),
+      getPrescriptionInteractionControl: () => Promise.reject(new Error('không dùng trong test này')),
       getRequirePreviousShiftClosed: () => Promise.reject(new Error('không dùng trong test này')),
     };
   }

@@ -164,6 +164,32 @@ export class PrescriptionDoseViolationError extends DomainError {
 }
 
 /**
+ * Bỏ qua cảnh báo tương tác chống chỉ định mà không nêu lý do khi phòng khám bật "Chặn ký" (#338) — các trường hợp khác lý do không bắt buộc. 422 mặc định.
+ */
+export class PrescriptionInteractionReasonRequiredError extends DomainError {
+  readonly code = 'PRESCRIPTION_INTERACTION_REASON_REQUIRED';
+
+  constructor() {
+    super('Phòng khám đang bật "Chặn ký": bỏ qua cặp thuốc chống chỉ định cần nhập lý do.');
+  }
+}
+
+/**
+ * "Chặn ký khi có chống chỉ định tương tác" (#338) — phòng khám bật `prescriptionInteractionBlockEnabled` và đơn còn cặp Chống chỉ định chưa được bỏ qua kèm lý do.
+ * `details` nêu từng cặp để web chỉ đúng dòng. 422 mặc định.
+ */
+export class PrescriptionInteractionBlockedError extends DomainError {
+  readonly code = 'PRESCRIPTION_INTERACTION_BLOCKED';
+
+  readonly details: { label: string; drugNames: string[] }[];
+
+  constructor(pairs: { label: string; drugNames: string[] }[]) {
+    super(`Không ký được: đơn có cặp thuốc chống chỉ định phối hợp (${pairs.map((p) => p.label).join('; ')}). Hãy đổi thuốc hoặc bỏ qua cảnh báo kèm lý do.`);
+    this.details = pairs;
+  }
+}
+
+/**
  * "Chặn kê liều lẻ cho thuốc không chia được" (#241) — tenant bật `prescriptionSplitBlockEnabled` và đơn có dòng
  * thuốc `is_splittable=false` kê liều lẻ (¼, ½...). Chặn lúc KÝ/đính chính (cùng khuôn `PrescriptionStockInsufficientError`),
  * `details` mang danh sách thuốc vi phạm để FE nêu đúng dòng nào. 422 mặc định (vi phạm quy tắc nghiệp vụ).

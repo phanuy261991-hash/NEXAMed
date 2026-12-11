@@ -3752,6 +3752,8 @@ export interface paths {
                                 prescriptionSplitBlockEnabled: boolean;
                                 prescriptionDoseControlEnabled: boolean;
                                 prescriptionDoseBlockEnabled: boolean;
+                                prescriptionInteractionControlEnabled: boolean;
+                                prescriptionInteractionBlockEnabled: boolean;
                                 allowFreeTextPrescriptionEnabled: boolean;
                                 paraclinicalBeforePaymentEnabled: boolean;
                                 specimenScanRequired: boolean;
@@ -6671,7 +6673,7 @@ export interface paths {
                                     doctorAdvice: string | null;
                                     warnings: {
                                         /** @enum {string} */
-                                        kind: "duplicate_active_ingredient" | "allergy" | "stock_insufficient" | "not_splittable";
+                                        kind: "duplicate_active_ingredient" | "allergy" | "stock_insufficient" | "not_splittable" | "interaction";
                                         label: string;
                                         drugNames: string[];
                                         key: string;
@@ -6680,6 +6682,16 @@ export interface paths {
                                             byName: string;
                                             reason: string | null;
                                         } | null;
+                                        /** @enum {string} */
+                                        severity?: "CONTRAINDICATED" | "CAUTION";
+                                        interaction?: {
+                                            /** @enum {string} */
+                                            tier: "BYT" | "CLINIC";
+                                            conditional: boolean;
+                                            mechanism: string | null;
+                                            consequence: string | null;
+                                            management: string | null;
+                                        };
                                     }[];
                                     doseCheck: {
                                         blockEnabled: boolean;
@@ -6724,6 +6736,10 @@ export interface paths {
                                             code: "WEIGHT_MISSING" | "WEIGHT_STALE";
                                             message: string;
                                         } | null;
+                                    } | null;
+                                    interactionCheck: {
+                                        blockEnabled: boolean;
+                                        unverifiedDrugNames: string[];
                                     } | null;
                                     prescriptionNo: string | null;
                                     standardMode: boolean;
@@ -8182,7 +8198,7 @@ export interface paths {
                                 doctorAdvice: string | null;
                                 warnings: {
                                     /** @enum {string} */
-                                    kind: "duplicate_active_ingredient" | "allergy" | "stock_insufficient" | "not_splittable";
+                                    kind: "duplicate_active_ingredient" | "allergy" | "stock_insufficient" | "not_splittable" | "interaction";
                                     label: string;
                                     drugNames: string[];
                                     key: string;
@@ -8191,6 +8207,16 @@ export interface paths {
                                         byName: string;
                                         reason: string | null;
                                     } | null;
+                                    /** @enum {string} */
+                                    severity?: "CONTRAINDICATED" | "CAUTION";
+                                    interaction?: {
+                                        /** @enum {string} */
+                                        tier: "BYT" | "CLINIC";
+                                        conditional: boolean;
+                                        mechanism: string | null;
+                                        consequence: string | null;
+                                        management: string | null;
+                                    };
                                 }[];
                                 doseCheck: {
                                     blockEnabled: boolean;
@@ -8235,6 +8261,10 @@ export interface paths {
                                         code: "WEIGHT_MISSING" | "WEIGHT_STALE";
                                         message: string;
                                     } | null;
+                                } | null;
+                                interactionCheck: {
+                                    blockEnabled: boolean;
+                                    unverifiedDrugNames: string[];
                                 } | null;
                                 prescriptionNo: string | null;
                                 standardMode: boolean;
@@ -8429,7 +8459,7 @@ export interface paths {
                                 doctorAdvice: string | null;
                                 warnings: {
                                     /** @enum {string} */
-                                    kind: "duplicate_active_ingredient" | "allergy" | "stock_insufficient" | "not_splittable";
+                                    kind: "duplicate_active_ingredient" | "allergy" | "stock_insufficient" | "not_splittable" | "interaction";
                                     label: string;
                                     drugNames: string[];
                                     key: string;
@@ -8438,6 +8468,16 @@ export interface paths {
                                         byName: string;
                                         reason: string | null;
                                     } | null;
+                                    /** @enum {string} */
+                                    severity?: "CONTRAINDICATED" | "CAUTION";
+                                    interaction?: {
+                                        /** @enum {string} */
+                                        tier: "BYT" | "CLINIC";
+                                        conditional: boolean;
+                                        mechanism: string | null;
+                                        consequence: string | null;
+                                        management: string | null;
+                                    };
                                 }[];
                                 doseCheck: {
                                     blockEnabled: boolean;
@@ -8482,6 +8522,10 @@ export interface paths {
                                         code: "WEIGHT_MISSING" | "WEIGHT_STALE";
                                         message: string;
                                     } | null;
+                                } | null;
+                                interactionCheck: {
+                                    blockEnabled: boolean;
+                                    unverifiedDrugNames: string[];
                                 } | null;
                                 prescriptionNo: string | null;
                                 standardMode: boolean;
@@ -8773,7 +8817,7 @@ export interface paths {
                                 doctorAdvice: string | null;
                                 warnings: {
                                     /** @enum {string} */
-                                    kind: "duplicate_active_ingredient" | "allergy" | "stock_insufficient" | "not_splittable";
+                                    kind: "duplicate_active_ingredient" | "allergy" | "stock_insufficient" | "not_splittable" | "interaction";
                                     label: string;
                                     drugNames: string[];
                                     key: string;
@@ -8782,6 +8826,16 @@ export interface paths {
                                         byName: string;
                                         reason: string | null;
                                     } | null;
+                                    /** @enum {string} */
+                                    severity?: "CONTRAINDICATED" | "CAUTION";
+                                    interaction?: {
+                                        /** @enum {string} */
+                                        tier: "BYT" | "CLINIC";
+                                        conditional: boolean;
+                                        mechanism: string | null;
+                                        consequence: string | null;
+                                        management: string | null;
+                                    };
                                 }[];
                                 doseCheck: {
                                     blockEnabled: boolean;
@@ -8826,6 +8880,10 @@ export interface paths {
                                         code: "WEIGHT_MISSING" | "WEIGHT_STALE";
                                         message: string;
                                     } | null;
+                                } | null;
+                                interactionCheck: {
+                                    blockEnabled: boolean;
+                                    unverifiedDrugNames: string[];
                                 } | null;
                                 prescriptionNo: string | null;
                                 standardMode: boolean;
@@ -8996,7 +9054,7 @@ export interface paths {
                                 doctorAdvice: string | null;
                                 warnings: {
                                     /** @enum {string} */
-                                    kind: "duplicate_active_ingredient" | "allergy" | "stock_insufficient" | "not_splittable";
+                                    kind: "duplicate_active_ingredient" | "allergy" | "stock_insufficient" | "not_splittable" | "interaction";
                                     label: string;
                                     drugNames: string[];
                                     key: string;
@@ -9005,6 +9063,16 @@ export interface paths {
                                         byName: string;
                                         reason: string | null;
                                     } | null;
+                                    /** @enum {string} */
+                                    severity?: "CONTRAINDICATED" | "CAUTION";
+                                    interaction?: {
+                                        /** @enum {string} */
+                                        tier: "BYT" | "CLINIC";
+                                        conditional: boolean;
+                                        mechanism: string | null;
+                                        consequence: string | null;
+                                        management: string | null;
+                                    };
                                 }[];
                                 doseCheck: {
                                     blockEnabled: boolean;
@@ -9049,6 +9117,10 @@ export interface paths {
                                         code: "WEIGHT_MISSING" | "WEIGHT_STALE";
                                         message: string;
                                     } | null;
+                                } | null;
+                                interactionCheck: {
+                                    blockEnabled: boolean;
+                                    unverifiedDrugNames: string[];
                                 } | null;
                                 prescriptionNo: string | null;
                                 standardMode: boolean;
@@ -9216,7 +9288,7 @@ export interface paths {
                                 doctorAdvice: string | null;
                                 warnings: {
                                     /** @enum {string} */
-                                    kind: "duplicate_active_ingredient" | "allergy" | "stock_insufficient" | "not_splittable";
+                                    kind: "duplicate_active_ingredient" | "allergy" | "stock_insufficient" | "not_splittable" | "interaction";
                                     label: string;
                                     drugNames: string[];
                                     key: string;
@@ -9225,6 +9297,16 @@ export interface paths {
                                         byName: string;
                                         reason: string | null;
                                     } | null;
+                                    /** @enum {string} */
+                                    severity?: "CONTRAINDICATED" | "CAUTION";
+                                    interaction?: {
+                                        /** @enum {string} */
+                                        tier: "BYT" | "CLINIC";
+                                        conditional: boolean;
+                                        mechanism: string | null;
+                                        consequence: string | null;
+                                        management: string | null;
+                                    };
                                 }[];
                                 doseCheck: {
                                     blockEnabled: boolean;
@@ -9269,6 +9351,10 @@ export interface paths {
                                         code: "WEIGHT_MISSING" | "WEIGHT_STALE";
                                         message: string;
                                     } | null;
+                                } | null;
+                                interactionCheck: {
+                                    blockEnabled: boolean;
+                                    unverifiedDrugNames: string[];
                                 } | null;
                                 prescriptionNo: string | null;
                                 standardMode: boolean;
@@ -16964,6 +17050,836 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/v1/drug-interactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** "Tương tác thuốc" — liệt kê mọi cặp (Bộ Y tế + phòng khám tự thêm, kể cả cặp đã tạm tắt) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    tier: "BYT" | "CLINIC";
+                                    sourceRef: string | null;
+                                    sourceVersion: string | null;
+                                    a: {
+                                        label: string;
+                                        names: string[];
+                                        groupCodes: string[];
+                                    };
+                                    b: {
+                                        label: string;
+                                        names: string[];
+                                        groupCodes: string[];
+                                    };
+                                    /** @enum {string} */
+                                    severity: "CONTRAINDICATED" | "CAUTION";
+                                    conditional: boolean;
+                                    mechanism: string | null;
+                                    consequence: string | null;
+                                    management: string | null;
+                                    isActive: boolean;
+                                    disabledReason: string | null;
+                                    disabledAt: string | null;
+                                    version: number;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền drug_interaction.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** "Tương tác thuốc" — thêm cặp của phòng khám (tầng CLINIC) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        a: {
+                            label: string;
+                            /** @default [] */
+                            names?: string[];
+                            /** @default [] */
+                            groupCodes?: string[];
+                        };
+                        b: {
+                            label: string;
+                            /** @default [] */
+                            names?: string[];
+                            /** @default [] */
+                            groupCodes?: string[];
+                        };
+                        /** @enum {string} */
+                        severity: "CONTRAINDICATED" | "CAUTION";
+                        mechanism?: string | null;
+                        consequence?: string | null;
+                        management?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Tạo thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                tier: "BYT" | "CLINIC";
+                                sourceRef: string | null;
+                                sourceVersion: string | null;
+                                a: {
+                                    label: string;
+                                    names: string[];
+                                    groupCodes: string[];
+                                };
+                                b: {
+                                    label: string;
+                                    names: string[];
+                                    groupCodes: string[];
+                                };
+                                /** @enum {string} */
+                                severity: "CONTRAINDICATED" | "CAUTION";
+                                conditional: boolean;
+                                mechanism: string | null;
+                                consequence: string | null;
+                                management: string | null;
+                                isActive: boolean;
+                                disabledReason: string | null;
+                                disabledAt: string | null;
+                                version: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoạt chất/nhóm ở một bên, hoặc dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền drug_interaction.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Mã nhóm dị ứng chéo không có trong danh mục (DRUG_INTERACTION_UNKNOWN_GROUP) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/drug-interactions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** "Tương tác thuốc" — xoá MỀM cặp của phòng khám (cặp Bộ Y tế chỉ tạm tắt được) */
+        delete: {
+            parameters: {
+                query: {
+                    version: number;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Đã xoá */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** @enum {boolean} */
+                                ok: true;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền drug_interaction.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Version không khớp (CONCURRENT_MODIFICATION) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Cặp Bộ Y tế không xoá được (DRUG_INTERACTION_BYT_READ_ONLY) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** "Tương tác thuốc" — sửa cặp của phòng khám, bắt buộc kèm version hiện có */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        a: {
+                            label: string;
+                            /** @default [] */
+                            names?: string[];
+                            /** @default [] */
+                            groupCodes?: string[];
+                        };
+                        b: {
+                            label: string;
+                            /** @default [] */
+                            names?: string[];
+                            /** @default [] */
+                            groupCodes?: string[];
+                        };
+                        /** @enum {string} */
+                        severity: "CONTRAINDICATED" | "CAUTION";
+                        mechanism?: string | null;
+                        consequence?: string | null;
+                        management?: string | null;
+                        version: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Sửa thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                tier: "BYT" | "CLINIC";
+                                sourceRef: string | null;
+                                sourceVersion: string | null;
+                                a: {
+                                    label: string;
+                                    names: string[];
+                                    groupCodes: string[];
+                                };
+                                b: {
+                                    label: string;
+                                    names: string[];
+                                    groupCodes: string[];
+                                };
+                                /** @enum {string} */
+                                severity: "CONTRAINDICATED" | "CAUTION";
+                                conditional: boolean;
+                                mechanism: string | null;
+                                consequence: string | null;
+                                management: string | null;
+                                isActive: boolean;
+                                disabledReason: string | null;
+                                disabledAt: string | null;
+                                version: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền drug_interaction.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại hoặc thuộc công ty khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Version không khớp (CONCURRENT_MODIFICATION) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Cặp Bộ Y tế không sửa được (DRUG_INTERACTION_BYT_READ_ONLY) hoặc nhóm dị ứng chéo không có trong danh mục */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/drug-interactions/{id}/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Tương tác thuốc" — tạm tắt cặp Bộ Y tế, lý do bắt buộc (ghi nhật ký) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        version: number;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Đã tạm tắt */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                tier: "BYT" | "CLINIC";
+                                sourceRef: string | null;
+                                sourceVersion: string | null;
+                                a: {
+                                    label: string;
+                                    names: string[];
+                                    groupCodes: string[];
+                                };
+                                b: {
+                                    label: string;
+                                    names: string[];
+                                    groupCodes: string[];
+                                };
+                                /** @enum {string} */
+                                severity: "CONTRAINDICATED" | "CAUTION";
+                                conditional: boolean;
+                                mechanism: string | null;
+                                consequence: string | null;
+                                management: string | null;
+                                isActive: boolean;
+                                disabledReason: string | null;
+                                disabledAt: string | null;
+                                version: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu lý do */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền drug_interaction.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Version không khớp (CONCURRENT_MODIFICATION) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chỉ cặp Bộ Y tế mới tạm tắt được (DRUG_INTERACTION_NOT_BYT) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/drug-interactions/{id}/enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Tương tác thuốc" — bật lại cặp Bộ Y tế đã tạm tắt */
+        post: {
+            parameters: {
+                query: {
+                    version: number;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Đã bật lại */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                tier: "BYT" | "CLINIC";
+                                sourceRef: string | null;
+                                sourceVersion: string | null;
+                                a: {
+                                    label: string;
+                                    names: string[];
+                                    groupCodes: string[];
+                                };
+                                b: {
+                                    label: string;
+                                    names: string[];
+                                    groupCodes: string[];
+                                };
+                                /** @enum {string} */
+                                severity: "CONTRAINDICATED" | "CAUTION";
+                                conditional: boolean;
+                                mechanism: string | null;
+                                consequence: string | null;
+                                management: string | null;
+                                isActive: boolean;
+                                disabledReason: string | null;
+                                disabledAt: string | null;
+                                version: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền drug_interaction.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Version không khớp (CONCURRENT_MODIFICATION) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chỉ cặp Bộ Y tế mới bật lại được (DRUG_INTERACTION_NOT_BYT) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/prescription-interop/status": {
         parameters: {
             query?: never;
@@ -20229,6 +21145,8 @@ export interface paths {
                                 prescriptionSplitBlockEnabled: boolean;
                                 prescriptionDoseControlEnabled: boolean;
                                 prescriptionDoseBlockEnabled: boolean;
+                                prescriptionInteractionControlEnabled: boolean;
+                                prescriptionInteractionBlockEnabled: boolean;
                                 allowFreeTextPrescriptionEnabled: boolean;
                                 paraclinicalBeforePaymentEnabled: boolean;
                                 specimenScanRequired: boolean;
@@ -20359,6 +21277,8 @@ export interface paths {
                         prescriptionSplitBlockEnabled?: boolean;
                         prescriptionDoseControlEnabled?: boolean;
                         prescriptionDoseBlockEnabled?: boolean;
+                        prescriptionInteractionControlEnabled?: boolean;
+                        prescriptionInteractionBlockEnabled?: boolean;
                         allowFreeTextPrescriptionEnabled?: boolean;
                         paraclinicalBeforePaymentEnabled?: boolean;
                         specimenScanRequired?: boolean;
@@ -20448,6 +21368,8 @@ export interface paths {
                                 prescriptionSplitBlockEnabled: boolean;
                                 prescriptionDoseControlEnabled: boolean;
                                 prescriptionDoseBlockEnabled: boolean;
+                                prescriptionInteractionControlEnabled: boolean;
+                                prescriptionInteractionBlockEnabled: boolean;
                                 allowFreeTextPrescriptionEnabled: boolean;
                                 paraclinicalBeforePaymentEnabled: boolean;
                                 specimenScanRequired: boolean;
@@ -32823,7 +33745,7 @@ export interface paths {
                 };
                 header?: never;
                 path: {
-                    category: "ETHNICITY" | "NATIONALITY" | "PATIENT_SOURCE" | "EXAM_TYPE" | "RECEPTION_TYPE" | "EXAM_FORM" | "PRIORITY_REASON" | "PRICE_TYPE" | "OCCUPATION" | "ACADEMIC_TITLE" | "STAFF_POSITION" | "EMPLOYMENT_STATUS" | "EMPLOYMENT_TYPE" | "UNIT" | "PAYMENT_METHOD" | "INCOME_EXPENSE_TYPE" | "ACTIVE_INGREDIENT" | "DRUG_GROUP" | "DRUG_ROUTE" | "DOSAGE_FORM" | "STORAGE_CONDITION" | "MANUFACTURER" | "COUNTRY_OF_ORIGIN" | "STORAGE_LOCATION" | "DRUG_USAGE_TIMING" | "ICD10_ABBREVIATION" | "TECH_SERVICE_CATEGORY" | "SPECIMEN_TYPE" | "LAB_RESULT_UNIT" | "TREATMENT_FORM" | "SERVICE_DECLINE_REASON" | "SUPPLY_GROUP" | "BIRTH_DELIVERY_METHOD";
+                    category: "ETHNICITY" | "NATIONALITY" | "PATIENT_SOURCE" | "EXAM_TYPE" | "RECEPTION_TYPE" | "EXAM_FORM" | "PRIORITY_REASON" | "PRICE_TYPE" | "OCCUPATION" | "ACADEMIC_TITLE" | "STAFF_POSITION" | "EMPLOYMENT_STATUS" | "EMPLOYMENT_TYPE" | "UNIT" | "PAYMENT_METHOD" | "INCOME_EXPENSE_TYPE" | "ACTIVE_INGREDIENT" | "DRUG_GROUP" | "DRUG_ROUTE" | "DOSAGE_FORM" | "STORAGE_CONDITION" | "MANUFACTURER" | "COUNTRY_OF_ORIGIN" | "STORAGE_LOCATION" | "DRUG_USAGE_TIMING" | "ICD10_ABBREVIATION" | "TECH_SERVICE_CATEGORY" | "SPECIMEN_TYPE" | "LAB_RESULT_UNIT" | "TREATMENT_FORM" | "SERVICE_DECLINE_REASON" | "SUPPLY_GROUP" | "BIRTH_DELIVERY_METHOD" | "CROSS_ALLERGY_GROUP";
                 };
                 cookie?: never;
             };
@@ -32841,7 +33763,7 @@ export interface paths {
                                     /** Format: uuid */
                                     id: string;
                                     /** @enum {string} */
-                                    category: "ETHNICITY" | "NATIONALITY" | "PATIENT_SOURCE" | "EXAM_TYPE" | "RECEPTION_TYPE" | "EXAM_FORM" | "PRIORITY_REASON" | "PRICE_TYPE" | "OCCUPATION" | "ACADEMIC_TITLE" | "STAFF_POSITION" | "EMPLOYMENT_STATUS" | "EMPLOYMENT_TYPE" | "UNIT" | "PAYMENT_METHOD" | "INCOME_EXPENSE_TYPE" | "ACTIVE_INGREDIENT" | "DRUG_GROUP" | "DRUG_ROUTE" | "DOSAGE_FORM" | "STORAGE_CONDITION" | "MANUFACTURER" | "COUNTRY_OF_ORIGIN" | "STORAGE_LOCATION" | "DRUG_USAGE_TIMING" | "ICD10_ABBREVIATION" | "TECH_SERVICE_CATEGORY" | "SPECIMEN_TYPE" | "LAB_RESULT_UNIT" | "TREATMENT_FORM" | "SERVICE_DECLINE_REASON" | "SUPPLY_GROUP" | "BIRTH_DELIVERY_METHOD";
+                                    category: "ETHNICITY" | "NATIONALITY" | "PATIENT_SOURCE" | "EXAM_TYPE" | "RECEPTION_TYPE" | "EXAM_FORM" | "PRIORITY_REASON" | "PRICE_TYPE" | "OCCUPATION" | "ACADEMIC_TITLE" | "STAFF_POSITION" | "EMPLOYMENT_STATUS" | "EMPLOYMENT_TYPE" | "UNIT" | "PAYMENT_METHOD" | "INCOME_EXPENSE_TYPE" | "ACTIVE_INGREDIENT" | "DRUG_GROUP" | "DRUG_ROUTE" | "DOSAGE_FORM" | "STORAGE_CONDITION" | "MANUFACTURER" | "COUNTRY_OF_ORIGIN" | "STORAGE_LOCATION" | "DRUG_USAGE_TIMING" | "ICD10_ABBREVIATION" | "TECH_SERVICE_CATEGORY" | "SPECIMEN_TYPE" | "LAB_RESULT_UNIT" | "TREATMENT_FORM" | "SERVICE_DECLINE_REASON" | "SUPPLY_GROUP" | "BIRTH_DELIVERY_METHOD" | "CROSS_ALLERGY_GROUP";
                                     code: string;
                                     name: string;
                                     sortOrder: number;
@@ -32869,6 +33791,9 @@ export interface paths {
                                     capColor: "RED" | "YELLOW" | "PURPLE" | "BLUE" | "GREEN" | "GRAY" | "BLACK" | "URINE" | null;
                                     abbreviation: string | null;
                                     isDefault: boolean;
+                                    atcCode: string | null;
+                                    crossAllergyGroupCode: string | null;
+                                    altNames: string[];
                                     version: number;
                                 }[];
                             };
@@ -32952,7 +33877,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        category: "ETHNICITY" | "NATIONALITY" | "PATIENT_SOURCE" | "EXAM_TYPE" | "RECEPTION_TYPE" | "EXAM_FORM" | "PRIORITY_REASON" | "PRICE_TYPE" | "OCCUPATION" | "ACADEMIC_TITLE" | "STAFF_POSITION" | "EMPLOYMENT_STATUS" | "EMPLOYMENT_TYPE" | "UNIT" | "PAYMENT_METHOD" | "INCOME_EXPENSE_TYPE" | "ACTIVE_INGREDIENT" | "DRUG_GROUP" | "DRUG_ROUTE" | "DOSAGE_FORM" | "STORAGE_CONDITION" | "MANUFACTURER" | "COUNTRY_OF_ORIGIN" | "STORAGE_LOCATION" | "DRUG_USAGE_TIMING" | "ICD10_ABBREVIATION" | "TECH_SERVICE_CATEGORY" | "SPECIMEN_TYPE" | "LAB_RESULT_UNIT" | "TREATMENT_FORM" | "SERVICE_DECLINE_REASON" | "SUPPLY_GROUP" | "BIRTH_DELIVERY_METHOD";
+                        category: "ETHNICITY" | "NATIONALITY" | "PATIENT_SOURCE" | "EXAM_TYPE" | "RECEPTION_TYPE" | "EXAM_FORM" | "PRIORITY_REASON" | "PRICE_TYPE" | "OCCUPATION" | "ACADEMIC_TITLE" | "STAFF_POSITION" | "EMPLOYMENT_STATUS" | "EMPLOYMENT_TYPE" | "UNIT" | "PAYMENT_METHOD" | "INCOME_EXPENSE_TYPE" | "ACTIVE_INGREDIENT" | "DRUG_GROUP" | "DRUG_ROUTE" | "DOSAGE_FORM" | "STORAGE_CONDITION" | "MANUFACTURER" | "COUNTRY_OF_ORIGIN" | "STORAGE_LOCATION" | "DRUG_USAGE_TIMING" | "ICD10_ABBREVIATION" | "TECH_SERVICE_CATEGORY" | "SPECIMEN_TYPE" | "LAB_RESULT_UNIT" | "TREATMENT_FORM" | "SERVICE_DECLINE_REASON" | "SUPPLY_GROUP" | "BIRTH_DELIVERY_METHOD" | "CROSS_ALLERGY_GROUP";
                         code?: string;
                         name: string;
                         /** @default 0 */
@@ -32970,6 +33895,9 @@ export interface paths {
                         /** @enum {string} */
                         direction?: "EXPENSE" | "INCOME";
                         isDefault?: boolean;
+                        atcCode?: string;
+                        crossAllergyGroupCode?: string;
+                        altNames?: string[];
                         isActive?: boolean;
                         examTypePrices?: {
                             priceTypeCode: string;
@@ -32993,7 +33921,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                category: "ETHNICITY" | "NATIONALITY" | "PATIENT_SOURCE" | "EXAM_TYPE" | "RECEPTION_TYPE" | "EXAM_FORM" | "PRIORITY_REASON" | "PRICE_TYPE" | "OCCUPATION" | "ACADEMIC_TITLE" | "STAFF_POSITION" | "EMPLOYMENT_STATUS" | "EMPLOYMENT_TYPE" | "UNIT" | "PAYMENT_METHOD" | "INCOME_EXPENSE_TYPE" | "ACTIVE_INGREDIENT" | "DRUG_GROUP" | "DRUG_ROUTE" | "DOSAGE_FORM" | "STORAGE_CONDITION" | "MANUFACTURER" | "COUNTRY_OF_ORIGIN" | "STORAGE_LOCATION" | "DRUG_USAGE_TIMING" | "ICD10_ABBREVIATION" | "TECH_SERVICE_CATEGORY" | "SPECIMEN_TYPE" | "LAB_RESULT_UNIT" | "TREATMENT_FORM" | "SERVICE_DECLINE_REASON" | "SUPPLY_GROUP" | "BIRTH_DELIVERY_METHOD";
+                                category: "ETHNICITY" | "NATIONALITY" | "PATIENT_SOURCE" | "EXAM_TYPE" | "RECEPTION_TYPE" | "EXAM_FORM" | "PRIORITY_REASON" | "PRICE_TYPE" | "OCCUPATION" | "ACADEMIC_TITLE" | "STAFF_POSITION" | "EMPLOYMENT_STATUS" | "EMPLOYMENT_TYPE" | "UNIT" | "PAYMENT_METHOD" | "INCOME_EXPENSE_TYPE" | "ACTIVE_INGREDIENT" | "DRUG_GROUP" | "DRUG_ROUTE" | "DOSAGE_FORM" | "STORAGE_CONDITION" | "MANUFACTURER" | "COUNTRY_OF_ORIGIN" | "STORAGE_LOCATION" | "DRUG_USAGE_TIMING" | "ICD10_ABBREVIATION" | "TECH_SERVICE_CATEGORY" | "SPECIMEN_TYPE" | "LAB_RESULT_UNIT" | "TREATMENT_FORM" | "SERVICE_DECLINE_REASON" | "SUPPLY_GROUP" | "BIRTH_DELIVERY_METHOD" | "CROSS_ALLERGY_GROUP";
                                 code: string;
                                 name: string;
                                 sortOrder: number;
@@ -33021,6 +33949,9 @@ export interface paths {
                                 capColor: "RED" | "YELLOW" | "PURPLE" | "BLUE" | "GREEN" | "GRAY" | "BLACK" | "URINE" | null;
                                 abbreviation: string | null;
                                 isDefault: boolean;
+                                atcCode: string | null;
+                                crossAllergyGroupCode: string | null;
+                                altNames: string[];
                                 version: number;
                             };
                             meta: Record<string, never>;
@@ -33115,7 +34046,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                category: "ETHNICITY" | "NATIONALITY" | "PATIENT_SOURCE" | "EXAM_TYPE" | "RECEPTION_TYPE" | "EXAM_FORM" | "PRIORITY_REASON" | "PRICE_TYPE" | "OCCUPATION" | "ACADEMIC_TITLE" | "STAFF_POSITION" | "EMPLOYMENT_STATUS" | "EMPLOYMENT_TYPE" | "UNIT" | "PAYMENT_METHOD" | "INCOME_EXPENSE_TYPE" | "ACTIVE_INGREDIENT" | "DRUG_GROUP" | "DRUG_ROUTE" | "DOSAGE_FORM" | "STORAGE_CONDITION" | "MANUFACTURER" | "COUNTRY_OF_ORIGIN" | "STORAGE_LOCATION" | "DRUG_USAGE_TIMING" | "ICD10_ABBREVIATION" | "TECH_SERVICE_CATEGORY" | "SPECIMEN_TYPE" | "LAB_RESULT_UNIT" | "TREATMENT_FORM" | "SERVICE_DECLINE_REASON" | "SUPPLY_GROUP" | "BIRTH_DELIVERY_METHOD";
+                                category: "ETHNICITY" | "NATIONALITY" | "PATIENT_SOURCE" | "EXAM_TYPE" | "RECEPTION_TYPE" | "EXAM_FORM" | "PRIORITY_REASON" | "PRICE_TYPE" | "OCCUPATION" | "ACADEMIC_TITLE" | "STAFF_POSITION" | "EMPLOYMENT_STATUS" | "EMPLOYMENT_TYPE" | "UNIT" | "PAYMENT_METHOD" | "INCOME_EXPENSE_TYPE" | "ACTIVE_INGREDIENT" | "DRUG_GROUP" | "DRUG_ROUTE" | "DOSAGE_FORM" | "STORAGE_CONDITION" | "MANUFACTURER" | "COUNTRY_OF_ORIGIN" | "STORAGE_LOCATION" | "DRUG_USAGE_TIMING" | "ICD10_ABBREVIATION" | "TECH_SERVICE_CATEGORY" | "SPECIMEN_TYPE" | "LAB_RESULT_UNIT" | "TREATMENT_FORM" | "SERVICE_DECLINE_REASON" | "SUPPLY_GROUP" | "BIRTH_DELIVERY_METHOD" | "CROSS_ALLERGY_GROUP";
                                 code: string;
                                 name: string;
                                 sortOrder: number;
@@ -33143,6 +34074,9 @@ export interface paths {
                                 capColor: "RED" | "YELLOW" | "PURPLE" | "BLUE" | "GREEN" | "GRAY" | "BLACK" | "URINE" | null;
                                 abbreviation: string | null;
                                 isDefault: boolean;
+                                atcCode: string | null;
+                                crossAllergyGroupCode: string | null;
+                                altNames: string[];
                                 version: number;
                             };
                             meta: Record<string, never>;
@@ -33243,6 +34177,9 @@ export interface paths {
                         /** @enum {string} */
                         direction?: "EXPENSE" | "INCOME";
                         isDefault?: boolean;
+                        atcCode?: string | null;
+                        crossAllergyGroupCode?: string | null;
+                        altNames?: string[];
                         isActive?: boolean;
                         examTypePrices?: {
                             priceTypeCode: string;
@@ -33266,7 +34203,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                category: "ETHNICITY" | "NATIONALITY" | "PATIENT_SOURCE" | "EXAM_TYPE" | "RECEPTION_TYPE" | "EXAM_FORM" | "PRIORITY_REASON" | "PRICE_TYPE" | "OCCUPATION" | "ACADEMIC_TITLE" | "STAFF_POSITION" | "EMPLOYMENT_STATUS" | "EMPLOYMENT_TYPE" | "UNIT" | "PAYMENT_METHOD" | "INCOME_EXPENSE_TYPE" | "ACTIVE_INGREDIENT" | "DRUG_GROUP" | "DRUG_ROUTE" | "DOSAGE_FORM" | "STORAGE_CONDITION" | "MANUFACTURER" | "COUNTRY_OF_ORIGIN" | "STORAGE_LOCATION" | "DRUG_USAGE_TIMING" | "ICD10_ABBREVIATION" | "TECH_SERVICE_CATEGORY" | "SPECIMEN_TYPE" | "LAB_RESULT_UNIT" | "TREATMENT_FORM" | "SERVICE_DECLINE_REASON" | "SUPPLY_GROUP" | "BIRTH_DELIVERY_METHOD";
+                                category: "ETHNICITY" | "NATIONALITY" | "PATIENT_SOURCE" | "EXAM_TYPE" | "RECEPTION_TYPE" | "EXAM_FORM" | "PRIORITY_REASON" | "PRICE_TYPE" | "OCCUPATION" | "ACADEMIC_TITLE" | "STAFF_POSITION" | "EMPLOYMENT_STATUS" | "EMPLOYMENT_TYPE" | "UNIT" | "PAYMENT_METHOD" | "INCOME_EXPENSE_TYPE" | "ACTIVE_INGREDIENT" | "DRUG_GROUP" | "DRUG_ROUTE" | "DOSAGE_FORM" | "STORAGE_CONDITION" | "MANUFACTURER" | "COUNTRY_OF_ORIGIN" | "STORAGE_LOCATION" | "DRUG_USAGE_TIMING" | "ICD10_ABBREVIATION" | "TECH_SERVICE_CATEGORY" | "SPECIMEN_TYPE" | "LAB_RESULT_UNIT" | "TREATMENT_FORM" | "SERVICE_DECLINE_REASON" | "SUPPLY_GROUP" | "BIRTH_DELIVERY_METHOD" | "CROSS_ALLERGY_GROUP";
                                 code: string;
                                 name: string;
                                 sortOrder: number;
@@ -33294,6 +34231,9 @@ export interface paths {
                                 capColor: "RED" | "YELLOW" | "PURPLE" | "BLUE" | "GREEN" | "GRAY" | "BLACK" | "URINE" | null;
                                 abbreviation: string | null;
                                 isDefault: boolean;
+                                atcCode: string | null;
+                                crossAllergyGroupCode: string | null;
+                                altNames: string[];
                                 version: number;
                             };
                             meta: Record<string, never>;
@@ -33398,7 +34338,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                category: "ETHNICITY" | "NATIONALITY" | "PATIENT_SOURCE" | "EXAM_TYPE" | "RECEPTION_TYPE" | "EXAM_FORM" | "PRIORITY_REASON" | "PRICE_TYPE" | "OCCUPATION" | "ACADEMIC_TITLE" | "STAFF_POSITION" | "EMPLOYMENT_STATUS" | "EMPLOYMENT_TYPE" | "UNIT" | "PAYMENT_METHOD" | "INCOME_EXPENSE_TYPE" | "ACTIVE_INGREDIENT" | "DRUG_GROUP" | "DRUG_ROUTE" | "DOSAGE_FORM" | "STORAGE_CONDITION" | "MANUFACTURER" | "COUNTRY_OF_ORIGIN" | "STORAGE_LOCATION" | "DRUG_USAGE_TIMING" | "ICD10_ABBREVIATION" | "TECH_SERVICE_CATEGORY" | "SPECIMEN_TYPE" | "LAB_RESULT_UNIT" | "TREATMENT_FORM" | "SERVICE_DECLINE_REASON" | "SUPPLY_GROUP" | "BIRTH_DELIVERY_METHOD";
+                                category: "ETHNICITY" | "NATIONALITY" | "PATIENT_SOURCE" | "EXAM_TYPE" | "RECEPTION_TYPE" | "EXAM_FORM" | "PRIORITY_REASON" | "PRICE_TYPE" | "OCCUPATION" | "ACADEMIC_TITLE" | "STAFF_POSITION" | "EMPLOYMENT_STATUS" | "EMPLOYMENT_TYPE" | "UNIT" | "PAYMENT_METHOD" | "INCOME_EXPENSE_TYPE" | "ACTIVE_INGREDIENT" | "DRUG_GROUP" | "DRUG_ROUTE" | "DOSAGE_FORM" | "STORAGE_CONDITION" | "MANUFACTURER" | "COUNTRY_OF_ORIGIN" | "STORAGE_LOCATION" | "DRUG_USAGE_TIMING" | "ICD10_ABBREVIATION" | "TECH_SERVICE_CATEGORY" | "SPECIMEN_TYPE" | "LAB_RESULT_UNIT" | "TREATMENT_FORM" | "SERVICE_DECLINE_REASON" | "SUPPLY_GROUP" | "BIRTH_DELIVERY_METHOD" | "CROSS_ALLERGY_GROUP";
                                 code: string;
                                 name: string;
                                 sortOrder: number;
@@ -33426,6 +34366,9 @@ export interface paths {
                                 capColor: "RED" | "YELLOW" | "PURPLE" | "BLUE" | "GREEN" | "GRAY" | "BLACK" | "URINE" | null;
                                 abbreviation: string | null;
                                 isDefault: boolean;
+                                atcCode: string | null;
+                                crossAllergyGroupCode: string | null;
+                                altNames: string[];
                                 version: number;
                             };
                             meta: Record<string, never>;
@@ -38048,6 +38991,7 @@ export interface paths {
                                     itemType: "MEDICINE" | "SUPPLY";
                                     ingredientCount: number;
                                     unitCount: number;
+                                    doseRuleCount: number;
                                 }[];
                                 duplicateRows: {
                                     rowNumber: number;
@@ -38057,6 +39001,13 @@ export interface paths {
                                     itemType: "MEDICINE" | "SUPPLY";
                                     ingredientCount: number;
                                     unitCount: number;
+                                    doseRuleCount: number;
+                                }[];
+                                doseUpdateRows: {
+                                    rowNumber: number;
+                                    code: string;
+                                    name: string;
+                                    doseRuleCount: number;
                                 }[];
                                 errorRows: {
                                     sheet: string;
@@ -38068,7 +39019,7 @@ export interface paths {
                                 }[];
                                 newCatalogItems: {
                                     /** @enum {string} */
-                                    category: "ETHNICITY" | "NATIONALITY" | "PATIENT_SOURCE" | "EXAM_TYPE" | "RECEPTION_TYPE" | "EXAM_FORM" | "PRIORITY_REASON" | "PRICE_TYPE" | "OCCUPATION" | "ACADEMIC_TITLE" | "STAFF_POSITION" | "EMPLOYMENT_STATUS" | "EMPLOYMENT_TYPE" | "UNIT" | "PAYMENT_METHOD" | "INCOME_EXPENSE_TYPE" | "ACTIVE_INGREDIENT" | "DRUG_GROUP" | "DRUG_ROUTE" | "DOSAGE_FORM" | "STORAGE_CONDITION" | "MANUFACTURER" | "COUNTRY_OF_ORIGIN" | "STORAGE_LOCATION" | "DRUG_USAGE_TIMING" | "ICD10_ABBREVIATION" | "TECH_SERVICE_CATEGORY" | "SPECIMEN_TYPE" | "LAB_RESULT_UNIT" | "TREATMENT_FORM" | "SERVICE_DECLINE_REASON" | "SUPPLY_GROUP" | "BIRTH_DELIVERY_METHOD";
+                                    category: "ETHNICITY" | "NATIONALITY" | "PATIENT_SOURCE" | "EXAM_TYPE" | "RECEPTION_TYPE" | "EXAM_FORM" | "PRIORITY_REASON" | "PRICE_TYPE" | "OCCUPATION" | "ACADEMIC_TITLE" | "STAFF_POSITION" | "EMPLOYMENT_STATUS" | "EMPLOYMENT_TYPE" | "UNIT" | "PAYMENT_METHOD" | "INCOME_EXPENSE_TYPE" | "ACTIVE_INGREDIENT" | "DRUG_GROUP" | "DRUG_ROUTE" | "DOSAGE_FORM" | "STORAGE_CONDITION" | "MANUFACTURER" | "COUNTRY_OF_ORIGIN" | "STORAGE_LOCATION" | "DRUG_USAGE_TIMING" | "ICD10_ABBREVIATION" | "TECH_SERVICE_CATEGORY" | "SPECIMEN_TYPE" | "LAB_RESULT_UNIT" | "TREATMENT_FORM" | "SERVICE_DECLINE_REASON" | "SUPPLY_GROUP" | "BIRTH_DELIVERY_METHOD" | "CROSS_ALLERGY_GROUP";
                                     name: string;
                                 }[];
                                 mapping: {
@@ -38197,6 +39148,7 @@ export interface paths {
                             data: {
                                 createdCount: number;
                                 duplicateCount: number;
+                                doseUpdatedCount: number;
                                 errorCount: number;
                                 newCatalogItemCount: number;
                             };

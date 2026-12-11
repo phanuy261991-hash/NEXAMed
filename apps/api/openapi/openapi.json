@@ -9094,6 +9094,12 @@
                         "prescriptionDoseBlockEnabled": {
                           "type": "boolean"
                         },
+                        "prescriptionInteractionControlEnabled": {
+                          "type": "boolean"
+                        },
+                        "prescriptionInteractionBlockEnabled": {
+                          "type": "boolean"
+                        },
                         "allowFreeTextPrescriptionEnabled": {
                           "type": "boolean"
                         },
@@ -9177,6 +9183,8 @@
                         "prescriptionSplitBlockEnabled",
                         "prescriptionDoseControlEnabled",
                         "prescriptionDoseBlockEnabled",
+                        "prescriptionInteractionControlEnabled",
+                        "prescriptionInteractionBlockEnabled",
                         "allowFreeTextPrescriptionEnabled",
                         "paraclinicalBeforePaymentEnabled",
                         "specimenScanRequired",
@@ -16903,7 +16911,8 @@
                                       "duplicate_active_ingredient",
                                       "allergy",
                                       "stock_insufficient",
-                                      "not_splittable"
+                                      "not_splittable",
+                                      "interaction"
                                     ]
                                   },
                                   "label": {
@@ -16941,6 +16950,53 @@
                                       "at",
                                       "byName",
                                       "reason"
+                                    ]
+                                  },
+                                  "severity": {
+                                    "type": "string",
+                                    "enum": [
+                                      "CONTRAINDICATED",
+                                      "CAUTION"
+                                    ]
+                                  },
+                                  "interaction": {
+                                    "type": "object",
+                                    "properties": {
+                                      "tier": {
+                                        "type": "string",
+                                        "enum": [
+                                          "BYT",
+                                          "CLINIC"
+                                        ]
+                                      },
+                                      "conditional": {
+                                        "type": "boolean"
+                                      },
+                                      "mechanism": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "consequence": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "management": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "tier",
+                                      "conditional",
+                                      "mechanism",
+                                      "consequence",
+                                      "management"
                                     ]
                                   }
                                 },
@@ -17135,6 +17191,27 @@
                                 "weightNotice"
                               ]
                             },
+                            "interactionCheck": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "blockEnabled": {
+                                  "type": "boolean"
+                                },
+                                "unverifiedDrugNames": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "required": [
+                                "blockEnabled",
+                                "unverifiedDrugNames"
+                              ]
+                            },
                             "prescriptionNo": {
                               "type": [
                                 "string",
@@ -17224,6 +17301,7 @@
                             "doctorAdvice",
                             "warnings",
                             "doseCheck",
+                            "interactionCheck",
                             "prescriptionNo",
                             "standardMode",
                             "documents",
@@ -21228,7 +21306,8 @@
                                   "duplicate_active_ingredient",
                                   "allergy",
                                   "stock_insufficient",
-                                  "not_splittable"
+                                  "not_splittable",
+                                  "interaction"
                                 ]
                               },
                               "label": {
@@ -21266,6 +21345,53 @@
                                   "at",
                                   "byName",
                                   "reason"
+                                ]
+                              },
+                              "severity": {
+                                "type": "string",
+                                "enum": [
+                                  "CONTRAINDICATED",
+                                  "CAUTION"
+                                ]
+                              },
+                              "interaction": {
+                                "type": "object",
+                                "properties": {
+                                  "tier": {
+                                    "type": "string",
+                                    "enum": [
+                                      "BYT",
+                                      "CLINIC"
+                                    ]
+                                  },
+                                  "conditional": {
+                                    "type": "boolean"
+                                  },
+                                  "mechanism": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "consequence": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "management": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "tier",
+                                  "conditional",
+                                  "mechanism",
+                                  "consequence",
+                                  "management"
                                 ]
                               }
                             },
@@ -21460,6 +21586,27 @@
                             "weightNotice"
                           ]
                         },
+                        "interactionCheck": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "blockEnabled": {
+                              "type": "boolean"
+                            },
+                            "unverifiedDrugNames": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "required": [
+                            "blockEnabled",
+                            "unverifiedDrugNames"
+                          ]
+                        },
                         "prescriptionNo": {
                           "type": [
                             "string",
@@ -21549,6 +21696,7 @@
                         "doctorAdvice",
                         "warnings",
                         "doseCheck",
+                        "interactionCheck",
                         "prescriptionNo",
                         "standardMode",
                         "documents",
@@ -22012,7 +22160,8 @@
                                   "duplicate_active_ingredient",
                                   "allergy",
                                   "stock_insufficient",
-                                  "not_splittable"
+                                  "not_splittable",
+                                  "interaction"
                                 ]
                               },
                               "label": {
@@ -22050,6 +22199,53 @@
                                   "at",
                                   "byName",
                                   "reason"
+                                ]
+                              },
+                              "severity": {
+                                "type": "string",
+                                "enum": [
+                                  "CONTRAINDICATED",
+                                  "CAUTION"
+                                ]
+                              },
+                              "interaction": {
+                                "type": "object",
+                                "properties": {
+                                  "tier": {
+                                    "type": "string",
+                                    "enum": [
+                                      "BYT",
+                                      "CLINIC"
+                                    ]
+                                  },
+                                  "conditional": {
+                                    "type": "boolean"
+                                  },
+                                  "mechanism": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "consequence": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "management": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "tier",
+                                  "conditional",
+                                  "mechanism",
+                                  "consequence",
+                                  "management"
                                 ]
                               }
                             },
@@ -22244,6 +22440,27 @@
                             "weightNotice"
                           ]
                         },
+                        "interactionCheck": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "blockEnabled": {
+                              "type": "boolean"
+                            },
+                            "unverifiedDrugNames": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "required": [
+                            "blockEnabled",
+                            "unverifiedDrugNames"
+                          ]
+                        },
                         "prescriptionNo": {
                           "type": [
                             "string",
@@ -22333,6 +22550,7 @@
                         "doctorAdvice",
                         "warnings",
                         "doseCheck",
+                        "interactionCheck",
                         "prescriptionNo",
                         "standardMode",
                         "documents",
@@ -23017,7 +23235,8 @@
                                   "duplicate_active_ingredient",
                                   "allergy",
                                   "stock_insufficient",
-                                  "not_splittable"
+                                  "not_splittable",
+                                  "interaction"
                                 ]
                               },
                               "label": {
@@ -23055,6 +23274,53 @@
                                   "at",
                                   "byName",
                                   "reason"
+                                ]
+                              },
+                              "severity": {
+                                "type": "string",
+                                "enum": [
+                                  "CONTRAINDICATED",
+                                  "CAUTION"
+                                ]
+                              },
+                              "interaction": {
+                                "type": "object",
+                                "properties": {
+                                  "tier": {
+                                    "type": "string",
+                                    "enum": [
+                                      "BYT",
+                                      "CLINIC"
+                                    ]
+                                  },
+                                  "conditional": {
+                                    "type": "boolean"
+                                  },
+                                  "mechanism": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "consequence": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "management": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "tier",
+                                  "conditional",
+                                  "mechanism",
+                                  "consequence",
+                                  "management"
                                 ]
                               }
                             },
@@ -23249,6 +23515,27 @@
                             "weightNotice"
                           ]
                         },
+                        "interactionCheck": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "blockEnabled": {
+                              "type": "boolean"
+                            },
+                            "unverifiedDrugNames": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "required": [
+                            "blockEnabled",
+                            "unverifiedDrugNames"
+                          ]
+                        },
                         "prescriptionNo": {
                           "type": [
                             "string",
@@ -23338,6 +23625,7 @@
                         "doctorAdvice",
                         "warnings",
                         "doseCheck",
+                        "interactionCheck",
                         "prescriptionNo",
                         "standardMode",
                         "documents",
@@ -23718,7 +24006,8 @@
                                   "duplicate_active_ingredient",
                                   "allergy",
                                   "stock_insufficient",
-                                  "not_splittable"
+                                  "not_splittable",
+                                  "interaction"
                                 ]
                               },
                               "label": {
@@ -23756,6 +24045,53 @@
                                   "at",
                                   "byName",
                                   "reason"
+                                ]
+                              },
+                              "severity": {
+                                "type": "string",
+                                "enum": [
+                                  "CONTRAINDICATED",
+                                  "CAUTION"
+                                ]
+                              },
+                              "interaction": {
+                                "type": "object",
+                                "properties": {
+                                  "tier": {
+                                    "type": "string",
+                                    "enum": [
+                                      "BYT",
+                                      "CLINIC"
+                                    ]
+                                  },
+                                  "conditional": {
+                                    "type": "boolean"
+                                  },
+                                  "mechanism": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "consequence": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "management": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "tier",
+                                  "conditional",
+                                  "mechanism",
+                                  "consequence",
+                                  "management"
                                 ]
                               }
                             },
@@ -23950,6 +24286,27 @@
                             "weightNotice"
                           ]
                         },
+                        "interactionCheck": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "blockEnabled": {
+                              "type": "boolean"
+                            },
+                            "unverifiedDrugNames": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "required": [
+                            "blockEnabled",
+                            "unverifiedDrugNames"
+                          ]
+                        },
                         "prescriptionNo": {
                           "type": [
                             "string",
@@ -24039,6 +24396,7 @@
                         "doctorAdvice",
                         "warnings",
                         "doseCheck",
+                        "interactionCheck",
                         "prescriptionNo",
                         "standardMode",
                         "documents",
@@ -24449,7 +24807,8 @@
                                   "duplicate_active_ingredient",
                                   "allergy",
                                   "stock_insufficient",
-                                  "not_splittable"
+                                  "not_splittable",
+                                  "interaction"
                                 ]
                               },
                               "label": {
@@ -24487,6 +24846,53 @@
                                   "at",
                                   "byName",
                                   "reason"
+                                ]
+                              },
+                              "severity": {
+                                "type": "string",
+                                "enum": [
+                                  "CONTRAINDICATED",
+                                  "CAUTION"
+                                ]
+                              },
+                              "interaction": {
+                                "type": "object",
+                                "properties": {
+                                  "tier": {
+                                    "type": "string",
+                                    "enum": [
+                                      "BYT",
+                                      "CLINIC"
+                                    ]
+                                  },
+                                  "conditional": {
+                                    "type": "boolean"
+                                  },
+                                  "mechanism": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "consequence": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "management": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "tier",
+                                  "conditional",
+                                  "mechanism",
+                                  "consequence",
+                                  "management"
                                 ]
                               }
                             },
@@ -24681,6 +25087,27 @@
                             "weightNotice"
                           ]
                         },
+                        "interactionCheck": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "blockEnabled": {
+                              "type": "boolean"
+                            },
+                            "unverifiedDrugNames": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "required": [
+                            "blockEnabled",
+                            "unverifiedDrugNames"
+                          ]
+                        },
                         "prescriptionNo": {
                           "type": [
                             "string",
@@ -24770,6 +25197,7 @@
                         "doctorAdvice",
                         "warnings",
                         "doseCheck",
+                        "interactionCheck",
                         "prescriptionNo",
                         "standardMode",
                         "documents",
@@ -46700,6 +47128,2141 @@
         }
       }
     },
+    "/api/v1/drug-interactions": {
+      "get": {
+        "tags": [
+          "drug-interaction"
+        ],
+        "summary": "\"Tương tác thuốc\" — liệt kê mọi cặp (Bộ Y tế + phòng khám tự thêm, kể cả cặp đã tạm tắt)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "tier": {
+                                "type": "string",
+                                "enum": [
+                                  "BYT",
+                                  "CLINIC"
+                                ]
+                              },
+                              "sourceRef": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "sourceVersion": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "a": {
+                                "type": "object",
+                                "properties": {
+                                  "label": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 200
+                                  },
+                                  "names": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "groupCodes": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "label",
+                                  "names",
+                                  "groupCodes"
+                                ]
+                              },
+                              "b": {
+                                "type": "object",
+                                "properties": {
+                                  "label": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 200
+                                  },
+                                  "names": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "groupCodes": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "label",
+                                  "names",
+                                  "groupCodes"
+                                ]
+                              },
+                              "severity": {
+                                "type": "string",
+                                "enum": [
+                                  "CONTRAINDICATED",
+                                  "CAUTION"
+                                ]
+                              },
+                              "conditional": {
+                                "type": "boolean"
+                              },
+                              "mechanism": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "consequence": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "management": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "isActive": {
+                                "type": "boolean"
+                              },
+                              "disabledReason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "disabledAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "tier",
+                              "sourceRef",
+                              "sourceVersion",
+                              "a",
+                              "b",
+                              "severity",
+                              "conditional",
+                              "mechanism",
+                              "consequence",
+                              "management",
+                              "isActive",
+                              "disabledReason",
+                              "disabledAt",
+                              "version"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền drug_interaction.read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "drug-interaction"
+        ],
+        "summary": "\"Tương tác thuốc\" — thêm cặp của phòng khám (tầng CLINIC)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "object",
+                    "properties": {
+                      "label": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "names": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "maxItems": 30,
+                        "default": []
+                      },
+                      "groupCodes": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "maxItems": 30,
+                        "default": []
+                      }
+                    },
+                    "required": [
+                      "label"
+                    ]
+                  },
+                  "b": {
+                    "type": "object",
+                    "properties": {
+                      "label": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "names": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "maxItems": 30,
+                        "default": []
+                      },
+                      "groupCodes": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "maxItems": 30,
+                        "default": []
+                      }
+                    },
+                    "required": [
+                      "label"
+                    ]
+                  },
+                  "severity": {
+                    "type": "string",
+                    "enum": [
+                      "CONTRAINDICATED",
+                      "CAUTION"
+                    ]
+                  },
+                  "mechanism": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 2000
+                  },
+                  "consequence": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 2000
+                  },
+                  "management": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 2000
+                  }
+                },
+                "required": [
+                  "a",
+                  "b",
+                  "severity"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Tạo thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "tier": {
+                          "type": "string",
+                          "enum": [
+                            "BYT",
+                            "CLINIC"
+                          ]
+                        },
+                        "sourceRef": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "sourceVersion": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "a": {
+                          "type": "object",
+                          "properties": {
+                            "label": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "names": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "groupCodes": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "required": [
+                            "label",
+                            "names",
+                            "groupCodes"
+                          ]
+                        },
+                        "b": {
+                          "type": "object",
+                          "properties": {
+                            "label": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "names": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "groupCodes": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "required": [
+                            "label",
+                            "names",
+                            "groupCodes"
+                          ]
+                        },
+                        "severity": {
+                          "type": "string",
+                          "enum": [
+                            "CONTRAINDICATED",
+                            "CAUTION"
+                          ]
+                        },
+                        "conditional": {
+                          "type": "boolean"
+                        },
+                        "mechanism": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "consequence": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "management": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        },
+                        "disabledReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "disabledAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "tier",
+                        "sourceRef",
+                        "sourceVersion",
+                        "a",
+                        "b",
+                        "severity",
+                        "conditional",
+                        "mechanism",
+                        "consequence",
+                        "management",
+                        "isActive",
+                        "disabledReason",
+                        "disabledAt",
+                        "version"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Thiếu hoạt chất/nhóm ở một bên, hoặc dữ liệu không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền drug_interaction.manage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Mã nhóm dị ứng chéo không có trong danh mục (DRUG_INTERACTION_UNKNOWN_GROUP)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/drug-interactions/{id}": {
+      "patch": {
+        "tags": [
+          "drug-interaction"
+        ],
+        "summary": "\"Tương tác thuốc\" — sửa cặp của phòng khám, bắt buộc kèm version hiện có",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "object",
+                    "properties": {
+                      "label": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "names": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "maxItems": 30,
+                        "default": []
+                      },
+                      "groupCodes": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "maxItems": 30,
+                        "default": []
+                      }
+                    },
+                    "required": [
+                      "label"
+                    ]
+                  },
+                  "b": {
+                    "type": "object",
+                    "properties": {
+                      "label": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "names": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "maxItems": 30,
+                        "default": []
+                      },
+                      "groupCodes": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "maxItems": 30,
+                        "default": []
+                      }
+                    },
+                    "required": [
+                      "label"
+                    ]
+                  },
+                  "severity": {
+                    "type": "string",
+                    "enum": [
+                      "CONTRAINDICATED",
+                      "CAUTION"
+                    ]
+                  },
+                  "mechanism": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 2000
+                  },
+                  "consequence": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 2000
+                  },
+                  "management": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 2000
+                  },
+                  "version": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
+                  }
+                },
+                "required": [
+                  "a",
+                  "b",
+                  "severity",
+                  "version"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sửa thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "tier": {
+                          "type": "string",
+                          "enum": [
+                            "BYT",
+                            "CLINIC"
+                          ]
+                        },
+                        "sourceRef": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "sourceVersion": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "a": {
+                          "type": "object",
+                          "properties": {
+                            "label": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "names": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "groupCodes": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "required": [
+                            "label",
+                            "names",
+                            "groupCodes"
+                          ]
+                        },
+                        "b": {
+                          "type": "object",
+                          "properties": {
+                            "label": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "names": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "groupCodes": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "required": [
+                            "label",
+                            "names",
+                            "groupCodes"
+                          ]
+                        },
+                        "severity": {
+                          "type": "string",
+                          "enum": [
+                            "CONTRAINDICATED",
+                            "CAUTION"
+                          ]
+                        },
+                        "conditional": {
+                          "type": "boolean"
+                        },
+                        "mechanism": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "consequence": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "management": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        },
+                        "disabledReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "disabledAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "tier",
+                        "sourceRef",
+                        "sourceVersion",
+                        "a",
+                        "b",
+                        "severity",
+                        "conditional",
+                        "mechanism",
+                        "consequence",
+                        "management",
+                        "isActive",
+                        "disabledReason",
+                        "disabledAt",
+                        "version"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền drug_interaction.manage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy (không tồn tại hoặc thuộc công ty khác)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version không khớp (CONCURRENT_MODIFICATION)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Cặp Bộ Y tế không sửa được (DRUG_INTERACTION_BYT_READ_ONLY) hoặc nhóm dị ứng chéo không có trong danh mục",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "drug-interaction"
+        ],
+        "summary": "\"Tương tác thuốc\" — xoá MỀM cặp của phòng khám (cặp Bộ Y tế chỉ tạm tắt được)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true,
+            "name": "version",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Đã xoá",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "ok": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
+                        }
+                      },
+                      "required": [
+                        "ok"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền drug_interaction.manage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version không khớp (CONCURRENT_MODIFICATION)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Cặp Bộ Y tế không xoá được (DRUG_INTERACTION_BYT_READ_ONLY)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/drug-interactions/{id}/disable": {
+      "post": {
+        "tags": [
+          "drug-interaction"
+        ],
+        "summary": "\"Tương tác thuốc\" — tạm tắt cặp Bộ Y tế, lý do bắt buộc (ghi nhật ký)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "version",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Đã tạm tắt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "tier": {
+                          "type": "string",
+                          "enum": [
+                            "BYT",
+                            "CLINIC"
+                          ]
+                        },
+                        "sourceRef": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "sourceVersion": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "a": {
+                          "type": "object",
+                          "properties": {
+                            "label": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "names": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "groupCodes": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "required": [
+                            "label",
+                            "names",
+                            "groupCodes"
+                          ]
+                        },
+                        "b": {
+                          "type": "object",
+                          "properties": {
+                            "label": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "names": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "groupCodes": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "required": [
+                            "label",
+                            "names",
+                            "groupCodes"
+                          ]
+                        },
+                        "severity": {
+                          "type": "string",
+                          "enum": [
+                            "CONTRAINDICATED",
+                            "CAUTION"
+                          ]
+                        },
+                        "conditional": {
+                          "type": "boolean"
+                        },
+                        "mechanism": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "consequence": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "management": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        },
+                        "disabledReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "disabledAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "tier",
+                        "sourceRef",
+                        "sourceVersion",
+                        "a",
+                        "b",
+                        "severity",
+                        "conditional",
+                        "mechanism",
+                        "consequence",
+                        "management",
+                        "isActive",
+                        "disabledReason",
+                        "disabledAt",
+                        "version"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Thiếu lý do",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền drug_interaction.manage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version không khớp (CONCURRENT_MODIFICATION)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Chỉ cặp Bộ Y tế mới tạm tắt được (DRUG_INTERACTION_NOT_BYT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/drug-interactions/{id}/enable": {
+      "post": {
+        "tags": [
+          "drug-interaction"
+        ],
+        "summary": "\"Tương tác thuốc\" — bật lại cặp Bộ Y tế đã tạm tắt",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true,
+            "name": "version",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Đã bật lại",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "tier": {
+                          "type": "string",
+                          "enum": [
+                            "BYT",
+                            "CLINIC"
+                          ]
+                        },
+                        "sourceRef": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "sourceVersion": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "a": {
+                          "type": "object",
+                          "properties": {
+                            "label": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "names": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "groupCodes": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "required": [
+                            "label",
+                            "names",
+                            "groupCodes"
+                          ]
+                        },
+                        "b": {
+                          "type": "object",
+                          "properties": {
+                            "label": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "names": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "groupCodes": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "required": [
+                            "label",
+                            "names",
+                            "groupCodes"
+                          ]
+                        },
+                        "severity": {
+                          "type": "string",
+                          "enum": [
+                            "CONTRAINDICATED",
+                            "CAUTION"
+                          ]
+                        },
+                        "conditional": {
+                          "type": "boolean"
+                        },
+                        "mechanism": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "consequence": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "management": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        },
+                        "disabledReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "disabledAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "tier",
+                        "sourceRef",
+                        "sourceVersion",
+                        "a",
+                        "b",
+                        "severity",
+                        "conditional",
+                        "mechanism",
+                        "consequence",
+                        "management",
+                        "isActive",
+                        "disabledReason",
+                        "disabledAt",
+                        "version"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền drug_interaction.manage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version không khớp (CONCURRENT_MODIFICATION)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Chỉ cặp Bộ Y tế mới bật lại được (DRUG_INTERACTION_NOT_BYT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/prescription-interop/status": {
       "get": {
         "tags": [
@@ -53984,6 +56547,12 @@
                         "prescriptionDoseBlockEnabled": {
                           "type": "boolean"
                         },
+                        "prescriptionInteractionControlEnabled": {
+                          "type": "boolean"
+                        },
+                        "prescriptionInteractionBlockEnabled": {
+                          "type": "boolean"
+                        },
                         "allowFreeTextPrescriptionEnabled": {
                           "type": "boolean"
                         },
@@ -54067,6 +56636,8 @@
                         "prescriptionSplitBlockEnabled",
                         "prescriptionDoseControlEnabled",
                         "prescriptionDoseBlockEnabled",
+                        "prescriptionInteractionControlEnabled",
+                        "prescriptionInteractionBlockEnabled",
                         "allowFreeTextPrescriptionEnabled",
                         "paraclinicalBeforePaymentEnabled",
                         "specimenScanRequired",
@@ -54437,6 +57008,12 @@
                   "prescriptionDoseBlockEnabled": {
                     "type": "boolean"
                   },
+                  "prescriptionInteractionControlEnabled": {
+                    "type": "boolean"
+                  },
+                  "prescriptionInteractionBlockEnabled": {
+                    "type": "boolean"
+                  },
                   "allowFreeTextPrescriptionEnabled": {
                     "type": "boolean"
                   },
@@ -54765,6 +57342,12 @@
                         "prescriptionDoseBlockEnabled": {
                           "type": "boolean"
                         },
+                        "prescriptionInteractionControlEnabled": {
+                          "type": "boolean"
+                        },
+                        "prescriptionInteractionBlockEnabled": {
+                          "type": "boolean"
+                        },
                         "allowFreeTextPrescriptionEnabled": {
                           "type": "boolean"
                         },
@@ -54848,6 +57431,8 @@
                         "prescriptionSplitBlockEnabled",
                         "prescriptionDoseControlEnabled",
                         "prescriptionDoseBlockEnabled",
+                        "prescriptionInteractionControlEnabled",
+                        "prescriptionInteractionBlockEnabled",
                         "allowFreeTextPrescriptionEnabled",
                         "paraclinicalBeforePaymentEnabled",
                         "specimenScanRequired",
@@ -83956,7 +86541,8 @@
                 "TREATMENT_FORM",
                 "SERVICE_DECLINE_REASON",
                 "SUPPLY_GROUP",
-                "BIRTH_DELIVERY_METHOD"
+                "BIRTH_DELIVERY_METHOD",
+                "CROSS_ALLERGY_GROUP"
               ]
             },
             "required": true,
@@ -84031,7 +86617,8 @@
                                   "TREATMENT_FORM",
                                   "SERVICE_DECLINE_REASON",
                                   "SUPPLY_GROUP",
-                                  "BIRTH_DELIVERY_METHOD"
+                                  "BIRTH_DELIVERY_METHOD",
+                                  "CROSS_ALLERGY_GROUP"
                                 ]
                               },
                               "code": {
@@ -84170,6 +86757,24 @@
                               "isDefault": {
                                 "type": "boolean"
                               },
+                              "atcCode": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "crossAllergyGroupCode": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "altNames": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
                               "version": {
                                 "type": "integer",
                                 "exclusiveMinimum": 0
@@ -84193,6 +86798,9 @@
                               "capColor",
                               "abbreviation",
                               "isDefault",
+                              "atcCode",
+                              "crossAllergyGroupCode",
+                              "altNames",
                               "version"
                             ]
                           }
@@ -84363,7 +86971,8 @@
                       "TREATMENT_FORM",
                       "SERVICE_DECLINE_REASON",
                       "SUPPLY_GROUP",
-                      "BIRTH_DELIVERY_METHOD"
+                      "BIRTH_DELIVERY_METHOD",
+                      "CROSS_ALLERGY_GROUP"
                     ]
                   },
                   "code": {
@@ -84431,6 +87040,23 @@
                   },
                   "isDefault": {
                     "type": "boolean"
+                  },
+                  "atcCode": {
+                    "type": "string",
+                    "pattern": "^[A-Z][0-9]{2}[A-Z]{2}[0-9]{2}$"
+                  },
+                  "crossAllergyGroupCode": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "altNames": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "maxItems": 20
                   },
                   "isActive": {
                     "type": "boolean"
@@ -84528,7 +87154,8 @@
                             "TREATMENT_FORM",
                             "SERVICE_DECLINE_REASON",
                             "SUPPLY_GROUP",
-                            "BIRTH_DELIVERY_METHOD"
+                            "BIRTH_DELIVERY_METHOD",
+                            "CROSS_ALLERGY_GROUP"
                           ]
                         },
                         "code": {
@@ -84667,6 +87294,24 @@
                         "isDefault": {
                           "type": "boolean"
                         },
+                        "atcCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "crossAllergyGroupCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "altNames": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
                         "version": {
                           "type": "integer",
                           "exclusiveMinimum": 0
@@ -84690,6 +87335,9 @@
                         "capColor",
                         "abbreviation",
                         "isDefault",
+                        "atcCode",
+                        "crossAllergyGroupCode",
+                        "altNames",
                         "version"
                       ]
                     },
@@ -84906,6 +87554,29 @@
                   "isDefault": {
                     "type": "boolean"
                   },
+                  "atcCode": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "pattern": "^[A-Z][0-9]{2}[A-Z]{2}[0-9]{2}$"
+                  },
+                  "crossAllergyGroupCode": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1
+                  },
+                  "altNames": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "maxItems": 20
+                  },
                   "isActive": {
                     "type": "boolean"
                   },
@@ -85001,7 +87672,8 @@
                             "TREATMENT_FORM",
                             "SERVICE_DECLINE_REASON",
                             "SUPPLY_GROUP",
-                            "BIRTH_DELIVERY_METHOD"
+                            "BIRTH_DELIVERY_METHOD",
+                            "CROSS_ALLERGY_GROUP"
                           ]
                         },
                         "code": {
@@ -85140,6 +87812,24 @@
                         "isDefault": {
                           "type": "boolean"
                         },
+                        "atcCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "crossAllergyGroupCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "altNames": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
                         "version": {
                           "type": "integer",
                           "exclusiveMinimum": 0
@@ -85163,6 +87853,9 @@
                         "capColor",
                         "abbreviation",
                         "isDefault",
+                        "atcCode",
+                        "crossAllergyGroupCode",
+                        "altNames",
                         "version"
                       ]
                     },
@@ -85385,7 +88078,8 @@
                             "TREATMENT_FORM",
                             "SERVICE_DECLINE_REASON",
                             "SUPPLY_GROUP",
-                            "BIRTH_DELIVERY_METHOD"
+                            "BIRTH_DELIVERY_METHOD",
+                            "CROSS_ALLERGY_GROUP"
                           ]
                         },
                         "code": {
@@ -85524,6 +88218,24 @@
                         "isDefault": {
                           "type": "boolean"
                         },
+                        "atcCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "crossAllergyGroupCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "altNames": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
                         "version": {
                           "type": "integer",
                           "exclusiveMinimum": 0
@@ -85547,6 +88259,9 @@
                         "capColor",
                         "abbreviation",
                         "isDefault",
+                        "atcCode",
+                        "crossAllergyGroupCode",
+                        "altNames",
                         "version"
                       ]
                     },
@@ -85771,7 +88486,8 @@
                             "TREATMENT_FORM",
                             "SERVICE_DECLINE_REASON",
                             "SUPPLY_GROUP",
-                            "BIRTH_DELIVERY_METHOD"
+                            "BIRTH_DELIVERY_METHOD",
+                            "CROSS_ALLERGY_GROUP"
                           ]
                         },
                         "code": {
@@ -85910,6 +88626,24 @@
                         "isDefault": {
                           "type": "boolean"
                         },
+                        "atcCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "crossAllergyGroupCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "altNames": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
                         "version": {
                           "type": "integer",
                           "exclusiveMinimum": 0
@@ -85933,6 +88667,9 @@
                         "capColor",
                         "abbreviation",
                         "isDefault",
+                        "atcCode",
+                        "crossAllergyGroupCode",
+                        "altNames",
                         "version"
                       ]
                     },
@@ -97736,6 +100473,9 @@
                               },
                               "unitCount": {
                                 "type": "integer"
+                              },
+                              "doseRuleCount": {
+                                "type": "integer"
                               }
                             },
                             "required": [
@@ -97744,7 +100484,8 @@
                               "name",
                               "itemType",
                               "ingredientCount",
-                              "unitCount"
+                              "unitCount",
+                              "doseRuleCount"
                             ]
                           }
                         },
@@ -97774,6 +100515,9 @@
                               },
                               "unitCount": {
                                 "type": "integer"
+                              },
+                              "doseRuleCount": {
+                                "type": "integer"
                               }
                             },
                             "required": [
@@ -97782,7 +100526,34 @@
                               "name",
                               "itemType",
                               "ingredientCount",
-                              "unitCount"
+                              "unitCount",
+                              "doseRuleCount"
+                            ]
+                          }
+                        },
+                        "doseUpdateRows": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "rowNumber": {
+                                "type": "integer"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "doseRuleCount": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "rowNumber",
+                              "code",
+                              "name",
+                              "doseRuleCount"
                             ]
                           }
                         },
@@ -97858,7 +100629,8 @@
                                   "TREATMENT_FORM",
                                   "SERVICE_DECLINE_REASON",
                                   "SUPPLY_GROUP",
-                                  "BIRTH_DELIVERY_METHOD"
+                                  "BIRTH_DELIVERY_METHOD",
+                                  "CROSS_ALLERGY_GROUP"
                                 ]
                               },
                               "name": {
@@ -98012,6 +100784,7 @@
                       "required": [
                         "validRows",
                         "duplicateRows",
+                        "doseUpdateRows",
                         "errorRows",
                         "newCatalogItems",
                         "mapping",
@@ -98173,6 +100946,9 @@
                         "duplicateCount": {
                           "type": "integer"
                         },
+                        "doseUpdatedCount": {
+                          "type": "integer"
+                        },
                         "errorCount": {
                           "type": "integer"
                         },
@@ -98183,6 +100959,7 @@
                       "required": [
                         "createdCount",
                         "duplicateCount",
+                        "doseUpdatedCount",
                         "errorCount",
                         "newCatalogItemCount"
                       ]

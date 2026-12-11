@@ -88,8 +88,18 @@ export const referenceCatalogCategorySchema = z.enum([
   'SUPPLY_GROUP',
   // "Cách sinh" của Tiền sử sinh (gói Nhi N1, docs/DECISIONS.md #331) — danh mục MỞ: 3 mã cố định seed sẵn (NORMAL/CESAREAN/ASSISTED), phòng khám thêm/sửa/ẩn được; mã mới tự sinh.
   'BIRTH_DELIVERY_METHOD',
+  // Nhóm dị ứng chéo (docs/DECISIONS.md #338) — nhóm hoạt chất dị ứng chéo (Penicillin, Cephalosporin...). `code` seed là mã cố định nguồn, mục phòng khám thêm tự sinh mã; `altNames` để khớp dị nguyên viết tên khác.
+  'CROSS_ALLERGY_GROUP',
 ]);
 export type ReferenceCatalogCategory = z.infer<typeof referenceCatalogCategorySchema>;
+
+/** Mã ATC (WHO) — 7 ký tự (1 chữ, 2 số, 2 chữ, 2 số), KHÔNG bắt buộc (#338). Cùng quy tắc CHECK `reference_catalog_atc_code_chk` ở DB. */
+export const ATC_CODE_PATTERN = /^[A-Z][0-9]{2}[A-Z]{2}[0-9]{2}$/;
+export const atcCodeSchema = z.string().trim().toUpperCase().regex(ATC_CODE_PATTERN, 'Mã ATC gồm 7 ký tự, ví dụ J01CA04.');
+
+/** Mỗi mục `ACTIVE_INGREDIENT`/`CROSS_ALLERGY_GROUP` có tối đa bấy nhiêu tên gọi khác, mỗi tên tối đa 120 ký tự. */
+export const CATALOG_ALT_NAMES_MAX = 20;
+export const catalogAltNamesSchema = z.array(z.string().trim().min(1).max(120)).max(CATALOG_ALT_NAMES_MAX);
 
 /**
  * `code` của category `ICD10_ABBREVIATION` phải là ĐÚNG MỘT từ (chữ/số, không khoảng trắng/dấu câu) —
@@ -181,6 +191,12 @@ export const referenceCatalogItemSchema = z.object({
   abbreviation: z.string().nullable(),
   /** Loại giá dịch vụ MẶC ĐỊNH (docs/DECISIONS.md #268) — CHỈ có ý nghĩa với category PRICE_TYPE, tối đa một mục/công ty; Tiếp nhận tự chọn sẵn mức này. Luôn `false` với category khác. */
   isDefault: z.boolean(),
+  /** Mã ATC — CHỈ có ý nghĩa với ACTIVE_INGREDIENT, không bắt buộc (#338); `null` = chưa có. */
+  atcCode: z.string().nullable(),
+  /** Mã Nhóm dị ứng chéo của hoạt chất — CHỈ có ý nghĩa với ACTIVE_INGREDIENT (#338); `null` = không thuộc nhóm nào. */
+  crossAllergyGroupCode: z.string().nullable(),
+  /** Tên gọi khác — CHỈ có ý nghĩa với ACTIVE_INGREDIENT/CROSS_ALLERGY_GROUP (#338); mảng rỗng nếu không có. */
+  altNames: z.array(z.string()),
   /** Khoá lạc quan (docs/DECISIONS.md #207) — gửi lại khi sửa/ẩn/khôi phục để server phát hiện người khác vừa lưu bản mới. */
   version: z.number().int().positive(),
 });
@@ -226,6 +242,11 @@ export const createReferenceCatalogRequestSchema = z.object({
   direction: referenceCatalogDirectionSchema.optional(),
   /** Chỉ category PRICE_TYPE gửi field này (#268): `true` = đặt làm Loại giá mặc định, mục đang là mặc định khác của công ty tự bỏ cờ trong cùng giao dịch. */
   isDefault: z.boolean().optional(),
+  /** Chỉ ACTIVE_INGREDIENT (#338). */
+  atcCode: atcCodeSchema.optional(),
+  crossAllergyGroupCode: z.string().trim().min(1).optional(),
+  /** ACTIVE_INGREDIENT/CROSS_ALLERGY_GROUP (#338). */
+  altNames: catalogAltNamesSchema.optional(),
   /** Chỉ ItemFormModal của category UNIT/ACADEMIC_TITLE/STAFF_POSITION gửi field này (select "Đang
    * sử dụng"/"Ngưng sử dụng" ngay trong form, cùng mẫu RoomPane/DepartmentPane) — category khác
    * vẫn quản lý trạng thái qua action Xoá/Khôi phục riêng (deactivate/reactivate), không đổi hành
@@ -266,6 +287,10 @@ export const updateReferenceCatalogRequestSchema = z.object({
   direction: referenceCatalogDirectionSchema.optional(),
   /** Chỉ category PRICE_TYPE (#268): `true` = đặt mặc định (mục mặc định cũ tự bỏ cờ), `false` = bỏ cờ (công ty không còn Loại giá mặc định). */
   isDefault: z.boolean().optional(),
+  /** #338 — `null` = xoá giá trị đã đặt (khác `undefined` = không đụng tới). */
+  atcCode: atcCodeSchema.nullable().optional(),
+  crossAllergyGroupCode: z.string().trim().min(1).nullable().optional(),
+  altNames: catalogAltNamesSchema.optional(),
   isActive: z.boolean().optional(),
   /** Bulk-replace đơn giá, đúng ngữ nghĩa như `createReferenceCatalogRequestSchema` — `undefined`
    * (không gửi field) = không đụng tới đơn giá hiện có, mảng rỗng = xoá hết. */

@@ -1,10 +1,10 @@
 import { useMemo, useRef, useState } from 'react';
-import { ArrowCounterClockwise, ListBullets, MagnifyingGlass, PencilSimple, Plus, Trash } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, ListBullets, MagnifyingGlass, PencilSimple, Plus, Trash, UploadSimple } from '@phosphor-icons/react';
 import type { ReferenceCatalogCategory, ReferenceCatalogDirection, ReferenceCatalogItem, SpecimenCapColor } from '@nexamed/shared';
 import { useHasPermission } from '../auth/usePermission';
 import { Button } from '../../shared/ui/Button';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
-import { Combobox } from '../../shared/ui/Combobox';
+import { Combobox, withLegacyValueOption } from '../../shared/ui/Combobox';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { Skeleton } from '../../shared/ui/Skeleton';
@@ -12,6 +12,7 @@ import { EmptyState } from '../../shared/ui/EmptyState';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { SaveFlashBanner } from '../../shared/ui/SaveFlashBanner';
 import { ModalHeader } from '../../shared/ui/ModalHeader';
+import { TagInput } from '../../shared/ui/TagInput';
 import { SelectionCheckbox } from '../../shared/ui/SelectionCheckbox';
 import { CAP_COLOR_META, CAP_COLOR_ORDER, CapColorDot } from '../../shared/ui/SpecimenCapColor';
 import { SelectionToolbar } from '../../shared/ui/SelectionToolbar';
@@ -30,6 +31,7 @@ import {
   useReferenceCatalogQuery,
   useUpdateReferenceCatalogItemMutation,
 } from './reference-catalog.queries';
+import { ActiveIngredientImportDialog } from './ActiveIngredientImportDialog';
 import { ExamTypeFormModal } from './ExamTypeFormModal';
 
 /**
@@ -49,6 +51,8 @@ const AUTO_CODE_CATEGORIES: ReferenceCatalogCategory[] = [
   // Kho Thuốc & Vật tư y tế GĐ1 (docs/DECISIONS.md #146) — cùng lý do UNIT/PAYMENT_METHOD ở trên,
   // không có nguồn dữ liệu chính thức.
   'ACTIVE_INGREDIENT',
+  // Nhóm dị ứng chéo (#338) — nhóm seed có mã cố định nguồn, mục phòng khám thêm tự sinh mã; web không cho nhập mã tay.
+  'CROSS_ALLERGY_GROUP',
   'DRUG_GROUP',
   'DRUG_ROUTE',
   // "Phân nhóm VTYT" (#297) — danh mục mở của vật tư y tế, mã tự sinh.
@@ -159,16 +163,20 @@ export function ReferenceCatalogPane({
   const hideCode = AUTO_CODE_CATEGORIES.includes(category);
   // Cột "Mã BYT"/"Tên đầy đủ chuẩn" hiện cho cả 2 nhóm — chỉ khác nhau ở việc sửa được sau khi
   // tạo hay không (xem `MANUAL_TAXONOMY_CATEGORIES`), không khác gì ở việc HIỂN THỊ cột.
-  const showBytColumns = BYT_TAXONOMY_CATEGORIES.includes(category) || MANUAL_TAXONOMY_CATEGORIES.includes(category);
+  // Hoạt chất (#338) theo mockup đã duyệt: bảng gọn Mã / Tên / ATC / Nhóm / Tên khác / Trạng thái — Mã BYT, Tên đầy đủ, Mô tả vẫn nhập được trong form Sửa.
+  const compactIngredientTable = category === 'ACTIVE_INGREDIENT' || category === 'CROSS_ALLERGY_GROUP';
+  const showBytColumns = !compactIngredientTable && (BYT_TAXONOMY_CATEGORIES.includes(category) || MANUAL_TAXONOMY_CATEGORIES.includes(category));
   const showDescriptionColumn =
-    DESCRIPTION_STATUS_CATEGORIES.includes(category) ||
-    BYT_TAXONOMY_DESCRIPTION_CATEGORIES.includes(category) ||
-    MANUAL_TAXONOMY_CATEGORIES.includes(category);
+    !compactIngredientTable &&
+    (DESCRIPTION_STATUS_CATEGORIES.includes(category) ||
+      BYT_TAXONOMY_DESCRIPTION_CATEGORIES.includes(category) ||
+      MANUAL_TAXONOMY_CATEGORIES.includes(category));
 
   const [search, setSearch] = useState('');
   const [includeInactive, setIncludeInactive] = useState(false);
   const [modal, setModal] = useState<ModalState | null>(null);
   const [deactivateTarget, setDeactivateTarget] = useState<ReferenceCatalogItem | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
 
   const query = useReferenceCatalogQuery(category, includeInactive, { fresh: true });
   const createMutation = useCreateReferenceCatalogItemMutation(category);
@@ -178,6 +186,13 @@ export function ReferenceCatalogPane({
 
   const isAbbreviation = category === 'ICD10_ABBREVIATION';
   const isTreatmentForm = category === 'TREATMENT_FORM';
+  // Hoạt chất (#338): thêm cột Mã ATC / Nhóm dị ứng chéo / Tên khác + lọc theo nhóm; Nhóm dị ứng chéo: chỉ Tên + Tên khác.
+  const isIngredient = category === 'ACTIVE_INGREDIENT';
+  const isCrossGroup = category === 'CROSS_ALLERGY_GROUP';
+  const [groupFilter, setGroupFilter] = useState('');
+  const groupsQuery = useReferenceCatalogQuery('CROSS_ALLERGY_GROUP', true, { enabled: isIngredient });
+  const groupNameByCode = useMemo(() => new Map((groupsQuery.data?.items ?? []).map((g) => [g.code, g.name])), [groupsQuery.data]);
+  const groupOptions = useMemo(() => (groupsQuery.data?.items ?? []).filter((g) => g.isActive).map((g) => ({ value: g.code, label: g.name })), [groupsQuery.data]);
   const [actionError, setActionError] = useState<string | null>(null);
 
   // Phát hiện người khác vừa sửa mục đang mở form Sửa (mẫu `useEditedRecordGuard`; lấy cả mục đã ẩn để tìm đúng bản ghi).
@@ -202,9 +217,16 @@ export function ReferenceCatalogPane({
   const items = useMemo(() => {
     const all = query.data?.items ?? [];
     const q = search.trim().toLowerCase();
-    if (q === '') return all;
-    return all.filter((i) => i.name.toLowerCase().includes(q) || i.code.toLowerCase().includes(q));
-  }, [query.data, search]);
+    const byGroup = isIngredient && groupFilter !== '' ? all.filter((i) => i.crossAllergyGroupCode === groupFilter) : all;
+    if (q === '') return byGroup;
+    return byGroup.filter(
+      (i) =>
+        i.name.toLowerCase().includes(q) ||
+        i.code.toLowerCase().includes(q) ||
+        (i.atcCode ?? '').toLowerCase().includes(q) ||
+        i.altNames.some((n) => n.toLowerCase().includes(q)),
+    );
+  }, [query.data, search, groupFilter, isIngredient]);
 
   const itemIds = useMemo(() => items.map((i) => i.id), [items]);
   const rowSelection = useRowSelection(itemIds);
@@ -237,10 +259,21 @@ export function ReferenceCatalogPane({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={isAbbreviation ? 'Tìm theo từ viết tắt hoặc nội dung...' : 'Tìm theo mã hoặc tên...'}
+              placeholder={isAbbreviation ? 'Tìm theo từ viết tắt hoặc nội dung...' : isIngredient ? 'Tìm theo tên, tên khác, mã ATC…' : 'Tìm theo mã hoặc tên...'}
               className={`${inputClassName} pl-8`}
             />
           </div>
+          {isIngredient && (
+            <div className="w-64">
+              <Combobox
+                id="rc-group-filter"
+                value={groupFilter}
+                onChange={setGroupFilter}
+                placeholder="Nhóm dị ứng chéo: Tất cả"
+                options={[{ value: '', label: 'Nhóm dị ứng chéo: Tất cả' }, ...groupOptions]}
+              />
+            </div>
+          )}
           {canManage && (
             <label className="flex items-center gap-1.5 text-sm text-slate-600">
               <input type="checkbox" checked={includeInactive} onChange={(e) => setIncludeInactive(e.target.checked)} />
@@ -249,10 +282,18 @@ export function ReferenceCatalogPane({
           )}
         </div>
         {canManage && (
-          <Button type="button" onClick={() => setModal({ mode: 'create' })}>
-            <Plus size={16} weight="bold" aria-hidden="true" />
-            Thêm mới
-          </Button>
+          <div className="flex items-center gap-2.5">
+            {isIngredient && (
+              <Button type="button" variant="secondary" onClick={() => setImportOpen(true)}>
+                <UploadSimple size={15} weight="bold" aria-hidden="true" />
+                Nhập Excel
+              </Button>
+            )}
+            <Button type="button" onClick={() => setModal({ mode: 'create' })}>
+              <Plus size={16} weight="bold" aria-hidden="true" />
+              {isIngredient ? 'Thêm hoạt chất' : isCrossGroup ? 'Thêm nhóm' : 'Thêm mới'}
+            </Button>
+          </div>
         )}
       </div>
 
@@ -289,9 +330,13 @@ export function ReferenceCatalogPane({
                       ariaLabel="Chọn tất cả"
                     />
                   </th>
-                  <th className={`${isAbbreviation ? 'w-36' : 'w-24'} px-4 py-2.5 text-center`}>{isAbbreviation ? 'Từ viết tắt' : 'Mã'}</th>
+                  {!isCrossGroup && <th className={`${isAbbreviation ? 'w-36' : 'w-24'} px-4 py-2.5 text-center`}>{isAbbreviation ? 'Từ viết tắt' : 'Mã'}</th>}
                   {showBytColumns && <th className="w-24 px-4 py-2.5 text-center">Mã BYT</th>}
-                  <th className="px-4 py-2.5 text-left">{isAbbreviation ? 'Viết đầy đủ' : 'Tên hiển thị'}</th>
+                  <th className="px-4 py-2.5 text-left">{isAbbreviation ? 'Viết đầy đủ' : isIngredient ? 'Tên hoạt chất' : isCrossGroup ? 'Tên nhóm' : 'Tên hiển thị'}</th>
+                  {isIngredient && <th className="w-28 px-4 py-2.5 text-center">Mã ATC</th>}
+                  {isIngredient && <th className="px-4 py-2.5 text-left">Nhóm dị ứng chéo</th>}
+                  {(isIngredient || isCrossGroup) && <th className="px-4 py-2.5 text-left">Tên khác</th>}
+                  {compactIngredientTable && <th className="w-32 px-4 py-2.5 text-center">Trạng thái</th>}
                   {showBytColumns && <th className="px-4 py-2.5 text-left">Tên đầy đủ chuẩn</th>}
                   {category === 'EXAM_TYPE' && <th className="w-32 px-4 py-2.5 text-center">Đơn giá</th>}
                   {category === 'SPECIMEN_TYPE' && <th className="w-40 px-4 py-2.5 text-center">Màu nắp ống</th>}
@@ -300,7 +345,7 @@ export function ReferenceCatalogPane({
                   {category === 'PRICE_TYPE' && <th className="w-32 px-4 py-2.5 text-center">Mặc định</th>}
                   {showDescriptionColumn && <th className="px-4 py-2.5 text-left">Mô tả</th>}
                   {DESCRIPTION_STATUS_CATEGORIES.includes(category) && <th className="w-32 px-4 py-2.5 text-center">Trạng thái</th>}
-                  <th className="w-24 px-4 py-2.5 text-center">Thứ tự</th>
+                  {!compactIngredientTable && <th className="w-24 px-4 py-2.5 text-center">Thứ tự</th>}
                   {canManage && <th className="w-32 px-4 py-2.5 text-center">Thao tác</th>}
                 </tr>
               </thead>
@@ -310,17 +355,33 @@ export function ReferenceCatalogPane({
                     <td className="px-4 py-2 text-center">
                       <SelectionCheckbox checked={rowSelection.isSelected(item.id)} onChange={() => rowSelection.toggle(item.id)} ariaLabel={`Chọn ${item.name}`} />
                     </td>
-                    <td className="px-4 py-2 text-center text-sm font-semibold text-slate-800">{item.code}</td>
+                    {!isCrossGroup && <td className="px-4 py-2 text-center text-sm font-semibold text-slate-800">{item.code}</td>}
                     {showBytColumns && <td className="px-4 py-2 text-center font-medium text-slate-600">{item.bytCode ?? '—'}</td>}
                     <td className="px-4 py-2 text-left font-medium text-slate-900">
                       {item.name}
                       {/* Category có cột "Trạng thái" riêng (Đang sử dụng/Ngưng sử dụng) — badge "Đã ẩn" ở đây sẽ trùng lặp thông tin. */}
-                      {!item.isActive && !DESCRIPTION_STATUS_CATEGORIES.includes(category) && (
+                      {!item.isActive && !DESCRIPTION_STATUS_CATEGORIES.includes(category) && !compactIngredientTable && (
                         <span className="ml-2">
                           <StatusBadge tone="neutral">Đã ẩn</StatusBadge>
                         </span>
                       )}
                     </td>
+                    {isIngredient && <td className="px-4 py-2 text-center font-medium text-slate-700">{item.atcCode ?? '—'}</td>}
+                    {isIngredient && (
+                      <td className="px-4 py-2 text-left text-slate-700">
+                        {item.crossAllergyGroupCode ? (groupNameByCode.get(item.crossAllergyGroupCode) ?? item.crossAllergyGroupCode) : <span className="text-slate-400">—</span>}
+                      </td>
+                    )}
+                    {(isIngredient || isCrossGroup) && (
+                      <td className="max-w-xs truncate px-4 py-2 text-left text-slate-600" title={item.altNames.join(', ') || undefined}>
+                        {item.altNames.length > 0 ? item.altNames.join(', ') : <span className="text-slate-400">—</span>}
+                      </td>
+                    )}
+                    {compactIngredientTable && (
+                      <td className="px-4 py-2 text-center">
+                        <StatusBadge tone={item.isActive ? 'success' : 'neutral'}>{item.isActive ? 'Đang dùng' : 'Đã ẩn'}</StatusBadge>
+                      </td>
+                    )}
                     {showBytColumns && (
                       <td className="max-w-xs truncate px-4 py-2 text-left text-slate-600" title={item.fullName ?? undefined}>
                         {item.fullName ?? '—'}
@@ -372,7 +433,7 @@ export function ReferenceCatalogPane({
                         <StatusBadge tone={item.isActive ? 'success' : 'neutral'}>{item.isActive ? 'Đang sử dụng' : 'Ngưng sử dụng'}</StatusBadge>
                       </td>
                     )}
-                    <td className="px-4 py-2 text-center text-slate-500">{item.sortOrder}</td>
+                    {!compactIngredientTable && <td className="px-4 py-2 text-center text-slate-500">{item.sortOrder}</td>}
                     {canManage && (
                       <td className="px-4 py-2 text-center">
                         {item.isActive ? (
@@ -404,6 +465,8 @@ export function ReferenceCatalogPane({
 
       <SelectionToolbar count={rowSelection.selectedCount} onClear={rowSelection.clear} />
 
+      {importOpen && isIngredient && <ActiveIngredientImportDialog onClose={() => setImportOpen(false)} />}
+
       {modal && category === 'EXAM_TYPE' && (
         <ExamTypeFormModal
           key={modal.item ? `${modal.item.id}:${modal.item.version}` : 'new'}
@@ -434,6 +497,7 @@ export function ReferenceCatalogPane({
           category={category}
           categoryLabel={categoryLabel}
           hideCode={hideCode}
+          groupOptions={groupOptions}
           otherDefaultName={(query.data?.items ?? []).find((i) => i.isDefault && i.id !== modal.item?.id)?.name}
           mode={modal.mode}
           item={modal.item}
@@ -441,7 +505,7 @@ export function ReferenceCatalogPane({
           onCancel={() => setModal(null)}
           onSubmit={async (dto) => {
             if (modal.mode === 'create') {
-              await createMutation.mutateAsync({ category, ...dto, capColor: dto.capColor ?? undefined, abbreviation: dto.abbreviation ?? undefined });
+              await createMutation.mutateAsync({ category, ...dto, capColor: dto.capColor ?? undefined, abbreviation: dto.abbreviation ?? undefined, atcCode: dto.atcCode ?? undefined, crossAllergyGroupCode: dto.crossAllergyGroupCode ?? undefined });
             } else if (modal.item) {
               await updateMutation.mutateAsync({ id: modal.item.id, body: { ...dto, version: modal.item.version } });
             }
@@ -494,6 +558,7 @@ function ItemFormModal({
   category,
   categoryLabel,
   hideCode,
+  groupOptions,
   otherDefaultName,
   mode,
   item,
@@ -507,6 +572,8 @@ function ItemFormModal({
   categoryLabel: string;
   /** Ẩn hẳn ô "Mã" — server tự sinh (mở rộng ADM-01, 2026-08-20), xem `AUTO_CODE_CATEGORIES`. */
   hideCode: boolean;
+  /** Nhóm dị ứng chéo đang dùng (chỉ category ACTIVE_INGREDIENT chọn) — #338. */
+  groupOptions: { value: string; label: string }[];
   /** Tên Loại giá đang là mặc định của phòng khám (nếu có, không tính mục đang sửa) — để câu giải thích ô "Đặt làm mặc định" nêu đúng mục sẽ thôi làm mặc định. */
   otherDefaultName?: string;
   mode: 'create' | 'edit';
@@ -533,6 +600,10 @@ function ItemFormModal({
     direction?: ReferenceCatalogDirection;
     /** Chỉ Loại giá dịch vụ (PRICE_TYPE) — docs/DECISIONS.md #268. */
     isDefault?: boolean;
+    /** #338 — `null` khi SỬA để xoá giá trị đã đặt. */
+    atcCode?: string | null;
+    crossAllergyGroupCode?: string | null;
+    altNames?: string[];
     isActive?: boolean;
   }) => Promise<void>;
 }) {
@@ -550,6 +621,9 @@ function ItemFormModal({
   const [direction, setDirection] = useState<ReferenceCatalogDirection>(item?.direction ?? 'EXPENSE');
   const [isActive, setIsActive] = useState(item?.isActive ?? true);
   const [isDefault, setIsDefault] = useState(item?.isDefault ?? false);
+  const [atcCode, setAtcCode] = useState(item?.atcCode ?? '');
+  const [groupCode, setGroupCode] = useState(item?.crossAllergyGroupCode ?? '');
+  const [altNames, setAltNames] = useState<string[]>(item?.altNames ?? []);
   const { flashVisible, triggerFlash } = useSaveFlash();
   // Lỗi lưu hiện inline trong form (trùng mã, sai định dạng, xung đột phiên bản...) qua `RecordFormNotice`.
   const { saveError: rawSaveError, run } = useSaveAttempt();
@@ -581,9 +655,13 @@ function ItemFormModal({
   // "Từ viết tắt chẩn đoán" (#206) — `code` là TỪ viết tắt, bắt buộc đúng MỘT từ chữ/số.
   const isAbbreviation = category === 'ICD10_ABBREVIATION';
   const isTreatmentForm = category === 'TREATMENT_FORM';
+  // Hoạt chất / Nhóm dị ứng chéo (#338). Mã ATC KHÔNG bắt buộc — chỉ kiểm định dạng khi có nhập.
+  const isIngredient = category === 'ACTIVE_INGREDIENT';
+  const isCrossGroup = category === 'CROSS_ALLERGY_GROUP';
+  const atcInvalid = isIngredient && atcCode.trim() !== '' && !/^[A-Za-z][0-9]{2}[A-Za-z]{2}[0-9]{2}$/.test(atcCode.trim());
   const treatmentFormCodeInvalid = isTreatmentForm && code.trim() !== '' && !TREATMENT_FORM_CODE_PATTERN.test(code.trim());
   const abbreviationFormatInvalid = isAbbreviation && code.trim() !== '' && !ABBREVIATION_CODE_PATTERN.test(code.trim());
-  const isInvalid = (!hideCode && code.trim() === '') || name.trim() === '' || abbreviationFormatInvalid || treatmentFormCodeInvalid || stale;
+  const isInvalid = (!hideCode && code.trim() === '') || name.trim() === '' || abbreviationFormatInvalid || treatmentFormCodeInvalid || atcInvalid || stale;
   // Từ viết tắt trùng mã có câu riêng (mục có thể đang bị ẩn) thay câu chung của server.
   const saveError =
     rawSaveError && isAbbreviation && rawSaveError.code === 'REFERENCE_CATALOG_DUPLICATE_CODE'
@@ -604,6 +682,9 @@ function ItemFormModal({
       abbreviation: isTechCategory ? (abbreviation.trim() !== '' ? abbreviation.trim() : mode === 'edit' ? null : undefined) : undefined,
       direction: isIncomeExpenseType && !isSystemIncomeExpense ? direction : undefined,
       isDefault: isPriceType ? isDefault : undefined,
+      atcCode: isIngredient ? (atcCode.trim() !== '' ? atcCode.trim().toUpperCase() : mode === 'edit' ? null : undefined) : undefined,
+      crossAllergyGroupCode: isIngredient ? (groupCode !== '' ? groupCode : mode === 'edit' ? null : undefined) : undefined,
+      altNames: isIngredient || isCrossGroup ? altNames : undefined,
       isActive: hasDescriptionAndStatus ? isActive : undefined,
     };
   }
@@ -623,6 +704,9 @@ function ItemFormModal({
     setAbbreviation('');
     setDirection('EXPENSE');
     setIsDefault(false);
+    setAtcCode('');
+    setGroupCode('');
+    setAltNames([]);
     setIsActive(true);
     nameInputRef.current?.focus();
   }
@@ -651,7 +735,7 @@ function ItemFormModal({
       <form className="w-full max-w-xl rounded-lg bg-white p-5 shadow-xl" onSubmit={handleSubmit}>
         <ModalHeader
           icon={ListBullets}
-          title={mode === 'create' ? 'Thêm mục mới' : 'Sửa mục'}
+          title={isIngredient ? (mode === 'create' ? 'Thêm hoạt chất' : 'Sửa hoạt chất') : isCrossGroup ? (mode === 'create' ? 'Thêm nhóm dị ứng chéo' : 'Sửa nhóm dị ứng chéo') : mode === 'create' ? 'Thêm mục mới' : 'Sửa mục'}
           subtitle={`Danh mục: ${categoryLabel}`}
           onClose={onCancel}
         />
@@ -688,7 +772,7 @@ function ItemFormModal({
 
           <div className="flex flex-col gap-1.5">
             <label htmlFor="rc-name" className="text-sm font-semibold text-slate-800">
-              {isUnit ? 'Tên đơn vị' : isAbbreviation ? 'Viết đầy đủ' : 'Tên hiển thị'} <span className="text-rose-500">*</span>
+              {isUnit ? 'Tên đơn vị' : isAbbreviation ? 'Viết đầy đủ' : isIngredient ? 'Tên hoạt chất' : isCrossGroup ? 'Tên nhóm' : 'Tên hiển thị'} <span className="text-rose-500">*</span>
             </label>
             <input
               id="rc-name"
@@ -699,6 +783,49 @@ function ItemFormModal({
               className={inputClassName}
             />
           </div>
+
+          {isIngredient && (
+            <>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="rc-atc" className="text-sm font-semibold text-slate-800">
+                  Mã ATC
+                </label>
+                <input
+                  id="rc-atc"
+                  value={atcCode}
+                  maxLength={7}
+                  onChange={(e) => setAtcCode(e.target.value.toUpperCase())}
+                  placeholder="VD: J01CA04"
+                  aria-invalid={atcInvalid}
+                  className={inputClassName}
+                />
+                <p className={`text-xs ${atcInvalid ? 'font-semibold text-rose-700' : 'text-slate-500'}`}>Không bắt buộc. 7 ký tự, ví dụ J01CA04.</p>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="rc-group" className="text-sm font-semibold text-slate-800">
+                  Nhóm dị ứng chéo
+                </label>
+                <Combobox
+                  id="rc-group"
+                  value={groupCode}
+                  onChange={setGroupCode}
+                  placeholder="Không có"
+                  options={[{ value: '', label: 'Không có' }, ...withLegacyValueOption(groupOptions, groupCode)]}
+                />
+                <p className="text-xs text-slate-500">Dị ứng một chất trong nhóm sẽ báo cả nhóm.</p>
+              </div>
+            </>
+          )}
+
+          {(isIngredient || isCrossGroup) && (
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
+              <label htmlFor="rc-alt-names" className="text-sm font-semibold text-slate-800">
+                Tên khác
+              </label>
+              <TagInput id="rc-alt-names" values={altNames} onChange={setAltNames} />
+              <p className="text-xs text-slate-500">{isIngredient ? 'Tên gọi khác của cùng hoạt chất, dùng để khớp dị nguyên.' : 'Tên gọi khác của nhóm (ví dụ tên tiếng Anh), dùng để khớp dị nguyên.'}</p>
+            </div>
+          )}
 
           {isSpecimenType && (
             <div className="flex flex-col gap-1.5 sm:col-span-2">

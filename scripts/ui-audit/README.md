@@ -82,3 +82,7 @@ Dùng chung `layout-audit.cjs` (cùng đăng nhập, cùng danh sách trang):
 ## Excel quy tắc liều — hộp nhập Thuốc & Vật tư (#336, 11/12/2026)
 
 - `drug-dose-import-check.cjs` — hộp "Nhập Thuốc & Vật tư từ Excel" ở Danh mục Thuốc & Vật tư: file mẫu 7 sheet + nhận diện 5 sheet, thuốc MỚI kèm hàm lượng/bước 0,1/quy tắc, thuốc ĐÃ CÓ (ô trống giữ nguyên, thay cả bộ, file chỉ-cập-nhật vẫn bấm Nhập được), tab "Đã có sẵn" + cột "Cập nhật", chân hộp, bước Kết quả, file lỗi (sheet/cột/dòng + CSV), lỗi 500 khi xem trước, mất mạng khi nhập (không ghi nửa chừng), độ đậm chữ ≤ 600, 360/768/1280/1536/1920/2560 px. File Excel dựng từ chính file xuất của công ty thử (dùng đúng tên danh mục sẵn có nên không rơi vào bước Ghép tên). Chạy ở công ty THỬ (không phải Hòa Hưng), cần `UI_AUDIT_TENANT`; mặt hàng thử tiền tố KIEMEXCEL (không xoá được). Cần `pnpm dev:lan` + API; dừng `dev:lan` bằng `TaskStop`/`Stop-Process` thì phải trả `config.json` từ `config.json.lan-backup` bằng tay.
+
+## Tương tác thuốc (#338, 11/12/2026)
+
+- `drug-interaction-check.cjs` — màn danh mục "Tương tác thuốc": bảng 633 cặp BYT, tìm/lọc, hộp Thêm (hoạt chất + nhóm, hai bên trùng), 503 giữ nguyên dữ liệu, hộp Tạm tắt, lỗi tải danh sách, độ đậm chữ, 3 cỡ màn hình. KHÔNG ghi vào CSDL (chặn POST/PATCH/DELETE bằng regex và dừng nếu có yêu cầu lọt qua); chạy được trên công ty mẫu. Cần API bản build mới + `pnpm dev:lan`.

@@ -7,6 +7,7 @@ import { WarehousePane } from './WarehousePane';
 const PILLS: ConfigScreenPill[] = [
   { key: 'warehouse', label: 'Kho' },
   { key: 'active-ingredient', label: 'Hoạt chất' },
+  { key: 'cross-allergy-group', label: 'Nhóm dị ứng chéo' },
   { key: 'drug-group', label: 'Nhóm thuốc' },
   { key: 'supply-group', label: 'Phân nhóm VTYT' },
   { key: 'drug-route', label: 'Đường dùng' },
@@ -37,6 +38,7 @@ export function WarehouseCatalogPage() {
     <ConfigScreenShell pageLabel="Danh mục kho" pills={PILLS} activePillKey={activePillKey} onSelectPill={setActivePillKey}>
       {activePillKey === 'warehouse' && <WarehousePane />}
       {activePillKey === 'active-ingredient' && <ReferenceCatalogPane category="ACTIVE_INGREDIENT" categoryLabel="Hoạt chất" />}
+      {activePillKey === 'cross-allergy-group' && <ReferenceCatalogPane category="CROSS_ALLERGY_GROUP" categoryLabel="Nhóm dị ứng chéo" />}
       {activePillKey === 'drug-group' && <ReferenceCatalogPane category="DRUG_GROUP" categoryLabel="Nhóm thuốc" />}
       {activePillKey === 'supply-group' && <ReferenceCatalogPane category="SUPPLY_GROUP" categoryLabel="Phân nhóm VTYT" />}
       {activePillKey === 'drug-route' && <ReferenceCatalogPane category="DRUG_ROUTE" categoryLabel="Đường dùng" />}

@@ -70,7 +70,7 @@ export const ADMIN_ANY_PERMISSIONS: ReadonlyArray<readonly [string, string]> = [
 
 /**
  * "Danh mục Chuyên môn" (`/admin/catalog-clinical`): quyền của API mỗi pill gọi (ICD-10 dùng `patient.read`, Từ viết tắt/Dịch vụ khám dùng `reference_catalog.read`, Dị nguyên
- * `allergen_catalog.read`, Mẫu lời dặn `advice_template.read`). Cần ÍT NHẤT MỘT thì trang mới có pill để hiện — vai trò `system_admin` (chỉ quản lý tài khoản/sao lưu) không có cái nào,
+ * `allergen_catalog.read`, Mẫu lời dặn `advice_template.read`, Tương tác thuốc `drug_interaction.read`). Cần ÍT NHẤT MỘT thì trang mới có pill để hiện — vai trò `system_admin` (chỉ quản lý tài khoản/sao lưu) không có cái nào,
  * nên mục menu ẩn và route chặn thay vì mở ra một trang chỉ toàn lỗi 403. Phải khớp các pill ở `CatalogClinicalPage.tsx`; đi cùng `ADMIN_ANY_PERMISSIONS` (nhóm "Quản trị") — cả hai điều kiện đều phải đúng.
  */
 export const CLINICAL_CATALOG_PILL_PERMISSIONS: ReadonlyArray<readonly [string, string]> = [
@@ -78,6 +78,7 @@ export const CLINICAL_CATALOG_PILL_PERMISSIONS: ReadonlyArray<readonly [string, 
   ['reference_catalog', 'read'],
   ['allergen_catalog', 'read'],
   ['advice_template', 'read'],
+  ['drug_interaction', 'read'],
 ];
 
 /** Thêm/sửa nhà cung cấp + đối tác xét nghiệm (#291) — quyền RIÊNG, tách khỏi `drug.*`; xem danh sách cần `supplier.read`. */

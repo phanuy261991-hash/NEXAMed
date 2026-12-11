@@ -7,7 +7,9 @@ import type {
 import { useAppConfig } from '../../app/AppConfigProvider';
 import { queryKey } from '../../shared/api/query-keys';
 import { STALE_REFERENCE_MS } from '../../shared/api/stale-time';
+import type { ImportInput } from '../../shared/api/import-file';
 import {
+  commitIngredientImport,
   createReferenceCatalogItem,
   deactivateReferenceCatalogItem,
   listReferenceCatalog,
@@ -50,6 +52,12 @@ export function useUpdateReferenceCatalogItemMutation(category: ReferenceCatalog
     mutationFn: ({ id, body }: { id: string; body: UpdateReferenceCatalogRequest }) => updateReferenceCatalogItem(id, body),
     onSuccess: invalidate,
   });
+}
+
+/** Nhập Excel Hoạt chất: ghi cả lô trong một giao dịch ở máy chủ; thành công thì tải lại danh sách hoạt chất. */
+export function useCommitIngredientImportMutation() {
+  const invalidate = useInvalidateReferenceCatalog('ACTIVE_INGREDIENT');
+  return useMutation({ mutationFn: (input: ImportInput) => commitIngredientImport(input), onSuccess: invalidate });
 }
 
 export function useDeactivateReferenceCatalogItemMutation(category: ReferenceCatalogCategory) {

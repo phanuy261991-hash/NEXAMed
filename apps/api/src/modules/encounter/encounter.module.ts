@@ -7,6 +7,7 @@ import { PrintTemplateModule } from '../print-template/print-template.module';
 import { GeoModule } from '../geo/geo.module';
 import { WorkShiftAssignmentModule } from '../work-shift-assignment/work-shift-assignment.module';
 import { ReferenceCatalogModule } from '../reference-catalog/reference-catalog.module';
+import { DrugInteractionModule } from '../drug-interaction/drug-interaction.module';
 import { PrescriptionInteropModule } from '../prescription-interop/prescription-interop.module';
 import { EncounterController } from './encounter.controller';
 import { EncounterService } from './encounter.service';
@@ -50,12 +51,13 @@ import { EncounterReaderAdapter } from '../../infrastructure/encounter/encounter
  * (packages/core) qua `@Inject()` thẳng token, KHÔNG thêm `InventoryModule`/`StockAvailabilityModule`
  * vào `imports` ở trên — giữ đúng nguyên tắc một chiều đã ghi. `StockAvailabilityModule` (module
  * `inventory`) đăng ký token này dạng `@Global()`, tự `imports: [InventoryModule]` phía nó.
+ * `imports: [..., DrugInteractionModule]` (#338) — kiểm tương tác thuốc đọc quy tắc đang bật bằng `DrugInteractionRepository` TRONG transaction của đơn thuốc (chỉ đọc, không port).
  * Liên thông đơn thuốc quốc gia GĐ3 (#242): `imports: [..., PrescriptionInteropModule]` — xếp đơn vào hàng chờ gửi TRONG transaction ký/đính chính (dùng chung `PrescriptionSubmissionRepository`, đúng tiền lệ #042)
  * và đọc công tắc liên thông; `ReferenceCatalogModule` cho `REFERENCE_CATALOG_READER_PORT` (tên đơn vị tính). Chiều ngược (module liên thông cần dữ liệu lượt khám để gửi) đi qua
  * `INTEROP_SUBMISSION_SOURCE_PORT` do `PrescriptionInteropSourceModule` (@Global) cung cấp từ `PrescriptionInteropDataService` (export ở đây).
  */
 @Module({
-  imports: [PatientModule, ClinicModule, BillingModule, GeoModule, PrintTemplateModule, WorkShiftAssignmentModule, ReferenceCatalogModule, PrescriptionInteropModule],
+  imports: [PatientModule, ClinicModule, BillingModule, GeoModule, PrintTemplateModule, WorkShiftAssignmentModule, ReferenceCatalogModule, PrescriptionInteropModule, DrugInteractionModule],
   controllers: [EncounterController],
   providers: [
     EncounterService,

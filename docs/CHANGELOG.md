@@ -2,6 +2,25 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 11/12/2026 — Excel nhập/xuất Tương tác thuốc và nhập Hoạt chất (`docs/DECISIONS.md` #338)
+
+- **Tương tác thuốc**: nút "Xuất Excel" (cần `drug_interaction.read`, ghi nhật ký `drug_interaction.exported`; xuất MỌI cặp kèm cột Nguồn/Trạng thái) và "Nhập Excel" (cần `drug_interaction.manage`) ở màn danh mục. Chỉ tạo cặp tầng "Phòng khám"; cặp đã có (cả Bộ Y tế, cả đã tắt) vào "Đã có sẵn" kèm nguồn; hoạt chất/nhóm tra theo TÊN (hoặc tên khác), nhóm viết kèm "(nhóm)", nhiều mục ngăn bằng ";"; không tự tạo danh mục. Ghi trong MỘT transaction qua `DrugInteractionService.createInTx`.
+- **Hoạt chất**: nút "Nhập Excel" ở màn Hoạt chất (cần `reference_catalog.manage`, không có nút Xuất): cột Tên*, Mã ATC, Nhóm dị ứng chéo, Tên khác, Mã BYT, Tên đầy đủ chuẩn; trùng tên hoặc tên khác (kể cả đã ẩn) → "Đã có sẵn" kèm tên mục đang có; mã HC tự cấp qua `ReferenceCatalogService.createInTx`.
+- Bảng xem trước hiện TÊN CHÍNH đã khớp danh mục (kèm "Trong file: …" khi chữ gõ khác); tên lạ báo lỗi kèm "Gần giống: …" (hàm thuần `suggestClosestNames` ở `packages/core`, tối đa 3 gợi ý, 150 lần/file) — chỉ gợi ý, không tự thay.
+- **Lỗi đã sửa khi chạy thử**: xuất rồi nhập lại file xuất báo 31 dòng lỗi vì cặp Bộ Y tế có tên chưa nằm trong danh mục hoạt chất (Tamoxifen, Sumatriptan…) hoặc danh sách tên đồng nghĩa ("Ciclosporin; Cyclosporin; Ciclosporin A"), và hai cặp khác nhau cùng khoá chuẩn hoá bị báo "lặp trong file". Nay chữ gõ trùng một cặp ĐÃ CÓ thì là "Đã có sẵn", và kiểm "đã có" đi trước kiểm "lặp trong file". Test chặn tái phạm: `drug-interaction-import-http.spec.ts` ca "nhập lại FILE XUẤT nguyên vẹn".
+- Kiểm: API `drug-interaction-import-http.spec` 18 ca, `active-ingredient-import-http.spec` 15 ca, core `suggest-names.spec` 4 ca; `tsc` + ESLint web/API/core/shared. **Chưa kiểm Chrome LAN cho hai hộp nhập.** Không migration; thêm nhãn nhật ký `drug_interaction.imported/exported`, `active_ingredient.imported`.
+
+## 11/12/2026 — Màn danh mục "Tương tác thuốc" (`docs/DECISIONS.md` #338)
+
+- Pill "Tương tác thuốc" ở Danh mục Chuyên môn (`features/drug-interaction/`, quyền xem `drug_interaction.read`, thêm vào `CLINICAL_CATALOG_PILL_PERMISSIONS`): khung "Cấu hình kiểm tra tương tác" (2 công tắc, người có `clinic_config.update`), tìm không dấu + lọc nguồn, bảng 5 cột (cặp BYT mờ + "Đã tắt" khi tạm tắt), hộp Thêm/Sửa cặp (mỗi bên MỘT hoạt chất hoặc MỘT nhóm dị ứng chéo, Mức, Khuyến cáo, "Lưu và nhập tiếp"), hộp "Tạm tắt cặp" (lý do bắt buộc), Bật lại, Xoá cặp phòng khám. Thêm `shared/ui/ToggleSwitch.tsx`.
+- Chưa làm trong mockup: công tắc "Kiểm cả thuốc bệnh nhân đang dùng" (cùng đợt "Thuốc đang dùng") — đang ẩn. Nút Nhập/Xuất Excel đã làm ở mục "Excel nhập/xuất Tương tác thuốc và nhập Hoạt chất" ngay trên.
+- Kiểm: `pnpm exec tsc` web + ESLint sạch; Chrome LAN `scripts/ui-audit/drug-interaction-check.cjs` đạt hết (chặn mọi yêu cầu ghi nên không ghi vào công ty). **Bẫy đã gặp**: mẫu glob `'**/api/v1/drug-interactions**'` của Playwright KHÔNG khớp `/drug-interactions/<id>/disable` nên bản đầu của script đã Tạm tắt THẬT 3 cặp BYT ở công ty mẫu (đã Bật lại qua API, version các cặp đó = 3 và có nhật ký tạm tắt/bật lại); script nay dùng regex + dừng ngay nếu thấy yêu cầu ghi lọt qua.
+
+## 11/12/2026 — Cảnh báo dị nguyên (PRE-03) so thêm hoạt chất CÓ CẤU TRÚC
+
+- `packages/core/src/prescription/warnings.ts` `findAllergyMatches`: ngoài tên thuốc và ô chữ `activeIngredient`, so thêm `ingredientNames` (hoạt chất có cấu trúc `drug_ingredient`) — như PRE-02. **Nguyên nhân**: bệnh nhân dị ứng Amoxicillin, kê thuốc có hoạt chất cấu trúc Amoxicillin nhưng tên thương mại và ô chữ hoạt chất khác ("Augmentin"/"Amox/Clav") thì KHÔNG báo. **Chặn tái phạm**: core `warnings.spec.ts` +2 ca; API `prescription-http.spec.ts` +1 ca (thuốc cấu trúc, tên + ô chữ không chứa tên dị nguyên). Không đổi schema/giao diện.
+- Còn giới hạn đã biết (chưa làm, cần bảng ánh xạ hoạt chất ↔ nhóm thuốc): dị ứng theo NHÓM (Penicillin ↔ Amoxicillin), tên gọi khác (Aspirin ↔ Acid acetylsalicylic), gõ sai chính tả, hoạt chất khác cách viết hàm lượng ("Paracetamol" ↔ "Paracetamol 500mg").
+
 ## 11/12/2026 — Chấm số sidebar, cột STT kết quả cận lâm sàng, seed ca chụp bài 5 + bài 6, nhãn "Đính chính hồ sơ khám" (`docs/DECISIONS.md` #337)
 
 - Sidebar (`shared/layout/Sidebar.tsx`): chấm số cạnh mục menu (vd "Hàng đợi khám") cao cố định 20px, chữ 12px, số căn giữa — bản cũ chữ 10px, không có chiều cao nên số nhỏ và lệch.

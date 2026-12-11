@@ -365,13 +365,25 @@ export type PrescriptionDocument = z.infer<typeof prescriptionDocumentSchema>;
  * `drugNames` liệt kê thuốc liên quan để bác sĩ đối chiếu.
  */
 export const prescriptionWarningSchema = z.object({
-  kind: z.enum(['duplicate_active_ingredient', 'allergy', 'stock_insufficient', 'not_splittable']),
+  kind: z.enum(['duplicate_active_ingredient', 'allergy', 'stock_insufficient', 'not_splittable', 'interaction']),
   label: z.string(),
   drugNames: z.array(z.string()),
   /** Khoá định danh cảnh báo (`<kind>:<nhãn chuẩn hoá>`) — dùng để "Bỏ qua cảnh báo này" (#228). */
   key: z.string(),
   /** Có giá trị khi bác sĩ đã bỏ qua cảnh báo này TRÊN ĐƠN HIỆN TẠI (chỉ `duplicate_active_ingredient` và `not_splittable` bỏ qua được). */
   acknowledged: z.object({ at: z.string(), byName: z.string(), reason: z.string().nullable() }).nullable(),
+  /** Chỉ `interaction` (#338): mức của cặp — Chống chỉ định (đỏ) hoặc Thận trọng (vàng). */
+  severity: z.enum(['CONTRAINDICATED', 'CAUTION']).optional(),
+  /** Chỉ `interaction` (#338): nguồn và nội dung giải thích của cặp. `conditional` = cặp Bộ Y tế in đậm (chống chỉ định có điều kiện/nên tránh). */
+  interaction: z
+    .object({
+      tier: z.enum(['BYT', 'CLINIC']),
+      conditional: z.boolean(),
+      mechanism: z.string().nullable(),
+      consequence: z.string().nullable(),
+      management: z.string().nullable(),
+    })
+    .optional(),
 });
 export type PrescriptionWarning = z.infer<typeof prescriptionWarningSchema>;
 
@@ -447,6 +459,17 @@ export const prescriptionDoseCheckSchema = z.object({
 });
 export type PrescriptionDoseCheck = z.infer<typeof prescriptionDoseCheckSchema>;
 
+/**
+ * "Kiểm tương tác thuốc" (#338) — chỉ đơn NHÁP khi phòng khám bật công tắc; `null` = tắt hoặc đơn đã ký.
+ * `unverifiedDrugNames`: thuốc chưa có hoạt chất có cấu trúc (kê tự do/chưa khai) nên CHƯA kiểm được — web nói rõ để bác sĩ tự đối chiếu.
+ * `blockEnabled`: bật "Chặn ký khi có chống chỉ định tương tác" — cặp Chống chỉ định chưa bỏ qua (kèm lý do) thì không ký được.
+ */
+export const prescriptionInteractionCheckSchema = z.object({
+  blockEnabled: z.boolean(),
+  unverifiedDrugNames: z.array(z.string()),
+});
+export type PrescriptionInteractionCheck = z.infer<typeof prescriptionInteractionCheckSchema>;
+
 export const prescriptionSchema = z.object({
   id: z.string().uuid(),
   encounterId: z.string().uuid(),
@@ -457,6 +480,8 @@ export const prescriptionSchema = z.object({
   warnings: z.array(prescriptionWarningSchema),
   /** Kiểm soát liều (#334); `null` = công tắc tắt, đơn đã ký hoặc không có thuốc nào có quy tắc. */
   doseCheck: prescriptionDoseCheckSchema.nullable(),
+  /** Kiểm tương tác thuốc (#338); `null` = công tắc tắt hoặc đơn đã ký. Cảnh báo tương tác nằm trong `warnings` (kind `interaction`). */
+  interactionCheck: prescriptionInteractionCheckSchema.nullable(),
   /** "Mã đơn thuốc thật" (docs/DECISIONS.md #169) — sinh lúc KÝ (`null` khi còn nháp). Đính chính
    * (`amend`) GIỮ NGUYÊN mã của bản gốc, không sinh mã mới. */
   prescriptionNo: z.string().nullable(),

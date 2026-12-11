@@ -21,6 +21,11 @@ export interface PrescriptionDrugLine {
    * text cũ; thuốc nhập trước GĐ1 chưa có cấu trúc thì để trống/bỏ qua → vẫn so theo `activeIngredient` như trước.
    */
   ingredientNames?: string[];
+  /**
+   * Tên GỌI KHÁC của các hoạt chất có cấu trúc + tên và tên khác của NHÓM DỊ ỨNG CHÉO của chúng (#338) — chỉ dùng cho PRE-03: dị nguyên "Penicillin" khớp mọi
+   * thuốc có hoạt chất trong nhóm Penicillin, dị nguyên "Sulfonamide" khớp nhóm Sulfonamid (tên khác của nhóm). Khớp theo CẢ TỪ (xem `matchesAlias`), không theo chuỗi con.
+   */
+  ingredientAliases?: string[];
 }
 
 export interface DuplicateActiveIngredientWarning {
@@ -76,6 +81,22 @@ export interface AllergyWarning {
  * khi một chuỗi chứa chuỗi kia — bỏ sót là có thể xảy ra với tên thương mại khác hẳn tên hoạt chất,
  * đây là CẢNH BÁO MỀM, không phải kiểm tra dược lý đầy đủ.
  */
+/** Tên khác/nhóm ngắn hơn bấy nhiêu ký tự (đã chuẩn hoá) chỉ khớp khi TRÙNG HẲN — tránh "ASA", "BPO" lọt vào chuỗi dài không liên quan. */
+const ALIAS_SUBSTRING_MIN_LENGTH = 4;
+
+/** `needle` có trong `haystack` như MỘT CỤM TỪ nguyên (đứng giữa ranh giới chữ/số). Cả hai đã chuẩn hoá. */
+function containsWholeWords(haystack: string, needle: string): boolean {
+  const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(^|[^a-z0-9])${escaped}($|[^a-z0-9])`).test(haystack);
+}
+
+/** Dị nguyên (đã chuẩn hoá) khớp một tên khác/tên nhóm: trùng hẳn, hoặc một bên chứa bên kia như cụm từ nguyên (chỉ khi tên đủ dài). */
+function matchesAlias(allergen: string, alias: string): boolean {
+  if (alias === allergen) return true;
+  if (alias.length < ALIAS_SUBSTRING_MIN_LENGTH || allergen.length < ALIAS_SUBSTRING_MIN_LENGTH) return false;
+  return containsWholeWords(alias, allergen) || containsWholeWords(allergen, alias);
+}
+
 export function findAllergyMatches(lines: PrescriptionDrugLine[], allergenNames: string[]): AllergyWarning[] {
   const normalizedAllergens = allergenNames.map((name) => ({ raw: name, normalized: stripVietnameseDiacritics(name) })).filter((a) => a.normalized.length > 0);
   if (normalizedAllergens.length === 0) return [];
@@ -83,8 +104,11 @@ export function findAllergyMatches(lines: PrescriptionDrugLine[], allergenNames:
   const warnings: AllergyWarning[] = [];
   for (const allergen of normalizedAllergens) {
     const matchedLines = lines.filter((line) => {
-      const candidates = [line.drugName, line.activeIngredient ?? ''].map(stripVietnameseDiacritics).filter((c) => c.length > 0);
-      return candidates.some((c) => c.includes(allergen.normalized) || allergen.normalized.includes(c));
+      // Gồm cả hoạt chất CÓ CẤU TRÚC (như PRE-02): thuốc có cấu trúc mà ô chữ hoạt chất ghi khác ("Amox/Clav") vẫn bị bắt.
+      const candidates = [line.drugName, line.activeIngredient ?? '', ...(line.ingredientNames ?? [])].map(stripVietnameseDiacritics).filter((c) => c.length > 0);
+      if (candidates.some((c) => c.includes(allergen.normalized) || allergen.normalized.includes(c))) return true;
+      // Tên khác của hoạt chất + tên/tên khác của NHÓM dị ứng chéo (#338): dị nguyên là tên nhóm → báo mọi thuốc trong nhóm.
+      return (line.ingredientAliases ?? []).map(stripVietnameseDiacritics).some((alias) => alias.length > 0 && matchesAlias(allergen.normalized, alias));
     });
     if (matchedLines.length === 0) continue;
     warnings.push({

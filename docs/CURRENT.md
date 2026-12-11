@@ -2,13 +2,14 @@
 
 Bức tranh HIỆN TẠI của dự án (viết lại bản gọn 09/12/2026). **Không phải nhật ký**: nhật ký ở `docs/CHANGELOG.md`, quyết định ở `docs/DECISIONS.md`, việc chưa xong ở `docs/TASK.md`. Bản dài cũ (mọi đợt đến 09/12/2026): `docs/archive/CURRENT-den-2026-12-09.md` (và các bản trước cùng thư mục) — chỉ mở khi cần tra một mục cụ thể.
 
-**Bàn giao mới nhất (đọc cùng file này): `docs/handoffs/HANDOFF-2026-12-11-sau-seed-chup-anh-bai-5-6.md`.** Bản cũ ở `docs/archive/handoffs/`, bỏ qua.
+**Bàn giao mới nhất (đọc cùng file này): `docs/handoffs/HANDOFF-2026-12-11-excel-tuong-tac-hoat-chat-xong-con-kiem-chrome.md`.** Bản cũ ở `docs/archive/handoffs/`, bỏ qua.
 
 ## Bức tranh hiện tại
 
 - **Phiên bản `0.9.9`** (tag `v0.9.9` = `29fa6fe3`, 04/12/2026). Chốt `1.0.0` SAU pilot; đang pilot tại phòng khám thật. Dev dùng công ty mẫu "Phòng khám Đa khoa Hòa Hưng" (nội khoa người lớn), dựng sạch bằng `node scripts/demo-data/rebuild-demo.mjs --yes` (#321); đăng nhập `giamdoc` / `HoaHung@2026`; id công ty ở `apps/web/public/config.json`.
 - **Phạm vi v1**: danh sách chốt ở `CLAUDE.md` mục "Phạm vi v1", chi tiết `docs/product/scope-v1.md`.
-- **Hạ tầng**: Node 26 (#253), NestJS 11, Vite 6/Vitest 4. Chi nhánh Đợt 1–3 xong (chưa bật chi nhánh 2 ở khách thật). SaaS nền + Khu quản trị xong, còn hạ tầng thật (chờ báo giá). Trình cài đặt `nexamed-setup` xong (kiểm Docker thật + máy ảo Linux; chưa kiểm Let's Encrypt/NAS/Windows sạch). CI GitHub xanh đến `1e16972e` (11/12/2026). **Dữ liệu chụp ảnh fanpage** (bài 5 màn khám, bài 6 ký/đính chính): `scripts/demo-data/seed-demo-photoshoot.mjs`, `seed-demo-signed-record.mjs` (README demo-data; #337).
+- **Hạ tầng**: Node 26 (#253), NestJS 11, Vite 6/Vitest 4. Chi nhánh Đợt 1–3 xong (chưa bật chi nhánh 2 ở khách thật). SaaS nền + Khu quản trị xong, còn hạ tầng thật (chờ báo giá). Trình cài đặt `nexamed-setup` xong (kiểm Docker thật + máy ảo Linux; chưa kiểm Let's Encrypt/NAS/Windows sạch). CI GitHub xanh đến `4e90ffa5` (11/12/2026). **Dữ liệu chụp ảnh fanpage** (bài 5 màn khám, bài 6 ký/đính chính): `scripts/demo-data/seed-demo-photoshoot.mjs`, `seed-demo-signed-record.mjs` (README demo-data; #337).
+- **Kho hoạt chất + Tương tác thuốc (#338, 11/12/2026) — ĐANG LÀM, đã commit + push (11/12/2026)**: kho 496 hoạt chất + 108 nhóm dị ứng chéo + khớp dị nguyên theo nhóm xong. Tương tác thuốc hai tầng (QĐ 5948, 633 cặp Bộ Y tế + cặp phòng khám tự thêm): API + cảnh báo khi kê đơn + tab Kê đơn xong, test đạt. Màn danh mục "Tương tác thuốc" (2 công tắc, bảng, Thêm/Sửa/Tạm tắt/Xoá) xong, kiểm Chrome LAN đạt (11/12/2026). **Excel nhập/xuất (Tương tác thuốc + Hoạt chất) xong** (API + web + test; CHƯA kiểm Chrome LAN hai hộp nhập). **Còn**: công tắc "Kiểm cả thuốc bệnh nhân đang dùng" + thuốc đang dùng ngoài phòng khám, lời giải thích cho cảnh báo dị nguyên — mockup `e3b5eec8-3b59-4a28-a56c-542b7c475e15` (đọc bằng `read_file`), chi tiết ở bàn giao.
 - **Quy tắc thường trực**: xem `CLAUDE.md` (4 câu hỏi chi nhánh, LAN HTTP, màn lỗi cụ thể, một request = một transaction, báo cáo có Excel + In, tệp gắn bệnh nhân về tab Hình ảnh & Tài liệu).
 
 ## Gói Nhi khoa (#329–#331)

@@ -152,6 +152,12 @@ import {
   createAdviceTemplateRequestSchema,
   updateAdviceTemplateRequestSchema,
   adviceTemplateSchema,
+  createDrugInteractionRequestSchema,
+  disableDrugInteractionRequestSchema,
+  drugInteractionItemSchema,
+  drugInteractionVersionQuerySchema,
+  listDrugInteractionsResponseSchema,
+  updateDrugInteractionRequestSchema,
   listAdviceTemplatesResponseSchema,
   listAdviceTemplatesQuerySchema,
   prescriptionInteropSettingsResponseSchema,
@@ -2768,6 +2774,114 @@ registry.registerPath({
     403: errorResponse('Không có quyền advice_template.manage'),
     404: errorResponse('Không tìm thấy (không tồn tại hoặc thuộc tenant khác)'),
     409: errorResponse('Trùng tên mẫu, hoặc version không khớp (CONCURRENT_MODIFICATION)'),
+  },
+});
+
+// ---------------------------------------------------------------------------------------------
+// Tương tác thuốc hai tầng (docs/DECISIONS.md #338) — dữ liệu chung cả công ty
+// ---------------------------------------------------------------------------------------------
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/drug-interactions',
+  tags: ['drug-interaction'],
+  summary: '"Tương tác thuốc" — liệt kê mọi cặp (Bộ Y tế + phòng khám tự thêm, kể cả cặp đã tạm tắt)',
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: jsonResponse('Thành công', envelope(listDrugInteractionsResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền drug_interaction.read'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/drug-interactions',
+  tags: ['drug-interaction'],
+  summary: '"Tương tác thuốc" — thêm cặp của phòng khám (tầng CLINIC)',
+  security: [{ bearerAuth: [] }],
+  request: { body: { content: { 'application/json': { schema: createDrugInteractionRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Tạo thành công', envelope(drugInteractionItemSchema)),
+    400: errorResponse('Thiếu hoạt chất/nhóm ở một bên, hoặc dữ liệu không hợp lệ'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền drug_interaction.manage'),
+    422: errorResponse('Mã nhóm dị ứng chéo không có trong danh mục (DRUG_INTERACTION_UNKNOWN_GROUP)'),
+  },
+});
+
+registry.registerPath({
+  method: 'patch',
+  path: '/api/v1/drug-interactions/{id}',
+  tags: ['drug-interaction'],
+  summary: '"Tương tác thuốc" — sửa cặp của phòng khám, bắt buộc kèm version hiện có',
+  security: [{ bearerAuth: [] }],
+  request: {
+    params: z.object({ id: z.string().uuid() }),
+    body: { content: { 'application/json': { schema: updateDrugInteractionRequestSchema } } },
+  },
+  responses: {
+    200: jsonResponse('Sửa thành công', envelope(drugInteractionItemSchema)),
+    400: errorResponse('Dữ liệu không hợp lệ'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền drug_interaction.manage'),
+    404: errorResponse('Không tìm thấy (không tồn tại hoặc thuộc công ty khác)'),
+    409: errorResponse('Version không khớp (CONCURRENT_MODIFICATION)'),
+    422: errorResponse('Cặp Bộ Y tế không sửa được (DRUG_INTERACTION_BYT_READ_ONLY) hoặc nhóm dị ứng chéo không có trong danh mục'),
+  },
+});
+
+registry.registerPath({
+  method: 'delete',
+  path: '/api/v1/drug-interactions/{id}',
+  tags: ['drug-interaction'],
+  summary: '"Tương tác thuốc" — xoá MỀM cặp của phòng khám (cặp Bộ Y tế chỉ tạm tắt được)',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }), query: drugInteractionVersionQuerySchema },
+  responses: {
+    200: jsonResponse('Đã xoá', envelope(z.object({ ok: z.literal(true) }))),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền drug_interaction.manage'),
+    404: errorResponse('Không tìm thấy'),
+    409: errorResponse('Version không khớp (CONCURRENT_MODIFICATION)'),
+    422: errorResponse('Cặp Bộ Y tế không xoá được (DRUG_INTERACTION_BYT_READ_ONLY)'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/drug-interactions/{id}/disable',
+  tags: ['drug-interaction'],
+  summary: '"Tương tác thuốc" — tạm tắt cặp Bộ Y tế, lý do bắt buộc (ghi nhật ký)',
+  security: [{ bearerAuth: [] }],
+  request: {
+    params: z.object({ id: z.string().uuid() }),
+    body: { content: { 'application/json': { schema: disableDrugInteractionRequestSchema } } },
+  },
+  responses: {
+    200: jsonResponse('Đã tạm tắt', envelope(drugInteractionItemSchema)),
+    400: errorResponse('Thiếu lý do'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền drug_interaction.manage'),
+    404: errorResponse('Không tìm thấy'),
+    409: errorResponse('Version không khớp (CONCURRENT_MODIFICATION)'),
+    422: errorResponse('Chỉ cặp Bộ Y tế mới tạm tắt được (DRUG_INTERACTION_NOT_BYT)'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/drug-interactions/{id}/enable',
+  tags: ['drug-interaction'],
+  summary: '"Tương tác thuốc" — bật lại cặp Bộ Y tế đã tạm tắt',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }), query: drugInteractionVersionQuerySchema },
+  responses: {
+    200: jsonResponse('Đã bật lại', envelope(drugInteractionItemSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền drug_interaction.manage'),
+    404: errorResponse('Không tìm thấy'),
+    409: errorResponse('Version không khớp (CONCURRENT_MODIFICATION)'),
+    422: errorResponse('Chỉ cặp Bộ Y tế mới bật lại được (DRUG_INTERACTION_NOT_BYT)'),
   },
 });
 

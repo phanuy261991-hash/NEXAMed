@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { REFERENCE_CATALOG_READER_PORT } from '@nexamed/core';
+import { ActiveIngredientImportController } from './active-ingredient-import.controller';
+import { ActiveIngredientImportService } from './active-ingredient-import.service';
 import { ReferenceCatalogController } from './reference-catalog.controller';
 import { ReferenceCatalogService } from './reference-catalog.service';
 import { ReferenceCatalogRepository } from './reference-catalog.repository';
@@ -13,9 +15,10 @@ import { ReferenceCatalogReaderAdapter } from '../../infrastructure/reference-ca
  * `IamModule` cho `AppointmentModule` (S2-09).
  */
 @Module({
-  controllers: [ReferenceCatalogController],
+  controllers: [ActiveIngredientImportController, ReferenceCatalogController],
   providers: [
     ReferenceCatalogService,
+    ActiveIngredientImportService,
     ReferenceCatalogRepository,
     ExamTypePriceRepository,
     { provide: REFERENCE_CATALOG_READER_PORT, useClass: ReferenceCatalogReaderAdapter },

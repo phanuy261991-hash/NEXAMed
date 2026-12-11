@@ -83,6 +83,10 @@ import {
   type BranchDirectoryPort,
   maxDataScope,
   DrugInternalUseOnlyError,
+  findDrugInteractions,
+  PrescriptionInteractionBlockedError,
+  PrescriptionInteractionReasonRequiredError,
+  type InteractionDrugLine,
 } from '@nexamed/core';
 import { FAMILY_RELATION_LABELS, TREATMENT_DIRECTION_LABELS, type PrescriptionKind, areItemDosesOnDrugGrid, calculateAgeMonths, calculateAgeYears, formatPrescriptionDose, hasFractionalPrescriptionDose, isPrescriptionDoseComplete, resolvePrescriptionItemDose } from '@nexamed/shared';
 import type {
@@ -112,6 +116,7 @@ import type {
   PrescriptionResponse,
   PrescriptionWarning,
   PrescriptionDoseCheck,
+  PrescriptionInteractionCheck,
   ReassignEncounterRequest,
   ReleaseEncounterRequest,
   SaveClinicalNoteRequest,
@@ -130,6 +135,7 @@ import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
 import { findAllPermissionsForUser, findScopesForUserPermission } from '../../infrastructure/persistence/permission-lookup.helper';
 import type { RequestMeta } from '../../common/request-meta';
+import { DrugInteractionRepository } from '../drug-interaction/drug-interaction.repository';
 import { DiagnosisSuggestionService } from './diagnosis-suggestion.service';
 import { EncounterRepository } from './encounter.repository';
 import { DiagnosisRepository, type DiagnosisWithIcd10Name } from './diagnosis.repository';
@@ -188,6 +194,14 @@ const acknowledgedWarningsSchema = z.array(
   z.object({ key: z.string(), reason: z.string().nullable(), by: z.string(), byName: z.string(), at: z.string() }),
 );
 
+/** Dòng đơn → dòng kiểm tương tác (#338): tên hoạt chất có cấu trúc + tên khác; thuốc chưa khai cấu trúc dùng chữ hoạt chất cũ; còn lại `names` rỗng = chưa kiểm được. */
+function toInteractionLine(item: PrescriptionWithItems['items'][number]): InteractionDrugLine {
+  const structured = [...item.ingredientNames, ...item.ingredientAltNames];
+  const legacy = item.activeIngredient?.trim();
+  const names = structured.length > 0 ? structured : legacy ? [legacy] : [];
+  return { drugId: item.drugId, drugName: item.drugName, names, groupCodes: item.ingredientGroupCodes };
+}
+
 /** Đọc cột JSONB an toàn — dữ liệu hỏng/không đúng khuôn coi như chưa bỏ qua cảnh báo nào (không bao giờ làm hỏng việc xem đơn). */
 function parseAcknowledgedWarnings(value: unknown): AcknowledgedWarning[] {
   const parsed = acknowledgedWarningsSchema.safeParse(value);
@@ -200,11 +214,27 @@ interface PrescriptionKindContext {
   mapping: PrescriptionKindMapping;
 }
 
+/** Công tắc "Kiểm tương tác thuốc" (#338): `enabled` mặc định BẬT; `blockEnabled` = chặn ký khi còn cặp Chống chỉ định chưa bỏ qua. */
+interface InteractionControlConfig {
+  enabled: boolean;
+  blockEnabled: boolean;
+}
+
+/** Kết quả kiểm tương tác của một đơn nháp: cảnh báo (kind `interaction`) + thông tin chung cho web. */
+interface InteractionCheckResult {
+  warnings: PrescriptionWarning[];
+  check: PrescriptionInteractionCheck | null;
+}
+
+const NO_INTERACTION_CHECK: InteractionCheckResult = { warnings: [], check: null };
+
 /** "Kiểm soát liều" (#334): công tắc + quy tắc của các thuốc trong đơn, đọc TRƯỚC transaction chính (hai port tự mở transaction riêng). `enabled=false` hoặc không thuốc nào có quy tắc → không kiểm. */
 interface DoseControlContext {
   enabled: boolean;
   blockEnabled: boolean;
   byDrug: Record<string, DoseControlDrugData>;
+  /** "Kiểm tương tác thuốc" (#338) đi cùng ngữ cảnh này vì cùng chỗ đọc (TRƯỚC transaction chính, qua port cấu hình). */
+  interaction: InteractionControlConfig;
   /** Không đọc được công tắc/quy tắc: trả "chưa kiểm được liều" và KHÔNG chặn ký (kiểm soát liều là lớp bổ trợ, không được làm hỏng việc kê đơn). */
   unavailable?: boolean;
 }
@@ -249,6 +279,7 @@ export class EncounterService {
     private readonly printTemplateService: PrintTemplateService,
     private readonly interopService: PrescriptionInteropService,
     private readonly submissionRepository: PrescriptionSubmissionRepository,
+    private readonly drugInteractionRepository: DrugInteractionRepository,
   ) {}
 
   /**
@@ -1766,12 +1797,18 @@ export class EncounterService {
       if (dto.acknowledged) {
         const target = this.computeWarnings(active.items, allergenNames).find((w) => w.key === dto.key);
         const doseTarget = dto.key.startsWith('dose:') ? (await this.buildDoseCheck(tx, tenantId, existing.patientId, active.items, [], doseCtx))?.findings.find((f) => f.key === dto.key) : undefined;
+        const interactionTarget = dto.key.startsWith('interaction:') ? (await this.buildInteractionCheck(tx, tenantId, active.items, [], doseCtx.interaction)).warnings.find((w) => w.key === dto.key) : undefined;
         const acknowledgeable =
+          interactionTarget !== undefined ||
           target?.kind === 'duplicate_active_ingredient' ||
           (target?.kind === 'not_splittable' && !prescriptionSplitBlockEnabled) ||
           (doseTarget !== undefined && (doseTarget.severity === 'warning' || !doseCtx.blockEnabled));
-        if ((!target && !doseTarget) || !acknowledgeable) {
+        if ((!target && !doseTarget && !interactionTarget) || !acknowledgeable) {
           throw new PrescriptionWarningNotAcknowledgeableError();
+        }
+        // Tương tác thuốc (#338, mockup đã duyệt): lý do KHÔNG bắt buộc, trừ khi phòng khám bật "Chặn ký" và cặp là Chống chỉ định — lúc đó phải có lý do mới mở được chữ ký.
+        if (interactionTarget?.severity === 'CONTRAINDICATED' && doseCtx.interaction.enabled && doseCtx.interaction.blockEnabled && !dto.reason?.trim()) {
+          throw new PrescriptionInteractionReasonRequiredError();
         }
       }
 
@@ -1882,6 +1919,9 @@ export class EncounterService {
       // Chặn ký khi liều vi phạm quy tắc (#334) — chỉ khi phòng khám bật chế độ chặn; ngược lại chỉ ghi vào nhật ký ký đơn.
       const doseCheck = await this.buildDoseCheck(tx, tenantId, existing.patientId, active.items, parseAcknowledgedWarnings(active.acknowledgedWarnings), doseCtx);
       this.assertNoBlockingDoseViolation(doseCheck, active.items);
+      // Tương tác thuốc (#338): đọc quy tắc đang bật trong transaction này; chặn ký chỉ khi công tắc bật và còn cặp Chống chỉ định chưa bỏ qua.
+      const interaction = await this.buildInteractionCheck(tx, tenantId, active.items, parseAcknowledgedWarnings(active.acknowledgedWarnings), doseCtx.interaction);
+      this.assertNoBlockingInteraction(interaction.warnings, doseCtx.interaction);
 
       if (prescriptionStockBlockEnabled && onHandByDrugId !== null) {
         const shortages = findInsufficientStock(
@@ -1897,7 +1937,7 @@ export class EncounterService {
 
       const allergenRows = await this.patientAllergenRepository.listForPatient(tx, tenantId, existing.patientId);
       const allergenNames = allergenRows.map((a) => a.allergenName);
-      const warnings = this.computeWarnings(active.items, allergenNames, onHandByDrugId);
+      const warnings = [...this.computeWarnings(active.items, allergenNames, onHandByDrugId), ...interaction.warnings];
       // Cảnh báo liều còn hiệu lực lúc ký (kể cả đã bỏ qua) vào nhật ký, cùng khuôn cảnh báo trùng hoạt chất.
       const doseAudit = (doseCheck?.findings ?? []).map((f) => ({ kind: 'dose', key: f.key, message: f.message, acknowledged: f.acknowledged !== null }));
 
@@ -2097,6 +2137,8 @@ export class EncounterService {
       this.assertNoNonSplittableFractionalDose(updated.items, prescriptionSplitBlockEnabled);
       // Chặn cả bản đính chính khi liều vi phạm quy tắc và phòng khám bật chế độ chặn (#334) — ném lỗi thì cả đính chính bị huỷ.
       this.assertNoBlockingDoseViolation(await this.buildDoseCheck(tx, tenantId, existing.patientId, updated.items, [], doseCtx), updated.items);
+      // Bản đính chính giữ các cảnh báo tương tác đã bỏ qua trên đơn gốc (cùng cặp thuốc, cùng khoá).
+      this.assertNoBlockingInteraction((await this.buildInteractionCheck(tx, tenantId, updated.items, parseAcknowledgedWarnings(active.acknowledgedWarnings), doseCtx.interaction)).warnings, doseCtx.interaction);
       return this.toPrescriptionResponse(updated, allergenRows.map((a) => a.allergenName), onHandByDrugId, kindCtx);
     });
   }
@@ -2200,7 +2242,7 @@ export class EncounterService {
     onHandByDrugId: Record<string, number> | null = null,
     acknowledged: AcknowledgedWarning[] = [],
   ): PrescriptionWarning[] {
-    const lines: PrescriptionDrugLine[] = items.map((i) => ({ drugId: i.drugId, drugName: i.drugName, activeIngredient: i.activeIngredient, ingredientNames: i.ingredientNames }));
+    const lines: PrescriptionDrugLine[] = items.map((i) => ({ drugId: i.drugId, drugName: i.drugName, activeIngredient: i.activeIngredient, ingredientNames: i.ingredientNames, ingredientAliases: i.ingredientAliases }));
     const duplicates = findDuplicateActiveIngredients(lines).map((d): PrescriptionWarning => {
       const key = `duplicate_active_ingredient:${d.key}`;
       const ack = acknowledged.find((a) => a.key === key);
@@ -2250,9 +2292,24 @@ export class EncounterService {
    * Công tắc tắt / đơn đã ký / không có thuốc nào có quy tắc → ngữ cảnh rỗng (không tốn thêm truy vấn ở transaction chính).
    */
   private async loadDoseContext(tenantId: string, source: { drugIds: string[] } | { encounterId: string }): Promise<DoseControlContext> {
+    const interaction = await this.loadInteractionConfig(tenantId);
+    return { ...(await this.loadDoseRules(tenantId, source)), interaction };
+  }
+
+  /** Công tắc kiểm tương tác (#338). Không đọc được → coi như TẮT (lớp bổ trợ, không được làm hỏng việc kê đơn). */
+  private async loadInteractionConfig(tenantId: string): Promise<InteractionControlConfig> {
+    try {
+      return await this.clinicConfigReader.getPrescriptionInteractionControl(tenantId);
+    } catch (err) {
+      this.logger.warn(`Không đọc được công tắc kiểm tương tác thuốc (tenant ${tenantId}): ${err instanceof Error ? err.name : 'lỗi không rõ'}`);
+      return { enabled: false, blockEnabled: false };
+    }
+  }
+
+  private async loadDoseRules(tenantId: string, source: { drugIds: string[] } | { encounterId: string }): Promise<Omit<DoseControlContext, 'interaction'>> {
     try {
       const { enabled, blockEnabled } = await this.clinicConfigReader.getPrescriptionDoseControl(tenantId);
-      const empty: DoseControlContext = { enabled, blockEnabled, byDrug: {} };
+      const empty: Omit<DoseControlContext, 'interaction'> = { enabled, blockEnabled, byDrug: {} };
       if (!enabled) return empty;
       let drugIds: string[];
       if ('drugIds' in source) {
@@ -2329,6 +2386,53 @@ export class EncounterService {
     };
   }
 
+  /**
+   * "Kiểm tương tác thuốc" (#338) — chạy TRONG transaction chính, chỉ ĐỌC quy tắc đang bật của công ty (không gọi port). Chỉ có nghĩa với đơn nháp.
+   * Dòng chưa có hoạt chất có cấu trúc (kê tự do, thuốc chưa khai) không kiểm được → `unverifiedDrugNames`. Quy tắc chỉ đọc khi có ít nhất 2 dòng kiểm được.
+   */
+  private async buildInteractionCheck(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    items: PrescriptionWithItems['items'],
+    acknowledged: AcknowledgedWarning[],
+    config: InteractionControlConfig,
+  ): Promise<InteractionCheckResult> {
+    if (!config.enabled) return NO_INTERACTION_CHECK;
+    const lines = items.map(toInteractionLine);
+    const checkable = lines.filter((l) => l.names.length > 0);
+    const unverified = [...new Set(lines.filter((l) => l.names.length === 0).map((l) => l.drugName))];
+    const rules = checkable.length >= 2 ? await this.drugInteractionRepository.listActiveRules(tx, tenantId) : [];
+    const warnings = findDrugInteractions(checkable, rules).map((match): PrescriptionWarning => {
+      const ids = [match.first.drugId ?? match.first.drugName, match.second.drugId ?? match.second.drugName].sort();
+      const key = `interaction:${match.rule.id}:${ids.join(':')}`;
+      const ack = acknowledged.find((a) => a.key === key);
+      return {
+        kind: 'interaction',
+        label: `${match.rule.a.label} + ${match.rule.b.label}`,
+        drugNames: [match.first.drugName, match.second.drugName],
+        key,
+        acknowledged: ack ? { at: ack.at, byName: ack.byName, reason: ack.reason } : null,
+        severity: match.rule.severity,
+        interaction: {
+          tier: match.rule.tier,
+          conditional: match.rule.conditional,
+          mechanism: match.rule.mechanism ?? null,
+          consequence: match.rule.consequence ?? null,
+          management: match.rule.management ?? null,
+        },
+      };
+    });
+    return { warnings, check: { blockEnabled: config.blockEnabled, unverifiedDrugNames: unverified } };
+  }
+
+  /** Chống chỉ định tương tác chưa được bỏ qua (kèm lý do) — chỉ chặn khi phòng khám bật "Chặn ký khi có chống chỉ định tương tác". */
+  private assertNoBlockingInteraction(warnings: PrescriptionWarning[], config: InteractionControlConfig): void {
+    if (!config.enabled || !config.blockEnabled) return;
+    const blocking = warnings.filter((w) => w.severity === 'CONTRAINDICATED' && w.acknowledged === null);
+    if (blocking.length === 0) return;
+    throw new PrescriptionInteractionBlockedError(blocking.map((w) => ({ label: w.label, drugNames: w.drugNames })));
+  }
+
   /** Vi phạm chặn ký được (chống chỉ định tuổi, vượt mức tối đa) chưa được bỏ qua — chỉ có nghĩa khi phòng khám bật "Chặn ký khi liều vi phạm" (lúc đó không bỏ qua được). */
   private assertNoBlockingDoseViolation(doseCheck: PrescriptionDoseCheck | null, items: PrescriptionWithItems['items']): void {
     if (!doseCheck || !doseCheck.blockEnabled) return;
@@ -2349,8 +2453,10 @@ export class EncounterService {
     kindCtx: PrescriptionKindContext,
     doseCtx: DoseControlContext,
   ): Promise<PrescriptionDto> {
-    const doseCheck = row.signedAt === null ? await this.buildDoseCheck(tx, tenantId, patientId, row.items, parseAcknowledgedWarnings(row.acknowledgedWarnings), doseCtx) : null;
-    return this.toPrescriptionResponse(row, allergenNames, onHandByDrugId, kindCtx, doseCheck);
+    const acknowledged = parseAcknowledgedWarnings(row.acknowledgedWarnings);
+    const doseCheck = row.signedAt === null ? await this.buildDoseCheck(tx, tenantId, patientId, row.items, acknowledged, doseCtx) : null;
+    const interaction = row.signedAt === null ? await this.buildInteractionCheck(tx, tenantId, row.items, acknowledged, doseCtx.interaction) : NO_INTERACTION_CHECK;
+    return this.toPrescriptionResponse(row, allergenNames, onHandByDrugId, kindCtx, doseCheck, interaction);
   }
 
   /** Chế độ mã đơn chuẩn + bảng ánh xạ loại thuốc → loại đơn (#242) — đọc TRƯỚC transaction chính. */
@@ -2396,6 +2502,7 @@ export class EncounterService {
     onHandByDrugId: Record<string, number> | null = null,
     kindCtx: PrescriptionKindContext = { standardMode: false, mapping: DEFAULT_PRESCRIPTION_KIND_MAPPING },
     doseCheck: PrescriptionDoseCheck | null = null,
+    interaction: InteractionCheckResult = NO_INTERACTION_CHECK,
   ): PrescriptionDto {
     const documentKindById = new Map(row.documents.map((d) => [d.id, d.kind]));
     const kindOf = (item: PrescriptionWithItems['items'][number]) => {
@@ -2418,8 +2525,9 @@ export class EncounterService {
       items: row.items.map((item) => this.toPrescriptionItem(item, kindOf(item))),
       standardMode: kindCtx.standardMode,
       documents,
-      warnings: this.computeWarnings(row.items, allergenNames, onHandByDrugId, parseAcknowledgedWarnings(row.acknowledgedWarnings)),
+      warnings: [...this.computeWarnings(row.items, allergenNames, onHandByDrugId, parseAcknowledgedWarnings(row.acknowledgedWarnings)), ...interaction.warnings],
       doseCheck,
+      interactionCheck: interaction.check,
       doctorAdvice: row.doctorAdvice,
       prescriptionNo: row.prescriptionNo,
       signedAt: row.signedAt ? row.signedAt.toISOString() : null,

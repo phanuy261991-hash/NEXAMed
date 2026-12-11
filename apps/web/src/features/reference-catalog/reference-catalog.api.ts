@@ -1,11 +1,26 @@
 import type {
+  ActiveIngredientImportPreviewResponse,
+  CatalogImportCommitResponse,
   CreateReferenceCatalogRequest,
+  ImportInspectResponse,
   ListReferenceCatalogResponse,
   ReferenceCatalogCategory,
   ReferenceCatalogItem,
   UpdateReferenceCatalogRequest,
 } from '@nexamed/shared';
-import { getApiClient, unwrap } from '../../shared/api/client';
+import { downloadFile, getApiClient, unwrap } from '../../shared/api/client';
+import { uploadImportFile, type ImportInput } from '../../shared/api/import-file';
+
+/** Nhập Excel "Hoạt chất" (#338) — file nhị phân/multipart nên gọi `downloadFile`/`uploadImportFile`, không qua client sinh từ OpenAPI. */
+export async function downloadIngredientImportTemplate(): Promise<void> {
+  await downloadFile('/api/v1/reference-catalog/active-ingredient/import-template', 'mau-nhap-hoat-chat.xlsx');
+}
+
+export const inspectIngredientImport = ({ file, sheet }: ImportInput) => uploadImportFile<ImportInspectResponse>('/api/v1/reference-catalog/active-ingredient/import/inspect', file, sheet);
+export const previewIngredientImport = ({ file, sheet, mappings }: ImportInput) =>
+  uploadImportFile<ActiveIngredientImportPreviewResponse>('/api/v1/reference-catalog/active-ingredient/import/preview', file, sheet, mappings);
+export const commitIngredientImport = ({ file, sheet, mappings }: ImportInput) =>
+  uploadImportFile<CatalogImportCommitResponse>('/api/v1/reference-catalog/active-ingredient/import/commit', file, sheet, mappings);
 
 export async function listReferenceCatalog(
   category: ReferenceCatalogCategory,

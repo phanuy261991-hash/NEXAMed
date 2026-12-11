@@ -311,6 +311,7 @@ export async function createTwoTenantFixture(prisma: PrismaClient, namePrefix = 
       await prisma.allergen.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.allergenGroup.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.referenceCatalog.deleteMany({ where: { tenantId: { in: tenantIds } } });
+      await prisma.drugInteraction.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.tenantSetting.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.tenant.deleteMany({ where: { id: { in: tenantIds } } });
     },

@@ -407,6 +407,89 @@ describe('HTTP e2e — Kê đơn (/api/v1/encounters/:id/prescription*)', () => 
     expect(consultationRes.body.data.prescription.warnings).toHaveLength(1);
   });
 
+  it('PRE-03 theo hoạt chất CÓ CẤU TRÚC: tên thương mại và ô chữ hoạt chất đều khác dị nguyên vẫn báo dị ứng', async () => {
+    const { encounterId, patientId } = await prepareEncounterInConsultation(9);
+    const tag = randomUUID().slice(0, 6);
+    const allergenName = `Amoxicillin ${tag}`;
+    const allergenId = await createAllergen(fixture.tenantA.id, allergenName);
+    const catalog = await privileged.referenceCatalog.create({
+      data: { tenantId: fixture.tenantA.id, category: 'ACTIVE_INGREDIENT', code: `AMOX-${tag}`, name: allergenName, createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR },
+    });
+    try {
+      const patientRes = await request(app.getHttpServer()).get(`/api/v1/patients/${patientId}`).set(authed(doctorAToken));
+      const assignRes = await request(app.getHttpServer())
+        .patch(`/api/v1/patients/${patientId}`)
+        .set(authed(doctorAToken))
+        .send({ allergenIds: [allergenId], version: patientRes.body.data.version });
+      expect(assignRes.status).toBe(200);
+
+      // Tên thương mại + ô chữ hoạt chất KHÔNG chứa tên dị nguyên — chỉ hoạt chất có cấu trúc mới cho thấy.
+      const drugId = await createDrug(fixture.tenantA.id, 'Klamentin', 'Amox/Clav');
+      await privileged.drugIngredient.create({
+        data: { tenantId: fixture.tenantA.id, drugId, activeIngredientCode: catalog.code, strengthValue: 500_000, strengthUnitCode: 'MG', createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR },
+      });
+      await seedSufficientStock(fixture.tenantA.id, drugId);
+
+      const saveRes = await request(app.getHttpServer())
+        .put(`/api/v1/encounters/${encounterId}/prescription-items`)
+        .set(authed(doctorAToken))
+        .send({ items: [{ drugId, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 1 }] });
+      expect(saveRes.status).toBe(200);
+      const allergy = saveRes.body.data.warnings.filter((w: { kind: string }) => w.kind === 'allergy');
+      expect(allergy).toHaveLength(1);
+      expect(allergy[0].label).toBe(allergenName);
+      expect(allergy[0].drugNames).toEqual(['Klamentin']);
+    } finally {
+      await privileged.drugIngredient.deleteMany({ where: { tenantId: fixture.tenantA.id } });
+      await privileged.referenceCatalog.deleteMany({ where: { id: { in: [catalog.id] } } });
+    }
+  });
+
+  it('PRE-03 theo NHÓM dị ứng chéo (#338): dị ứng tên nhóm báo mọi thuốc cùng nhóm, thuốc nhóm khác không bị báo', async () => {
+    const { encounterId, patientId } = await prepareEncounterInConsultation(12);
+    const tag = randomUUID().slice(0, 6);
+    const groupName = `Nhóm thử ${tag}`;
+    const allergenId = await createAllergen(fixture.tenantA.id, groupName);
+    const base = { tenantId: fixture.tenantA.id, createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR };
+    const group = await privileged.referenceCatalog.create({ data: { ...base, category: 'CROSS_ALLERGY_GROUP', code: `NG-${tag}`, name: groupName } });
+    const inGroup = await privileged.referenceCatalog.create({ data: { ...base, category: 'ACTIVE_INGREDIENT', code: `IN-${tag}`, name: `Chất trong nhóm ${tag}`, crossAllergyGroupCode: group.code } });
+    const outGroup = await privileged.referenceCatalog.create({ data: { ...base, category: 'ACTIVE_INGREDIENT', code: `OUT-${tag}`, name: `Chất ngoài nhóm ${tag}` } });
+    try {
+      const patientRes = await request(app.getHttpServer()).get(`/api/v1/patients/${patientId}`).set(authed(doctorAToken));
+      const assignRes = await request(app.getHttpServer())
+        .patch(`/api/v1/patients/${patientId}`)
+        .set(authed(doctorAToken))
+        .send({ allergenIds: [allergenId], version: patientRes.body.data.version });
+      expect(assignRes.status).toBe(200);
+
+      const drugIn = await createDrug(fixture.tenantA.id, 'Thuốc trong nhóm', 'Khác hẳn');
+      const drugOut = await createDrug(fixture.tenantA.id, 'Thuốc ngoài nhóm', 'Khác nữa');
+      for (const [drugId, code] of [[drugIn, inGroup.code], [drugOut, outGroup.code]] as const) {
+        await privileged.drugIngredient.create({
+          data: { tenantId: fixture.tenantA.id, drugId, activeIngredientCode: code, strengthValue: 500_000, strengthUnitCode: 'MG', createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR },
+        });
+        await seedSufficientStock(fixture.tenantA.id, drugId);
+      }
+      const saveRes = await request(app.getHttpServer())
+        .put(`/api/v1/encounters/${encounterId}/prescription-items`)
+        .set(authed(doctorAToken))
+        .send({
+          items: [
+            { drugId: drugIn, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 1 },
+            { drugId: drugOut, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 1 },
+          ],
+        });
+      expect(saveRes.status).toBe(200);
+      const allergy = saveRes.body.data.warnings.filter((w: { kind: string }) => w.kind === 'allergy');
+      expect(allergy).toHaveLength(1);
+      expect(allergy[0].label).toBe(groupName);
+      expect(allergy[0].drugNames).toEqual(['Thuốc trong nhóm']);
+    } finally {
+      await privileged.drugIngredient.deleteMany({ where: { tenantId: fixture.tenantA.id } });
+      await privileged.referenceCatalog.deleteMany({ where: { id: { in: [group.id, inGroup.id, outGroup.id] } } });
+    }
+  });
+
   it('Kho Thuốc GĐ5 — kê vượt tổng tồn kho toàn phòng khám → warning stock_insufficient (mặc định chỉ cảnh báo mềm, vẫn ký được)', async () => {
     const { encounterId } = await prepareEncounterInConsultation(10);
     const drugId = await createDrug(fixture.tenantA.id, 'Acetylcystein 200mg', 'Acetylcystein');

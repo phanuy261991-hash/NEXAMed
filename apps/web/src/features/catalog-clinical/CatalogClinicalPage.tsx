@@ -5,6 +5,7 @@ import { AdviceTemplatePane } from '../advice-template/AdviceTemplatePane';
 import { AllergenPane } from '../allergen/AllergenPane';
 import { useFilterByPermission } from '../auth/usePermission';
 import { PermissionDeniedPage } from '../../shared/ui/PermissionDeniedPage';
+import { DrugInteractionPane } from '../drug-interaction/DrugInteractionPane';
 import { Icd10Pane } from './Icd10Pane';
 import { ReferenceCatalogPane } from '../reference-catalog/ReferenceCatalogPane';
 
@@ -23,6 +24,7 @@ const PILLS: ConfigScreenPill[] = [
   { key: 'icd10', label: 'ICD-10', permission: ['patient', 'read'] },
   { key: 'icd10-abbreviation', label: 'Từ viết tắt chẩn đoán', permission: ['reference_catalog', 'read'] },
   { key: 'allergen', label: 'Dị nguyên', permission: ['allergen_catalog', 'read'] },
+  { key: 'drug-interaction', label: 'Tương tác thuốc', permission: ['drug_interaction', 'read'] },
   { key: 'exam-type', label: 'Dịch vụ khám', permission: ['reference_catalog', 'read'] },
   { key: 'advice-template', label: 'Mẫu lời dặn', permission: ['advice_template', 'read'] },
 ];
@@ -46,7 +48,8 @@ export function CatalogClinicalPage() {
       {activePillKey === 'icd10' && <Icd10Pane />}
       {activePillKey === 'icd10-abbreviation' && <ReferenceCatalogPane category="ICD10_ABBREVIATION" categoryLabel="Từ viết tắt chẩn đoán" />}
       {activePillKey === 'allergen' && <AllergenPane />}
-      {activePillKey === 'exam-type' && <ReferenceCatalogPane category="EXAM_TYPE" categoryLabel="Dịch vụ khám" />}
+      {activePillKey === 'drug-interaction' && <DrugInteractionPane />}
+      {activePillKey === 'exam-type' &&<ReferenceCatalogPane category="EXAM_TYPE" categoryLabel="Dịch vụ khám" />}
       {activePillKey === 'advice-template' && <AdviceTemplatePane />}
     </ConfigScreenShell>
   );

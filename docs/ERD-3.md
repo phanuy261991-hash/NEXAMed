@@ -88,3 +88,24 @@ Migration `20261210110000_dose_grid_twentieth`. Không đổi kiểu cột (NUME
 | `prescription_item` | `prescription_item_dose_grid_check` (đổi tên từ `prescription_item_dose_quarter_check`; 4 buổi ≥ 0, `* 20` nguyên) + `prescription_item_dose_mode_check` (`single_dose * 20` nguyên) |
 | `prescription_template_item` | `prescription_template_item_dose_grid_check` (đổi tên từ `*_dose_quarter_check`) + `prescription_template_item_dose_mode_check` |
 | `drug_dose_preset` | `drug_dose_preset_dose_check` (giữ tên, `* 20` thay `* 4`) |
+
+## Kho hoạt chất, nhóm dị ứng chéo và tương tác thuốc (v2.08, `docs/DECISIONS.md` #338, 11/12/2026)
+
+Hai migration viết tay, forward-only: `20261211100000_active_ingredient_atc_groups` và `20261211110000_drug_interaction`. Dữ liệu CHUNG cả công ty (không `branch_id`).
+
+- **`reference_catalog`** thêm category `CROSS_ALLERGY_GROUP` (enum `reference_catalog_category`; 108 nhóm seed mã cố định như `BETA_LACTAM_PENICILLIN`, mục phòng khám thêm mã `NC…`) và 3 cột chỉ có ý nghĩa với `ACTIVE_INGREDIENT`/`CROSS_ALLERGY_GROUP`: `atc_code` TEXT NULL (CHECK `^[A-Z][0-9]{2}[A-Z]{2}[0-9]{2}$`, không bắt buộc), `cross_allergy_group_code` TEXT NULL (mã nhóm, không FK), `alt_names` TEXT[] NOT NULL DEFAULT '{}' (tên gọi khác, dùng khớp dị nguyên và nhập Excel). Nhóm mặc định nạp bằng seed ứng dụng vì Postgres không cho dùng giá trị enum mới trong cùng transaction với `ADD VALUE`.
+- **`drug_interaction`** — đủ 8 cột bắt buộc, FORCE RLS `tenant_isolation`, unique `(tenant_id, id)`; unique một phần `(tenant_id, source_ref) WHERE source_ref IS NOT NULL`; chỉ mục `(tenant_id, tier) WHERE deleted_at IS NULL`.
+
+| Cột | Kiểu | Đặc thù |
+|---|---|---|
+| `tier` | TEXT | CHECK `BYT` (nạp từ QĐ 5948/QĐ-BYT, NEXA cập nhật theo bản nâng cấp) hoặc `CLINIC` (phòng khám tự thêm) |
+| `source_ref`, `source_version` | TEXT NULL | mã nguồn Bộ Y tế; CHECK tầng BYT luôn có `source_ref` và mức `CONTRAINDICATED`, tầng CLINIC không có |
+| `side_a_label`/`side_b_label` | TEXT | nhãn hiển thị mỗi bên |
+| `side_a_names`/`side_b_names` | TEXT[] | TÊN hoạt chất (khớp theo tên/tên khác, không FK vì nhiều hoạt chất Bộ Y tế chưa có trong danh mục công ty) |
+| `side_a_group_codes`/`side_b_group_codes` | TEXT[] | mã Nhóm dị ứng chéo; CHECK mỗi bên có ít nhất một tên hoặc một nhóm |
+| `severity` | TEXT | `CONTRAINDICATED` / `CAUTION` |
+| `conditional` | BOOLEAN | cặp Bộ Y tế in đậm: chống chỉ định có điều kiện hoặc nên tránh |
+| `mechanism`, `consequence`, `management` | TEXT NULL | nội dung giải thích và khuyến cáo |
+| `is_active`, `disabled_reason`, `disabled_at`, `disabled_by` | BOOLEAN, TEXT, TIMESTAMPTZ, UUID | CHECK: đang tắt thì có lý do + thời điểm, đang bật thì không còn dấu vết tắt (tầng BYT chỉ tạm tắt/bật lại, không xoá) |
+
+Quyền `drug_interaction.read`/`manage`. Excel nhập/xuất không có bảng riêng: nhập chỉ tạo cặp tầng CLINIC qua `DrugInteractionService.createInTx`.

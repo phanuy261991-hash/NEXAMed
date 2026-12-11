@@ -107,6 +107,54 @@ describe('findAllergyMatches (PRE-03)', () => {
     expect(warnings).toHaveLength(1);
   });
 
+  it('khớp qua hoạt chất CÓ CẤU TRÚC dù tên thương mại và ô chữ hoạt chất đều khác', () => {
+    const lines: PrescriptionDrugLine[] = [
+      { drugId: '1', drugName: 'Augmentin', activeIngredient: 'Amox/Clav', ingredientNames: ['Amoxicillin', 'Acid clavulanic'] },
+      { drugId: '2', drugName: 'Klamentin', activeIngredient: null, ingredientNames: ['Amoxicillin'] },
+      { drugId: '3', drugName: 'Panadol', activeIngredient: 'Paracetamol', ingredientNames: ['Paracetamol'] },
+    ];
+    const warnings = findAllergyMatches(lines, ['Amoxicillin']);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]!.drugIds).toEqual(['1', '2']);
+  });
+
+  it('khớp một trong nhiều hoạt chất có cấu trúc (không phân biệt dấu/hoa thường)', () => {
+    const lines: PrescriptionDrugLine[] = [{ drugId: '1', drugName: 'Thuốc X', activeIngredient: null, ingredientNames: ['Acid clavulanic'] }];
+    expect(findAllergyMatches(lines, ['ACID CLAVULANIC'])).toHaveLength(1);
+  });
+
+  describe('nhóm dị ứng chéo + tên khác (#338)', () => {
+    const penicillinGroup = ['Penicillin'];
+    const lines: PrescriptionDrugLine[] = [
+      { drugId: '1', drugName: 'Ampicillin 500', activeIngredient: null, ingredientNames: ['Ampicillin'], ingredientAliases: penicillinGroup },
+      { drugId: '2', drugName: 'Bactrim', activeIngredient: null, ingredientNames: ['Sulfamethoxazol'], ingredientAliases: ['Sulfonamid kháng khuẩn', 'Sulfonamide', 'Sulfa'] },
+      { drugId: '3', drugName: 'Panadol', activeIngredient: null, ingredientNames: ['Paracetamol'], ingredientAliases: ['Acetaminophen', 'APAP'] },
+    ];
+
+    it('dị nguyên là tên nhóm → báo mọi thuốc trong nhóm dù tên thuốc khác hẳn', () => {
+      const warnings = findAllergyMatches(lines, ['Penicillin']);
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0]!.drugIds).toEqual(['1']);
+    });
+
+    it('dị nguyên viết tên khác của nhóm (tiếng Anh) vẫn khớp', () => {
+      expect(findAllergyMatches(lines, ['Sulfonamide'])[0]!.drugIds).toEqual(['2']);
+    });
+
+    it('khớp theo tên khác của hoạt chất', () => {
+      expect(findAllergyMatches(lines, ['Acetaminophen'])[0]!.drugIds).toEqual(['3']);
+    });
+
+    it('tên khác quá ngắn chỉ khớp khi trùng hẳn, không lọt vào chuỗi dài không liên quan', () => {
+      expect(findAllergyMatches(lines, ['Casein', 'Sapaprika'])).toEqual([]);
+      expect(findAllergyMatches(lines, ['APAP'])[0]!.drugIds).toEqual(['3']);
+    });
+
+    it('không suy dị ứng chéo giữa các nhóm khác nhau', () => {
+      expect(findAllergyMatches(lines, ['Cephalosporin'])).toEqual([]);
+    });
+  });
+
   it('không khớp gì → mảng rỗng', () => {
     const lines: PrescriptionDrugLine[] = [{ drugId: '1', drugName: 'Paracetamol', activeIngredient: 'Paracetamol' }];
     expect(findAllergyMatches(lines, ['Penicillin'])).toHaveLength(0);

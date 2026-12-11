@@ -19,6 +19,8 @@ export * from './work-shift';
 export * from './work-shift-assignment';
 export * from './doctor-availability';
 export * from './reference-catalog';
+export * from './drug-catalog-import';
+export * from './drug-interaction';
 export * from './allergen';
 export * from './geo';
 export * from './icd10';

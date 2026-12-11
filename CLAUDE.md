@@ -91,5 +91,5 @@ Tra đúng mục, không đọc cả file:
 - `docs/design/UI_GUIDELINE.md`, `AI_AVOID_RULES.md` — phong cách chung (tránh phong cách nào), đọc cùng `ui-guidelines.md`.
 - `docs/product/`: `prd.md` (yêu cầu), `plan.md` (kế hoạch), `scope-v1.md` (phạm vi từng mảng), `pediatric-pack-plan.md` (gói Nhi).
 - `docs/ERD.md` (sơ đồ, ràng buộc, index) + `ERD-2.md` (Thu ngân/Kho/Công nợ NCC) + `ERD-3.md` (Hình ảnh & Tài liệu, Nhi và nhóm bảng mới sau đó).
-- `docs/CURRENT.md` (trạng thái HIỆN TẠI) · `docs/TASK.md` (việc đang làm/chưa xong) · `docs/CHANGELOG.md` (thay đổi mới nhất) · `docs/DECISIONS.md` (quyết định mới nhất, từ #301; cũ ở `docs/archive/`) · `docs/Deploy.md` (cài đặt, nâng cấp, vận hành).
+- `docs/CURRENT.md` (trạng thái HIỆN TẠI) · `docs/TASK.md` (việc đang làm/chưa xong) · `docs/CHANGELOG.md` (thay đổi mới nhất) · `docs/DECISIONS.md` (quyết định mới nhất, từ #313; cũ ở `docs/archive/`) · `docs/Deploy.md` (cài đặt, nâng cấp, vận hành).
 - `docs/Hybrid Authorization.md` — định hướng phân quyền v3+ (SSO + phân quyền theo mô-đun). **Chưa triển khai ở v1** — chỉ tham khảo, chủ động gợi ý khi bàn mở rộng đa module/tenant, không tự ý code.
