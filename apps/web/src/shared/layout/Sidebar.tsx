@@ -197,7 +197,7 @@ function NavItem({ to, label, icon: IconComponent, end, collapsed, indent, badge
             <IconComponent size={collapsed ? 20 : 18} weight={isActive ? 'fill' : 'regular'} aria-hidden="true" className="flex-shrink-0" />
             {!collapsed && <span className="truncate">{label}</span>}
             {!collapsed && Boolean(badge) && (
-              <span className={`ml-auto flex-shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white ${badgeTone === 'emerald' ? 'bg-emerald-500' : 'bg-amber-500'}`}>{badge}</span>
+              <span className={`ml-auto inline-flex h-5 min-w-5 flex-shrink-0 items-center justify-center rounded-full px-1.5 text-xs font-semibold leading-none tabular-nums text-white ${badgeTone === 'emerald' ? 'bg-emerald-500' : 'bg-amber-500'}`}>{badge}</span>
             )}
           </>
         )}

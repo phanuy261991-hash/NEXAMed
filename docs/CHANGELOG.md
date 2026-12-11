@@ -2,6 +2,12 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 11/12/2026 — Chấm số sidebar, cột STT kết quả cận lâm sàng, seed ca chụp màn khám
+
+- Sidebar (`shared/layout/Sidebar.tsx`): chấm số cạnh mục menu (vd "Hàng đợi khám") cao cố định 20px, chữ 12px, số căn giữa — bản cũ chữ 10px, không có chiều cao nên số nhỏ và lệch.
+- Bảng "Kết quả cận lâm sàng của lượt khám" (`ClinicalOrderResultsBlock.tsx`): thêm cột STT, nới cột Mã 104 → 128px (mã `XN…` 12 ký tự bị tràn và cắt ở mép khung). Kiểm Chrome thật.
+- Dữ liệu mẫu: `scripts/demo-data/seed-demo-photoshoot.mjs` (README mục "Ca chụp màn khám bệnh") — hàng đợi bs.quocviet + hàng chờ chung, ca đang khám có kết quả đã duyệt, ca có nhãn "Có kết quả mới" (`--rearm` bật lại sau khi đã mở tab kết quả). Chạy lại không tạo trùng. Bẫy: `PUT clinical-orders` phải gửi kèm `id` của dòng đã lưu, nếu không dòng đã thu tiền bị coi là bị gỡ (409).
+
 ## 11/12/2026 — Excel nhập/xuất quy tắc liều (`docs/DECISIONS.md` #336)
 
 - Excel Thuốc & Vật tư: sheet mới "Quy tắc liều" + 3 cột cuối sheet "Thuốc & Vật tư" (Hàm lượng tính liều mg · Hàm lượng trong mỗi · Bước liều); file mẫu 7 sheet, xuất đủ và nhập lại được. Thuốc ĐÃ CÓ: ô trống giữ nguyên, có dòng quy tắc thì thay cả bộ, không có thì giữ quy tắc cũ; ghi nhật ký `drug.dose_control_imported`. Kiểm lại cùng luật form thuốc (chồng khoảng tuổi, thiếu hàm lượng); lỗi báo đúng sheet/dòng/cột. Liều mẫu kiểm theo Bước liều của thuốc (lưới ¼ luôn hợp lệ). Không đổi DB.

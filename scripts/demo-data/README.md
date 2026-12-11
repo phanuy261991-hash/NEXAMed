@@ -54,3 +54,7 @@ Không dùng cho môi trường thật: mật khẩu cố định và công ty n
 ## Bệnh nhân có hồ sơ khám cũ
 
 `node scripts/demo-data/seed-demo-history.mjs` (chạy sau `seed-demo-clinic.mjs` và `seed-demo-pharmacy.mjs`) tạo 4 bệnh nhân người lớn Nguyễn Văn Hùng, Trần Thị Mai Lan, Lê Minh Khang, Phạm Thị Hoa với dị ứng (danh mục dị nguyên + ghi chú), bệnh nền, tiền sử gia đình và 18 lượt khám đã hoàn tất rải trong 7 tháng qua (sinh hiệu, chẩn đoán ICD-10, ghi chú khám, đơn thuốc đã ký). Ngày khám lùi qua `checkedInAt`; giờ đo sinh hiệu, ký đơn và hoàn tất khám ghi theo lúc chạy script. Chạy lại không tạo trùng bệnh nhân (tìm theo số điện thoại `0903115501`…`04`).
+
+## Ca chụp màn khám bệnh (bs.quocviet)
+
+`node scripts/demo-data/seed-demo-photoshoot.mjs` (chạy sau `rebuild-demo.mjs`, trong giờ làm việc): đặt tên phòng khám "Phòng khám Đa khoa Mẫu"; thêm 4 người chờ riêng + 2 người ở hàng chờ chung Khoa Nội tiết (giờ tiếp nhận rải buổi sáng, mỗi người một phút); ca A đang khám (sinh hiệu chuẩn, khám bộ phận + chẩn đoán ICD-10 để trống, Công thức máu đã duyệt có chỉ số bất thường); ca B đang khám với kết quả Chức năng gan chưa xem → nhãn "Có kết quả mới" ở Hàng đợi khám. Chạy lại không tạo trùng. Nhãn là cờ lưu trong DB (không realtime), tắt khi bs.quocviet mở tab kết quả; chụp xong chạy `--rearm` để bật lại bằng cách duyệt thêm một xét nghiệm.
