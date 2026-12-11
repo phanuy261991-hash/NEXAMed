@@ -92,6 +92,9 @@ export const PERMISSIONS: readonly PermissionDefinition[] = [
   // Tiền sử sinh (gói Nhi N1, #330) — quyền RIÊNG để lễ tân nhập trước cho bác sĩ mà không phải mở quyền xem dữ liệu lâm sàng khác. `update` = thêm và sửa.
   { module: 'patient_birth_history', action: 'read', description: 'Xem tiền sử sinh của bệnh nhân (tuổi thai, cách sinh, cân nặng và chiều dài lúc sinh, Apgar)' },
   { module: 'patient_birth_history', action: 'update', description: 'Ghi và sửa tiền sử sinh của bệnh nhân (chỉ ở chi nhánh loại Nhi khoa)' },
+  // Thuốc bệnh nhân đang dùng (#338) — dùng để kiểm tương tác khi kê đơn. `read` = xem (đơn đã ký còn trong số ngày dùng + thuốc ngoài phòng khám); `manage` = thêm thuốc ngoài phòng khám và Ngừng dùng.
+  { module: 'patient_external_medication', action: 'read', description: 'Xem thuốc bệnh nhân đang dùng (từ đơn đã ký của phòng khám và thuốc ngoài phòng khám)' },
+  { module: 'patient_external_medication', action: 'manage', description: 'Thêm thuốc bệnh nhân đang dùng ngoài phòng khám và bấm Ngừng dùng' },
   { module: 'patient_contract', action: 'read', description: 'Xem hợp đồng và giấy tờ dịch vụ của bệnh nhân' },
   { module: 'patient_contract', action: 'upload', description: 'Tải lên, sửa thông tin và xếp thư mục cho hợp đồng, giấy tờ dịch vụ' },
   { module: 'patient_contract', action: 'delete', description: 'Xoá hợp đồng, giấy tờ dịch vụ của bệnh nhân' },
@@ -452,6 +455,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, D
     'result_template.read': 'global',
   },
   nurse: {
+    'patient_external_medication.read': 'global',
+    'patient_external_medication.manage': 'global',
     // Hình ảnh & Tài liệu (#299): điều dưỡng xem và tải lên tệp lâm sàng.
     'patient_document.read': 'global',
     'patient_document.upload': 'global',
@@ -510,6 +515,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, D
     'work_shift.read': 'global',
   },
   doctor: {
+    'patient_external_medication.read': 'global',
+    'patient_external_medication.manage': 'global',
     'patient_birth_history.read': 'global',
     'patient_birth_history.update': 'global',
     'service_consumption.read': 'global',
@@ -602,6 +609,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, D
     'work_shift.read': 'global',
   },
   clinic_admin: {
+    'patient_external_medication.read': 'global',
+    'patient_external_medication.manage': 'global',
     'patient_birth_history.read': 'global',
     'patient_birth_history.update': 'global',
     'service_consumption.read': 'global',

@@ -146,6 +146,9 @@ const ACTION_LABELS: Record<string, string> = {
   // Tiền sử sinh (gói Nhi N1, #330) — nhật ký chỉ ghi tên trường đổi, không ghi giá trị
   'patient_birth_history.created': 'Ghi tiền sử sinh',
   'patient_birth_history.updated': 'Sửa tiền sử sinh',
+  // Thuốc bệnh nhân đang dùng ngoài phòng khám (#338)
+  'patient_external_medication.created': 'Thêm thuốc bệnh nhân đang dùng ngoài phòng khám',
+  'patient_external_medication.stopped': 'Ngừng thuốc bệnh nhân đang dùng ngoài phòng khám',
   // Hình ảnh & Tài liệu của bệnh nhân (#299) — nhật ký không ghi tên tệp
   'patient_document.uploaded': 'Tải lên hình ảnh, tài liệu bệnh nhân',
   'patient_document.updated': 'Sửa thông tin hình ảnh, tài liệu bệnh nhân',

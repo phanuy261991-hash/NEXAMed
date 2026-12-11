@@ -18,7 +18,7 @@ function ConfigRow({ title, description, checked, disabled, onChange, first }: {
 
 /**
  * Khung "Cấu hình kiểm tra tương tác" ở đầu màn danh mục (#338, mockup đã duyệt). Lưu ngay khi bật/tắt (cùng cách các công tắc ở màn cấu hình khác), qua `clinic-settings` — chỉ người có
- * `clinic_config.update` mới thấy (nơi gọi quyết định). Công tắc "Kiểm cả thuốc bệnh nhân đang dùng" của mockup chưa có ở đây vì chưa có chức năng "Thuốc đang dùng ngoài phòng khám" (làm đợt sau).
+ * `clinic_config.update` mới thấy (nơi gọi quyết định). Công tắc "Kiểm cả thuốc bệnh nhân đang dùng" gộp thuốc trong đơn đã ký còn số ngày dùng + thuốc ngoài phòng khám vào lần kiểm.
  */
 export function InteractionConfigCard() {
   const query = useClinicSettingsQuery();
@@ -39,6 +39,13 @@ export function InteractionConfigCard() {
           checked={controlEnabled}
           disabled={mutation.isPending}
           onChange={(next) => mutation.mutate({ prescriptionInteractionControlEnabled: next })}
+        />
+        <ConfigRow
+          title="Kiểm cả thuốc bệnh nhân đang dùng"
+          description="Gồm thuốc trong các đơn đã ký còn trong số ngày dùng."
+          checked={query.data.prescriptionInteractionCurrentMedsEnabled}
+          disabled={mutation.isPending || !controlEnabled}
+          onChange={(next) => mutation.mutate({ prescriptionInteractionCurrentMedsEnabled: next })}
         />
         <ConfigRow
           title="Chặn ký khi có tương tác chống chỉ định"

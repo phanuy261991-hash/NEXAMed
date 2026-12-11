@@ -158,6 +158,7 @@ model Tenant {
   insuranceCards              InsuranceCard[]
   patientBirthHistories       PatientBirthHistory[]
   drugInteractions            DrugInteraction[]
+  patientExternalMedications  PatientExternalMedication[]
   patientDocuments            PatientDocument[]
   patientDocumentFolders      PatientDocumentFolder[]
   importAliases               ImportAlias[]
@@ -1429,6 +1430,8 @@ model Patient {
   insuranceCards    InsuranceCard[]
   // Tiền sử sinh (gói Nhi N1, #330) — tối đa một dòng còn hiệu lực mỗi bệnh nhân, dùng chung cả công ty.
   birthHistories    PatientBirthHistory[]
+  // Thuốc đang dùng ngoài phòng khám (#338) — nhập tay, dùng chung cả công ty.
+  externalMedications PatientExternalMedication[]
   documents         PatientDocument[]
   documentFolders   PatientDocumentFolder[]
   familyHistoryRows PatientFamilyHistory[]
@@ -2100,6 +2103,7 @@ model Drug {
   dosePresets               DrugDosePreset[]
   doseRules                 DrugDoseRule[]
   ingredients               DrugIngredient[]
+  externalMedications       PatientExternalMedication[]
   // Kho Thuốc GĐ2 — xem model StockReceiptLine/InventoryBatch/StockLedger/StockBalance.
   stockReceiptLines         StockReceiptLine[]
   inventoryBatches          InventoryBatch[]
@@ -4559,6 +4563,38 @@ model PatientBirthHistory {
 
   @@unique([tenantId, id])
   @@map("patient_birth_history")
+}
+
+// Thuốc bệnh nhân đang dùng NGOÀI phòng khám (#338) — chọn đúng MỘT trong `drugId` (thuốc trong danh mục) hoặc `activeIngredientCode` (mã hoạt chất), CHECK ở DB.
+// `untilDate` rỗng = dùng lâu dài; `stoppedAt` = đã bấm "Ngừng dùng" (giữ lại làm lịch sử). Theo BỆNH NHÂN nên dùng chung cả công ty (không branch_id).
+model PatientExternalMedication {
+  id                   String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId             String    @map("tenant_id") @db.Uuid
+  patientId            String    @map("patient_id") @db.Uuid
+  drugId               String?   @map("drug_id") @db.Uuid
+  activeIngredientCode String?   @map("active_ingredient_code")
+  displayName          String    @map("display_name")
+  untilDate            DateTime? @map("until_date") @db.Date
+  note                 String?
+  stoppedAt            DateTime? @map("stopped_at") @db.Timestamptz(6)
+  stoppedBy            String?   @map("stopped_by") @db.Uuid
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id])
+  // Composite FK (tenant_id, patient_id) -> patient(tenant_id, id) và (tenant_id, drug_id) -> drug(tenant_id, id): chống trỏ chéo tenant.
+  patient Patient @relation(fields: [tenantId, patientId], references: [tenantId, id])
+  drug    Drug?   @relation(fields: [tenantId, drugId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@map("patient_external_medication")
 }
 
 // Tiền sử gia đình có cấu trúc (Sprint 5) — ma trận Quan hệ huyết thống x Bệnh lý (ICD-10) + tuổi

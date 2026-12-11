@@ -10,6 +10,9 @@ import { ReferenceCatalogModule } from '../reference-catalog/reference-catalog.m
 import { DrugInteractionModule } from '../drug-interaction/drug-interaction.module';
 import { PrescriptionInteropModule } from '../prescription-interop/prescription-interop.module';
 import { EncounterController } from './encounter.controller';
+import { CurrentMedicationController } from './current-medication.controller';
+import { CurrentMedicationService } from './current-medication.service';
+import { PatientExternalMedicationRepository } from './patient-external-medication.repository';
 import { EncounterService } from './encounter.service';
 import { EncounterRepository } from './encounter.repository';
 import { DiagnosisRepository } from './diagnosis.repository';
@@ -58,7 +61,7 @@ import { EncounterReaderAdapter } from '../../infrastructure/encounter/encounter
  */
 @Module({
   imports: [PatientModule, ClinicModule, BillingModule, GeoModule, PrintTemplateModule, WorkShiftAssignmentModule, ReferenceCatalogModule, PrescriptionInteropModule, DrugInteractionModule],
-  controllers: [EncounterController],
+  controllers: [EncounterController, CurrentMedicationController],
   providers: [
     EncounterService,
     EncounterRepository,
@@ -66,6 +69,8 @@ import { EncounterReaderAdapter } from '../../infrastructure/encounter/encounter
     ClinicalNoteRepository,
     TreatmentPlanRepository,
     PrescriptionRepository,
+    PatientExternalMedicationRepository,
+    CurrentMedicationService,
     DiagnosisSuggestionService,
     Icd10SuggestionRepository,
     EncounterInteropInfoRepository,
@@ -73,6 +78,6 @@ import { EncounterReaderAdapter } from '../../infrastructure/encounter/encounter
     PrescriptionInteropDataService,
     { provide: ENCOUNTER_READER_PORT, useClass: EncounterReaderAdapter },
   ],
-  exports: [EncounterRepository, PrescriptionRepository, DiagnosisRepository, ENCOUNTER_READER_PORT, PrescriptionInteropDataService],
+  exports: [EncounterRepository, PrescriptionRepository, PatientExternalMedicationRepository, DiagnosisRepository, ENCOUNTER_READER_PORT, PrescriptionInteropDataService],
 })
 export class EncounterModule {}

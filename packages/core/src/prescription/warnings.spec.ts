@@ -150,6 +150,22 @@ describe('findAllergyMatches (PRE-03)', () => {
       expect(findAllergyMatches(lines, ['APAP'])[0]!.drugIds).toEqual(['3']);
     });
 
+    it('lời giải thích: khớp theo nhóm dị ứng chéo / tên khác của hoạt chất / khớp thẳng tên thuốc (#338)', () => {
+      const detailed: PrescriptionDrugLine[] = [
+        { drugId: '1', drugName: 'Amoxicillin 500mg', activeIngredient: null, ingredientNames: ['Amoxicillin'], ingredientAliases: ['Penicillin'], ingredientDetails: [{ name: 'Amoxicillin', altNames: [], groupName: 'Penicillin', groupAltNames: [] }] },
+        { drugId: '2', drugName: 'Aspegic 500mg', activeIngredient: null, ingredientNames: ['Acid acetylsalicylic'], ingredientAliases: ['Aspirin'], ingredientDetails: [{ name: 'Acid acetylsalicylic', altNames: ['Aspirin', 'ASA'], groupName: null, groupAltNames: [] }] },
+      ];
+      expect(findAllergyMatches(detailed, ['Penicillin'])[0]!.explanation).toBe('Amoxicillin thuộc nhóm dị ứng chéo Penicillin.');
+      expect(findAllergyMatches(detailed, ['Aspirin'])[0]!.explanation).toBe('Aspegic 500mg có hoạt chất Acid acetylsalicylic, tên khác của Aspirin.');
+      expect(findAllergyMatches(detailed, ['Amoxicillin'])[0]!.explanation).toBeNull();
+    });
+
+    it('lời giải thích: khớp qua hoạt chất khi tên thương mại khác; thuốc chưa khai cấu trúc thì không có lời giải thích', () => {
+      const viaIngredient: PrescriptionDrugLine[] = [{ drugId: '1', drugName: 'Augmentin', activeIngredient: null, ingredientNames: ['Amoxicillin'], ingredientDetails: [{ name: 'Amoxicillin', altNames: [], groupName: null, groupAltNames: [] }] }];
+      expect(findAllergyMatches(viaIngredient, ['Amoxicillin'])[0]!.explanation).toBe('Augmentin có hoạt chất Amoxicillin.');
+      expect(findAllergyMatches([{ drugId: '2', drugName: 'Thuốc X', activeIngredient: null, ingredientAliases: ['Penicillin'] }], ['Penicillin'])[0]!.explanation).toBeNull();
+    });
+
     it('không suy dị ứng chéo giữa các nhóm khác nhau', () => {
       expect(findAllergyMatches(lines, ['Cephalosporin'])).toEqual([]);
     });

@@ -2,11 +2,18 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 12/12/2026 — Thuốc bệnh nhân đang dùng + giải thích cảnh báo dị nguyên (`docs/DECISIONS.md` #338)
+
+- **Thuốc đang dùng**: nút viên thuốc kèm số thuốc ở tab Kê đơn mở hộp "Thuốc đang dùng · {tên BN}": thuốc trong đơn đã ký còn ngày dùng (tự động) + thuốc ngoài phòng khám nhập tay (Thêm / Ngừng dùng). Bảng mới `patient_external_medication` (migration `20261212100000`), API `GET /patients/:id/current-medications`, `GET …/external-medications/options`, `POST …/external-medications`, `POST …/external-medications/:id/stop`; quyền mới `patient_external_medication.read`/`manage`; gộp hồ sơ chuyển dòng sang hồ sơ đích.
+- **Kiểm tương tác gộp thuốc đang dùng** (công tắc thứ ba "Kiểm cả thuốc bệnh nhân đang dùng", mặc định bật): chỉ báo cặp có ít nhất một thuốc của đơn đang kê; mỗi cảnh báo ghi nguồn từng thuốc. Cảnh báo dị nguyên có dòng giải thích (hoạt chất / tên khác / nhóm dị ứng chéo); chú thích cạnh nút Ký đơn.
+- **Kiểm**: API `current-medication-http.spec` 10 ca (thêm → cảnh báo, công tắc tắt, Ngừng dùng + 409, hết hạn, đơn đã ký lượt trước, cặp cũ không báo, gợi ý không dấu, dữ liệu sai, phân quyền + công ty khác, gộp hồ sơ); 422 ca API liên quan, core/shared xanh; Chrome LAN `scripts/ui-audit/current-medication-check.cjs` đạt hết (dữ liệu giả chặn trong trình duyệt, CSDL không ghi). Việc cần làm sau `db:seed` ở máy dev để có quyền mới.
+
 ## 11/12/2026 — Excel nhập/xuất Tương tác thuốc và nhập Hoạt chất (`docs/DECISIONS.md` #338)
 
 - **Tương tác thuốc**: nút "Xuất Excel" (cần `drug_interaction.read`, ghi nhật ký `drug_interaction.exported`; xuất MỌI cặp kèm cột Nguồn/Trạng thái) và "Nhập Excel" (cần `drug_interaction.manage`) ở màn danh mục. Chỉ tạo cặp tầng "Phòng khám"; cặp đã có (cả Bộ Y tế, cả đã tắt) vào "Đã có sẵn" kèm nguồn; hoạt chất/nhóm tra theo TÊN (hoặc tên khác), nhóm viết kèm "(nhóm)", nhiều mục ngăn bằng ";"; không tự tạo danh mục. Ghi trong MỘT transaction qua `DrugInteractionService.createInTx`.
 - **Hoạt chất**: nút "Nhập Excel" ở màn Hoạt chất (cần `reference_catalog.manage`, không có nút Xuất): cột Tên*, Mã ATC, Nhóm dị ứng chéo, Tên khác, Mã BYT, Tên đầy đủ chuẩn; trùng tên hoặc tên khác (kể cả đã ẩn) → "Đã có sẵn" kèm tên mục đang có; mã HC tự cấp qua `ReferenceCatalogService.createInTx`.
 - Bảng xem trước hiện TÊN CHÍNH đã khớp danh mục (kèm "Trong file: …" khi chữ gõ khác); tên lạ báo lỗi kèm "Gần giống: …" (hàm thuần `suggestClosestNames` ở `packages/core`, tối đa 3 gợi ý, 150 lần/file) — chỉ gợi ý, không tự thay.
+- **Kiểm Chrome LAN (11/12/2026)**: `scripts/ui-audit/drug-interaction-import-check.cjs` đạt hết cho cả hai hộp (file mẫu, xem trước, tab Đã có sẵn, "Trong file: …", "Gần giống", CSV dòng lỗi, file rỗng, 500, mất mạng, độ đậm, 5 cỡ màn hình); không ghi CSDL, đếm lại bảng đúng như trước.
 - **Lỗi đã sửa khi chạy thử**: xuất rồi nhập lại file xuất báo 31 dòng lỗi vì cặp Bộ Y tế có tên chưa nằm trong danh mục hoạt chất (Tamoxifen, Sumatriptan…) hoặc danh sách tên đồng nghĩa ("Ciclosporin; Cyclosporin; Ciclosporin A"), và hai cặp khác nhau cùng khoá chuẩn hoá bị báo "lặp trong file". Nay chữ gõ trùng một cặp ĐÃ CÓ thì là "Đã có sẵn", và kiểm "đã có" đi trước kiểm "lặp trong file". Test chặn tái phạm: `drug-interaction-import-http.spec.ts` ca "nhập lại FILE XUẤT nguyên vẹn".
 - Kiểm: API `drug-interaction-import-http.spec` 18 ca, `active-ingredient-import-http.spec` 15 ca, core `suggest-names.spec` 4 ca; `tsc` + ESLint web/API/core/shared. **Chưa kiểm Chrome LAN cho hai hộp nhập.** Không migration; thêm nhãn nhật ký `drug_interaction.imported/exported`, `active_ingredient.imported`.
 

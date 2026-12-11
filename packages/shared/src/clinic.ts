@@ -334,6 +334,8 @@ export const clinicSettingsSchema = z.object({
   prescriptionInteractionControlEnabled: z.boolean(),
   /** "Chặn ký khi có chống chỉ định tương tác" (#338) — TẮT (mặc định): chỉ cảnh báo, bác sĩ bỏ qua được kèm lý do. BẬT: cặp Chống chỉ định chưa bỏ qua thì không ký được. */
   prescriptionInteractionBlockEnabled: z.boolean(),
+  /** "Kiểm cả thuốc bệnh nhân đang dùng" (#338) — BẬT (mặc định): kiểm thêm với thuốc trong các đơn đã ký còn trong số ngày dùng và thuốc ngoài phòng khám nhập tay. */
+  prescriptionInteractionCurrentMedsEnabled: z.boolean(),
   /**
    * "Kê thuốc tự do, không qua danh mục" (mở rộng Kho Thuốc GĐ5, đảo ngược 1 điểm của #190) — TẮT
    * (mặc định, an toàn — giữ nguyên ràng buộc `drugId` bắt buộc). BẬT: bác sĩ thêm được dòng thuốc
@@ -458,6 +460,7 @@ export const updateClinicSettingsRequestSchema = z.object({
   prescriptionDoseBlockEnabled: z.boolean().optional(),
   prescriptionInteractionControlEnabled: z.boolean().optional(),
   prescriptionInteractionBlockEnabled: z.boolean().optional(),
+  prescriptionInteractionCurrentMedsEnabled: z.boolean().optional(),
   allowFreeTextPrescriptionEnabled: z.boolean().optional(),
   paraclinicalBeforePaymentEnabled: z.boolean().optional(),
   specimenScanRequired: z.boolean().optional(),
@@ -540,6 +543,7 @@ export const DEFAULT_PRESCRIPTION_DOSE_BLOCK_ENABLED = false;
 export const DEFAULT_PRESCRIPTION_INTERACTION_CONTROL_ENABLED = true;
 /** Tắt theo mặc định (#338): cặp Chống chỉ định chỉ CẢNH BÁO, bác sĩ bỏ qua được. */
 export const DEFAULT_PRESCRIPTION_INTERACTION_BLOCK_ENABLED = false;
+export const DEFAULT_PRESCRIPTION_INTERACTION_CURRENT_MEDS_ENABLED = true;
 /** Tắt theo mặc định (mở rộng Kho Thuốc GĐ5, đảo ngược 1 điểm của #190) — giữ nguyên ràng buộc
  * `drugId` bắt buộc tới khi tenant chủ động bật "Kê thuốc tự do, không qua danh mục". */
 export const DEFAULT_ALLOW_FREE_TEXT_PRESCRIPTION_ENABLED = false;

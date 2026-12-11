@@ -1447,6 +1447,7 @@ export function EncounterConsultationPage() {
                 prescription={prescription}
                 hasPrimaryDiagnosis={diagnoses.some((d) => d.type === 'PRIMARY')}
                 isEditableEncounter={canEditNow}
+                patientId={patient.id}
                 patientFullName={patient.fullName}
                 patientDob={formatDobDisplay(patient.dob)}
                 patientGender={GENDER_LABEL[patient.gender] ?? patient.gender}

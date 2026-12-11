@@ -372,6 +372,8 @@ export const prescriptionWarningSchema = z.object({
   key: z.string(),
   /** Có giá trị khi bác sĩ đã bỏ qua cảnh báo này TRÊN ĐƠN HIỆN TẠI (chỉ `duplicate_active_ingredient` và `not_splittable` bỏ qua được). */
   acknowledged: z.object({ at: z.string(), byName: z.string(), reason: z.string().nullable() }).nullable(),
+  /** Chỉ `allergy` (#338): vì sao khớp khi KHÔNG phải do tên thuốc chứa tên dị nguyên (vd "Amoxicillin thuộc nhóm dị ứng chéo Penicillin."). */
+  explanation: z.string().nullable().optional(),
   /** Chỉ `interaction` (#338): mức của cặp — Chống chỉ định (đỏ) hoặc Thận trọng (vàng). */
   severity: z.enum(['CONTRAINDICATED', 'CAUTION']).optional(),
   /** Chỉ `interaction` (#338): nguồn và nội dung giải thích của cặp. `conditional` = cặp Bộ Y tế in đậm (chống chỉ định có điều kiện/nên tránh). */
@@ -382,6 +384,8 @@ export const prescriptionWarningSchema = z.object({
       mechanism: z.string().nullable(),
       consequence: z.string().nullable(),
       management: z.string().nullable(),
+      /** Nguồn từng thuốc của cặp (#338): "đơn này" / "đơn đã ký 08/12/2026, còn 3 ngày" / "đang dùng ngoài phòng khám" — cùng thứ tự `drugNames`. */
+      parties: z.array(z.object({ name: z.string(), note: z.string() })).optional(),
     })
     .optional(),
 });

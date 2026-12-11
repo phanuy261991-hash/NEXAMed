@@ -11,6 +11,7 @@ import { PatientFamilyHistoryRepository, type FamilyHistoryRowInput } from './pa
 import { PatientBirthHistoryRepository } from './patient-birth-history.repository';
 import { PatientInsuranceCardRepository } from './patient-insurance-card.repository';
 import { EncounterRepository } from '../encounter/encounter.repository';
+import { PatientExternalMedicationRepository } from '../encounter/patient-external-medication.repository';
 import { PatientDocumentRepository } from '../patient-document/patient-document.repository';
 
 /**
@@ -31,6 +32,7 @@ export class PatientMergeService {
     private readonly insuranceCardRepository: PatientInsuranceCardRepository,
     private readonly birthHistoryRepository: PatientBirthHistoryRepository,
     private readonly encounterRepository: EncounterRepository,
+    private readonly externalMedicationRepository: PatientExternalMedicationRepository,
     private readonly documentRepository: PatientDocumentRepository,
   ) {}
 
@@ -82,6 +84,9 @@ export class PatientMergeService {
       // Tiền sử sinh (gói Nhi N1, #330) — mỗi bệnh nhân một dòng: chuyển sang hồ sơ đích CHỈ khi đích chưa có (đã có thì giữ của đích, bản nguồn vẫn nằm ở hồ sơ nguồn).
       const movedBirthHistory = await this.birthHistoryRepository.moveIfTargetEmpty(tx, tenantId, dto.sourceId, dto.targetId, actorId);
 
+      // Thuốc đang dùng ngoài phòng khám (#338) — chuyển MỌI dòng sang hồ sơ đích: không để mất thuốc người bệnh đang dùng (kiểm tương tác khi kê đơn dựa vào đây).
+      const movedExternalMedicationCount = await this.externalMedicationRepository.moveAll(tx, tenantId, dto.sourceId, dto.targetId, actorId);
+
       // Hình ảnh & Tài liệu (#299) — chuyển MỌI tệp và thư mục tự tạo sang hồ sơ đích (tab là nơi tổng hợp duy nhất, không để tệp mồ côi ở hồ sơ đã gộp).
       const movedDocumentCount = await this.documentRepository.moveAll(tx, tenantId, dto.sourceId, dto.targetId, actorId);
 
@@ -97,7 +102,7 @@ export class PatientMergeService {
         action: 'patient.merged',
         entityType: 'patient',
         entityId: dto.sourceId,
-        afterJson: { mergedIntoId: dto.targetId, movedEncounterCount, movedInsuranceCardCount, movedDocumentCount, movedBirthHistory },
+        afterJson: { mergedIntoId: dto.targetId, movedEncounterCount, movedInsuranceCardCount, movedDocumentCount, movedBirthHistory, movedExternalMedicationCount },
         ip: meta.ip,
         userAgent: meta.userAgent,
       });

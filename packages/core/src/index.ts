@@ -6,6 +6,7 @@ export * from './reference-catalog/seed-types';
 export * from './reference-catalog/active-ingredient-seed.data';
 export * from './reference-catalog/cross-allergy-group-seed.data';
 export * from './reference-catalog/active-ingredient-seed';
+export * from './drug-interaction/current-medication';
 export * from './drug-interaction/match';
 export * from './reference-catalog/generate-code';
 export * from './reference-catalog/code-prefixes';

@@ -26,6 +26,18 @@ export interface PrescriptionDrugLine {
    * thuốc có hoạt chất trong nhóm Penicillin, dị nguyên "Sulfonamide" khớp nhóm Sulfonamid (tên khác của nhóm). Khớp theo CẢ TỪ (xem `matchesAlias`), không theo chuỗi con.
    */
   ingredientAliases?: string[];
+  /**
+   * Chi tiết TỪNG hoạt chất có cấu trúc (tên, tên khác, nhóm dị ứng chéo) — chỉ để viết LỜI GIẢI THÍCH vì sao cảnh báo dị nguyên khớp (#338). Không có thì cảnh báo vẫn
+   * hiện như cũ, chỉ thiếu lời giải thích.
+   */
+  ingredientDetails?: AllergyIngredientDetail[];
+}
+
+export interface AllergyIngredientDetail {
+  name: string;
+  altNames: string[];
+  groupName: string | null;
+  groupAltNames: string[];
 }
 
 export interface DuplicateActiveIngredientWarning {
@@ -70,6 +82,8 @@ export interface AllergyWarning {
   allergenName: string;
   drugIds: (string | null)[];
   drugNames: string[];
+  /** Vì sao khớp, khi KHÔNG phải do tên thuốc chứa tên dị nguyên (vd "Amoxicillin thuộc nhóm dị ứng chéo Penicillin."); mỗi thuốc một câu, nối bằng dấu cách. `null` = khớp thẳng theo tên thuốc. */
+  explanation: string | null;
 }
 
 /**
@@ -97,6 +111,32 @@ function matchesAlias(allergen: string, alias: string): boolean {
   return containsWholeWords(alias, allergen) || containsWholeWords(allergen, alias);
 }
 
+/** Hai tên (đã chuẩn hoá) khớp kiểu chuỗi con hai chiều — cùng luật với so khớp trực tiếp ở `findAllergyMatches`. */
+function containsEither(a: string, b: string): boolean {
+  return a.length > 0 && b.length > 0 && (a.includes(b) || b.includes(a));
+}
+
+/**
+ * Lời giải thích vì sao MỘT dòng thuốc khớp dị nguyên (#338). Thứ tự: khớp thẳng tên thuốc → không cần giải thích; khớp hoạt chất; khớp tên khác của hoạt chất;
+ * khớp nhóm dị ứng chéo. Không dựng được lý do (thuốc chưa khai cấu trúc) → `null`, cảnh báo vẫn hiện bình thường.
+ */
+function explainAllergyMatch(line: PrescriptionDrugLine, allergenRaw: string, allergen: string): string | null {
+  if (containsEither(stripVietnameseDiacritics(line.drugName), allergen)) return null;
+  const details = line.ingredientDetails ?? [];
+  for (const d of details) {
+    if (containsEither(stripVietnameseDiacritics(d.name), allergen)) return `${line.drugName} có hoạt chất ${d.name}.`;
+  }
+  for (const d of details) {
+    if (d.altNames.some((n) => matchesAlias(allergen, stripVietnameseDiacritics(n)))) return `${line.drugName} có hoạt chất ${d.name}, tên khác của ${allergenRaw}.`;
+  }
+  for (const d of details) {
+    if (d.groupName !== null && [d.groupName, ...d.groupAltNames].some((n) => matchesAlias(allergen, stripVietnameseDiacritics(n)))) return `${d.name} thuộc nhóm dị ứng chéo ${d.groupName}.`;
+  }
+  const legacy = line.activeIngredient?.trim();
+  if (legacy && containsEither(stripVietnameseDiacritics(legacy), allergen)) return `${line.drugName} có hoạt chất ${legacy}.`;
+  return null;
+}
+
 export function findAllergyMatches(lines: PrescriptionDrugLine[], allergenNames: string[]): AllergyWarning[] {
   const normalizedAllergens = allergenNames.map((name) => ({ raw: name, normalized: stripVietnameseDiacritics(name) })).filter((a) => a.normalized.length > 0);
   if (normalizedAllergens.length === 0) return [];
@@ -111,10 +151,12 @@ export function findAllergyMatches(lines: PrescriptionDrugLine[], allergenNames:
       return (line.ingredientAliases ?? []).map(stripVietnameseDiacritics).some((alias) => alias.length > 0 && matchesAlias(allergen.normalized, alias));
     });
     if (matchedLines.length === 0) continue;
+    const reasons = [...new Set(matchedLines.map((l) => explainAllergyMatch(l, allergen.raw, allergen.normalized)).filter((r): r is string => r !== null))];
     warnings.push({
       allergenName: allergen.raw,
       drugIds: [...new Set(matchedLines.map((l) => l.drugId))],
       drugNames: [...new Set(matchedLines.map((l) => l.drugName))],
+      explanation: reasons.length > 0 ? reasons.join(' ') : null,
     });
   }
   return warnings;

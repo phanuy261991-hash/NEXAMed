@@ -29,6 +29,7 @@ import { PrescriptionPrintView } from './PrescriptionPrintView';
 import { PrescriptionKindChip, PRESCRIPTION_KIND_TEXT, type PrescriptionKindLetter } from '../../shared/ui/PrescriptionKindChip';
 import { PrescriptionNationalCode } from '../../shared/ui/PrescriptionNationalCode';
 import { InteropInfoBlock } from '../prescription-interop/InteropInfoBlock';
+import { CurrentMedicationButton } from '../current-medication/CurrentMedicationButton';
 import { makeDraftId } from '../../shared/make-draft-id';
 import { DEFAULT_DURATION_DAYS, appendPreviousPrescriptionItems, itemToDraft, markDaysOwn, masterDaysOf, masterLineOf, type DraftLine } from './prescription-draft-lines';
 import {
@@ -96,6 +97,15 @@ function interactionSourceLine(w: PrescriptionWarningItem): string | null {
   return w.interaction.management ? `${source} Khuyến cáo: ${w.interaction.management}` : source;
 }
 
+/**
+ * Tên thuốc trong dòng cảnh báo. Cảnh báo tương tác gộp thuốc đang dùng có `parties` thì ghi rõ từng bên thuộc đơn nào ("Fluconazol 150mg (đơn đã ký 08/12/2026, còn 3 ngày)"), để bác sĩ biết
+ * thuốc kia không nằm trong đơn đang kê.
+ */
+function warningDrugText(w: PrescriptionWarningItem): string {
+  const parties = w.interaction?.parties;
+  return parties && parties.length > 0 ? parties.map((p) => `${p.name} (${p.note})`).join(', ') : w.drugNames.join(', ');
+}
+
 /** Màu theo mức: đỏ cho dị nguyên/trùng hoạt chất/chống chỉ định, vàng cho tồn kho và thận trọng. */
 function warningTone(w: PrescriptionWarningItem): 'rose' | 'amber' {
   return w.kind === 'stock_insufficient' || (w.kind === 'interaction' && w.severity === 'CAUTION') ? 'amber' : 'rose';
@@ -123,6 +133,7 @@ export function PrescriptionPanel({
   prescription,
   hasPrimaryDiagnosis,
   isEditableEncounter,
+  patientId,
   patientFullName,
   patientDob,
   patientGender,
@@ -137,6 +148,7 @@ export function PrescriptionPanel({
   hasPrimaryDiagnosis: boolean;
   /** `canEditNow` của trang cha (IN_CONSULTATION, hoặc COMPLETED đang bấm "Chỉnh sửa thông tin"). */
   isEditableEncounter: boolean;
+  patientId: string;
   patientFullName: string;
   patientDob: string;
   patientGender: string;
@@ -502,7 +514,7 @@ export function PrescriptionPanel({
                   <CheckCircle size={16} weight="fill" className="mt-0.5 shrink-0 text-slate-400" aria-hidden="true" />
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold">
-                      Đã bỏ qua · {warningTitle(w)}: <span className="font-normal">{w.label}</span> — {w.drugNames.join(', ')}
+                      Đã bỏ qua · {warningTitle(w)}: <span className="font-normal">{w.label}</span> — {warningDrugText(w)}
                     </p>
                     <p className="text-xs text-slate-500">
                       {w.acknowledged.byName} · {new Date(w.acknowledged.at).toLocaleString('vi-VN')}
@@ -528,8 +540,9 @@ export function PrescriptionPanel({
                   <Warning size={16} weight="fill" className="mt-0.5 shrink-0" aria-hidden="true" />
                   <div className="min-w-0 flex-1">
                     <p>
-                      {warningTitle(w)}: <span className="font-normal">{w.label}</span> — {w.drugNames.join(', ')}
+                      {warningTitle(w)}: <span className="font-normal">{w.label}</span> — {warningDrugText(w)}
                     </p>
+                    {w.explanation && <p className={`mt-0.5 text-xs font-normal ${warningTone(w) === 'amber' ? 'text-amber-800' : 'text-rose-800'}`}>{w.explanation}</p>}
                     {sourceLine && <p className={`mt-0.5 text-xs font-normal ${warningTone(w) === 'amber' ? 'text-amber-800' : 'text-rose-800'}`}>{sourceLine}</p>}
                   </div>
                   {canAck && ackOpenKey !== w.key && (
@@ -659,6 +672,7 @@ export function PrescriptionPanel({
               <div className="mb-1.5 flex items-center justify-between gap-2">
                 <span className="text-sm font-semibold text-slate-800">Thêm thuốc vào đơn</span>
                 <div className="flex gap-2">
+                  <CurrentMedicationButton patientId={patientId} patientName={patientFullName} onChanged={() => void refreshConsultation()} />
                   <Button type="button" variant="secondary" onClick={handleCopyPrevious} loading={previousPrescriptionMutation.isPending}>
                     <ClockCounterClockwise size={15} weight="bold" aria-hidden="true" />
                     Sao chép đơn lần trước
@@ -870,10 +884,18 @@ export function PrescriptionPanel({
 
           {canEdit && (
             <div className="mt-4 flex items-center justify-end gap-2">
-              {signBlockedMessage && (
+              {signBlockedMessage ? (
                 <p role="alert" className="mr-auto text-xs font-semibold text-rose-700">
                   {signBlockedMessage}
                 </p>
+              ) : (
+                prescription?.interactionCheck && (
+                  <p className="mr-auto max-w-[60ch] text-xs text-slate-500">
+                    {interactionBlockEnabled
+                      ? 'Tương tác chống chỉ định phải được bỏ qua kèm lý do mới ký được.'
+                      : 'Cảnh báo chỉ nhắc, không chặn ký. Bật "Chặn ký" ở Cấu hình thì tương tác chống chỉ định phải được bỏ qua kèm lý do mới ký được.'}
+                  </p>
+                )
               )}
               <Button type="button" variant="secondary" onClick={() => persistDraft(draftLines)} loading={saveMutation.isPending}>
                 <Plus size={15} weight="bold" aria-hidden="true" />

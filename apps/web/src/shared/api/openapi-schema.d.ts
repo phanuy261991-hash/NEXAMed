@@ -3754,6 +3754,7 @@ export interface paths {
                                 prescriptionDoseBlockEnabled: boolean;
                                 prescriptionInteractionControlEnabled: boolean;
                                 prescriptionInteractionBlockEnabled: boolean;
+                                prescriptionInteractionCurrentMedsEnabled: boolean;
                                 allowFreeTextPrescriptionEnabled: boolean;
                                 paraclinicalBeforePaymentEnabled: boolean;
                                 specimenScanRequired: boolean;
@@ -6682,6 +6683,7 @@ export interface paths {
                                             byName: string;
                                             reason: string | null;
                                         } | null;
+                                        explanation?: string | null;
                                         /** @enum {string} */
                                         severity?: "CONTRAINDICATED" | "CAUTION";
                                         interaction?: {
@@ -6691,6 +6693,10 @@ export interface paths {
                                             mechanism: string | null;
                                             consequence: string | null;
                                             management: string | null;
+                                            parties?: {
+                                                name: string;
+                                                note: string;
+                                            }[];
                                         };
                                     }[];
                                     doseCheck: {
@@ -8207,6 +8213,7 @@ export interface paths {
                                         byName: string;
                                         reason: string | null;
                                     } | null;
+                                    explanation?: string | null;
                                     /** @enum {string} */
                                     severity?: "CONTRAINDICATED" | "CAUTION";
                                     interaction?: {
@@ -8216,6 +8223,10 @@ export interface paths {
                                         mechanism: string | null;
                                         consequence: string | null;
                                         management: string | null;
+                                        parties?: {
+                                            name: string;
+                                            note: string;
+                                        }[];
                                     };
                                 }[];
                                 doseCheck: {
@@ -8468,6 +8479,7 @@ export interface paths {
                                         byName: string;
                                         reason: string | null;
                                     } | null;
+                                    explanation?: string | null;
                                     /** @enum {string} */
                                     severity?: "CONTRAINDICATED" | "CAUTION";
                                     interaction?: {
@@ -8477,6 +8489,10 @@ export interface paths {
                                         mechanism: string | null;
                                         consequence: string | null;
                                         management: string | null;
+                                        parties?: {
+                                            name: string;
+                                            note: string;
+                                        }[];
                                     };
                                 }[];
                                 doseCheck: {
@@ -8826,6 +8842,7 @@ export interface paths {
                                         byName: string;
                                         reason: string | null;
                                     } | null;
+                                    explanation?: string | null;
                                     /** @enum {string} */
                                     severity?: "CONTRAINDICATED" | "CAUTION";
                                     interaction?: {
@@ -8835,6 +8852,10 @@ export interface paths {
                                         mechanism: string | null;
                                         consequence: string | null;
                                         management: string | null;
+                                        parties?: {
+                                            name: string;
+                                            note: string;
+                                        }[];
                                     };
                                 }[];
                                 doseCheck: {
@@ -9063,6 +9084,7 @@ export interface paths {
                                         byName: string;
                                         reason: string | null;
                                     } | null;
+                                    explanation?: string | null;
                                     /** @enum {string} */
                                     severity?: "CONTRAINDICATED" | "CAUTION";
                                     interaction?: {
@@ -9072,6 +9094,10 @@ export interface paths {
                                         mechanism: string | null;
                                         consequence: string | null;
                                         management: string | null;
+                                        parties?: {
+                                            name: string;
+                                            note: string;
+                                        }[];
                                     };
                                 }[];
                                 doseCheck: {
@@ -9297,6 +9323,7 @@ export interface paths {
                                         byName: string;
                                         reason: string | null;
                                     } | null;
+                                    explanation?: string | null;
                                     /** @enum {string} */
                                     severity?: "CONTRAINDICATED" | "CAUTION";
                                     interaction?: {
@@ -9306,6 +9333,10 @@ export interface paths {
                                         mechanism: string | null;
                                         consequence: string | null;
                                         management: string | null;
+                                        parties?: {
+                                            name: string;
+                                            note: string;
+                                        }[];
                                     };
                                 }[];
                                 doseCheck: {
@@ -17050,6 +17081,437 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/v1/patients/{patientId}/current-medications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** "Thuốc đang dùng" — thuốc trong đơn đã ký còn số ngày dùng + thuốc ngoài phòng khám nhập tay */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    patientId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                fromPrescriptions: {
+                                    drugName: string;
+                                    prescriptionNo: string | null;
+                                    signedDate: string;
+                                    remainingDays: number;
+                                }[];
+                                external: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    displayName: string;
+                                    untilDate: string | null;
+                                    note: string | null;
+                                    enteredByName: string;
+                                    enteredAt: string;
+                                    version: number;
+                                }[];
+                                canManage: boolean;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền patient_external_medication.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy bệnh nhân (không tồn tại hoặc thuộc tenant khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/external-medications/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gợi ý "Thuốc hoặc hoạt chất" khi thêm thuốc ngoài phòng khám (tìm không dấu, khớp cả tên khác) */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                };
+                header?: never;
+                path: {
+                    patientId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** @enum {string} */
+                                    kind: "drug" | "ingredient";
+                                    value: string;
+                                    name: string;
+                                    detail: string | null;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền patient_external_medication.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/external-medications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Thêm thuốc bệnh nhân đang dùng ngoài phòng khám (chọn thuốc HOẶC hoạt chất) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    patientId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        drugId?: string;
+                        activeIngredientCode?: string;
+                        untilDate: string | null;
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Đã thêm */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                displayName: string;
+                                untilDate: string | null;
+                                note: string | null;
+                                enteredByName: string;
+                                enteredAt: string;
+                                version: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Chọn cả hai/không chọn gì, thuốc/hoạt chất không có trong danh mục, hoặc ngày kết thúc đã qua */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền patient_external_medication.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy bệnh nhân (không tồn tại hoặc thuộc tenant khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Hồ sơ bệnh nhân đã được gộp (PATIENT_ALREADY_MERGED) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/external-medications/{id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Ngừng dùng" một thuốc ngoài phòng khám (giữ lại làm lịch sử, không xoá) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    patientId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        version: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Đã ngừng */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền patient_external_medication.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy bệnh nhân hoặc dòng thuốc */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Đã ngừng trước đó hoặc version không khớp (CONCURRENT_MODIFICATION) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/drug-interactions": {
         parameters: {
             query?: never;
@@ -21147,6 +21609,7 @@ export interface paths {
                                 prescriptionDoseBlockEnabled: boolean;
                                 prescriptionInteractionControlEnabled: boolean;
                                 prescriptionInteractionBlockEnabled: boolean;
+                                prescriptionInteractionCurrentMedsEnabled: boolean;
                                 allowFreeTextPrescriptionEnabled: boolean;
                                 paraclinicalBeforePaymentEnabled: boolean;
                                 specimenScanRequired: boolean;
@@ -21279,6 +21742,7 @@ export interface paths {
                         prescriptionDoseBlockEnabled?: boolean;
                         prescriptionInteractionControlEnabled?: boolean;
                         prescriptionInteractionBlockEnabled?: boolean;
+                        prescriptionInteractionCurrentMedsEnabled?: boolean;
                         allowFreeTextPrescriptionEnabled?: boolean;
                         paraclinicalBeforePaymentEnabled?: boolean;
                         specimenScanRequired?: boolean;
@@ -21370,6 +21834,7 @@ export interface paths {
                                 prescriptionDoseBlockEnabled: boolean;
                                 prescriptionInteractionControlEnabled: boolean;
                                 prescriptionInteractionBlockEnabled: boolean;
+                                prescriptionInteractionCurrentMedsEnabled: boolean;
                                 allowFreeTextPrescriptionEnabled: boolean;
                                 paraclinicalBeforePaymentEnabled: boolean;
                                 specimenScanRequired: boolean;

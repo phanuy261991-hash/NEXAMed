@@ -180,8 +180,8 @@ export interface ClinicConfigReaderPort {
   getPrescriptionSplitBlockEnabled(tenantId: string): Promise<boolean>;
   /** "Kiểm soát liều khi kê đơn" (#334): `enabled` mặc định BẬT; `blockEnabled` (chặn ký khi liều vi phạm) mặc định TẮT. */
   getPrescriptionDoseControl(tenantId: string): Promise<{ enabled: boolean; blockEnabled: boolean }>;
-  /** "Kiểm tương tác thuốc khi kê đơn" (#338): `enabled` mặc định BẬT; `blockEnabled` (chặn ký khi còn cặp Chống chỉ định chưa bỏ qua) mặc định TẮT. */
-  getPrescriptionInteractionControl(tenantId: string): Promise<{ enabled: boolean; blockEnabled: boolean }>;
+  /** "Kiểm tương tác thuốc khi kê đơn" (#338): `enabled` mặc định BẬT; `blockEnabled` (chặn ký khi còn cặp Chống chỉ định chưa bỏ qua) mặc định TẮT; `currentMedsEnabled` (kiểm cả thuốc bệnh nhân đang dùng) mặc định BẬT. */
+  getPrescriptionInteractionControl(tenantId: string): Promise<{ enabled: boolean; blockEnabled: boolean; currentMedsEnabled: boolean }>;
 
   /**
    * "Kê thuốc tự do, không qua danh mục" (mở rộng Kho Thuốc GĐ5, đảo ngược 1 điểm của #190) — tắt

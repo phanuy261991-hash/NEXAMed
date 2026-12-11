@@ -64,6 +64,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         prescriptionDoseBlockEnabled,
         prescriptionInteractionControlEnabled,
         prescriptionInteractionBlockEnabled,
+        prescriptionInteractionCurrentMedsEnabled,
         allowFreeTextPrescriptionEnabled,
         paraclinicalBeforePaymentEnabled,
         specimenScanRequired,
@@ -112,6 +113,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         this.clinicSettingsRepository.getPrescriptionDoseBlockEnabled(tx, tenantId),
         this.clinicSettingsRepository.getPrescriptionInteractionControlEnabled(tx, tenantId),
         this.clinicSettingsRepository.getPrescriptionInteractionBlockEnabled(tx, tenantId),
+        this.clinicSettingsRepository.getPrescriptionInteractionCurrentMedsEnabled(tx, tenantId),
         this.clinicSettingsRepository.getAllowFreeTextPrescriptionEnabled(tx, tenantId),
         this.clinicSettingsRepository.getParaclinicalBeforePaymentEnabled(tx, tenantId),
         this.clinicSettingsRepository.getSpecimenScanRequired(tx, tenantId),
@@ -161,6 +163,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         prescriptionDoseBlockEnabled,
         prescriptionInteractionControlEnabled,
         prescriptionInteractionBlockEnabled,
+        prescriptionInteractionCurrentMedsEnabled,
         allowFreeTextPrescriptionEnabled,
         paraclinicalBeforePaymentEnabled,
         specimenScanRequired,
@@ -425,6 +428,9 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
       if (dto.prescriptionInteractionBlockEnabled !== undefined) {
         await this.clinicSettingsRepository.upsertPrescriptionInteractionBlockEnabled(tx, tenantId, actorId, dto.prescriptionInteractionBlockEnabled);
       }
+      if (dto.prescriptionInteractionCurrentMedsEnabled !== undefined) {
+        await this.clinicSettingsRepository.upsertPrescriptionInteractionCurrentMedsEnabled(tx, tenantId, actorId, dto.prescriptionInteractionCurrentMedsEnabled);
+      }
       if (dto.allowFreeTextPrescriptionEnabled !== undefined) {
         await this.clinicSettingsRepository.upsertAllowFreeTextPrescriptionEnabled(tx, tenantId, actorId, dto.allowFreeTextPrescriptionEnabled);
       }
@@ -510,6 +516,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         dto.prescriptionDoseBlockEnabled !== undefined ||
         dto.prescriptionInteractionControlEnabled !== undefined ||
         dto.prescriptionInteractionBlockEnabled !== undefined ||
+        dto.prescriptionInteractionCurrentMedsEnabled !== undefined ||
         dto.allowFreeTextPrescriptionEnabled !== undefined ||
         dto.paraclinicalBeforePaymentEnabled !== undefined ||
         dto.specimenScanRequired !== undefined ||
@@ -572,6 +579,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         prescriptionDoseBlockEnabled,
         prescriptionInteractionControlEnabled,
         prescriptionInteractionBlockEnabled,
+        prescriptionInteractionCurrentMedsEnabled,
         allowFreeTextPrescriptionEnabled,
         paraclinicalBeforePaymentEnabled,
         specimenScanRequired,
@@ -620,6 +628,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         this.clinicSettingsRepository.getPrescriptionDoseBlockEnabled(tx, tenantId),
         this.clinicSettingsRepository.getPrescriptionInteractionControlEnabled(tx, tenantId),
         this.clinicSettingsRepository.getPrescriptionInteractionBlockEnabled(tx, tenantId),
+        this.clinicSettingsRepository.getPrescriptionInteractionCurrentMedsEnabled(tx, tenantId),
         this.clinicSettingsRepository.getAllowFreeTextPrescriptionEnabled(tx, tenantId),
         this.clinicSettingsRepository.getParaclinicalBeforePaymentEnabled(tx, tenantId),
         this.clinicSettingsRepository.getSpecimenScanRequired(tx, tenantId),
@@ -669,6 +678,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         prescriptionDoseBlockEnabled,
         prescriptionInteractionControlEnabled,
         prescriptionInteractionBlockEnabled,
+        prescriptionInteractionCurrentMedsEnabled,
         allowFreeTextPrescriptionEnabled,
         paraclinicalBeforePaymentEnabled,
         specimenScanRequired,
@@ -741,6 +751,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => ({
       enabled: await this.clinicSettingsRepository.getPrescriptionInteractionControlEnabled(tx, tenantId),
       blockEnabled: await this.clinicSettingsRepository.getPrescriptionInteractionBlockEnabled(tx, tenantId),
+      currentMedsEnabled: await this.clinicSettingsRepository.getPrescriptionInteractionCurrentMedsEnabled(tx, tenantId),
     }));
   }
 

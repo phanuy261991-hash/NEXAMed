@@ -28,12 +28,17 @@ export interface InteractionRule {
   readonly management?: string | null;
 }
 
+/** Thuốc đến từ đâu: dòng của đơn đang kê (mặc định), đơn phòng khám đã ký còn trong số ngày dùng, hay thuốc nhập tay ngoài phòng khám. */
+export type InteractionLineOrigin = 'prescription' | 'signed' | 'external';
+
 /** Một dòng thuốc trong đơn (hoặc thuốc đang dùng): tên hoạt chất + tên khác của chúng, và mã nhóm dị ứng chéo. Dòng không có hoạt chất có cấu trúc → `names` rỗng, không kiểm được. */
 export interface InteractionDrugLine {
   readonly drugId: string | null;
   readonly drugName: string;
   readonly names: readonly string[];
   readonly groupCodes: readonly string[];
+  /** Mặc định `prescription`. Cặp mà CẢ HAI thuốc đều đã dùng từ trước (`signed`/`external`) không được báo — chỉ báo cặp có ít nhất một thuốc của đơn đang kê. */
+  readonly origin?: InteractionLineOrigin;
 }
 
 export interface DrugInteractionMatch {
@@ -93,6 +98,7 @@ export function findDrugInteractions(lines: readonly InteractionDrugLine[], rule
         if (i === j) continue;
         const first = lines[i] as InteractionDrugLine;
         const second = lines[j] as InteractionDrugLine;
+        if ((first.origin ?? 'prescription') !== 'prescription' && (second.origin ?? 'prescription') !== 'prescription') continue;
         if (!lineMatchesSide(lineForms[i] as NameForms[], first, rule.a, aForms)) continue;
         if (!lineMatchesSide(lineForms[j] as NameForms[], second, rule.b, bForms)) continue;
         const pairKey = i < j ? `${i}:${j}` : `${j}:${i}`;

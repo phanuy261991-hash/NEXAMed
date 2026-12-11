@@ -109,3 +109,18 @@ Hai migration viết tay, forward-only: `20261211100000_active_ingredient_atc_gr
 | `is_active`, `disabled_reason`, `disabled_at`, `disabled_by` | BOOLEAN, TEXT, TIMESTAMPTZ, UUID | CHECK: đang tắt thì có lý do + thời điểm, đang bật thì không còn dấu vết tắt (tầng BYT chỉ tạm tắt/bật lại, không xoá) |
 
 Quyền `drug_interaction.read`/`manage`. Excel nhập/xuất không có bảng riêng: nhập chỉ tạo cặp tầng CLINIC qua `DrugInteractionService.createInTx`.
+
+## Thuốc bệnh nhân đang dùng ngoài phòng khám (v2.09, `docs/DECISIONS.md` #338, 11/12/2026)
+
+Migration viết tay `20261212100000_patient_external_medication`. Bảng `patient_external_medication` — THEO BỆNH NHÂN, chung cả công ty (không `branch_id`), đủ 8 cột bắt buộc, FORCE RLS `tenant_isolation`, unique `(tenant_id, id)`, FK ghép `(tenant_id, patient_id)` và `(tenant_id, drug_id)`; chỉ mục một phần theo bệnh nhân (`deleted_at IS NULL`).
+
+| Cột | Kiểu | Đặc thù |
+|---|---|---|
+| `patient_id` | UUID | bệnh nhân (gộp hồ sơ chuyển dòng sang hồ sơ đích) |
+| `drug_id` / `active_ingredient_code` | UUID NULL / TEXT NULL | CHECK đúng MỘT trong hai (thuốc trong danh mục HOẶC mã hoạt chất) |
+| `display_name` | TEXT | tên hiển thị lúc nhập (1–200 ký tự) |
+| `until_date` | DATE NULL | `NULL` = dùng lâu dài; quá ngày này thì không còn được kiểm |
+| `note` | TEXT NULL | ≤ 300 ký tự |
+| `stopped_at`, `stopped_by` | TIMESTAMPTZ, UUID | CHECK cùng có hoặc cùng không; "Ngừng dùng" giữ dòng làm lịch sử, KHÔNG xoá |
+
+Quyền `patient_external_medication.read`/`manage`. Thuốc trong đơn đã ký còn ngày dùng KHÔNG có bảng riêng: tính từ `prescription`/`prescription_item` đã ký của bệnh nhân (`remainingCourseDays` ở `packages/core`). Công tắc `prescription_interaction_current_meds_enabled` nằm ở `tenant_setting` (không migration).

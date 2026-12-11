@@ -18,6 +18,8 @@ export interface PrescriptionItemWithDrug {
   /** Tên khác CỦA CHÍNH hoạt chất (không gồm tên nhóm) + mã Nhóm dị ứng chéo — dùng kiểm tương tác thuốc (#338), KHÔNG hiển thị ra DTO. */
   ingredientAltNames: string[];
   ingredientGroupCodes: string[];
+  /** Chi tiết từng hoạt chất (tên, tên khác, nhóm dị ứng chéo) — chỉ để viết lời giải thích cảnh báo dị nguyên (#338), KHÔNG hiển thị ra DTO. */
+  ingredientDetails: { name: string; altNames: string[]; groupName: string | null; groupAltNames: string[] }[];
   doseMorning: number;
   doseNoon: number;
   doseAfternoon: number;
@@ -97,11 +99,13 @@ function mapDocuments(rows: PrescriptionDocument[]): PrescriptionDocumentRow[] {
 
 /** Dựng `PrescriptionWithItems` từ dòng thô (items + documents) — dùng chung mọi hàm đọc. */
 /** Hoạt chất chuẩn của một thuốc: tên + các tên dùng để khớp dị nguyên (tên khác của chính nó và tên/tên khác nhóm dị ứng chéo). */
-interface IngredientInfo {
+export interface IngredientInfo {
   name: string;
   aliases: string[];
   altNames: string[];
   groupCode: string | null;
+  groupName: string | null;
+  groupAltNames: string[];
 }
 
 function toPrescriptionWithItems(row: RawPrescriptionWithItems, ingredientByCode: Map<string, IngredientInfo>): PrescriptionWithItems {
@@ -119,6 +123,10 @@ function mapItems(rows: RawItemWithDrug[], ingredientByCode: Map<string, Ingredi
     ingredientAliases: [...new Set((row.drug?.ingredients ?? []).flatMap((i) => ingredientByCode.get(i.activeIngredientCode)?.aliases ?? []))],
     ingredientAltNames: [...new Set((row.drug?.ingredients ?? []).flatMap((i) => ingredientByCode.get(i.activeIngredientCode)?.altNames ?? []))],
     ingredientGroupCodes: [...new Set((row.drug?.ingredients ?? []).map((i) => ingredientByCode.get(i.activeIngredientCode)?.groupCode).filter((g): g is string => g !== null && g !== undefined))],
+    ingredientDetails: (row.drug?.ingredients ?? []).flatMap((i) => {
+      const info = ingredientByCode.get(i.activeIngredientCode);
+      return info ? [{ name: info.name, altNames: info.altNames, groupName: info.groupName, groupAltNames: info.groupAltNames }] : [];
+    }),
     doseMorning: Number(row.doseMorning),
     doseNoon: Number(row.doseNoon),
     doseAfternoon: Number(row.doseAfternoon),
@@ -166,7 +174,12 @@ const DOCUMENTS_INCLUDE = { where: { deletedAt: null as null }, orderBy: { creat
  * `tenant_id`) của MỌI dòng thuốc trong các đơn vừa đọc — 1 query cho cả lô.
  */
 async function loadIngredientNames(tx: Prisma.TransactionClient, tenantId: string, rows: RawItemWithDrug[]): Promise<Map<string, IngredientInfo>> {
-  const codes = [...new Set(rows.flatMap((r) => (r.drug?.ingredients ?? []).map((i) => i.activeIngredientCode)))];
+  return loadIngredientInfoByCodes(tx, tenantId, rows.flatMap((r) => (r.drug?.ingredients ?? []).map((i) => i.activeIngredientCode)));
+}
+
+/** Thông tin hoạt chất theo MÃ (tên, tên khác, nhóm dị ứng chéo) — dùng cho dòng đơn thuốc và thuốc bệnh nhân đang dùng (#338). Mã không có trong danh mục thì vắng khỏi kết quả. */
+export async function loadIngredientInfoByCodes(tx: Prisma.TransactionClient, tenantId: string, rawCodes: string[]): Promise<Map<string, IngredientInfo>> {
+  const codes = [...new Set(rawCodes)];
   if (codes.length === 0) return new Map();
   const found = await tx.referenceCatalog.findMany({
     where: { tenantId, category: 'ACTIVE_INGREDIENT', code: { in: codes } },
@@ -185,7 +198,10 @@ async function loadIngredientNames(tx: Prisma.TransactionClient, tenantId: strin
   return new Map(
     found.map((c) => {
       const group = c.crossAllergyGroupCode === null ? undefined : groupByCode.get(c.crossAllergyGroupCode);
-      return [c.code, { name: c.name, aliases: [...c.altNames, ...(group ? [group.name, ...group.altNames] : [])], altNames: c.altNames, groupCode: c.crossAllergyGroupCode }];
+      return [
+        c.code,
+        { name: c.name, aliases: [...c.altNames, ...(group ? [group.name, ...group.altNames] : [])], altNames: c.altNames, groupCode: c.crossAllergyGroupCode, groupName: group?.name ?? null, groupAltNames: group?.altNames ?? [] },
+      ];
     }),
   );
 }
@@ -299,6 +315,20 @@ export class PrescriptionRepository {
     })) as RawPrescriptionWithItems | null;
     if (!row) return null;
     return toPrescriptionWithItems(row, await loadIngredientNames(tx, tenantId, row.items));
+  }
+
+  /**
+   * Các đơn ĐÃ KÝ còn hiệu lực của một bệnh nhân (mọi chi nhánh — dữ liệu đi theo người bệnh), ở lượt khám KHÁC `excludeEncounterId`, ký từ `signedSince` — nguồn "thuốc đang dùng từ đơn phòng khám" (#338).
+   * `deletedAt: null` tự loại bản gốc đã bị đính chính. Mới nhất trước.
+   */
+  async listSignedForPatient(tx: Prisma.TransactionClient, tenantId: string, patientId: string, excludeEncounterId: string | null, signedSince: Date): Promise<PrescriptionWithItems[]> {
+    const rows = (await tx.prescription.findMany({
+      where: { tenantId, deletedAt: null, signedAt: { not: null, gte: signedSince }, ...(excludeEncounterId ? { encounterId: { not: excludeEncounterId } } : {}), encounter: { patientId, deletedAt: null } },
+      orderBy: { signedAt: 'desc' },
+      include: { items: ITEMS_INCLUDE, documents: DOCUMENTS_INCLUDE },
+    })) as RawPrescriptionWithItems[];
+    const ingredientByCode = await loadIngredientNames(tx, tenantId, rows.flatMap((r) => r.items));
+    return rows.map((row) => toPrescriptionWithItems(row, ingredientByCode));
   }
 
   /**

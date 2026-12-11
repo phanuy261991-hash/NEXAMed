@@ -374,6 +374,10 @@ Forward-only. Migration đã merge vào `main` là bất biến. Đổi kiểu c
 
 1 bảng THEO TENANT, đủ 8 cột + RLS + `CHECK(version>=1)`. Mỗi dòng là một ỐNG mẫu của MỘT phiếu chỉ định (`clinical_order_id`, composite FK cùng tenant): `sid` (mã ống, in thành mã vạch Code 128, sinh qua `BusinessCodeService` loại `SPECIMEN_TUBE`, `UNIQUE (tenant_id, sid)`), `status` (`PENDING`/`COLLECTED`/`CANCELLED`), chụp lại `specimen_type_code/specimen_name/cap_color` lúc tạo (sửa danh mục không làm lệch tem đã in), `print_count/last_printed_at/last_printed_by`, `collected_at/collected_by/collected_via` (`SCAN`/`MANUAL`; CHECK: ống `COLLECTED` phải đủ 3 cột), `cancel_reason` (CHECK: ống `CANCELLED` phải có lý do), `replaces_tube_id` (ống thay thế ống đã huỷ, composite FK tự tham chiếu). `clinical_order_item.specimen_tube_id` (nullable, composite FK) trỏ về ống đang hiệu lực của dòng xét nghiệm. `reference_catalog` thêm `cap_color` (SPECIMEN_TYPE) và `abbreviation` (TECH_SERVICE_CATEGORY, ≤ 4 ký tự in trên tem). Enum `PrintDocumentType` +`SPECIMEN_LABEL`, `PrintPaperSize` +`LABEL_35X22`/`LABEL_50X30`.
 
+### patient_external_medication (`docs/DECISIONS.md` #338)
+
+Thuốc bệnh nhân dùng NGOÀI phòng khám (nhập tay ở tab Kê đơn). Bảng THEO BỆNH NHÂN, chung cả công ty (không `branch_id`), đủ 8 cột + RLS. Đúng một trong `drug_id`/`active_ingredient_code`; `until_date` NULL = dùng lâu dài; "Ngừng dùng" ghi `stopped_at`/`stopped_by` (không xoá). Chi tiết cột ở `docs/ERD-3.md`.
+
 ### reference_catalog (hoạt chất, nhóm dị ứng chéo) + drug_interaction (`docs/DECISIONS.md` #338)
 
 `reference_catalog` có thêm category `CROSS_ALLERGY_GROUP` và 3 cột `atc_code` (NULL, CHECK 7 ký tự), `cross_allergy_group_code` (mã nhóm, không FK), `alt_names TEXT[]`. `drug_interaction` là bảng THEO TENANT, chung cả công ty (không `branch_id`), đủ 8 cột + RLS; hai tầng `BYT`/`CLINIC`; mỗi bên của cặp là mảng TÊN hoạt chất + mảng mã nhóm (không FK cứng). Migration `20261211100000_active_ingredient_atc_groups`, `20261211110000_drug_interaction`; chi tiết cột/CHECK ở `docs/ERD-3.md`.

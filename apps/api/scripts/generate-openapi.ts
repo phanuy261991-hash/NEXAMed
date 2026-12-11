@@ -153,6 +153,11 @@ import {
   updateAdviceTemplateRequestSchema,
   adviceTemplateSchema,
   createDrugInteractionRequestSchema,
+  createExternalMedicationRequestSchema,
+  currentMedicationsResponseSchema,
+  externalMedicationOptionsResponseSchema,
+  externalMedicationSchema,
+  stopExternalMedicationRequestSchema,
   disableDrugInteractionRequestSchema,
   drugInteractionItemSchema,
   drugInteractionVersionQuerySchema,
@@ -2774,6 +2779,71 @@ registry.registerPath({
     403: errorResponse('Không có quyền advice_template.manage'),
     404: errorResponse('Không tìm thấy (không tồn tại hoặc thuộc tenant khác)'),
     409: errorResponse('Trùng tên mẫu, hoặc version không khớp (CONCURRENT_MODIFICATION)'),
+  },
+});
+
+// ---------------------------------------------------------------------------------------------
+// Thuốc bệnh nhân đang dùng (docs/DECISIONS.md #338) — dữ liệu theo BỆNH NHÂN, chung cả công ty
+// ---------------------------------------------------------------------------------------------
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/patients/{patientId}/current-medications',
+  tags: ['current-medication'],
+  summary: '"Thuốc đang dùng" — thuốc trong đơn đã ký còn số ngày dùng + thuốc ngoài phòng khám nhập tay',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ patientId: z.string().uuid() }) },
+  responses: {
+    200: jsonResponse('Thành công', envelope(currentMedicationsResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền patient_external_medication.read'),
+    404: errorResponse('Không tìm thấy bệnh nhân (không tồn tại hoặc thuộc tenant khác)'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/patients/{patientId}/external-medications/options',
+  tags: ['current-medication'],
+  summary: 'Gợi ý "Thuốc hoặc hoạt chất" khi thêm thuốc ngoài phòng khám (tìm không dấu, khớp cả tên khác)',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ patientId: z.string().uuid() }), query: z.object({ q: z.string().optional() }) },
+  responses: {
+    200: jsonResponse('Thành công', envelope(externalMedicationOptionsResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền patient_external_medication.manage'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/patients/{patientId}/external-medications',
+  tags: ['current-medication'],
+  summary: 'Thêm thuốc bệnh nhân đang dùng ngoài phòng khám (chọn thuốc HOẶC hoạt chất)',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ patientId: z.string().uuid() }), body: { content: { 'application/json': { schema: createExternalMedicationRequestSchema } } } },
+  responses: {
+    201: jsonResponse('Đã thêm', envelope(externalMedicationSchema)),
+    400: errorResponse('Chọn cả hai/không chọn gì, thuốc/hoạt chất không có trong danh mục, hoặc ngày kết thúc đã qua'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền patient_external_medication.manage'),
+    404: errorResponse('Không tìm thấy bệnh nhân (không tồn tại hoặc thuộc tenant khác)'),
+    409: errorResponse('Hồ sơ bệnh nhân đã được gộp (PATIENT_ALREADY_MERGED)'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/patients/{patientId}/external-medications/{id}/stop',
+  tags: ['current-medication'],
+  summary: '"Ngừng dùng" một thuốc ngoài phòng khám (giữ lại làm lịch sử, không xoá)',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ patientId: z.string().uuid(), id: z.string().uuid() }), body: { content: { 'application/json': { schema: stopExternalMedicationRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Đã ngừng', envelope(z.object({ id: z.string().uuid() }))),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền patient_external_medication.manage'),
+    404: errorResponse('Không tìm thấy bệnh nhân hoặc dòng thuốc'),
+    409: errorResponse('Đã ngừng trước đó hoặc version không khớp (CONCURRENT_MODIFICATION)'),
   },
 });
 

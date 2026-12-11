@@ -7,6 +7,7 @@ export * from './break-glass';
 export * from './patient';
 export * from './insurance-card';
 export * from './patient-birth-history';
+export * from './patient-external-medication';
 export * from './patient-document';
 export * from './appointment';
 export * from './encounter';

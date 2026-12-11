@@ -14,6 +14,16 @@ const line = (drugId: string, drugName: string, names: string[], groupCodes: str
 const NSAID_KETOROLAC = rule({ a: side('Aceclofenac', ['Aceclofenac']), b: side('Ketorolac', ['Ketorolac']) });
 
 describe('findDrugInteractions (#338)', () => {
+  it('thuốc đã dùng từ trước (đơn đã ký / ngoài phòng khám): chỉ báo cặp có ít nhất một thuốc của đơn đang kê', () => {
+    const drafted = line('a', 'Aclonac', ['Aceclofenac']);
+    const signed: InteractionDrugLine = { ...line('k', 'Toradol', ['Ketorolac']), origin: 'signed' };
+    const external: InteractionDrugLine = { ...line('k2', 'Ketorolac', ['Ketorolac']), origin: 'external' };
+    expect(findDrugInteractions([drafted, signed], [NSAID_KETOROLAC])).toHaveLength(1);
+    expect(findDrugInteractions([drafted, external], [NSAID_KETOROLAC])).toHaveLength(1);
+    const earlierA: InteractionDrugLine = { ...drafted, origin: 'signed' };
+    expect(findDrugInteractions([earlierA, external], [NSAID_KETOROLAC])).toEqual([]);
+  });
+
   it('báo cặp khớp theo tên hoạt chất, bất kể thứ tự dòng trong đơn', () => {
     const lines = [line('k', 'Toradol', ['Ketorolac tromethamin']), line('a', 'Aclonac', ['Aceclofenac'])];
     const found = findDrugInteractions(lines, [NSAID_KETOROLAC]);
