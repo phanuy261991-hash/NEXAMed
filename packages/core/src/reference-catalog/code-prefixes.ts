@@ -50,6 +50,8 @@ export const REFERENCE_CATALOG_SHORT_CODE_PREFIXES: Partial<Record<ReferenceCata
   LAB_RESULT_UNIT: 'KQ',
   // Cách sinh (Tiền sử sinh, gói Nhi N1) — mục do phòng khám thêm; 3 mục seed giữ mã cố định NORMAL/CESAREAN/ASSISTED.
   BIRTH_DELIVERY_METHOD: 'CB',
+  // Loại lịch hẹn (#339) — mục do phòng khám thêm; 5 mục seed giữ mã cố định.
+  APPOINTMENT_TYPE: 'LH',
   // Nhóm dị ứng chéo (#338) — mục do phòng khám thêm; nhóm seed giữ mã cố định nguồn (BETA_LACTAM_PENICILLIN...).
   CROSS_ALLERGY_GROUP: 'NC',
 };

@@ -224,6 +224,14 @@ export class ClinicSettingsController {
     return { enabled };
   }
 
+  /** "Gợi ý ưu tiên trẻ dưới 2 tháng" (#339) — tự-phục vụ, không gắn `@RequirePermission`: màn Tiếp nhận (lễ tân không có `clinic_config.read`) cần biết có hiện dải gợi ý hay không. */
+  @Get('reception-infant-priority-suggestion')
+  async getReceptionInfantPrioritySuggestion(@Req() req: Request) {
+    const { tenantId } = req.user!;
+    const enabled = await this.clinicSettingsService.getReceptionInfantPrioritySuggestionEnabled(tenantId);
+    return { enabled };
+  }
+
   /** 3 công tắc Đơn đặt hàng NCC (#298 giai đoạn 2) — tự-phục vụ, không gắn `@RequirePermission`: web cần để ẩn/hiện menu và dải "cần duyệt". */
   @Get('purchase-order-settings')
   async getPurchaseOrderSettings(@Req() req: Request) {

@@ -2,6 +2,13 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 12/12/2026 — Gói Nhi N-HT: tuổi tham chiếu theo ngày/tháng, gợi ý ưu tiên trẻ sơ sinh, Loại lịch hẹn (`docs/DECISIONS.md` #339)
+
+- **Khoảng tham chiếu xét nghiệm**: mỗi đầu tuổi chọn Ngày/Tháng/Năm (ví dụ 0–28 ngày, 1–11 tháng); khoảng cũ giữ nguyên nghĩa (năm). Kết quả tự chọn khoảng đúng theo ngày sinh, khoảng hẹp hơn thắng. Migration `20261212110000`.
+- **Gợi ý ưu tiên trẻ dưới 2 tháng tuổi**: công tắc ở Cấu hình chung (mặc định TẮT); bật thì Tiếp nhận hiện dải nhắc + nút "Đặt ưu tiên"/"Bỏ qua", không tự gán.
+- **Loại lịch hẹn**: danh mục mới (Khám bệnh, Tái khám, Dinh dưỡng, Tiêm chủng, Khác — thêm/sửa/ẩn được ở Danh mục dùng chung); chọn khi Đặt lịch nhanh (không bắt buộc), cột "Loại" + bộ lọc ở chế độ Danh sách, hiện ở chi tiết lịch; dời lịch giữ loại. Migration `20261212120000`.
+- **Kiểm**: core lab 21 test, API thêm `reception-infant-priority-http` (3), `appointment-type-http` (6) và ca đơn vị tuổi; Chrome LAN `nhi-ht-check.cjs` đạt (ghi giả bị chặn, DB không đổi).
+
 ## 12/12/2026 — Thuốc bệnh nhân đang dùng + giải thích cảnh báo dị nguyên (`docs/DECISIONS.md` #338)
 
 - **Thuốc đang dùng**: nút viên thuốc kèm số thuốc ở tab Kê đơn mở hộp "Thuốc đang dùng · {tên BN}": thuốc trong đơn đã ký còn ngày dùng (tự động) + thuốc ngoài phòng khám nhập tay (Thêm / Ngừng dùng). Bảng mới `patient_external_medication` (migration `20261212100000`), API `GET /patients/:id/current-medications`, `GET …/external-medications/options`, `POST …/external-medications`, `POST …/external-medications/:id/stop`; quyền mới `patient_external_medication.read`/`manage`; gộp hồ sơ chuyển dòng sang hồ sơ đích.

@@ -455,6 +455,23 @@ export function GeneralConfigPane() {
     </div>
 
     <div className={sectionBoxClassName}>
+      <span className={sectionBadgeClassName}>Tiếp nhận</span>
+
+      <div className="flex items-start justify-between gap-5">
+        <div>
+          <p className="text-[14.5px] font-semibold text-slate-900">Gợi ý ưu tiên khám cho trẻ dưới 2 tháng tuổi</p>
+          <p className="mt-1 max-w-2xl text-[13px] leading-snug text-slate-500">Bật: khi tiếp nhận trẻ dưới 2 tháng tuổi, hiện dải nhắc kèm nút "Đặt ưu tiên" (lễ tân bấm mới tính ưu tiên). Tắt: không nhắc, ai đến trước khám trước. Mặc định tắt.</p>
+        </div>
+        <ToggleSwitch
+          checked={settingsQuery.data.receptionInfantPrioritySuggestionEnabled}
+          disabled={updateMutation.isPending}
+          onChange={(checked) => updateMutation.mutate({ receptionInfantPrioritySuggestionEnabled: checked })}
+          ariaLabel="Gợi ý ưu tiên khám cho trẻ dưới 2 tháng tuổi"
+        />
+      </div>
+    </div>
+
+    <div className={sectionBoxClassName}>
       <span className={sectionBadgeClassName}>Hình ảnh & Tài liệu</span>
 
       <div className="flex items-start justify-between gap-5">

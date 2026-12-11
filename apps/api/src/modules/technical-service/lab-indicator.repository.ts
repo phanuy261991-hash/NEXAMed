@@ -19,7 +19,9 @@ export type UpdateLabIndicatorData = Partial<Omit<CreateLabIndicatorData, 'code'
 export interface CreateReferenceData {
   sex: 'ANY' | 'MALE' | 'FEMALE';
   ageFromYears: number;
+  ageFromUnit: 'DAY' | 'MONTH' | 'YEAR';
   ageToYears: number | null;
+  ageToUnit: 'DAY' | 'MONTH' | 'YEAR';
   lowValue: number | null;
   highValue: number | null;
   lowInclusive: boolean;

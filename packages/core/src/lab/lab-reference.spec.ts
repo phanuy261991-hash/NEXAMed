@@ -134,3 +134,43 @@ describe('formatLabReferenceText', () => {
     expect(formatLabReferenceText(null)).toBe('');
   });
 });
+
+describe('selectLabReference — mốc tuổi theo ngày/tháng/năm (#339)', () => {
+  const NEWBORN = row({ ageFromYears: 0, ageFromUnit: 'DAY', ageToYears: 28, ageToUnit: 'DAY', lowValue: 14, highValue: 24 });
+  const INFANT = row({ ageFromYears: 1, ageFromUnit: 'MONTH', ageToYears: 11, ageToUnit: 'MONTH', lowValue: 9.5, highValue: 13.5 });
+  const CHILD = row({ ageFromYears: 1, ageToYears: 5, lowValue: 11, highValue: 14 }); // dòng cũ: không có đơn vị = năm
+  const rows = [NEWBORN, INFANT, CHILD];
+  const at = (dob: string, asOf: string) => selectLabReference(rows, { gender: 'male', ageYears: 0, dob, asOf });
+
+  it('trẻ 20 ngày tuổi → dòng 0–28 ngày; mốc "đến" tính trọn ngày thứ 28', () => {
+    expect(at('2026-11-20', '2026-12-10')).toBe(NEWBORN); // 20 ngày
+    expect(at('2026-11-12', '2026-12-10')).toBe(NEWBORN); // đúng 28 ngày
+  });
+
+  it('ngày thứ 29 không còn thuộc dòng sơ sinh; chưa đủ 1 tháng thì không có dòng nào', () => {
+    expect(at('2026-11-11', '2026-12-10')).toBeNull(); // 29 ngày, chưa tròn 1 tháng (11/11 → 11/12)
+  });
+
+  it('đủ 1 tháng → dòng 1–11 tháng; hết tháng thứ 11 vẫn trong dòng đó, tròn 12 tháng sang dòng năm', () => {
+    expect(at('2026-11-10', '2026-12-10')).toBe(INFANT);
+    expect(at('2025-12-20', '2026-12-10')).toBe(INFANT); // 11 tháng 20 ngày
+    expect(at('2025-12-10', '2026-12-10')).toBe(CHILD); // đúng 1 tuổi
+  });
+
+  it('dòng cũ (không đơn vị) giữ nguyên nghĩa theo năm: 1–5 năm gồm đến trước sinh nhật 6 tuổi', () => {
+    expect(at('2021-01-01', '2026-12-10')).toBe(CHILD); // 5 tuổi 11 tháng
+    expect(at('2020-12-10', '2026-12-10')).toBeNull(); // đúng 6 tuổi
+  });
+
+  it('khoảng hẹp hơn thắng khi hai dòng cùng khớp (28 ngày vừa trùng 0–28 ngày và 1 tháng ở tháng ngắn)', () => {
+    const wide = row({ ageFromYears: 0, ageFromUnit: 'DAY', ageToYears: 3, ageToUnit: 'MONTH', lowValue: 1, highValue: 2 });
+    const narrow = row({ ageFromYears: 0, ageFromUnit: 'DAY', ageToYears: 28, ageToUnit: 'DAY', lowValue: 3, highValue: 4 });
+    expect(selectLabReference([wide, narrow], { gender: null, ageYears: 0, dob: '2026-11-20', asOf: '2026-12-10' })).toBe(narrow);
+  });
+
+  it('không có ngày sinh: dòng tính theo năm vẫn khớp như trước', () => {
+    expect(selectLabReference([CHILD], { gender: 'male', ageYears: 3 })).toBe(CHILD);
+    expect(selectLabReference([CHILD], { gender: 'male', ageYears: 6 })).toBeNull();
+    expect(selectLabReference([CHILD], { gender: 'male', ageYears: null })).toBeNull();
+  });
+});

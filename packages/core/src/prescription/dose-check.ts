@@ -123,7 +123,7 @@ function parseYmd(date: string): [number, number, number] {
 }
 
 /** Cộng `value` đơn vị tuổi vào ngày YYYY-MM-DD theo LỊCH (tháng/năm cộng đúng, kẹp cuối tháng) để so biên đúng từng ngày. */
-function addAge(date: string, bound: DoseAgeBound): string {
+export function addAge(date: string, bound: DoseAgeBound): string {
   const [y, m, d] = parseYmd(date);
   if (bound.unit === 'DAY') {
     const dt = new Date(Date.UTC(y, m - 1, d + bound.value));

@@ -37,6 +37,16 @@ export function formatAgeLabel(dob: string, now: Date = new Date()): string {
   return days === 0 ? `${months} tháng` : `${months} tháng ${days} ngày`;
 }
 
+/** Số tháng tuổi tròn (theo ngày lịch) — dùng cho mốc "trẻ dưới 2 tháng" của gợi ý ưu tiên ở Tiếp nhận (#339); null nếu ngày sinh sai/ở tương lai. */
+export function ageInMonths(dob: string, now: Date = new Date()): number | null {
+  const birth = calendarParts(dob);
+  const today = calendarParts(now);
+  if (!birth || !today) return null;
+  let months = (today.year - birth.year) * 12 + (today.month - birth.month);
+  if (today.date < birth.date) months -= 1;
+  return months < 0 ? null : months;
+}
+
 /** Tuổi tròn năm — dùng cho mốc "dưới 6 tuổi" của ô Vòng đầu. Cùng cách tính `calculateAgeYears` ở `features/patient/patient-form.utils.ts`. */
 export function ageInYears(dob: string, now: Date = new Date()): number | null {
   const birth = calendarParts(dob);

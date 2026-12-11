@@ -475,7 +475,7 @@ export const SAMPLE_STOCK_TRANSFER: StockTransferDetail = {
 };
 
 /** Kết quả cận lâm sàng mẫu (Cận lâm sàng GĐ4 đợt 2, #214) — dữ liệu minh hoạ cho bản xem trước ở Quản lý mẫu in. */
-const SAMPLE_REFERENCE = { sex: 'ANY', ageFromYears: 0, ageToYears: null, lowInclusive: true, highInclusive: true, normalText: null } as const;
+const SAMPLE_REFERENCE = { sex: 'ANY', ageFromYears: 0, ageToYears: null, ageFromUnit: 'YEAR', ageToUnit: 'YEAR', lowInclusive: true, highInclusive: true, normalText: null } as const;
 export const SAMPLE_LAB_RESULT: ParaclinicalResultForm = {
   orderNo: 'CLS2610000309',
   encounterId: '00000000-0000-4000-8000-0000000000e1',

@@ -1,6 +1,6 @@
 import { Fragment, useState } from 'react';
 import { MagnifyingGlass, Plus, Trash, Warning } from '@phosphor-icons/react';
-import type { CreateLabIndicatorRequest, LabIndicatorDetail, LabIndicatorValueType, LabReferenceSex, UpdateLabIndicatorRequest } from '@nexamed/shared';
+import type { CreateLabIndicatorRequest, LabIndicatorDetail, LabIndicatorValueType, LabReferenceAgeUnit, LabReferenceSex, UpdateLabIndicatorRequest } from '@nexamed/shared';
 import { BoxedSection } from '../../shared/ui/BoxedSection';
 import { Button } from '../../shared/ui/Button';
 import { Combobox, withLegacyValueOption } from '../../shared/ui/Combobox';
@@ -33,12 +33,18 @@ const VALUE_TYPE_OPTIONS = [
 ];
 
 const SEX_LABELS: Record<LabReferenceSex, string> = { MALE: 'Nam', FEMALE: 'Nữ', ANY: 'Chung' };
+/** Đơn vị mốc tuổi (#339). Số ngày chỉ để so "đến ≥ từ" ngay trên form; máy chủ kiểm lại. */
+const AGE_UNIT_LABELS: Record<LabReferenceAgeUnit, string> = { DAY: 'Ngày', MONTH: 'Tháng', YEAR: 'Năm' };
+const AGE_UNIT_DAYS: Record<LabReferenceAgeUnit, number> = { DAY: 1, MONTH: 30.4375, YEAR: 365.25 };
+const AGE_UNITS: readonly LabReferenceAgeUnit[] = ['DAY', 'MONTH', 'YEAR'];
 
 interface ReferenceRow {
   draftId: string;
   sex: LabReferenceSex;
   ageFrom: string;
+  ageFromUnit: LabReferenceAgeUnit;
   ageTo: string;
+  ageToUnit: LabReferenceAgeUnit;
   low: string;
   high: string;
   lowInclusive: boolean;
@@ -49,7 +55,7 @@ interface ReferenceRow {
 }
 
 function emptyReference(): ReferenceRow {
-  return { draftId: makeDraftId(), sex: 'ANY', ageFrom: '0', ageTo: '', low: '', high: '', lowInclusive: true, highInclusive: true, normalText: '', displayText: '', note: '' };
+  return { draftId: makeDraftId(), sex: 'ANY', ageFrom: '0', ageFromUnit: 'YEAR', ageTo: '', ageToUnit: 'YEAR', low: '', high: '', lowInclusive: true, highInclusive: true, normalText: '', displayText: '', note: '' };
 }
 
 function parseOptionalNumber(text: string): number | undefined | 'invalid' {
@@ -206,7 +212,9 @@ function IndicatorForm({
       draftId: makeDraftId(),
       sex: r.sex,
       ageFrom: String(r.ageFromYears),
+      ageFromUnit: r.ageFromUnit,
       ageTo: r.ageToYears === null ? '' : String(r.ageToYears),
+      ageToUnit: r.ageToUnit,
       low: r.lowValue === null ? '' : String(r.lowValue),
       high: r.highValue === null ? '' : String(r.highValue),
       lowInclusive: r.lowInclusive,
@@ -234,8 +242,8 @@ function IndicatorForm({
       const ageTo = r.ageTo.trim() === '' ? undefined : Number(r.ageTo);
       const low = parseOptionalNumber(r.low);
       const high = parseOptionalNumber(r.high);
-      if (!Number.isInteger(ageFrom) || ageFrom < 0 || (ageTo !== undefined && (!Number.isInteger(ageTo) || ageTo < ageFrom))) {
-        return { error: 'Tuổi phải là số nguyên ≥ 0 và "Tuổi đến" không nhỏ hơn "Tuổi từ".' };
+      if (!Number.isInteger(ageFrom) || ageFrom < 0 || (ageTo !== undefined && (!Number.isInteger(ageTo) || ageTo * AGE_UNIT_DAYS[r.ageToUnit] < ageFrom * AGE_UNIT_DAYS[r.ageFromUnit]))) {
+        return { error: 'Tuổi phải là số nguyên ≥ 0 và "Tuổi đến" không nhỏ hơn "Tuổi từ" (so theo đơn vị đã chọn).' };
       }
       if (low === 'invalid' || high === 'invalid') return { error: 'Ngưỡng thấp/cao phải là số.' };
       if (low !== undefined && high !== undefined && low > high) return { error: 'Ngưỡng cao phải lớn hơn hoặc bằng Ngưỡng thấp.' };
@@ -243,6 +251,8 @@ function IndicatorForm({
       out.push({
         sex: r.sex,
         ageFromYears: ageFrom,
+        ageFromUnit: r.ageFromUnit,
+        ageToUnit: r.ageToUnit,
         ...(ageTo !== undefined ? { ageToYears: ageTo } : {}),
         ...(numeric && low !== undefined ? { lowValue: low } : {}),
         ...(numeric && high !== undefined ? { highValue: high } : {}),
@@ -410,7 +420,7 @@ function IndicatorForm({
 
         <BoxedSection badge="Khoảng tham chiếu">
           <p className="mb-3 text-[12.5px] text-slate-600">
-            Khi nhập kết quả, hệ thống chọn dòng khớp <strong className="text-slate-900">giới tính</strong> và <strong className="text-slate-900">tuổi</strong> của bệnh nhân để gắn cờ Cao/Thấp. Dòng “Chung” dùng cho cả hai giới; dòng cụ thể hơn được ưu tiên.
+            Khi nhập kết quả, hệ thống chọn dòng khớp <strong className="text-slate-900">giới tính</strong> và <strong className="text-slate-900">tuổi</strong> của bệnh nhân để gắn cờ Cao/Thấp. Mỗi mốc tuổi chọn Ngày, Tháng hoặc Năm; mốc “đến” tính trọn (0–28 ngày gồm cả ngày thứ 28). Dòng “Chung” dùng cho cả hai giới; dòng cụ thể hơn được ưu tiên.
           </p>
           <div className="overflow-hidden rounded-lg border border-slate-200">
             <div className="scroll-hover overflow-x-auto">
@@ -418,8 +428,8 @@ function IndicatorForm({
                 <thead>
                   <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
                     <th className="w-28 px-1.5 py-2.5 text-center">Giới tính</th>
-                    <th className="w-20 px-1.5 py-2.5 text-center">Tuổi từ</th>
-                    <th className="w-20 px-1.5 py-2.5 text-center">Tuổi đến</th>
+                    <th className="w-44 px-1.5 py-2.5 text-center">Tuổi từ</th>
+                    <th className="w-44 px-1.5 py-2.5 text-center">Tuổi đến</th>
                     {numeric ? (
                       <>
                         <th className="w-36 px-1.5 py-2.5 text-center">Ngưỡng thấp</th>
@@ -453,10 +463,28 @@ function IndicatorForm({
                         </select>
                       </td>
                       <td className="px-1.5 py-2">
-                        <input aria-label="Tuổi từ" inputMode="numeric" value={r.ageFrom} onChange={(e) => patchRow(r.draftId, { ageFrom: e.target.value.replace(/\D/g, '') })} className={cellInputClassName} />
+                        <div className="flex items-center gap-1">
+                          <input aria-label="Tuổi từ" inputMode="numeric" value={r.ageFrom} onChange={(e) => patchRow(r.draftId, { ageFrom: e.target.value.replace(/\D/g, '') })} className={`${cellInputClassName} w-16 shrink-0`} />
+                          <select aria-label="Đơn vị tuổi từ" value={r.ageFromUnit} onChange={(e) => patchRow(r.draftId, { ageFromUnit: e.target.value as LabReferenceAgeUnit })} className={cellInputClassName}>
+                            {AGE_UNITS.map((u) => (
+                              <option key={u} value={u}>
+                                {AGE_UNIT_LABELS[u]}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
                       </td>
                       <td className="px-1.5 py-2">
-                        <input aria-label="Tuổi đến" inputMode="numeric" placeholder="∞" value={r.ageTo} onChange={(e) => patchRow(r.draftId, { ageTo: e.target.value.replace(/\D/g, '') })} className={cellInputClassName} />
+                        <div className="flex items-center gap-1">
+                          <input aria-label="Tuổi đến" inputMode="numeric" placeholder="∞" value={r.ageTo} onChange={(e) => patchRow(r.draftId, { ageTo: e.target.value.replace(/\D/g, '') })} className={`${cellInputClassName} w-16 shrink-0`} />
+                          <select aria-label="Đơn vị tuổi đến" value={r.ageToUnit} onChange={(e) => patchRow(r.draftId, { ageToUnit: e.target.value as LabReferenceAgeUnit })} className={cellInputClassName}>
+                            {AGE_UNITS.map((u) => (
+                              <option key={u} value={u}>
+                                {AGE_UNIT_LABELS[u]}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
                       </td>
                       {numeric ? (
                         <>

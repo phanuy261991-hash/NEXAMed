@@ -23,6 +23,8 @@ import {
   PARACLINICAL_QUEUE_BUCKETS,
   parseLabNumber,
   selectLabReference,
+  type LabAgeUnit,
+  type LabPatientContext,
   stripVietnameseDiacritics,
   vietnamDayRange,
   type ClinicConfigReaderPort,
@@ -84,11 +86,13 @@ export interface ResultAccessScope {
 const blank = (v: string | null | undefined): boolean => v === null || v === undefined || v.trim() === '';
 const normalizeText = (v: string | null | undefined): string | null => (blank(v) ? null : (v as string).trim());
 
-export function toReferenceRow(r: { sex: LabReferenceRow['sex']; ageFromYears: number; ageToYears: number | null; lowValue: number | null; highValue: number | null; lowInclusive: boolean; highInclusive: boolean; normalText: string | null; displayText: string | null }): LabReferenceRow {
+export function toReferenceRow(r: { sex: LabReferenceRow['sex']; ageFromYears: number; ageToYears: number | null; ageFromUnit?: string; ageToUnit?: string; lowValue: number | null; highValue: number | null; lowInclusive: boolean; highInclusive: boolean; normalText: string | null; displayText: string | null }): LabReferenceRow {
   return {
     sex: r.sex,
     ageFromYears: r.ageFromYears,
     ageToYears: r.ageToYears,
+    ageFromUnit: (r.ageFromUnit ?? 'YEAR') as LabAgeUnit,
+    ageToUnit: (r.ageToUnit ?? 'YEAR') as LabAgeUnit,
     lowValue: r.lowValue,
     highValue: r.highValue,
     lowInclusive: r.lowInclusive,
@@ -677,9 +681,10 @@ export class ParaclinicalResultService {
     return siblings.filter((s) => s.serviceKind === 'LAB' && s.status === anchor.status && s.paid === anchor.paid);
   }
 
-  private patientContext(item: EnrichedItem): { gender: Gender | null; ageYears: number | null } {
+  private patientContext(item: EnrichedItem): LabPatientContext & { gender: Gender | null } {
     const patient = item.row.order.encounter.patient;
-    return { gender: toGender(patient.gender), ageYears: calculateAgeYears(patient.dob.toISOString()) };
+    // Tuổi tính theo NGÀY LỊCH Việt Nam (mốc ngày/tháng của khoảng tham chiếu, #339): ngày sinh + hôm nay.
+    return { gender: toGender(patient.gender), ageYears: calculateAgeYears(patient.dob.toISOString()), dob: patient.dob.toISOString().slice(0, 10), asOf: getVietnamDateString() };
   }
 
   private async buildForm(tx: Prisma.TransactionClient, tenantId: string, actorId: string, scope: ResultAccessScope, itemId: string): Promise<ParaclinicalResultForm> {
@@ -771,7 +776,7 @@ export class ParaclinicalResultService {
    * Danh sách chỉ số của một dịch vụ. Bản NHÁP/chưa có kết quả: theo định nghĩa HIỆN TẠI, khoảng tham chiếu chọn lại theo giới tính × tuổi bệnh nhân.
    * Bản ĐÃ DUYỆT: lấy nguyên các dòng đã lưu (tên/đơn vị/khoảng tham chiếu đã chụp lại) — in lại sau này không đổi dù danh mục bị sửa.
    */
-  private buildIndicatorViews(links: IndicatorLinkFullRow[], result: ResultWithValues | null, ctx: { gender: Gender | null; ageYears: number | null }): ParaclinicalResultValueView[] {
+  private buildIndicatorViews(links: IndicatorLinkFullRow[], result: ResultWithValues | null, ctx: LabPatientContext & { gender: Gender | null }): ParaclinicalResultValueView[] {
     const signed = result?.signedAt != null;
     if (signed && result) {
       return result.values.map((v) => {
@@ -825,7 +830,7 @@ export class ParaclinicalResultService {
   private buildValueData(
     serviceLinks: IndicatorLinkFullRow[],
     inputByIndicator: Map<string, { valueText?: string | null; note?: string | null }>,
-    ctx: { gender: Gender | null; ageYears: number | null },
+    ctx: LabPatientContext & { gender: Gender | null },
   ): ResultValueData[] {
     return serviceLinks.map((link, index) => {
       const indicator = link.indicator;

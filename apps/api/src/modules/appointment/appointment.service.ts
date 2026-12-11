@@ -4,6 +4,7 @@ import {
   AppointmentDoctorOnLeaveError,
   DoctorNoShiftOnDateError,
   AppointmentInvalidReferenceError,
+  AppointmentInvalidTypeError,
   AppointmentNotCancellableError,
   AppointmentOutsideWorkShiftError,
   AppointmentSlotConflictError,
@@ -11,6 +12,7 @@ import {
   ConcurrentModificationError,
   DOCTOR_DIRECTORY_PORT,
   LEAVE_READER_PORT,
+  REFERENCE_CATALOG_READER_PORT,
   SYSTEM_ACTOR_ID,
   WORK_SHIFT_ASSIGNMENT_READER_PORT,
   appointmentOverlapsLeaveWindow,
@@ -20,6 +22,7 @@ import {
   type ClinicConfigReaderPort,
   type DoctorDirectoryPort,
   type LeaveReaderPort,
+  type ReferenceCatalogReaderPort,
   type WorkShiftAssignmentReaderPort,
 } from '@nexamed/core';
 import {
@@ -80,6 +83,7 @@ export class AppointmentService {
     @Inject(CLINIC_CONFIG_READER_PORT) private readonly clinicConfigReader: ClinicConfigReaderPort,
     @Inject(WORK_SHIFT_ASSIGNMENT_READER_PORT) private readonly workShiftAssignmentReader: WorkShiftAssignmentReaderPort,
     @Inject(LEAVE_READER_PORT) private readonly leaveReader: LeaveReaderPort,
+    @Inject(REFERENCE_CATALOG_READER_PORT) private readonly referenceCatalog: ReferenceCatalogReaderPort,
   ) {}
 
   /**
@@ -160,6 +164,10 @@ export class AppointmentService {
     }
     await this.assertWithinWorkShift(tenantId, branchId, dto.doctorId, dto.scheduledAt, dto.durationMinutes);
     await this.assertDoctorNotOnLeave(tenantId, branchId, dto.doctorId, dto.scheduledAt, dto.durationMinutes);
+    // Loại lịch hẹn (#339): port tự mở transaction nên kiểm TRƯỚC `runInTenantScope`; chỉ nhận mã đang hoạt động của danh mục (mục đã ẩn không chọn mới được).
+    if (dto.appointmentTypeCode && !(await this.referenceCatalog.findActiveByCode(tenantId, 'APPOINTMENT_TYPE', dto.appointmentTypeCode))) {
+      throw new AppointmentInvalidTypeError();
+    }
 
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       // Mã đặt lịch cấp qua BusinessCodeService (docs/DECISIONS.md #114), loại mã
@@ -173,6 +181,7 @@ export class AppointmentService {
           fullName: dto.fullName,
           phone: dto.phone,
           reason: dto.reason ?? null,
+          appointmentTypeCode: dto.appointmentTypeCode ?? null,
           doctorId: dto.doctorId,
           roomId: dto.roomId ?? null,
           scheduledAt: new Date(dto.scheduledAt),
@@ -264,6 +273,7 @@ export class AppointmentService {
         cursor: query.cursor,
         take: query.limit + 1,
         doctorId,
+        appointmentTypeCode: query.appointmentTypeCode,
         scheduledAtFrom: dayRange?.startUtc,
         scheduledAtTo: dayRange?.endUtc,
       });
@@ -525,6 +535,7 @@ export class AppointmentService {
           fullName: existing.fullName,
           phone: existing.phone,
           reason: existing.reason,
+          appointmentTypeCode: existing.appointmentTypeCode,
           doctorId: dto.doctorId,
           roomId: existing.roomId,
           scheduledAt: new Date(dto.scheduledAt),
@@ -663,6 +674,7 @@ export class AppointmentService {
         fullName: '',
         phone: '',
         reason: null,
+        appointmentTypeCode: null,
         doctorId: appointment.doctorId,
         roomId: appointment.roomId,
         scheduledAt: appointment.scheduledAt.toISOString(),
@@ -685,6 +697,7 @@ export class AppointmentService {
       fullName: appointment.fullName,
       phone: appointment.phone,
       reason: appointment.reason,
+      appointmentTypeCode: appointment.appointmentTypeCode,
       doctorId: appointment.doctorId,
       roomId: appointment.roomId,
       scheduledAt: appointment.scheduledAt.toISOString(),

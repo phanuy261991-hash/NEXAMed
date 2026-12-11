@@ -4,6 +4,7 @@ import { AppointmentService } from './appointment.service';
 import { AppointmentRepository } from './appointment.repository';
 import { NoShowJob } from './no-show.job';
 import { ClinicModule } from '../clinic/clinic.module';
+import { ReferenceCatalogModule } from '../reference-catalog/reference-catalog.module';
 import { WorkShiftAssignmentModule } from '../work-shift-assignment/work-shift-assignment.module';
 
 /**
@@ -25,7 +26,7 @@ import { WorkShiftAssignmentModule } from '../work-shift-assignment/work-shift-a
  * `ScheduleModule.forRoot()` đã đăng ký global ở `AppModule`) miễn là provider có mặt trong graph.
  */
 @Module({
-  imports: [ClinicModule, WorkShiftAssignmentModule],
+  imports: [ClinicModule, WorkShiftAssignmentModule, ReferenceCatalogModule],
   controllers: [AppointmentController],
   providers: [AppointmentService, AppointmentRepository, NoShowJob],
   exports: [AppointmentRepository],

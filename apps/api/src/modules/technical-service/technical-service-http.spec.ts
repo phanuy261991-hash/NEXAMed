@@ -350,6 +350,27 @@ describe('HTTP e2e — Cận lâm sàng: dịch vụ kỹ thuật / chỉ số x
       expect(male).toMatchObject({ ageFromYears: 15, ageToYears: null, lowValue: 130, highValue: 175, lowInclusive: true, highInclusive: true });
     });
 
+    it('mốc tuổi theo NGÀY/THÁNG/NĂM (#339): lưu và trả đúng đơn vị; dòng không gửi đơn vị mặc định Năm; đến < từ (quy ra ngày) → 400; vượt 150 tuổi → 400', async () => {
+      const created = await createIndicator(adminToken, {
+        name: `Hb đơn vị tuổi ${Math.random().toString(36).slice(2, 7)}`,
+        unit: 'g/dL',
+        valueType: 'NUMBER',
+        decimals: 1,
+        references: [
+          { ageFromYears: 0, ageFromUnit: 'DAY', ageToYears: 28, ageToUnit: 'DAY', lowValue: 14, highValue: 24 },
+          { ageFromYears: 1, ageFromUnit: 'MONTH', ageToYears: 11, ageToUnit: 'MONTH', lowValue: 9.5, highValue: 13.5 },
+          { ageFromYears: 1, ageToYears: 5, lowValue: 11, highValue: 14 },
+        ],
+      });
+      const byFrom = (unit: string, v: number) => created.references.find((r: { ageFromUnit: string; ageFromYears: number }) => r.ageFromUnit === unit && r.ageFromYears === v);
+      expect(byFrom('DAY', 0)).toMatchObject({ ageToYears: 28, ageToUnit: 'DAY' });
+      expect(byFrom('MONTH', 1)).toMatchObject({ ageToYears: 11, ageToUnit: 'MONTH' });
+      expect(byFrom('YEAR', 1)).toMatchObject({ ageToYears: 5, ageToUnit: 'YEAR' });
+      const post = (references: Record<string, unknown>[]) => http().post(INDICATORS).set(authed(adminToken)).send({ name: 'Hb sai tuổi', references });
+      expect((await post([{ ageFromYears: 2, ageFromUnit: 'MONTH', ageToYears: 30, ageToUnit: 'DAY' }])).status).toBe(400);
+      expect((await post([{ ageFromYears: 0, ageToYears: 151, ageToUnit: 'YEAR' }])).status).toBe(400);
+    });
+
     it('khoảng tham chiếu dạng CHỮ: ngưỡng loại trừ ("< 0.03") và displayText nhiều dòng (HbA1c) giữ nguyên', async () => {
       const text = 'Bình thường: < 5.7\nTiền tiểu đường: 5.7 - 6.4\nTiểu đường: ≥ 6.5';
       const created = await createIndicator(adminToken, {

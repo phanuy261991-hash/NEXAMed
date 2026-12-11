@@ -5,6 +5,7 @@ import type {
   StockRequestFeatureStatus,
   PatientDocumentsFeatureStatus,
   AdultNationalIdRequiredStatus,
+  ReceptionInfantPrioritySuggestionStatus,
   DicomFeatureStatus,
   AllowFreeTextPrescriptionStatus,
   PrescriptionSplitBlockStatus,
@@ -151,6 +152,11 @@ export async function getDicomFeatureStatus(): Promise<DicomFeatureStatus> {
 /** "Bắt buộc CCCD từ 18 tuổi" (#313) — tự-phục vụ, lễ tân/mọi người tạo hồ sơ đọc được để form đánh dấu ô CCCD bắt buộc hay không. */
 export async function getAdultNationalIdRequiredStatus(): Promise<AdultNationalIdRequiredStatus> {
   return unwrap(await getApiClient().GET('/api/v1/clinic-settings/adult-national-id-required')) as AdultNationalIdRequiredStatus;
+}
+
+/** "Gợi ý ưu tiên trẻ dưới 2 tháng" (#339) — tự-phục vụ, màn Tiếp nhận đọc để biết có hiện dải gợi ý hay không. */
+export async function getReceptionInfantPrioritySuggestionStatus(): Promise<ReceptionInfantPrioritySuggestionStatus> {
+  return unwrap(await getApiClient().GET('/api/v1/clinic-settings/reception-infant-priority-suggestion')) as ReceptionInfantPrioritySuggestionStatus;
 }
 
 /** S6-01 (ADM-04) — chỉ `clinic_admin` gọi được (`clinic_config.read`), dùng cho banner cảnh báo toàn cục. */

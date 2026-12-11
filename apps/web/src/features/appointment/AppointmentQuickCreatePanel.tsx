@@ -6,9 +6,11 @@ import { formatDobDisplay } from '../../shared/format/date';
 import { useAuthStore } from '../auth/auth.store';
 import { usePatientByPhoneQuery } from '../patient/patient.queries';
 import { Button } from '../../shared/ui/Button';
+import { Combobox } from '../../shared/ui/Combobox';
 import { DateInput } from '../../shared/ui/DateInput';
 import { TimeInput } from '../../shared/ui/TimeInput';
 import { APPOINTMENT_SPAM_CANCELLED_THRESHOLD } from './appointment-status';
+import { DEFAULT_APPOINTMENT_TYPE_CODE, useAppointmentTypes } from './appointment-type';
 import { useAppointmentPhoneLookupQuery, useAppointmentsByDateQuery, useCreateAppointmentMutation } from './appointment.queries';
 import { DoctorAvailabilityList } from './DoctorAvailabilityList';
 import { formatDateLabel, minutesToLabel, vnDateTimeToIso, vnTimeOfDayMinutes } from './schedule-grid.utils';
@@ -70,6 +72,11 @@ export function AppointmentQuickCreatePanel({
   const [phone, setPhone] = useState('');
   const [fullName, setFullName] = useState('');
   const [reason, setReason] = useState('');
+  // Loại lịch hẹn (#339) — không bắt buộc; bỏ trống = "Khám bệnh".
+  const [appointmentTypeCode, setAppointmentTypeCode] = useState('');
+  const appointmentTypes = useAppointmentTypes();
+  // Ô chọn hiện sẵn "Khám bệnh" khi chưa chọn gì (nếu loại này còn hoạt động); để mặc định thì KHÔNG gửi mã — máy chủ lưu trống và mọi nơi hiển thị như "Khám bệnh".
+  const typeInputValue = appointmentTypeCode || (appointmentTypes.options.some((o) => o.value === DEFAULT_APPOINTMENT_TYPE_CODE) ? DEFAULT_APPOINTMENT_TYPE_CODE : '');
   const [lockedPatient, setLockedPatient] = useState<{ id: string; patientCode: string } | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [confirmedBooking, setConfirmedBooking] = useState<AppointmentSummary | null>(null);
@@ -92,6 +99,7 @@ export function AppointmentQuickCreatePanel({
     setPhone(initialPhone ?? '');
     setFullName(initialFullName ?? '');
     setReason(initialReason ?? '');
+    setAppointmentTypeCode('');
     setLockedPatient(null);
     setSubmitError(null);
     setConfirmedBooking(null);
@@ -114,6 +122,7 @@ export function AppointmentQuickCreatePanel({
         fullName: fullName.trim(),
         phone: phone.trim(),
         reason: reason.trim() === '' ? undefined : reason.trim(),
+        appointmentTypeCode: typeInputValue === '' || typeInputValue === DEFAULT_APPOINTMENT_TYPE_CODE ? undefined : typeInputValue,
         scheduledAt: vnDateTimeToIso(selectedDate, time),
         durationMinutes: defaultDurationMinutes,
         source,
@@ -258,6 +267,18 @@ export function AppointmentQuickCreatePanel({
                       </button>
                     ))}
                   </div>
+                </div>
+
+                <div>
+                  <label htmlFor="quick-create-type" className="mb-1.5 block text-sm font-semibold text-slate-800">
+                    Loại lịch hẹn
+                  </label>
+                  <Combobox
+                    id="quick-create-type"
+                    value={typeInputValue}
+                    onChange={setAppointmentTypeCode}
+                    options={appointmentTypes.options}
+                  />
                 </div>
 
                 <div>

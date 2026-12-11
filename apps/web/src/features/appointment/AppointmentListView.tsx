@@ -11,15 +11,16 @@ import { SelectionToolbar } from '../../shared/ui/SelectionToolbar';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { useRowSelection } from '../../shared/hooks/useRowSelection';
 import { APPOINTMENT_SOURCE_LABEL, APPOINTMENT_STATUS_META, isAppointmentLate } from './appointment-status';
+import { appointmentTypeChipClass, useAppointmentTypes } from './appointment-type';
 import { useAppointmentsListQuery } from './appointment.queries';
 
 /**
  * Cột đầu tiên (4px) là vạch màu trạng thái (`APPOINTMENT_STATUS_META.accent`) — nhận diện nhanh
  * trạng thái mà không cần đọc chữ, theo yêu cầu chủ dự án. Cột "chọn dòng" đứng sau đó.
  */
-const GRID_COLUMNS = '4px 40px 130px 140px 1.4fr 1.1fr 110px 130px 90px';
+const GRID_COLUMNS = '4px 40px 130px 140px 1.4fr 1.1fr 120px 110px 130px 90px';
 /** Có thêm cột "Người tạo" sau cột Bác sĩ khi công tắc "Chỉ xem chi tiết lịch hẹn do mình tạo" BẬT (#323). */
-const GRID_COLUMNS_WITH_CREATOR = '4px 40px 130px 140px 1.4fr 1.1fr 130px 110px 130px 90px';
+const GRID_COLUMNS_WITH_CREATOR = '4px 40px 130px 140px 1.4fr 1.1fr 130px 120px 110px 130px 90px';
 const ROW_HEIGHT_PX = 60;
 
 /** Quy đổi UTC+7 cố định — cùng kỹ thuật `vietnam-day-range.ts`/`format-display-code.ts`. */
@@ -58,6 +59,7 @@ export function AppointmentListView({
   doctors,
   noShowThresholdMinutes,
   showCreator,
+  appointmentTypeCode,
   onOpenAppointment,
 }: {
   date: string;
@@ -66,9 +68,12 @@ export function AppointmentListView({
   noShowThresholdMinutes: number;
   /** Hiện cột "Người tạo" (công tắc BẬT, #323). */
   showCreator: boolean;
+  /** Lọc theo loại lịch hẹn (#339); bỏ trống = tất cả. */
+  appointmentTypeCode?: string;
   onOpenAppointment: (a: AppointmentSummary) => void;
 }) {
-  const query = useAppointmentsListQuery(date);
+  const query = useAppointmentsListQuery(date, appointmentTypeCode);
+  const appointmentTypes = useAppointmentTypes();
   const columns = showCreator ? GRID_COLUMNS_WITH_CREATOR : GRID_COLUMNS;
   const doctorNameById = useMemo(() => new Map(doctors.map((d) => [d.id, d.displayName ?? d.fullName])), [doctors]);
 
@@ -115,7 +120,13 @@ export function AppointmentListView({
   }
 
   if (appointments.length === 0) {
-    return <EmptyState icon={CalendarBlank} title="Chưa có lịch hẹn nào" description="Đặt lịch mới từ chế độ Lưới hoặc nút Đặt lịch." />;
+    return (
+      <EmptyState
+        icon={CalendarBlank}
+        title={appointmentTypeCode ? 'Không có lịch hẹn thuộc loại này' : 'Chưa có lịch hẹn nào'}
+        description={appointmentTypeCode ? 'Đổi bộ lọc Loại hoặc chọn ngày khác.' : 'Đặt lịch mới từ chế độ Lưới hoặc nút Đặt lịch.'}
+      />
+    );
   }
 
   return (
@@ -140,6 +151,7 @@ export function AppointmentListView({
           <div role="columnheader" className="py-2.5 text-center">Họ tên</div>
           <div role="columnheader" className="py-2.5 text-center">Bác sĩ</div>
           {showCreator && <div role="columnheader" className="py-2.5 text-center">Người tạo</div>}
+          <div role="columnheader" className="py-2.5 text-center">Loại</div>
           <div role="columnheader" className="py-2.5 text-center">Nguồn</div>
           <div role="columnheader" className="py-2.5 text-center">Trạng thái</div>
           <div role="columnheader" className="py-2.5 text-center">Thao tác</div>
@@ -212,6 +224,15 @@ export function AppointmentListView({
                       {a.createdByName ?? '—'}
                     </div>
                   )}
+                  <div role="cell" className="text-center">
+                    {a.restricted ? (
+                      <span className="text-slate-400">—</span>
+                    ) : (
+                      <span className={`inline-flex max-w-full items-center truncate rounded-full px-2.5 py-0.5 text-xs font-semibold ${appointmentTypeChipClass(appointmentTypes.codeOf(a.appointmentTypeCode))}`}>
+                        {appointmentTypes.labelOf(a.appointmentTypeCode)}
+                      </span>
+                    )}
+                  </div>
                   <div role="cell" className="text-center font-medium text-slate-600">{a.source ? APPOINTMENT_SOURCE_LABEL[a.source] : '—'}</div>
                   <div role="cell" className="text-center">
                     <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${late ? 'bg-amber-500 text-white' : `${meta.badgeBg} ${meta.badgeText}`}`}>

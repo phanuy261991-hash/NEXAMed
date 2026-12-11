@@ -41,12 +41,12 @@ export function useAppointmentsByDateQuery(date: string) {
  * Lọc theo `date` giống chế độ Lưới (cùng thanh điều hướng ngày phía trên, dùng chung cho cả hai
  * chế độ) — trước đây thiếu tham số này nên đổi ngày không ảnh hưởng gì tới danh sách, đã sửa.
  */
-export function useAppointmentsListQuery(date: string) {
+export function useAppointmentsListQuery(date: string, appointmentTypeCode?: string) {
   const { tenantId } = useAppConfig();
   return useInfiniteQuery({
-    queryKey: queryKey(tenantId, 'appointment', 'list', date),
+    queryKey: queryKey(tenantId, 'appointment', 'list', date, appointmentTypeCode ?? 'all'),
     queryFn: ({ pageParam }: { pageParam: string | undefined }) =>
-      listAppointments({ date, cursor: pageParam, limit: APPOINTMENT_LIST_LIMIT }),
+      listAppointments({ date, appointmentTypeCode, cursor: pageParam, limit: APPOINTMENT_LIST_LIMIT }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     placeholderData: keepPreviousData,

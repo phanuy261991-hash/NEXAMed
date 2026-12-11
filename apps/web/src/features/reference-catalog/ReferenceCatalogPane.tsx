@@ -75,6 +75,8 @@ const AUTO_CODE_CATEGORIES: ReferenceCatalogCategory[] = [
   'LAB_RESULT_UNIT',
   // "Cách sinh" (Tiền sử sinh, gói Nhi N1, #331) — mục thêm mới tự sinh mã; 3 mục seed giữ mã cố định.
   'BIRTH_DELIVERY_METHOD',
+  // "Loại lịch hẹn" (#339) — mục thêm mới tự sinh mã; 5 mục seed giữ mã cố định.
+  'APPOINTMENT_TYPE',
 ];
 
 /**

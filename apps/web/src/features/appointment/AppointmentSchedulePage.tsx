@@ -5,6 +5,7 @@ import type { AppointmentSummary } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { Button } from '../../shared/ui/Button';
+import { Combobox } from '../../shared/ui/Combobox';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { AppointmentDetailPanel } from './AppointmentDetailPanel';
@@ -13,6 +14,7 @@ import { AppointmentListView } from './AppointmentListView';
 import { AppointmentQuickCreatePanel } from './AppointmentQuickCreatePanel';
 import { LeaveAttentionPanel } from './LeaveAttentionPanel';
 import { RestrictedAppointmentDialog } from './RestrictedAppointmentDialog';
+import { useAppointmentTypes } from './appointment-type';
 import { useAppointmentsByDateQuery, useDoctorWorkShiftsQuery, useDoctorsQuery, useScheduleConfigQuery } from './appointment.queries';
 import { addDays, formatDateLabel, getVietnamTodayDateString, selectGridDoctors } from './schedule-grid.utils';
 
@@ -45,6 +47,9 @@ export function AppointmentSchedulePage() {
     return fromLink && /^\d{4}-\d{2}-\d{2}$/.test(fromLink) ? fromLink : getVietnamTodayDateString();
   });
   const [view, setView] = useState<'grid' | 'list'>('grid');
+  // Lọc danh sách theo Loại lịch hẹn (#339); 'ALL' = không lọc. Chỉ có ở chế độ Danh sách (lưới theo ngày/bác sĩ không lọc).
+  const [typeFilter, setTypeFilter] = useState('ALL');
+  const appointmentTypes = useAppointmentTypes();
   // `book=1` (từ trang Hẹn tái khám, #285): mở sẵn form Đặt lịch với tên/SĐT/bác sĩ điền sẵn; tham số bị xoá khỏi địa chỉ ngay sau đó.
   const [quickCreate, setQuickCreate] = useState<{ open: boolean; doctorId: string | null; time: string; prefill: { fullName: string; phone: string; reason: string } | null }>(() => {
     if (searchParams.get('book') !== '1') return { open: false, doctorId: null, time: '08:00', prefill: null };
@@ -226,6 +231,17 @@ export function AppointmentSchedulePage() {
               <span className="rounded-full bg-slate-100 px-1.5 text-xs text-slate-600">{unregisteredTotal}</span>
             </label>
           )}
+          {view === 'list' && (
+            <div className="w-44" title="Lọc theo loại lịch hẹn">
+              <Combobox
+                id="appointment-type-filter"
+                value={typeFilter}
+                onChange={setTypeFilter}
+                options={[{ value: 'ALL', label: 'Tất cả loại' }, ...appointmentTypes.options]}
+                placeholder="Tất cả loại"
+              />
+            </div>
+          )}
           <div className="flex overflow-hidden rounded-md border border-slate-300">
             <button
               type="button"
@@ -317,7 +333,7 @@ export function AppointmentSchedulePage() {
         </>
       )}
 
-      {!loadingBase && !baseError && view === 'list' && <AppointmentListView date={date} doctors={doctors} noShowThresholdMinutes={noShowThresholdMinutes} showCreator={creatorScopeEnabled} onOpenAppointment={(a) => openDetail(a)} />}
+      {!loadingBase && !baseError && view === 'list' && <AppointmentListView date={date} doctors={doctors} noShowThresholdMinutes={noShowThresholdMinutes} showCreator={creatorScopeEnabled} appointmentTypeCode={typeFilter === 'ALL' ? undefined : typeFilter} onOpenAppointment={(a) => openDetail(a)} />}
 
       <AppointmentQuickCreatePanel
         open={quickCreate.open}

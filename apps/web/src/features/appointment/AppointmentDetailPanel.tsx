@@ -10,6 +10,7 @@ import { TimeInput } from '../../shared/ui/TimeInput';
 import { useHasPermission } from '../auth/usePermission';
 import type { ReceptionIntakeCheckinContext } from '../reception/ReceptionIntakeForm';
 import { APPOINTMENT_SOURCE_LABEL, APPOINTMENT_STATUS_META, getNoShowCountdownTier, isAppointmentLate, noShowCountdownTierMeta } from './appointment-status';
+import { useAppointmentTypes } from './appointment-type';
 const DURATION_OPTIONS = [15, 30, 45, 60].map((m) => ({ value: String(m), label: `${m} phút` }));
 import {
   useAppointmentsByDateQuery,
@@ -69,6 +70,7 @@ export function AppointmentDetailPanel({
   // "Dời lịch": bác sĩ trống/bận theo NGÀY ĐANG DỜI TỚI — có thể khác ngày lịch hẹn gốc, tải riêng.
   const rescheduleDayQuery = useAppointmentsByDateQuery(rescheduleDate);
 
+  const appointmentTypes = useAppointmentTypes();
   const doctorNameById = useMemo(() => new Map(doctors.map((d) => [d.id, d.displayName ?? d.fullName])), [doctors]);
 
   useEffect(() => {
@@ -206,6 +208,7 @@ export function AppointmentDetailPanel({
                 <Row label="Mã đặt lịch" value={<span className="font-semibold">{appointment.bookingCode}</span>} />
                 <Row label="Họ tên" value={appointment.fullName} />
                 <Row label="Số điện thoại" value={appointment.phone} />
+                {!appointment.restricted && <Row label="Loại lịch hẹn" value={appointmentTypes.labelOf(appointment.appointmentTypeCode)} />}
                 {appointment.reason && <Row label="Lý do khám" value={appointment.reason} />}
                 <Row label="Bác sĩ" value={doctorNameById.get(appointment.doctorId) ?? '—'} />
                 <Row

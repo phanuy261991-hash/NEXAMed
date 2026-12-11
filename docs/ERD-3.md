@@ -124,3 +124,12 @@ Migration viết tay `20261212100000_patient_external_medication`. Bảng `patie
 | `stopped_at`, `stopped_by` | TIMESTAMPTZ, UUID | CHECK cùng có hoặc cùng không; "Ngừng dùng" giữ dòng làm lịch sử, KHÔNG xoá |
 
 Quyền `patient_external_medication.read`/`manage`. Thuốc trong đơn đã ký còn ngày dùng KHÔNG có bảng riêng: tính từ `prescription`/`prescription_item` đã ký của bệnh nhân (`remainingCourseDays` ở `packages/core`). Công tắc `prescription_interaction_current_meds_enabled` nằm ở `tenant_setting` (không migration).
+
+## Gói Nhi N-HT: đơn vị tuổi tham chiếu + Loại lịch hẹn (v2.10, `docs/DECISIONS.md` #339, 12/12/2026)
+
+Hai migration viết tay, forward-only.
+
+- `20261212110000_lab_reference_age_unit` — `lab_indicator_reference`: thêm `age_from_unit` / `age_to_unit` (TEXT NOT NULL DEFAULT `'YEAR'`, CHECK trong `DAY`/`MONTH`/`YEAR`); `age_from_years`/`age_to_years` đổi sang INTEGER nhưng **giữ tên cột cũ** (nay là số theo đơn vị đi kèm; `age_to_years` NULL = không giới hạn trên). CHECK `age_from_years >= 0 AND (age_to_years IS NULL OR age_to_years >= 0)`; kiểm "đến ≥ từ" (quy ra ngày) và trần 150 năm ở tầng ứng dụng. Đầu "đến" gồm cả đơn vị cuối.
+- `20261212120000_appointment_type` — `reference_catalog_category` thêm `APPOINTMENT_TYPE` (5 mã seed KHAM_BENH/TAI_KHAM/DINH_DUONG/TIEM_CHUNG/KHAC nạp bằng seed ứng dụng vì Postgres không dùng giá trị enum mới trong cùng transaction); `appointment.appointment_type_code` TEXT NULL (mã danh mục, không FK cứng; NULL hiển thị như "Khám bệnh"; máy chủ kiểm mã đang hoạt động lúc đặt lịch). Danh mục chung cả công ty; `appointment` vẫn theo chi nhánh.
+
+Công tắc gợi ý ưu tiên trẻ sơ sinh nằm ở `tenant_setting` (`reception_infant_priority_suggestion_enabled`, không migration).

@@ -162,6 +162,7 @@ const json = (status, data) => ({ status, contentType: 'application/json', body:
     const afterAdd = await dialog.innerText();
     check('lưu xong: form đóng, dòng mới hiện ở nhóm ngoài phòng khám', afterAdd.includes('Acid acetylsalicylic') && afterAdd.includes('Đến hết 31/12/2026') && calls.create === 2);
     await page.waitForTimeout(500);
+    await page.screenshot({ path: path.join(OUT, 'dialog-co-thuoc-ngoai.png') });
     check('huy hiệu cập nhật lên 3', (await badge.innerText()).trim() === '3');
 
     // Ngừng dùng: 409 rồi thành công

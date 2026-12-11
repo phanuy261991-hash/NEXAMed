@@ -35,6 +35,7 @@ import {
   getIcd10SuggestionStatus,
   getInsuranceStatus,
   getAdultNationalIdRequiredStatus,
+  getReceptionInfantPrioritySuggestionStatus,
   getFollowUpFeatureStatus,
   getLabPartnerFeatureStatus,
   getStockRequestFeatureStatus,
@@ -372,6 +373,16 @@ export function useAdultNationalIdRequiredQuery() {
   });
 }
 
+/** "Gợi ý ưu tiên trẻ dưới 2 tháng" (#339) — tự-phục vụ; chưa tải xong coi như TẮT (mặc định) nên dải không nháy hiện rồi mất. */
+export function useReceptionInfantPrioritySuggestionQuery() {
+  const { tenantId } = useAppConfig();
+  return useQuery({
+    queryKey: queryKey(tenantId, 'clinic', 'reception-infant-priority-suggestion'),
+    queryFn: getReceptionInfantPrioritySuggestionStatus,
+    staleTime: STALE_REFERENCE_MS,
+  });
+}
+
 export function useUpdateClinicSettingsMutation() {
   const { tenantId } = useAppConfig();
   const queryClient = useQueryClient();
@@ -397,6 +408,8 @@ export function useUpdateClinicSettingsMutation() {
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'clinic', 'insurance-enabled') });
       // "Bắt buộc CCCD từ 18 tuổi" (#313) — form bệnh nhân đọc qua hook tự-phục vụ riêng, làm mới luôn.
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'clinic', 'adult-national-id-required') });
+      // "Gợi ý ưu tiên trẻ dưới 2 tháng" (#339) — màn Tiếp nhận đọc qua hook tự-phục vụ riêng, làm mới luôn.
+      void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'clinic', 'reception-infant-priority-suggestion') });
       // "Dùng Hẹn tái khám" (#285) — menu/trang/Tổng quan đọc qua hook tự-phục vụ riêng, làm mới luôn.
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'clinic', 'follow-up-enabled') });
       // "Dùng đối tác xét nghiệm" (#291) — menu/danh mục/form dịch vụ đọc qua hook tự-phục vụ riêng, làm mới luôn.

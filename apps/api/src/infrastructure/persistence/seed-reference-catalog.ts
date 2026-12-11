@@ -101,6 +101,12 @@ export async function seedSystemReferenceDataForTenant(client: SeedClient, tenan
     { ...base, category: 'BIRTH_DELIVERY_METHOD', code: 'NORMAL', name: 'Sinh thường', sortOrder: 0 },
     { ...base, category: 'BIRTH_DELIVERY_METHOD', code: 'CESAREAN', name: 'Sinh mổ', sortOrder: 1 },
     { ...base, category: 'BIRTH_DELIVERY_METHOD', code: 'ASSISTED', name: 'Sinh có hỗ trợ (hút, forceps)', sortOrder: 2 },
+    // "Loại lịch hẹn" (N-HT, #339) — 5 mã CỐ ĐỊNH vì mã được lưu lên `appointment.appointment_type_code`; phòng khám sửa TÊN, ẩn hoặc thêm mục mới được. Không bắt buộc chọn.
+    { ...base, category: 'APPOINTMENT_TYPE', code: 'KHAM_BENH', name: 'Khám bệnh', sortOrder: 0 },
+    { ...base, category: 'APPOINTMENT_TYPE', code: 'TAI_KHAM', name: 'Tái khám', sortOrder: 1 },
+    { ...base, category: 'APPOINTMENT_TYPE', code: 'DINH_DUONG', name: 'Dinh dưỡng', sortOrder: 2 },
+    { ...base, category: 'APPOINTMENT_TYPE', code: 'TIEM_CHUNG', name: 'Tiêm chủng', sortOrder: 3 },
+    { ...base, category: 'APPOINTMENT_TYPE', code: 'KHAC', name: 'Khác', sortOrder: 4 },
   ]);
 }
 

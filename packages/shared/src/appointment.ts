@@ -27,6 +27,9 @@ export const APPOINTMENT_BOOKING_CODE_PREFIX = 'LH';
  * ghi nhận trực tiếp Tên/SĐT/lý do khám trên `appointment`. Việc tạo/khớp hồ sơ `patient` thật sự
  * chuyển sang lúc Tiếp nhận (check-in tại quầy, module `encounter` — Sprint 3, chưa xây).
  */
+/** Mã loại lịch hẹn mặc định (#339) — lịch chưa chọn loại (`appointmentTypeCode = null`) hiển thị và lọc như loại này. Web khai báo lại cục bộ (chỉ import type từ shared). */
+export const DEFAULT_APPOINTMENT_TYPE_CODE = 'KHAM_BENH';
+
 export const createAppointmentRequestSchema = z.object({
   doctorId: z.string().uuid(),
   /** Tuỳ chọn — đặt lịch qua điện thoại/online chưa chắc gán phòng ngay, xem schema.prisma. */
@@ -35,6 +38,8 @@ export const createAppointmentRequestSchema = z.object({
   /** Cùng validation `patient.phone` (packages/shared/src/patient.ts) — giữ nhất quán một chỗ. */
   phone: z.string().min(8).max(15),
   reason: z.string().optional(),
+  /** Loại lịch hẹn (#339) — MÃ danh mục `APPOINTMENT_TYPE`, không bắt buộc (bỏ trống = "Khám bệnh"). */
+  appointmentTypeCode: z.string().min(1).max(50).optional(),
   scheduledAt: z.string().datetime(),
   durationMinutes: z.number().int().min(5).max(240).default(DEFAULT_APPOINTMENT_DURATION_MINUTES),
   source: appointmentSourceSchema,
@@ -50,6 +55,8 @@ export const appointmentSummarySchema = z.object({
   fullName: z.string(),
   phone: z.string(),
   reason: z.string().nullable(),
+  /** Mã loại lịch hẹn (#339); `null` = chưa chọn (hiển thị như "Khám bệnh"). Tên tra từ danh mục `APPOINTMENT_TYPE` phía web. */
+  appointmentTypeCode: z.string().nullable(),
   doctorId: z.string().uuid(),
   roomId: z.string().uuid().nullable(),
   scheduledAt: z.string(),
@@ -95,6 +102,8 @@ export const listAppointmentsQuerySchema = z.object({
   cursor: z.string().uuid().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(20),
   doctorId: z.string().uuid().optional(),
+  /** Lọc theo loại lịch hẹn (#339) — mã danh mục. */
+  appointmentTypeCode: z.string().min(1).max(50).optional(),
   /**
    * Lọc theo một ngày (giờ Việt Nam, S2-09 — chế độ lưới) — `YYYY-MM-DD`. Quy đổi biên ngày qua
    * `vietnamDayRange()` (`packages/core`), không cắt mốc theo UTC server (CLAUDE.md).

@@ -97,6 +97,9 @@ export const paraclinicalReferenceSchema = z.object({
   sex: z.enum(['ANY', 'MALE', 'FEMALE']),
   ageFromYears: z.number().int(),
   ageToYears: z.number().int().nullable(),
+  /** Đơn vị mốc tuổi (#339); thiếu ở ảnh chụp cũ = Năm. */
+  ageFromUnit: z.enum(['DAY', 'MONTH', 'YEAR']).optional(),
+  ageToUnit: z.enum(['DAY', 'MONTH', 'YEAR']).optional(),
   lowValue: z.number().nullable(),
   highValue: z.number().nullable(),
   lowInclusive: z.boolean(),

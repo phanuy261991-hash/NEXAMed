@@ -79,6 +79,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         patientDocumentsEnabled,
         dicomEnabled,
         adultNationalIdRequired,
+        receptionInfantPrioritySuggestionEnabled,
         purchaseOrderSettings,
       ] = await Promise.all([
         this.clinicSettingsRepository.getBusinessHours(tx, tenantId),
@@ -128,6 +129,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         this.clinicSettingsRepository.getPatientDocumentsEnabled(tx, tenantId),
         this.clinicSettingsRepository.getDicomEnabled(tx, tenantId),
         this.clinicSettingsRepository.getAdultNationalIdRequired(tx, tenantId),
+        this.clinicSettingsRepository.getReceptionInfantPrioritySuggestionEnabled(tx, tenantId),
         this.clinicSettingsRepository.getPurchaseOrderSettings(tx, tenantId),
       ]);
       return {
@@ -178,6 +180,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         patientDocumentsEnabled,
         dicomEnabled,
         adultNationalIdRequired,
+        receptionInfantPrioritySuggestionEnabled,
         ...purchaseOrderSettings,
       };
     });
@@ -470,6 +473,9 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
       if (dto.adultNationalIdRequired !== undefined) {
         await this.clinicSettingsRepository.upsertAdultNationalIdRequired(tx, tenantId, actorId, dto.adultNationalIdRequired);
       }
+      if (dto.receptionInfantPrioritySuggestionEnabled !== undefined) {
+        await this.clinicSettingsRepository.upsertReceptionInfantPrioritySuggestionEnabled(tx, tenantId, actorId, dto.receptionInfantPrioritySuggestionEnabled);
+      }
       if (dto.dicomEnabled !== undefined) {
         await this.clinicSettingsRepository.upsertDicomEnabled(tx, tenantId, actorId, dto.dicomEnabled);
       }
@@ -531,6 +537,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         dto.patientDocumentsEnabled !== undefined ||
         dto.dicomEnabled !== undefined ||
         dto.adultNationalIdRequired !== undefined ||
+        dto.receptionInfantPrioritySuggestionEnabled !== undefined ||
         dto.branchPurchasingEnabled !== undefined ||
         dto.branchPurchaseNeedsMainApproval !== undefined ||
         dto.allowOverReceipt !== undefined;
@@ -594,6 +601,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         patientDocumentsEnabled,
         dicomEnabled,
         adultNationalIdRequired,
+        receptionInfantPrioritySuggestionEnabled,
         purchaseOrderSettings,
       ] = await Promise.all([
         this.clinicSettingsRepository.getBusinessHours(tx, tenantId),
@@ -643,6 +651,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         this.clinicSettingsRepository.getPatientDocumentsEnabled(tx, tenantId),
         this.clinicSettingsRepository.getDicomEnabled(tx, tenantId),
         this.clinicSettingsRepository.getAdultNationalIdRequired(tx, tenantId),
+        this.clinicSettingsRepository.getReceptionInfantPrioritySuggestionEnabled(tx, tenantId),
         this.clinicSettingsRepository.getPurchaseOrderSettings(tx, tenantId),
       ]);
       return {
@@ -693,6 +702,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         patientDocumentsEnabled,
         dicomEnabled,
         adultNationalIdRequired,
+        receptionInfantPrioritySuggestionEnabled,
         ...purchaseOrderSettings,
       };
     });
@@ -835,6 +845,11 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
   }
 
   /** `ClinicConfigReaderPort` — công tắc "Bắt buộc CCCD từ 18 tuổi" (#313). */
+  /** Công tắc gợi ý ưu tiên trẻ dưới 2 tháng (#339) — chỉ giao diện dùng, không qua port. */
+  getReceptionInfantPrioritySuggestionEnabled(tenantId: string): Promise<boolean> {
+    return this.unitOfWork.runInTenantScope(tenantId, (tx) => this.clinicSettingsRepository.getReceptionInfantPrioritySuggestionEnabled(tx, tenantId));
+  }
+
   getAdultNationalIdRequired(tenantId: string): ReturnType<ClinicConfigReaderPort['getAdultNationalIdRequired']> {
     return this.unitOfWork.runInTenantScope(tenantId, (tx) => this.clinicSettingsRepository.getAdultNationalIdRequired(tx, tenantId));
   }

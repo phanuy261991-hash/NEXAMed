@@ -88,6 +88,8 @@ export const referenceCatalogCategorySchema = z.enum([
   'SUPPLY_GROUP',
   // "Cách sinh" của Tiền sử sinh (gói Nhi N1, docs/DECISIONS.md #331) — danh mục MỞ: 3 mã cố định seed sẵn (NORMAL/CESAREAN/ASSISTED), phòng khám thêm/sửa/ẩn được; mã mới tự sinh.
   'BIRTH_DELIVERY_METHOD',
+  // Loại lịch hẹn (gói Nhi N-HT, docs/DECISIONS.md #339) — 5 mã seed (KHAM_BENH/TAI_KHAM/DINH_DUONG/TIEM_CHUNG/KHAC), phòng khám thêm/sửa/ẩn được; mã mới tự sinh.
+  'APPOINTMENT_TYPE',
   // Nhóm dị ứng chéo (docs/DECISIONS.md #338) — nhóm hoạt chất dị ứng chéo (Penicillin, Cephalosporin...). `code` seed là mã cố định nguồn, mục phòng khám thêm tự sinh mã; `altNames` để khớp dị nguyên viết tên khác.
   'CROSS_ALLERGY_GROUP',
 ]);

@@ -960,6 +960,8 @@ enum ReferenceCatalogCategory {
   // dòng chỉ định và IN ra bệnh án ("Đã chỉ định nhưng không thực hiện"), nên dòng đã dùng chỉ ẩn chứ không xoá. Seed sẵn 5 lý do, mã tự sinh như UNIT.
   SERVICE_DECLINE_REASON
   BIRTH_DELIVERY_METHOD
+  // Loại lịch hẹn (gói Nhi N-HT, #339) — gắn vào appointment.appointment_type_code.
+  APPOINTMENT_TYPE
   // Nhóm dị ứng chéo (#338) — danh mục MỞ gắn cho hoạt chất qua reference_catalog.cross_allergy_group_code.
   CROSS_ALLERGY_GROUP
   // "Phân nhóm VTYT" (docs/DECISIONS.md #297) — danh mục MỞ cho vật tư y tế, dùng lại cột drug.drug_group_code. Seed sẵn 3 giá trị.
@@ -1487,6 +1489,8 @@ model Appointment {
   fullName          String            @map("full_name")
   phone             String
   reason            String?
+  // Loại lịch hẹn (#339) — MÃ danh mục APPOINTMENT_TYPE, không FK cứng (khuôn payment.method); NULL = hiển thị như "Khám bệnh".
+  appointmentTypeCode String?         @map("appointment_type_code")
   scheduledAt       DateTime          @map("scheduled_at") @db.Timestamptz(6)
   durationMinutes   Int               @map("duration_minutes")
   status            AppointmentStatus @default(SCHEDULED)
@@ -5017,9 +5021,12 @@ model LabIndicatorReference {
   tenantId      String          @map("tenant_id") @db.Uuid
   indicatorId   String          @map("indicator_id") @db.Uuid
   sex           LabReferenceSex @default(ANY)
-  ageFromYears  Int             @default(0) @map("age_from_years") @db.SmallInt
+  /// Giá trị tuổi bắt đầu — đọc theo `ageFromUnit` (tên cột là tên cũ, không đổi; dòng cũ đơn vị YEAR). #339.
+  ageFromYears  Int             @default(0) @map("age_from_years")
+  ageFromUnit   String          @default("YEAR") @map("age_from_unit")
   /// null = không giới hạn trên.
-  ageToYears    Int?            @map("age_to_years") @db.SmallInt
+  ageToYears    Int?            @map("age_to_years")
+  ageToUnit     String          @default("YEAR") @map("age_to_unit")
   lowValue      Float?          @map("low_value")
   highValue     Float?          @map("high_value")
   lowInclusive  Boolean         @default(true) @map("low_inclusive")

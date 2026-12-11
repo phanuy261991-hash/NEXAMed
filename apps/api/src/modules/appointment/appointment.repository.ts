@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { Appointment } from '@prisma/client';
+import { DEFAULT_APPOINTMENT_TYPE_CODE } from '@nexamed/shared';
 
 export interface EditAppointmentData {
   doctorId: string;
@@ -14,6 +15,8 @@ export interface CreateAppointmentData {
   fullName: string;
   phone: string;
   reason: string | null;
+  /** Mã loại lịch hẹn (#339) — đã kiểm có trong danh mục ở service. */
+  appointmentTypeCode: string | null;
   doctorId: string;
   roomId: string | null;
   scheduledAt: Date;
@@ -38,6 +41,7 @@ export class AppointmentRepository {
         fullName: data.fullName,
         phone: data.phone,
         reason: data.reason,
+        appointmentTypeCode: data.appointmentTypeCode,
         doctorId: data.doctorId,
         roomId: data.roomId,
         scheduledAt: data.scheduledAt,
@@ -80,7 +84,7 @@ export class AppointmentRepository {
     tx: Prisma.TransactionClient,
     tenantId: string,
     branchId: string,
-    params: { cursor?: string; take: number; doctorId?: string; scheduledAtFrom?: Date; scheduledAtTo?: Date; status?: Appointment['status'] },
+    params: { cursor?: string; take: number; doctorId?: string; appointmentTypeCode?: string; scheduledAtFrom?: Date; scheduledAtTo?: Date; status?: Appointment['status'] },
   ): Promise<Appointment[]> {
     const where: Prisma.AppointmentWhereInput = { tenantId, branchId, deletedAt: null };
     if (params.doctorId) {
@@ -88,6 +92,14 @@ export class AppointmentRepository {
     }
     if (params.status) {
       where.status = params.status;
+    }
+    // Lọc theo loại lịch hẹn (#339): lịch chưa chọn loại (NULL) tính là "Khám bệnh" — khớp cách web hiển thị.
+    if (params.appointmentTypeCode) {
+      if (params.appointmentTypeCode === DEFAULT_APPOINTMENT_TYPE_CODE) {
+        where.OR = [{ appointmentTypeCode: DEFAULT_APPOINTMENT_TYPE_CODE }, { appointmentTypeCode: null }];
+      } else {
+        where.appointmentTypeCode = params.appointmentTypeCode;
+      }
     }
     if (params.scheduledAtFrom || params.scheduledAtTo) {
       where.scheduledAt = {

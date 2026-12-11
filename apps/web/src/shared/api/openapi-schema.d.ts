@@ -3370,6 +3370,7 @@ export interface paths {
                     cursor?: string;
                     limit?: number;
                     doctorId?: string;
+                    appointmentTypeCode?: string;
                     date?: string;
                 };
                 header?: never;
@@ -3395,6 +3396,7 @@ export interface paths {
                                     fullName: string;
                                     phone: string;
                                     reason: string | null;
+                                    appointmentTypeCode: string | null;
                                     /** Format: uuid */
                                     doctorId: string;
                                     /** Format: uuid */
@@ -3471,6 +3473,7 @@ export interface paths {
                         fullName: string;
                         phone: string;
                         reason?: string;
+                        appointmentTypeCode?: string;
                         /** Format: date-time */
                         scheduledAt: string;
                         /** @default 15 */
@@ -3497,6 +3500,7 @@ export interface paths {
                                 fullName: string;
                                 phone: string;
                                 reason: string | null;
+                                appointmentTypeCode: string | null;
                                 /** Format: uuid */
                                 doctorId: string;
                                 /** Format: uuid */
@@ -3769,6 +3773,7 @@ export interface paths {
                                 patientDocumentsEnabled: boolean;
                                 dicomEnabled: boolean;
                                 adultNationalIdRequired: boolean;
+                                receptionInfantPrioritySuggestionEnabled: boolean;
                                 branchPurchasingEnabled: boolean;
                                 branchPurchaseNeedsMainApproval: boolean;
                                 allowOverReceipt: boolean;
@@ -4017,6 +4022,7 @@ export interface paths {
                                 fullName: string;
                                 phone: string;
                                 reason: string | null;
+                                appointmentTypeCode: string | null;
                                 /** Format: uuid */
                                 doctorId: string;
                                 /** Format: uuid */
@@ -4133,6 +4139,7 @@ export interface paths {
                                 fullName: string;
                                 phone: string;
                                 reason: string | null;
+                                appointmentTypeCode: string | null;
                                 /** Format: uuid */
                                 doctorId: string;
                                 /** Format: uuid */
@@ -4279,6 +4286,7 @@ export interface paths {
                                 fullName: string;
                                 phone: string;
                                 reason: string | null;
+                                appointmentTypeCode: string | null;
                                 /** Format: uuid */
                                 doctorId: string;
                                 /** Format: uuid */
@@ -4413,6 +4421,7 @@ export interface paths {
                                 fullName: string;
                                 phone: string;
                                 reason: string | null;
+                                appointmentTypeCode: string | null;
                                 /** Format: uuid */
                                 doctorId: string;
                                 /** Format: uuid */
@@ -4541,6 +4550,7 @@ export interface paths {
                                 fullName: string;
                                 phone: string;
                                 reason: string | null;
+                                appointmentTypeCode: string | null;
                                 /** Format: uuid */
                                 doctorId: string;
                                 /** Format: uuid */
@@ -4664,6 +4674,7 @@ export interface paths {
                                 fullName: string;
                                 phone: string;
                                 reason: string | null;
+                                appointmentTypeCode: string | null;
                                 /** Format: uuid */
                                 doctorId: string;
                                 /** Format: uuid */
@@ -21624,6 +21635,7 @@ export interface paths {
                                 patientDocumentsEnabled: boolean;
                                 dicomEnabled: boolean;
                                 adultNationalIdRequired: boolean;
+                                receptionInfantPrioritySuggestionEnabled: boolean;
                                 branchPurchasingEnabled: boolean;
                                 branchPurchaseNeedsMainApproval: boolean;
                                 allowOverReceipt: boolean;
@@ -21757,6 +21769,7 @@ export interface paths {
                         patientDocumentsEnabled?: boolean;
                         dicomEnabled?: boolean;
                         adultNationalIdRequired?: boolean;
+                        receptionInfantPrioritySuggestionEnabled?: boolean;
                         branchPurchasingEnabled?: boolean;
                         branchPurchaseNeedsMainApproval?: boolean;
                         allowOverReceipt?: boolean;
@@ -21849,6 +21862,7 @@ export interface paths {
                                 patientDocumentsEnabled: boolean;
                                 dicomEnabled: boolean;
                                 adultNationalIdRequired: boolean;
+                                receptionInfantPrioritySuggestionEnabled: boolean;
                                 branchPurchasingEnabled: boolean;
                                 branchPurchaseNeedsMainApproval: boolean;
                                 allowOverReceipt: boolean;
@@ -23220,6 +23234,62 @@ export interface paths {
             cookie?: never;
         };
         /** "Bắt buộc CCCD từ 18 tuổi" (#313) — chiếu tối thiểu tự-phục vụ, mọi user đã đăng nhập đọc được (không cần clinic_config.read) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                enabled: boolean;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinic-settings/reception-infant-priority-suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** "Gợi ý ưu tiên trẻ dưới 2 tháng" (#339) — chiếu tối thiểu tự-phục vụ, mọi user đã đăng nhập đọc được (không cần clinic_config.read) */
         get: {
             parameters: {
                 query?: never;
@@ -34210,7 +34280,7 @@ export interface paths {
                 };
                 header?: never;
                 path: {
-                    category: "ETHNICITY" | "NATIONALITY" | "PATIENT_SOURCE" | "EXAM_TYPE" | "RECEPTION_TYPE" | "EXAM_FORM" | "PRIORITY_REASON" | "PRICE_TYPE" | "OCCUPATION" | "ACADEMIC_TITLE" | "STAFF_POSITION" | "EMPLOYMENT_STATUS" | "EMPLOYMENT_TYPE" | "UNIT" | "PAYMENT_METHOD" | "INCOME_EXPENSE_TYPE" | "ACTIVE_INGREDIENT" | "DRUG_GROUP" | "DRUG_ROUTE" | "DOSAGE_FORM" | "STORAGE_CONDITION" | "MANUFACTURER" | "COUNTRY_OF_ORIGIN" | "STORAGE_LOCATION" | "DRUG_USAGE_TIMING" | "ICD10_ABBREVIATION" | "TECH_SERVICE_CATEGORY" | "SPECIMEN_TYPE" | "LAB_RESULT_UNIT" | "TREATMENT_FORM" | "SERVICE_DECLINE_REASON" | "SUPPLY_GROUP" | "BIRTH_DELIVERY_METHOD" | "CROSS_ALLERGY_GROUP";
+                    category: "ETHNICITY" | "NATIONALITY" | "PATIENT_SOURCE" | "EXAM_TYPE" | "RECEPTION_TYPE" | "EXAM_FORM" | "PRIORITY_REASON" | "PRICE_TYPE" | "OCCUPATION" | "ACADEMIC_TITLE" | "STAFF_POSITION" | "EMPLOYMENT_STATUS" | "EMPLOYMENT_TYPE" | "UNIT" | "PAYMENT_METHOD" | "INCOME_EXPENSE_TYPE" | "ACTIVE_INGREDIENT" | "DRUG_GROUP" | "DRUG_ROUTE" | "DOSAGE_FORM" | "STORAGE_CONDITION" | "MANUFACTURER" | "COUNTRY_OF_ORIGIN" | "STORAGE_LOCATION" | "DRUG_USAGE_TIMING" | "ICD10_ABBREVIATION" | "TECH_SERVICE_CATEGORY" | "SPECIMEN_TYPE" | "LAB_RESULT_UNIT" | "TREATMENT_FORM" | "SERVICE_DECLINE_REASON" | "SUPPLY_GROUP" | "BIRTH_DELIVERY_METHOD" | "APPOINTMENT_TYPE" | "CROSS_ALLERGY_GROUP";
                 };
                 cookie?: never;
             };
@@ -34228,7 +34298,7 @@ export interface paths {
                                     /** Format: uuid */
                                     id: string;
                                     /** @enum {string} */
-                                    category: "ETHNICITY" | "NATIONALITY" | "PATIENT_SOURCE" | "EXAM_TYPE" | "RECEPTION_TYPE" | "EXAM_FORM" | "PRIORITY_REASON" | "PRICE_TYPE" | "OCCUPATION" | "ACADEMIC_TITLE" | "STAFF_POSITION" | "EMPLOYMENT_STATUS" | "EMPLOYMENT_TYPE" | "UNIT" | "PAYMENT_METHOD" | "INCOME_EXPENSE_TYPE" | "ACTIVE_INGREDIENT" | "DRUG_GROUP" | "DRUG_ROUTE" | "DOSAGE_FORM" | "STORAGE_CONDITION" | "MANUFACTURER" | "COUNTRY_OF_ORIGIN" | "STORAGE_LOCATION" | "DRUG_USAGE_TIMING" | "ICD10_ABBREVIATION" | "TECH_SERVICE_CATEGORY" | "SPECIMEN_TYPE" | "LAB_RESULT_UNIT" | "TREATMENT_FORM" | "SERVICE_DECLINE_REASON" | "SUPPLY_GROUP" | "BIRTH_DELIVERY_METHOD" | "CROSS_ALLERGY_GROUP";
+                                    category: "ETHNICITY" | "NATIONALITY" | "PATIENT_SOURCE" | "EXAM_TYPE" | "RECEPTION_TYPE" | "EXAM_FORM" | "PRIORITY_REASON" | "PRICE_TYPE" | "OCCUPATION" | "ACADEMIC_TITLE" | "STAFF_POSITION" | "EMPLOYMENT_STATUS" | "EMPLOYMENT_TYPE" | "UNIT" | "PAYMENT_METHOD" | "INCOME_EXPENSE_TYPE" | "ACTIVE_INGREDIENT" | "DRUG_GROUP" | "DRUG_ROUTE" | "DOSAGE_FORM" | "STORAGE_CONDITION" | "MANUFACTURER" | "COUNTRY_OF_ORIGIN" | "STORAGE_LOCATION" | "DRUG_USAGE_TIMING" | "ICD10_ABBREVIATION" | "TECH_SERVICE_CATEGORY" | "SPECIMEN_TYPE" | "LAB_RESULT_UNIT" | "TREATMENT_FORM" | "SERVICE_DECLINE_REASON" | "SUPPLY_GROUP" | "BIRTH_DELIVERY_METHOD" | "APPOINTMENT_TYPE" | "CROSS_ALLERGY_GROUP";
                                     code: string;
                                     name: string;
                                     sortOrder: number;
@@ -34342,7 +34412,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        category: "ETHNICITY" | "NATIONALITY" | "PATIENT_SOURCE" | "EXAM_TYPE" | "RECEPTION_TYPE" | "EXAM_FORM" | "PRIORITY_REASON" | "PRICE_TYPE" | "OCCUPATION" | "ACADEMIC_TITLE" | "STAFF_POSITION" | "EMPLOYMENT_STATUS" | "EMPLOYMENT_TYPE" | "UNIT" | "PAYMENT_METHOD" | "INCOME_EXPENSE_TYPE" | "ACTIVE_INGREDIENT" | "DRUG_GROUP" | "DRUG_ROUTE" | "DOSAGE_FORM" | "STORAGE_CONDITION" | "MANUFACTURER" | "COUNTRY_OF_ORIGIN" | "STORAGE_LOCATION" | "DRUG_USAGE_TIMING" | "ICD10_ABBREVIATION" | "TECH_SERVICE_CATEGORY" | "SPECIMEN_TYPE" | "LAB_RESULT_UNIT" | "TREATMENT_FORM" | "SERVICE_DECLINE_REASON" | "SUPPLY_GROUP" | "BIRTH_DELIVERY_METHOD" | "CROSS_ALLERGY_GROUP";
+                        category: "ETHNICITY" | "NATIONALITY" | "PATIENT_SOURCE" | "EXAM_TYPE" | "RECEPTION_TYPE" | "EXAM_FORM" | "PRIORITY_REASON" | "PRICE_TYPE" | "OCCUPATION" | "ACADEMIC_TITLE" | "STAFF_POSITION" | "EMPLOYMENT_STATUS" | "EMPLOYMENT_TYPE" | "UNIT" | "PAYMENT_METHOD" | "INCOME_EXPENSE_TYPE" | "ACTIVE_INGREDIENT" | "DRUG_GROUP" | "DRUG_ROUTE" | "DOSAGE_FORM" | "STORAGE_CONDITION" | "MANUFACTURER" | "COUNTRY_OF_ORIGIN" | "STORAGE_LOCATION" | "DRUG_USAGE_TIMING" | "ICD10_ABBREVIATION" | "TECH_SERVICE_CATEGORY" | "SPECIMEN_TYPE" | "LAB_RESULT_UNIT" | "TREATMENT_FORM" | "SERVICE_DECLINE_REASON" | "SUPPLY_GROUP" | "BIRTH_DELIVERY_METHOD" | "APPOINTMENT_TYPE" | "CROSS_ALLERGY_GROUP";
                         code?: string;
                         name: string;
                         /** @default 0 */
@@ -34386,7 +34456,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                category: "ETHNICITY" | "NATIONALITY" | "PATIENT_SOURCE" | "EXAM_TYPE" | "RECEPTION_TYPE" | "EXAM_FORM" | "PRIORITY_REASON" | "PRICE_TYPE" | "OCCUPATION" | "ACADEMIC_TITLE" | "STAFF_POSITION" | "EMPLOYMENT_STATUS" | "EMPLOYMENT_TYPE" | "UNIT" | "PAYMENT_METHOD" | "INCOME_EXPENSE_TYPE" | "ACTIVE_INGREDIENT" | "DRUG_GROUP" | "DRUG_ROUTE" | "DOSAGE_FORM" | "STORAGE_CONDITION" | "MANUFACTURER" | "COUNTRY_OF_ORIGIN" | "STORAGE_LOCATION" | "DRUG_USAGE_TIMING" | "ICD10_ABBREVIATION" | "TECH_SERVICE_CATEGORY" | "SPECIMEN_TYPE" | "LAB_RESULT_UNIT" | "TREATMENT_FORM" | "SERVICE_DECLINE_REASON" | "SUPPLY_GROUP" | "BIRTH_DELIVERY_METHOD" | "CROSS_ALLERGY_GROUP";
+                                category: "ETHNICITY" | "NATIONALITY" | "PATIENT_SOURCE" | "EXAM_TYPE" | "RECEPTION_TYPE" | "EXAM_FORM" | "PRIORITY_REASON" | "PRICE_TYPE" | "OCCUPATION" | "ACADEMIC_TITLE" | "STAFF_POSITION" | "EMPLOYMENT_STATUS" | "EMPLOYMENT_TYPE" | "UNIT" | "PAYMENT_METHOD" | "INCOME_EXPENSE_TYPE" | "ACTIVE_INGREDIENT" | "DRUG_GROUP" | "DRUG_ROUTE" | "DOSAGE_FORM" | "STORAGE_CONDITION" | "MANUFACTURER" | "COUNTRY_OF_ORIGIN" | "STORAGE_LOCATION" | "DRUG_USAGE_TIMING" | "ICD10_ABBREVIATION" | "TECH_SERVICE_CATEGORY" | "SPECIMEN_TYPE" | "LAB_RESULT_UNIT" | "TREATMENT_FORM" | "SERVICE_DECLINE_REASON" | "SUPPLY_GROUP" | "BIRTH_DELIVERY_METHOD" | "APPOINTMENT_TYPE" | "CROSS_ALLERGY_GROUP";
                                 code: string;
                                 name: string;
                                 sortOrder: number;
@@ -34511,7 +34581,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                category: "ETHNICITY" | "NATIONALITY" | "PATIENT_SOURCE" | "EXAM_TYPE" | "RECEPTION_TYPE" | "EXAM_FORM" | "PRIORITY_REASON" | "PRICE_TYPE" | "OCCUPATION" | "ACADEMIC_TITLE" | "STAFF_POSITION" | "EMPLOYMENT_STATUS" | "EMPLOYMENT_TYPE" | "UNIT" | "PAYMENT_METHOD" | "INCOME_EXPENSE_TYPE" | "ACTIVE_INGREDIENT" | "DRUG_GROUP" | "DRUG_ROUTE" | "DOSAGE_FORM" | "STORAGE_CONDITION" | "MANUFACTURER" | "COUNTRY_OF_ORIGIN" | "STORAGE_LOCATION" | "DRUG_USAGE_TIMING" | "ICD10_ABBREVIATION" | "TECH_SERVICE_CATEGORY" | "SPECIMEN_TYPE" | "LAB_RESULT_UNIT" | "TREATMENT_FORM" | "SERVICE_DECLINE_REASON" | "SUPPLY_GROUP" | "BIRTH_DELIVERY_METHOD" | "CROSS_ALLERGY_GROUP";
+                                category: "ETHNICITY" | "NATIONALITY" | "PATIENT_SOURCE" | "EXAM_TYPE" | "RECEPTION_TYPE" | "EXAM_FORM" | "PRIORITY_REASON" | "PRICE_TYPE" | "OCCUPATION" | "ACADEMIC_TITLE" | "STAFF_POSITION" | "EMPLOYMENT_STATUS" | "EMPLOYMENT_TYPE" | "UNIT" | "PAYMENT_METHOD" | "INCOME_EXPENSE_TYPE" | "ACTIVE_INGREDIENT" | "DRUG_GROUP" | "DRUG_ROUTE" | "DOSAGE_FORM" | "STORAGE_CONDITION" | "MANUFACTURER" | "COUNTRY_OF_ORIGIN" | "STORAGE_LOCATION" | "DRUG_USAGE_TIMING" | "ICD10_ABBREVIATION" | "TECH_SERVICE_CATEGORY" | "SPECIMEN_TYPE" | "LAB_RESULT_UNIT" | "TREATMENT_FORM" | "SERVICE_DECLINE_REASON" | "SUPPLY_GROUP" | "BIRTH_DELIVERY_METHOD" | "APPOINTMENT_TYPE" | "CROSS_ALLERGY_GROUP";
                                 code: string;
                                 name: string;
                                 sortOrder: number;
@@ -34668,7 +34738,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                category: "ETHNICITY" | "NATIONALITY" | "PATIENT_SOURCE" | "EXAM_TYPE" | "RECEPTION_TYPE" | "EXAM_FORM" | "PRIORITY_REASON" | "PRICE_TYPE" | "OCCUPATION" | "ACADEMIC_TITLE" | "STAFF_POSITION" | "EMPLOYMENT_STATUS" | "EMPLOYMENT_TYPE" | "UNIT" | "PAYMENT_METHOD" | "INCOME_EXPENSE_TYPE" | "ACTIVE_INGREDIENT" | "DRUG_GROUP" | "DRUG_ROUTE" | "DOSAGE_FORM" | "STORAGE_CONDITION" | "MANUFACTURER" | "COUNTRY_OF_ORIGIN" | "STORAGE_LOCATION" | "DRUG_USAGE_TIMING" | "ICD10_ABBREVIATION" | "TECH_SERVICE_CATEGORY" | "SPECIMEN_TYPE" | "LAB_RESULT_UNIT" | "TREATMENT_FORM" | "SERVICE_DECLINE_REASON" | "SUPPLY_GROUP" | "BIRTH_DELIVERY_METHOD" | "CROSS_ALLERGY_GROUP";
+                                category: "ETHNICITY" | "NATIONALITY" | "PATIENT_SOURCE" | "EXAM_TYPE" | "RECEPTION_TYPE" | "EXAM_FORM" | "PRIORITY_REASON" | "PRICE_TYPE" | "OCCUPATION" | "ACADEMIC_TITLE" | "STAFF_POSITION" | "EMPLOYMENT_STATUS" | "EMPLOYMENT_TYPE" | "UNIT" | "PAYMENT_METHOD" | "INCOME_EXPENSE_TYPE" | "ACTIVE_INGREDIENT" | "DRUG_GROUP" | "DRUG_ROUTE" | "DOSAGE_FORM" | "STORAGE_CONDITION" | "MANUFACTURER" | "COUNTRY_OF_ORIGIN" | "STORAGE_LOCATION" | "DRUG_USAGE_TIMING" | "ICD10_ABBREVIATION" | "TECH_SERVICE_CATEGORY" | "SPECIMEN_TYPE" | "LAB_RESULT_UNIT" | "TREATMENT_FORM" | "SERVICE_DECLINE_REASON" | "SUPPLY_GROUP" | "BIRTH_DELIVERY_METHOD" | "APPOINTMENT_TYPE" | "CROSS_ALLERGY_GROUP";
                                 code: string;
                                 name: string;
                                 sortOrder: number;
@@ -34803,7 +34873,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                category: "ETHNICITY" | "NATIONALITY" | "PATIENT_SOURCE" | "EXAM_TYPE" | "RECEPTION_TYPE" | "EXAM_FORM" | "PRIORITY_REASON" | "PRICE_TYPE" | "OCCUPATION" | "ACADEMIC_TITLE" | "STAFF_POSITION" | "EMPLOYMENT_STATUS" | "EMPLOYMENT_TYPE" | "UNIT" | "PAYMENT_METHOD" | "INCOME_EXPENSE_TYPE" | "ACTIVE_INGREDIENT" | "DRUG_GROUP" | "DRUG_ROUTE" | "DOSAGE_FORM" | "STORAGE_CONDITION" | "MANUFACTURER" | "COUNTRY_OF_ORIGIN" | "STORAGE_LOCATION" | "DRUG_USAGE_TIMING" | "ICD10_ABBREVIATION" | "TECH_SERVICE_CATEGORY" | "SPECIMEN_TYPE" | "LAB_RESULT_UNIT" | "TREATMENT_FORM" | "SERVICE_DECLINE_REASON" | "SUPPLY_GROUP" | "BIRTH_DELIVERY_METHOD" | "CROSS_ALLERGY_GROUP";
+                                category: "ETHNICITY" | "NATIONALITY" | "PATIENT_SOURCE" | "EXAM_TYPE" | "RECEPTION_TYPE" | "EXAM_FORM" | "PRIORITY_REASON" | "PRICE_TYPE" | "OCCUPATION" | "ACADEMIC_TITLE" | "STAFF_POSITION" | "EMPLOYMENT_STATUS" | "EMPLOYMENT_TYPE" | "UNIT" | "PAYMENT_METHOD" | "INCOME_EXPENSE_TYPE" | "ACTIVE_INGREDIENT" | "DRUG_GROUP" | "DRUG_ROUTE" | "DOSAGE_FORM" | "STORAGE_CONDITION" | "MANUFACTURER" | "COUNTRY_OF_ORIGIN" | "STORAGE_LOCATION" | "DRUG_USAGE_TIMING" | "ICD10_ABBREVIATION" | "TECH_SERVICE_CATEGORY" | "SPECIMEN_TYPE" | "LAB_RESULT_UNIT" | "TREATMENT_FORM" | "SERVICE_DECLINE_REASON" | "SUPPLY_GROUP" | "BIRTH_DELIVERY_METHOD" | "APPOINTMENT_TYPE" | "CROSS_ALLERGY_GROUP";
                                 code: string;
                                 name: string;
                                 sortOrder: number;
@@ -39484,7 +39554,7 @@ export interface paths {
                                 }[];
                                 newCatalogItems: {
                                     /** @enum {string} */
-                                    category: "ETHNICITY" | "NATIONALITY" | "PATIENT_SOURCE" | "EXAM_TYPE" | "RECEPTION_TYPE" | "EXAM_FORM" | "PRIORITY_REASON" | "PRICE_TYPE" | "OCCUPATION" | "ACADEMIC_TITLE" | "STAFF_POSITION" | "EMPLOYMENT_STATUS" | "EMPLOYMENT_TYPE" | "UNIT" | "PAYMENT_METHOD" | "INCOME_EXPENSE_TYPE" | "ACTIVE_INGREDIENT" | "DRUG_GROUP" | "DRUG_ROUTE" | "DOSAGE_FORM" | "STORAGE_CONDITION" | "MANUFACTURER" | "COUNTRY_OF_ORIGIN" | "STORAGE_LOCATION" | "DRUG_USAGE_TIMING" | "ICD10_ABBREVIATION" | "TECH_SERVICE_CATEGORY" | "SPECIMEN_TYPE" | "LAB_RESULT_UNIT" | "TREATMENT_FORM" | "SERVICE_DECLINE_REASON" | "SUPPLY_GROUP" | "BIRTH_DELIVERY_METHOD" | "CROSS_ALLERGY_GROUP";
+                                    category: "ETHNICITY" | "NATIONALITY" | "PATIENT_SOURCE" | "EXAM_TYPE" | "RECEPTION_TYPE" | "EXAM_FORM" | "PRIORITY_REASON" | "PRICE_TYPE" | "OCCUPATION" | "ACADEMIC_TITLE" | "STAFF_POSITION" | "EMPLOYMENT_STATUS" | "EMPLOYMENT_TYPE" | "UNIT" | "PAYMENT_METHOD" | "INCOME_EXPENSE_TYPE" | "ACTIVE_INGREDIENT" | "DRUG_GROUP" | "DRUG_ROUTE" | "DOSAGE_FORM" | "STORAGE_CONDITION" | "MANUFACTURER" | "COUNTRY_OF_ORIGIN" | "STORAGE_LOCATION" | "DRUG_USAGE_TIMING" | "ICD10_ABBREVIATION" | "TECH_SERVICE_CATEGORY" | "SPECIMEN_TYPE" | "LAB_RESULT_UNIT" | "TREATMENT_FORM" | "SERVICE_DECLINE_REASON" | "SUPPLY_GROUP" | "BIRTH_DELIVERY_METHOD" | "APPOINTMENT_TYPE" | "CROSS_ALLERGY_GROUP";
                                     name: string;
                                 }[];
                                 mapping: {
@@ -58541,6 +58611,10 @@ export interface paths {
                                         sex: "ANY" | "MALE" | "FEMALE";
                                         ageFromYears: number;
                                         ageToYears: number | null;
+                                        /** @enum {string} */
+                                        ageFromUnit?: "DAY" | "MONTH" | "YEAR";
+                                        /** @enum {string} */
+                                        ageToUnit?: "DAY" | "MONTH" | "YEAR";
                                         lowValue: number | null;
                                         highValue: number | null;
                                         lowInclusive: boolean;
@@ -59986,7 +60060,17 @@ export interface paths {
                             sex?: "ANY" | "MALE" | "FEMALE";
                             /** @default 0 */
                             ageFromYears?: number;
+                            /**
+                             * @default YEAR
+                             * @enum {string}
+                             */
+                            ageFromUnit?: "DAY" | "MONTH" | "YEAR";
                             ageToYears?: number;
+                            /**
+                             * @default YEAR
+                             * @enum {string}
+                             */
+                            ageToUnit?: "DAY" | "MONTH" | "YEAR";
                             lowValue?: number;
                             highValue?: number;
                             /** @default true */
@@ -60030,7 +60114,11 @@ export interface paths {
                                     /** @enum {string} */
                                     sex: "ANY" | "MALE" | "FEMALE";
                                     ageFromYears: number;
+                                    /** @enum {string} */
+                                    ageFromUnit: "DAY" | "MONTH" | "YEAR";
                                     ageToYears: number | null;
+                                    /** @enum {string} */
+                                    ageToUnit: "DAY" | "MONTH" | "YEAR";
                                     lowValue: number | null;
                                     highValue: number | null;
                                     lowInclusive: boolean;
@@ -60130,7 +60218,11 @@ export interface paths {
                                     /** @enum {string} */
                                     sex: "ANY" | "MALE" | "FEMALE";
                                     ageFromYears: number;
+                                    /** @enum {string} */
+                                    ageFromUnit: "DAY" | "MONTH" | "YEAR";
                                     ageToYears: number | null;
+                                    /** @enum {string} */
+                                    ageToUnit: "DAY" | "MONTH" | "YEAR";
                                     lowValue: number | null;
                                     highValue: number | null;
                                     lowInclusive: boolean;
@@ -60227,7 +60319,17 @@ export interface paths {
                             sex?: "ANY" | "MALE" | "FEMALE";
                             /** @default 0 */
                             ageFromYears?: number;
+                            /**
+                             * @default YEAR
+                             * @enum {string}
+                             */
+                            ageFromUnit?: "DAY" | "MONTH" | "YEAR";
                             ageToYears?: number;
+                            /**
+                             * @default YEAR
+                             * @enum {string}
+                             */
+                            ageToUnit?: "DAY" | "MONTH" | "YEAR";
                             lowValue?: number;
                             highValue?: number;
                             /** @default true */
@@ -60271,7 +60373,11 @@ export interface paths {
                                     /** @enum {string} */
                                     sex: "ANY" | "MALE" | "FEMALE";
                                     ageFromYears: number;
+                                    /** @enum {string} */
+                                    ageFromUnit: "DAY" | "MONTH" | "YEAR";
                                     ageToYears: number | null;
+                                    /** @enum {string} */
+                                    ageToUnit: "DAY" | "MONTH" | "YEAR";
                                     lowValue: number | null;
                                     highValue: number | null;
                                     lowInclusive: boolean;
@@ -63286,6 +63392,10 @@ export interface paths {
                                                 sex: "ANY" | "MALE" | "FEMALE";
                                                 ageFromYears: number;
                                                 ageToYears: number | null;
+                                                /** @enum {string} */
+                                                ageFromUnit?: "DAY" | "MONTH" | "YEAR";
+                                                /** @enum {string} */
+                                                ageToUnit?: "DAY" | "MONTH" | "YEAR";
                                                 lowValue: number | null;
                                                 highValue: number | null;
                                                 lowInclusive: boolean;
@@ -63771,6 +63881,10 @@ export interface paths {
                                                 sex: "ANY" | "MALE" | "FEMALE";
                                                 ageFromYears: number;
                                                 ageToYears: number | null;
+                                                /** @enum {string} */
+                                                ageFromUnit?: "DAY" | "MONTH" | "YEAR";
+                                                /** @enum {string} */
+                                                ageToUnit?: "DAY" | "MONTH" | "YEAR";
                                                 lowValue: number | null;
                                                 highValue: number | null;
                                                 lowInclusive: boolean;
@@ -63981,6 +64095,10 @@ export interface paths {
                                                 sex: "ANY" | "MALE" | "FEMALE";
                                                 ageFromYears: number;
                                                 ageToYears: number | null;
+                                                /** @enum {string} */
+                                                ageFromUnit?: "DAY" | "MONTH" | "YEAR";
+                                                /** @enum {string} */
+                                                ageToUnit?: "DAY" | "MONTH" | "YEAR";
                                                 lowValue: number | null;
                                                 highValue: number | null;
                                                 lowInclusive: boolean;
@@ -64237,6 +64355,10 @@ export interface paths {
                                                 sex: "ANY" | "MALE" | "FEMALE";
                                                 ageFromYears: number;
                                                 ageToYears: number | null;
+                                                /** @enum {string} */
+                                                ageFromUnit?: "DAY" | "MONTH" | "YEAR";
+                                                /** @enum {string} */
+                                                ageToUnit?: "DAY" | "MONTH" | "YEAR";
                                                 lowValue: number | null;
                                                 highValue: number | null;
                                                 lowInclusive: boolean;
@@ -64474,6 +64596,10 @@ export interface paths {
                                                 sex: "ANY" | "MALE" | "FEMALE";
                                                 ageFromYears: number;
                                                 ageToYears: number | null;
+                                                /** @enum {string} */
+                                                ageFromUnit?: "DAY" | "MONTH" | "YEAR";
+                                                /** @enum {string} */
+                                                ageToUnit?: "DAY" | "MONTH" | "YEAR";
                                                 lowValue: number | null;
                                                 highValue: number | null;
                                                 lowInclusive: boolean;
@@ -64690,6 +64816,10 @@ export interface paths {
                                                 sex: "ANY" | "MALE" | "FEMALE";
                                                 ageFromYears: number;
                                                 ageToYears: number | null;
+                                                /** @enum {string} */
+                                                ageFromUnit?: "DAY" | "MONTH" | "YEAR";
+                                                /** @enum {string} */
+                                                ageToUnit?: "DAY" | "MONTH" | "YEAR";
                                                 lowValue: number | null;
                                                 highValue: number | null;
                                                 lowInclusive: boolean;
@@ -65425,6 +65555,10 @@ export interface paths {
                                                 sex: "ANY" | "MALE" | "FEMALE";
                                                 ageFromYears: number;
                                                 ageToYears: number | null;
+                                                /** @enum {string} */
+                                                ageFromUnit?: "DAY" | "MONTH" | "YEAR";
+                                                /** @enum {string} */
+                                                ageToUnit?: "DAY" | "MONTH" | "YEAR";
                                                 lowValue: number | null;
                                                 highValue: number | null;
                                                 lowInclusive: boolean;
@@ -65824,6 +65958,10 @@ export interface paths {
                                                 sex: "ANY" | "MALE" | "FEMALE";
                                                 ageFromYears: number;
                                                 ageToYears: number | null;
+                                                /** @enum {string} */
+                                                ageFromUnit?: "DAY" | "MONTH" | "YEAR";
+                                                /** @enum {string} */
+                                                ageToUnit?: "DAY" | "MONTH" | "YEAR";
                                                 lowValue: number | null;
                                                 highValue: number | null;
                                                 lowInclusive: boolean;
@@ -66034,6 +66172,10 @@ export interface paths {
                                                 sex: "ANY" | "MALE" | "FEMALE";
                                                 ageFromYears: number;
                                                 ageToYears: number | null;
+                                                /** @enum {string} */
+                                                ageFromUnit?: "DAY" | "MONTH" | "YEAR";
+                                                /** @enum {string} */
+                                                ageToUnit?: "DAY" | "MONTH" | "YEAR";
                                                 lowValue: number | null;
                                                 highValue: number | null;
                                                 lowInclusive: boolean;
@@ -66290,6 +66432,10 @@ export interface paths {
                                                 sex: "ANY" | "MALE" | "FEMALE";
                                                 ageFromYears: number;
                                                 ageToYears: number | null;
+                                                /** @enum {string} */
+                                                ageFromUnit?: "DAY" | "MONTH" | "YEAR";
+                                                /** @enum {string} */
+                                                ageToUnit?: "DAY" | "MONTH" | "YEAR";
                                                 lowValue: number | null;
                                                 highValue: number | null;
                                                 lowInclusive: boolean;
@@ -66527,6 +66673,10 @@ export interface paths {
                                                 sex: "ANY" | "MALE" | "FEMALE";
                                                 ageFromYears: number;
                                                 ageToYears: number | null;
+                                                /** @enum {string} */
+                                                ageFromUnit?: "DAY" | "MONTH" | "YEAR";
+                                                /** @enum {string} */
+                                                ageToUnit?: "DAY" | "MONTH" | "YEAR";
                                                 lowValue: number | null;
                                                 highValue: number | null;
                                                 lowInclusive: boolean;
@@ -66743,6 +66893,10 @@ export interface paths {
                                                 sex: "ANY" | "MALE" | "FEMALE";
                                                 ageFromYears: number;
                                                 ageToYears: number | null;
+                                                /** @enum {string} */
+                                                ageFromUnit?: "DAY" | "MONTH" | "YEAR";
+                                                /** @enum {string} */
+                                                ageToUnit?: "DAY" | "MONTH" | "YEAR";
                                                 lowValue: number | null;
                                                 highValue: number | null;
                                                 lowInclusive: boolean;
@@ -67047,6 +67201,10 @@ export interface paths {
                                                 sex: "ANY" | "MALE" | "FEMALE";
                                                 ageFromYears: number;
                                                 ageToYears: number | null;
+                                                /** @enum {string} */
+                                                ageFromUnit?: "DAY" | "MONTH" | "YEAR";
+                                                /** @enum {string} */
+                                                ageToUnit?: "DAY" | "MONTH" | "YEAR";
                                                 lowValue: number | null;
                                                 highValue: number | null;
                                                 lowInclusive: boolean;
@@ -67263,6 +67421,10 @@ export interface paths {
                                                 sex: "ANY" | "MALE" | "FEMALE";
                                                 ageFromYears: number;
                                                 ageToYears: number | null;
+                                                /** @enum {string} */
+                                                ageFromUnit?: "DAY" | "MONTH" | "YEAR";
+                                                /** @enum {string} */
+                                                ageToUnit?: "DAY" | "MONTH" | "YEAR";
                                                 lowValue: number | null;
                                                 highValue: number | null;
                                                 lowInclusive: boolean;
@@ -67480,6 +67642,10 @@ export interface paths {
                                                 sex: "ANY" | "MALE" | "FEMALE";
                                                 ageFromYears: number;
                                                 ageToYears: number | null;
+                                                /** @enum {string} */
+                                                ageFromUnit?: "DAY" | "MONTH" | "YEAR";
+                                                /** @enum {string} */
+                                                ageToUnit?: "DAY" | "MONTH" | "YEAR";
                                                 lowValue: number | null;
                                                 highValue: number | null;
                                                 lowInclusive: boolean;

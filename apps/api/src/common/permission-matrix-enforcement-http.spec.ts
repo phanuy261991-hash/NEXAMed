@@ -117,6 +117,8 @@ const LOGIN_ONLY_ROUTES = new Set<string>([
   'GET /api/v1/clinic-settings/insurance-enabled',
   'GET /api/v1/clinic-settings/follow-up-enabled',
   'GET /api/v1/clinic-settings/adult-national-id-required',
+  // "Gợi ý ưu tiên trẻ dưới 2 tháng" (#339): chỉ công tắc tổng, để màn Tiếp nhận biết có hiện dải gợi ý hay không.
+  'GET /api/v1/clinic-settings/reception-infant-priority-suggestion',
   'GET /api/v1/clinic-settings/lab-partner-enabled',
   'GET /api/v1/clinic-settings/stock-request-enabled',
   // "Dùng Hình ảnh & Tài liệu" (#299 giai đoạn 3): mọi nhân viên mở hồ sơ bệnh nhân cần biết công tắc để web ẩn/hiện tab.

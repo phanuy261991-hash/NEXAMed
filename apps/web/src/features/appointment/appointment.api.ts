@@ -16,6 +16,7 @@ import { getApiClient, unwrap } from '../../shared/api/client';
 export async function listAppointments(params: {
   date?: string;
   doctorId?: string;
+  appointmentTypeCode?: string;
   cursor?: string;
   limit?: number;
 }): Promise<ListAppointmentsResponse> {

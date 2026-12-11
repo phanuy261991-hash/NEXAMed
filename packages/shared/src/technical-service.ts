@@ -211,12 +211,21 @@ export type ListTechnicalServicesResponse = z.infer<typeof listTechnicalServices
  * phiếu ("< 0.03", "Âm tính", hoặc nhiều dòng kiểu HbA1c); bỏ trống thì tự sinh từ ngưỡng. Với chỉ số TEXT/CHOICE
  * dùng `normalText` (so khớp thay vì so ngưỡng).
  */
+export const labReferenceAgeUnitSchema = z.enum(['DAY', 'MONTH', 'YEAR']);
+export type LabReferenceAgeUnit = z.infer<typeof labReferenceAgeUnitSchema>;
+/** Giá trị tuổi tối đa theo đơn vị (150 tuổi): tên trường `…Years` là tên cũ, giá trị đọc theo đơn vị đi kèm (#339). */
+export const LAB_REFERENCE_AGE_MAX: Record<LabReferenceAgeUnit, number> = { DAY: 54_787, MONTH: 1_800, YEAR: 150 };
+const AGE_UNIT_DAYS: Record<LabReferenceAgeUnit, number> = { DAY: 1, MONTH: 30.4375, YEAR: 365.25 };
+
 export const labIndicatorReferenceInputSchema = z
   .object({
     sex: labReferenceSexSchema.default('ANY'),
-    ageFromYears: z.number().int().min(0).max(150).default(0),
+    ageFromYears: z.number().int().min(0).max(LAB_REFERENCE_AGE_MAX.DAY).default(0),
+    /** Đơn vị của `ageFromYears`; thiếu = Năm (dữ liệu/ client cũ). */
+    ageFromUnit: labReferenceAgeUnitSchema.default('YEAR'),
     /** Bỏ trống = không giới hạn trên. */
-    ageToYears: z.number().int().min(0).max(150).optional(),
+    ageToYears: z.number().int().min(0).max(LAB_REFERENCE_AGE_MAX.DAY).optional(),
+    ageToUnit: labReferenceAgeUnitSchema.default('YEAR'),
     lowValue: z.number().finite().optional(),
     highValue: z.number().finite().optional(),
     lowInclusive: z.boolean().default(true),
@@ -226,7 +235,13 @@ export const labIndicatorReferenceInputSchema = z
     note: z.string().trim().max(200).optional(),
   })
   .superRefine((v, ctx) => {
-    if (v.ageToYears !== undefined && v.ageToYears < v.ageFromYears) {
+    if (v.ageFromYears > LAB_REFERENCE_AGE_MAX[v.ageFromUnit]) {
+      ctx.addIssue({ code: 'custom', path: ['ageFromYears'], message: 'Tuổi từ vượt quá 150 tuổi' });
+    }
+    if (v.ageToYears !== undefined && v.ageToYears > LAB_REFERENCE_AGE_MAX[v.ageToUnit]) {
+      ctx.addIssue({ code: 'custom', path: ['ageToYears'], message: 'Tuổi đến vượt quá 150 tuổi' });
+    }
+    if (v.ageToYears !== undefined && v.ageToYears * AGE_UNIT_DAYS[v.ageToUnit] < v.ageFromYears * AGE_UNIT_DAYS[v.ageFromUnit]) {
       ctx.addIssue({ code: 'custom', path: ['ageToYears'], message: 'Tuổi đến phải lớn hơn hoặc bằng Tuổi từ' });
     }
     if (v.lowValue !== undefined && v.highValue !== undefined && v.lowValue > v.highValue) {
@@ -239,7 +254,9 @@ export const labIndicatorReferenceItemSchema = z.object({
   id: z.string().uuid(),
   sex: labReferenceSexSchema,
   ageFromYears: z.number().int(),
+  ageFromUnit: labReferenceAgeUnitSchema,
   ageToYears: z.number().int().nullable(),
+  ageToUnit: labReferenceAgeUnitSchema,
   lowValue: z.number().nullable(),
   highValue: z.number().nullable(),
   lowInclusive: z.boolean(),

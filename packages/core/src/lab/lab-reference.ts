@@ -1,3 +1,5 @@
+import { daysBetweenDates } from '../growth/growth-age';
+import { addAge, type DoseAgeUnit } from '../prescription/dose-check';
 import { stripVietnameseDiacritics } from '../search/strip-vietnamese-diacritics';
 
 /**
@@ -8,11 +10,18 @@ export type LabReferenceSex = 'ANY' | 'MALE' | 'FEMALE';
 export type LabIndicatorValueType = 'NUMBER' | 'TEXT' | 'CHOICE';
 export type LabValueFlag = 'LOW' | 'HIGH' | 'NORMAL' | 'ABNORMAL';
 
+/** Đơn vị của mốc tuổi tham chiếu (#339): Ngày / Tháng / Năm. */
+export type LabAgeUnit = DoseAgeUnit;
+
 export interface LabReferenceRow {
   sex: LabReferenceSex;
+  /** Giá trị mốc bắt đầu, đọc theo `ageFromUnit` (tên `…Years` là tên cũ, giữ để không vỡ ảnh chụp tham chiếu đã lưu). */
   ageFromYears: number;
-  /** null = không giới hạn trên. */
+  /** null = không giới hạn trên; đọc theo `ageToUnit`. Mốc đến tính TRỌN đơn vị ("0–28 ngày" gồm cả ngày thứ 28; "1–5 năm" gồm đến trước sinh nhật 6 tuổi). */
   ageToYears: number | null;
+  /** Thiếu (ảnh chụp cũ, dòng cũ) = YEAR. */
+  ageFromUnit?: LabAgeUnit;
+  ageToUnit?: LabAgeUnit;
   lowValue: number | null;
   highValue: number | null;
   lowInclusive: boolean;
@@ -26,6 +35,9 @@ export interface LabPatientContext {
   gender: 'male' | 'female' | 'other' | null | undefined;
   /** Tuổi tròn năm; null = chưa biết ngày sinh. */
   ageYears: number | null;
+  /** Ngày sinh (YYYY-MM-DD) và ngày tính tuổi (YYYY-MM-DD, giờ Việt Nam) — có đủ thì mốc ngày/tháng được so ĐÚNG THEO LỊCH; thiếu thì so gần đúng theo `ageYears`. */
+  dob?: string | null;
+  asOf?: string | null;
 }
 
 function sexMatches(row: LabReferenceRow, gender: LabPatientContext['gender']): boolean {
@@ -34,12 +46,34 @@ function sexMatches(row: LabReferenceRow, gender: LabPatientContext['gender']): 
   return gender === 'female';
 }
 
-function ageMatches(row: LabReferenceRow, ageYears: number | null): boolean {
-  if (ageYears === null) {
+const REFERENCE_DAY = '2001-01-01';
+
+function ageMatches(row: LabReferenceRow, patient: LabPatientContext): boolean {
+  const fromUnit = row.ageFromUnit ?? 'YEAR';
+  const toUnit = row.ageToUnit ?? 'YEAR';
+  if (patient.ageYears === null && !patient.dob) {
     // Chưa biết tuổi → chỉ chấp nhận dòng không ràng buộc tuổi (0 → không giới hạn).
     return row.ageFromYears === 0 && row.ageToYears === null;
   }
-  return ageYears >= row.ageFromYears && (row.ageToYears === null || ageYears <= row.ageToYears);
+  if (patient.dob && patient.asOf) {
+    if (patient.asOf < addAge(patient.dob, { value: row.ageFromYears, unit: fromUnit })) return false;
+    return row.ageToYears === null || patient.asOf < addAge(patient.dob, { value: row.ageToYears + 1, unit: toUnit });
+  }
+  // Không có ngày sinh/ngày tính tuổi: chỉ còn số tuổi tròn năm — dòng tính theo năm so thẳng, dòng ngày/tháng so gần đúng theo ngày.
+  const years = patient.ageYears as number;
+  const days = (value: number, unit: LabAgeUnit): number => value * (unit === 'DAY' ? 1 : unit === 'MONTH' ? 30.4375 : 365.25);
+  const from = days(row.ageFromYears, fromUnit);
+  const patientLow = days(years, 'YEAR');
+  const patientHigh = days(years + 1, 'YEAR');
+  return patientHigh > from && (row.ageToYears === null || patientLow < days(row.ageToYears + 1, toUnit));
+}
+
+/** Độ rộng khoảng tuổi (ngày, gần đúng theo lịch tham chiếu) để chọn dòng HẸP hơn; không giới hạn trên = vô hạn. */
+function ageWidthDays(row: LabReferenceRow): number {
+  if (row.ageToYears === null) return Number.POSITIVE_INFINITY;
+  const start = addAge(REFERENCE_DAY, { value: row.ageFromYears, unit: row.ageFromUnit ?? 'YEAR' });
+  const end = addAge(REFERENCE_DAY, { value: row.ageToYears + 1, unit: row.ageToUnit ?? 'YEAR' });
+  return daysBetweenDates(start, end);
 }
 
 /**
@@ -51,9 +85,9 @@ export function selectLabReference(rows: readonly LabReferenceRow[], patient: La
   let best: LabReferenceRow | null = null;
   let bestKey: [number, number] | null = null;
   for (const row of rows) {
-    if (!sexMatches(row, patient.gender) || !ageMatches(row, patient.ageYears)) continue;
+    if (!sexMatches(row, patient.gender) || !ageMatches(row, patient)) continue;
     const sexSpecific = row.sex === 'ANY' ? 0 : 1;
-    const ageWidth = row.ageToYears === null ? Number.POSITIVE_INFINITY : row.ageToYears - row.ageFromYears;
+    const ageWidth = ageWidthDays(row);
     // So khoảng cách: ưu tiên sexSpecific lớn hơn; cùng nhau thì ageWidth nhỏ hơn.
     if (
       bestKey === null ||

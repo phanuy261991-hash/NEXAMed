@@ -45,7 +45,7 @@ Nguồn: tài liệu chức năng phần mềm nhi khoa + Z-score do chủ dự 
 
 **N-HT — đợt hoàn thiện nhỏ** (ba việc nhỏ, một mockup gộp)
 1. **Khoảng tham chiếu xét nghiệm theo tháng/ngày tuổi**: `lab_indicator_reference` hiện chỉ có `age_from_years`/`age_to_years` (năm), dải 0–1 tuổi quá thô cho sơ sinh; thêm đơn vị tuổi bằng migration forward-only, dữ liệu cũ giữ nguyên nghĩa.
-2. **Gợi ý ưu tiên khám cho trẻ dưới 2 tháng tuổi** ở Tiếp nhận: dùng cờ `is_priority` + danh mục `PRIORITY_REASON` có sẵn; chỉ GỢI Ý, lễ tân bấm xác nhận (tinh thần #200: gợi ý được, tự gán không).
+2. **Gợi ý ưu tiên khám cho trẻ dưới 2 tháng tuổi** ở Tiếp nhận: dùng cờ `is_priority` + danh mục `PRIORITY_REASON` có sẵn; chỉ GỢI Ý, lễ tân bấm xác nhận (tinh thần #200: gợi ý được, tự gán không). **Có công tắc ở Cấu hình chung, mặc định TẮT** (chủ dự án 12/12/2026: phòng khám nhi khám trẻ độ tuổi này là chính, nhắc hoài không hợp lý). Đã làm — #339.
 3. **Loại lịch hẹn** (bệnh lý / tái khám / dinh dưỡng / tiêm chủng…): danh mục quản lý được gắn vào `appointment` (hiện chỉ có `reason` tự do); giá trị "tiêm chủng" dùng được khi N4 xong.
 - Câu mở khi làm mockup: ba việc này áp cho MỌI công ty (như tuổi theo tháng/ngày ở #331) hay chỉ chi nhánh loại Nhi; danh mục loại lịch hẹn chung công ty.
 

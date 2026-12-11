@@ -246,6 +246,7 @@ import {
   patientDocumentsFeatureStatusSchema,
   dicomFeatureStatusSchema,
   adultNationalIdRequiredStatusSchema,
+  receptionInfantPrioritySuggestionStatusSchema,
   patientDocumentUsageSchema,
   patientDocumentThumbnailResultSchema,
   purchaseOrderSettingsSchema,
@@ -3743,6 +3744,18 @@ registry.registerPath({
   security: [{ bearerAuth: [] }],
   responses: {
     200: jsonResponse('Thành công', envelope(adultNationalIdRequiredStatusSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/clinic-settings/reception-infant-priority-suggestion',
+  tags: ['clinic'],
+  summary: '"Gợi ý ưu tiên trẻ dưới 2 tháng" (#339) — chiếu tối thiểu tự-phục vụ, mọi user đã đăng nhập đọc được (không cần clinic_config.read)',
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: jsonResponse('Thành công', envelope(receptionInfantPrioritySuggestionStatusSchema)),
     401: errorResponse('Thiếu hoặc sai access token'),
   },
 });

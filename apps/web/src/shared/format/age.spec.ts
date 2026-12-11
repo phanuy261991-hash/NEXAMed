@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ageInYears, formatAgeLabel } from './age';
+import { ageInMonths, ageInYears, formatAgeLabel } from './age';
 
 // Bảng ca khớp `formatPatientAge` ở packages/shared/src/patient.spec.ts và mockup N1-6 (hôm nay 08/12/2026).
 const NOW = new Date(2026, 11, 8, 12, 0, 0);
@@ -40,5 +40,17 @@ describe('ageInYears', () => {
     expect(ageInYears('2020-12-09', NOW)).toBe(5);
     expect(ageInYears('2020-12-08', NOW)).toBe(6);
     expect(ageInYears('2026-03-26', NOW)).toBe(0);
+  });
+});
+
+describe('ageInMonths (gợi ý ưu tiên trẻ dưới 2 tháng, #339)', () => {
+  it('tính tháng tuổi tròn theo ngày lịch; ngày sinh tương lai → null', () => {
+    expect(ageInMonths('2026-12-08', NOW)).toBe(0);
+    expect(ageInMonths('2026-11-09', NOW)).toBe(0);
+    expect(ageInMonths('2026-11-08', NOW)).toBe(1);
+    expect(ageInMonths('2026-10-09', NOW)).toBe(1);
+    expect(ageInMonths('2026-10-08', NOW)).toBe(2);
+    expect(ageInMonths('2026-12-09', NOW)).toBeNull();
+    expect(ageInMonths('khong-phai-ngay', NOW)).toBeNull();
   });
 });

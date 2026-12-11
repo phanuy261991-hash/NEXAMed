@@ -70,6 +70,17 @@ export class AppointmentDoctorOnLeaveError extends DomainError {
 }
 
 /**
+ * Loại lịch hẹn (N-HT, #339) gửi lên không có trong danh mục `APPOINTMENT_TYPE` của công ty hoặc đã bị ẩn — lỗi nhập (422), lịch cũ đã gắn loại bị ẩn sau đó vẫn hiển thị bình thường.
+ */
+export class AppointmentInvalidTypeError extends DomainError {
+  readonly code = 'APPOINTMENT_INVALID_TYPE';
+
+  constructor() {
+    super('Loại lịch hẹn không có trong danh mục hoặc đã bị ẩn.');
+  }
+}
+
+/**
  * Công tắc con "Chặn cả khi bác sĩ không có ca nào trong ngày" (09/10/2026) — đặt lịch hẹn hoặc tiếp nhận cho
  * bác sĩ KHÔNG có ca nào ngày đó, trong ngày phòng khám đã có bác sĩ khác đăng ký ca. Dùng chung cho Lịch hẹn và
  * Tiếp nhận.

@@ -411,6 +411,8 @@ export const clinicSettingsSchema = z.object({
    * BẬT: tạo hồ sơ bệnh nhân từ 18 tuổi (form thêm, lúc Tiếp nhận, Nhập Excel) phải có CCCD/CMND. TẮT: CCCD luôn tuỳ chọn, máy chủ không chặn. Hồ sơ đã có không bị ảnh hưởng.
    */
   adultNationalIdRequired: z.boolean(),
+  /** Tiếp nhận gợi ý "ưu tiên khám" cho trẻ dưới 2 tháng tuổi (#339). Mặc định TẮT: phòng khám nhi khám nhiều trẻ ở tuổi này, ai đến trước khám trước. */
+  receptionInfantPrioritySuggestionEnabled: z.boolean(),
   /**
    * Đơn đặt hàng NCC (docs/DECISIONS.md #298 giai đoạn 2) — 3 công tắc chung cả công ty: chi nhánh phụ có được đặt hàng NCC riêng không (BẬT mặc định), đơn của chi nhánh phụ có cần chi nhánh chính duyệt không (TẮT mặc định),
    * có cho nhận vượt số đặt không (TẮT mặc định, chặn).
@@ -475,6 +477,7 @@ export const updateClinicSettingsRequestSchema = z.object({
   patientDocumentsEnabled: z.boolean().optional(),
   dicomEnabled: z.boolean().optional(),
   adultNationalIdRequired: z.boolean().optional(),
+  receptionInfantPrioritySuggestionEnabled: z.boolean().optional(),
   branchPurchasingEnabled: z.boolean().optional(),
   branchPurchaseNeedsMainApproval: z.boolean().optional(),
   allowOverReceipt: z.boolean().optional(),
@@ -589,6 +592,13 @@ export const DEFAULT_ADULT_NATIONAL_ID_REQUIRED = true;
 /** `GET /clinic-settings/adult-national-id-required` — chiếu tối thiểu tự-phục vụ để form bệnh nhân (lễ tân không có `clinic_config.read`) biết có bắt buộc CCCD không. */
 export const adultNationalIdRequiredStatusSchema = z.object({ enabled: z.boolean() });
 export type AdultNationalIdRequiredStatus = z.infer<typeof adultNationalIdRequiredStatusSchema>;
+
+/** `GET /clinic-settings/reception-infant-priority-suggestion` — chiếu tối thiểu tự-phục vụ để màn Tiếp nhận (lễ tân không có `clinic_config.read`) biết có hiện dải gợi ý hay không (#339). */
+export const receptionInfantPrioritySuggestionStatusSchema = z.object({ enabled: z.boolean() });
+export type ReceptionInfantPrioritySuggestionStatus = z.infer<typeof receptionInfantPrioritySuggestionStatusSchema>;
+export const DEFAULT_RECEPTION_INFANT_PRIORITY_SUGGESTION_ENABLED = false;
+/** Trẻ dưới số tháng tuổi này được gợi ý ưu tiên khi công tắc bật. */
+export const INFANT_PRIORITY_SUGGESTION_MAX_MONTHS = 2;
 
 /**
  * `GET /clinic-settings/cashier-shift-blind-close-enabled` — chiếu tối thiểu tự-phục vụ, cùng lý

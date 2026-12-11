@@ -36,6 +36,7 @@ import {
   DEFAULT_PATIENT_DOCUMENTS_ENABLED,
   DEFAULT_DICOM_ENABLED,
   DEFAULT_ADULT_NATIONAL_ID_REQUIRED,
+  DEFAULT_RECEPTION_INFANT_PRIORITY_SUGGESTION_ENABLED,
   DEFAULT_PURCHASE_ORDER_SETTINGS,
   DEFAULT_NO_SHOW_AUTO_ENABLED,
   DEFAULT_NO_SHOW_THRESHOLD_MINUTES,
@@ -191,6 +192,8 @@ const DICOM_ENABLED_KEY = 'dicom_enabled';
 const dicomEnabledSchema = z.boolean();
 const ADULT_NATIONAL_ID_REQUIRED_KEY = 'adult_national_id_required';
 const adultNationalIdRequiredSchema = z.boolean();
+const RECEPTION_INFANT_PRIORITY_SUGGESTION_KEY = 'reception_infant_priority_suggestion_enabled';
+const receptionInfantPrioritySuggestionSchema = z.boolean();
 // Đơn đặt hàng NCC (#298 giai đoạn 2) — 3 công tắc chung cả công ty.
 const BRANCH_PURCHASING_ENABLED_KEY = 'branch_purchasing_enabled';
 const BRANCH_PURCHASE_NEEDS_MAIN_APPROVAL_KEY = 'branch_purchase_needs_main_approval';
@@ -788,6 +791,19 @@ export class ClinicSettingsRepository {
 
   upsertAdultNationalIdRequired(tx: Prisma.TransactionClient, tenantId: string, actorId: string, value: boolean) {
     return this.upsert(tx, tenantId, actorId, ADULT_NATIONAL_ID_REQUIRED_KEY, value);
+  }
+
+  async getReceptionInfantPrioritySuggestionEnabled(tx: Prisma.TransactionClient, tenantId: string): Promise<boolean> {
+    const setting = await tx.tenantSetting.findFirst({ where: { tenantId, key: RECEPTION_INFANT_PRIORITY_SUGGESTION_KEY } });
+    if (!setting) {
+      return DEFAULT_RECEPTION_INFANT_PRIORITY_SUGGESTION_ENABLED;
+    }
+    const parsed = receptionInfantPrioritySuggestionSchema.safeParse(setting.valueJson);
+    return parsed.success ? parsed.data : DEFAULT_RECEPTION_INFANT_PRIORITY_SUGGESTION_ENABLED;
+  }
+
+  upsertReceptionInfantPrioritySuggestionEnabled(tx: Prisma.TransactionClient, tenantId: string, actorId: string, value: boolean) {
+    return this.upsert(tx, tenantId, actorId, RECEPTION_INFANT_PRIORITY_SUGGESTION_KEY, value);
   }
 
   private async readPurchaseOrderFlag(tx: Prisma.TransactionClient, tenantId: string, key: string, fallback: boolean): Promise<boolean> {

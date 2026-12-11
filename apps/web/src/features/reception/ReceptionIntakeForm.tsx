@@ -22,6 +22,7 @@ import {
   useDeferredPaymentEnabledQuery,
   useDoctorAvailabilityPolicyQuery,
   useDoctorAvailabilityTodayQuery,
+  useReceptionInfantPrioritySuggestionQuery,
   useRoomOptionsQuery,
   useSetDoctorAvailabilityMutation,
 } from '../clinic/clinic.queries';
@@ -41,7 +42,8 @@ import { saveBirthHistory } from '../birth-history/birth-history.api';
 import { ReceptionBirthHistoryBlock, useReceptionBirthHistory } from '../birth-history/ReceptionBirthHistoryBlock';
 import { EMPTY_BIRTH_HISTORY_FORM, birthHistoryToRequest, hasAnyBirthHistoryInput, validateBirthHistory, type BirthHistoryFormValues } from '../birth-history/birth-history-view';
 import { showsHeadCircumference, useBranchCapabilities } from '../branch/specialty-capabilities';
-import { ageInYears } from '../../shared/format/age';
+import { ageInMonths, ageInYears } from '../../shared/format/age';
+import { NoticeRow } from '../../shared/ui/NoticeRow';
 import { createInsuranceCard, uploadInsuranceCardPhoto } from '../insurance-card/insurance-card.api';
 import type { InsuranceCardDraft } from '../insurance-card/insurance-card-view';
 import { ReceptionInsuranceBlock } from '../insurance-card/ReceptionInsuranceBlock';
@@ -54,6 +56,8 @@ import { useCheckInMutation, useReceptionListQuery, useRegisterReceptionMutation
 const inputClassName =
   'w-full rounded-md border border-slate-300 px-3 py-2 text-[15px] font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20';
 const labelClassName = 'mb-1.5 block text-sm font-semibold text-slate-800';
+// Mốc "trẻ sơ sinh" của gợi ý ưu tiên (#339); khớp INFANT_PRIORITY_SUGGESTION_MAX_MONTHS ở packages/shared (web chỉ import type nên khai báo cục bộ).
+const INFANT_PRIORITY_MAX_MONTHS = 2;
 /** Boxed Section Form Pattern — .claude/docs/ui-guidelines.md mục 9b. */
 const sectionBoxClassName = 'relative rounded-lg border border-slate-200 p-5 pt-7';
 const sectionBadgeClassName =
@@ -173,6 +177,7 @@ export function ReceptionIntakeForm({
   const [examFormCode, setExamFormCode] = useState('');
   const [isPriority, setIsPriority] = useState(false);
   const [priorityReasonCode, setPriorityReasonCode] = useState('');
+  const [infantHintDismissed, setInfantHintDismissed] = useState(false);
   const [serviceLines, setServiceLines] = useState<ServiceLineDraft[]>([]);
   const [addingService, setAddingService] = useState(false);
   const [draftExamTypeCode, setDraftExamTypeCode] = useState('');
@@ -330,6 +335,7 @@ export function ReceptionIntakeForm({
     setExamFormCode('');
     setIsPriority(false);
     setPriorityReasonCode('');
+    setInfantHintDismissed(false);
     setServiceLines([]);
     setDraftExamTypeCode('');
     setDraftPriceTypeCode('');
@@ -420,6 +426,11 @@ export function ReceptionIntakeForm({
     (examFormQuery.data?.items ?? []).map((i) => ({ value: i.code, label: i.name })),
     examFormCode,
   );
+  // Gợi ý ưu tiên trẻ sơ sinh (#339) — chỉ khi phòng khám BẬT công tắc; chỉ gợi ý, lễ tân bấm mới đặt (#200).
+  const infantSuggestionOn = useReceptionInfantPrioritySuggestionQuery().data?.enabled === true;
+  const patientMonths = formValues.dob === '' ? null : ageInMonths(formValues.dob);
+  const showInfantHint = infantSuggestionOn && !infantHintDismissed && patientMonths !== null && patientMonths < INFANT_PRIORITY_MAX_MONTHS;
+  const infantReasonCode = 'TRE_EM_DUOI_6_TUOI';
   const priorityReasonOptions = withLegacyValueOption(
     (priorityReasonQuery.data?.items ?? []).map((i) => ({ value: i.code, label: i.name })),
     priorityReasonCode,
@@ -744,6 +755,34 @@ export function ReceptionIntakeForm({
 
       <div className={sectionBoxClassName}>
         <span className={sectionBadgeClassName}>Thông tin tiếp nhận</span>
+        {showInfantHint && !isPriority && (
+          <div className="mb-3">
+            <NoticeRow
+              title="Trẻ dưới 2 tháng tuổi, nên ưu tiên khám."
+              label="Gợi ý ưu tiên khám cho trẻ sơ sinh"
+              action={
+                <span className="flex items-center gap-2">
+                  <Button
+                    id="intake-infant-priority-apply"
+                    type="button"
+                    variant="amber"
+                    onClick={() => {
+                      setIsPriority(true);
+                      if (priorityReasonOptions.some((o) => o.value === infantReasonCode)) setPriorityReasonCode(infantReasonCode);
+                    }}
+                  >
+                    Đặt ưu tiên
+                  </Button>
+                  <Button id="intake-infant-priority-dismiss" type="button" variant="secondary" onClick={() => setInfantHintDismissed(true)}>
+                    Bỏ qua
+                  </Button>
+                </span>
+              }
+            >
+              Lý do gợi ý: Trẻ em dưới 6 tuổi.
+            </NoticeRow>
+          </div>
+        )}
         <div className="flex flex-wrap items-start gap-3">
           <div className="w-36 flex-none">
             <label htmlFor="intake-date" className={labelClassName}>

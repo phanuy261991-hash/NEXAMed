@@ -8097,6 +8097,11 @@
                   "reason": {
                     "type": "string"
                   },
+                  "appointmentTypeCode": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 50
+                  },
                   "scheduledAt": {
                     "type": "string",
                     "format": "date-time"
@@ -8159,6 +8164,12 @@
                           "type": "string"
                         },
                         "reason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "appointmentTypeCode": {
                           "type": [
                             "string",
                             "null"
@@ -8242,6 +8253,7 @@
                         "fullName",
                         "phone",
                         "reason",
+                        "appointmentTypeCode",
                         "doctorId",
                         "roomId",
                         "scheduledAt",
@@ -8436,6 +8448,16 @@
           {
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 50
+            },
+            "required": false,
+            "name": "appointmentTypeCode",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
               "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
             },
             "required": false,
@@ -8480,6 +8502,12 @@
                                 "type": "string"
                               },
                               "reason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "appointmentTypeCode": {
                                 "type": [
                                   "string",
                                   "null"
@@ -8563,6 +8591,7 @@
                               "fullName",
                               "phone",
                               "reason",
+                              "appointmentTypeCode",
                               "doctorId",
                               "roomId",
                               "scheduledAt",
@@ -9145,6 +9174,9 @@
                         "adultNationalIdRequired": {
                           "type": "boolean"
                         },
+                        "receptionInfantPrioritySuggestionEnabled": {
+                          "type": "boolean"
+                        },
                         "branchPurchasingEnabled": {
                           "type": "boolean"
                         },
@@ -9203,6 +9235,7 @@
                         "patientDocumentsEnabled",
                         "dicomEnabled",
                         "adultNationalIdRequired",
+                        "receptionInfantPrioritySuggestionEnabled",
                         "branchPurchasingEnabled",
                         "branchPurchaseNeedsMainApproval",
                         "allowOverReceipt"
@@ -9668,6 +9701,12 @@
                             "null"
                           ]
                         },
+                        "appointmentTypeCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "doctorId": {
                           "type": "string",
                           "format": "uuid"
@@ -9746,6 +9785,7 @@
                         "fullName",
                         "phone",
                         "reason",
+                        "appointmentTypeCode",
                         "doctorId",
                         "roomId",
                         "scheduledAt",
@@ -9962,6 +10002,12 @@
                             "null"
                           ]
                         },
+                        "appointmentTypeCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "doctorId": {
                           "type": "string",
                           "format": "uuid"
@@ -10040,6 +10086,7 @@
                         "fullName",
                         "phone",
                         "reason",
+                        "appointmentTypeCode",
                         "doctorId",
                         "roomId",
                         "scheduledAt",
@@ -10305,6 +10352,12 @@
                             "null"
                           ]
                         },
+                        "appointmentTypeCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "doctorId": {
                           "type": "string",
                           "format": "uuid"
@@ -10383,6 +10436,7 @@
                         "fullName",
                         "phone",
                         "reason",
+                        "appointmentTypeCode",
                         "doctorId",
                         "roomId",
                         "scheduledAt",
@@ -10612,6 +10666,12 @@
                             "null"
                           ]
                         },
+                        "appointmentTypeCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "doctorId": {
                           "type": "string",
                           "format": "uuid"
@@ -10690,6 +10750,7 @@
                         "fullName",
                         "phone",
                         "reason",
+                        "appointmentTypeCode",
                         "doctorId",
                         "roomId",
                         "scheduledAt",
@@ -10901,6 +10962,12 @@
                             "null"
                           ]
                         },
+                        "appointmentTypeCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "doctorId": {
                           "type": "string",
                           "format": "uuid"
@@ -10979,6 +11046,7 @@
                         "fullName",
                         "phone",
                         "reason",
+                        "appointmentTypeCode",
                         "doctorId",
                         "roomId",
                         "scheduledAt",
@@ -11187,6 +11255,12 @@
                             "null"
                           ]
                         },
+                        "appointmentTypeCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "doctorId": {
                           "type": "string",
                           "format": "uuid"
@@ -11265,6 +11339,7 @@
                         "fullName",
                         "phone",
                         "reason",
+                        "appointmentTypeCode",
                         "doctorId",
                         "roomId",
                         "scheduledAt",
@@ -57622,6 +57697,9 @@
                         "adultNationalIdRequired": {
                           "type": "boolean"
                         },
+                        "receptionInfantPrioritySuggestionEnabled": {
+                          "type": "boolean"
+                        },
                         "branchPurchasingEnabled": {
                           "type": "boolean"
                         },
@@ -57680,6 +57758,7 @@
                         "patientDocumentsEnabled",
                         "dicomEnabled",
                         "adultNationalIdRequired",
+                        "receptionInfantPrioritySuggestionEnabled",
                         "branchPurchasingEnabled",
                         "branchPurchaseNeedsMainApproval",
                         "allowOverReceipt"
@@ -58087,6 +58166,9 @@
                   "adultNationalIdRequired": {
                     "type": "boolean"
                   },
+                  "receptionInfantPrioritySuggestionEnabled": {
+                    "type": "boolean"
+                  },
                   "branchPurchasingEnabled": {
                     "type": "boolean"
                   },
@@ -58424,6 +58506,9 @@
                         "adultNationalIdRequired": {
                           "type": "boolean"
                         },
+                        "receptionInfantPrioritySuggestionEnabled": {
+                          "type": "boolean"
+                        },
                         "branchPurchasingEnabled": {
                           "type": "boolean"
                         },
@@ -58482,6 +58567,7 @@
                         "patientDocumentsEnabled",
                         "dicomEnabled",
                         "adultNationalIdRequired",
+                        "receptionInfantPrioritySuggestionEnabled",
                         "branchPurchasingEnabled",
                         "branchPurchaseNeedsMainApproval",
                         "allowOverReceipt"
@@ -60704,6 +60790,83 @@
           "clinic"
         ],
         "summary": "\"Bắt buộc CCCD từ 18 tuổi\" (#313) — chiếu tối thiểu tự-phục vụ, mọi user đã đăng nhập đọc được (không cần clinic_config.read)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "enabled": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "enabled"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/clinic-settings/reception-infant-priority-suggestion": {
+      "get": {
+        "tags": [
+          "clinic"
+        ],
+        "summary": "\"Gợi ý ưu tiên trẻ dưới 2 tháng\" (#339) — chiếu tối thiểu tự-phục vụ, mọi user đã đăng nhập đọc được (không cần clinic_config.read)",
         "security": [
           {
             "bearerAuth": []
@@ -87577,6 +87740,7 @@
                 "SERVICE_DECLINE_REASON",
                 "SUPPLY_GROUP",
                 "BIRTH_DELIVERY_METHOD",
+                "APPOINTMENT_TYPE",
                 "CROSS_ALLERGY_GROUP"
               ]
             },
@@ -87653,6 +87817,7 @@
                                   "SERVICE_DECLINE_REASON",
                                   "SUPPLY_GROUP",
                                   "BIRTH_DELIVERY_METHOD",
+                                  "APPOINTMENT_TYPE",
                                   "CROSS_ALLERGY_GROUP"
                                 ]
                               },
@@ -88007,6 +88172,7 @@
                       "SERVICE_DECLINE_REASON",
                       "SUPPLY_GROUP",
                       "BIRTH_DELIVERY_METHOD",
+                      "APPOINTMENT_TYPE",
                       "CROSS_ALLERGY_GROUP"
                     ]
                   },
@@ -88190,6 +88356,7 @@
                             "SERVICE_DECLINE_REASON",
                             "SUPPLY_GROUP",
                             "BIRTH_DELIVERY_METHOD",
+                            "APPOINTMENT_TYPE",
                             "CROSS_ALLERGY_GROUP"
                           ]
                         },
@@ -88708,6 +88875,7 @@
                             "SERVICE_DECLINE_REASON",
                             "SUPPLY_GROUP",
                             "BIRTH_DELIVERY_METHOD",
+                            "APPOINTMENT_TYPE",
                             "CROSS_ALLERGY_GROUP"
                           ]
                         },
@@ -89114,6 +89282,7 @@
                             "SERVICE_DECLINE_REASON",
                             "SUPPLY_GROUP",
                             "BIRTH_DELIVERY_METHOD",
+                            "APPOINTMENT_TYPE",
                             "CROSS_ALLERGY_GROUP"
                           ]
                         },
@@ -89522,6 +89691,7 @@
                             "SERVICE_DECLINE_REASON",
                             "SUPPLY_GROUP",
                             "BIRTH_DELIVERY_METHOD",
+                            "APPOINTMENT_TYPE",
                             "CROSS_ALLERGY_GROUP"
                           ]
                         },
@@ -101665,6 +101835,7 @@
                                   "SERVICE_DECLINE_REASON",
                                   "SUPPLY_GROUP",
                                   "BIRTH_DELIVERY_METHOD",
+                                  "APPOINTMENT_TYPE",
                                   "CROSS_ALLERGY_GROUP"
                                 ]
                               },
@@ -154510,6 +154681,22 @@
                                       "null"
                                     ]
                                   },
+                                  "ageFromUnit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DAY",
+                                      "MONTH",
+                                      "YEAR"
+                                    ]
+                                  },
+                                  "ageToUnit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DAY",
+                                      "MONTH",
+                                      "YEAR"
+                                    ]
+                                  },
                                   "lowValue": {
                                     "type": [
                                       "number",
@@ -158220,13 +158407,31 @@
                         "ageFromYears": {
                           "type": "integer",
                           "minimum": 0,
-                          "maximum": 150,
+                          "maximum": 54787,
                           "default": 0
+                        },
+                        "ageFromUnit": {
+                          "type": "string",
+                          "enum": [
+                            "DAY",
+                            "MONTH",
+                            "YEAR"
+                          ],
+                          "default": "YEAR"
                         },
                         "ageToYears": {
                           "type": "integer",
                           "minimum": 0,
-                          "maximum": 150
+                          "maximum": 54787
+                        },
+                        "ageToUnit": {
+                          "type": "string",
+                          "enum": [
+                            "DAY",
+                            "MONTH",
+                            "YEAR"
+                          ],
+                          "default": "YEAR"
                         },
                         "lowValue": {
                           "type": "number"
@@ -158358,10 +158563,26 @@
                               "ageFromYears": {
                                 "type": "integer"
                               },
+                              "ageFromUnit": {
+                                "type": "string",
+                                "enum": [
+                                  "DAY",
+                                  "MONTH",
+                                  "YEAR"
+                                ]
+                              },
                               "ageToYears": {
                                 "type": [
                                   "integer",
                                   "null"
+                                ]
+                              },
+                              "ageToUnit": {
+                                "type": "string",
+                                "enum": [
+                                  "DAY",
+                                  "MONTH",
+                                  "YEAR"
                                 ]
                               },
                               "lowValue": {
@@ -158405,7 +158626,9 @@
                               "id",
                               "sex",
                               "ageFromYears",
+                              "ageFromUnit",
                               "ageToYears",
+                              "ageToUnit",
                               "lowValue",
                               "highValue",
                               "lowInclusive",
@@ -158627,10 +158850,26 @@
                               "ageFromYears": {
                                 "type": "integer"
                               },
+                              "ageFromUnit": {
+                                "type": "string",
+                                "enum": [
+                                  "DAY",
+                                  "MONTH",
+                                  "YEAR"
+                                ]
+                              },
                               "ageToYears": {
                                 "type": [
                                   "integer",
                                   "null"
+                                ]
+                              },
+                              "ageToUnit": {
+                                "type": "string",
+                                "enum": [
+                                  "DAY",
+                                  "MONTH",
+                                  "YEAR"
                                 ]
                               },
                               "lowValue": {
@@ -158674,7 +158913,9 @@
                               "id",
                               "sex",
                               "ageFromYears",
+                              "ageFromUnit",
                               "ageToYears",
+                              "ageToUnit",
                               "lowValue",
                               "highValue",
                               "lowInclusive",
@@ -158913,13 +159154,31 @@
                         "ageFromYears": {
                           "type": "integer",
                           "minimum": 0,
-                          "maximum": 150,
+                          "maximum": 54787,
                           "default": 0
+                        },
+                        "ageFromUnit": {
+                          "type": "string",
+                          "enum": [
+                            "DAY",
+                            "MONTH",
+                            "YEAR"
+                          ],
+                          "default": "YEAR"
                         },
                         "ageToYears": {
                           "type": "integer",
                           "minimum": 0,
-                          "maximum": 150
+                          "maximum": 54787
+                        },
+                        "ageToUnit": {
+                          "type": "string",
+                          "enum": [
+                            "DAY",
+                            "MONTH",
+                            "YEAR"
+                          ],
+                          "default": "YEAR"
                         },
                         "lowValue": {
                           "type": "number"
@@ -159051,10 +159310,26 @@
                               "ageFromYears": {
                                 "type": "integer"
                               },
+                              "ageFromUnit": {
+                                "type": "string",
+                                "enum": [
+                                  "DAY",
+                                  "MONTH",
+                                  "YEAR"
+                                ]
+                              },
                               "ageToYears": {
                                 "type": [
                                   "integer",
                                   "null"
+                                ]
+                              },
+                              "ageToUnit": {
+                                "type": "string",
+                                "enum": [
+                                  "DAY",
+                                  "MONTH",
+                                  "YEAR"
                                 ]
                               },
                               "lowValue": {
@@ -159098,7 +159373,9 @@
                               "id",
                               "sex",
                               "ageFromYears",
+                              "ageFromUnit",
                               "ageToYears",
+                              "ageToUnit",
                               "lowValue",
                               "highValue",
                               "lowInclusive",
@@ -167232,6 +167509,22 @@
                                                 "null"
                                               ]
                                             },
+                                            "ageFromUnit": {
+                                              "type": "string",
+                                              "enum": [
+                                                "DAY",
+                                                "MONTH",
+                                                "YEAR"
+                                              ]
+                                            },
+                                            "ageToUnit": {
+                                              "type": "string",
+                                              "enum": [
+                                                "DAY",
+                                                "MONTH",
+                                                "YEAR"
+                                              ]
+                                            },
                                             "lowValue": {
                                               "type": [
                                                 "number",
@@ -168520,6 +168813,22 @@
                                                 "null"
                                               ]
                                             },
+                                            "ageFromUnit": {
+                                              "type": "string",
+                                              "enum": [
+                                                "DAY",
+                                                "MONTH",
+                                                "YEAR"
+                                              ]
+                                            },
+                                            "ageToUnit": {
+                                              "type": "string",
+                                              "enum": [
+                                                "DAY",
+                                                "MONTH",
+                                                "YEAR"
+                                              ]
+                                            },
                                             "lowValue": {
                                               "type": [
                                                 "number",
@@ -169288,6 +169597,22 @@
                                               "type": [
                                                 "integer",
                                                 "null"
+                                              ]
+                                            },
+                                            "ageFromUnit": {
+                                              "type": "string",
+                                              "enum": [
+                                                "DAY",
+                                                "MONTH",
+                                                "YEAR"
+                                              ]
+                                            },
+                                            "ageToUnit": {
+                                              "type": "string",
+                                              "enum": [
+                                                "DAY",
+                                                "MONTH",
+                                                "YEAR"
                                               ]
                                             },
                                             "lowValue": {
@@ -170124,6 +170449,22 @@
                                                 "null"
                                               ]
                                             },
+                                            "ageFromUnit": {
+                                              "type": "string",
+                                              "enum": [
+                                                "DAY",
+                                                "MONTH",
+                                                "YEAR"
+                                              ]
+                                            },
+                                            "ageToUnit": {
+                                              "type": "string",
+                                              "enum": [
+                                                "DAY",
+                                                "MONTH",
+                                                "YEAR"
+                                              ]
+                                            },
                                             "lowValue": {
                                               "type": [
                                                 "number",
@@ -170886,6 +171227,22 @@
                                                 "null"
                                               ]
                                             },
+                                            "ageFromUnit": {
+                                              "type": "string",
+                                              "enum": [
+                                                "DAY",
+                                                "MONTH",
+                                                "YEAR"
+                                              ]
+                                            },
+                                            "ageToUnit": {
+                                              "type": "string",
+                                              "enum": [
+                                                "DAY",
+                                                "MONTH",
+                                                "YEAR"
+                                              ]
+                                            },
                                             "lowValue": {
                                               "type": [
                                                 "number",
@@ -171596,6 +171953,22 @@
                                               "type": [
                                                 "integer",
                                                 "null"
+                                              ]
+                                            },
+                                            "ageFromUnit": {
+                                              "type": "string",
+                                              "enum": [
+                                                "DAY",
+                                                "MONTH",
+                                                "YEAR"
+                                              ]
+                                            },
+                                            "ageToUnit": {
+                                              "type": "string",
+                                              "enum": [
+                                                "DAY",
+                                                "MONTH",
+                                                "YEAR"
                                               ]
                                             },
                                             "lowValue": {
@@ -173737,6 +174110,22 @@
                                                 "null"
                                               ]
                                             },
+                                            "ageFromUnit": {
+                                              "type": "string",
+                                              "enum": [
+                                                "DAY",
+                                                "MONTH",
+                                                "YEAR"
+                                              ]
+                                            },
+                                            "ageToUnit": {
+                                              "type": "string",
+                                              "enum": [
+                                                "DAY",
+                                                "MONTH",
+                                                "YEAR"
+                                              ]
+                                            },
                                             "lowValue": {
                                               "type": [
                                                 "number",
@@ -174774,6 +175163,22 @@
                                                 "null"
                                               ]
                                             },
+                                            "ageFromUnit": {
+                                              "type": "string",
+                                              "enum": [
+                                                "DAY",
+                                                "MONTH",
+                                                "YEAR"
+                                              ]
+                                            },
+                                            "ageToUnit": {
+                                              "type": "string",
+                                              "enum": [
+                                                "DAY",
+                                                "MONTH",
+                                                "YEAR"
+                                              ]
+                                            },
                                             "lowValue": {
                                               "type": [
                                                 "number",
@@ -175542,6 +175947,22 @@
                                               "type": [
                                                 "integer",
                                                 "null"
+                                              ]
+                                            },
+                                            "ageFromUnit": {
+                                              "type": "string",
+                                              "enum": [
+                                                "DAY",
+                                                "MONTH",
+                                                "YEAR"
+                                              ]
+                                            },
+                                            "ageToUnit": {
+                                              "type": "string",
+                                              "enum": [
+                                                "DAY",
+                                                "MONTH",
+                                                "YEAR"
                                               ]
                                             },
                                             "lowValue": {
@@ -176378,6 +176799,22 @@
                                                 "null"
                                               ]
                                             },
+                                            "ageFromUnit": {
+                                              "type": "string",
+                                              "enum": [
+                                                "DAY",
+                                                "MONTH",
+                                                "YEAR"
+                                              ]
+                                            },
+                                            "ageToUnit": {
+                                              "type": "string",
+                                              "enum": [
+                                                "DAY",
+                                                "MONTH",
+                                                "YEAR"
+                                              ]
+                                            },
                                             "lowValue": {
                                               "type": [
                                                 "number",
@@ -177140,6 +177577,22 @@
                                                 "null"
                                               ]
                                             },
+                                            "ageFromUnit": {
+                                              "type": "string",
+                                              "enum": [
+                                                "DAY",
+                                                "MONTH",
+                                                "YEAR"
+                                              ]
+                                            },
+                                            "ageToUnit": {
+                                              "type": "string",
+                                              "enum": [
+                                                "DAY",
+                                                "MONTH",
+                                                "YEAR"
+                                              ]
+                                            },
                                             "lowValue": {
                                               "type": [
                                                 "number",
@@ -177850,6 +178303,22 @@
                                               "type": [
                                                 "integer",
                                                 "null"
+                                              ]
+                                            },
+                                            "ageFromUnit": {
+                                              "type": "string",
+                                              "enum": [
+                                                "DAY",
+                                                "MONTH",
+                                                "YEAR"
+                                              ]
+                                            },
+                                            "ageToUnit": {
+                                              "type": "string",
+                                              "enum": [
+                                                "DAY",
+                                                "MONTH",
+                                                "YEAR"
                                               ]
                                             },
                                             "lowValue": {
@@ -178714,6 +179183,22 @@
                                                 "null"
                                               ]
                                             },
+                                            "ageFromUnit": {
+                                              "type": "string",
+                                              "enum": [
+                                                "DAY",
+                                                "MONTH",
+                                                "YEAR"
+                                              ]
+                                            },
+                                            "ageToUnit": {
+                                              "type": "string",
+                                              "enum": [
+                                                "DAY",
+                                                "MONTH",
+                                                "YEAR"
+                                              ]
+                                            },
                                             "lowValue": {
                                               "type": [
                                                 "number",
@@ -179426,6 +179911,22 @@
                                                 "null"
                                               ]
                                             },
+                                            "ageFromUnit": {
+                                              "type": "string",
+                                              "enum": [
+                                                "DAY",
+                                                "MONTH",
+                                                "YEAR"
+                                              ]
+                                            },
+                                            "ageToUnit": {
+                                              "type": "string",
+                                              "enum": [
+                                                "DAY",
+                                                "MONTH",
+                                                "YEAR"
+                                              ]
+                                            },
                                             "lowValue": {
                                               "type": [
                                                 "number",
@@ -180136,6 +180637,22 @@
                                               "type": [
                                                 "integer",
                                                 "null"
+                                              ]
+                                            },
+                                            "ageFromUnit": {
+                                              "type": "string",
+                                              "enum": [
+                                                "DAY",
+                                                "MONTH",
+                                                "YEAR"
+                                              ]
+                                            },
+                                            "ageToUnit": {
+                                              "type": "string",
+                                              "enum": [
+                                                "DAY",
+                                                "MONTH",
+                                                "YEAR"
                                               ]
                                             },
                                             "lowValue": {

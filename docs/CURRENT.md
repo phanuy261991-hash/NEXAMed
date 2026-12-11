@@ -2,7 +2,7 @@
 
 Bức tranh HIỆN TẠI của dự án (viết lại bản gọn 09/12/2026). **Không phải nhật ký**: nhật ký ở `docs/CHANGELOG.md`, quyết định ở `docs/DECISIONS.md`, việc chưa xong ở `docs/TASK.md`. Bản dài cũ (mọi đợt đến 09/12/2026): `docs/archive/CURRENT-den-2026-12-09.md` (và các bản trước cùng thư mục) — chỉ mở khi cần tra một mục cụ thể.
 
-**Bàn giao mới nhất (đọc cùng file này): `docs/handoffs/HANDOFF-2026-12-11-excel-tuong-tac-hoat-chat-xong-con-kiem-chrome.md`.** Bản cũ ở `docs/archive/handoffs/`, bỏ qua.
+**Bàn giao mới nhất (đọc cùng file này): `docs/handoffs/HANDOFF-2026-12-12-nhi-n-ht-xong-cho-commit.md`.** Bản cũ ở `docs/archive/handoffs/`, bỏ qua.
 
 ## Bức tranh hiện tại
 
@@ -21,6 +21,8 @@ Bức tranh HIỆN TẠI của dự án (viết lại bản gọn 09/12/2026). *
 - **Phân gói (làm SAU)**: gói/mô-đun là thứ TÍNH TIỀN; loại phòng khám KHÔNG tính tiền, không có quyền dùng riêng. Khung `PRICING.md` (trang bán hàng). Cần lớp "quyền dùng mô-đun" theo công ty (chưa có công tắc cho Cận lâm sàng, Sổ quỹ/Ví, Công nợ NCC, Lịch làm việc, Báo cáo, Nhiều chi nhánh).
 
 ## Đang chờ / việc treo
+
+- **Gói Nhi N-HT (#339) — code XONG, chờ chủ dự án cho commit** (mockup duyệt 12/12/2026): khoảng tham chiếu xét nghiệm theo Ngày/Tháng/Năm; gợi ý ưu tiên trẻ dưới 2 tháng (công tắc ở Cấu hình chung, mặc định TẮT); Loại lịch hẹn (5 loại seed, chung cả công ty). Đã kiểm: typecheck + lint + `db:check-schema` toàn cục, test liên quan, Chrome LAN `scripts/ui-audit/nhi-ht-check.cjs`. Migration mới `20261212110000`, `20261212120000` (dev DB đã áp). Việc kế: N4 sổ tiêm chủng + kho vắc-xin (cần mockup).
 
 - **Cần chủ dự án**: nâng cấp thử `C:\NEXAMed-onprem-test` lên `0.9.9`; tự xoá `C:\NEXAMed-sbx`, `…\NEXAMed-0.9.9-beta.1`, nén VHDX Docker sau khi gỡ ảnh cũ; gỡ luật tường lửa "NEXAMed LAN test 8181" (Administrator: `Remove-NetFirewallRule -DisplayName "NEXAMed LAN test 8181"`); số liên hệ hỗ trợ cho `HUONG-DAN-CAI-DAT.txt`; thông tin bản quyền thật (`shared/version/copyright-info.ts`); 6 điểm khác mockup Tổng quan bác sĩ (#286); bản gốc Thông tư 18/2026/TT-BYT + Phụ lục II NĐ 163/2025/NĐ-CP (báo cáo thuốc kiểm soát đặc biệt); câu hỏi 22a cho đơn vị liên thông đơn thuốc; gói thuê bao + giấy phép ký số + chữ ký điện tử bệnh án (Thông tư 13/2025, mốc 31/12/2026, LÀM SAU, #270/#271).
 - **Cần máy/đơn vị ngoài**: pilot thật (S6-02 diễn tập phục hồi, S6-04 đo tải, phát hành `1.0.0`); hạ tầng SaaS (`docs/product/saas-hosting-comparison.md`); kiểm bộ cài trên Windows sạch/NAS/Let's Encrypt; liên thông đơn thuốc với cổng thật (#242); **cài MỚI từ ZIP `0.9.9` qua ảnh Docker + nginx thật chưa thử**.

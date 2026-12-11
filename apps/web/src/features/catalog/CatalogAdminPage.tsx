@@ -35,6 +35,8 @@ const PILLS: ConfigScreenPill[] = [
   { key: 'service-decline-reason', label: 'Lý do không làm dịch vụ' },
   // Gói Nhi N1 (#331) — chỉ hiện khi công ty có chi nhánh loại Nhi (xem `BIRTH_PILL_KEY`).
   { key: 'birth-delivery-method', label: 'Cách sinh' },
+  // Loại lịch hẹn (N-HT, #339) — dùng cho MỌI công ty (không chỉ Nhi).
+  { key: 'appointment-type', label: 'Loại lịch hẹn' },
 ];
 /** Mục chỉ có nghĩa với loại phòng khám Nhi: ẩn khi công ty không có chi nhánh nào bật Nhi khoa. */
 const BIRTH_PILL_KEY = 'birth-delivery-method';
@@ -82,6 +84,7 @@ export function CatalogAdminPage() {
       {activePill.key === 'income-expense-type' && <ReferenceCatalogPane category="INCOME_EXPENSE_TYPE" categoryLabel="Loại thu chi" />}
       {activePill.key === 'treatment-form' && <ReferenceCatalogPane category="TREATMENT_FORM" categoryLabel="Hình thức điều trị" />}
       {activePill.key === 'service-decline-reason' && <ReferenceCatalogPane category="SERVICE_DECLINE_REASON" categoryLabel="Lý do không làm dịch vụ" />}
+      {activePill.key === 'appointment-type' && <ReferenceCatalogPane category="APPOINTMENT_TYPE" categoryLabel="Loại lịch hẹn" />}
       {activePill.key === BIRTH_PILL_KEY && <ReferenceCatalogPane category="BIRTH_DELIVERY_METHOD" categoryLabel="Cách sinh" />}
       {activePill.key === 'province' && <GeoPane mode="province" />}
       {activePill.key === 'ward' && <GeoPane mode="ward" />}
