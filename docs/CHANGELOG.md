@@ -8,7 +8,8 @@
 - shared/core: `parseImportDoseStep`, `parseImportDoseRuleKind`, `parseImportDoseAgeUnit` + bảng nhãn; phản hồi xem trước thêm `doseRuleCount` (dòng hợp lệ), `doseUpdateRows`; phản hồi commit thêm `doseUpdatedCount`.
 - Web (`features/drug/`): hộp nhập thêm cột "Quy tắc liều", cột "Cập nhật" ở tab "Đã có sẵn", chân hộp và bước Kết quả nhắc số thuốc được cập nhật; file chỉ cập nhật vẫn bấm Nhập được; ô số "Đã có sẵn, bỏ qua" đổi thành "Đã có sẵn". Phần thuần ở `drug-import-model.ts`.
 - Sửa lỗi khi kiểm Chrome: tiêu đề cột "Cập nhật" bị căn giữa, chữ "Thay bằng N quy tắc" xuống dòng (cột có `className` thì mất `text-left` mặc định của `RowTable`). Test chặn tái phạm: `drug-dose-import-check.cjs` (đo bảng ở tab Đã có sẵn).
-- Kiểm: API `drug-import-http.spec` 41/41 (thêm 6 ca), web 1073 ca (thêm `drug-import-model.spec` 6 ca), `scripts/ui-audit/drug-dose-import-check.cjs` đạt hết qua Chrome thật (IP LAN HTTP). Chưa chạy full API + `pnpm typecheck`/`lint` toàn cục (làm trước commit).
+- Sửa lỗi: full API đỏ 1 ca `audit-labels-coverage.spec` vì action mới `drug.dose_control_imported` chưa có nhãn tiếng Việt ở nhật ký — nguyên nhân: thêm action ghi nhật ký mà quên `packages/shared/src/audit/action-labels.ts`; nay có nhãn "Cập nhật quy tắc liều của thuốc từ Excel". Test chặn tái phạm: chính `audit-labels-coverage.spec.ts`. Không thêm quyền mới nào (đã đối chiếu: 157 quyền/60 nhóm đều có nhãn tiếng Việt).
+- Kiểm: API `drug-import-http.spec` 41/41 (thêm 6 ca), web 1073 ca (thêm `drug-import-model.spec` 6 ca), `scripts/ui-audit/drug-dose-import-check.cjs` đạt hết qua Chrome thật (IP LAN HTTP). Full API một lượt: 2670 đạt, 1 bỏ qua, 1 đỏ (ca nhãn nhật ký ở trên — đã sửa và chạy lại riêng đạt; không chạy lại toàn bộ), `pnpm typecheck` + `lint` + `db:check-schema` toàn cục sạch.
 
 ## 10/12/2026 (phần 3) — N3 UX kê đơn: dải "Nhập nhanh" + bước liều 0,1 mL (`docs/DECISIONS.md` #335)
 

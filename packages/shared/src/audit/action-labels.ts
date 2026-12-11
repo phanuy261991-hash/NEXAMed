@@ -159,6 +159,7 @@ const ACTION_LABELS: Record<string, string> = {
   'drug.created': 'Thêm thuốc',
   'drug.updated': 'Sửa thuốc',
   'drug.imported': 'Nhập thuốc & vật tư từ Excel',
+  'drug.dose_control_imported': 'Cập nhật quy tắc liều của thuốc từ Excel',
   'drug.exported': 'Xuất thuốc & vật tư ra Excel',
   'system_backup.config_updated': 'Sửa cấu hình sao lưu dữ liệu',
   'system_backup.run_requested': 'Yêu cầu sao lưu dữ liệu ngay',
