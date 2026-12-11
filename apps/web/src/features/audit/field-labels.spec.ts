@@ -6,6 +6,13 @@ describe('labelForAuditField', () => {
     expect(labelForAuditField('amount')).toBe('Số tiền');
     expect(labelForAuditField('unknownField')).toBe('unknownField');
   });
+
+  it('dịch khoá là mã mục ghi chú khám (ảnh chụp trước/sau đính chính)', () => {
+    expect(labelForAuditField('REGIONAL_EXAM')).toBe('Kết quả khám bộ phận');
+    expect(labelForAuditField('CONCLUSION')).toBe('Kết luận');
+    expect(labelForAuditField('DOCTOR_ADVICE')).toBe('Lời dặn bác sĩ');
+    expect(labelForAuditField('treatmentPlan')).toBe('Hướng điều trị và hẹn tái khám');
+  });
 });
 
 describe('isHiddenAuditField', () => {

@@ -55,6 +55,7 @@ const FIELD_LABELS: Record<string, string> = {
   discountReason: 'Lý do chiết khấu',
   section: 'Mục',
   sections: 'Các mục ghi chú',
+  treatmentPlan: 'Hướng điều trị và hẹn tái khám',
   content: 'Nội dung',
   type: 'Loại',
   scheduledAt: 'Thời gian hẹn',
@@ -79,7 +80,11 @@ const KNOWN_VALUE_LABELS: Record<string, string> = {
   PRELIMINARY_DIAGNOSIS: 'Chẩn đoán',
   GENERAL_EXAM: 'Kết quả khám toàn thân',
   REGIONAL_EXAM: 'Kết quả khám bộ phận',
-  PLAN: 'Kế hoạch',
+  PLAN: 'Nội dung điều trị',
+  CONCLUSION: 'Kết luận',
+  DOCTOR_ADVICE: 'Lời dặn bác sĩ',
+  SUMMARY: 'Tóm tắt bệnh án',
+  PROGNOSIS: 'Tình trạng người bệnh khi kết thúc khám',
   // diagnosis.type
   PRIMARY: 'Bệnh chính',
   SECONDARY: 'Bệnh kèm theo',
@@ -121,7 +126,8 @@ const HIDDEN_FIELDS = new Set([
 ]);
 
 export function labelForAuditField(field: string): string {
-  return FIELD_LABELS[field] ?? field;
+  // Ảnh chụp ghi chú khám trước/sau đính chính dùng chính mã mục (REGIONAL_EXAM...) làm khoá — dịch theo bảng nhãn giá trị, không để lộ mã kỹ thuật.
+  return FIELD_LABELS[field] ?? KNOWN_VALUE_LABELS[field] ?? field;
 }
 
 export function isHiddenAuditField(field: string): boolean {

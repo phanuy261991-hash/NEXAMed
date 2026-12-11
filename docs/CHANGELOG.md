@@ -2,11 +2,14 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
-## 11/12/2026 — Chấm số sidebar, cột STT kết quả cận lâm sàng, seed ca chụp màn khám
+## 11/12/2026 — Chấm số sidebar, cột STT kết quả cận lâm sàng, seed ca chụp bài 5 + bài 6, nhãn "Đính chính hồ sơ khám" (`docs/DECISIONS.md` #337)
 
 - Sidebar (`shared/layout/Sidebar.tsx`): chấm số cạnh mục menu (vd "Hàng đợi khám") cao cố định 20px, chữ 12px, số căn giữa — bản cũ chữ 10px, không có chiều cao nên số nhỏ và lệch.
 - Bảng "Kết quả cận lâm sàng của lượt khám" (`ClinicalOrderResultsBlock.tsx`): thêm cột STT, nới cột Mã 104 → 128px (mã `XN…` 12 ký tự bị tràn và cắt ở mép khung). Kiểm Chrome thật.
 - Dữ liệu mẫu: `scripts/demo-data/seed-demo-photoshoot.mjs` (README mục "Ca chụp màn khám bệnh") — hàng đợi bs.quocviet + hàng chờ chung, ca đang khám có kết quả đã duyệt, ca có nhãn "Có kết quả mới" (`--rearm` bật lại sau khi đã mở tab kết quả). Chạy lại không tạo trùng. Bẫy: `PUT clinical-orders` phải gửi kèm `id` của dòng đã lưu, nếu không dòng đã thu tiền bị coi là bị gỡ (409).
+- Nhật ký (`infrastructure/persistence/audit-log.helper.ts`): `writeAuditLog` truyền `occurredAt: new Date()` — giờ dòng nhật ký theo giờ ứng dụng (Prisma `@default(now())` do engine đặt nên đồng hồ giả của seed không lùi được). Chạy thật: trùng giờ máy chủ, lệch vài ms.
+- Nhật ký: nhãn `clinical_note.amended` "Đính chính ghi chú khám" → "Đính chính hồ sơ khám" (`packages/shared/src/audit/action-labels.ts`); ô "Trước/Sau khi sửa" dịch khoá mã mục (`REGIONAL_EXAM`, `CONCLUSION`, `PLAN`... , `treatmentPlan`) sang tiếng Việt (`features/audit/field-labels.ts`, thêm ca spec); `PLAN` = "Nội dung điều trị" cho khớp màn khám. Tài liệu `data-model.md` sửa "Chuẩn đoán" → "Chẩn đoán".
+- Dữ liệu mẫu: `scripts/demo-data/seed-demo-signed-record.mjs` (bài 6) — lượt khám đã ký lùi 6 ngày, đính chính có lý do, nhật ký nhiều ngày/nhiều tài khoản có dòng XEM và dòng "Sửa hồ sơ bệnh nhân"; cần API phụ cổng 3002 có `fake-clock.cjs`; trạng thái đọc từ nhật ký nên chạy lại không ghi thêm dòng XEM. Bẫy: `PUT clinical-orders` phải gửi `id` dòng đã lưu.
 
 ## 11/12/2026 — Excel nhập/xuất quy tắc liều (`docs/DECISIONS.md` #336)
 
@@ -345,8 +348,9 @@
 
 ## Các phần cũ (lưu trữ)
 
-File này chỉ giữ thay đổi MỚI NHẤT (từ 28/10/2026). Phần cũ ở `docs/archive/` — **chỉ mở khi cần tra một mục cụ thể**:
+File này chỉ giữ thay đổi MỚI NHẤT (từ 03/11/2026). Phần cũ ở `docs/archive/` — **chỉ mở khi cần tra một mục cụ thể**:
 
+- `docs/archive/CHANGELOG-2026-10-28-den-10-31.md` — 28/10 → 31/10/2026
 - `docs/archive/CHANGELOG-2026-10-13-den-10-27.md` — 13/10 → 27/10/2026
 - `docs/archive/CHANGELOG-2026-10-01-den-10-09.md` — 01/10 → 09/10/2026
 - `docs/archive/CHANGELOG-2026-09.md` — tháng 09/2026
@@ -542,64 +546,3 @@ Trên phiếu thu có nút **Khách không làm dịch vụ** (lễ tân + quả
 ### Kế hoạch hệ thống báo cáo + mở rộng v1 gồm báo cáo doanh thu (`docs/DECISIONS.md` #279)
 
 Chốt khung báo cáo theo quy mô phòng khám (`docs/product/reporting-plan.md`); mockup Tổng quan (4 vai trò) đã duyệt, chưa code. Chưa có thay đổi hành vi.
-
-## 2026-10-31
-
-### Liên thông đơn thuốc: gạt "Có liên thông" mà chưa Lưu nay hiện hướng dẫn "Bấm Lưu trước" thay vì để trống (`docs/DECISIONS.md` #278)
-
-Ở **Cấu hình hệ thống → Liên thông đơn thuốc**, nếu mới gạt "Có liên thông" mà chưa bấm Lưu thì các khối "Cơ sở khám chữa bệnh" và "Bác sĩ" trước đây trống trơn nên người dùng không thấy chỗ nhập mã và mật khẩu. Nay hai khối ghi rõ "Bấm Lưu trước" và câu dưới công tắc nói chưa lưu; Lưu xong, bảng nhập mã liên thông hiện ngay. Khoá nhà cung cấp phần mềm (app-name, app-key) vẫn đặt ở máy chủ, không nhập trên giao diện. Không migration.
-
-### Nhập/Xuất Excel cho Dịch vụ kỹ thuật; báo lỗi rõ khi tải file lên (`docs/DECISIONS.md` #276)
-
-Trang **Danh mục Cận lâm sàng → Dịch vụ kỹ thuật** có thêm nút **Xuất Excel** và **Nhập Excel**. Nhập từ file mẫu (có hướng dẫn và danh mục sẵn có): mỗi dòng một dịch vụ kèm đơn giá gốc; dịch vụ cùng Loại + Tên đã có thì bỏ qua, không ghi đè; mã dịch vụ tự cấp; tên Nhóm dịch vụ/Loại mẫu/Đơn vị tính chưa có sẽ tự tạo. Khi tải file lên, hệ thống xem trước và **báo từng lỗi kèm số dòng, tên cột và cách sửa** (ví dụ `Cột "Giá bán": bắt buộc khi làm tại phòng khám…`), báo riêng các lỗi cả file (sai mẫu, không phải .xlsx, quá 5 MB, file không có dòng dữ liệu). Sửa file xong chọn lại đúng file cũ nay được đọc lại ngay (trước đây trình duyệt bỏ qua). Hộp thoại nhập Thuốc & Vật tư dùng chung thành phần mới nên cũng được các cải tiến này. Không migration.
-
-### Kiểm quy đổi đơn vị kho: nhập Hộp/Vỉ → tồn Viên → kê → phát đúng; chặn 3 lỗ hổng dữ liệu (`docs/DECISIONS.md` #275)
-
-Đã kiểm đường nhập đơn vị lớn → tồn theo đơn vị nhỏ nhất → kê đơn → phát thuốc (FEFO, nhiều lô, huỷ phiếu) bằng 14 ca tự động mới: số liệu đúng. Đã chặn thêm ba chỗ dễ sai dữ liệu: (1) dòng phiếu nhập dùng đơn vị không thuộc bảng quy đổi của mặt hàng nay bị từ chối (trước đây âm thầm cộng tồn sai hệ số, ví dụ nháp nhập "Hộp" rồi bỏ "Hộp" khỏi bảng quy đổi); (2) không đổi được "Đơn vị nhỏ nhất" của mặt hàng khi còn tồn kho; (3) bảng quy đổi không được trùng đơn vị, trùng thứ tự bậc, lặp lại đơn vị nhỏ nhất, hoặc tổng quy đổi vượt 1.000.000. Không migration. Form danh mục thuốc nay báo ngay lý do khi bảng quy đổi sai và khoá nút Lưu. Nhãn "Hướng thần", "Gây nghiện", "Đông y" ở danh sách thuốc không còn bị bẻ thành hai dòng.
-
-### Cảnh báo khi rời trang biểu mẫu còn dữ liệu nhập dở; nhãn "N trang" ở xem trước Bệnh án (`docs/DECISIONS.md` #274)
-
-Các trang biểu mẫu dài (thêm bệnh nhân, tiếp nhận, phiếu nhập/xuất/kiểm kê/điều chuyển kho) nay hỏi lại khi bạn đã nhập dở mà bấm sang trang khác, bấm "Quay lại", đóng tab hoặc tải lại trang: hộp "Rời khỏi trang này?" có "Ở lại" và "Rời trang". Lưu thành công thì không hỏi; chưa nhập gì thì không hỏi. Xem trước mẫu in "Bệnh án" có chip "Bộ hồ sơ N trang" và đánh số "Trang 2/3/4" theo các ô tích đang bật. Sửa: người không có quyền xem công nợ nhà cung cấp (lễ tân, bác sĩ, điều dưỡng) mở chi tiết phiếu nhập kho không còn bị gọi ngầm hai API công nợ rồi nhận 403. Sửa tài liệu bị chèn nhầm mã ở `e04b7d0`. Không migration.
-
-### Mẫu in "Bệnh án": chọn bộ hồ sơ khi in một lượt khám; hộp báo mất kết nối kiểu mới (`docs/DECISIONS.md` #272, #273)
-
-Ở **Quản trị → Mẫu in → Bệnh án** có khối mới **"Bộ hồ sơ khi in một lượt khám"**: tờ bệnh án và "Tổng kết bệnh án" luôn in; phòng khám tích hoặc bỏ tích **Phiếu kết quả cận lâm sàng** và **Đơn thuốc** (mặc định tích cả hai như trước). Xem trước đổi ngay theo ô tích; hộp "In bộ hồ sơ"/"Xuất PDF" ở tab Hồ sơ bệnh án ghi đúng bộ sẽ in ("Tờ khám theo mẫu + 1 đơn thuốc"). Ô gợi ý tiêu đề của Bệnh án nay ghi đúng tiêu đề thật "Bệnh án ngoại trú". Hộp báo lỗi hệ thống khi mất mạng/máy chủ chưa bật/lỗi 5xx được vẽ lại: biểu tượng nền nhạt (cam cho lỗi tạm thời, đỏ cho lỗi hệ thống), một câu dẫn và ba dòng ngắn thay cho đoạn chữ dài; tiêu đề "Không kết nối được máy chủ" đổi thành "Chưa kết nối được máy chủ". Không migration.
-
-## 2026-10-30
-
-### Gợi ý theo cơ quan ở màn khám; ghi chú "có gì mới" ở trang Cập nhật phần mềm và bộ cài (`docs/DECISIONS.md` #271)
-
-Ô **"Kết quả khám bộ phận"** ở màn khám có nút icon (chú thích "Gợi ý theo cơ quan", cạnh nhãn ô): bấm để chọn các cơ quan cần khám (10 cơ quan theo mẫu Nội khoa, ẩn/hiện từng cơ quan, nhớ theo tài khoản trên máy đang dùng) rồi chèn sẵn dòng tiêu đề "Tuần hoàn: ", "Hô hấp: "… vào cuối ô để bác sĩ gõ tiếp; dòng tiêu đề chưa gõ gì tự bỏ khi lưu. Ô này cao hơn (5 dòng). **Cấu hình hệ thống → Cập nhật phần mềm** có khối "Có gì mới trong bản đang chạy" (đọc ghi chú đóng kèm phần mềm, hiện cả khi chưa có máy chủ phát hành). **Trình cài đặt** khi nâng cấp hiện "Có gì mới trong bản Y" (ghi chú của bản sắp cài); gói cài có thêm thư mục `release-notes/`. Không migration.
-
-### Hồ sơ bệnh án đổi sang mẫu MS 15/BV-01 hiện hành; "Số bệnh án" thành "Số lưu trữ" (`docs/DECISIONS.md` #270)
-
-Chủ dự án phát hiện mã "Số bệnh án" ở #269 không đúng quy định. Tra cứu cho thấy Quyết định 4069/2001 đã hết hiệu lực từ 01/01/2024 và mẫu bệnh án ngoại trú hiện hành (MS 15/BV-01, Thông tư 32/2023/TT-BYT) có ô "Số ngoại trú" và "Số lưu trữ" chứ không có "Số bệnh án". Đã sửa: **mã hồ sơ là mã bệnh nhân `BN…`**, mỗi lần khám một phiếu khám `LK…` (cũng là "Số ngoại trú") kèm nhãn **Khám mới / Tái khám** lấy từ Loại tiếp nhận, và chỉ phát sinh thêm **Số lưu trữ** `LT2026-000042` (cấp lúc hoàn tất khám, đếm theo năm, đặt lại mỗi đầu năm, đổi được khuôn ở "Cấu hình mẫu mã phát sinh"). Tab "Hồ sơ bệnh án", bản "In bộ hồ sơ" (nay có trang "Tổng kết bệnh án") và mẫu xem trước ở Quản lý mẫu in đều theo khung mới: I Hành chính (13 mục, "Sinh ngày" và "Tuổi" là hai ô riêng), II Lý do vào viện, III Hỏi bệnh, IV Khám bệnh, rồi Tổng kết. Ô "Tiên lượng" ở màn khám đổi tên "Tình trạng người bệnh khi kết thúc khám". Đơn thuốc trong bản in hiện tên đơn vị ("14 viên") thay vì mã ("14 VIEN"). Màn Tiếp nhận không đổi. **Môi trường khác cần `db:deploy`** (migration `20261030120000_encounter_archive_no`, đổi tên cột `record_no` thành `archive_no`).
-
-### Tab "Hồ sơ bệnh án" thành bệnh án điện tử theo mẫu Bộ Y tế: Số bệnh án, Tóm tắt/Tiên lượng, In bộ hồ sơ một lượt khám (`docs/DECISIONS.md` #269)
-
-Tab "Hồ sơ bệnh án" ở hồ sơ bệnh nhân (trước đây "Sắp có") nay hiện bệnh án ngoại trú của TỪNG lần khám đã hoàn tất: cột trái chọn lượt khám, phiếu bên phải 10 mục I–X theo mẫu (hành chính, lý do đến khám, hỏi bệnh, khám bệnh, cận lâm sàng, tóm tắt, chẩn đoán, điều trị, tiên lượng, lời dặn), chỉ đọc, không có tiền; hai cách xem "Theo mẫu Bộ Y tế" và "Theo trường dữ liệu"; màn hẹp thu cột lượt khám thành dải ngang. Mỗi lượt hoàn tất được cấp **Số bệnh án** riêng (`BA2026-000042`, theo năm, khuôn đổi được ở "Cấu hình mẫu mã phát sinh"). Màn khám có thêm hai ô tuỳ chọn **Tóm tắt bệnh án** và **Tiên lượng**. Nút **"In bộ hồ sơ"** và **"Xuất PDF"** tạo MỘT PDF cho một lượt khám gồm tờ khám, phiếu kết quả cận lâm sàng và đơn thuốc; nút ở đầu hồ sơ đổi tên "Xuất toàn bộ bệnh án". Sửa kèm theo: bản in bệnh án PDF cũ in giờ lệch 7 tiếng (UTC) nay đúng giờ Việt Nam; lý do xuất toàn dấu cách không còn được chấp nhận. **Môi trường khác cần `db:deploy`** (2 migration: `20261029160000_clinical_note_section_summary_prognosis`, `20261029160100_encounter_record_no`). Lượt khám hoàn tất trước bản này không có Số bệnh án (hiện "—").
-
-## 2026-10-29
-
-### Công cụ cho nhà phát triển: vá file an toàn, bộ ca kiểm chung web–máy chủ, `pnpm dev:lan`
-
-Không đổi hành vi sản phẩm. `scripts/patch-file.mjs` (vá file theo danh sách JSON, giữ kiểu xuống dòng và dấu `\`, kiểm hết trước khi ghi); luật xếp Loại giá được tách thành hàm thuần ở máy chủ và kiểm bằng cùng bộ ca `packages/shared/test-vectors/price-type-ranking.json` với bản web; `pnpm dev:lan` chạy giao diện dev để mở bằng IP LAN qua HTTP thường và tự trả `config.json` về như cũ khi thoát. Chủ dự án chốt các điểm lệch mockup của #266–#268 và không duyệt lớp chặn máy chủ cho dòng "Giá mới" sai mức (`docs/DECISIONS.md` #268).
-
-### Quản lý giá: chỉ Dịch vụ khám có Loại giá; Loại giá mặc định; dịch vụ kỹ thuật một giá gốc + "Hẹn đổi giá" (`docs/DECISIONS.md` #268)
-
-Chỉ **Dịch vụ khám** còn nhiều mức giá theo Loại giá (phòng khám tự tạo mục tuỳ ý). **Dịch vụ kỹ thuật** thu gọn về MỘT giá gốc: form chỉ còn Đơn vị tính + Đơn giá, kèm ô tích **"Hẹn đổi giá từ ngày…"** (giá mới có hiệu lực từ ngày hẹn; dòng giá hiện hành tự đóng vào hôm trước; đến ngày hẹn không cần ai làm gì, hệ thống tự lấy giá đúng ngày). Dữ liệu giá cũ nhiều mức KHÔNG mất — vẫn nằm trong CSDL, form hiện dòng "còn N mức giá cũ đã ẩn" và khi lưu giữ nguyên các mức đó. Danh mục **Loại giá dịch vụ** có cột và ô tích **"Mặc định"** (tối đa một mục/công ty): màn **Tiếp nhận** tự chọn sẵn mức mặc định khi dịch vụ khám có giá cho mức đó (không có thì để trống cho lễ tân chọn), và máy chủ dùng mức mặc định để tính tiền chỉ định cận lâm sàng cho dịch vụ nhiều mức — không còn "mức đầu tiên theo thứ tự danh mục" (kéo đổi thứ tự không còn làm đổi giá thu). Trong **Bảng giá**, dòng "Giá mới" của dịch vụ kỹ thuật hiện "Giá gốc" thay cho ô chọn Loại giá (không còn chọn sai làm dòng khuyến mại im lặng không áp). Công ty đang có Loại giá KHÔNG bị tự đánh dấu mặc định (tự tích một lần); công ty chưa có Loại giá nào được nạp sẵn "Thường" làm mặc định. **Môi trường khác cần `db:deploy`** (migration `20261029140000_reference_catalog_default_price_type`) và `db:seed`. Không đổi số tiền nào của chứng từ đã lập.
-
-### Kê đơn theo kiểu kê của thuốc: "Khi cần" và liều theo ml (`docs/DECISIONS.md` #267, phần 2)
-
-Dòng kê đơn dùng cấu hình "Cách kê liều" của thuốc. **"Khi cần"** (thuốc hạ sốt, thuốc dùng khi có triệu chứng): bác sĩ nhập liều mỗi lần, số lượng kê và câu dặn; không có Sáng/Trưa/Chiều/Tối và không có số ngày; số xuất kho là số lượng bác sĩ nhập (không tính từ liều). Có ô **"Soạn nhanh câu dặn"** ghép sẵn "Uống 1,5 gói khi sốt cao…, tối đa 5 lần / 24 tiếng, cách nhau tối thiểu 4 tiếng". **Dung dịch tính theo ml**: bấm liều mẫu (Người lớn, Trẻ 2–6 tuổi…) thì 4 ô tự điền, tổng ml tự quy ra số Hộp làm tròn lên ("50 ml → 01 Hộp, dư 10 ml"). Thuốc viên/gói đổi được giữa "Theo buổi" và "Khi cần" trên từng dòng; thuốc hạ sốt đặt "Khi cần" làm mặc định ở form Thuốc. Đơn thuốc mẫu, sao chép đơn lần trước và đính chính mang theo kiểu kê. Cột "Liều dùng" ở bản in đơn, bệnh án PDF, phiếu xuất kho và gói liên thông hiện "Sáng 5 ml - Tối 5 ml" hoặc "Mỗi lần 1,5 gói, khi cần". **Môi trường khác cần `db:deploy`** (migration `20261029100000_prescription_item_dose_mode`); đơn cũ không đổi nội dung nào.
-
-## 2026-10-28
-
-### Nhãn dán bì thuốc in từ màn Phát thuốc, số lượng hai chữ số trên đơn, cấu hình "Cách kê liều" của thuốc (`docs/DECISIONS.md` #267, phần 1)
-
-Sau khi phát thuốc, hộp thành công hiện khối **"In nhãn thuốc"**: tích chọn từng thuốc, đặt số bản, in tem dán bì (họ tên – năm sinh, tên thuốc + số lượng thực phát, câu dặn); in lại được từ chi tiết phiếu xuất kho. Quản lý mẫu in có mẫu mới **"Nhãn thuốc"** (khổ tem 70×40 / 60×40 / 50×30 mm; tuỳ chọn thêm tên phòng khám + SĐT, ngày phát, lô và hạn dùng). Mẫu **Đơn thuốc** có ô tích "In số lượng dưới 10 bằng hai chữ số" (05 Gói, 01 Hộp — mặc định bật). Form **Thuốc** có khối "Cách kê liều": kiểu kê mặc định (theo buổi / khi cần), đơn vị liều (vd ml) kèm dung tích mỗi Hộp, bảng liều mẫu (Người lớn, Trẻ nhỏ…). **Môi trường khác cần `db:deploy`** (hai migration mới). Phần dòng kê đơn dùng cấu hình này (liều ml, "Khi cần") làm ở đợt sau.
-
-### Đóng ca bác sĩ gắn lịch làm việc; ngày trước chưa đóng ca thì chưa được khám; công tắc tắt yêu cầu (`docs/DECISIONS.md` #266)
-
-Nhắc đóng ca nay theo **ca đã xếp** của bác sĩ (ca cuối trong ngày), phòng khám không phân ca thì theo giờ đóng cửa như cũ. Quá giờ chỉ hiện **chip đỏ trên thanh đỉnh**, không còn hộp thoại tự bật (kể cả đăng nhập hoặc tải lại sau giờ). Bác sĩ còn **ngày trước chưa đóng ca** (có nhận lượt khám hoặc có ca đã xếp) thì phải đóng mới được "Bắt đầu khám"/"Nhận ca": giao diện hiện dải cảnh báo ở Hàng đợi khám và hộp "Đóng ca ngày trước" (một ngày hoặc nhiều ngày, một lần xác nhận); máy chủ cũng từ chối. Lễ tân/quản trị có dải "Đóng ca hộ" ở "Bệnh nhân trong ngày". Lượt khám dở của ngày cũ trả về hàng chờ chung, lượt của hôm nay không bị đụng. **Cấu hình khám → Tạm nghỉ / Đóng ca** có công tắc mới "Nhắc và bắt buộc đóng ca" (mặc định bật); tắt thì không chip nhắc, không chặn khám, không dải nhắc — cho phòng khám không có thói quen đóng ca (ví dụ chỉ 1 bác sĩ). Chỉ tính từ ngày hệ thống lần đầu được hỏi sau khi nâng cấp, không dồn ngày cũ. Không migration; chưa ghi nhận thay đổi nào ở `db:seed`.
-

@@ -2,13 +2,13 @@
 
 Bức tranh HIỆN TẠI của dự án (viết lại bản gọn 09/12/2026). **Không phải nhật ký**: nhật ký ở `docs/CHANGELOG.md`, quyết định ở `docs/DECISIONS.md`, việc chưa xong ở `docs/TASK.md`. Bản dài cũ (mọi đợt đến 09/12/2026): `docs/archive/CURRENT-den-2026-12-09.md` (và các bản trước cùng thư mục) — chỉ mở khi cần tra một mục cụ thể.
 
-**Bàn giao mới nhất (đọc cùng file này): `docs/handoffs/HANDOFF-2026-12-11-sau-excel-quy-tac-lieu.md`.** Bản cũ ở `docs/archive/handoffs/`, bỏ qua.
+**Bàn giao mới nhất (đọc cùng file này): `docs/handoffs/HANDOFF-2026-12-11-sau-seed-chup-anh-bai-5-6.md`.** Bản cũ ở `docs/archive/handoffs/`, bỏ qua.
 
 ## Bức tranh hiện tại
 
 - **Phiên bản `0.9.9`** (tag `v0.9.9` = `29fa6fe3`, 04/12/2026). Chốt `1.0.0` SAU pilot; đang pilot tại phòng khám thật. Dev dùng công ty mẫu "Phòng khám Đa khoa Hòa Hưng" (nội khoa người lớn), dựng sạch bằng `node scripts/demo-data/rebuild-demo.mjs --yes` (#321); đăng nhập `giamdoc` / `HoaHung@2026`; id công ty ở `apps/web/public/config.json`.
 - **Phạm vi v1**: danh sách chốt ở `CLAUDE.md` mục "Phạm vi v1", chi tiết `docs/product/scope-v1.md`.
-- **Hạ tầng**: Node 26 (#253), NestJS 11, Vite 6/Vitest 4. Chi nhánh Đợt 1–3 xong (chưa bật chi nhánh 2 ở khách thật). SaaS nền + Khu quản trị xong, còn hạ tầng thật (chờ báo giá). Trình cài đặt `nexamed-setup` xong (kiểm Docker thật + máy ảo Linux; chưa kiểm Let's Encrypt/NAS/Windows sạch). CI GitHub xanh đến `7bf6d730` (11/12/2026).
+- **Hạ tầng**: Node 26 (#253), NestJS 11, Vite 6/Vitest 4. Chi nhánh Đợt 1–3 xong (chưa bật chi nhánh 2 ở khách thật). SaaS nền + Khu quản trị xong, còn hạ tầng thật (chờ báo giá). Trình cài đặt `nexamed-setup` xong (kiểm Docker thật + máy ảo Linux; chưa kiểm Let's Encrypt/NAS/Windows sạch). CI GitHub xanh đến `1e16972e` (11/12/2026). **Dữ liệu chụp ảnh fanpage** (bài 5 màn khám, bài 6 ký/đính chính): `scripts/demo-data/seed-demo-photoshoot.mjs`, `seed-demo-signed-record.mjs` (README demo-data; #337).
 - **Quy tắc thường trực**: xem `CLAUDE.md` (4 câu hỏi chi nhánh, LAN HTTP, màn lỗi cụ thể, một request = một transaction, báo cáo có Excel + In, tệp gắn bệnh nhân về tab Hình ảnh & Tài liệu).
 
 ## Gói Nhi khoa (#329–#331)

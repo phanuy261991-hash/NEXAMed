@@ -41,6 +41,8 @@ export function writeAuditLog(
       // IP cổng Docker (che IP thật) ghi là null = "không xác định" — xem `infrastructure/network/client-ip.ts`.
       ip: resolveAuditIp(entry.ip),
       userAgent: entry.userAgent ?? null,
+      // Giờ ứng dụng (không phải giờ engine Prisma) để dựng dữ liệu mẫu qua API phụ có đồng hồ giả (`scripts/demo-data/fake-clock.cjs`) ghi nhật ký đúng ngày; chạy thật thì trùng giờ máy chủ.
+      occurredAt: new Date(),
     },
     select: { id: true },
   });

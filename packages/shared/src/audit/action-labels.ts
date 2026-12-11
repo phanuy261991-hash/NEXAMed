@@ -19,7 +19,7 @@ const ACTION_LABELS: Record<string, string> = {
   'encounter.registered_direct': 'Tiếp nhận trực tiếp',
   'encounter.checked_in': 'Check-in',
   'diagnosis.amended': 'Đính chính chẩn đoán',
-  'clinical_note.amended': 'Đính chính ghi chú khám',
+  'clinical_note.amended': 'Đính chính hồ sơ khám',
   'prescription.items_saved': 'Lưu đơn thuốc',
   'prescription.signed': 'Ký đơn thuốc',
   'prescription.signed_with_warnings': 'Ký đơn thuốc (có cảnh báo)',

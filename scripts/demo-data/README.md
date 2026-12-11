@@ -58,3 +58,7 @@ Không dùng cho môi trường thật: mật khẩu cố định và công ty n
 ## Ca chụp màn khám bệnh (bs.quocviet)
 
 `node scripts/demo-data/seed-demo-photoshoot.mjs` (chạy sau `rebuild-demo.mjs`, trong giờ làm việc): đặt tên phòng khám "Phòng khám Đa khoa Mẫu"; thêm 4 người chờ riêng + 2 người ở hàng chờ chung Khoa Nội tiết (giờ tiếp nhận rải buổi sáng, mỗi người một phút); ca A đang khám (sinh hiệu chuẩn, khám bộ phận + chẩn đoán ICD-10 để trống, Công thức máu đã duyệt có chỉ số bất thường); ca B đang khám với kết quả Chức năng gan chưa xem → nhãn "Có kết quả mới" ở Hàng đợi khám. Chạy lại không tạo trùng. Nhãn là cờ lưu trong DB (không realtime), tắt khi bs.quocviet mở tab kết quả; chụp xong chạy `--rearm` để bật lại bằng cách duyệt thêm một xét nghiệm.
+
+## Hồ sơ đã ký + đính chính + nhật ký (bs.quocviet)
+
+`seed-demo-signed-record.mjs` (chạy sau `rebuild-demo.mjs`): bệnh nhân mẫu Kiều Thị Thu Trang (`0903115530`), một lượt khám ĐÃ KÝ cách đây 6 ngày (E04.1), một bản đính chính có lý do (khám bộ phận + kết luận ghi nhầm thùy trái → thùy phải), nhật ký rải nhiều ngày của 3 tài khoản có dòng XEM và dòng "Sửa hồ sơ bệnh nhân". Mốc ký và giờ nhật ký do máy chủ ghi nên cần API PHỤ cổng 3002 nạp `fake-clock.cjs` (lệnh ở đầu tệp; build API phải có `occurredAt` ở `audit-log.helper.ts`, #337). Trạng thái đọc từ nhật ký nên chạy lại không ghi thêm dòng. Nhật ký không xoá được: đã lỡ ghi thừa thì chạy lại `rebuild-demo.mjs --yes`.
