@@ -6,6 +6,7 @@ import cookieParser from 'cookie-parser';
 import request from 'supertest';
 import { PrismaClient } from '@prisma/client';
 import * as argon2 from 'argon2';
+import { getVietnamDateString } from '@nexamed/core';
 import { AppModule } from '../../app.module';
 import { ResponseInterceptor } from '../../common/response.interceptor';
 import { DomainExceptionFilter } from '../../common/domain-exception.filter';
@@ -139,7 +140,7 @@ describe('HTTP e2e — /api/v1/inventory/reports/stock-ledger (Báo cáo Nhập-
   it('Đầu kỳ/Nhập/Xuất/Cuối kỳ đúng qua kịch bản nhập rồi xuất nhiều lần, trong VÀ ngoài khoảng ngày lọc', async () => {
     const drugId = await createDrug('Thuốc test Báo cáo NXT');
     const today = new Date();
-    const fmt = (d: Date) => d.toISOString().slice(0, 10);
+    const fmt = (d: Date) => getVietnamDateString(d);
     const threeDaysAgo = new Date(today.getTime() - 3 * 24 * 60 * 60 * 1000);
     const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000);
 
@@ -173,7 +174,7 @@ describe('HTTP e2e — /api/v1/inventory/reports/stock-ledger (Báo cáo Nhập-
     const drugInMain = await createDrug('Thuốc kho chính');
     const drugInOther = await createDrug('Thuốc kho phụ');
     const today = new Date().toISOString();
-    const todayOnly = today.slice(0, 10);
+    const todayOnly = getVietnamDateString();
 
     await receiveStock(warehouseId, drugInMain, 20, today);
     await receiveStock(otherWarehouseId, drugInOther, 15, today);
@@ -188,7 +189,7 @@ describe('HTTP e2e — /api/v1/inventory/reports/stock-ledger (Báo cáo Nhập-
   });
 
   it('Xuất Excel (GET .../export) → 200, content-type .xlsx, GHI AUDIT LOG', async () => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getVietnamDateString();
     const res = await request(app.getHttpServer()).get('/api/v1/inventory/reports/stock-ledger/export').set(authed(clinicAdminToken)).query({ from: today, to: today, warehouseId });
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toContain('spreadsheetml');
@@ -202,7 +203,7 @@ describe('HTTP e2e — /api/v1/inventory/reports/stock-ledger (Báo cáo Nhập-
   });
 
   it('Xuất Excel — bác sĩ (không có stock_receipt.report) → 403', async () => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getVietnamDateString();
     const res = await request(app.getHttpServer()).get('/api/v1/inventory/reports/stock-ledger/export').set(authed(doctorToken)).query({ from: today, to: today });
     expect(res.status).toBe(403);
   });
@@ -210,7 +211,7 @@ describe('HTTP e2e — /api/v1/inventory/reports/stock-ledger (Báo cáo Nhập-
   it('cách ly tenant — tenant B không thấy dữ liệu Nhập-Xuất-Tồn của tenant A', async () => {
     const drugId = await createDrug('Thuốc tenant A báo cáo NXT');
     const today = new Date().toISOString();
-    const todayOnly = today.slice(0, 10);
+    const todayOnly = getVietnamDateString();
     await receiveStock(warehouseId, drugId, 25, today);
 
     const res = await request(app.getHttpServer()).get('/api/v1/inventory/reports/stock-ledger').set(authed(tenantBAdminToken)).query({ from: todayOnly, to: todayOnly });

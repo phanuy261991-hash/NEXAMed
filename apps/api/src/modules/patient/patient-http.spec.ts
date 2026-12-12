@@ -6,6 +6,7 @@ import cookieParser from 'cookie-parser';
 import request from 'supertest';
 import { PrismaClient } from '@prisma/client';
 import * as argon2 from 'argon2';
+import { getVietnamDateString } from '@nexamed/core';
 import { AppModule } from '../../app.module';
 import { ResponseInterceptor } from '../../common/response.interceptor';
 import { DomainExceptionFilter } from '../../common/domain-exception.filter';
@@ -272,9 +273,15 @@ describe('HTTP e2e — /api/v1/patients', () => {
       return new Date(Date.UTC(year, month, day)).toISOString().slice(0, 10);
     }
 
+    /** Ngày hôm nay THEO GIỜ VIỆT NAM (cùng cách server tính tuổi) — dùng getUTC* của `new Date()` sẽ lệch 1 ngày trong khung 00:00–07:00 giờ Việt Nam. */
+    function vietnamToday(): { year: number; month: number; day: number } {
+      const [year, month, day] = getVietnamDateString().split('-').map(Number);
+      return { year: year!, month: month! - 1, day: day! };
+    }
+
     it('bệnh nhân >= 18 tuổi (18 tuổi tròn hôm nay), không CCCD → 400 VALIDATION_ERROR', async () => {
-      const today = new Date();
-      const dobExactly18 = utcDateString(today.getUTCFullYear() - 18, today.getUTCMonth(), today.getUTCDate());
+      const today = vietnamToday();
+      const dobExactly18 = utcDateString(today.year - 18, today.month, today.day);
 
       const res = await request(app.getHttpServer())
         .post('/api/v1/patients')
@@ -286,8 +293,8 @@ describe('HTTP e2e — /api/v1/patients', () => {
     });
 
     it('bệnh nhân 17 tuổi (chưa đủ 18), không CCCD → 200, tạo được', async () => {
-      const today = new Date();
-      const dob17 = utcDateString(today.getUTCFullYear() - 18, today.getUTCMonth(), today.getUTCDate() + 1);
+      const today = vietnamToday();
+      const dob17 = utcDateString(today.year - 18, today.month, today.day + 1);
 
       const res = await request(app.getHttpServer())
         .post('/api/v1/patients')

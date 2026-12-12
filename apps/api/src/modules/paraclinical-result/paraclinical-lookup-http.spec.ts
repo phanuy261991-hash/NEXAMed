@@ -6,6 +6,7 @@ import cookieParser from 'cookie-parser';
 import request from 'supertest';
 import { PrismaClient } from '@prisma/client';
 import * as argon2 from 'argon2';
+import { getVietnamDateString } from '@nexamed/core';
 import { AppModule } from '../../app.module';
 import { ResponseInterceptor } from '../../common/response.interceptor';
 import { DomainExceptionFilter } from '../../common/domain-exception.filter';
@@ -50,7 +51,7 @@ describe('HTTP e2e — Phiếu chỉ định + Tra cứu kết quả + lọc chi
   const http = () => request(app.getHttpServer());
   const authed = (token: string) => ({ Authorization: `Bearer ${token}` });
   const suffix = randomUUID().slice(0, 6);
-  const today = () => new Date().toISOString().slice(0, 10);
+  const today = () => getVietnamDateString(); // server lọc theo ngày giờ Việt Nam
 
   async function createUser(tenantId: string, roleName: string, label: string, branchIds: string[]) {
     const username = `e2e-lk-${label}-${randomUUID()}`;

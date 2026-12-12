@@ -6,6 +6,7 @@ import cookieParser from 'cookie-parser';
 import request from 'supertest';
 import { PrismaClient } from '@prisma/client';
 import * as argon2 from 'argon2';
+import { getVietnamDateString } from '@nexamed/core';
 import { AppModule } from '../../app.module';
 import { ResponseInterceptor } from '../../common/response.interceptor';
 import { DomainExceptionFilter } from '../../common/domain-exception.filter';
@@ -235,7 +236,7 @@ describe('HTTP e2e — Sổ quỹ & Thu chi Giai đoạn 2', () => {
       // không tái hiện được bug), xem comment `createCashVoucherRequestSchema` (`packages/shared`).
       const uniquePaymentAmount = 777_701;
       const uniqueTransferAmount = 10_102;
-      const todayDateOnly = new Date().toISOString().slice(0, 10);
+      const todayDateOnly = getVietnamDateString(); // server tính ngày theo giờ Việt Nam
       await registerDirectAndPay(clinicAdminToken, doctorUserId, uniquePaymentAmount);
       const transferRes = await createTransferVoucher(clinicAdminToken, uniqueTransferAmount, { occurredAt: todayDateOnly });
       expect(transferRes.status).toBe(200);
@@ -303,7 +304,7 @@ describe('HTTP e2e — Sổ quỹ & Thu chi Giai đoạn 2', () => {
   });
 
   describe('Báo cáo dòng tiền (GET /cash-book/cash-flow-report)', () => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getVietnamDateString();
 
     it('lễ tân (không có cash_voucher.report) → 403', async () => {
       const res = await request(app.getHttpServer()).get(`/api/v1/cash-book/cash-flow-report?from=${today}&to=${today}`).set(authed(receptionistToken));

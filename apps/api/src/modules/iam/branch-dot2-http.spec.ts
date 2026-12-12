@@ -6,6 +6,7 @@ import cookieParser from 'cookie-parser';
 import request from 'supertest';
 import { PrismaClient } from '@prisma/client';
 import * as argon2 from 'argon2';
+import { getVietnamDateString } from '@nexamed/core';
 import { AppModule } from '../../app.module';
 import { ResponseInterceptor } from '../../common/response.interceptor';
 import { DomainExceptionFilter } from '../../common/domain-exception.filter';
@@ -324,7 +325,7 @@ describe('HTTP e2e — Chi nhánh Đợt 2 (kho, tiền, điều chuyển, công
     expect(back.status, JSON.stringify(back.body)).toBe(200);
     expect(back.body.data.status).toBe('RETURNED');
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getVietnamDateString();
     const report = await http().get('/api/v1/inventory/transfers/shrinkage-report').query({ from: today, to: today }).set(authed(adminAToken));
     expect(report.status, JSON.stringify(report.body)).toBe(200);
     expect(report.body.data.items.some((i: { transferId: string; quantity: number }) => i.transferId === id && i.quantity === 3)).toBe(true);
