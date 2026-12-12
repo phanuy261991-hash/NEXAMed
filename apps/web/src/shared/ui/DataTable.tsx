@@ -1,0 +1,130 @@
+import type { KeyboardEvent, ReactNode } from 'react';
+import {
+  TABLE_FOOT_ROW_CLASS,
+  TABLE_FRAME_CLASS,
+  TABLE_HEAD_ROW_CLASS,
+  bodyCellClass,
+  bodyRowClass,
+  headCellClass,
+  type CellAlign,
+} from './table-style';
+
+/**
+ * Bảng danh sách dùng chung (`.claude/docs/ui-guidelines.md` 9f, `docs/DECISIONS.md` #340): tiêu đề canh như
+ * dữ liệu của cột, kẻ hàng rõ, cùng lề trong, tiền/số canh phải, dòng tổng ở chân bảng, tiêu đề cố định khi cuộn.
+ * Dành cho bảng `<table>` thật. Bảng CSS Grid cuộn ảo (Bệnh nhân, Lịch hẹn) dùng thẳng `table-style.ts`.
+ *
+ * Màn đặc thù (nhập liệu kẻ ô 9i, hàng gộp nhóm, ô nhập trong bảng) vẫn tự dựng `<table>` nhưng lấy class từ `table-style.ts`.
+ */
+export interface DataTableColumn<T> {
+  /** Khoá duy nhất của cột (cũng là khoá của `footer`). */
+  key: string;
+  header: ReactNode;
+  /** Mặc định `left`. Chữ dài trái · mã/ngày/trạng thái giữa · tiền/số/thao tác phải. */
+  align?: CellAlign;
+  /** Class độ rộng cột đặt trên `<th>` (ví dụ `w-32`). Cột không khai độ rộng giãn theo nội dung. */
+  widthClassName?: string;
+  /** Chữ dài cắt bằng dấu ba chấm (cần `widthClassName` hoặc `max-w-*` để có giới hạn). */
+  truncate?: boolean;
+  cell: (row: T) => ReactNode;
+}
+
+export interface DataTableProps<T> {
+  columns: readonly DataTableColumn<T>[];
+  rows: readonly T[];
+  getRowKey: (row: T) => string;
+  /** Tên bảng cho trình đọc màn hình. */
+  ariaLabel: string;
+  /** Bấm cả hàng để mở (kèm Enter/Space). Không truyền thì hàng không bấm được. */
+  onRowClick?: (row: T) => void;
+  /** Khoá của hàng đang chọn (nền xanh nhạt). */
+  selectedKey?: string | null;
+  /** Class thêm theo hàng (ví dụ mờ đi khi đã ngưng dùng). */
+  rowClassName?: (row: T) => string | undefined;
+  /** Dòng tổng ở chân bảng: khoá cột → nội dung. Cột không khai để trống. */
+  footer?: Readonly<Record<string, ReactNode>>;
+  /** Nội dung khi `rows` rỗng (nơi gọi dựng `EmptyState`); không truyền thì không vẽ dòng nào. */
+  empty?: ReactNode;
+  /** Đặt chiều cao giới hạn để bảng tự cuộn bên trong (ví dụ `max-h-[60vh]`) — tiêu đề dính trên cùng. */
+  scrollClassName?: string;
+}
+
+export function DataTable<T>({
+  columns,
+  rows,
+  getRowKey,
+  ariaLabel,
+  onRowClick,
+  selectedKey,
+  rowClassName,
+  footer,
+  empty,
+  scrollClassName,
+}: DataTableProps<T>) {
+  const clickable = onRowClick !== undefined;
+  const onKeyDown = (event: KeyboardEvent<HTMLTableRowElement>, row: T) => {
+    if (!onRowClick || event.target !== event.currentTarget) return;
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      onRowClick(row);
+    }
+  };
+  return (
+    <div className={TABLE_FRAME_CLASS}>
+      <div className={`scroll-hover overflow-auto ${scrollClassName ?? ''}`}>
+        <table className="w-full border-collapse text-sm" aria-label={ariaLabel}>
+          <thead className="sticky top-0 z-10">
+            <tr className={TABLE_HEAD_ROW_CLASS}>
+              {columns.map((column) => (
+                <th key={column.key} scope="col" className={headCellClass(column.align ?? 'left', column.widthClassName)}>
+                  {column.header}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.length === 0 && empty !== undefined && (
+              <tr>
+                <td colSpan={columns.length} className="px-4 py-8 text-center text-slate-600">
+                  {empty}
+                </td>
+              </tr>
+            )}
+            {rows.map((row) => {
+              const key = getRowKey(row);
+              return (
+                <tr
+                  key={key}
+                  className={bodyRowClass({ selected: selectedKey === key, clickable, extra: rowClassName?.(row) })}
+                  onClick={clickable ? () => onRowClick(row) : undefined}
+                  onKeyDown={clickable ? (event) => onKeyDown(event, row) : undefined}
+                  tabIndex={clickable ? 0 : undefined}
+                >
+                  {columns.map((column) => (
+                    <td
+                      key={column.key}
+                      className={bodyCellClass(column.align ?? 'left', `font-medium text-slate-900 ${column.truncate ? 'max-w-0 truncate' : ''}`)}
+                    >
+                      {column.cell(row)}
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
+          </tbody>
+          {footer && rows.length > 0 && (
+            <tfoot>
+              <tr className={TABLE_FOOT_ROW_CLASS}>
+                {columns.map((column) => (
+                  <td key={column.key} className={bodyCellClass(column.align ?? 'left')}>
+                    {footer[column.key]}
+                  </td>
+                ))}
+              </tr>
+            </tfoot>
+          )}
+        </table>
+      </div>
+    </div>
+  );
+}
