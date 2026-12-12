@@ -89,6 +89,8 @@ const DOMAIN_ERROR_STATUS: Record<string, number> = {
   ROLE_DUPLICATE_NAME: HttpStatus.CONFLICT,
   // Điều trị & Hẹn tái khám (docs/DECISIONS.md #222) — trùng tên mẫu lời dặn là xung đột (409); FOLLOW_UP_DATE_INVALID không có trong bảng nên rơi về mặc định 422.
   ADVICE_TEMPLATE_DUPLICATE_NAME: HttpStatus.CONFLICT,
+  // Gói chức năng bổ sung chưa bật cho công ty (#341) — trạng thái cấu hình hiện có không cho thao tác: 409.
+  MODULE_NOT_ENABLED: HttpStatus.CONFLICT,
   ROLE_IN_USE: HttpStatus.CONFLICT,
   // Mở rộng ADM-01 — xung đột giữa Trạng thái làm việc tự-vô-hiệu-hoá và isActive:true yêu cầu.
   ACCOUNT_CANNOT_REACTIVATE_WHILE_RESIGNED: HttpStatus.CONFLICT,

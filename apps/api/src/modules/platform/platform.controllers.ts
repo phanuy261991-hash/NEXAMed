@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import type { Request } from 'express';
 import {
@@ -10,6 +10,7 @@ import {
   platformVerifyOtpRequestSchema,
   suspendPlatformTenantRequestSchema,
   unsuspendPlatformTenantRequestSchema,
+  updatePlatformTenantModulesRequestSchema,
   updatePlatformTenantRequestSchema,
 } from '@nexamed/shared';
 import { extractRequestMeta } from '../../common/request-meta';
@@ -77,6 +78,12 @@ export class PlatformTenantController {
   @Patch('tenants/:id')
   async update(@Param('id', ParseUUIDPipe) id: string, @Body() body: unknown, @Req() req: Request) {
     return this.tenants.update(id, updatePlatformTenantRequestSchema.parse(body), req.platformOperator!.id, extractRequestMeta(req));
+  }
+
+  /** Bật/tắt gói chức năng bổ sung của công ty (docs/DECISIONS.md #341). */
+  @Put('tenants/:id/modules')
+  async updateModules(@Param('id', ParseUUIDPipe) id: string, @Body() body: unknown, @Req() req: Request) {
+    return this.tenants.updateModules(id, updatePlatformTenantModulesRequestSchema.parse(body), req.platformOperator!.id, extractRequestMeta(req));
   }
 
   @Post('tenants/:id/suspend')

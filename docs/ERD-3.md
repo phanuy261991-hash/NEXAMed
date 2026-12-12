@@ -133,3 +133,13 @@ Hai migration viết tay, forward-only.
 - `20261212120000_appointment_type` — `reference_catalog_category` thêm `APPOINTMENT_TYPE` (5 mã seed KHAM_BENH/TAI_KHAM/DINH_DUONG/TIEM_CHUNG/KHAC nạp bằng seed ứng dụng vì Postgres không dùng giá trị enum mới trong cùng transaction); `appointment.appointment_type_code` TEXT NULL (mã danh mục, không FK cứng; NULL hiển thị như "Khám bệnh"; máy chủ kiểm mã đang hoạt động lúc đặt lịch). Danh mục chung cả công ty; `appointment` vẫn theo chi nhánh.
 
 Công tắc gợi ý ưu tiên trẻ sơ sinh nằm ở `tenant_setting` (`reception_infant_priority_suggestion_enabled`, không migration).
+
+## Gói chức năng bổ sung theo công ty — `tenant_module` (v2.11, `docs/DECISIONS.md` #341, 12/12/2026)
+
+Migration `20261212130000_tenant_module` (viết tay, forward-only). Lớp "gói chức năng bổ sung" cho mọi loại phòng khám (khác "loại phòng khám" ở 3.28: theo CÔNG TY, là thứ tính tiền theo gói). Gói đầu tiên: `vaccination` (N4 Tiêm chủng).
+
+- **`tenant_module`** — một dòng cho mỗi gói của một công ty: `module_code` TEXT (1–40 ký tự, CHECK; mã hợp lệ do máy chủ kiểm bằng Zod ở `packages/shared/src/module-pack.ts` để thêm gói mới KHÔNG phải đổi ràng buộc DB), `is_enabled` BOOLEAN DEFAULT TRUE + đủ 8 cột bắt buộc. Unique `(tenant_id, module_code) WHERE deleted_at IS NULL`; unique `(tenant_id, id)`. RLS bật ngay trong migration (`tenant_isolation`).
+- **Không `branch_id`** (câu 1 trong 4 câu chi nhánh: gói theo CÔNG TY, mọi chi nhánh cùng công ty dùng chung trạng thái).
+- Công ty chưa có dòng nào = mọi gói bổ sung TẮT (khách đang chạy không đổi gì). Tắt gói = `is_enabled=false` (không xoá dòng, không xoá dữ liệu nghiệp vụ); bật lại dùng LẠI dòng đó (`version` tăng).
+- Chỉ ghi qua `infrastructure/persistence/tenant-module.helper.ts` (`setTenantModulePacks`: ghi `audit_log` `tenant_module.updated` kèm trước/sau, chỉ khi có đổi) — gọi từ khu quản trị SaaS (`PUT /platform/tenants/:id/modules`, kèm `platform_audit_log` `platform.tenant_modules_changed`), script `db:seed:pilot-tenant` (`TENANT_MODULES`) và `db:set-tenant-modules` (`TENANT_ID` + `TENANT_MODULES`). Không có đường tự bật trong ứng dụng của phòng khám.
+- Đọc: `GET /clinic/modules` (tự-phục vụ) và guard `@RequireModulePack('vaccination')` → 409 `MODULE_NOT_ENABLED` khi gói tắt.

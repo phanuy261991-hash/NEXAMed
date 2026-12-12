@@ -20,6 +20,8 @@ const service = {
   handoff: () => 'NOI DUNG',
   takeResult: () => ({ publicUrl: 'http://x', username: 'a', tempPassword: 'p', profile: 'lan', version: '0.9.0' }),
   keyInfo: vi.fn(async () => ({ fingerprint: 'BE19-5018', text: 'ENCRYPTION_KEY=abc' })),
+  modulesView: vi.fn(async () => ({ available: true, enabled: ["vaccination"], error: null })),
+  applyModules: vi.fn(async (input: unknown) => (Array.isArray(input) ? { ok: true, enabled: input } : { ok: false, error: "Chọn lại các gói chức năng." })),
   checkCertificate: vi.fn(() => ({ ok: true, errors: [], names: [] })),
 } as unknown as SetupService;
 
@@ -120,6 +122,19 @@ describe('máy chủ trình cài đặt', () => {
   it('đặt mã truy cập: /api/key.txt cũng cần đúng mã (không tải được khoá khi chưa xác thực)', async () => {
     await start('AAAA-BBBB-CCCC');
     expect((await fetch(base + '/api/key.txt')).status).toBe(401);
+  });
+
+  it('Cấu hình gói: GET trả gói đang bật; POST đổi được, đầu vào sai → 409 kèm thông điệp, không lộ lỗi thô (#341)', async () => {
+    await start('');
+    const json = { 'content-type': 'application/json' };
+    expect((await (await fetch(base + '/api/modules')).json()).data).toEqual({ available: true, enabled: ['vaccination'], error: null });
+    const ok = await fetch(base + '/api/modules', { method: 'POST', headers: json, body: JSON.stringify({ enabled: [] }) });
+    expect(ok.status).toBe(200);
+    expect((await ok.json()).data).toEqual({ ok: true, enabled: [] });
+    const bad = await fetch(base + '/api/modules', { method: 'POST', headers: json, body: JSON.stringify({ enabled: 'x' }) });
+    expect(bad.status).toBe(409);
+    expect((await bad.json()).error.message).toBe('Chọn lại các gói chức năng.');
+    expect((await fetch(base + '/api/modules', { method: 'POST', body: '{}' })).status).toBe(415);
   });
 
   it('/api/finish gọi onFinish sau khi trả lời', async () => {

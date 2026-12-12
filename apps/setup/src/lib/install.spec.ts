@@ -114,6 +114,17 @@ describe('cài mới kiểu LAN', () => {
     expect(nhi.shell.calls.find((c) => c.line.includes('db:seed:pilot-tenant'))!.options?.env?.TENANT_SPECIALTY).toBe('pediatric');
   });
 
+  it('gói chức năng bổ sung truyền cho lệnh tạo phòng khám qua TENANT_MODULES (mặc định rỗng) (#341)', async () => {
+    const def = setup(lan);
+    await def.job.run();
+    const seedDef = def.shell.calls.find((c) => c.line.includes('db:seed:pilot-tenant'))!;
+    expect(seedDef.options?.env?.TENANT_MODULES).toBe('');
+    expect(seedDef.line).toContain('TENANT_MODULES');
+    const withPack = setup({ ...lan, modules: ['vaccination'] });
+    await withPack.job.run();
+    expect(withPack.shell.calls.find((c) => c.line.includes('db:seed:pilot-tenant'))!.options?.env?.TENANT_MODULES).toBe('vaccination');
+  });
+
   it('chạy lại không sinh lại khoá hệ thống đã có', async () => {
     const first = setup(lan);
     await first.job.run();

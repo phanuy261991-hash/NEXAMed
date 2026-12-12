@@ -15,6 +15,7 @@ import { StatCardRow } from '../../shared/ui/StatCard';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { Textarea } from '../../shared/ui/Textarea';
 import { AuditTable } from './AuditTable';
+import { ModulePacksPanel } from './ModulePacksPanel';
 import { PlatformApiError } from './platform.api';
 import { TENANT_CODE_PATTERN, formatDateVn, loginHostOf, previewLoginHost } from './platform-format';
 import { useAuditLogsQuery, useChangeTenantCodeMutation, useResetAdminPasswordMutation, useSuspendTenantMutation, useTenantQuery, useUnsuspendTenantMutation, useUpdateTenantMutation } from './platform.queries';
@@ -443,6 +444,8 @@ export function TenantDetailPage() {
       {unsuspendError && <ErrorBanner message={unsuspendError} />}
 
       <OperationsInfo tenant={tenant} />
+
+      <ModulePacksPanel tenant={tenant} />
 
       <StatCardRow
         items={[

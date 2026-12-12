@@ -4,6 +4,8 @@
  */
 import {
   type ClinicSpecialty,
+  MODULE_PACK_LABEL,
+  type ModulePackId,
   SPECIALTY_LABEL,
   type Validation,
   assessPassword,
@@ -14,6 +16,7 @@ import {
   validateLanAddress,
   validatePort,
   validateRequiredText,
+  validateModules,
   validateSpecialty,
   validateUsername,
 } from './validators';
@@ -42,6 +45,8 @@ export interface InstallAnswers {
   adminUsername?: string;
   /** LAN/VPS: loại phòng khám của chi nhánh đầu tiên; không có = Đa khoa. */
   specialty?: ClinicSpecialty;
+  /** LAN/VPS: gói chức năng bổ sung đã đăng ký (#341); không có = không gói nào. */
+  modules?: ModulePackId[];
   /** SaaS: người vận hành. */
   operatorFullName?: string;
   operatorUsername?: string;
@@ -173,6 +178,7 @@ export function buildPlan(answers: InstallAnswers): InstallPlan {
         ['Địa chỉ truy cập', origin],
         ['Phòng khám', answers.clinicName ?? ''],
         ['Loại phòng khám', SPECIALTY_LABEL[answers.specialty ?? 'general']],
+        ['Gói chức năng bổ sung', modulesSummary(answers.modules)],
         ['Quản trị viên', `${answers.adminFullName ?? ''} (${answers.adminUsername ?? ''})`],
         ['Sao lưu', backupSummary],
       ],
@@ -207,6 +213,7 @@ export function buildPlan(answers: InstallAnswers): InstallPlan {
         ['Chứng chỉ HTTPS', `Tự xin và gia hạn cho ${domain} (email ${answers.acmeEmail ?? ''})`],
         ['Phòng khám', answers.clinicName ?? ''],
         ['Loại phòng khám', SPECIALTY_LABEL[answers.specialty ?? 'general']],
+        ['Gói chức năng bổ sung', modulesSummary(answers.modules)],
         ['Quản trị viên', `${answers.adminFullName ?? ''} (${answers.adminUsername ?? ''})`],
         ['Sao lưu', backupSummary],
       ],
@@ -285,7 +292,13 @@ export function validateAnswers(raw: Partial<InstallAnswers> & { operatorPasswor
     value.adminFullName = collect(errors, 'adminFullName', validateRequiredText(raw.adminFullName ?? '', 'họ tên quản trị viên'));
     value.adminUsername = collect(errors, 'adminUsername', validateUsername(raw.adminUsername ?? ''));
     value.specialty = collect(errors, 'specialty', validateSpecialty(raw.specialty));
+    value.modules = collect(errors, 'modules', validateModules(raw.modules));
   }
 
   return Object.keys(errors).length > 0 ? { ok: false, errors } : { ok: true, value };
+}
+
+/** Dòng "Xem lại" cho gói chức năng bổ sung: tên các gói đã chọn, hoặc nói rõ là không chọn gói nào. */
+export function modulesSummary(modules: ModulePackId[] | undefined): string {
+  return modules && modules.length > 0 ? modules.map((id) => MODULE_PACK_LABEL[id]).join(', ') : 'Không chọn gói nào';
 }

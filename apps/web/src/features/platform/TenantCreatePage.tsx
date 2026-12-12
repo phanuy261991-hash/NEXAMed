@@ -110,6 +110,8 @@ export function TenantCreatePage() {
         adminFullName: adminFullName.trim(),
         adminUsername: adminUsername.trim(),
         specialty,
+        // Gói chức năng bổ sung bật sau ở chi tiết công ty (#341).
+        modules: [],
         operatorNote: operatorNote.trim() || undefined,
       });
       setCreated(result);

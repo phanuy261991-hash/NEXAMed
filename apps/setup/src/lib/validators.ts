@@ -39,6 +39,22 @@ export function validateRequiredText(input: string, label: string, maxLength = 1
 export const SPECIALTY_LABEL = { general: 'Đa khoa', pediatric: 'Nhi khoa' } as const;
 export type ClinicSpecialty = keyof typeof SPECIALTY_LABEL;
 
+/** "Gói chức năng bổ sung" theo công ty (#341) — khai báo lại như `SPECIALTY_LABEL` (trình cài đặt không import `@nexamed/shared`); spec chống lệch ở `validators.spec.ts`. Không chọn gói nào là hợp lệ. */
+export const MODULE_PACK_LABEL = { vaccination: 'Tiêm chủng & vắc-xin' } as const;
+export type ModulePackId = keyof typeof MODULE_PACK_LABEL;
+
+export function validateModules(input: unknown): Validation<ModulePackId[]> {
+  if (input === undefined || input === null) return { ok: true, value: [] };
+  if (!Array.isArray(input)) return fail('Chọn lại các gói chức năng.');
+  const ids = Object.keys(MODULE_PACK_LABEL);
+  const seen = new Set<string>();
+  for (const item of input) {
+    if (typeof item !== 'string' || !ids.includes(item) || seen.has(item)) return fail('Chọn lại các gói chức năng.');
+    seen.add(item);
+  }
+  return { ok: true, value: input as ModulePackId[] };
+}
+
 export function validateSpecialty(input: unknown): Validation<ClinicSpecialty> {
   if (input === undefined || input === null || input === '') return { ok: true, value: 'general' };
   if (input === 'general' || input === 'pediatric') return { ok: true, value: input };

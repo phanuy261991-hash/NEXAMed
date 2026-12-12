@@ -1358,6 +1358,8 @@ export interface paths {
                          * @enum {string}
                          */
                         specialty?: "general" | "pediatric";
+                        /** @default [] */
+                        modules?: "vaccination"[];
                         operatorNote?: string;
                     };
                 };
@@ -1391,6 +1393,7 @@ export interface paths {
                                     suspendedAt: string | null;
                                     suspendedReason: string | null;
                                     suspendedByName: string | null;
+                                    enabledModules: "vaccination"[];
                                 };
                                 adminUsername: string;
                                 temporaryPassword: string;
@@ -1483,6 +1486,7 @@ export interface paths {
                                 suspendedAt: string | null;
                                 suspendedReason: string | null;
                                 suspendedByName: string | null;
+                                enabledModules: "vaccination"[];
                             };
                             meta: Record<string, never>;
                         };
@@ -1559,6 +1563,7 @@ export interface paths {
                                 suspendedAt: string | null;
                                 suspendedReason: string | null;
                                 suspendedByName: string | null;
+                                enabledModules: "vaccination"[];
                             };
                             meta: Record<string, never>;
                         };
@@ -1581,6 +1586,89 @@ export interface paths {
                 };
             };
         };
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{id}/modules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Bật/tắt gói chức năng bổ sung của công ty (#341) — gói không có trong danh sách bị tắt; ghi nhật ký của công ty và nhật ký vận hành */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        enabled: "vaccination"[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                code: string | null;
+                                loginUrl: string | null;
+                                /** @enum {string} */
+                                status: "active" | "suspended";
+                                contactName: string | null;
+                                contactPhone: string | null;
+                                contactEmail: string | null;
+                                createdAt: string;
+                                activeUserCount: number;
+                                branchCount: number;
+                                lastLoginAt: string | null;
+                                version: number;
+                                operatorNote: string | null;
+                                suspendedAt: string | null;
+                                suspendedReason: string | null;
+                                suspendedByName: string | null;
+                                enabledModules: "vaccination"[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Không có công ty này */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/platform/tenants/{id}/suspend": {
@@ -1638,6 +1726,7 @@ export interface paths {
                                 suspendedAt: string | null;
                                 suspendedReason: string | null;
                                 suspendedByName: string | null;
+                                enabledModules: "vaccination"[];
                             };
                             meta: Record<string, never>;
                         };
@@ -1720,6 +1809,7 @@ export interface paths {
                                 suspendedAt: string | null;
                                 suspendedReason: string | null;
                                 suspendedByName: string | null;
+                                enabledModules: "vaccination"[];
                             };
                             meta: Record<string, never>;
                         };
@@ -22324,6 +22414,62 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinic/modules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gói chức năng bổ sung đang bật của công ty (#341) — tự-phục vụ, mọi user đã đăng nhập đọc được (web dùng để ẩn menu/tab khi gói tắt) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                enabled: "vaccination"[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;

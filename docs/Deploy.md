@@ -160,7 +160,7 @@ Mã nguồn `.ts`, lịch sử `.git`, và tài liệu nội bộ là tài sản
 1. Migration tạo role `nexamed_app` với mật khẩu HARD-CODE (`docs/DECISIONS.md` #010) — chỉ dùng được cho dev.
 2. `migrate` chạy `pnpm run db:rotate-app-password` (`apps/api/scripts/rotate-app-role-password.ts`) ngay sau `db:deploy` — đổi mật khẩu role đó sang giá trị ngẫu nhiên mạnh đọc từ `NEXAMED_APP_DB_PASSWORD` trong `.env`.
 3. Trình cài đặt `nexamed-setup` tự sinh `POSTGRES_PASSWORD`/`NEXAMED_APP_DB_PASSWORD`/`JWT_SECRET`/`ENCRYPTION_KEY` (hex ngẫu nhiên mạnh, `crypto.randomBytes`) vào `.env` nếu file đó chưa tồn tại; các lần chạy sau giữ nguyên (mất khoá mã hoá là mất dữ liệu đã mã hoá) — không cần tự nghĩ/gõ tay.
-4. Tạo phòng khám (tenant) + tài khoản quản trị đầu tiên: `apps/api/scripts/seed-pilot-tenant.ts` (`db:seed:pilot-tenant`) — script sản xuất, KHÁC `seed-dev-tenant.ts` (chỉ dev, tên/mật khẩu hard-code). Trình cài đặt sinh mật khẩu tạm (dạng `XXXX-XXXX-XXXX`) và truyền qua biến môi trường `ADMIN_PASSWORD` (không nằm trên dòng lệnh); loại phòng khám của chi nhánh đầu tiên truyền qua `TENANT_SPECIALTY` (`general` mặc định | `pediatric`); script in thêm một dòng `NEXAMED_RESULT {json}` cho máy đọc. Mật khẩu hiện ĐÚNG MỘT LẦN ở trang kết quả, bắt đổi ngay lần đăng nhập đầu (`mustChangePassword`, đã có từ #063).
+4. Tạo phòng khám (tenant) + tài khoản quản trị đầu tiên: `apps/api/scripts/seed-pilot-tenant.ts` (`db:seed:pilot-tenant`) — script sản xuất, KHÁC `seed-dev-tenant.ts` (chỉ dev, tên/mật khẩu hard-code). Trình cài đặt sinh mật khẩu tạm (dạng `XXXX-XXXX-XXXX`) và truyền qua biến môi trường `ADMIN_PASSWORD` (không nằm trên dòng lệnh); loại phòng khám của chi nhánh đầu tiên truyền qua `TENANT_SPECIALTY` (`general` mặc định | `pediatric`); "gói chức năng bổ sung" qua `TENANT_MODULES` (danh sách mã cách nhau dấu phẩy, vd `vaccination`; rỗng/không đặt = không gói nào; xem mục 2.3g); script in thêm một dòng `NEXAMED_RESULT {json}` cho máy đọc. Mật khẩu hiện ĐÚNG MỘT LẦN ở trang kết quả, bắt đổi ngay lần đăng nhập đầu (`mustChangePassword`, đã có từ #063).
 
 `.env`/`config.json` (2 file thật, không commit — xem `.gitignore`) nằm cạnh `docker-compose.yml` tại `deploy/on-prem/`.
 
@@ -431,6 +431,24 @@ docker compose run --rm -e OLD_ENCRYPTION_KEY=<khoá hiện tại> -e NEW_ENCRYP
 Rồi sửa `ENCRYPTION_KEY=` trong `.env` thành khoá MỚI, cất file khoá mới, `docker compose up -d`. Lệnh mã hoá lại CCCD, thẻ BHYT (kể cả bản chụp ở lượt khám), mật khẩu liên thông, OTP người vận hành trong MỘT giao dịch (lỗi giữa chừng không đổi gì); giá trị không giải mã được bằng khoá cũ làm lệnh DỪNG (kiểm lại khoá cũ; `-e ALLOW_UNREADABLE=yes` để bỏ qua). Liên kết ảnh đã ký cũ hết hiệu lực. Quên sửa `.env` sau khi xoay: ứng dụng báo "Khoá hệ thống không khớp" ngay.
 
 **4. Quyền file `.env` trên Windows.** `nexamed-setup.cmd` khoá quyền `.env` (chỉ SYSTEM, Administrators và người chạy lệnh) mỗi lần mở và sau khi cài xong. Người dùng Windows khác không phải Administrator sẽ không đọc được file này — đúng chủ đích.
+
+### 2.3g. Bật/tắt "gói chức năng bổ sung" của một công ty đã cài (12/12/2026, `docs/DECISIONS.md` #341)
+
+Gói chức năng bổ sung (hiện có "Tiêm chủng & vắc-xin") là thứ phòng khám đăng ký thêm. **Gói không bật thì phần mềm không hiển thị gì của gói đó** (menu, tab), API trả lỗi 409. Tắt gói **không xoá dữ liệu** đã ghi; bật lại là dùng tiếp. Chỉ áp cho LAN/VPS (cài bằng `nexamed-setup`); SaaS bật ở khu quản trị (`docs/Deploy-SaaS.md` mục 7).
+
+**Chọn gói lúc cài mới**: ở trình cài đặt, bước "Gói chức năng bổ sung" (giữa "Thông tin" và "Sao lưu"); không chọn gói nào thì cứ bấm "Tiếp tục". Bước "Xem lại" có dòng tóm tắt.
+
+**Đổi gói khi hệ thống đã chạy** (không cài lại, không dừng dịch vụ):
+1. Trên máy chủ, mở lại `nexamed-setup` trong thư mục cài đặt.
+2. Đi qua "Kiểm tra máy" tới bước "Bản đang chạy và bản mới".
+3. Ở khối "Gói chức năng bổ sung", bấm vào thẻ gói để bật/tắt (thẻ viền xanh có dấu tích là đang bật).
+4. Bấm "Lưu gói" (nút chỉ sáng khi có thay đổi). Thấy chữ "Đã lưu." là xong; **không** gây nâng cấp.
+5. Báo nhân viên tải lại trang (F5) để thấy thay đổi.
+6. Báo lỗi "Không đọc/đổi được gói chức năng…": kiểm Docker đang chạy rồi bấm "Thử lại".
+
+**Cách thủ công (kỹ thuật viên)**, trong thư mục cài đặt:
+- Xem gói đang bật: đặt `TENANT_ID=<mã công ty trong config.json>`, `TENANT_MODULES_ACTION=show`, rồi `docker compose run --rm -T -e TENANT_ID -e TENANT_MODULES_ACTION migrate pnpm run db:set-tenant-modules`.
+- Đổi: như trên nhưng đặt `TENANT_MODULES=vaccination` (hoặc rỗng để tắt hết) và bỏ `TENANT_MODULES_ACTION`, thêm `-e TENANT_MODULES` vào lệnh. Dòng cuối in `NEXAMED_RESULT {"before":…,"after":…}`; chỉ dòng thật sự đổi mới ghi nhật ký.
 
 ### 2.4. PC không có server nội bộ — tự chạy lại sau khi khởi động lại, không cần nhân viên thao tác
 

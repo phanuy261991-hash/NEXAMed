@@ -72,6 +72,7 @@ function api(app: INestApplication, host: string) {
     get: (path: string, token?: string) => set(http().get(`/api/v1${path}`), token),
     post: (path: string, body?: object, token?: string, cookie?: string) => set(http().post(`/api/v1${path}`).send(body ?? {}), token, cookie),
     patch: (path: string, body: object, token?: string) => set(http().patch(`/api/v1${path}`).send(body), token),
+    put: (path: string, body: object, token?: string) => set(http().put(`/api/v1${path}`).send(body), token),
   };
 }
 
@@ -277,6 +278,42 @@ describe('HTTP e2e — SaaS: tên miền phụ, cô lập công ty, khu quản t
     // Công ty A (tạo trước, không chọn loại) vẫn Đa khoa: loại chỉ ghi vào công ty vừa tạo.
     const branchesA = await ctx.privileged.branch.findMany({ where: { tenantId: fixture.tenantA.id, deletedAt: null }, select: { enabledSpecialties: true } });
     expect(branchesA.every((b) => b.enabledSpecialties.length === 1 && b.enabledSpecialties[0] === 'general')).toBe(true);
+  }, 120_000);
+
+  it('gói chức năng bổ sung: bật lúc tạo, đổi ở chi tiết, gói lạ bị từ chối, nhật ký hai nơi, công ty khác không bị ảnh hưởng (#341)', async () => {
+    const base = { name: 'Phòng khám Gói F', contactName: 'Liên hệ F', contactPhone: '0900000006', adminFullName: 'Quản trị F', adminUsername: 'quantri-f' };
+    const bad = await P().post('/platform/tenants', { ...base, code: `tf-${suffix}`, modules: ['khong-co'] }, platformToken);
+    expect(bad.status, JSON.stringify(bad.body)).toBeGreaterThanOrEqual(400);
+    expect(bad.status).toBeLessThan(500);
+    expect(await ctx.privileged.tenant.count({ where: { code: `tf-${suffix}` } })).toBe(0);
+
+    const created = await P().post('/platform/tenants', { ...base, code: `tf-${suffix}`, modules: ['vaccination'] }, platformToken);
+    expect(created.status, JSON.stringify(created.body)).toBe(200);
+    const tenantFId = created.body.data.tenant.id as string;
+    fixture.trackTenant(tenantFId);
+    expect(created.body.data.tenant.enabledModules).toEqual(['vaccination']);
+    // Công ty A (không chọn gói) không có gói nào; công ty thường không bị ảnh hưởng.
+    expect((await P().get(`/platform/tenants/${fixture.tenantA.id}`, platformToken)).body.data.enabledModules).toEqual([]);
+
+    const badPut = await P().put(`/platform/tenants/${tenantFId}/modules`, { enabled: ['vaccination', 'vaccination'] }, platformToken);
+    expect(badPut.status).toBe(400);
+    expect((await P().put(`/platform/tenants/${randomUUID()}/modules`, { enabled: [] }, platformToken)).status).toBe(404);
+    expect((await P().put(`/platform/tenants/${tenantFId}/modules`, { enabled: [] })).status).toBe(401);
+
+    const off = await P().put(`/platform/tenants/${tenantFId}/modules`, { enabled: [] }, platformToken);
+    expect(off.status, JSON.stringify(off.body)).toBe(200);
+    expect(off.body.data.enabledModules).toEqual([]);
+    // Đặt lại đúng giá trị đang có thì KHÔNG ghi thêm nhật ký.
+    expect((await P().put(`/platform/tenants/${tenantFId}/modules`, { enabled: [] }, platformToken)).status).toBe(200);
+    const on = await P().put(`/platform/tenants/${tenantFId}/modules`, { enabled: ['vaccination'] }, platformToken);
+    expect(on.body.data.enabledModules).toEqual(['vaccination']);
+
+    // Tắt rồi bật lại dùng LẠI cùng một dòng, không sinh dòng thứ hai.
+    expect(await ctx.privileged.tenantModule.count({ where: { tenantId: tenantFId } })).toBe(1);
+    const tenantAudit = await ctx.privileged.auditLog.findMany({ where: { tenantId: tenantFId, action: 'tenant_module.updated' }, orderBy: { occurredAt: 'asc' } });
+    expect(tenantAudit.map((a) => a.afterJson)).toEqual([{ enabled: ['vaccination'] }, { enabled: [] }, { enabled: ['vaccination'] }]);
+    const platformAudit = await ctx.privileged.platformAuditLog.count({ where: { targetTenantId: tenantFId, action: 'platform.tenant_modules_changed' } });
+    expect(platformAudit).toBe(2);
   }, 120_000);
 
   it('danh sách + chi tiết: chỉ số đếm vận hành, lọc theo trạng thái và từ khoá, không có dữ liệu bệnh nhân', async () => {

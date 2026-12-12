@@ -2876,6 +2876,17 @@
                     ],
                     "default": "general"
                   },
+                  "modules": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "vaccination"
+                      ]
+                    },
+                    "maxItems": 1,
+                    "default": []
+                  },
                   "operatorNote": {
                     "type": "string",
                     "maxLength": 1000
@@ -2992,6 +3003,16 @@
                                 "string",
                                 "null"
                               ]
+                            },
+                            "enabledModules": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "vaccination"
+                                ]
+                              },
+                              "maxItems": 1
                             }
                           },
                           "required": [
@@ -3011,7 +3032,8 @@
                             "operatorNote",
                             "suspendedAt",
                             "suspendedReason",
-                            "suspendedByName"
+                            "suspendedByName",
+                            "enabledModules"
                           ]
                         },
                         "adminUsername": {
@@ -3223,6 +3245,16 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "enabledModules": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "vaccination"
+                            ]
+                          },
+                          "maxItems": 1
                         }
                       },
                       "required": [
@@ -3242,7 +3274,8 @@
                         "operatorNote",
                         "suspendedAt",
                         "suspendedReason",
-                        "suspendedByName"
+                        "suspendedByName",
+                        "enabledModules"
                       ]
                     },
                     "meta": {
@@ -3446,6 +3479,16 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "enabledModules": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "vaccination"
+                            ]
+                          },
+                          "maxItems": 1
                         }
                       },
                       "required": [
@@ -3465,7 +3508,8 @@
                         "operatorNote",
                         "suspendedAt",
                         "suspendedReason",
-                        "suspendedByName"
+                        "suspendedByName",
+                        "enabledModules"
                       ]
                     },
                     "meta": {
@@ -3483,6 +3527,228 @@
           },
           "409": {
             "description": "Dữ liệu đã đổi (CONCURRENT_MODIFICATION)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/platform/tenants/{id}/modules": {
+      "put": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Bật/tắt gói chức năng bổ sung của công ty (#341) — gói không có trong danh sách bị tắt; ghi nhật ký của công ty và nhật ký vận hành",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "vaccination"
+                      ]
+                    },
+                    "maxItems": 1
+                  }
+                },
+                "required": [
+                  "enabled"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "code": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "loginUrl": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "active",
+                            "suspended"
+                          ]
+                        },
+                        "contactName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "contactPhone": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "contactEmail": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "activeUserCount": {
+                          "type": "integer"
+                        },
+                        "branchCount": {
+                          "type": "integer"
+                        },
+                        "lastLoginAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "operatorNote": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "suspendedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "suspendedReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "suspendedByName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "enabledModules": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "vaccination"
+                            ]
+                          },
+                          "maxItems": 1
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "code",
+                        "loginUrl",
+                        "status",
+                        "contactName",
+                        "contactPhone",
+                        "contactEmail",
+                        "createdAt",
+                        "activeUserCount",
+                        "branchCount",
+                        "lastLoginAt",
+                        "version",
+                        "operatorNote",
+                        "suspendedAt",
+                        "suspendedReason",
+                        "suspendedByName",
+                        "enabledModules"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có công ty này",
             "content": {
               "application/json": {
                 "schema": {
@@ -3657,6 +3923,16 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "enabledModules": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "vaccination"
+                            ]
+                          },
+                          "maxItems": 1
                         }
                       },
                       "required": [
@@ -3676,7 +3952,8 @@
                         "operatorNote",
                         "suspendedAt",
                         "suspendedReason",
-                        "suspendedByName"
+                        "suspendedByName",
+                        "enabledModules"
                       ]
                     },
                     "meta": {
@@ -3862,6 +4139,16 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "enabledModules": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "vaccination"
+                            ]
+                          },
+                          "maxItems": 1
                         }
                       },
                       "required": [
@@ -3881,7 +4168,8 @@
                         "operatorNote",
                         "suspendedAt",
                         "suspendedReason",
-                        "suspendedByName"
+                        "suspendedByName",
+                        "enabledModules"
                       ]
                     },
                     "meta": {
@@ -59520,6 +59808,90 @@
           },
           "409": {
             "description": "Máy này không chạy dịch vụ sao lưu (BACKUP_NOT_AVAILABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/clinic/modules": {
+      "get": {
+        "tags": [
+          "clinic"
+        ],
+        "summary": "Gói chức năng bổ sung đang bật của công ty (#341) — tự-phục vụ, mọi user đã đăng nhập đọc được (web dùng để ẩn menu/tab khi gói tắt)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "enabled": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "vaccination"
+                            ]
+                          },
+                          "maxItems": 1
+                        }
+                      },
+                      "required": [
+                        "enabled"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
             "content": {
               "application/json": {
                 "schema": {

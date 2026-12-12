@@ -236,7 +236,7 @@ export function buildInstallSteps(answers: InstallAnswers, deps: InstallDeps, st
       run: async () => {
         const tempPassword = deps.random.tempPassword();
         const result = await docker.compose(
-          ['run', '--rm', '-T', '-e', 'TENANT_NAME', '-e', 'ADMIN_USERNAME', '-e', 'ADMIN_FULL_NAME', '-e', 'ADMIN_PASSWORD', '-e', 'TENANT_SPECIALTY', 'migrate', 'pnpm', 'run', 'db:seed:pilot-tenant'],
+          ['run', '--rm', '-T', '-e', 'TENANT_NAME', '-e', 'ADMIN_USERNAME', '-e', 'ADMIN_FULL_NAME', '-e', 'ADMIN_PASSWORD', '-e', 'TENANT_SPECIALTY', '-e', 'TENANT_MODULES', 'migrate', 'pnpm', 'run', 'db:seed:pilot-tenant'],
           {
             env: {
               TENANT_NAME: answers.clinicName!,
@@ -244,6 +244,7 @@ export function buildInstallSteps(answers: InstallAnswers, deps: InstallDeps, st
               ADMIN_FULL_NAME: answers.adminFullName!,
               ADMIN_PASSWORD: tempPassword,
               TENANT_SPECIALTY: answers.specialty ?? 'general',
+              TENANT_MODULES: (answers.modules ?? []).join(','),
             },
             timeoutMs: 5 * 60_000,
           },

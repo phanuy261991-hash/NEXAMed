@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { CreatePlatformTenantRequest, UpdatePlatformTenantRequest } from '@nexamed/shared';
+import type { CreatePlatformTenantRequest, ModulePackId, UpdatePlatformTenantRequest } from '@nexamed/shared';
 import {
   changeTenantCode,
   createTenant,
@@ -10,6 +10,7 @@ import {
   suspendTenant,
   unsuspendTenant,
   updateTenant,
+  updateTenantModules,
 } from './platform.api';
 
 const KEY = 'platform';
@@ -59,4 +60,9 @@ export function useChangeTenantCodeMutation(id: string) {
 export function useResetAdminPasswordMutation(id: string) {
   const invalidate = useInvalidate();
   return useMutation({ mutationFn: () => resetTenantAdminPassword(id), onSuccess: invalidate });
+}
+
+export function useUpdateTenantModulesMutation(id: string) {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: (enabled: ModulePackId[]) => updateTenantModules(id, enabled), onSuccess: invalidate });
 }

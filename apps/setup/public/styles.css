@@ -170,3 +170,8 @@ table.sum { width: 100%; border-collapse: collapse; }
 .wiz.fill #stepform > :not(.logbox) { flex: none; } /* danh sách bước/thanh tiến độ giữ nguyên chiều cao, không bị ép khi nhật ký dài */
 .wiz.fill .logbox { flex: 1 1 0; min-height: 120px; max-height: none; }
 @media (max-width: 900px) { .wiz.fill { grid-template-rows: auto minmax(0, 1fr); } }
+.card .tick { flex: none; width: 18px; height: 18px; border-radius: 4px; border: 1.5px solid var(--line); background: var(--surface); color: #fff; font-size: 12px; display: grid; place-items: center; }
+.card[aria-checked="true"] .tick { border-color: var(--teal); background: var(--teal); }
+.card.more { border-style: dashed; justify-content: center; text-align: center; color: var(--muted); font-size: 13px; cursor: default; }
+.card.more:hover { border-color: var(--line); background: var(--surface); }
+.card.more b { color: var(--fg2); }

@@ -656,6 +656,8 @@ import {
   createPlatformTenantRequestSchema,
   createPlatformTenantResponseSchema,
   updatePlatformTenantRequestSchema,
+  updatePlatformTenantModulesRequestSchema,
+  clinicModulesResponseSchema,
   suspendPlatformTenantRequestSchema,
   unsuspendPlatformTenantRequestSchema,
   resetTenantAdminPasswordResponseSchema,
@@ -918,6 +920,19 @@ registry.registerPath({
   summary: "Chi tiết một công ty (thông tin vận hành, trạng thái, số đếm)",
   security: [{ bearerAuth: [] }],
   request: { params: z.object({ id: z.string().uuid() }) },
+  responses: {
+    200: jsonResponse('Thành công', envelope(platformTenantDetailSchema)),
+    404: errorResponse('Không có công ty này'),
+  },
+});
+
+registry.registerPath({
+  method: 'put',
+  path: '/api/v1/platform/tenants/{id}/modules',
+  tags: ['platform'],
+  summary: 'Bật/tắt gói chức năng bổ sung của công ty (#341) — gói không có trong danh sách bị tắt; ghi nhật ký của công ty và nhật ký vận hành',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }), body: { content: { 'application/json': { schema: updatePlatformTenantModulesRequestSchema } } } },
   responses: {
     200: jsonResponse('Thành công', envelope(platformTenantDetailSchema)),
     404: errorResponse('Không có công ty này'),
@@ -3541,6 +3556,18 @@ registry.registerPath({
     401: errorResponse('Thiếu hoặc sai access token'),
     403: errorResponse('Không có quyền system_backup.manage'),
     409: errorResponse('Máy này không chạy dịch vụ sao lưu (BACKUP_NOT_AVAILABLE)'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/clinic/modules',
+  tags: ['clinic'],
+  summary: 'Gói chức năng bổ sung đang bật của công ty (#341) — tự-phục vụ, mọi user đã đăng nhập đọc được (web dùng để ẩn menu/tab khi gói tắt)',
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: jsonResponse('Thành công', envelope(clinicModulesResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
   },
 });
 

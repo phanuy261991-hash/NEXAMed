@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { enabledModulePacksSchema } from './module-pack';
 import { DEFAULT_SPECIALTY_ID, specialtyIdSchema } from './specialty';
 
 /**
@@ -91,6 +92,8 @@ export const platformTenantDetailSchema = platformTenantSummarySchema.extend({
   suspendedAt: z.string().nullable(),
   suspendedReason: z.string().nullable(),
   suspendedByName: z.string().nullable(),
+  /** Gói chức năng bổ sung đang bật cho công ty (#341). */
+  enabledModules: enabledModulePacksSchema,
 });
 export type PlatformTenantDetail = z.infer<typeof platformTenantDetailSchema>;
 
@@ -107,6 +110,8 @@ export const createPlatformTenantRequestSchema = z.object({
   adminUsername: z.string().trim().min(3).max(50),
   /** Loại phòng khám của chi nhánh ĐẦU TIÊN (#329/#330); không gửi = Đa khoa. Đổi sau ở Quản trị → Chi nhánh. */
   specialty: specialtyIdSchema.default(DEFAULT_SPECIALTY_ID),
+  /** Gói chức năng bổ sung bật ngay lúc tạo (#341); không gửi = không bật gói nào. Đổi sau ở chi tiết công ty. */
+  modules: enabledModulePacksSchema.default([]),
   operatorNote: optionalText(1000),
 });
 export type CreatePlatformTenantRequest = z.infer<typeof createPlatformTenantRequestSchema>;
@@ -127,6 +132,10 @@ export const updatePlatformTenantRequestSchema = z.object({
   operatorNote: optionalText(1000),
 });
 export type UpdatePlatformTenantRequest = z.infer<typeof updatePlatformTenantRequestSchema>;
+
+/** Đặt danh sách gói chức năng bổ sung đang bật của công ty (#341) — gói không có trong danh sách bị tắt. Thay đổi hiệu lực ngay ở lần tải trang kế tiếp của nhân viên. */
+export const updatePlatformTenantModulesRequestSchema = z.object({ enabled: enabledModulePacksSchema });
+export type UpdatePlatformTenantModulesRequest = z.infer<typeof updatePlatformTenantModulesRequestSchema>;
 
 /**
  * Đổi MÃ công ty (tên miền phụ) — chỉ người vận hành nền tảng, bắt buộc lý do (docs/DECISIONS.md #245). Mã cũ giữ làm lối tắt chuyển hướng 90 ngày; mọi phiên đăng nhập của công ty bị thu hồi.
@@ -169,6 +178,7 @@ export const PLATFORM_AUDIT_ACTION_LABELS = {
   'platform.tenant_code_changed': 'Đổi mã tên miền của công ty',
   'platform.tenant_created': 'Tạo công ty và tài khoản quản trị đầu tiên',
   'platform.tenant_updated': 'Sửa thông tin liên hệ',
+  'platform.tenant_modules_changed': 'Đổi gói chức năng bổ sung của công ty',
   'platform.tenant_suspended': 'Khoá công ty',
   'platform.tenant_unsuspended': 'Mở khoá công ty',
   'platform.tenant_admin_password_reset': 'Đặt lại mật khẩu quản trị',

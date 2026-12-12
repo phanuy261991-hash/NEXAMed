@@ -2,6 +2,12 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 12/12/2026 — N4 lát 1: "Gói chức năng bổ sung" theo công ty (`docs/DECISIONS.md` #341)
+
+- **Lớp công tắc gói theo công ty**: bảng mới `tenant_module` (migration `20261212130000`); gói tắt thì ẩn menu/tab trên web và API trả 409 `MODULE_NOT_ENABLED` (`@RequireModulePack`). Hiện có gói `vaccination` (Tiêm chủng & vắc-xin); chưa có màn N4 nào dùng. Tắt gói chỉ ẩn, dữ liệu đã ghi vẫn giữ.
+- **Bật/tắt ở bốn nơi** (cùng một hàm ghi, có nhật ký): bước "Gói chức năng bổ sung" của trình cài đặt (LAN/VPS) và khối "Gói chức năng bổ sung" ở bước "Bản đang chạy" của hệ thống đã cài; panel ở trang chi tiết công ty (khu quản trị SaaS, `PUT /platform/tenants/:id/modules`); script `db:seed:pilot-tenant` (`TENANT_MODULES`) và `db:set-tenant-modules` (`TENANT_ID` + `TENANT_MODULES`).
+- **Kiểm**: API `tenant-module-http` 5 ca, `tenant-module.helper.spec` 3 ca, ma trận quyền, nhãn nhật ký; setup 152; web 1082; `typecheck` + `lint` + `db:check-schema` sạch. Chrome LAN: `setup-modules-check.cjs` 37/37, `platform-modules-check.cjs` 25/25 (máy chủ giả bằng route, DB không đổi).
+
 ## 12/12/2026 — Gói Nhi N-HT: tuổi tham chiếu theo ngày/tháng, gợi ý ưu tiên trẻ sơ sinh, Loại lịch hẹn (`docs/DECISIONS.md` #339)
 
 - **Khoảng tham chiếu xét nghiệm**: mỗi đầu tuổi chọn Ngày/Tháng/Năm (ví dụ 0–28 ngày, 1–11 tháng); khoảng cũ giữ nguyên nghĩa (năm). Kết quả tự chọn khoảng đúng theo ngày sinh, khoảng hẹp hơn thắng. Migration `20261212110000`.

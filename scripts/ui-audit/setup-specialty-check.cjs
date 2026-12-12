@@ -70,6 +70,7 @@ const service = {
     const fam = await page.evaluate(() => { const s = getComputedStyle(document.querySelector('[data-specialty] h3')); return { family: s.fontFamily, weight: s.fontWeight, size: s.fontSize }; });
     check('LAN: tên thẻ cùng họ phông với thẻ "Kiểu triển khai" của trình cài đặt (Segoe UI)', /Segoe UI/.test(fam.family), `${fam.size}/${fam.weight}`);
 
+    await next(); // → Gói chức năng bổ sung
     await next(); // → Sao lưu
     await page.fill('#f_backupDir', 'D:\\NEXAMed-backup');
     await next(); // → Xem lại
@@ -82,11 +83,13 @@ const service = {
     // Quay lại giữ nguyên lựa chọn
     await page.locator('#back').click();
     await page.locator('#back').click();
+    await page.locator('#back').click(); // Xem lại → Sao lưu → Gói chức năng bổ sung → Thông tin
     await page.getByRole('radiogroup', { name: 'Loại phòng khám' }).waitFor({ timeout: 10000 });
     check('Quay lại bước Thông tin: vẫn là Nhi khoa', (await radio(/Nhi khoa/).getAttribute('aria-checked')) === 'true');
 
-    await next();
-    await next();
+    await next(); // → Gói chức năng bổ sung
+    await next(); // → Sao lưu
+    await next(); // → Xem lại
     await page.getByText('Xem lại trước khi cài').waitFor({ timeout: 10000 });
     await page.getByRole('button', { name: 'Cài đặt' }).click();
     await page.waitForTimeout(1200);

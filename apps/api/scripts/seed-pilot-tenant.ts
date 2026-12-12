@@ -7,6 +7,7 @@ import { seedPermissionCatalog } from '../src/infrastructure/persistence/seed-pe
 import { seedDefaultRolesForTenant } from '../src/infrastructure/persistence/seed-tenant-roles';
 import { seedTenantDefaultCatalogs } from '../src/infrastructure/persistence/seed-tenant-catalogs';
 import { seedTenantStarterCatalogs } from '../src/infrastructure/persistence/seed-starter-catalogs';
+import { parseModulePackList, setTenantModulePacks } from '../src/infrastructure/persistence/tenant-module.helper';
 
 /**
  * Tạo tenant + tài khoản `clinic_admin` ĐẦU TIÊN cho một phòng khám pilot thật (S4-06,
@@ -18,7 +19,7 @@ import { seedTenantStarterCatalogs } from '../src/infrastructure/persistence/see
  * — không dùng để tạo thêm tài khoản cho tenant đã có (dùng UI "Danh mục quản lý tài khoản" sau
  * khi đăng nhập lần đầu).
  *
- * Dùng: TENANT_NAME="..." ADMIN_USERNAME="..." ADMIN_FULL_NAME="..." [ADMIN_PASSWORD="..."] [TENANT_SPECIALTY=general|pediatric] \
+ * Dùng: TENANT_NAME="..." ADMIN_USERNAME="..." ADMIN_FULL_NAME="..." [ADMIN_PASSWORD="..."] [TENANT_SPECIALTY=general|pediatric] [TENANT_MODULES=vaccination,...] \
  *   pnpm --filter @nexamed/api run db:seed:pilot-tenant
  * Không truyền ADMIN_PASSWORD thì script tự sinh mật khẩu mạnh và in ra ĐÚNG MỘT LẦN — không
  * lưu lại ở đâu khác, phải đổi ngay sau lần đăng nhập đầu (`mustChangePassword`, đã enforce sẵn
@@ -48,6 +49,8 @@ async function main() {
   const specialtyParsed = specialtyIdSchema.safeParse(process.env.TENANT_SPECIALTY?.trim() || DEFAULT_SPECIALTY_ID);
   if (!specialtyParsed.success) throw new Error('TENANT_SPECIALTY không hợp lệ: chỉ nhận general hoặc pediatric.');
   const specialty = specialtyParsed.data;
+  // Gói chức năng bổ sung theo công ty (#341), cách nhau bằng dấu phẩy; không đặt = không bật gói nào. Mã lạ thì dừng NGAY, không tạo gì.
+  const modules = parseModulePackList(process.env.TENANT_MODULES);
   const adminPasswordInput = process.env.ADMIN_PASSWORD?.trim();
   const generatedPassword = adminPasswordInput ? null : generateStrongPassword();
   const adminPassword = adminPasswordInput ?? generatedPassword!;
@@ -85,6 +88,7 @@ async function main() {
     await seedDefaultRolesForTenant(prisma, tenant.id, SYSTEM_ACTOR, specialty);
     await seedTenantDefaultCatalogs(prisma, tenant.id, SYSTEM_ACTOR);
     await seedTenantStarterCatalogs(prisma, tenant.id, SYSTEM_ACTOR);
+    await prisma.$transaction((tx) => setTenantModulePacks(tx, tenant.id, SYSTEM_ACTOR, modules));
     const adminRole = await prisma.role.findFirstOrThrow({ where: { tenantId: tenant.id, name: 'clinic_admin' } });
     await prisma.userRole.create({
       data: {

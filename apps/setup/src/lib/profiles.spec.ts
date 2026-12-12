@@ -131,6 +131,24 @@ describe('validateAnswers', () => {
     expect(row(lan)).toBe('Đa khoa');
     expect(row({ ...lan, specialty: 'pediatric' })).toBe('Nhi khoa');
   });
+  it('gói chức năng bổ sung: bỏ trống = không gói nào, chọn được, mã lạ/trùng là lỗi ở ô modules, SaaS không có ô này (#341)', () => {
+    const blank = validateAnswers(lan);
+    expect(blank.ok && blank.value.modules).toEqual([]);
+    const picked = validateAnswers({ ...lan, modules: ['vaccination'] });
+    expect(picked.ok && picked.value.modules).toEqual(['vaccination']);
+    for (const bad of [['khong-co'], ['vaccination', 'vaccination'], 'vaccination']) {
+      const res = validateAnswers({ ...lan, modules: bad as never });
+      expect(res.ok).toBe(false);
+      if (!res.ok) expect(Object.keys(res.errors)).toEqual(['modules']);
+    }
+    const saas = validateAnswers({ profile: 'saas', domain: 'nexamed.vn', operatorFullName: 'Vận Hành', operatorUsername: 'vanhanh', operatorPassword: 'Vanhanh@2026!', operatorPasswordConfirm: 'Vanhanh@2026!', backupDir: 'D:\\b', backupHourVn: 2, modules: ['vaccination'] });
+    expect(saas.ok && saas.value.modules).toBeUndefined();
+  });
+  it('bảng "Xem lại" có dòng Gói chức năng bổ sung (LAN và VPS), mặc định nói rõ không chọn gói nào', () => {
+    const row = (a: InstallAnswers) => buildPlan(a).summary.find((r) => r[0] === 'Gói chức năng bổ sung')?.[1];
+    expect(row(lan)).toBe('Không chọn gói nào');
+    expect(row({ ...lan, modules: ['vaccination'] })).toBe('Tiêm chủng & vắc-xin');
+  });
   it('gom lỗi theo từng ô', () => {
     const checked = validateAnswers({ ...lan, lanAddress: '999.1.1.1', webPort: 0, adminUsername: 'a', backupDir: 'abc', backupHourVn: 30 });
     expect(checked.ok).toBe(false);

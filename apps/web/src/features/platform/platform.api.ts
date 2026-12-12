@@ -8,6 +8,7 @@ import type {
   PlatformOperator,
   PlatformSessionResponse,
   PlatformTenantDetail,
+  ModulePackId,
   ResetTenantAdminPasswordResponse,
   UpdatePlatformTenantRequest,
 } from '@nexamed/shared';
@@ -67,6 +68,7 @@ export function listTenants(params: { q: string; status: 'all' | 'active' | 'sus
 export const getTenant = (id: string) => call<PlatformTenantDetail>('GET', `/platform/tenants/${id}`);
 export const createTenant = (body: CreatePlatformTenantRequest) => call<CreatePlatformTenantResponse>('POST', '/platform/tenants', body);
 export const updateTenant = (id: string, body: UpdatePlatformTenantRequest) => call<PlatformTenantDetail>('PATCH', `/platform/tenants/${id}`, body);
+export const updateTenantModules = (id: string, enabled: ModulePackId[]) => call<PlatformTenantDetail>('PUT', `/platform/tenants/${id}/modules`, { enabled });
 export const suspendTenant = (id: string, version: number, reason: string) => call<PlatformTenantDetail>('POST', `/platform/tenants/${id}/suspend`, { version, reason });
 export const unsuspendTenant = (id: string, version: number) => call<PlatformTenantDetail>('POST', `/platform/tenants/${id}/unsuspend`, { version });
 export const changeTenantCode = (id: string, version: number, newCode: string, reason: string) =>

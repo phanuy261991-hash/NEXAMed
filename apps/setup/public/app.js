@@ -3,7 +3,7 @@
 (function () {
   'use strict';
 
-  var INSTALL_LABEL = { check: 'Kiểm tra máy', profile: 'Kiểu triển khai', info: 'Thông tin', backup: 'Sao lưu', review: 'Xem lại', progress: 'Đang cài', otp: 'Kích hoạt OTP', done: 'Hoàn tất' };
+  var INSTALL_LABEL = { check: 'Kiểm tra máy', profile: 'Kiểu triển khai', info: 'Thông tin', modules: 'Gói chức năng bổ sung', backup: 'Sao lưu', review: 'Xem lại', progress: 'Đang cài', otp: 'Kích hoạt OTP', done: 'Hoàn tất' };
   var UPGRADE_LABEL = { check: 'Kiểm tra máy', current: 'Bản đang chạy', progress: 'Đang nâng cấp', done: 'Hoàn tất' };
   var PROFILES = {
     lan: { name: 'Tại phòng khám', sub: 'Máy tại cơ sở (PC Windows, máy chủ, NAS)', badge: ['Phổ biến nhất', ''], bullets: ['Nhân viên vào bằng địa chỉ IP trong mạng nội bộ', 'Dữ liệu nằm hoàn toàn tại cơ sở', 'Không cần Internet để dùng'] },
@@ -15,9 +15,10 @@
 
   var S = {
     detect: null, scene: 'install', step: 'check', profile: 'lan',
-    a: { backupHourVn: 2, backupRetentionDays: 14, webPort: 80, lanAddress: '', specialty: 'general' },
+    a: { backupHourVn: 2, backupRetentionDays: 14, webPort: 80, lanAddress: '', specialty: 'general', modules: [] },
     pre: null, errors: {}, extra: [], password: null, cert: null, review: null, job: null, result: null, otp: null,
     ack: false, ackKey: false, keyDownloaded: false, busy: false, error: null, closed: false, skipDns: false, timer: null,
+    mods: null, modsError: null, modsSaving: false, modsSaved: false,
     cleanup: null, cleanupError: false, cleanDlg: false, cleanAck: false, cleaning: false, cleanJob: null, cleanJustDone: false, cleanTimer: null,
   };
 
@@ -36,7 +37,8 @@
 
   function stepIds() {
     if (S.scene === 'upgrade') return ['check', 'current', 'progress', 'done'];
-    return ['check', 'profile', 'info', 'backup', 'review', 'progress'].concat(S.profile === 'saas' ? ['otp'] : [], ['done']);
+    // Gói chức năng bổ sung (#341) chỉ có ở LAN/VPS; SaaS do nhà vận hành bật theo từng công ty ở khu quản trị.
+    return ['check', 'profile', 'info'].concat(S.profile === 'saas' ? [] : ['modules'], ['backup', 'review', 'progress']).concat(S.profile === 'saas' ? ['otp'] : [], ['done']);
   }
   function labelOf(id) { return (S.scene === 'upgrade' ? UPGRADE_LABEL : INSTALL_LABEL)[id]; }
 
@@ -89,6 +91,21 @@
     }).join('');
     return '<div class="box"><span class="t">Loại phòng khám</span><div class="cards" role="radiogroup" aria-label="Loại phòng khám" style="grid-template-columns:repeat(2,minmax(0,1fr))">' + cards + '</div>' +
       (S.errors.specialty ? '<span class="hint bad">' + esc(S.errors.specialty) + '</span>' : '<p class="hint" style="margin:10px 0 0">Đổi sau được ở Quản trị, Cấu hình hệ thống, Chi nhánh.</p>') + '</div>';
+  }
+
+  /** Gói chức năng bổ sung theo công ty (#341, mockup N4 màn 6): thẻ chọn nhiều, mặc định không chọn gói nào. Thêm gói mới = thêm một dòng ở MODULE_PACKS (và validators.ts). */
+  var MODULE_PACKS = [{ id: 'vaccination', name: 'Tiêm chủng & vắc-xin', desc: 'Sổ tiêm chủng, danh mục vắc-xin và lịch tiêm, quản lý loại hàng Vắc-xin trong kho.', items: ['Tab Tiêm chủng ở hồ sơ bệnh nhân', 'Vắc-xin & lịch tiêm (Danh mục Chuyên môn)', 'Loại hàng Vắc-xin trong kho', 'In sổ tiêm chủng'] }];
+  function viewModules() {
+    var chosen = S.a.modules || [];
+    var cards = MODULE_PACKS.map(function (m) {
+      var on = chosen.indexOf(m.id) >= 0;
+      return '<button class="card" type="button" role="checkbox" aria-checked="' + on + '" data-module="' + m.id + '"><div style="display:flex;justify-content:space-between;align-items:flex-start"><h3>' + esc(m.name) + '</h3><span class="tick" aria-hidden="true">' + (on ? '✓' : '') + '</span></div><p>' + esc(m.desc) + '</p><ul>' + m.items.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul></button>';
+    }).join('');
+    return '<div><h2>Gói chức năng bổ sung</h2><p class="lead">Chọn các gói phòng khám đã đăng ký. Gói không chọn sẽ không hiển thị bất cứ thứ gì trong phần mềm.</p></div>' +
+      '<div class="box"><span class="t">Gói có thể chọn</span><div class="cards" role="group" aria-label="Gói chức năng bổ sung">' + cards +
+      '<div class="card more"><b>Các gói khác</b><span>Gói mới sẽ xuất hiện ở đây khi được phát hành; màn này dùng chung cho mọi gói.</span></div></div>' +
+      (S.errors.modules ? '<span class="hint bad">' + esc(S.errors.modules) + '</span>' : '') +
+      '<p class="hint" style="margin:12px 0 0">Đổi sau được: chạy lại trình cài đặt ở chế độ "Cấu hình gói" (không cài lại, không mất dữ liệu). Tắt gói chỉ ẩn chức năng, dữ liệu đã ghi vẫn giữ.</p></div>';
   }
 
   function viewInfo() {
@@ -219,6 +236,36 @@
       '<label class="ack"><input type="checkbox" id="cleanAck"' + (S.cleanAck ? ' checked' : '') + '><span>Tôi hiểu các bản này sẽ không quay lui được nữa.</span></label></div>' +
       '<div class="dialog-f"><button class="btn" type="button" id="cleanCancel">Huỷ</button><button class="btn danger" type="button" id="cleanGo"' + (S.cleanAck ? '' : ' disabled') + '>Dọn ' + n + ' bản cũ</button></div></div></div>';
   }
+  /** "Cấu hình gói" (#341): đổi gói chức năng bổ sung của hệ thống đã cài, không cài lại, không mất dữ liệu. Chỉ hiện khi áp dụng được (LAN/VPS đã cài xong). */
+  function modsDirty() { var m = S.mods; if (!m) return false; return m.draft.length !== m.enabled.length || m.draft.some(function (x) { return m.enabled.indexOf(x) < 0; }); }
+  function modulesBlock() {
+    if (S.step !== 'current') return '';
+    var head = '<span class="t">Gói chức năng bổ sung</span>';
+    if (S.modsError && !S.mods) return '<div class="box col">' + head + '<div class="err"><span>' + esc(S.modsError) + '</span><span class="sub">Kiểm tra Docker đang chạy rồi bấm Thử lại.</span></div><div class="row-actions"><button class="btn" type="button" id="modsReload">Thử lại</button></div></div>';
+    if (!S.mods) return '<div class="box col">' + head + '<div class="checks">' + check('run', 'Đang đọc gói đang bật…', '', '') + '</div></div>';
+    if (!S.mods.available) return '';
+    var cards = MODULE_PACKS.map(function (m) {
+      var on = S.mods.draft.indexOf(m.id) >= 0;
+      return '<button class="card" type="button" role="checkbox" aria-checked="' + on + '" data-mod-pack="' + m.id + '"' + (S.modsSaving ? ' disabled' : '') + '><div style="display:flex;justify-content:space-between;align-items:flex-start"><h3>' + esc(m.name) + '</h3><span class="tick" aria-hidden="true">' + (on ? '✓' : '') + '</span></div><p>' + esc(m.desc) + '</p></button>';
+    }).join('');
+    return '<div class="box col">' + head + '<p class="lead" style="margin:0">Chọn các gói phòng khám đã đăng ký. Tắt gói chỉ ẩn chức năng, dữ liệu đã ghi vẫn giữ. Nhân viên thấy thay đổi sau khi tải lại trang.</p><div class="cards" role="group" aria-label="Gói chức năng bổ sung">' + cards + '</div>' +
+      (S.modsError ? '<div class="err"><span>' + esc(S.modsError) + '</span></div>' : '') +
+      '<div class="row-actions">' + (S.modsSaved && !modsDirty() ? '<span class="muted" role="status">Đã lưu.</span>' : '') + '<button class="btn primary" type="button" id="modsSave"' + (!modsDirty() || S.modsSaving ? ' disabled' : '') + '>' + (S.modsSaving ? 'Đang lưu…' : 'Lưu gói') + '</button></div></div>';
+  }
+  function loadModules() {
+    S.modsError = null;
+    return api('/modules').then(function (m) {
+      if (m.error) { S.mods = null; S.modsError = m.error; } else { S.mods = { available: m.available, enabled: m.enabled.slice(), draft: m.enabled.slice() }; }
+      render();
+    }).catch(function (e) { S.mods = null; S.modsError = e.message; render(); });
+  }
+  function saveModules() {
+    S.modsSaving = true; S.modsSaved = false; S.modsError = null; render();
+    api('/modules', { enabled: S.mods.draft }).then(function (r) {
+      S.modsSaving = false; S.modsSaved = true; S.mods.enabled = r.enabled.slice(); S.mods.draft = r.enabled.slice(); render();
+    }).catch(function (e) { S.modsSaving = false; S.modsError = e.message; render(); });
+  }
+
   function cleanupBlock() {
     if (S.step !== 'current') return '';
     var head = '<span class="t">Dọn gói cũ</span>';
@@ -286,7 +333,7 @@
     if (d.upToDate) body += '<div class="done-box"><b style="font-size:16px">Hệ thống đã là bản mới nhất.</b><span>Không cần nâng cấp. Để cập nhật, giải nén gói cài đặt mới đè lên thư mục này rồi chạy lại nexamed-setup.</span></div>';
     else if (d.packageVersion) body += releaseNotesBlock(d.releaseNotes) + '<div class="alert">Hệ thống tự sao lưu trước khi nâng cấp. Nâng cấp mất vài phút, nhân viên không dùng được trong lúc này.</div>';
     if (d.lastUpgrade) body += '<div class="alert">Lần nâng cấp gần nhất (' + esc(d.lastUpgrade.from) + ' → ' + esc(d.lastUpgrade.to) + ') có thể quay lui bằng bản sao lưu đã lưu. <button class="btn" type="button" id="rollbackBtn" style="margin-left:8px">Quay lui về bản cũ</button></div>';
-    return body + cleanupBlock() + errBox(S.error);
+    return body + modulesBlock() + cleanupBlock() + errBox(S.error);
   }
 
   function viewOtp() {
@@ -342,7 +389,7 @@
     $('steps').innerHTML = '<div class="brandline">NEXAMed</div><div class="brandsub">Trình cài đặt' + (S.detect ? ' · ' + esc(S.detect.setupVersion) : '') + '</div>' +
       ids.map(function (id, i) { return '<div class="step' + (i === idx ? ' on' : i < idx ? ' done' : '') + '"><span class="n">' + (i < idx ? '✓' : i + 1) + '</span>' + labelOf(id) + '</div>'; }).join('');
 
-    var views = { check: viewCheck, profile: viewProfile, info: viewInfo, backup: viewBackup, review: viewReview, progress: viewProgress, current: viewCurrent, otp: viewOtp, done: viewDone };
+    var views = { check: viewCheck, profile: viewProfile, info: viewInfo, modules: viewModules, backup: viewBackup, review: viewReview, progress: viewProgress, current: viewCurrent, otp: viewOtp, done: viewDone };
     var active = document.activeElement && document.activeElement.id;
     var sel = active && document.activeElement.selectionStart != null ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
     $('body').innerHTML = '<form id="stepform" novalidate>' + views[S.step]() + '</form>';
@@ -365,7 +412,7 @@
           '<button class="btn primary" type="submit" form="stepform"' + (bad || S.busy ? ' disabled' : '') + '>Tiếp tục</button></span>';
       }
       case 'profile': return back(false) + '<button class="btn primary" type="submit" form="stepform">Tiếp tục</button>';
-      case 'info': case 'backup': return back(false) + '<button class="btn primary" type="submit" form="stepform"' + busy + '>' + (S.busy ? 'Đang kiểm tra…' : 'Tiếp tục') + '</button>';
+      case 'info': case 'modules': case 'backup': return back(false) + '<button class="btn primary" type="submit" form="stepform"' + busy + '>' + (S.busy ? 'Đang kiểm tra…' : 'Tiếp tục') + '</button>';
       case 'review': return back(false) + '<button class="btn primary big" type="submit" form="stepform"' + (busy || !S.review ? ' disabled' : '') + '>Cài đặt</button>';
       case 'current': {
         var can = S.detect && S.detect.packageVersion && !S.detect.upToDate;
@@ -388,7 +435,7 @@
 
   function onEnter(id) {
     if (id === 'check') loadPre();
-    if (id === 'current') { loadCleanup(); if (S.cleaning) pollClean(); }
+    if (id === 'current') { loadModules(); loadCleanup(); if (S.cleaning) pollClean(); }
     if (id === 'review') loadReview();
     if (id === 'progress') startPolling();
     if (id === 'otp') loadOtp();
@@ -455,6 +502,7 @@
     if (id === 'check') return go(S.scene === 'upgrade' ? 'current' : 'profile');
     if (id === 'profile') return go('info');
     if (id === 'info') return submitInfo();
+    if (id === 'modules') return go('backup');
     if (id === 'backup') return submitBackup();
     if (id === 'review') { S.error = null; return api('/install', payload()).then(function () { S.job = null; go('progress'); }).catch(function (e) { S.errors = e.details || {}; S.error = e.message; if (e.details) go(guessStepForErrors(e.details)); else render(); }); }
     if (id === 'current') return api('/upgrade', {}).then(function () { S.job = null; go('progress'); }).catch(function (e) { S.error = e.message; render(); });
@@ -494,7 +542,7 @@
       }
       return true;
     });
-    step.then(function (ok) { S.busy = false; if (ok) { S.extra = []; go('backup'); } else render(); })
+    step.then(function (ok) { S.busy = false; if (ok) { S.extra = []; go(p === 'saas' ? 'backup' : 'modules'); } else render(); })
       .catch(function (e) { S.busy = false; S.error = e.message; render(); });
   }
 
@@ -534,6 +582,7 @@
     var t = e.target.closest ? e.target : null; if (!t) return;
     var b;
     if ((b = t.closest('[data-profile]'))) { S.profile = b.getAttribute('data-profile'); S.errors = {}; return render(); }
+    if ((b = t.closest('[data-module]'))) { var mid = b.getAttribute('data-module'), cur = S.a.modules || [], at = cur.indexOf(mid); S.a.modules = at >= 0 ? cur.filter(function (x) { return x !== mid; }) : cur.concat([mid]); delete S.errors.modules; return render(); }
     if ((b = t.closest('[data-specialty]'))) { S.a.specialty = b.getAttribute('data-specialty'); delete S.errors.specialty; return render(); }
     if ((b = t.closest('[data-copy]'))) { var old = b.textContent; copyText(b.getAttribute('data-copy')).then(function () { b.textContent = 'Đã chép'; setTimeout(function () { b.textContent = old; }, 1500); }); return; }
     if (t.closest('#back')) { var ids = stepIds(); var i = ids.indexOf(S.step); return go(S.step === 'progress' ? 'review' : ids[Math.max(0, i - 1)]); }
@@ -542,6 +591,9 @@
     if (t.closest('#cleanCancel') || t.id === 'cleanScrim') return closeCleanDialog();
     if (t.closest('#cleanGo')) { if (S.cleanAck) startClean(); return; }
     if (t.closest('#cleanReload')) return loadCleanup();
+    if (t.closest('#modsReload')) return loadModules();
+    if (t.closest('#modsSave')) { if (modsDirty() && !S.modsSaving) saveModules(); return; }
+    if ((b = t.closest('[data-mod-pack]'))) { if (S.modsSaving || !S.mods) return; var pid = b.getAttribute('data-mod-pack'), at2 = S.mods.draft.indexOf(pid); S.mods.draft = at2 >= 0 ? S.mods.draft.filter(function (x) { return x !== pid; }) : S.mods.draft.concat([pid]); S.modsSaved = false; return render(); }
     if (t.closest('#retry')) { var path = S.scene === 'upgrade' || (S.job && S.job.kind !== 'install') ? '/upgrade' : '/install'; return api(path, { retry: true }).then(function () { S.job.state = 'running'; startPolling(); render(); }).catch(function (er) { S.error = er.message; render(); }); }
     if (t.closest('#rollbackBtn')) {
       if (!window.confirm('Khôi phục dữ liệu về thời điểm trước lần nâng cấp gần nhất? Dữ liệu nhập SAU lần nâng cấp đó sẽ mất.')) return;

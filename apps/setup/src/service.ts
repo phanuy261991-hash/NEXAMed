@@ -17,7 +17,9 @@ import { type BundledReleaseNotes, loadBundledReleaseNotes, notesForUpgrade } fr
 import { getEnvValue } from './lib/env-file';
 import { keyFingerprint } from './lib/key-fingerprint';
 import { buildKeyFileText } from './lib/keyfile';
+import { readInstalledTenantId, runModulesScript } from './lib/modules';
 import { type InstallAnswers, buildPlan, validateAnswers } from './lib/profiles';
+import { validateModules, type ModulePackId } from './lib/validators';
 import { qrSvg } from './lib/qr';
 import { generateTempPassword, randomHex } from './lib/secrets';
 import { base32Encode, buildOtpAuthUri, groupSecret, verifyTotp } from './lib/totp';
@@ -319,6 +321,34 @@ export class SetupService {
     this.jobKind = 'rollback';
     void this.job.run();
     return { ok: true };
+  }
+
+  /**
+   * "Cấu hình gói" (#341): gói chức năng bổ sung đang bật của công ty đã cài. `available=false` khi không áp dụng (chưa cài xong hoặc SaaS: nhà vận hành bật ở khu quản trị).
+   * Lỗi đọc (Docker/CSDL chưa sẵn sàng) trả `error` tiếng Việt để giao diện hiện banner kèm "Thử lại", không ném lỗi thô.
+   */
+  async modulesView(): Promise<{ available: boolean; enabled: ModulePackId[]; error: string | null }> {
+    const tenantId = (await this.detect()).installedVersion ? await readInstalledTenantId(this.env.workDir) : null;
+    if (!tenantId) return { available: false, enabled: [], error: null };
+    try {
+      return { available: true, enabled: (await runModulesScript(this.docker, tenantId, undefined)).after, error: null };
+    } catch (error) {
+      return { available: true, enabled: [], error: error instanceof Error ? error.message : 'Không đọc được gói chức năng.' };
+    }
+  }
+
+  /** Đặt đúng danh sách gói (rỗng = tắt hết). Tắt gói chỉ ẩn chức năng, không xoá dữ liệu. */
+  async applyModules(input: unknown): Promise<{ ok: true; enabled: ModulePackId[] } | { ok: false; error: string }> {
+    if (this.job?.view().state === 'running') return { ok: false, error: 'Đang chạy, vui lòng chờ.' };
+    const checked = validateModules(input ?? []);
+    if (!checked.ok) return { ok: false, error: checked.error };
+    const tenantId = (await this.detect()).installedVersion ? await readInstalledTenantId(this.env.workDir) : null;
+    if (!tenantId) return { ok: false, error: 'Chỉ đổi được gói khi hệ thống đã cài xong (kiểu tại phòng khám hoặc VPS).' };
+    try {
+      return { ok: true, enabled: (await runModulesScript(this.docker, tenantId, checked.value)).after };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Không đổi được gói chức năng.' };
+    }
   }
 
   /** Bản phải giữ khi dọn gói cũ, hoặc `null` nếu hệ thống chưa cài xong (không có gì để dọn). */

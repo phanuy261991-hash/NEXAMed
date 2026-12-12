@@ -94,6 +94,7 @@ Khách chỉ dùng được địa chỉ tên miền phụ `<mã>.tenmien.vn`. T
 Ở trang chi tiết công ty:
 - **Khoá công ty / Mở khoá công ty:** tạm ngưng hoặc cho dùng lại.
 - **Đặt lại mật khẩu quản trị của công ty:** hiện mật khẩu tạm một lần.
+- **Gói chức năng bổ sung:** bật/tắt công tắc của từng gói (hiện có "Tiêm chủng & vắc-xin") rồi bấm "Lưu"; thấy "Đã lưu." là xong. Tắt gói chỉ ẩn chức năng, dữ liệu đã ghi vẫn giữ. Nhân viên của công ty thấy thay đổi sau khi tải lại trang. Thao tác được ghi vào nhật ký vận hành.
 - Sửa thông tin liên hệ và ghi chú nội bộ. Mã công ty và tên miền phụ không sửa được.
 
 ## 8. Gia hạn chứng chỉ wildcard

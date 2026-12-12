@@ -75,6 +75,7 @@ const PUBLIC_ROUTES = new Set<string>([
   'POST /api/v1/platform/tenants',
   'GET /api/v1/platform/tenants/:id',
   'PATCH /api/v1/platform/tenants/:id',
+  'PUT /api/v1/platform/tenants/:id/modules',
   'POST /api/v1/platform/tenants/:id/suspend',
   'POST /api/v1/platform/tenants/:id/unsuspend',
   'POST /api/v1/platform/tenants/:id/change-code',
@@ -99,6 +100,8 @@ const LOGIN_ONLY_ROUTES = new Set<string>([
   'GET /api/v1/users/me/login-history',
   'PATCH /api/v1/users/me',
   // Cấu hình tối thiểu tự-phục vụ (mọi nhân viên cần đọc để UI hoạt động đúng, không lộ dữ liệu nghiệp vụ).
+  // Gói chức năng bổ sung đang bật của công ty (#341) — mọi nhân viên cần biết để ẩn/hiện menu và tab; chỉ trả danh sách mã gói.
+  'GET /api/v1/clinic/modules',
   'GET /api/v1/clinic-settings/deferred-payment-enabled',
   'GET /api/v1/clinic-settings/allow-staff-self-schedule-enabled',
   'GET /api/v1/clinic-settings/cashier-shift-required-enabled',

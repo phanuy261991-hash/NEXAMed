@@ -180,6 +180,12 @@ export function createSetupServer(options: ServerOptions): Server {
         const started = await service.beginRollback();
         return sendJson(res, started.ok ? 200 : 409, started.ok ? { data: { ok: true } } : { error: { message: started.error } });
       }
+      case 'GET /api/modules':
+        return sendJson(res, 200, { data: await service.modulesView() });
+      case 'POST /api/modules': {
+        const applied = await service.applyModules(body.enabled);
+        return sendJson(res, applied.ok ? 200 : 409, applied.ok ? { data: applied } : { error: { message: applied.error } });
+      }
       case 'GET /api/cleanup':
         return sendJson(res, 200, { data: await service.cleanupView() });
       case 'POST /api/cleanup': {

@@ -157,6 +157,7 @@ model Tenant {
   patientConditions           PatientCondition[]
   insuranceCards              InsuranceCard[]
   patientBirthHistories       PatientBirthHistory[]
+  tenantModules               TenantModule[]
   drugInteractions            DrugInteraction[]
   patientExternalMedications  PatientExternalMedication[]
   patientDocuments            PatientDocument[]
@@ -4567,6 +4568,29 @@ model PatientBirthHistory {
 
   @@unique([tenantId, id])
   @@map("patient_birth_history")
+}
+
+// "Gói chức năng bổ sung" theo CÔNG TY (#341, N4 Tiêm chủng) — một dòng cho mỗi mô-đun đang bật/tắt. Công ty chưa có dòng = mọi gói bổ sung tắt.
+// Mã mô-đun ở packages/shared/src/module-pack.ts (Zod kiểm; DB chỉ chặn rỗng/quá dài). Theo công ty, không branch_id.
+model TenantModule {
+  id         String  @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId   String  @map("tenant_id") @db.Uuid
+  moduleCode String  @map("module_code")
+  isEnabled  Boolean @default(true) @map("is_enabled")
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, id])
+  @@map("tenant_module")
 }
 
 // Thuốc bệnh nhân đang dùng NGOÀI phòng khám (#338) — chọn đúng MỘT trong `drugId` (thuốc trong danh mục) hoặc `activeIngredientCode` (mã hoạt chất), CHECK ở DB.

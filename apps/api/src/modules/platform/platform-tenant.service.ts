@@ -26,6 +26,7 @@ import type {
   ResetTenantAdminPasswordResponse,
   SuspendPlatformTenantRequest,
   UnsuspendPlatformTenantRequest,
+  UpdatePlatformTenantModulesRequest,
   UpdatePlatformTenantRequest,
 } from '@nexamed/shared';
 import type { RequestMeta } from '../../common/request-meta';
@@ -33,6 +34,7 @@ import { generateTempPassword } from '../../infrastructure/crypto/temp-password'
 import { seedDefaultRolesForTenant } from '../../infrastructure/persistence/seed-tenant-roles';
 import { seedTenantDefaultCatalogs } from '../../infrastructure/persistence/seed-tenant-catalogs';
 import { seedTenantStarterCatalogs } from '../../infrastructure/persistence/seed-starter-catalogs';
+import { readEnabledModulePacks, setTenantModulePacks } from '../../infrastructure/persistence/tenant-module.helper';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { TenantHostService } from '../tenant-context/tenant-host.service';
 import { PlatformAuditRepository } from './platform-audit.repository';
@@ -109,6 +111,7 @@ export class PlatformTenantService {
           await seedDefaultRolesForTenant(tx, tenantId, operatorId, dto.specialty);
           await seedTenantDefaultCatalogs(tx, tenantId, operatorId);
           await seedTenantStarterCatalogs(tx, tenantId, operatorId);
+          await setTenantModulePacks(tx, tenantId, operatorId, dto.modules, { ip: meta.ip, userAgent: meta.userAgent });
           const adminRole = await tx.role.findFirstOrThrow({ where: { tenantId, name: ADMIN_ROLE, deletedAt: null } });
           const admin = await tx.userAccount.create({
             data: {
@@ -142,6 +145,16 @@ export class PlatformTenantService {
     );
     if (count === 0) await this.throwMissingOrConcurrent(id);
     await this.audit.append({ operatorId, action: 'platform.tenant_updated', targetTenantId: id, ip: meta.ip, userAgent: meta.userAgent });
+    return this.get(id);
+  }
+
+  /** Bật/tắt "gói chức năng bổ sung" của công ty (#341) — chỉ nhà vận hành; ghi cả nhật ký của công ty (`audit_log`) lẫn nhật ký vận hành nền tảng. */
+  async updateModules(id: string, dto: UpdatePlatformTenantModulesRequest, operatorId: string, meta: RequestMeta): Promise<PlatformTenantDetail> {
+    if (!(await this.tenants.findById(id))) throw new TenantNotFoundError();
+    const result = await this.unitOfWork.runInTenantScope(id, (tx) => setTenantModulePacks(tx, id, operatorId, dto.enabled, { ip: meta.ip, userAgent: meta.userAgent }));
+    if (result.changed) {
+      await this.audit.append({ operatorId, action: 'platform.tenant_modules_changed', targetTenantId: id, note: `${result.before.join(',') || '(không)'} → ${result.after.join(',') || '(không)'}`, ip: meta.ip, userAgent: meta.userAgent });
+    }
     return this.get(id);
   }
 
@@ -256,6 +269,7 @@ export class PlatformTenantService {
 
   private async toDetail(tenant: Tenant, counts: TenantUsageCounts): Promise<PlatformTenantDetail> {
     const suspendedBy = tenant.suspendedBy ? await this.operators.findById(tenant.suspendedBy) : null;
+    const enabledModules = await this.unitOfWork.runInTenantScope(tenant.id, (tx) => readEnabledModulePacks(tx, tenant.id));
     return {
       ...this.toSummary(tenant, counts),
       version: tenant.version,
@@ -263,6 +277,7 @@ export class PlatformTenantService {
       suspendedAt: tenant.suspendedAt?.toISOString() ?? null,
       suspendedReason: tenant.suspendedReason,
       suspendedByName: suspendedBy?.fullName ?? null,
+      enabledModules,
     };
   }
 }

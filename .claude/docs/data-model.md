@@ -256,6 +256,8 @@ Cân nặng/chiều cao lưu số nguyên (gram, mm) để tránh số thực; n
 
 **Vòng đầu (gói Nhi N1, #330)**: cột `head_circumference_mm` (INT, mm, CHECK 1–800), nhập ở chi nhánh loại Nhi cho bé dưới 6 tuổi.
 
+**Gói chức năng bổ sung theo công ty (#341)**: bảng `tenant_module` (`module_code`, `is_enabled`; không `branch_id`; công ty chưa có dòng = mọi gói tắt). Mã gói hợp lệ ở `packages/shared/src/module-pack.ts` (Zod), DB chỉ chặn chuỗi rỗng/quá dài. Ghi CHỈ qua `infrastructure/persistence/tenant-module.helper.ts`; API dùng `@RequireModulePack(...)` → 409 `MODULE_NOT_ENABLED`. Chi tiết `docs/ERD-3.md`.
+
 ### patient_birth_history (gói Nhi N1, `docs/DECISIONS.md` #330/#331)
 1–1 với `patient` (theo bệnh nhân, CHUNG cả công ty — không `branch_id`): `gestational_age_weeks`, `delivery_method` (MÃ danh mục `BIRTH_DELIVERY_METHOD` — quản lý ở Danh mục dùng chung, chỉ hiện khi công ty có chi nhánh Nhi; 3 mã seed `NORMAL`/`CESAREAN`/`ASSISTED`), `birth_weight_gram`, `birth_length_mm`, `birth_head_circumference_mm`, `apgar_1`, `apgar_5`, `note`. Mọi trường tuỳ chọn, CHECK khoảng ở CSDL (khớp `BIRTH_HISTORY_LIMITS` ở `packages/shared`). Quyền riêng `patient_birth_history.read/update`; ghi chỉ ở chi nhánh loại Nhi (409 `SPECIALTY_NOT_ENABLED`). `PUT /patients/:id/birth-history`: không `version` = tạo, có `version` = sửa (khoá lạc quan). Nhật ký chỉ ghi tên trường đổi. Chi tiết: `docs/ERD-3.md` mục 3.29.
 
