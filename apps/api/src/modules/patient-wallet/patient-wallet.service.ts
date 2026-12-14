@@ -386,7 +386,7 @@ export class PatientWalletService {
     return {
         items: page.map((r) => {
           // Chi nhánh nơi giao dịch xảy ra (phiếu quỹ → chi nhánh của quỹ; phiếu thu → chi nhánh của lượt khám) — web khoá nút mở phiếu khi khác chi nhánh người xem (Đợt 2, #233 Q5).
-          const where = r.cashVoucher?.cashAccount ?? r.invoice?.encounter ?? null;
+          const where = r.cashVoucher?.cashAccount ?? r.invoice ?? null;
           return {
           id: r.id,
           type: r.type,

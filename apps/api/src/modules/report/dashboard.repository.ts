@@ -211,8 +211,7 @@ export class DashboardRepository {
       SELECT ${vnDay('pay.paid_at')} AS d, COALESCE(SUM(CASE WHEN pay.type = 'PAYMENT' THEN pay.amount ELSE -pay.amount END), 0) AS net
         FROM payment pay
         JOIN invoice i ON i.tenant_id = pay.tenant_id AND i.id = pay.invoice_id
-        JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
-       WHERE pay.tenant_id = ${tenantId}::uuid AND e.branch_id = ${branchId}::uuid AND pay.deleted_at IS NULL AND i.deleted_at IS NULL
+       WHERE pay.tenant_id = ${tenantId}::uuid AND i.branch_id = ${branchId}::uuid AND pay.deleted_at IS NULL AND i.deleted_at IS NULL
          AND pay.paid_at >= ${start} AND pay.paid_at < ${end}
        GROUP BY 1`;
     return rows.map((r) => ({ date: r.d, amount: Number(r.net) }));
@@ -237,8 +236,7 @@ export class DashboardRepository {
         SELECT pay.invoice_id, SUM(CASE WHEN pay.type = 'PAYMENT' THEN pay.amount ELSE -pay.amount END) AS net
           FROM payment pay
           JOIN invoice i ON i.tenant_id = pay.tenant_id AND i.id = pay.invoice_id
-          JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
-         WHERE pay.tenant_id = ${tenantId}::uuid AND e.branch_id = ${branchId}::uuid AND pay.deleted_at IS NULL AND i.deleted_at IS NULL
+         WHERE pay.tenant_id = ${tenantId}::uuid AND i.branch_id = ${branchId}::uuid AND pay.deleted_at IS NULL AND i.deleted_at IS NULL
            AND pay.paid_at >= ${start} AND pay.paid_at < ${end}
          GROUP BY pay.invoice_id
       )
@@ -298,7 +296,7 @@ export class DashboardRepository {
           FROM invoice i
           JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
           JOIN patient p ON p.tenant_id = e.tenant_id AND p.id = e.patient_id
-         WHERE i.tenant_id = ${tenantId}::uuid AND e.branch_id = ${branchId}::uuid AND i.deleted_at IS NULL AND i.status::text = ANY(${statuses as string[]}::text[])
+         WHERE i.tenant_id = ${tenantId}::uuid AND i.branch_id = ${branchId}::uuid AND i.deleted_at IS NULL AND i.status::text = ANY(${statuses as string[]}::text[])
            AND (${doctorId}::uuid IS NULL OR e.doctor_id = ${doctorId}::uuid)
            AND e.checked_in_at >= ${start} AND e.checked_in_at < ${end}
          ORDER BY e.checked_in_at ASC, i.created_at ASC, i.id ASC`,
@@ -309,7 +307,7 @@ export class DashboardRepository {
           FROM invoice_line l
           JOIN invoice i ON i.tenant_id = l.tenant_id AND i.id = l.invoice_id
           JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
-         WHERE l.tenant_id = ${tenantId}::uuid AND l.deleted_at IS NULL AND e.branch_id = ${branchId}::uuid AND i.deleted_at IS NULL AND i.status::text = ANY(${statuses as string[]}::text[])
+         WHERE l.tenant_id = ${tenantId}::uuid AND l.deleted_at IS NULL AND i.branch_id = ${branchId}::uuid AND i.deleted_at IS NULL AND i.status::text = ANY(${statuses as string[]}::text[])
            AND (${doctorId}::uuid IS NULL OR e.doctor_id = ${doctorId}::uuid)
            AND e.checked_in_at >= ${start} AND e.checked_in_at < ${end}
          ORDER BY l.created_at ASC, l.id ASC`,
@@ -347,7 +345,7 @@ export class DashboardRepository {
         JOIN invoice i ON i.tenant_id = l.tenant_id AND i.id = l.invoice_id
         JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
        WHERE l.tenant_id = ${tenantId}::uuid AND l.deleted_at IS NULL AND l.source_stock_issue_line_id IS NULL
-         AND e.branch_id = ${branchId}::uuid AND i.deleted_at IS NULL AND i.status IN ('UNPAID', 'PAID')
+         AND i.branch_id = ${branchId}::uuid AND i.deleted_at IS NULL AND i.status IN ('UNPAID', 'PAID')
          AND e.checked_in_at >= ${start} AND e.checked_in_at < ${end}
        GROUP BY l.exam_type_name, l.line_total, l.discount_type, l.discount_value`;
     return rows.map((r) => ({ name: r.name, count: r.n, lineTotal: Number(r.line_total), discountType: r.discount_type, discountValue: r.discount_value === null ? null : Number(r.discount_value) }));
@@ -359,8 +357,7 @@ export class DashboardRepository {
       SELECT pay.method, pay.type, ${vnHour('pay.paid_at')} AS h, COUNT(*)::int AS n, SUM(pay.amount) AS amount
         FROM payment pay
         JOIN invoice i ON i.tenant_id = pay.tenant_id AND i.id = pay.invoice_id
-        JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
-       WHERE pay.tenant_id = ${tenantId}::uuid AND e.branch_id = ${branchId}::uuid AND pay.deleted_at IS NULL AND i.deleted_at IS NULL
+       WHERE pay.tenant_id = ${tenantId}::uuid AND i.branch_id = ${branchId}::uuid AND pay.deleted_at IS NULL AND i.deleted_at IS NULL
          AND pay.paid_at >= ${start} AND pay.paid_at < ${end}
        GROUP BY pay.method, pay.type, 3`;
     return rows.map((r) => ({ methodCode: r.method, type: r.type, hour: r.h, paymentCount: r.n, amount: Number(r.amount) }));
@@ -372,8 +369,7 @@ export class DashboardRepository {
       SELECT pay.type, COUNT(DISTINCT pay.invoice_id)::int AS n
         FROM payment pay
         JOIN invoice i ON i.tenant_id = pay.tenant_id AND i.id = pay.invoice_id
-        JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
-       WHERE pay.tenant_id = ${tenantId}::uuid AND e.branch_id = ${branchId}::uuid AND pay.deleted_at IS NULL AND i.deleted_at IS NULL
+       WHERE pay.tenant_id = ${tenantId}::uuid AND i.branch_id = ${branchId}::uuid AND pay.deleted_at IS NULL AND i.deleted_at IS NULL
          AND pay.paid_at >= ${start} AND pay.paid_at < ${end}
        GROUP BY pay.type`;
     return { collected: rows.find((r) => r.type === 'PAYMENT')?.n ?? 0, refunded: rows.find((r) => r.type === 'REFUND')?.n ?? 0 };

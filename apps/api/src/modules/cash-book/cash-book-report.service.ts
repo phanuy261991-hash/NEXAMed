@@ -272,7 +272,7 @@ export class CashBookReportService {
         const bucket = byTypeMap.get('INVOICE')!;
         const kind = row.type === 'PAYMENT' ? 'totalIncome' : 'totalExpense';
         bucket[kind] += Number(row.amount);
-        addToBranch(row.invoice.encounter.branchId, kind, Number(row.amount));
+        addToBranch(row.invoice.branchId, kind, Number(row.amount));
       }
       for (const row of voucherRows) {
         if (row.counterAccountId) continue; // Chuyển quỹ — không tính vào byType/tổng toàn phòng khám.

@@ -110,7 +110,7 @@ export class QualityReportRepository {
         FROM invoice i
         JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
        WHERE i.tenant_id = ${s.tenantId}::uuid AND i.deleted_at IS NULL AND i.status::text = 'UNPAID'
-         AND e.branch_id = ANY(${s.branchIds}::uuid[]) AND e.deleted_at IS NULL AND e.checked_in_at < ${todayStart}`;
+         AND i.branch_id = ANY(${s.branchIds}::uuid[]) AND e.deleted_at IS NULL AND e.checked_in_at < ${todayStart}`;
     return rows[0]?.n ?? 0;
   }
 

@@ -9,7 +9,7 @@ import { addDaysToDateString, getVietnamDateString, vietnamDayStartUtc } from '@
 import { AppModule } from '../../app.module';
 import { ResponseInterceptor } from '../../common/response.interceptor';
 import { DomainExceptionFilter } from '../../common/domain-exception.filter';
-import { createE2eHelpers } from '../../testing/e2e-helpers';
+import { createE2eHelpers, invoiceOwnerOf } from '../../testing/e2e-helpers';
 import { createTwoTenantFixture, getDefaultBranchId, SYSTEM_TEST_ACTOR, type TwoTenantFixture } from '../../testing/tenant-fixture';
 import { seedPermissionCatalog } from '../../infrastructure/persistence/seed-permissions';
 import { seedDefaultRolesForTenant } from '../../infrastructure/persistence/seed-tenant-roles';
@@ -74,6 +74,7 @@ describe('HTTP e2e — Báo cáo ngày (/api/v1/reports/daily)', () => {
       data: {
         tenantId: fixture.tenantA.id,
         encounterId,
+        ...(await invoiceOwnerOf(privileged, fixture.tenantA.id, encounterId)),
         invoiceNo: `PT-DR-${randomUUID().slice(0, 10)}`,
         status: opts.status,
         totalAmount: BigInt(opts.total),

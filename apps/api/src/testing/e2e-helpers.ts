@@ -6,6 +6,11 @@ import * as argon2 from 'argon2';
 import request from 'supertest';
 import { SYSTEM_TEST_ACTOR } from './tenant-fixture';
 
+/** Chi nhánh + bệnh nhân của lượt khám — spec tạo hoá đơn trực tiếp bằng Prisma phải điền 2 cột này (#341 lát 3b; FK 4 cột bắt khớp lượt khám). */
+export function invoiceOwnerOf(privileged: PrismaClient, tenantId: string, encounterId: string): Promise<{ branchId: string; patientId: string }> {
+  return privileged.encounter.findFirstOrThrow({ where: { tenantId, id: encounterId }, select: { branchId: true, patientId: true } });
+}
+
 /**
  * Hàm hỗ trợ dùng chung cho spec HTTP e2e có nhiều tài khoản/chi nhánh (Đợt 3 chi nhánh): tạo tài khoản gắn vai trò + chi nhánh, đăng nhập, tạo mặt hàng, nhập kho, tải file.
  * `app`/`privileged` được truyền dưới dạng hàm vì spec chỉ khởi tạo chúng trong `beforeAll`. Spec mới dùng bộ này thay vì chép lại các hàm giống nhau.

@@ -9,7 +9,7 @@ import { vietnamDayStartUtc } from '@nexamed/core';
 import { AppModule } from '../../app.module';
 import { ResponseInterceptor } from '../../common/response.interceptor';
 import { DomainExceptionFilter } from '../../common/domain-exception.filter';
-import { createE2eHelpers } from '../../testing/e2e-helpers';
+import { createE2eHelpers, invoiceOwnerOf } from '../../testing/e2e-helpers';
 import { createTwoTenantFixture, getDefaultBranchId, SYSTEM_TEST_ACTOR, type TwoTenantFixture } from '../../testing/tenant-fixture';
 import { seedIcd10Catalog } from '../../infrastructure/persistence/seed-icd10';
 import { seedPermissionCatalog } from '../../infrastructure/persistence/seed-permissions';
@@ -96,6 +96,7 @@ describe('HTTP e2e — Khám bệnh và vận hành (/api/v1/reports/operations)
       data: {
         tenantId: fixture.tenantA.id,
         encounterId,
+        ...(await invoiceOwnerOf(privileged, fixture.tenantA.id, encounterId)),
         invoiceNo: `PT-OP-${randomUUID().slice(0, 10)}`,
         status: opts.status,
         totalAmount: BigInt(opts.total),

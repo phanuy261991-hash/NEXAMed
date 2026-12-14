@@ -223,6 +223,7 @@ export class InvoiceRepository {
       data: {
         tenantId,
         encounterId,
+        ...(await this.ownerOfEncounter(tx, tenantId, encounterId)),
         invoiceNo,
         totalAmount: BigInt(computed.totalAmount),
         createdBy: actorId,
@@ -255,7 +256,7 @@ export class InvoiceRepository {
   findByEncounterId(tx: Prisma.TransactionClient, tenantId: string, branchId: string, encounterId: string): Promise<InvoiceWithLines | null> {
     return tx.invoice
       .findFirst({
-        where: { tenantId, encounterId, invoiceType: 'SERVICE', deletedAt: null, encounter: { branchId } },
+        where: { tenantId, encounterId, invoiceType: 'SERVICE', deletedAt: null, branchId },
         include: { ...LINE_WITH_ISSUE_INCLUDE, ...ENCOUNTER_CONTEXT_INCLUDE, ...ACTIVE_PAYMENT_INCLUDE, ...REFUND_HISTORY_INCLUDE },
       })
       .then((row) => (row ? { ...row, ...toPaymentSides(row.payments) } : null));
@@ -287,7 +288,7 @@ export class InvoiceRepository {
   findByIdWithLines(tx: Prisma.TransactionClient, tenantId: string, branchId: string, id: string): Promise<InvoiceWithLines | null> {
     return tx.invoice
       .findFirst({
-        where: { tenantId, id, deletedAt: null, encounter: { branchId } },
+        where: { tenantId, id, deletedAt: null, branchId },
         include: { ...LINE_WITH_ISSUE_INCLUDE, ...ENCOUNTER_CONTEXT_INCLUDE, ...ACTIVE_PAYMENT_INCLUDE, ...REFUND_HISTORY_INCLUDE },
       })
       .then((row) => (row ? { ...row, ...toPaymentSides(row.payments) } : null));
@@ -298,7 +299,7 @@ export class InvoiceRepository {
    * các hoá đơn DRUG theo thứ tự tạo — sắp ở JS (không tin thứ tự enum Postgres cho `invoiceType`). */
   async findAllForCombinedPrint(tx: Prisma.TransactionClient, tenantId: string, branchId: string, encounterId: string): Promise<InvoiceWithLines[]> {
     const rows = await tx.invoice.findMany({
-      where: { tenantId, encounterId, deletedAt: null, status: { not: 'CANCELLED' }, encounter: { branchId } },
+      where: { tenantId, encounterId, deletedAt: null, status: { not: 'CANCELLED' }, branchId },
       include: { ...LINE_WITH_ISSUE_INCLUDE, ...ENCOUNTER_CONTEXT_INCLUDE, ...ACTIVE_PAYMENT_INCLUDE, ...REFUND_HISTORY_INCLUDE },
       orderBy: { createdAt: 'asc' },
     });
@@ -374,6 +375,7 @@ export class InvoiceRepository {
       data: {
         tenantId,
         encounterId,
+        ...(await this.ownerOfEncounter(tx, tenantId, encounterId)),
         invoiceNo,
         invoiceType,
         totalAmount,
@@ -383,6 +385,11 @@ export class InvoiceRepository {
     });
     await tx.invoiceLine.createMany({ data: lines.map((line) => this.toLineData(tenantId, invoice.id, actorId, line)) });
     return invoice;
+  }
+
+  /** Chi nhánh + bệnh nhân của hoá đơn theo lượt khám (#341 lát 3b) — FK 4 cột ở DB bắt buộc khớp lượt khám. */
+  private async ownerOfEncounter(tx: Prisma.TransactionClient, tenantId: string, encounterId: string): Promise<{ branchId: string; patientId: string }> {
+    return tx.encounter.findFirstOrThrow({ where: { tenantId, id: encounterId }, select: { branchId: true, patientId: true } });
   }
 
   private toLineData(tenantId: string, invoiceId: string, actorId: string, line: InvoiceLineToCreate): Prisma.InvoiceLineCreateManyInput {
@@ -510,7 +517,7 @@ export class InvoiceRepository {
    * (mỗi lần gửi ~1.200 id tốn ~50 ms chi phí tham số). Công thức chiết khấu/tiền thật vẫn ở `computeDue()` của `@nexamed/core` — chỗ này chỉ nạp dữ liệu, KHÔNG tính tiền.
    */
   async listForDay(tx: Prisma.TransactionClient, tenantId: string, branchId: string, dayStart: Date, dayEnd: Date): Promise<BillingListRow[]> {
-    const dayFilter = Prisma.sql`i.tenant_id = ${tenantId}::uuid AND i.deleted_at IS NULL AND e.branch_id = ${branchId}::uuid AND e.checked_in_at >= ${dayStart} AND e.checked_in_at < ${dayEnd}`;
+    const dayFilter = Prisma.sql`i.tenant_id = ${tenantId}::uuid AND i.deleted_at IS NULL AND i.branch_id = ${branchId}::uuid AND e.checked_in_at >= ${dayStart} AND e.checked_in_at < ${dayEnd}`;
     const [invoices, lines, payments] = await Promise.all([
       tx.$queryRaw<
         Array<{

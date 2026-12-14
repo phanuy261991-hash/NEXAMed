@@ -70,7 +70,7 @@ export class RevenueReportRepository {
         SELECT i.id, ${vnDay('e.checked_in_at')} AS d, i.total_amount, i.discount_type, i.discount_value
           FROM invoice i
           JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
-         WHERE i.tenant_id = ${r.tenantId}::uuid AND e.branch_id = ANY(${r.branchIds}::uuid[]) AND i.deleted_at IS NULL AND e.deleted_at IS NULL
+         WHERE i.tenant_id = ${r.tenantId}::uuid AND i.branch_id = ANY(${r.branchIds}::uuid[]) AND i.deleted_at IS NULL AND e.deleted_at IS NULL
            AND i.status::text IN ('UNPAID', 'PAID')
            AND e.checked_in_at >= ${r.start} AND e.checked_in_at < ${r.end}
          ORDER BY i.id`,
@@ -91,7 +91,7 @@ export class RevenueReportRepository {
           FROM invoice_line l
           JOIN invoice i ON i.tenant_id = l.tenant_id AND i.id = l.invoice_id
           JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
-         WHERE l.tenant_id = ${r.tenantId}::uuid AND l.deleted_at IS NULL AND e.branch_id = ANY(${r.branchIds}::uuid[]) AND i.deleted_at IS NULL AND e.deleted_at IS NULL
+         WHERE l.tenant_id = ${r.tenantId}::uuid AND l.deleted_at IS NULL AND i.branch_id = ANY(${r.branchIds}::uuid[]) AND i.deleted_at IS NULL AND e.deleted_at IS NULL
            AND i.status::text IN ('UNPAID', 'PAID')
            AND e.checked_in_at >= ${r.start} AND e.checked_in_at < ${r.end}
          ORDER BY l.created_at ASC, l.id ASC`,
@@ -126,7 +126,7 @@ export class RevenueReportRepository {
         SELECT i.id, ${vnDay('e.checked_in_at')} AS d, i.total_amount, i.discount_type, i.discount_value
           FROM invoice i
           JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
-         WHERE i.tenant_id = ${r.tenantId}::uuid AND e.branch_id = ANY(${r.branchIds}::uuid[]) AND i.deleted_at IS NULL AND e.deleted_at IS NULL
+         WHERE i.tenant_id = ${r.tenantId}::uuid AND i.branch_id = ANY(${r.branchIds}::uuid[]) AND i.deleted_at IS NULL AND e.deleted_at IS NULL
            AND i.status::text IN ('UNPAID', 'PAID')
            AND e.checked_in_at >= ${r.start} AND e.checked_in_at < ${r.end}
          ORDER BY i.id`,
@@ -150,7 +150,7 @@ export class RevenueReportRepository {
           FROM invoice_line l
           JOIN invoice i ON i.tenant_id = l.tenant_id AND i.id = l.invoice_id
           JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
-         WHERE l.tenant_id = ${r.tenantId}::uuid AND l.deleted_at IS NULL AND e.branch_id = ANY(${r.branchIds}::uuid[]) AND i.deleted_at IS NULL AND e.deleted_at IS NULL
+         WHERE l.tenant_id = ${r.tenantId}::uuid AND l.deleted_at IS NULL AND i.branch_id = ANY(${r.branchIds}::uuid[]) AND i.deleted_at IS NULL AND e.deleted_at IS NULL
            AND i.status::text IN ('UNPAID', 'PAID')
            AND e.checked_in_at >= ${r.start} AND e.checked_in_at < ${r.end}
          ORDER BY l.created_at ASC, l.id ASC`,
@@ -186,8 +186,7 @@ export class RevenueReportRepository {
       SELECT ${vnDay('pay.paid_at')} AS d, pay.type::text AS type, COALESCE(SUM(pay.amount), 0) AS amount
         FROM payment pay
         JOIN invoice i ON i.tenant_id = pay.tenant_id AND i.id = pay.invoice_id
-        JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
-       WHERE pay.tenant_id = ${r.tenantId}::uuid AND e.branch_id = ANY(${r.branchIds}::uuid[]) AND pay.deleted_at IS NULL AND i.deleted_at IS NULL
+       WHERE pay.tenant_id = ${r.tenantId}::uuid AND i.branch_id = ANY(${r.branchIds}::uuid[]) AND pay.deleted_at IS NULL AND i.deleted_at IS NULL
          AND pay.paid_at >= ${r.start} AND pay.paid_at < ${r.end}
        GROUP BY 1, 2`;
     return rows.map((x) => ({ date: x.d, type: x.type, amount: Number(x.amount) }));
@@ -199,8 +198,7 @@ export class RevenueReportRepository {
       SELECT pay.method, pay.type::text AS type, COUNT(*)::int AS n, COALESCE(SUM(pay.amount), 0) AS amount
         FROM payment pay
         JOIN invoice i ON i.tenant_id = pay.tenant_id AND i.id = pay.invoice_id
-        JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
-       WHERE pay.tenant_id = ${r.tenantId}::uuid AND e.branch_id = ANY(${r.branchIds}::uuid[]) AND pay.deleted_at IS NULL AND i.deleted_at IS NULL
+       WHERE pay.tenant_id = ${r.tenantId}::uuid AND i.branch_id = ANY(${r.branchIds}::uuid[]) AND pay.deleted_at IS NULL AND i.deleted_at IS NULL
          AND pay.paid_at >= ${r.start} AND pay.paid_at < ${r.end}
        GROUP BY 1, 2`;
     return rows.map((x) => ({ methodCode: x.method, type: x.type, paymentCount: x.n, amount: Number(x.amount) }));
@@ -212,9 +210,8 @@ export class RevenueReportRepository {
       SELECT pay.created_by AS user_id, COALESCE(u.full_name, 'Không rõ') AS full_name, pay.type::text AS type, COUNT(*)::int AS n, COALESCE(SUM(pay.amount), 0) AS amount
         FROM payment pay
         JOIN invoice i ON i.tenant_id = pay.tenant_id AND i.id = pay.invoice_id
-        JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
         LEFT JOIN user_account u ON u.tenant_id = pay.tenant_id AND u.id = pay.created_by
-       WHERE pay.tenant_id = ${r.tenantId}::uuid AND e.branch_id = ANY(${r.branchIds}::uuid[]) AND pay.deleted_at IS NULL AND i.deleted_at IS NULL
+       WHERE pay.tenant_id = ${r.tenantId}::uuid AND i.branch_id = ANY(${r.branchIds}::uuid[]) AND pay.deleted_at IS NULL AND i.deleted_at IS NULL
          AND pay.paid_at >= ${r.start} AND pay.paid_at < ${r.end}
        GROUP BY 1, 2, 3`;
     return rows.map((x) => ({ userId: x.user_id, name: x.full_name, type: x.type, paymentCount: x.n, amount: Number(x.amount) }));
@@ -240,11 +237,11 @@ export class RevenueReportRepository {
           discount_value: bigint | null;
         }>
       >`
-        SELECT i.id, i.invoice_no, i.invoice_type::text AS invoice_type, p.patient_code, p.full_name, ${vnDay('e.checked_in_at')} AS d, e.branch_id, i.total_amount, i.discount_type, i.discount_value
+        SELECT i.id, i.invoice_no, i.invoice_type::text AS invoice_type, p.patient_code, p.full_name, ${vnDay('e.checked_in_at')} AS d, i.branch_id, i.total_amount, i.discount_type, i.discount_value
           FROM invoice i
           JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
           JOIN patient p ON p.tenant_id = e.tenant_id AND p.id = e.patient_id
-         WHERE i.tenant_id = ${r.tenantId}::uuid AND e.branch_id = ANY(${r.branchIds}::uuid[]) AND i.deleted_at IS NULL AND e.deleted_at IS NULL
+         WHERE i.tenant_id = ${r.tenantId}::uuid AND i.branch_id = ANY(${r.branchIds}::uuid[]) AND i.deleted_at IS NULL AND e.deleted_at IS NULL
            AND i.status::text = 'UNPAID'
            AND e.checked_in_at >= ${r.start} AND e.checked_in_at < ${r.end}
          ORDER BY e.checked_in_at ASC, i.created_at ASC, i.id ASC`,
@@ -253,7 +250,7 @@ export class RevenueReportRepository {
           FROM invoice_line l
           JOIN invoice i ON i.tenant_id = l.tenant_id AND i.id = l.invoice_id
           JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
-         WHERE l.tenant_id = ${r.tenantId}::uuid AND l.deleted_at IS NULL AND e.branch_id = ANY(${r.branchIds}::uuid[]) AND i.deleted_at IS NULL AND e.deleted_at IS NULL
+         WHERE l.tenant_id = ${r.tenantId}::uuid AND l.deleted_at IS NULL AND i.branch_id = ANY(${r.branchIds}::uuid[]) AND i.deleted_at IS NULL AND e.deleted_at IS NULL
            AND i.status::text = 'UNPAID'
            AND e.checked_in_at >= ${r.start} AND e.checked_in_at < ${r.end}
          ORDER BY l.created_at ASC, l.id ASC`,

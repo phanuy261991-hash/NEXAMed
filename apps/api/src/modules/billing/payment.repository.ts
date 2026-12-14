@@ -97,7 +97,7 @@ export class PaymentRepository {
    */
   listForWindow(tx: Prisma.TransactionClient, tenantId: string, branchId: string, startAt: Date, endAt: Date): Promise<Array<Pick<Payment, 'method' | 'type' | 'amount'>>> {
     return tx.payment.findMany({
-      where: { tenantId, deletedAt: null, paidAt: { gte: startAt, lt: endAt }, invoice: { encounter: { branchId } } },
+      where: { tenantId, deletedAt: null, paidAt: { gte: startAt, lt: endAt }, invoice: { branchId } },
       select: { method: true, type: true, amount: true },
     });
   }
@@ -129,7 +129,7 @@ export class PaymentRepository {
       where: {
         tenantId,
         deletedAt: null,
-        ...('cashierShiftId' in scope ? { cashierShiftId: scope.cashierShiftId } : { paidAt: { gte: scope.startAt, lt: scope.endAt }, invoice: { encounter: { branchId: scope.branchId } } }),
+        ...('cashierShiftId' in scope ? { cashierShiftId: scope.cashierShiftId } : { paidAt: { gte: scope.startAt, lt: scope.endAt }, invoice: { branchId: scope.branchId } }),
       },
       select: {
         id: true,
@@ -169,8 +169,8 @@ export class PaymentRepository {
    */
   listForReport(tx: Prisma.TransactionClient, tenantId: string, branchIds: string[], from: Date, to: Date) {
     return tx.payment.findMany({
-      where: { tenantId, deletedAt: null, paidAt: { gte: from, lte: to }, invoice: { encounter: { branchId: { in: branchIds } } } },
-      select: { type: true, amount: true, cashAccountId: true, invoice: { select: { encounter: { select: { branchId: true } } } } },
+      where: { tenantId, deletedAt: null, paidAt: { gte: from, lte: to }, invoice: { branchId: { in: branchIds } } },
+      select: { type: true, amount: true, cashAccountId: true, invoice: { select: { branchId: true } } },
     });
   }
 

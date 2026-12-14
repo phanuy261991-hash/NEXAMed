@@ -9,6 +9,7 @@ import * as argon2 from 'argon2';
 import { AppModule } from '../../app.module';
 import { ResponseInterceptor } from '../../common/response.interceptor';
 import { DomainExceptionFilter } from '../../common/domain-exception.filter';
+import { invoiceOwnerOf } from '../../testing/e2e-helpers';
 import { createTwoTenantFixture, SYSTEM_TEST_ACTOR, type TwoTenantFixture } from '../../testing/tenant-fixture';
 import { seedPermissionCatalog } from '../../infrastructure/persistence/seed-permissions';
 import { seedDefaultRolesForTenant } from '../../infrastructure/persistence/seed-tenant-roles';
@@ -628,6 +629,7 @@ describe('HTTP e2e — /api/v1/billing/invoices', () => {
         data: {
           tenantId: fixture.tenantA.id,
           encounterId,
+          ...(await invoiceOwnerOf(privileged, fixture.tenantA.id, encounterId)),
           invoiceNo: `PT-DRG-${randomUUID().slice(0, 8)}`,
           invoiceType: 'DRUG',
           status: 'UNPAID',
@@ -811,6 +813,7 @@ describe('HTTP e2e — /api/v1/billing/invoices', () => {
         data: {
           tenantId: fixture.tenantA.id,
           encounterId,
+          ...(await invoiceOwnerOf(privileged, fixture.tenantA.id, encounterId)),
           invoiceNo: `PT-COMB-${randomUUID().slice(0, 8)}`,
           invoiceType: 'DRUG',
           status,

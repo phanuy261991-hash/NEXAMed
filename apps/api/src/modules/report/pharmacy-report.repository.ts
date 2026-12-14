@@ -126,7 +126,7 @@ export class PharmacyReportRepository {
         SELECT i.id, i.total_amount, i.discount_type, i.discount_value
           FROM invoice i
           JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
-         WHERE i.tenant_id = ${r.tenantId}::uuid AND e.branch_id = ANY(${r.branchIds}::uuid[]) AND i.deleted_at IS NULL AND e.deleted_at IS NULL
+         WHERE i.tenant_id = ${r.tenantId}::uuid AND i.branch_id = ANY(${r.branchIds}::uuid[]) AND i.deleted_at IS NULL AND e.deleted_at IS NULL
            AND i.status::text IN ('UNPAID', 'PAID')
            AND e.checked_in_at >= ${r.start} AND e.checked_in_at < ${r.end}
            AND EXISTS (SELECT 1 FROM invoice_line l2 WHERE l2.tenant_id = i.tenant_id AND l2.invoice_id = i.id AND l2.deleted_at IS NULL AND l2.source_stock_issue_line_id IS NOT NULL)
@@ -162,7 +162,7 @@ export class PharmacyReportRepository {
               FROM invoice_refund_line rl
              WHERE rl.tenant_id = l.tenant_id AND rl.invoice_line_id = l.id AND rl.deleted_at IS NULL
           ) rf ON true
-         WHERE l.tenant_id = ${r.tenantId}::uuid AND l.deleted_at IS NULL AND e.branch_id = ANY(${r.branchIds}::uuid[]) AND i.deleted_at IS NULL AND e.deleted_at IS NULL
+         WHERE l.tenant_id = ${r.tenantId}::uuid AND l.deleted_at IS NULL AND i.branch_id = ANY(${r.branchIds}::uuid[]) AND i.deleted_at IS NULL AND e.deleted_at IS NULL
            AND i.status::text IN ('UNPAID', 'PAID')
            AND e.checked_in_at >= ${r.start} AND e.checked_in_at < ${r.end}
            AND EXISTS (SELECT 1 FROM invoice_line l2 WHERE l2.tenant_id = i.tenant_id AND l2.invoice_id = i.id AND l2.deleted_at IS NULL AND l2.source_stock_issue_line_id IS NOT NULL)

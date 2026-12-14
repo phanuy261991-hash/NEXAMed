@@ -1429,6 +1429,7 @@ model Patient {
   mergedFrom          Patient[]                   @relation("PatientMerge")
   appointments        Appointment[]
   encounters          Encounter[]
+  invoices            Invoice[]
   // Dị nguyên đã biết (Sprint 4, chốt 2026-08-25) — xem model PatientAllergen.
   allergens           PatientAllergen[]
   // Bệnh lý nền + thói quen/lối sống, tiền sử gia đình có cấu trúc (Sprint 5) — xem model
@@ -3591,6 +3592,12 @@ model Invoice {
   id                        String        @id @default(dbgenerated("uuidv7()")) @db.Uuid
   tenantId                  String        @map("tenant_id") @db.Uuid
   encounterId               String        @map("encounter_id") @db.Uuid
+  // #341 lát 3b — chi nhánh THU và bệnh nhân của hoá đơn, lưu thẳng trên hoá đơn (không suy qua lượt khám): mọi truy vấn lọc chi nhánh/bệnh nhân
+  // của hoá đơn, thanh toán, sổ quỹ, báo cáo đọc 2 cột này. Hoá đơn có lượt khám thì 2 cột PHẢI khớp lượt khám — FK 4 cột
+  // (tenant_id, encounter_id, branch_id, patient_id) → encounter (ON UPDATE CASCADE, theo khi gộp hồ sơ) khai bằng SQL trong migration
+  // `20261214110000_invoice_branch_patient`, không mô hình ở đây.
+  branchId                  String        @map("branch_id") @db.Uuid
+  patientId                 String        @map("patient_id") @db.Uuid
   invoiceNo                 String        @map("invoice_no")
   status                    InvoiceStatus @default(UNPAID)
   // Kho Thuốc GĐ3 (#163) — mặc định SERVICE, backfill mọi dòng cũ trước migration này.
@@ -3625,6 +3632,8 @@ model Invoice {
   tenant             Tenant              @relation(fields: [tenantId], references: [id])
   // Composite FK (tenant_id, encounter_id) -> encounter(tenant_id, id): chống trỏ chéo tenant.
   encounter          Encounter           @relation(fields: [tenantId, encounterId], references: [tenantId, id])
+  branch             Branch              @relation(fields: [tenantId, branchId], references: [tenantId, id])
+  patient            Patient             @relation(fields: [tenantId, patientId], references: [tenantId, id])
   lines              InvoiceLine[]
   payments           Payment[]
   // Hoàn tiền MỘT PHẦN theo dòng thuốc (#203) — mỗi lần hoàn là 1 InvoiceRefund.
@@ -5828,6 +5837,7 @@ model Branch {
   updatedBy     String    @map("updated_by") @db.Uuid
 
   tenant                     Tenant                      @relation(fields: [tenantId], references: [id])
+  invoices                   Invoice[]
   userBranches               UserBranch[]
   lastBranchUsers            UserAccount[]               @relation("UserLastBranch")
   sessions                   UserSession[]               @relation("SessionBranch")

@@ -2,6 +2,11 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 14/12/2026 — N4 lát 3b bước nền: hoá đơn lưu thẳng chi nhánh + bệnh nhân (`docs/DECISIONS.md` #341)
+
+- **Không đổi hành vi người dùng.** Hoá đơn có thêm `branch_id` (chi nhánh thu) và `patient_id`, điền từ lượt khám; CSDL bắt buộc khớp lượt khám (FK 4 cột), không trỏ chéo công ty. Thu ngân, sổ quỹ, chốt ca, ví tạm ứng, Tổng quan và các báo cáo doanh thu/ngày/thuốc/bác sĩ/chất lượng lọc chi nhánh theo cột mới — chuẩn bị cho hoá đơn "Gói tiêm" không có lượt khám.
+- **Kiểm**: full API 2800 đạt (gồm 7 ca mới chống lệch chi nhánh/bệnh nhân/công ty ở CSDL, `invoice-branch-integrity.spec.ts`); `typecheck` + `lint` + `db:check-schema` sạch.
+
 ## 14/12/2026 — N4 lát 3a: Gói tiêm mẫu theo độ tuổi (`docs/DECISIONS.md` #341)
 
 - **Màn "Gói tiêm"** (Danh mục Chuyên môn, chỉ khi bật gói Tiêm chủng): danh sách gói mẫu theo độ tuổi bên trái, form bên phải — tên, từ/đến tuổi, cách tính giá (tổng các mũi trừ chiết khấu % hoặc giá cố định), mức người bán được hạ thêm, hạn dùng gói, bảng mũi (vắc-xin, sản phẩm mặc định hoặc "Chọn khi bán", mũi, mốc tiêm, đơn giá). Tổng và giá gói tính ngay theo bảng giá hôm nay; dòng "Chọn khi bán" lấy giá thấp nhất, ghi "từ …" và "tạm tính".

@@ -42,7 +42,7 @@ export class DailyReportRepository {
         SELECT i.id, i.total_amount, i.discount_type, i.discount_value
           FROM invoice i
           JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
-         WHERE i.tenant_id = ${tenantId}::uuid AND e.branch_id = ${branchId}::uuid AND i.deleted_at IS NULL AND e.deleted_at IS NULL
+         WHERE i.tenant_id = ${tenantId}::uuid AND i.branch_id = ${branchId}::uuid AND i.deleted_at IS NULL AND e.deleted_at IS NULL
            AND i.status::text IN ('UNPAID', 'PAID')
            AND e.checked_in_at >= ${start} AND e.checked_in_at < ${end}
          ORDER BY i.id`,
@@ -63,7 +63,7 @@ export class DailyReportRepository {
           FROM invoice_line l
           JOIN invoice i ON i.tenant_id = l.tenant_id AND i.id = l.invoice_id
           JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
-         WHERE l.tenant_id = ${tenantId}::uuid AND l.deleted_at IS NULL AND e.branch_id = ${branchId}::uuid AND i.deleted_at IS NULL AND e.deleted_at IS NULL
+         WHERE l.tenant_id = ${tenantId}::uuid AND l.deleted_at IS NULL AND i.branch_id = ${branchId}::uuid AND i.deleted_at IS NULL AND e.deleted_at IS NULL
            AND i.status::text IN ('UNPAID', 'PAID')
            AND e.checked_in_at >= ${start} AND e.checked_in_at < ${end}
          ORDER BY l.created_at ASC, l.id ASC`,

@@ -171,3 +171,11 @@ Migration `20261214100000_vaccine_pack_template` (viết tay, forward-only). D�
 - **Ghi mũi bằng bulk-replace** cùng transaction với gói (xoá mềm `deleted_reason = 'Lưu lại các mũi của gói mẫu'`).
 - **Giá KHÔNG lưu**: tổng đơn giá/giá gói tính lúc đọc từ bảng giá hôm nay (`computeServicePackagePrice`); dòng "Chọn khi bán" lấy giá thấp nhất của sản phẩm đang dùng, ghi "từ …" (tạm tính).
 - API `GET/POST /vaccine-pack-templates`, `PUT /vaccine-pack-templates/:id` gắn `@RequireModulePack('vaccination')`, dùng chung quyền `vaccine_catalog.read/manage`.
+
+### Hoá đơn lưu thẳng chi nhánh + bệnh nhân — `invoice.branch_id`, `invoice.patient_id` (v2.15, lát 3b bước nền, 14/12/2026)
+
+Migration `20261214110000_invoice_branch_patient`. Trước đây mọi truy vấn lọc chi nhánh/bệnh nhân của hoá đơn, thanh toán, sổ quỹ, chốt ca, ví, báo cáo đều suy qua `encounter` — hoá đơn không có lượt khám (hoá đơn "Gói tiêm") sẽ rơi khỏi sổ sách.
+
+- **`invoice.branch_id`** (chi nhánh THU), **`invoice.patient_id`**: NOT NULL, điền từ lượt khám cho mọi hoá đơn cũ. Composite FK `(tenant_id, branch_id)` → `branch`, `(tenant_id, patient_id)` → `patient`.
+- **FK 4 cột** `(tenant_id, encounter_id, branch_id, patient_id)` → `encounter(tenant_id, id, branch_id, patient_id)` (unique index mới trên `encounter`), `ON UPDATE CASCADE`: hoá đơn có lượt khám KHÔNG THỂ mang chi nhánh/bệnh nhân khác lượt khám; gộp hồ sơ đổi bệnh nhân của lượt khám thì hoá đơn đi theo. `encounter_id` NULL thì FK không kiểm (MATCH SIMPLE). Chỉ khai ở SQL, không mô hình trong Prisma.
+- Index `(tenant_id, branch_id, created_at)`, `(tenant_id, patient_id)`. Truy vấn thanh toán theo chi nhánh không còn nối sang `encounter`.
