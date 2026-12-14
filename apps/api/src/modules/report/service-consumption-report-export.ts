@@ -1,4 +1,4 @@
-import { SERVICE_CONSUMPTION_REPORT_ENTRY_LIMIT, SERVICE_CONSUMPTION_REPORT_ROW_LIMIT } from '@nexamed/shared';
+import { PHARMACY_ITEM_TYPE_LABEL, SERVICE_CONSUMPTION_REPORT_ENTRY_LIMIT, SERVICE_CONSUMPTION_REPORT_ROW_LIMIT } from '@nexamed/shared';
 import type { ServiceConsumptionByBranchReport, ServiceConsumptionByCustomerReport, ServiceConsumptionByItemReport, ServiceConsumptionByServiceReport } from '@nexamed/shared';
 import { formatReportDate, type ReportExcelHeader } from '../../common/report-excel-header';
 import { buildTableReportExcel } from '../../common/report-table-excel';
@@ -129,7 +129,7 @@ export function buildServiceConsumptionByItemExcel(report: ServiceConsumptionByI
           rows: report.rows.map((r, i) => [
             i + 1,
             r.name,
-            r.itemType === 'MEDICINE' ? 'Thuốc' : 'Vật tư',
+            PHARMACY_ITEM_TYPE_LABEL[r.itemType],
             r.serviceNames.join(', ') + (r.serviceCount > r.serviceNames.length ? ` và ${r.serviceCount - r.serviceNames.length} dịch vụ khác` : ''),
             r.quantity,
             r.unitName,

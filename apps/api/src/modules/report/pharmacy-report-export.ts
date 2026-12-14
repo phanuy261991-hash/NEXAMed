@@ -10,7 +10,7 @@ import type { OperationsExcelContext } from './operations-report-export';
  */
 export type PharmacyExcelContext = OperationsExcelContext;
 
-const ITEM_FILTER_LABEL = { ALL: 'Tất cả', MEDICINE: 'Thuốc', SUPPLY: 'Vật tư y tế' } as const;
+const ITEM_FILTER_LABEL = { ALL: 'Tất cả', MEDICINE: 'Thuốc', SUPPLY: 'Vật tư y tế', VACCINE: 'Vắc-xin' } as const;
 const CONTROL_FILTER_LABEL = { ALL: 'Tất cả', ...CONTROLLED_TYPE_LABEL } as const;
 const money = (value: number): string => value.toLocaleString('vi-VN');
 const pct = (value: number | null): string => (value === null ? '—' : `${String(value).replace('.', ',')}%`);

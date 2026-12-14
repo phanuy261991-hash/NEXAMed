@@ -7,6 +7,7 @@ import { seedPermissionCatalog } from '../src/infrastructure/persistence/seed-pe
 import { seedDefaultRolesForTenant } from '../src/infrastructure/persistence/seed-tenant-roles';
 import { seedTenantDefaultCatalogs } from '../src/infrastructure/persistence/seed-tenant-catalogs';
 import { seedTenantStarterCatalogs } from '../src/infrastructure/persistence/seed-starter-catalogs';
+import { seedTenantBytVaccines } from '../src/infrastructure/persistence/seed-byt-vaccines';
 import { parseModulePackList, setTenantModulePacks } from '../src/infrastructure/persistence/tenant-module.helper';
 
 /**
@@ -88,7 +89,10 @@ async function main() {
     await seedDefaultRolesForTenant(prisma, tenant.id, SYSTEM_ACTOR, specialty);
     await seedTenantDefaultCatalogs(prisma, tenant.id, SYSTEM_ACTOR);
     await seedTenantStarterCatalogs(prisma, tenant.id, SYSTEM_ACTOR);
-    await prisma.$transaction((tx) => setTenantModulePacks(tx, tenant.id, SYSTEM_ACTOR, modules));
+    await prisma.$transaction(async (tx) => {
+      await setTenantModulePacks(tx, tenant.id, SYSTEM_ACTOR, modules);
+      if (modules.includes('vaccination')) await seedTenantBytVaccines(tx, tenant.id, SYSTEM_ACTOR);
+    });
     const adminRole = await prisma.role.findFirstOrThrow({ where: { tenantId: tenant.id, name: 'clinic_admin' } });
     await prisma.userRole.create({
       data: {

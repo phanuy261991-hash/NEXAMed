@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { withReportScope } from './branch';
+import { drugItemTypeSchema } from './drug';
 
 /**
  * Báo cáo "Chi phí vật tư theo dịch vụ" (docs/DECISIONS.md #297 GĐ4, mockup màn 9): chi phí vốn của vật tư/thuốc đã ghi tiêu hao cho từng lượt dịch vụ. Quyền `service_consumption.report`
@@ -106,7 +107,7 @@ export const serviceConsumptionByItemRowSchema = z.object({
   key: z.string(),
   name: z.string(),
   /** Thuốc hay vật tư y tế. */
-  itemType: z.enum(['MEDICINE', 'SUPPLY']),
+  itemType: drugItemTypeSchema,
   /** Tên tối đa 2 dịch vụ dùng nhiều mặt hàng này nhất, và số dịch vụ khác nhau đã dùng. */
   serviceNames: z.array(z.string()),
   serviceCount: count,

@@ -164,7 +164,7 @@ export class DrugRepository {
   list(
     tx: Prisma.TransactionClient,
     tenantId: string,
-    params: { q?: string; itemType?: DrugItemType; includeInactive: boolean; prescriptionOnly?: boolean; sellableOnly?: boolean; limit?: number; cursor?: string },
+    params: { q?: string; itemType?: DrugItemType | DrugItemType[]; includeInactive: boolean; prescriptionOnly?: boolean; sellableOnly?: boolean; limit?: number; cursor?: string },
   ): Promise<DrugWithDetails[]> {
     return tx.drug.findMany({
       where: this.buildListWhere(tenantId, params),
@@ -179,17 +179,19 @@ export class DrugRepository {
 
   private buildListWhere(
     tenantId: string,
-    params: { q?: string; itemType?: DrugItemType; includeInactive: boolean; prescriptionOnly?: boolean; sellableOnly?: boolean },
+    params: { q?: string; itemType?: DrugItemType | DrugItemType[]; includeInactive: boolean; prescriptionOnly?: boolean; sellableOnly?: boolean },
   ): Prisma.DrugWhereInput {
     const where: Prisma.DrugWhereInput = {
       tenantId,
       deletedAt: null,
-      ...(params.itemType ? { itemType: params.itemType } : {}),
+      ...(params.itemType ? { itemType: Array.isArray(params.itemType) ? { in: params.itemType } : params.itemType } : {}),
       ...(params.includeInactive ? {} : { isActive: true }),
       ...(params.prescriptionOnly !== undefined ? { isPrescriptionOnly: params.prescriptionOnly } : {}),
       // `sellableOnly` (#297): loại hàng "Chỉ dùng nội bộ" khỏi màn kê đơn/bán/phát; không đặt = trả cả hàng nội bộ.
       ...(params.sellableOnly ? { internalUseOnly: false } : {}),
     };
+    // Vắc-xin KHÔNG kê đơn/bán lẻ/phát như thuốc (#341): tiền mũi tiêm thu theo chỉ định tiêm, trừ kho lúc tiêm. Hàng "bán được" loại hẳn loại Vắc-xin.
+    if (params.sellableOnly) where.AND = [{ itemType: { not: 'VACCINE' } }];
     if (params.q) {
       const normalized = stripVietnameseDiacritics(params.q);
       where.OR = [
@@ -205,7 +207,7 @@ export class DrugRepository {
   }
 
   /** Tổng số dòng khớp bộ lọc (không phân trang) — trang đầu của danh sách phân trang hiện "N mặt hàng". Dùng CÙNG điều kiện với `list`. */
-  count(tx: Prisma.TransactionClient, tenantId: string, params: { q?: string; itemType?: DrugItemType; includeInactive: boolean; prescriptionOnly?: boolean; sellableOnly?: boolean }): Promise<number> {
+  count(tx: Prisma.TransactionClient, tenantId: string, params: { q?: string; itemType?: DrugItemType | DrugItemType[]; includeInactive: boolean; prescriptionOnly?: boolean; sellableOnly?: boolean }): Promise<number> {
     return tx.drug.count({ where: this.buildListWhere(tenantId, params) });
   }
 
@@ -218,7 +220,7 @@ export class DrugRepository {
   listDoseControlBasics(
     tx: Prisma.TransactionClient,
     tenantId: string,
-  ): Promise<{ id: string; code: string; itemType: 'MEDICINE' | 'SUPPLY'; doseStrengthMg: number | null; doseStrengthPer: number | null; doseStepMilli: number }[]> {
+  ): Promise<{ id: string; code: string; itemType: DrugItemType; doseStrengthMg: number | null; doseStrengthPer: number | null; doseStepMilli: number }[]> {
     return tx.drug.findMany({
       where: { tenantId, deletedAt: null },
       select: { id: true, code: true, itemType: true, doseStrengthMg: true, doseStrengthPer: true, doseStepMilli: true },

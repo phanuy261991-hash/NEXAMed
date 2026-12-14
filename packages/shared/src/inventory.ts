@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { invoiceTypeSchema, discountTypeSchema } from './billing';
 import { withReportScope } from './branch';
 import { prescriptionKindSchema } from './business-code';
+import { drugItemTypeSchema } from './drug';
 
 /**
  * Kho Thuốc & Vật tư y tế — Giai đoạn 2 (Nhập kho & tồn theo lô, docs/DECISIONS.md #146, kế hoạch
@@ -302,7 +303,7 @@ export const stockBalanceItemSchema = z.object({
   drugId: z.string().uuid(),
   drugCode: z.string(),
   drugName: z.string(),
-  itemType: z.enum(['MEDICINE', 'SUPPLY']),
+  itemType: drugItemTypeSchema,
   warehouseId: z.string().uuid(),
   warehouseName: z.string(),
   unitCode: z.string().nullable(),
@@ -316,6 +317,8 @@ export type StockBalanceItem = z.infer<typeof stockBalanceItemSchema>;
 export const listStockBalancesQuerySchema = z.object({
   warehouseId: z.string().uuid().optional(),
   q: z.string().min(1).max(100).optional(),
+  // Lọc theo loại mặt hàng (Thuốc/Vật tư/Vắc-xin); bỏ trống = tất cả.
+  itemType: drugItemTypeSchema.optional(),
   // BUG THẬT đã sửa (16/09/2026): `z.coerce.boolean()` gọi `Boolean(x)` — chuỗi `"false"` từ query
   // string vẫn là chuỗi KHÔNG RỖNG nên bị coi là `true`, khiến bộ lọc "Chỉ hiện dưới định mức tồn"
   // LUÔN bật dù checkbox đang tắt (frontend luôn gửi `belowMinOnly=false` tường minh) — mọi mặt

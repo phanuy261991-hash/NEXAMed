@@ -72,6 +72,9 @@ export class StockBalanceService {
       const q = query.q.toLowerCase();
       items = items.filter((i) => i.drugName.toLowerCase().includes(q) || i.drugCode.toLowerCase().includes(q));
     }
+    if (query.itemType) {
+      items = items.filter((i) => i.itemType === query.itemType);
+    }
     if (query.belowMinOnly) {
       items = items.filter((i) => i.status === 'LOW' || i.status === 'OUT');
     }

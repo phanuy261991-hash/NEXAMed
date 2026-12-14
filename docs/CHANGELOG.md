@@ -2,6 +2,31 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 14/12/2026 — N4 lát 2d: Nạp sẵn lịch tiêm chủng mở rộng của Bộ Y tế (`docs/DECISIONS.md` #341)
+
+- **Công ty bật gói Tiêm chủng được nạp sẵn 16 vắc-xin trẻ em (11 bệnh)** theo Điều 1 Thông tư 10/2024/TT-BYT: nguồn `BYT`, mỗi mục ghi rõ mục của thông tư ở `source_ref`; bác sĩ đối chiếu rồi sửa/tạm tắt tuỳ phòng khám.
+- Nạp khi: tạo công ty ở Khu quản trị SaaS, bật gói qua `PUT /platform/tenants/:id/modules`, hoặc chạy `db:seed:pilot-tenant` / `db:set-tenant-modules`. Tạo nếu thiếu, không ghi đè mục đã sửa, chạy lại an toàn.
+- **Không nạp**: lịch uốn ván cho phụ nữ có thai (4 trường hợp theo tiền sử) và vắc-xin dịch vụ ngoài chương trình — nhập tay.
+
+## 12/12/2026 — N4 lát 2c: Giao diện danh mục vắc-xin + lịch tiêm + loại mặt hàng "Vắc-xin" (`docs/DECISIONS.md` #341)
+
+- **Màn "Vắc-xin & lịch tiêm"** (Danh mục Chuyên môn, chỉ khi công ty bật gói Tiêm chủng): thêm/sửa vắc-xin, bảng sản phẩm (gắn/gỡ mặt hàng kho loại Vắc-xin), bảng lịch mũi (mũi, nhắc lại, từ tuổi, tuổi khuyến nghị, cách mũi trước, ghi chú). Lỗi lưu giữ nguyên dữ liệu đang nhập; lỗi tải có Thử lại.
+- **Form "Thêm mặt hàng"** có loại Vắc-xin (bắt buộc số đăng ký + nước SX, luôn theo lô). **Tồn kho** có ô lọc "Loại" khi gói bật; API `GET /inventory/balances` + Excel + bản in nhận `itemType`. Nhãn "Vắc-xin" không còn ngắt hai dòng ở cột Loại.
+- **Kiểm**: web 1089 ca, shared 173, core 1055; API vaccine + inventory + drug đạt; `typecheck` + `lint` + `db:check-schema` toàn cục sạch; Chrome LAN thật bằng `scripts/ui-audit/vaccine-catalog-check.cjs` và `vaccine-product-check.cjs` (công ty thử riêng, gói bật + tắt). Chưa chạy full API; chưa nạp lịch BYT (danh mục vắc-xin đang trống).
+
+## 12/12/2026 — N4 lát 2b: Loại mặt hàng "Vắc-xin" + sản phẩm vắc-xin (API, chưa có giao diện) (`docs/DECISIONS.md` #341)
+
+- **Loại mặt hàng kho thứ 3 "Vắc-xin"** (`drug_item_type` thêm `VACCINE`): bắt buộc quản lý theo lô + số đăng ký lưu hành, không đổi loại sau khi tạo. **Không xuất hiện ở kê đơn, bán lẻ, phát thuốc** (hàng "bán được" loại hẳn vắc-xin). Bảng giá xếp chung nhóm Thuốc; báo cáo kho/tiêu hao/Thuốc & Vật tư ghi nhãn "Vắc-xin" riêng (trước đây nhãn chỉ có Thuốc/Vật tư).
+- **Bảng nối mới** `vaccine_product` (migration `20261212151000`): `POST /vaccines/:id/products` nối, `DELETE /vaccines/:id/products/:drugId` gỡ; mỗi mặt hàng chỉ thuộc một vắc-xin (409 `VACCINE_PRODUCT_ALREADY_LINKED`); `GET /vaccines` trả kèm danh sách sản phẩm.
+- **Kiểm**: `vaccine-product-http` 13 ca; drug/pricing/báo cáo thuốc/tiêu hao/tồn kho (222 ca API) + web report/drug/service-consumption (212 ca) đạt; `typecheck` + `lint` + `db:check-schema` sạch. Chưa chạy full API, chưa có UI nên chưa kiểm Chrome.
+
+## 12/12/2026 — N4 lát 2a: Danh mục vắc-xin + lịch mũi (API, chưa có giao diện) (`docs/DECISIONS.md` #341)
+
+- **Hai bảng mới** `vaccine`, `vaccine_dose` (migration `20261212140000`, dữ liệu chung cả công ty); API `GET/POST/PATCH /vaccines`, `PUT /vaccines/:id/doses` — chỉ dùng được khi công ty bật gói "Tiêm chủng" (tắt → 409). Quyền mới `vaccine_catalog.read` (điều dưỡng, bác sĩ, quản trị) / `manage` (quản trị).
+- **Lịch mũi kiểm chặt**: số mũi liên tục từ 1, mũi nhắc lại sau mũi cơ bản, tuổi khuyến nghị ≥ tối thiểu; tên vắc-xin không trùng (409 `VACCINE_DUPLICATE_NAME`).
+- **Chốt lại tiền mũi tiêm** (chủ dự án 12/12/2026): thu tiền theo chỉ định, trừ kho + chọn lô lúc tiêm; không còn "dịch vụ tính tiền" gắn vắc-xin.
+- **Kiểm**: shared 11, API `vaccine-http` 13 ca, ma trận quyền + nhãn nhật ký, core 1055; `typecheck` + `lint` + `db:check-schema` sạch. Chưa chạy full API, chưa có UI nên chưa kiểm Chrome.
+
 ## 12/12/2026 — N4 lát 1: "Gói chức năng bổ sung" theo công ty (`docs/DECISIONS.md` #341)
 
 - **Lớp công tắc gói theo công ty**: bảng mới `tenant_module` (migration `20261212130000`); gói tắt thì ẩn menu/tab trên web và API trả 409 `MODULE_NOT_ENABLED` (`@RequireModulePack`). Hiện có gói `vaccination` (Tiêm chủng & vắc-xin); chưa có màn N4 nào dùng. Tắt gói chỉ ẩn, dữ liệu đã ghi vẫn giữ.

@@ -266,6 +266,7 @@ export async function createTwoTenantFixture(prisma: PrismaClient, namePrefix = 
       await prisma.prescriptionTemplate.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.adviceTemplate.deleteMany({ where: { tenantId: { in: tenantIds } } });
       // drug (Sprint 4, S4-03) — prescription_item đã xoá ở trên nên an toàn xoá drug ở đây.
+      await prisma.vaccineProduct.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.drug.deleteMany({ where: { tenantId: { in: tenantIds } } });
       // supplier (#146) không bị FK nào tham chiếu — xoá tự do.
       await prisma.supplier.deleteMany({ where: { tenantId: { in: tenantIds } } });
@@ -315,6 +316,8 @@ export async function createTwoTenantFixture(prisma: PrismaClient, namePrefix = 
       await prisma.allergen.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.allergenGroup.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.referenceCatalog.deleteMany({ where: { tenantId: { in: tenantIds } } });
+      await prisma.vaccineDose.deleteMany({ where: { tenantId: { in: tenantIds } } });
+      await prisma.vaccine.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.drugInteraction.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.tenantSetting.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.tenant.deleteMany({ where: { id: { in: tenantIds } } });

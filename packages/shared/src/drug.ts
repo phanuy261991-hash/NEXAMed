@@ -14,7 +14,7 @@ import { MAX_DRUG_DOSE_RULES, doseStepSchema, doseStrengthSchema, drugDoseRuleIn
  * không bắt buộc với hồ sơ tạo trước GĐ1. Từ GĐ1, đơn vị/hoạt chất CÓ CẤU TRÚC lưu ở `units[]`/
  * `ingredients[]` (bulk-replace mỗi lần Lưu, đúng khuôn `exam_type_price`/`diagnosis`).
  */
-export const drugItemTypeSchema = z.enum(['MEDICINE', 'SUPPLY']);
+export const drugItemTypeSchema = z.enum(['MEDICINE', 'SUPPLY', 'VACCINE']);
 export type DrugItemType = z.infer<typeof drugItemTypeSchema>;
 
 /** Phân loại kiểm soát đặc biệt (Thông tư 20/2017/TT-BYT, docs/DECISIONS.md #151) — CỐ ĐỊNH theo
@@ -148,6 +148,20 @@ function checkSupplyRequiredFields(data: { itemType?: DrugItemType; drugGroupCod
   }
   if (!data.registrationNumber) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Nhập số đăng ký lưu hành hoặc số giấy phép nhập khẩu.', path: ['registrationNumber'] });
+  }
+}
+
+/** Vắc-xin TẠO MỚI bắt buộc quản lý theo lô (chọn lô + hạn dùng lúc tiêm, truy vết lô) và có Số đăng ký lưu hành (#341). Mặt hàng cũ không bị chặn khi sửa trường khác. */
+function checkVaccineRequiredFields(data: { itemType?: DrugItemType; isBatchManaged?: boolean; registrationNumber?: string | null; countryOfOrigin?: string | null }, ctx: z.RefinementCtx): void {
+  if (data.itemType !== 'VACCINE') return;
+  if (data.isBatchManaged === false) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Vắc-xin phải quản lý theo lô để chọn đúng lô và hạn dùng lúc tiêm.', path: ['isBatchManaged'] });
+  }
+  if (!data.registrationNumber) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Nhập số đăng ký lưu hành hoặc số giấy phép nhập khẩu.', path: ['registrationNumber'] });
+  }
+  if (!data.countryOfOrigin) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Chọn nước sản xuất.', path: ['countryOfOrigin'] });
   }
 }
 
@@ -305,6 +319,7 @@ export const createDrugRequestSchema = z
   .superRefine(checkUnitChain)
   .superRefine(checkMedicineRequiredFields)
   .superRefine(checkSupplyRequiredFields)
+  .superRefine(checkVaccineRequiredFields)
   .superRefine(checkDoseConfig);
 export type CreateDrugRequest = z.infer<typeof createDrugRequestSchema>;
 

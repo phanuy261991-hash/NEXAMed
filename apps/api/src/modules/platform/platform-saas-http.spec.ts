@@ -7,7 +7,7 @@ import cookieParser from 'cookie-parser';
 import request from 'supertest';
 import { PrismaClient } from '@prisma/client';
 import * as argon2 from 'argon2';
-import { AccountLockedError } from '@nexamed/core';
+import { AccountLockedError, BYT_VACCINE_SCHEDULES } from '@nexamed/core';
 import { ResponseInterceptor } from '../../common/response.interceptor';
 import { DomainExceptionFilter } from '../../common/domain-exception.filter';
 import { encryptPii } from '../../infrastructure/crypto/pii-encryption';
@@ -307,6 +307,13 @@ describe('HTTP e2e — SaaS: tên miền phụ, cô lập công ty, khu quản t
     expect((await P().put(`/platform/tenants/${tenantFId}/modules`, { enabled: [] }, platformToken)).status).toBe(200);
     const on = await P().put(`/platform/tenants/${tenantFId}/modules`, { enabled: ['vaccination'] }, platformToken);
     expect(on.body.data.enabledModules).toEqual(['vaccination']);
+
+    // Bật gói Tiêm chủng nạp sẵn lịch tiêm chủng mở rộng của BYT (nguồn BYT); tắt rồi bật lại KHÔNG nạp trùng, không đè mục đã sửa.
+    const bytCount = BYT_VACCINE_SCHEDULES.length;
+    expect(await ctx.privileged.vaccine.count({ where: { tenantId: tenantFId, source: 'BYT' } })).toBe(bytCount);
+    expect(await ctx.privileged.vaccineDose.count({ where: { tenantId: tenantFId } })).toBe(BYT_VACCINE_SCHEDULES.reduce((n, s) => n + s.doses.length, 0));
+    // Công ty không bật gói thì không có vắc-xin nào.
+    expect(await ctx.privileged.vaccine.count({ where: { tenantId: fixture.tenantA.id } })).toBe(0);
 
     // Tắt rồi bật lại dùng LẠI cùng một dòng, không sinh dòng thứ hai.
     expect(await ctx.privileged.tenantModule.count({ where: { tenantId: tenantFId } })).toBe(1);

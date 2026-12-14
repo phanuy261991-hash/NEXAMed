@@ -94,8 +94,8 @@ export class DrugService {
   async createInTx(tx: Prisma.TransactionClient, tenantId: string, actorId: string, dto: CreateDrugRequest, meta: RequestMeta): Promise<string> {
     // Vật tư y tế KHÔNG có hoạt chất/hàm lượng (yêu cầu chủ dự án) — Zod không biết được itemType
     // trước khi validate xong nên kiểm ở đây, không ở packages/shared.
-    if (dto.itemType === 'SUPPLY' && dto.ingredients.length > 0) {
-      throw new BadRequestException('Vật tư y tế không có hoạt chất/hàm lượng.');
+    if (dto.itemType !== 'MEDICINE' && dto.ingredients.length > 0) {
+      throw new BadRequestException(dto.itemType === 'VACCINE' ? 'Vắc-xin không khai hoạt chất/hàm lượng ở mặt hàng kho.' : 'Vật tư y tế không có hoạt chất/hàm lượng.');
     }
 
     const shortcutCode = normalizeShortcutCode(dto.shortcutCode);
@@ -228,8 +228,12 @@ export class DrugService {
 
       const nextItemType = dto.itemType ?? existing.itemType;
       const nextIngredients = dto.ingredients ?? null;
-      if (nextItemType === 'SUPPLY' && nextIngredients && nextIngredients.length > 0) {
-        throw new BadRequestException('Vật tư y tế không có hoạt chất/hàm lượng.');
+      if (nextItemType !== 'MEDICINE' && nextIngredients && nextIngredients.length > 0) {
+        throw new BadRequestException(nextItemType === 'VACCINE' ? 'Vắc-xin không khai hoạt chất/hàm lượng ở mặt hàng kho.' : 'Vật tư y tế không có hoạt chất/hàm lượng.');
+      }
+      // Loại Vắc-xin gắn với danh mục vắc-xin và thẻ kho tiêm chủng — không đổi sang/khỏi loại này sau khi tạo.
+      if (dto.itemType !== undefined && dto.itemType !== existing.itemType && (dto.itemType === 'VACCINE' || existing.itemType === 'VACCINE')) {
+        throw new BadRequestException('Không đổi mặt hàng sang hoặc khỏi loại Vắc-xin. Hãy tạo mặt hàng mới.');
       }
 
       // Guard chặn đổi "Quản lý theo lô" khi mặt hàng còn tồn — đổi cờ để tồn cũ "kẹt" dưới khoá

@@ -1,5 +1,6 @@
 import { Trash } from '@phosphor-icons/react';
 import type { ConsumptionRecordLine, DrugItemType } from '@nexamed/shared';
+import { ITEM_TYPE_SHORT_LABEL } from '../drug/drug-item-type';
 import { formatVnd } from '../../shared/format/currency';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { unitLabel, useUnitNameByCode } from '../drug/useUnitNameByCode';
@@ -9,7 +10,7 @@ const TH = 'px-2 py-2.5 text-center';
 const HEAD_ROW = 'border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800';
 
 function ItemTypeBadge({ itemType }: { itemType: DrugItemType }) {
-  return itemType === 'SUPPLY' ? <StatusBadge tone="info">Vật tư</StatusBadge> : <StatusBadge tone="success">Thuốc</StatusBadge>;
+  return <StatusBadge tone={itemType === 'MEDICINE' ? 'success' : 'info'}>{ITEM_TYPE_SHORT_LABEL[itemType]}</StatusBadge>;
 }
 
 function ItemCell({ name, code }: { name: string; code: string }) {

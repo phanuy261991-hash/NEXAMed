@@ -13,9 +13,10 @@ import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge, type StatusBadgeTone } from '../../shared/ui/StatusBadge';
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
+import { useModulePackEnabled } from '../module-pack/module-pack.queries';
 import { DRUG_MANAGE_PERMISSIONS } from '../auth/admin-permissions';
 import { useHasAnyPermission } from '../auth/usePermission';
-import { DrugItemTypeBadge } from '../drug/drug-item-type';
+import { DrugItemTypeBadge, ITEM_TYPE_SHORT_LABEL } from '../drug/drug-item-type';
 import { useUnitNameByCode, unitLabel } from '../drug/useUnitNameByCode';
 import { useWarehousesQuery } from '../drug/warehouse.queries';
 import { useExportStockBalancesMutation } from '../report/report-exports';
@@ -55,9 +56,13 @@ export function StockBalancePage() {
   const [q, setQ] = useState('');
   const debouncedQ = useDebouncedValue(q, 300);
   const [belowMinOnly, setBelowMinOnly] = useState(false);
+  // Bộ lọc loại mặt hàng chỉ hiện khi công ty bật gói Tiêm chủng (chưa có vắc-xin thì chỉ còn thuốc/vật tư).
+  const vaccinePackEnabled = useModulePackEnabled('vaccination').enabled;
+  const [itemType, setItemType] = useState<DrugItemType | ''>('');
+  const activeItemType = vaccinePackEnabled && itemType ? itemType : undefined;
 
   const warehousesQuery = useWarehousesQuery();
-  const balancesQuery = useStockBalancesQuery({ warehouseId: warehouseId || undefined, q: debouncedQ.trim() || undefined, belowMinOnly });
+  const balancesQuery = useStockBalancesQuery({ warehouseId: warehouseId || undefined, q: debouncedQ.trim() || undefined, itemType: activeItemType, belowMinOnly });
   const expiryQuery = useStockExpiryWarningsQuery(warehouseId || undefined);
 
   const expiringSoonCount = expiryQuery.data?.expiringSoonCount ?? 0;
@@ -71,12 +76,13 @@ export function StockBalancePage() {
       balancesQuery.data && expiryQuery.data
         ? buildStockBalancePrintSpec(balancesQuery.data.items, expiryQuery.data.items, {
             warehouseLabel: warehousesQuery.data?.items.find((w) => w.id === warehouseId)?.name ?? null,
+            itemTypeLabel: activeItemType ? ITEM_TYPE_SHORT_LABEL[activeItemType] : null,
             belowMinOnly,
             keyword: debouncedQ.trim() || null,
             unitName: (code) => unitLabel(pageUnitNames, code),
           })
         : null,
-    [balancesQuery.data, expiryQuery.data, warehousesQuery.data, warehouseId, belowMinOnly, debouncedQ, pageUnitNames],
+    [balancesQuery.data, expiryQuery.data, warehousesQuery.data, warehouseId, activeItemType, belowMinOnly, debouncedQ, pageUnitNames],
   );
 
   return (
@@ -130,6 +136,14 @@ export function StockBalancePage() {
           onChange={setWarehouseId}
           options={[{ value: '', label: 'Kho: Tất cả' }, ...(warehousesQuery.data?.items ?? []).map((w) => ({ value: w.id, label: w.name }))]}
         />
+        {vaccinePackEnabled && view === 'byitem' && (
+          <Combobox
+            id="balance-item-type"
+            value={itemType}
+            onChange={(v) => setItemType(v as DrugItemType | '')}
+            options={[{ value: '', label: 'Loại: Tất cả' }, ...(['MEDICINE', 'SUPPLY', 'VACCINE'] as const).map((t) => ({ value: t, label: ITEM_TYPE_SHORT_LABEL[t] }))]}
+          />
+        )}
         {view === 'byitem' && (
           <label className="ml-1 flex items-center gap-1.5 text-sm font-medium text-slate-700">
             <input type="checkbox" checked={belowMinOnly} onChange={(e) => setBelowMinOnly(e.target.checked)} className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
@@ -141,7 +155,7 @@ export function StockBalancePage() {
             type="button"
             variant="secondary"
             loading={exportMutation.isPending}
-            onClick={() => exportMutation.mutate({ warehouseId: warehouseId || undefined, q: debouncedQ.trim() || undefined, belowMinOnly })}
+            onClick={() => exportMutation.mutate({ warehouseId: warehouseId || undefined, q: debouncedQ.trim() || undefined, itemType: activeItemType, belowMinOnly })}
           >
             <DownloadSimple size={16} weight="bold" aria-hidden="true" />
             Xuất Excel

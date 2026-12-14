@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { DOCTOR_DIRECTORY_PORT, REFERENCE_CATALOG_READER_PORT, getVietnamDateString, type DoctorDirectoryPort, type ReferenceCatalogReaderPort } from '@nexamed/core';
 import type { ListStockBalancesQuery, StockBalanceStatus } from '@nexamed/shared';
+import { PHARMACY_ITEM_TYPE_LABEL } from '@nexamed/shared';
 import { requireBranchId } from '../../common/branch-context';
 import { formatReportDate } from '../../common/report-excel-header';
 import { buildTableReportExcel, REPORT_EXPORT_ROW_LIMIT } from '../../common/report-table-excel';
@@ -47,7 +48,7 @@ export class StockBalanceExportService {
     const balanceRows = balances.items.slice(0, REPORT_EXPORT_ROW_LIMIT);
     const today = getVietnamDateString(now);
     const base = { clinicName: header.name, branchName: header.branchName ?? null, from: today, to: today, exportedByName: names.get(actor.userId) ?? 'Không rõ', exportedAt: now };
-    const filterLine = `Bộ lọc: ${query.warehouseId ? 'Một kho' : 'Tất cả kho'}${query.belowMinOnly ? ' · Chỉ dưới định mức tồn' : ''}${query.q ? ` · Tìm: ${query.q}` : ''}`;
+    const filterLine = `Bộ lọc: ${query.warehouseId ? 'Một kho' : 'Tất cả kho'}${query.itemType ? ` · Loại: ${PHARMACY_ITEM_TYPE_LABEL[query.itemType]}` : ''}${query.belowMinOnly ? ' · Chỉ dưới định mức tồn' : ''}${query.q ? ` · Tìm: ${query.q}` : ''}`;
 
     return buildTableReportExcel([
       {
@@ -70,7 +71,7 @@ export class StockBalanceExportService {
             rows: balanceRows.map((b) => [
               b.drugCode,
               b.drugName,
-              b.itemType === 'MEDICINE' ? 'Thuốc' : 'Vật tư',
+              PHARMACY_ITEM_TYPE_LABEL[b.itemType],
               b.warehouseName,
               b.unitCode ? (unitName.get(b.unitCode) ?? b.unitCode) : '',
               b.quantityOnHand,

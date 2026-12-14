@@ -2,6 +2,7 @@ import type { FilterChip } from '../../../shared/ui/FilterPopover';
 import { useMemo, type ReactNode } from 'react';
 import { Package } from '@phosphor-icons/react';
 import type { ServiceConsumptionByBranchReport, ServiceConsumptionByCustomerReport, ServiceConsumptionByItemReport, ServiceConsumptionByServiceReport } from '@nexamed/shared';
+import { ITEM_TYPE_SHORT_LABEL } from '../../drug/drug-item-type';
 import { formatVnd, formatVndPlain } from '../../../shared/format/currency';
 import { EmptyState } from '../../../shared/ui/EmptyState';
 import { ReportKpiStrip, type ReportKpiItem } from '../../../shared/ui/ReportKpiStrip';
@@ -195,7 +196,7 @@ function ByItemBody({ report, from, to }: { report: ServiceConsumptionByItemRepo
           rows={report.rows.map((r) => [
             <div key="n">
               <div className="font-semibold text-slate-900">{r.name}</div>
-              <div className="text-xs text-slate-600">{r.itemType === 'MEDICINE' ? 'Thuốc' : 'Vật tư'}</div>
+              <div className="text-xs text-slate-600">{ITEM_TYPE_SHORT_LABEL[r.itemType]}</div>
             </div>,
             <span key="s" className="text-slate-700">{describeItemServices(r.serviceNames, r.serviceCount)}</span>,
             formatItemQuantity(r.quantity, r.unitName),

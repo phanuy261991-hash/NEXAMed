@@ -14,6 +14,7 @@ import type {
   SupplierDebtLedgerSummary,
   WalletListItem,
 } from '@nexamed/shared';
+import { ITEM_TYPE_SHORT_LABEL } from '../drug/drug-item-type';
 import { formatDobDisplay } from '../../shared/format/date';
 import { formatVndPlain } from '../../shared/format/currency';
 import { formatDateTimeVn } from '../../shared/format/time';
@@ -195,12 +196,13 @@ function expiryText(item: StockExpiryWarningItem): string {
 export function buildStockBalancePrintSpec(
   balances: readonly StockBalanceItem[],
   expiries: readonly StockExpiryWarningItem[],
-  ctx: { warehouseLabel: string | null; belowMinOnly: boolean; keyword: string | null; unitName: (code: string) => string },
+  ctx: { warehouseLabel: string | null; itemTypeLabel?: string | null; belowMinOnly: boolean; keyword: string | null; unitName: (code: string) => string },
 ): ReportPrintSpec {
   return {
     title: 'Tồn kho và hạn dùng',
     subtitleLines: [
       ...(ctx.warehouseLabel ? [`Kho: ${ctx.warehouseLabel}`] : ['Tất cả kho']),
+      ...(ctx.itemTypeLabel ? [`Loại: ${ctx.itemTypeLabel}`] : []),
       ...(ctx.belowMinOnly ? ['Chỉ mặt hàng dưới định mức tồn'] : []),
       ...(ctx.keyword ? [`Tìm: ${ctx.keyword}`] : []),
     ],
@@ -220,7 +222,7 @@ export function buildStockBalancePrintSpec(
         rows: balances.map((b) => [
           b.drugCode,
           b.drugName,
-          b.itemType === 'MEDICINE' ? 'Thuốc' : 'Vật tư',
+          ITEM_TYPE_SHORT_LABEL[b.itemType],
           b.warehouseName,
           b.unitCode ? ctx.unitName(b.unitCode) : '—',
           n(b.quantityOnHand),

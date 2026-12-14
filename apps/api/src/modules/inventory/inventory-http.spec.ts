@@ -196,6 +196,13 @@ describe('HTTP e2e — /api/v1/inventory (Phiếu nhập kho GĐ2)', () => {
     expect(rowExplicitFalse).toBeDefined();
     expect(rowExplicitFalse.quantityOnHand).toBe(100);
 
+    // Lọc theo loại mặt hàng: đúng loại thì còn dòng, khác loại (vắc-xin) thì không còn.
+    const byMedicine = await request(app.getHttpServer()).get('/api/v1/inventory/balances').set(authed(clinicAdminToken)).query({ warehouseId, itemType: 'MEDICINE' });
+    expect(byMedicine.body.data.items.some((i: { drugId: string }) => i.drugId === drugId)).toBe(true);
+    const byVaccine = await request(app.getHttpServer()).get('/api/v1/inventory/balances').set(authed(clinicAdminToken)).query({ warehouseId, itemType: 'VACCINE' });
+    expect(byVaccine.status).toBe(200);
+    expect(byVaccine.body.data.items.some((i: { drugId: string }) => i.drugId === drugId)).toBe(false);
+
     const ledgerRes = await request(app.getHttpServer()).get(`/api/v1/inventory/drugs/${drugId}/ledger`).set(authed(clinicAdminToken));
     expect(ledgerRes.body.data.items).toHaveLength(1);
     expect(ledgerRes.body.data.items[0]).toMatchObject({ quantityChange: 100, runningBalance: 100, reason: 'RECEIPT_PURCHASE' });

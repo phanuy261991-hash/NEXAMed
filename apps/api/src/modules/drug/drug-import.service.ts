@@ -192,7 +192,7 @@ export class DrugImportService {
 
   async buildExport(tenantId: string, actorId: string, meta: RequestMeta): Promise<Buffer> {
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
-      const drugs = await this.drugRepository.list(tx, tenantId, { includeInactive: true });
+      const drugs = await this.drugRepository.list(tx, tenantId, { includeInactive: true, itemType: ['MEDICINE', 'SUPPLY'] }); // vắc-xin có bản xuất riêng, không nằm trong mẫu nhập thuốc/vật tư
       const catalogRows = await this.referenceCatalogService.listAllForImport(tx, tenantId, [...DRUG_IMPORT_CATEGORIES]);
       const nameByCode = new Map(catalogRows.map((r) => [`${r.category}|${r.code}`, r.name]));
       const nameOf = (category: DrugImportCategory, code: string | null): string => (code ? (nameByCode.get(`${category}|${code}`) ?? code) : '');
@@ -208,7 +208,7 @@ export class DrugImportService {
         items.push({
           code: d.code,
           name: d.name,
-          itemType: IMPORT_ITEM_TYPE_LABELS[d.itemType],
+          itemType: IMPORT_ITEM_TYPE_LABELS[d.itemType === 'SUPPLY' ? 'SUPPLY' : 'MEDICINE'],
           baseUnit: nameOf('UNIT', d.baseUnitCode),
           price: d.defaultSellPrice === null ? '' : Number(d.defaultSellPrice),
           manufacturer: nameOf('MANUFACTURER', d.manufacturerCode),

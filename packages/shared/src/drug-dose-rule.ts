@@ -25,7 +25,8 @@ const amount = (max: number) =>
     .refine((v) => Math.abs(v * 1000 - Math.round(v * 1000)) < 1e-6, { message: 'Tối đa 3 chữ số thập phân.' });
 
 const DAYS = { DAY: 1, MONTH: 30.4375, YEAR: 365.25 } as const;
-const ageDays = (b: DoseAgeBound) => b.value * DAYS[b.unit];
+/** Tuổi → số ngày (tháng 30,4375 ngày, năm 365,25 ngày) — dùng để so sánh/sắp xếp mốc tuổi, không để hiển thị. */
+export const ageDays = (b: DoseAgeBound) => b.value * DAYS[b.unit];
 
 export const drugDoseRuleInputSchema = z
   .object({

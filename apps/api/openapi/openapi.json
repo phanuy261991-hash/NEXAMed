@@ -41997,7 +41997,8 @@
                     "type": "string",
                     "enum": [
                       "MEDICINE",
-                      "SUPPLY"
+                      "SUPPLY",
+                      "VACCINE"
                     ]
                   },
                   "isBatchManaged": {
@@ -42498,7 +42499,8 @@
                           "type": "string",
                           "enum": [
                             "MEDICINE",
-                            "SUPPLY"
+                            "SUPPLY",
+                            "VACCINE"
                           ]
                         },
                         "isBatchManaged": {
@@ -43212,7 +43214,8 @@
               "type": "string",
               "enum": [
                 "MEDICINE",
-                "SUPPLY"
+                "SUPPLY",
+                "VACCINE"
               ]
             },
             "required": false,
@@ -43327,7 +43330,8 @@
                                 "type": "string",
                                 "enum": [
                                   "MEDICINE",
-                                  "SUPPLY"
+                                  "SUPPLY",
+                                  "VACCINE"
                                 ]
                               },
                               "isBatchManaged": {
@@ -44048,7 +44052,8 @@
                           "type": "string",
                           "enum": [
                             "MEDICINE",
-                            "SUPPLY"
+                            "SUPPLY",
+                            "VACCINE"
                           ]
                         },
                         "isBatchManaged": {
@@ -44775,7 +44780,8 @@
                     "type": "string",
                     "enum": [
                       "MEDICINE",
-                      "SUPPLY"
+                      "SUPPLY",
+                      "VACCINE"
                     ]
                   },
                   "isBatchManaged": {
@@ -45336,7 +45342,8 @@
                           "type": "string",
                           "enum": [
                             "MEDICINE",
-                            "SUPPLY"
+                            "SUPPLY",
+                            "VACCINE"
                           ]
                         },
                         "isBatchManaged": {
@@ -48483,6 +48490,2453 @@
           },
           "409": {
             "description": "Đã ngừng trước đó hoặc version không khớp (CONCURRENT_MODIFICATION)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vaccines": {
+      "get": {
+        "tags": [
+          "vaccine"
+        ],
+        "summary": "\"Vắc-xin\" — liệt kê vắc-xin phòng bệnh kèm lịch mũi (cần gói Tiêm chủng)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "disease": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "BYT",
+                                  "CUSTOM"
+                                ]
+                              },
+                              "isActive": {
+                                "type": "boolean"
+                              },
+                              "primaryDoseCount": {
+                                "type": "integer"
+                              },
+                              "boosterDoseCount": {
+                                "type": "integer"
+                              },
+                              "doses": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "doseNo": {
+                                      "type": "integer"
+                                    },
+                                    "isBooster": {
+                                      "type": "boolean"
+                                    },
+                                    "minAge": {
+                                      "type": "object",
+                                      "properties": {
+                                        "value": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 1200
+                                        },
+                                        "unit": {
+                                          "type": "string",
+                                          "enum": [
+                                            "DAY",
+                                            "MONTH",
+                                            "YEAR"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "value",
+                                        "unit"
+                                      ]
+                                    },
+                                    "recommendedAge": {
+                                      "type": [
+                                        "object",
+                                        "null"
+                                      ],
+                                      "properties": {
+                                        "value": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 1200
+                                        },
+                                        "unit": {
+                                          "type": "string",
+                                          "enum": [
+                                            "DAY",
+                                            "MONTH",
+                                            "YEAR"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "value",
+                                        "unit"
+                                      ]
+                                    },
+                                    "minInterval": {
+                                      "type": [
+                                        "object",
+                                        "null"
+                                      ],
+                                      "properties": {
+                                        "value": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 1200
+                                        },
+                                        "unit": {
+                                          "type": "string",
+                                          "enum": [
+                                            "DAY",
+                                            "WEEK",
+                                            "MONTH"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "value",
+                                        "unit"
+                                      ]
+                                    },
+                                    "note": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "doseNo",
+                                    "isBooster",
+                                    "minAge",
+                                    "recommendedAge",
+                                    "minInterval",
+                                    "note"
+                                  ]
+                                }
+                              },
+                              "products": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "drugId": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "code": {
+                                      "type": "string"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    },
+                                    "manufacturerCode": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "countryOfOrigin": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "isActive": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "drugId",
+                                    "code",
+                                    "name",
+                                    "manufacturerCode",
+                                    "countryOfOrigin",
+                                    "isActive"
+                                  ]
+                                }
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "disease",
+                              "source",
+                              "isActive",
+                              "primaryDoseCount",
+                              "boosterDoseCount",
+                              "doses",
+                              "products",
+                              "version"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền vaccine_catalog.read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Công ty chưa bật gói \"Tiêm chủng & vắc-xin\" (MODULE_NOT_ENABLED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "vaccine"
+        ],
+        "summary": "\"Vắc-xin\" — thêm vắc-xin của phòng khám (nguồn CUSTOM, chưa có lịch)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "disease": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Tạo thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "disease": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "BYT",
+                            "CUSTOM"
+                          ]
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        },
+                        "primaryDoseCount": {
+                          "type": "integer"
+                        },
+                        "boosterDoseCount": {
+                          "type": "integer"
+                        },
+                        "doses": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "doseNo": {
+                                "type": "integer"
+                              },
+                              "isBooster": {
+                                "type": "boolean"
+                              },
+                              "minAge": {
+                                "type": "object",
+                                "properties": {
+                                  "value": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 1200
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DAY",
+                                      "MONTH",
+                                      "YEAR"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "unit"
+                                ]
+                              },
+                              "recommendedAge": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "value": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 1200
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DAY",
+                                      "MONTH",
+                                      "YEAR"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "unit"
+                                ]
+                              },
+                              "minInterval": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "value": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 1200
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DAY",
+                                      "WEEK",
+                                      "MONTH"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "unit"
+                                ]
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "doseNo",
+                              "isBooster",
+                              "minAge",
+                              "recommendedAge",
+                              "minInterval",
+                              "note"
+                            ]
+                          }
+                        },
+                        "products": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "drugId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "manufacturerCode": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "countryOfOrigin": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "isActive": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "drugId",
+                              "code",
+                              "name",
+                              "manufacturerCode",
+                              "countryOfOrigin",
+                              "isActive"
+                            ]
+                          }
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "disease",
+                        "source",
+                        "isActive",
+                        "primaryDoseCount",
+                        "boosterDoseCount",
+                        "doses",
+                        "products",
+                        "version"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền vaccine_catalog.manage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Tên trùng (VACCINE_DUPLICATE_NAME) hoặc chưa bật gói Tiêm chủng (MODULE_NOT_ENABLED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vaccines/{id}": {
+      "patch": {
+        "tags": [
+          "vaccine"
+        ],
+        "summary": "\"Vắc-xin\" — sửa tên/phòng bệnh, tạm tắt hoặc bật lại; bắt buộc kèm version hiện có",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "disease": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 300
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "version",
+                  "name",
+                  "isActive"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sửa thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "disease": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "BYT",
+                            "CUSTOM"
+                          ]
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        },
+                        "primaryDoseCount": {
+                          "type": "integer"
+                        },
+                        "boosterDoseCount": {
+                          "type": "integer"
+                        },
+                        "doses": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "doseNo": {
+                                "type": "integer"
+                              },
+                              "isBooster": {
+                                "type": "boolean"
+                              },
+                              "minAge": {
+                                "type": "object",
+                                "properties": {
+                                  "value": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 1200
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DAY",
+                                      "MONTH",
+                                      "YEAR"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "unit"
+                                ]
+                              },
+                              "recommendedAge": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "value": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 1200
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DAY",
+                                      "MONTH",
+                                      "YEAR"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "unit"
+                                ]
+                              },
+                              "minInterval": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "value": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 1200
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DAY",
+                                      "WEEK",
+                                      "MONTH"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "unit"
+                                ]
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "doseNo",
+                              "isBooster",
+                              "minAge",
+                              "recommendedAge",
+                              "minInterval",
+                              "note"
+                            ]
+                          }
+                        },
+                        "products": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "drugId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "manufacturerCode": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "countryOfOrigin": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "isActive": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "drugId",
+                              "code",
+                              "name",
+                              "manufacturerCode",
+                              "countryOfOrigin",
+                              "isActive"
+                            ]
+                          }
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "disease",
+                        "source",
+                        "isActive",
+                        "primaryDoseCount",
+                        "boosterDoseCount",
+                        "doses",
+                        "products",
+                        "version"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền vaccine_catalog.manage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy (không tồn tại hoặc thuộc công ty khác)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version không khớp (CONCURRENT_MODIFICATION), tên trùng (VACCINE_DUPLICATE_NAME) hoặc chưa bật gói Tiêm chủng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vaccines/{id}/doses": {
+      "put": {
+        "tags": [
+          "vaccine"
+        ],
+        "summary": "\"Vắc-xin\" — thay TOÀN BỘ lịch mũi (mảng rỗng = xoá hết lịch); bắt buộc kèm version của vắc-xin",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "doses": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "doseNo": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 20
+                        },
+                        "isBooster": {
+                          "type": "boolean",
+                          "default": false
+                        },
+                        "minAge": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1200
+                            },
+                            "unit": {
+                              "type": "string",
+                              "enum": [
+                                "DAY",
+                                "MONTH",
+                                "YEAR"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "unit"
+                          ]
+                        },
+                        "recommendedAge": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "value": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1200
+                            },
+                            "unit": {
+                              "type": "string",
+                              "enum": [
+                                "DAY",
+                                "MONTH",
+                                "YEAR"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "unit"
+                          ]
+                        },
+                        "minInterval": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "value": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 1200
+                            },
+                            "unit": {
+                              "type": "string",
+                              "enum": [
+                                "DAY",
+                                "WEEK",
+                                "MONTH"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "unit"
+                          ]
+                        },
+                        "note": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "maxLength": 200
+                        }
+                      },
+                      "required": [
+                        "doseNo",
+                        "minAge"
+                      ]
+                    },
+                    "maxItems": 20
+                  }
+                },
+                "required": [
+                  "version",
+                  "doses"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Đã thay lịch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "disease": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "BYT",
+                            "CUSTOM"
+                          ]
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        },
+                        "primaryDoseCount": {
+                          "type": "integer"
+                        },
+                        "boosterDoseCount": {
+                          "type": "integer"
+                        },
+                        "doses": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "doseNo": {
+                                "type": "integer"
+                              },
+                              "isBooster": {
+                                "type": "boolean"
+                              },
+                              "minAge": {
+                                "type": "object",
+                                "properties": {
+                                  "value": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 1200
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DAY",
+                                      "MONTH",
+                                      "YEAR"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "unit"
+                                ]
+                              },
+                              "recommendedAge": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "value": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 1200
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DAY",
+                                      "MONTH",
+                                      "YEAR"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "unit"
+                                ]
+                              },
+                              "minInterval": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "value": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 1200
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DAY",
+                                      "WEEK",
+                                      "MONTH"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "unit"
+                                ]
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "doseNo",
+                              "isBooster",
+                              "minAge",
+                              "recommendedAge",
+                              "minInterval",
+                              "note"
+                            ]
+                          }
+                        },
+                        "products": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "drugId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "manufacturerCode": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "countryOfOrigin": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "isActive": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "drugId",
+                              "code",
+                              "name",
+                              "manufacturerCode",
+                              "countryOfOrigin",
+                              "isActive"
+                            ]
+                          }
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "disease",
+                        "source",
+                        "isActive",
+                        "primaryDoseCount",
+                        "boosterDoseCount",
+                        "doses",
+                        "products",
+                        "version"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lịch không hợp lệ (số mũi không liên tục, tuổi khuyến nghị nhỏ hơn tuổi tối thiểu...)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền vaccine_catalog.manage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy (không tồn tại hoặc thuộc công ty khác)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version không khớp (CONCURRENT_MODIFICATION) hoặc chưa bật gói Tiêm chủng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vaccines/{id}/products": {
+      "post": {
+        "tags": [
+          "vaccine"
+        ],
+        "summary": "\"Vắc-xin\" — nối một mặt hàng kho loại Vắc-xin vào vắc-xin (mỗi mặt hàng chỉ thuộc một vắc-xin)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "drugId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "drugId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Đã nối",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "disease": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "BYT",
+                            "CUSTOM"
+                          ]
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        },
+                        "primaryDoseCount": {
+                          "type": "integer"
+                        },
+                        "boosterDoseCount": {
+                          "type": "integer"
+                        },
+                        "doses": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "doseNo": {
+                                "type": "integer"
+                              },
+                              "isBooster": {
+                                "type": "boolean"
+                              },
+                              "minAge": {
+                                "type": "object",
+                                "properties": {
+                                  "value": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 1200
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DAY",
+                                      "MONTH",
+                                      "YEAR"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "unit"
+                                ]
+                              },
+                              "recommendedAge": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "value": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 1200
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DAY",
+                                      "MONTH",
+                                      "YEAR"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "unit"
+                                ]
+                              },
+                              "minInterval": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "value": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 1200
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DAY",
+                                      "WEEK",
+                                      "MONTH"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "unit"
+                                ]
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "doseNo",
+                              "isBooster",
+                              "minAge",
+                              "recommendedAge",
+                              "minInterval",
+                              "note"
+                            ]
+                          }
+                        },
+                        "products": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "drugId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "manufacturerCode": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "countryOfOrigin": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "isActive": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "drugId",
+                              "code",
+                              "name",
+                              "manufacturerCode",
+                              "countryOfOrigin",
+                              "isActive"
+                            ]
+                          }
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "disease",
+                        "source",
+                        "isActive",
+                        "primaryDoseCount",
+                        "boosterDoseCount",
+                        "doses",
+                        "products",
+                        "version"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Mặt hàng không có trong kho hoặc không thuộc loại Vắc-xin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền vaccine_catalog.manage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy vắc-xin (không tồn tại hoặc thuộc công ty khác)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Mặt hàng đã thuộc một vắc-xin (VACCINE_PRODUCT_ALREADY_LINKED) hoặc chưa bật gói Tiêm chủng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vaccines/{id}/products/{drugId}": {
+      "delete": {
+        "tags": [
+          "vaccine"
+        ],
+        "summary": "\"Vắc-xin\" — gỡ mặt hàng kho khỏi vắc-xin (mặt hàng và tồn kho không đổi)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "drugId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Đã gỡ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "disease": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "BYT",
+                            "CUSTOM"
+                          ]
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        },
+                        "primaryDoseCount": {
+                          "type": "integer"
+                        },
+                        "boosterDoseCount": {
+                          "type": "integer"
+                        },
+                        "doses": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "doseNo": {
+                                "type": "integer"
+                              },
+                              "isBooster": {
+                                "type": "boolean"
+                              },
+                              "minAge": {
+                                "type": "object",
+                                "properties": {
+                                  "value": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 1200
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DAY",
+                                      "MONTH",
+                                      "YEAR"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "unit"
+                                ]
+                              },
+                              "recommendedAge": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "value": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 1200
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DAY",
+                                      "MONTH",
+                                      "YEAR"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "unit"
+                                ]
+                              },
+                              "minInterval": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "value": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 1200
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DAY",
+                                      "WEEK",
+                                      "MONTH"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "unit"
+                                ]
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "doseNo",
+                              "isBooster",
+                              "minAge",
+                              "recommendedAge",
+                              "minInterval",
+                              "note"
+                            ]
+                          }
+                        },
+                        "products": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "drugId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "manufacturerCode": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "countryOfOrigin": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "isActive": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "drugId",
+                              "code",
+                              "name",
+                              "manufacturerCode",
+                              "countryOfOrigin",
+                              "isActive"
+                            ]
+                          }
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "disease",
+                        "source",
+                        "isActive",
+                        "primaryDoseCount",
+                        "boosterDoseCount",
+                        "doses",
+                        "products",
+                        "version"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền vaccine_catalog.manage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy vắc-xin, hoặc mặt hàng không thuộc vắc-xin này",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Chưa bật gói Tiêm chủng (MODULE_NOT_ENABLED)",
             "content": {
               "application/json": {
                 "schema": {
@@ -69444,6 +71898,19 @@
           },
           {
             "schema": {
+              "type": "string",
+              "enum": [
+                "MEDICINE",
+                "SUPPLY",
+                "VACCINE"
+              ]
+            },
+            "required": false,
+            "name": "itemType",
+            "in": "query"
+          },
+          {
+            "schema": {
               "anyOf": [
                 {
                   "type": "boolean"
@@ -83164,7 +85631,8 @@
               "enum": [
                 "ALL",
                 "MEDICINE",
-                "SUPPLY"
+                "SUPPLY",
+                "VACCINE"
               ],
               "default": "ALL"
             },
@@ -83225,7 +85693,8 @@
                           "enum": [
                             "ALL",
                             "MEDICINE",
-                            "SUPPLY"
+                            "SUPPLY",
+                            "VACCINE"
                           ]
                         },
                         "issueCount": {
@@ -83259,7 +85728,8 @@
                                 "type": "string",
                                 "enum": [
                                   "MEDICINE",
-                                  "SUPPLY"
+                                  "SUPPLY",
+                                  "VACCINE"
                                 ]
                               },
                               "unitName": {
@@ -83485,7 +85955,8 @@
               "enum": [
                 "ALL",
                 "MEDICINE",
-                "SUPPLY"
+                "SUPPLY",
+                "VACCINE"
               ],
               "default": "ALL"
             },
@@ -83629,7 +86100,8 @@
               "enum": [
                 "ALL",
                 "MEDICINE",
-                "SUPPLY"
+                "SUPPLY",
+                "VACCINE"
               ],
               "default": "ALL"
             },
@@ -83690,7 +86162,8 @@
                           "enum": [
                             "ALL",
                             "MEDICINE",
-                            "SUPPLY"
+                            "SUPPLY",
+                            "VACCINE"
                           ]
                         },
                         "totals": {
@@ -83742,7 +86215,8 @@
                                 "type": "string",
                                 "enum": [
                                   "MEDICINE",
-                                  "SUPPLY"
+                                  "SUPPLY",
+                                  "VACCINE"
                                 ]
                               },
                               "unitName": {
@@ -83968,7 +86442,8 @@
               "enum": [
                 "ALL",
                 "MEDICINE",
-                "SUPPLY"
+                "SUPPLY",
+                "VACCINE"
               ],
               "default": "ALL"
             },
@@ -85777,7 +88252,8 @@
                                 "type": "string",
                                 "enum": [
                                   "MEDICINE",
-                                  "SUPPLY"
+                                  "SUPPLY",
+                                  "VACCINE"
                                 ]
                               },
                               "serviceNames": {
@@ -116042,6 +118518,19 @@
           },
           {
             "schema": {
+              "type": "string",
+              "enum": [
+                "MEDICINE",
+                "SUPPLY",
+                "VACCINE"
+              ]
+            },
+            "required": false,
+            "name": "itemType",
+            "in": "query"
+          },
+          {
+            "schema": {
               "anyOf": [
                 {
                   "type": "boolean"
@@ -116091,7 +118580,8 @@
                                 "type": "string",
                                 "enum": [
                                   "MEDICINE",
-                                  "SUPPLY"
+                                  "SUPPLY",
+                                  "VACCINE"
                                 ]
                               },
                               "warehouseId": {
@@ -190757,7 +193247,8 @@
                                 "type": "string",
                                 "enum": [
                                   "MEDICINE",
-                                  "SUPPLY"
+                                  "SUPPLY",
+                                  "VACCINE"
                                 ]
                               },
                               "baseUnitCode": {
@@ -191004,7 +193495,8 @@
                                 "type": "string",
                                 "enum": [
                                   "MEDICINE",
-                                  "SUPPLY"
+                                  "SUPPLY",
+                                  "VACCINE"
                                 ]
                               },
                               "baseUnitCode": {
@@ -191341,7 +193833,8 @@
                                       "type": "string",
                                       "enum": [
                                         "MEDICINE",
-                                        "SUPPLY"
+                                        "SUPPLY",
+                                        "VACCINE"
                                       ]
                                     },
                                     "baseUnitCode": {
@@ -191409,7 +193902,8 @@
                                           "type": "string",
                                           "enum": [
                                             "MEDICINE",
-                                            "SUPPLY"
+                                            "SUPPLY",
+                                            "VACCINE"
                                           ]
                                         },
                                         "baseUnitCode": {
@@ -191792,7 +194286,8 @@
                                       "type": "string",
                                       "enum": [
                                         "MEDICINE",
-                                        "SUPPLY"
+                                        "SUPPLY",
+                                        "VACCINE"
                                       ]
                                     },
                                     "baseUnitCode": {
@@ -191860,7 +194355,8 @@
                                           "type": "string",
                                           "enum": [
                                             "MEDICINE",
-                                            "SUPPLY"
+                                            "SUPPLY",
+                                            "VACCINE"
                                           ]
                                         },
                                         "baseUnitCode": {
@@ -192299,7 +194795,8 @@
                                       "type": "string",
                                       "enum": [
                                         "MEDICINE",
-                                        "SUPPLY"
+                                        "SUPPLY",
+                                        "VACCINE"
                                       ]
                                     },
                                     "baseUnitCode": {
@@ -192367,7 +194864,8 @@
                                           "type": "string",
                                           "enum": [
                                             "MEDICINE",
-                                            "SUPPLY"
+                                            "SUPPLY",
+                                            "VACCINE"
                                           ]
                                         },
                                         "baseUnitCode": {

@@ -1,4 +1,5 @@
 import type { ServiceConsumptionByBranchReport, ServiceConsumptionByCustomerReport, ServiceConsumptionByItemReport, ServiceConsumptionByServiceReport } from '@nexamed/shared';
+import { ITEM_TYPE_SHORT_LABEL } from '../../drug/drug-item-type';
 import { formatDobDisplay } from '../../../shared/format/date';
 import type { ReportPrintSpec } from '../../../shared/print/report-print-spec';
 
@@ -161,7 +162,7 @@ export function buildServiceConsumptionByItemPrintSpec(report: ServiceConsumptio
         ],
         rows: report.rows.map((r) => [
           r.name,
-          r.itemType === 'MEDICINE' ? 'Thuốc' : 'Vật tư',
+          ITEM_TYPE_SHORT_LABEL[r.itemType],
           describeItemServices(r.serviceNames, r.serviceCount),
           formatItemQuantity(r.quantity, r.unitName),
           r.averageUnitCost === null ? '—' : n(r.averageUnitCost),

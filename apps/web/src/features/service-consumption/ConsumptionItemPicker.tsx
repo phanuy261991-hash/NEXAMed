@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { MagnifyingGlass } from '@phosphor-icons/react';
+import { ITEM_TYPE_SHORT_LABEL } from '../drug/drug-item-type';
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { useDrugsQuery } from '../drug/drug.queries';
@@ -96,7 +97,7 @@ export function ConsumptionItemPicker({
               >
                 <span className="min-w-0 truncate font-semibold text-slate-900">{d.name}</span>
                 <span className="flex-none text-xs font-semibold text-slate-500">
-                  {d.code} · {d.itemType === 'SUPPLY' ? 'Vật tư' : 'Thuốc'}
+                  {d.code} · {ITEM_TYPE_SHORT_LABEL[d.itemType]}
                 </span>
               </button>
             </li>

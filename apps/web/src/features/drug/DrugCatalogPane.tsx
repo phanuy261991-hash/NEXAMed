@@ -1,11 +1,12 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { EMPTY_LIST } from '../../shared/empty-list';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowCounterClockwise, CaretDown, ClockCounterClockwise, DownloadSimple, Eye, EyeSlash, FirstAidKit, MagnifyingGlass, PencilSimple, Pill, Plus, Prohibit, Trash, UploadSimple, WarningCircle, X } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, CaretDown, ClockCounterClockwise, DownloadSimple, Eye, EyeSlash, FirstAidKit, MagnifyingGlass, PencilSimple, Pill, Plus, Prohibit, Syringe, Trash, UploadSimple, WarningCircle, X } from '@phosphor-icons/react';
 import type { DoseMode, DrugControlType, DrugDosePresetInput, DrugDoseRuleInput, DrugIngredientInput, DrugItemType, DrugSummary, DrugSupplyUsageNature, DrugUnitInput, StockLedgerEntry } from '@nexamed/shared';
 import { ACTION_CONFLICT_MESSAGE, describeSaveError, isConflictError } from '../../shared/api/save-error';
 import { useHasAnyPermission, useHasPermission } from '../auth/usePermission';
 import { useDrugBatchBalancesQuery, useDrugLedgerQuery } from '../inventory/inventory.queries';
+import { useModulePackEnabled } from '../module-pack/module-pack.queries';
 import { DRUG_MANAGE_PERMISSIONS } from '../auth/admin-permissions';
 import { Button } from '../../shared/ui/Button';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
@@ -255,6 +256,9 @@ export function DrugCatalogPane() {
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebouncedValue(search, 300);
   const [itemTypeFilter, setItemTypeFilter] = useState<DrugItemType | 'ALL'>('ALL');
+  // Loại "Vắc-xin" chỉ hiện ở bộ lọc và menu Thêm khi công ty bật gói Tiêm chủng (#341); mặt hàng vắc-xin đã có vẫn hiện ở "Tất cả".
+  const vaccinePackEnabled = useModulePackEnabled('vaccination').enabled;
+  const itemTypeOptions: readonly DrugItemType[] = vaccinePackEnabled ? ['MEDICINE', 'SUPPLY', 'VACCINE'] : ['MEDICINE', 'SUPPLY'];
   const [includeInactive, setIncludeInactive] = useState(false);
   const [modal, setModal] = useState<{ mode: 'create' | 'edit'; itemType: DrugItemType; item?: DrugSummary } | null>(null);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
@@ -411,7 +415,7 @@ export function DrugCatalogPane() {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex rounded-lg border border-slate-200 bg-white p-0.5">
-            {(['ALL', 'MEDICINE', 'SUPPLY'] as const).map((t) => (
+            {(['ALL', ...itemTypeOptions] as const).map((t) => (
               <button
                 key={t}
                 type="button"
@@ -462,7 +466,7 @@ export function DrugCatalogPane() {
                 <>
                   <div className="fixed inset-0 z-10" onClick={() => setAddMenuOpen(false)} aria-hidden="true" />
                   <div role="menu" className="absolute right-0 top-full z-20 mt-2 w-48 rounded-md border border-slate-200 bg-white py-1 shadow-md">
-                    {(['MEDICINE', 'SUPPLY'] as const).map((t) => (
+                    {itemTypeOptions.map((t) => (
                       <button
                         key={t}
                         type="button"
@@ -473,7 +477,7 @@ export function DrugCatalogPane() {
                         }}
                         className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"
                       >
-                        {t === 'MEDICINE' ? <Pill size={15} weight="regular" aria-hidden="true" /> : <FirstAidKit size={15} weight="regular" aria-hidden="true" />}
+                        {t === 'MEDICINE' ? <Pill size={15} weight="regular" aria-hidden="true" /> : t === 'VACCINE' ? <Syringe size={15} weight="regular" aria-hidden="true" /> : <FirstAidKit size={15} weight="regular" aria-hidden="true" />}
                         Thêm {ITEM_TYPE_LABEL[t].toLowerCase()}
                       </button>
                     ))}
@@ -641,8 +645,8 @@ export function DrugCatalogPane() {
                 label="Hãng sản xuất"
                 value={selectedItem.manufacturerCode ? (manufacturerCatalog.nameByCode.get(selectedItem.manufacturerCode) ?? selectedItem.manufacturerCode) : selectedItem.manufacturer}
               />
-              <DetailField label={selectedItem.itemType === 'MEDICINE' ? 'Mã thuốc QĐ 130' : 'Mã VTYT Bộ Y tế'} value={selectedItem.nationalCode} />
-              <DetailField label={selectedItem.itemType === 'MEDICINE' ? 'Số đăng ký lưu hành' : 'Số đăng ký / GPNK'} value={selectedItem.registrationNumber} />
+              {selectedItem.itemType !== 'VACCINE' && <DetailField label={selectedItem.itemType === 'MEDICINE' ? 'Mã thuốc QĐ 130' : 'Mã VTYT Bộ Y tế'} value={selectedItem.nationalCode} />}
+              <DetailField label={selectedItem.itemType === 'SUPPLY' ? 'Số đăng ký / GPNK' : 'Số đăng ký lưu hành'} value={selectedItem.registrationNumber} />
               {selectedItem.itemType === 'MEDICINE' && (
                 <DetailField label="Dạng bào chế" value={selectedItem.dosageForm ? (dosageFormCatalog.nameByCode.get(selectedItem.dosageForm) ?? selectedItem.dosageForm) : null} />
               )}
@@ -1161,6 +1165,8 @@ function DrugFormModal({
 }) {
   const codeInputRef = useRef<HTMLInputElement>(null);
   const isMedicine = itemType === 'MEDICINE';
+  const isSupply = itemType === 'SUPPLY';
+  const isVaccine = itemType === 'VACCINE';
 
   const [code, setCode] = useState(item?.code ?? '');
   const [name, setName] = useState(item?.name ?? '');
@@ -1228,7 +1234,9 @@ function DrugFormModal({
   // 2 loại; Nhóm thuốc/Đường dùng/Hoạt chất/Số ĐK/Dạng bào chế/Nước SX bắt buộc CHỈ khi là Thuốc.
   const missingCommonRequiredFields = (!internalUseOnly && defaultSellPrice === undefined) || manufacturerCode.trim() === '';
   // Vật tư TẠO MỚI bắt buộc Phân nhóm VTYT + Số đăng ký (#297); vật tư cũ thiếu vẫn sửa được nên không chặn lúc Sửa.
-  const missingSupplyRequiredFields = !isMedicine && mode === 'create' && (drugGroupCode.trim() === '' || registrationNumber.trim() === '');
+  const missingSupplyRequiredFields = isSupply && mode === 'create' && (drugGroupCode.trim() === '' || registrationNumber.trim() === '');
+  // Vắc-xin TẠO MỚI bắt buộc Số đăng ký lưu hành + Nước sản xuất (máy chủ cũng kiểm); luôn quản lý theo lô để chọn đúng lô lúc tiêm (#341).
+  const missingVaccineRequiredFields = isVaccine && mode === 'create' && (registrationNumber.trim() === '' || countryOfOrigin.trim() === '');
   const missingMedicineRequiredFields =
     isMedicine &&
     (drugGroupCode.trim() === '' ||
@@ -1253,20 +1261,21 @@ function DrugFormModal({
     missingUnitPricing ||
     missingCommonRequiredFields ||
     missingMedicineRequiredFields ||
-    missingSupplyRequiredFields;
+    missingSupplyRequiredFields ||
+    missingVaccineRequiredFields;
 
   function buildDto() {
     return {
       code: code.trim(),
       name: name.trim(),
       itemType,
-      isBatchManaged,
+      isBatchManaged: isVaccine ? true : isBatchManaged,
       baseUnitCode: baseUnitCode.trim(),
       // `isInvalid` đã chặn submit khi thiếu giá bán, TRỪ khi bật "Chỉ dùng nội bộ" (không bán nên không gửi giá).
       defaultSellPrice: internalUseOnly ? undefined : defaultSellPrice,
       unitPricingEnabled: internalUseOnly ? false : unitPricingEnabled,
       internalUseOnly,
-      supplyUsageNature: isMedicine ? null : supplyUsageNature,
+      supplyUsageNature: isSupply ? supplyUsageNature : null,
       // Nhóm thuốc (Thuốc) hoặc Phân nhóm VTYT (Vật tư) — cùng một cột, danh mục khác nhau theo loại hàng.
       drugGroupCode: drugGroupCode.trim() || undefined,
       routeCode: isMedicine ? routeCode.trim() || undefined : undefined,
@@ -1378,7 +1387,7 @@ function DrugFormModal({
             `CashVoucherFormDialog.tsx`/`ExamTypeFormModal.tsx`, bug thật phát hiện lúc chủ dự án
             dùng thử: thiếu `px-5 pt-5` khiến icon/tiêu đề/nút đóng dính sát mép modal). */}
         <div className="flex-shrink-0 px-5 pt-5">
-          <ModalHeader icon={isMedicine ? Pill : FirstAidKit} title={mode === 'create' ? `Thêm ${ITEM_TYPE_LABEL[itemType].toLowerCase()}` : `Sửa ${ITEM_TYPE_LABEL[itemType].toLowerCase()}`} onClose={onCancel} />
+          <ModalHeader icon={isMedicine ? Pill : isVaccine ? Syringe : FirstAidKit} title={mode === 'create' ? `Thêm ${ITEM_TYPE_LABEL[itemType].toLowerCase()}` : `Sửa ${ITEM_TYPE_LABEL[itemType].toLowerCase()}`} onClose={onCancel} />
         </div>
 
         <div className="scroll-hover min-h-0 flex-1 space-y-6 overflow-y-auto px-5 pb-6 pt-4">
@@ -1389,8 +1398,8 @@ function DrugFormModal({
             <span className="absolute -top-3 left-4 rounded-md bg-blue-600 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-white">Thông tin chung</span>
             <div className="mb-4 flex flex-wrap items-end gap-6">
               <label className="flex items-center gap-2 text-sm font-semibold text-slate-800">
-                <input type="checkbox" checked={isBatchManaged} onChange={(e) => setIsBatchManaged(e.target.checked)} />
-                Quản lý theo lô &amp; hạn dùng
+                <input type="checkbox" checked={isVaccine ? true : isBatchManaged} disabled={isVaccine} onChange={(e) => setIsBatchManaged(e.target.checked)} />
+                Quản lý theo lô &amp; hạn dùng{isVaccine && <span className="font-normal text-slate-500"> (bắt buộc với vắc-xin)</span>}
               </label>
             </div>
             <div className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -1442,7 +1451,7 @@ function DrugFormModal({
                   <Combobox id="drug-group" required value={drugGroupCode} onChange={setDrugGroupCode} options={drugGroupOptions} />
                 </div>
               )}
-              {!isMedicine && (
+              {isSupply && (
                 <div>
                   <label htmlFor="drug-supply-group" className="mb-1.5 block text-sm font-semibold text-slate-800">
                     Phân nhóm VTYT {mode === 'create' && <span className="text-rose-500">*</span>}
@@ -1458,7 +1467,7 @@ function DrugFormModal({
                   />
                 </div>
               )}
-              {!isMedicine && (
+              {isSupply && (
                 <div>
                   <span id="drug-nature-label" className="mb-1.5 block text-sm font-semibold text-slate-800">
                     Tính chất sử dụng
@@ -1495,15 +1504,17 @@ function DrugFormModal({
                   onCreateOption={manufacturerCatalog.onCreateOption}
                 />
               </div>
-              <div>
-                <label htmlFor="drug-national" className="mb-1.5 block text-sm font-semibold text-slate-800">
-                  {isMedicine ? 'Mã thuốc QĐ 130' : 'Mã VTYT Bộ Y tế'}
-                </label>
-                <input id="drug-national" value={nationalCode} onChange={(e) => setNationalCode(e.target.value)} className={inputClassName} />
-              </div>
+              {!isVaccine && (
+                <div>
+                  <label htmlFor="drug-national" className="mb-1.5 block text-sm font-semibold text-slate-800">
+                    {isMedicine ? 'Mã thuốc QĐ 130' : 'Mã VTYT Bộ Y tế'}
+                  </label>
+                  <input id="drug-national" value={nationalCode} onChange={(e) => setNationalCode(e.target.value)} className={inputClassName} />
+                </div>
+              )}
               <div>
                 <label htmlFor="drug-registration-number" className="mb-1.5 block text-sm font-semibold text-slate-800">
-                  {isMedicine ? 'Số đăng ký lưu hành' : 'Số đăng ký / GPNK'} {(isMedicine || mode === 'create') && <span className="text-rose-500">*</span>}
+                  {isSupply ? 'Số đăng ký / GPNK' : 'Số đăng ký lưu hành'} {(isMedicine || mode === 'create') && <span className="text-rose-500">*</span>}
                 </label>
                 <input
                   id="drug-registration-number"
@@ -1532,11 +1543,11 @@ function DrugFormModal({
               )}
               <div>
                 <label htmlFor="drug-country-of-origin" className="mb-1.5 block text-sm font-semibold text-slate-800">
-                  Nước sản xuất {isMedicine && <span className="text-rose-500">*</span>}
+                  Nước sản xuất {(isMedicine || isVaccine) && <span className="text-rose-500">*</span>}
                 </label>
                 <Combobox
                   id="drug-country-of-origin"
-                  required={isMedicine}
+                  required={isMedicine || isVaccine}
                   value={countryOfOrigin}
                   onChange={setCountryOfOrigin}
                   options={countryOfOriginCatalog.options}

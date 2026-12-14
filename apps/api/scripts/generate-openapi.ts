@@ -153,6 +153,12 @@ import {
   updateAdviceTemplateRequestSchema,
   adviceTemplateSchema,
   createDrugInteractionRequestSchema,
+  createVaccineRequestSchema,
+  linkVaccineProductRequestSchema,
+  listVaccinesResponseSchema,
+  replaceVaccineDosesRequestSchema,
+  updateVaccineRequestSchema,
+  vaccineItemSchema,
   createExternalMedicationRequestSchema,
   currentMedicationsResponseSchema,
   externalMedicationOptionsResponseSchema,
@@ -2860,6 +2866,117 @@ registry.registerPath({
     403: errorResponse('Không có quyền patient_external_medication.manage'),
     404: errorResponse('Không tìm thấy bệnh nhân hoặc dòng thuốc'),
     409: errorResponse('Đã ngừng trước đó hoặc version không khớp (CONCURRENT_MODIFICATION)'),
+  },
+});
+
+// ---------------------------------------------------------------------------------------------
+// Danh mục vắc-xin + lịch mũi (docs/DECISIONS.md #341, gói "Tiêm chủng") — dữ liệu chung cả công ty
+// ---------------------------------------------------------------------------------------------
+const vaccinePackOffError = errorResponse('Công ty chưa bật gói "Tiêm chủng & vắc-xin" (MODULE_NOT_ENABLED)');
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/vaccines',
+  tags: ['vaccine'],
+  summary: '"Vắc-xin" — liệt kê vắc-xin phòng bệnh kèm lịch mũi (cần gói Tiêm chủng)',
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: jsonResponse('Thành công', envelope(listVaccinesResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền vaccine_catalog.read'),
+    409: vaccinePackOffError,
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/vaccines',
+  tags: ['vaccine'],
+  summary: '"Vắc-xin" — thêm vắc-xin của phòng khám (nguồn CUSTOM, chưa có lịch)',
+  security: [{ bearerAuth: [] }],
+  request: { body: { content: { 'application/json': { schema: createVaccineRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Tạo thành công', envelope(vaccineItemSchema)),
+    400: errorResponse('Dữ liệu không hợp lệ'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền vaccine_catalog.manage'),
+    409: errorResponse('Tên trùng (VACCINE_DUPLICATE_NAME) hoặc chưa bật gói Tiêm chủng (MODULE_NOT_ENABLED)'),
+  },
+});
+
+registry.registerPath({
+  method: 'patch',
+  path: '/api/v1/vaccines/{id}',
+  tags: ['vaccine'],
+  summary: '"Vắc-xin" — sửa tên/phòng bệnh, tạm tắt hoặc bật lại; bắt buộc kèm version hiện có',
+  security: [{ bearerAuth: [] }],
+  request: {
+    params: z.object({ id: z.string().uuid() }),
+    body: { content: { 'application/json': { schema: updateVaccineRequestSchema } } },
+  },
+  responses: {
+    200: jsonResponse('Sửa thành công', envelope(vaccineItemSchema)),
+    400: errorResponse('Dữ liệu không hợp lệ'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền vaccine_catalog.manage'),
+    404: errorResponse('Không tìm thấy (không tồn tại hoặc thuộc công ty khác)'),
+    409: errorResponse('Version không khớp (CONCURRENT_MODIFICATION), tên trùng (VACCINE_DUPLICATE_NAME) hoặc chưa bật gói Tiêm chủng'),
+  },
+});
+
+registry.registerPath({
+  method: 'put',
+  path: '/api/v1/vaccines/{id}/doses',
+  tags: ['vaccine'],
+  summary: '"Vắc-xin" — thay TOÀN BỘ lịch mũi (mảng rỗng = xoá hết lịch); bắt buộc kèm version của vắc-xin',
+  security: [{ bearerAuth: [] }],
+  request: {
+    params: z.object({ id: z.string().uuid() }),
+    body: { content: { 'application/json': { schema: replaceVaccineDosesRequestSchema } } },
+  },
+  responses: {
+    200: jsonResponse('Đã thay lịch', envelope(vaccineItemSchema)),
+    400: errorResponse('Lịch không hợp lệ (số mũi không liên tục, tuổi khuyến nghị nhỏ hơn tuổi tối thiểu...)'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền vaccine_catalog.manage'),
+    404: errorResponse('Không tìm thấy (không tồn tại hoặc thuộc công ty khác)'),
+    409: errorResponse('Version không khớp (CONCURRENT_MODIFICATION) hoặc chưa bật gói Tiêm chủng'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/vaccines/{id}/products',
+  tags: ['vaccine'],
+  summary: '"Vắc-xin" — nối một mặt hàng kho loại Vắc-xin vào vắc-xin (mỗi mặt hàng chỉ thuộc một vắc-xin)',
+  security: [{ bearerAuth: [] }],
+  request: {
+    params: z.object({ id: z.string().uuid() }),
+    body: { content: { 'application/json': { schema: linkVaccineProductRequestSchema } } },
+  },
+  responses: {
+    200: jsonResponse('Đã nối', envelope(vaccineItemSchema)),
+    400: errorResponse('Mặt hàng không có trong kho hoặc không thuộc loại Vắc-xin'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền vaccine_catalog.manage'),
+    404: errorResponse('Không tìm thấy vắc-xin (không tồn tại hoặc thuộc công ty khác)'),
+    409: errorResponse('Mặt hàng đã thuộc một vắc-xin (VACCINE_PRODUCT_ALREADY_LINKED) hoặc chưa bật gói Tiêm chủng'),
+  },
+});
+
+registry.registerPath({
+  method: 'delete',
+  path: '/api/v1/vaccines/{id}/products/{drugId}',
+  tags: ['vaccine'],
+  summary: '"Vắc-xin" — gỡ mặt hàng kho khỏi vắc-xin (mặt hàng và tồn kho không đổi)',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid(), drugId: z.string().uuid() }) },
+  responses: {
+    200: jsonResponse('Đã gỡ', envelope(vaccineItemSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền vaccine_catalog.manage'),
+    404: errorResponse('Không tìm thấy vắc-xin, hoặc mặt hàng không thuộc vắc-xin này'),
+    409: errorResponse('Chưa bật gói Tiêm chủng (MODULE_NOT_ENABLED)'),
   },
 });
 

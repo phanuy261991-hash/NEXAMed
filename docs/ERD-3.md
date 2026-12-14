@@ -143,3 +143,21 @@ Migration `20261212130000_tenant_module` (viết tay, forward-only). Lớp "gói
 - Công ty chưa có dòng nào = mọi gói bổ sung TẮT (khách đang chạy không đổi gì). Tắt gói = `is_enabled=false` (không xoá dòng, không xoá dữ liệu nghiệp vụ); bật lại dùng LẠI dòng đó (`version` tăng).
 - Chỉ ghi qua `infrastructure/persistence/tenant-module.helper.ts` (`setTenantModulePacks`: ghi `audit_log` `tenant_module.updated` kèm trước/sau, chỉ khi có đổi) — gọi từ khu quản trị SaaS (`PUT /platform/tenants/:id/modules`, kèm `platform_audit_log` `platform.tenant_modules_changed`), script `db:seed:pilot-tenant` (`TENANT_MODULES`) và `db:set-tenant-modules` (`TENANT_ID` + `TENANT_MODULES`). Không có đường tự bật trong ứng dụng của phòng khám.
 - Đọc: `GET /clinic/modules` (tự-phục vụ) và guard `@RequireModulePack('vaccination')` → 409 `MODULE_NOT_ENABLED` khi gói tắt.
+
+## Danh mục vắc-xin + lịch mũi — `vaccine`, `vaccine_dose` (v2.12, `docs/DECISIONS.md` #341, 12/12/2026)
+
+Migration `20261212140000_vaccine_catalog` (viết tay, forward-only). N4 Tiêm chủng lát 2a. Cả hai bảng là dữ liệu CHUNG cả công ty (câu 1 chi nhánh: danh mục + lịch mũi giống nhau ở mọi chi nhánh → KHÔNG `branch_id`). RLS `tenant_isolation` bật ngay trong migration.
+
+- **`vaccine`** — vắc-xin PHÒNG BỆNH (vd "Viêm gan B"), không phải sản phẩm theo hãng: `name` (1–200, unique không phân biệt hoa/thường trong công ty, chỉ dòng chưa xoá), `disease` (≤300, tuỳ chọn), `source` (`BYT`|`CUSTOM`), `source_ref` (BẮT BUỘC khi `BYT`, phải NULL khi `CUSTOM`; unique theo công ty để nạp lại không nhân đôi), `is_active`. Unique `(tenant_id, id)` làm đích composite FK.
+- **`vaccine_dose`** — lịch mũi: `dose_no` 1..20, `is_booster`, `min_age_value/unit` (DAY|MONTH|YEAR), `recommended_age_value/unit` (tuỳ chọn, cùng bộ đơn vị), `min_interval_value/unit` (DAY|WEEK|MONTH, chỉ khi `dose_no > 1`), `note` ≤200. Composite FK `(tenant_id, vaccine_id)` → `vaccine`. Unique `(tenant_id, vaccine_id, dose_no) WHERE deleted_at IS NULL`.
+- **Số mũi cơ bản / nhắc lại KHÔNG lưu cột**: suy ra từ lịch (`is_booster`) để không thể lệch.
+- **Ghi lịch bằng bulk-replace** (`PUT /vaccines/:id/doses`): xoá mềm cả lịch cũ (`deleted_reason = 'Thay lịch mũi tiêm'`) rồi tạo lại trong MỘT transaction; lịch sai (số mũi không liên tục từ 1, mũi nhắc lại đứng trước mũi cơ bản, khuyến nghị < tối thiểu, tuổi tối thiểu giảm dần) → 400, không đổi gì (`findVaccineScheduleProblem`, `packages/shared/src/vaccine.ts`).
+- API `GET/POST/PATCH /vaccines`, `PUT /vaccines/:id/doses` gắn `@RequireModulePack('vaccination')`; quyền `vaccine_catalog.read` (lễ tân KHÔNG có; điều dưỡng, bác sĩ, quản trị) / `vaccine_catalog.manage` (quản trị). Tắt gói rồi bật lại dữ liệu còn nguyên.
+- Tiền mũi tiêm KHÔNG đi qua các bảng này (#341: thu theo chỉ định tiêm, trừ kho lúc tiêm).
+
+### Sản phẩm vắc-xin — `vaccine_product` + loại mặt hàng `VACCINE` (v2.13, lát 2b, 12/12/2026)
+
+Migration `20261212150000_drug_item_type_vaccine` (`ALTER TYPE drug_item_type ADD VALUE 'VACCINE'`, riêng vì Postgres không dùng giá trị enum mới trong cùng transaction) và `20261212151000_vaccine_product`.
+
+- **`drug.item_type`** có thêm giá trị `VACCINE` (mặt hàng kho loại Vắc-xin). Quy tắc ở máy chủ/Zod, không ở CSDL: tạo mới bắt buộc `is_batch_managed = true` + số đăng ký lưu hành, không hoạt chất, không đổi sang/khỏi loại này. Bảng giá giữ `itemKind` `DRUG` cho vắc-xin (không đổi ràng buộc bảng giá). `sellableOnly` loại hẳn `VACCINE` khỏi kê đơn/bán/phát.
+- **`vaccine_product`** — nối `vaccine` ↔ `drug`: `vaccine_id`, `drug_id` + đủ 8 cột bắt buộc; composite FK `(tenant_id, vaccine_id)` và `(tenant_id, drug_id)`; unique `(tenant_id, drug_id) WHERE deleted_at IS NULL` (mỗi mặt hàng chỉ thuộc MỘT vắc-xin; gỡ = xoá mềm `deleted_reason = 'Gỡ mặt hàng khỏi vắc-xin'` nên nối lại được). Tên thương mại, hãng/nước sản xuất, đơn vị, giá, lô/hạn dùng nằm ở `drug` — không lặp lại. Loại `VACCINE` của mặt hàng do máy chủ kiểm lúc nối. Theo CÔNG TY, không `branch_id`, RLS `tenant_isolation`.

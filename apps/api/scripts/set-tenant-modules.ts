@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
+import { seedTenantBytVaccines } from '../src/infrastructure/persistence/seed-byt-vaccines';
 import { parseModulePackList, readEnabledModulePacks, setTenantModulePacks } from '../src/infrastructure/persistence/tenant-module.helper';
 
 /**
@@ -30,7 +31,13 @@ async function main(): Promise<void> {
       console.log(`NEXAMED_RESULT ${JSON.stringify({ tenantId, before: current, after: current })}`);
       return;
     }
-    const result = await prisma.$transaction((tx) => setTenantModulePacks(tx, tenantId, SYSTEM_ACTOR, modules));
+    const result = await prisma.$transaction(async (tx) => {
+      const changed = await setTenantModulePacks(tx, tenantId, SYSTEM_ACTOR, modules);
+      // Gói Tiêm chủng đang bật (kể cả lần chạy không đổi gì): nạp lịch BYT còn thiếu — an toàn khi chạy lại.
+      const seeded = changed.after.includes('vaccination') ? await seedTenantBytVaccines(tx, tenantId, SYSTEM_ACTOR) : 0;
+      return { ...changed, seeded };
+    });
+    if (result.seeded > 0) console.log(`✓ Đã nạp ${result.seeded} vắc-xin theo lịch tiêm chủng mở rộng của BYT (Thông tư 10/2024/TT-BYT).`);
     console.log(result.changed ? `✓ Đã đổi gói: [${result.before.join(', ')}] → [${result.after.join(', ')}]` : `✓ Không có gì thay đổi (đang bật: [${result.after.join(', ')}]).`);
     console.log(`NEXAMED_RESULT ${JSON.stringify({ tenantId, before: result.before, after: result.after })}`);
   } finally {

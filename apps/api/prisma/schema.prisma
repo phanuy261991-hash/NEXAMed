@@ -159,6 +159,9 @@ model Tenant {
   patientBirthHistories       PatientBirthHistory[]
   tenantModules               TenantModule[]
   drugInteractions            DrugInteraction[]
+  vaccines                    Vaccine[]
+  vaccineDoses                VaccineDose[]
+  vaccineProducts             VaccineProduct[]
   patientExternalMedications  PatientExternalMedication[]
   patientDocuments            PatientDocument[]
   patientDocumentFolders      PatientDocumentFolder[]
@@ -991,66 +994,66 @@ enum ReferenceCatalogDirection {
 // patient.ethnicity/patient.nationality/patient.occupation (docs/DECISIONS.md, đảo ngược #034
 // phần ethnicity/nationality; occupation đảo ngược tiếp sau đó — xem entry OCCUPATION).
 model ReferenceCatalog {
-  id                 String                     @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  tenantId           String                     @map("tenant_id") @db.Uuid
-  category           ReferenceCatalogCategory
-  code               String
-  name               String
-  sortOrder          Int                        @default(0) @map("sort_order")
-  isActive           Boolean                    @default(true) @map("is_active")
+  id                    String                     @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId              String                     @map("tenant_id") @db.Uuid
+  category              ReferenceCatalogCategory
+  code                  String
+  name                  String
+  sortOrder             Int                        @default(0) @map("sort_order")
+  isActive              Boolean                    @default(true) @map("is_active")
   // Giá tham khảo (đồng) — CHỈ có ý nghĩa với category EXAM_TYPE, NULL với category khác. v1 chỉ
   // lưu để hiển thị, không tính toán/xuất hoá đơn (viện phí ngoài phạm vi CLAUDE.md).
-  price              BigInt?
+  price                 BigInt?
   // Đơn vị (ví dụ "Lượt", "Buổi") — cùng bản chất `price`, chỉ có ý nghĩa với category EXAM_TYPE.
-  unit               String?
+  unit                  String?
   // Tự động vô hiệu hoá tài khoản khi được chọn làm Trạng thái làm việc của một nhân viên — CHỈ
   // có ý nghĩa với category EMPLOYMENT_STATUS (giống price/unit chỉ có ý nghĩa với EXAM_TYPE).
   // Tách thành cột riêng thay vì so khớp `code` cố định ("NGHI_VIEC"...) vì `code` sửa được qua
   // UI (ReferenceCatalogPane) — so khớp chuỗi sẽ hỏng ngầm khi admin đổi mã.
-  deactivatesAccount Boolean                    @default(false) @map("deactivates_account")
+  deactivatesAccount    Boolean                    @default(false) @map("deactivates_account")
   // Mô tả tự do — CHỈ có ý nghĩa với category UNIT (Đơn vị tính, chủ dự án yêu cầu trực tiếp
   // 2026-08-26), NULL với category khác (cùng bản chất price/unit/deactivatesAccount ở trên).
-  description        String?
+  description           String?
   // "Chốt ca" (2026-09-03) — CHỈ có ý nghĩa với category PAYMENT_METHOD: đánh dấu hình thức thanh
   // toán nào gộp vào đối soát đếm két tiền mặt. Tách thành cột riêng thay vì so khớp cứng
   // code='CASH' — cùng lý do deactivatesAccount ở trên (`code` sửa được qua UI).
-  countsAsCash       Boolean                    @default(false) @map("counts_as_cash")
+  countsAsCash          Boolean                    @default(false) @map("counts_as_cash")
   // "Loại thu chi" (2026-09-05) — CHỈ có ý nghĩa với category INCOME_EXPENSE_TYPE: Chi tiền/Thu
   // tiền. `null` với category khác, cùng bản chất price/unit/description ở trên.
-  direction          ReferenceCatalogDirection?
+  direction             ReferenceCatalogDirection?
   // Mã liên thông BHYT (Quyết định 130/QĐ-BYT, docs/DECISIONS.md #152) — CHỈ có ý nghĩa với
   // category DRUG_GROUP/DRUG_ROUTE/DOSAGE_FORM, NULL với category khác. Chuẩn bị cho tích hợp
   // liên thông BHYT sau này (BHYT ngoài phạm vi v1 theo CLAUDE.md) — cột này chỉ LƯU, chưa dùng ở
   // đâu, cùng tinh thần drug.nationalCode (#147).
-  bytCode            String?                    @map("byt_code")
+  bytCode               String?                    @map("byt_code")
   // "Tên đầy đủ chuẩn" (docs/DECISIONS.md #152) — CHỈ có ý nghĩa với category DRUG_GROUP/
   // DRUG_ROUTE/DOSAGE_FORM, cùng bản chất bytCode. `name` (cột chính, hiện ở Combobox/danh sách)
   // giữ "Tên ngắn UI" gọn cho UI; cột này lưu tên đầy đủ theo chuẩn ngành để không mất dữ liệu.
-  fullName           String?                    @map("full_name")
+  fullName              String?                    @map("full_name")
   // Màu nắp ống (docs/DECISIONS.md #220) — CHỈ có ý nghĩa với category SPECIMEN_TYPE (RED/YELLOW/PURPLE/BLUE/GREEN/GRAY/BLACK/URINE), NULL với category khác. Giá trị hợp lệ khai ở `packages/shared` (`SPECIMEN_CAP_COLORS`).
-  capColor           String?                    @map("cap_color")
+  capColor              String?                    @map("cap_color")
   // Viết tắt in trên tem ống mẫu (≤ 4 ký tự, ví dụ "HH"/"SH") — CHỈ có ý nghĩa với category TECH_SERVICE_CATEGORY, NULL với category khác (docs/DECISIONS.md #220).
-  abbreviation       String?
+  abbreviation          String?
   // Loại giá dịch vụ MẶC ĐỊNH (docs/DECISIONS.md #268) — CHỈ có ý nghĩa với category PRICE_TYPE: Tiếp nhận tự chọn sẵn mức này.
   // Tối đa MỘT mục/công ty (partial unique `reference_catalog_one_default_per_category_uq`); CHECK chặn đặt cho category khác hoặc mục đã ẩn.
   // Tách cột riêng thay vì so khớp `code` cố định vì `code` sửa được qua UI (cùng lý do deactivatesAccount/countsAsCash).
-  isDefault          Boolean                    @default(false) @map("is_default")
+  isDefault             Boolean                    @default(false) @map("is_default")
   // Mã ATC (WHO) — CHỈ có ý nghĩa với category ACTIVE_INGREDIENT, KHÔNG bắt buộc (#338: giấy phép dùng mã ATC của WHO trong sản phẩm thương mại chưa xác minh). 7 ký tự, CHECK định dạng khi có giá trị.
-  atcCode               String?                 @map("atc_code")
+  atcCode               String?                    @map("atc_code")
   // Mã Nhóm dị ứng chéo (category CROSS_ALLERGY_GROUP) của hoạt chất — CHỈ có ý nghĩa với ACTIVE_INGREDIENT; lưu thẳng mã (text, không FK) như mọi cột tham chiếu danh mục khác.
-  crossAllergyGroupCode String?                 @map("cross_allergy_group_code")
+  crossAllergyGroupCode String?                    @map("cross_allergy_group_code")
   // Tên gọi khác (tên quốc tế/đồng nghĩa) — CHỈ có ý nghĩa với ACTIVE_INGREDIENT và CROSS_ALLERGY_GROUP; dùng khớp dị nguyên ở cảnh báo kê đơn.
-  altNames              String[]                @default([]) @map("alt_names")
+  altNames              String[]                   @default([]) @map("alt_names")
   // Khoá lạc quan (docs/DECISIONS.md #207) — sửa/ẩn/khôi phục kèm `WHERE version = ?`, tăng 1 mỗi lần.
   // Chỉ thêm `version` (bảng toàn hệ thống vẫn không có tenant_id/updated_at... như ghi ở trên).
-  version            Int                        @default(1)
+  version               Int                        @default(1)
   // 8 cột bắt buộc (tenant_id đứng đầu) — danh mục RIÊNG THEO TENANT từ #230 (trước đó toàn hệ thống).
-  createdAt          DateTime                   @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt          DateTime                   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt          DateTime?                  @map("deleted_at") @db.Timestamptz(6)
-  deletedReason      String?                    @map("deleted_reason")
-  createdBy          String                     @map("created_by") @db.Uuid
-  updatedBy          String                     @map("updated_by") @db.Uuid
+  createdAt             DateTime                   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime                   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt             DateTime?                  @map("deleted_at") @db.Timestamptz(6)
+  deletedReason         String?                    @map("deleted_reason")
+  createdBy             String                     @map("created_by") @db.Uuid
+  updatedBy             String                     @map("updated_by") @db.Uuid
 
   tenant Tenant @relation(fields: [tenantId], references: [id])
 
@@ -1417,29 +1420,29 @@ model Patient {
   createdBy     String    @map("created_by") @db.Uuid
   updatedBy     String    @map("updated_by") @db.Uuid
 
-  tenant            Tenant                 @relation(fields: [tenantId], references: [id])
+  tenant              Tenant                      @relation(fields: [tenantId], references: [id])
   // Composite FK (tenant_id, merged_into_id) -> patient(tenant_id, id): luồng gộp hồ sơ trùng
   // (PAT-04, chưa hiện thực ở S2-01) — bản ghi nguồn không xoá, chỉ trỏ sang bản ghi đích.
-  mergedInto        Patient?               @relation("PatientMerge", fields: [tenantId, mergedIntoId], references: [tenantId, id])
-  mergedFrom        Patient[]              @relation("PatientMerge")
-  appointments      Appointment[]
-  encounters        Encounter[]
+  mergedInto          Patient?                    @relation("PatientMerge", fields: [tenantId, mergedIntoId], references: [tenantId, id])
+  mergedFrom          Patient[]                   @relation("PatientMerge")
+  appointments        Appointment[]
+  encounters          Encounter[]
   // Dị nguyên đã biết (Sprint 4, chốt 2026-08-25) — xem model PatientAllergen.
-  allergens         PatientAllergen[]
+  allergens           PatientAllergen[]
   // Bệnh lý nền + thói quen/lối sống, tiền sử gia đình có cấu trúc (Sprint 5) — xem model
   // PatientCondition/PatientFamilyHistory.
-  conditions        PatientCondition[]
+  conditions          PatientCondition[]
   // Thẻ BHYT (S2-04, #243) — nhiều thẻ mỗi bệnh nhân, dùng chung cả công ty.
-  insuranceCards    InsuranceCard[]
+  insuranceCards      InsuranceCard[]
   // Tiền sử sinh (gói Nhi N1, #330) — tối đa một dòng còn hiệu lực mỗi bệnh nhân, dùng chung cả công ty.
-  birthHistories    PatientBirthHistory[]
+  birthHistories      PatientBirthHistory[]
   // Thuốc đang dùng ngoài phòng khám (#338) — nhập tay, dùng chung cả công ty.
   externalMedications PatientExternalMedication[]
-  documents         PatientDocument[]
-  documentFolders   PatientDocumentFolder[]
-  familyHistoryRows PatientFamilyHistory[]
+  documents           PatientDocument[]
+  documentFolders     PatientDocumentFolder[]
+  familyHistoryRows   PatientFamilyHistory[]
   // Ví tạm ứng — 1 ví/bệnh nhân, `null` nếu chưa từng nạp lần nào (xem model PatientWallet).
-  wallet            PatientWallet?
+  wallet              PatientWallet?
 
   // Đích của composite FK (tenant_id, id) từ appointment/encounter (S2-05, S3) sau này.
   @@unique([tenantId, id])
@@ -1481,27 +1484,27 @@ enum AppointmentSource {
 // khách trình lúc đến. `patientId` chuyển thành nullable — để sẵn cho Tiếp nhận (Sprint 3) gắn
 // hồ sơ `patient` thật lúc check-in, chưa có luồng nào ghi giá trị này ở v1 hiện tại.
 model Appointment {
-  id                String            @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  tenantId          String            @map("tenant_id") @db.Uuid
-  patientId         String?           @map("patient_id") @db.Uuid
-  doctorId          String            @map("doctor_id") @db.Uuid
-  roomId            String?           @map("room_id") @db.Uuid
-  bookingCode       String            @map("booking_code")
-  fullName          String            @map("full_name")
-  phone             String
-  reason            String?
+  id                  String            @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId            String            @map("tenant_id") @db.Uuid
+  patientId           String?           @map("patient_id") @db.Uuid
+  doctorId            String            @map("doctor_id") @db.Uuid
+  roomId              String?           @map("room_id") @db.Uuid
+  bookingCode         String            @map("booking_code")
+  fullName            String            @map("full_name")
+  phone               String
+  reason              String?
   // Loại lịch hẹn (#339) — MÃ danh mục APPOINTMENT_TYPE, không FK cứng (khuôn payment.method); NULL = hiển thị như "Khám bệnh".
-  appointmentTypeCode String?         @map("appointment_type_code")
-  scheduledAt       DateTime          @map("scheduled_at") @db.Timestamptz(6)
-  durationMinutes   Int               @map("duration_minutes")
-  status            AppointmentStatus @default(SCHEDULED)
-  source            AppointmentSource
-  cancelReason      String?           @map("cancel_reason")
+  appointmentTypeCode String?           @map("appointment_type_code")
+  scheduledAt         DateTime          @map("scheduled_at") @db.Timestamptz(6)
+  durationMinutes     Int               @map("duration_minutes")
+  status              AppointmentStatus @default(SCHEDULED)
+  source              AppointmentSource
+  cancelReason        String?           @map("cancel_reason")
   // Dời lịch (2026-08-18): lịch MỚI trỏ về lịch CŨ đã bị đánh dấu RESCHEDULED — cùng hướng trỏ
   // với `prescription.supersedesId`/`patient.mergedIntoId` (bản mới/đích trỏ về bản cũ/nguồn,
   // không phải ngược lại). Không có unique constraint (kể cả partial) — cùng lựa chọn đã có ở
   // `patient.mergedIntoId`, chấp nhận rủi ro lý thuyết vì service là nơi duy nhất ghi cột này.
-  rescheduledFromId String?           @map("rescheduled_from_id") @db.Uuid
+  rescheduledFromId   String?           @map("rescheduled_from_id") @db.Uuid
 
   // Chi nhánh (docs/DECISIONS.md #231) — NOT NULL, composite FK (tenant_id, branch_id) chặn trỏ chéo tenant.
   branchId String @map("branch_id") @db.Uuid
@@ -1598,68 +1601,68 @@ enum ClinicalNoteSection {
 // 6 giá trị theo state machine đã chốt (packages/core/src/encounter/encounter-state-machine.ts)
 // dù SCHEDULED/NO_SHOW hiện chưa có luồng nào ghi tới cho riêng bảng này.
 model Encounter {
-  patientDocuments PatientDocument[]
-  id                    String          @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  tenantId              String          @map("tenant_id") @db.Uuid
-  patientId             String          @map("patient_id") @db.Uuid
+  patientDocuments      PatientDocument[]
+  id                    String            @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId              String            @map("tenant_id") @db.Uuid
+  patientId             String            @map("patient_id") @db.Uuid
   // "Hàng đợi ảo" (#064) — nullable: lượt khám còn trong hàng chờ chung Khoa (`departmentId`,
   // dưới) chưa được bác sĩ nào nhận thì `doctorId=NULL`. "Của tôi" = `doctorId=actor`; "Nhận ca"
   // (`POST /encounters/:id/start`) set `doctorId` lúc pull từ hàng chờ chung.
-  doctorId              String?         @map("doctor_id") @db.Uuid
+  doctorId              String?           @map("doctor_id") @db.Uuid
   // "Hàng đợi ảo" (#064) — BẮT BUỘC, khác doctorId (nullable). Suy từ Khoa của bác sĩ đã chọn lúc
   // Tiếp nhận, hoặc là Khoa client chọn thẳng khi routing "theo Khoa (chưa rõ bác sĩ)". Mọi tenant
   // luôn có sẵn ít nhất 1 Khoa mặc định ("Khoa chung", seed lúc tạo tenant) nên cột này không bao
   // giờ thiếu giá trị hợp lệ để gán.
-  departmentId          String          @map("department_id") @db.Uuid
+  departmentId          String            @map("department_id") @db.Uuid
   // Không @unique ở đây — constraint thật là partial unique index raw SQL (WHERE appointment_id
   // IS NOT NULL AND deleted_at IS NULL, xem migration), Prisma không biểu diễn được unique có điều
   // kiện WHERE (cùng lý do patient.nationalIdHash không khai @unique).
-  appointmentId         String?         @map("appointment_id") @db.Uuid
-  encounterNo           String          @map("encounter_no")
+  appointmentId         String?           @map("appointment_id") @db.Uuid
+  encounterNo           String            @map("encounter_no")
   // "Số bệnh án" (docs/DECISIONS.md #269) — cấp lúc "Hoàn tất khám"; NULL với lượt chưa hoàn tất và lượt hoàn tất TRƯỚC khi có tính năng. Duy nhất theo công ty (partial unique index raw SQL, Prisma không biểu diễn được).
-  archiveNo             String?         @map("archive_no")
+  archiveNo             String?           @map("archive_no")
   status                EncounterStatus
-  specialty             String          @default("general")
-  checkedInAt           DateTime        @map("checked_in_at") @db.Timestamptz(6)
-  startedAt             DateTime?       @map("started_at") @db.Timestamptz(6)
-  completedAt           DateTime?       @map("completed_at") @db.Timestamptz(6)
-  chiefComplaint        String?         @map("chief_complaint")
+  specialty             String            @default("general")
+  checkedInAt           DateTime          @map("checked_in_at") @db.Timestamptz(6)
+  startedAt             DateTime?         @map("started_at") @db.Timestamptz(6)
+  completedAt           DateTime?         @map("completed_at") @db.Timestamptz(6)
+  chiefComplaint        String?           @map("chief_complaint")
   // Bản chụp thẻ BHYT tại thời điểm check-in — v1 luôn { selfPay: true } (module insurance_card/
   // S2-04 chưa làm, xem docs/DECISIONS.md #032/mới). Đúng tên cột theo docs/ERD.md.
-  insuranceSnapshot     Json            @map("insurance_snapshot") @db.JsonB
+  insuranceSnapshot     Json              @map("insurance_snapshot") @db.JsonB
   // "Bỏ về" (CHECKED_IN→CANCELLED, bắt buộc lý do) — không soft-delete, cùng khuôn
   // appointment.cancelReason. Bổ sung ngoài docs/ERD.md gốc, xem migration + docs/DECISIONS.md.
-  cancelReason          String?         @map("cancel_reason")
+  cancelReason          String?           @map("cancel_reason")
   // "Tiếp nhận bệnh nhân" (tạo encounter trực tiếp, appointmentId=null) — mã danh mục
   // PATIENT_SOURCE đã chọn, tuỳ chọn. Cùng convention patient.ethnicity: lưu code, không lưu tên.
-  patientSourceCode     String?         @map("patient_source_code")
+  patientSourceCode     String?           @map("patient_source_code")
   // DEPRECATED (docs/DECISIONS.md #080) — "Chỉ định dịch vụ khám" chuyển từ 1 dịch vụ/lượt khám
   // sang danh sách nhiều dòng ở bảng con `EncounterServiceItem` bên dưới. 6 cột này GIỮ NGUYÊN
   // trong DB (dữ liệu cũ trước #080 vẫn đọc được) nhưng luồng Tiếp nhận mới NGỪNG ghi — cùng cách
   // đã làm với patient.familyHistory/allergyNote (#065/#068). Không xoá cột, không migration.
-  examTypeCode          String?         @map("exam_type_code")
-  examTypeName          String?         @map("exam_type_name")
-  examTypePrice         BigInt?         @map("exam_type_price")
+  examTypeCode          String?           @map("exam_type_code")
+  examTypeName          String?           @map("exam_type_name")
+  examTypePrice         BigInt?           @map("exam_type_price")
   // Thiết kế lại "Tiếp nhận bệnh nhân" (mockup đã duyệt) — Loại tiếp nhận/Hình thức khám (mã danh
   // mục RECEPTION_TYPE/EXAM_FORM), Ưu tiên khám + lý do (PRIORITY_REASON, bắt buộc kèm khi có ưu
   // tiên — ràng buộc ở packages/shared, không phải DB). Tất cả nullable ở DB (áp dụng dần cho
   // encounter mới, không phá dữ liệu cũ).
-  receptionTypeCode     String?         @map("reception_type_code")
-  examFormCode          String?         @map("exam_form_code")
-  isPriority            Boolean         @default(false) @map("is_priority")
-  priorityReasonCode    String?         @map("priority_reason_code")
+  receptionTypeCode     String?           @map("reception_type_code")
+  examFormCode          String?           @map("exam_form_code")
+  isPriority            Boolean           @default(false) @map("is_priority")
+  priorityReasonCode    String?           @map("priority_reason_code")
   // DEPRECATED (docs/DECISIONS.md #080) — cùng lý do 3 cột exam_type_* ở trên, thay bằng
   // EncounterServiceItem.priceTypeCode/unitCode/quantity (nhiều dòng).
-  priceTypeCode         String?         @map("price_type_code")
-  examTypeUnit          String?         @map("exam_type_unit")
-  serviceQuantity       Int             @default(1) @map("service_quantity")
+  priceTypeCode         String?           @map("price_type_code")
+  examTypeUnit          String?           @map("exam_type_unit")
+  serviceQuantity       Int               @default(1) @map("service_quantity")
   // Thu ngân cơ bản (Sprint 5/6, BIL-01→04) — ý nghĩa checkbox "Thanh toán sau" ở Tiếp nhận đã ghi
   // nhận từ #080, nay có nghĩa thật: true = lượt khám được PHÉP vào Hàng đợi khám dù invoice chưa
   // PAID. Chỉ có hiệu lực khi tenant_setting `deferred_payment_enabled=true` (EncounterService đọc
   // qua ClinicConfigReaderPort, AND lại 2 điều kiện lúc gate — tắt tính năng ở cấp phòng khám thì
   // cột này bị bỏ qua, luôn coi như false). Mặc định false — an toàn cho dữ liệu cũ (encounter tạo
   // trước tính năng này chưa từng có invoice nên gate không áp hồi tố).
-  allowsDeferredPayment Boolean         @default(false) @map("allows_deferred_payment")
+  allowsDeferredPayment Boolean           @default(false) @map("allows_deferred_payment")
 
   // Chi nhánh (docs/DECISIONS.md #231) — NOT NULL, composite FK (tenant_id, branch_id) chặn trỏ chéo tenant.
   branchId String @map("branch_id") @db.Uuid
@@ -1754,20 +1757,20 @@ model EncounterServiceItem {
 // lệch của data-model.md, không có trong ERD.md chi tiết — dùng `created_by` sẵn có, xem
 // docs/DECISIONS.md).
 model VitalSign {
-  id               String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  tenantId         String   @map("tenant_id") @db.Uuid
-  encounterId      String   @map("encounter_id") @db.Uuid
-  pulse            Int?     @db.SmallInt
-  temperatureDeciC Int?     @map("temperature_deci_c") @db.SmallInt
-  bpSystolic       Int?     @map("bp_systolic") @db.SmallInt
-  bpDiastolic      Int?     @map("bp_diastolic") @db.SmallInt
-  respiratoryRate  Int?     @map("respiratory_rate") @db.SmallInt
-  spo2             Int?     @db.SmallInt
-  weightGram       Int?     @map("weight_gram")
-  heightMm         Int?     @map("height_mm")
+  id                  String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId            String   @map("tenant_id") @db.Uuid
+  encounterId         String   @map("encounter_id") @db.Uuid
+  pulse               Int?     @db.SmallInt
+  temperatureDeciC    Int?     @map("temperature_deci_c") @db.SmallInt
+  bpSystolic          Int?     @map("bp_systolic") @db.SmallInt
+  bpDiastolic         Int?     @map("bp_diastolic") @db.SmallInt
+  respiratoryRate     Int?     @map("respiratory_rate") @db.SmallInt
+  spo2                Int?     @db.SmallInt
+  weightGram          Int?     @map("weight_gram")
+  heightMm            Int?     @map("height_mm")
   // Vòng đầu (mm) — gói Nhi N1 (#330), chỉ nhập ở chi nhánh loại Nhi.
-  headCircumferenceMm Int?  @map("head_circumference_mm")
-  measuredAt       DateTime @map("measured_at") @db.Timestamptz(6)
+  headCircumferenceMm Int?     @map("head_circumference_mm")
+  measuredAt          DateTime @map("measured_at") @db.Timestamptz(6)
 
   // 8 cột bắt buộc
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -1940,6 +1943,8 @@ model AdviceTemplate {
 enum DrugItemType {
   MEDICINE
   SUPPLY
+  // Vắc-xin (#341, N4 lát 2b) — mặt hàng kho dùng cho mũi tiêm; nối vắc-xin phòng bệnh qua VaccineProduct.
+  VACCINE
 
   @@map("drug_item_type")
 }
@@ -2101,7 +2106,8 @@ model Drug {
   createdBy     String    @map("created_by") @db.Uuid
   updatedBy     String    @map("updated_by") @db.Uuid
 
-  tenant                    Tenant                     @relation(fields: [tenantId], references: [id])
+  tenant                    Tenant                      @relation(fields: [tenantId], references: [id])
+  vaccineProducts           VaccineProduct[]
   prescriptionItems         PrescriptionItem[]
   prescriptionTemplateItems PrescriptionTemplateItem[]
   units                     DrugUnit[]
@@ -2194,25 +2200,25 @@ model DrugDosePreset {
 // Quy tắc liều của thuốc (docs/DECISIONS.md #334) — mỗi dòng áp cho một khoảng tuổi (và cân nặng) nửa mở; phòng khám TỰ nhập, hệ thống không nạp sẵn. Dữ liệu CHUNG cả công ty (không branch_id).
 // Liều/hàm lượng/trần ×1000, cân nặng gram, giờ nguyên (số nguyên — số liệu y tế). Các dòng cùng thuốc không được chồng khoảng tuổi+cân nặng (kiểm ở tầng ứng dụng, packages/core findOverlappingDoseRules). Bulk-replace như drug_dose_preset.
 model DrugDoseRule {
-  id               String          @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  tenantId         String          @map("tenant_id") @db.Uuid
-  drugId           String          @map("drug_id") @db.Uuid
-  sortOrder        Int             @map("sort_order")
+  id               String           @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId         String           @map("tenant_id") @db.Uuid
+  drugId           String           @map("drug_id") @db.Uuid
+  sortOrder        Int              @map("sort_order")
   label            String?
-  ageFromValue     Int?            @map("age_from_value")
-  ageFromUnit      DoseAgeUnit?    @map("age_from_unit")
-  ageToValue       Int?            @map("age_to_value")
-  ageToUnit        DoseAgeUnit?    @map("age_to_unit")
-  weightFromGram   Int?            @map("weight_from_gram")
-  weightToGram     Int?            @map("weight_to_gram")
+  ageFromValue     Int?             @map("age_from_value")
+  ageFromUnit      DoseAgeUnit?     @map("age_from_unit")
+  ageToValue       Int?             @map("age_to_value")
+  ageToUnit        DoseAgeUnit?     @map("age_to_unit")
+  weightFromGram   Int?             @map("weight_from_gram")
+  weightToGram     Int?             @map("weight_to_gram")
   kind             DrugDoseRuleKind
-  doseLow          Int?            @map("dose_low")
-  doseHigh         Int?            @map("dose_high")
-  dosesPerDayMin   Int?            @map("doses_per_day_min") @db.SmallInt
-  dosesPerDayMax   Int?            @map("doses_per_day_max") @db.SmallInt
-  minIntervalHours Int?            @map("min_interval_hours") @db.SmallInt
-  maxPerDose       Int?            @map("max_per_dose")
-  maxPerDay        Int?            @map("max_per_day")
+  doseLow          Int?             @map("dose_low")
+  doseHigh         Int?             @map("dose_high")
+  dosesPerDayMin   Int?             @map("doses_per_day_min") @db.SmallInt
+  dosesPerDayMax   Int?             @map("doses_per_day_max") @db.SmallInt
+  minIntervalHours Int?             @map("min_interval_hours") @db.SmallInt
+  maxPerDose       Int?             @map("max_per_dose")
+  maxPerDay        Int?             @map("max_per_day")
 
   // 8 cột bắt buộc
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -4503,27 +4509,27 @@ model InsuranceCard {
 // Tương tác thuốc hai tầng (docs/DECISIONS.md #338) — dữ liệu CHUNG cả công ty. Tầng BYT nạp từ QĐ 5948/QĐ-BYT (luôn Chống chỉ định, có mã nguồn), tầng CLINIC do phòng khám tự thêm.
 // Mỗi bên = danh sách TÊN hoạt chất (so khớp tên/tên khác khi kê đơn) + mã Nhóm dị ứng chéo (chỉ cặp phòng khám thêm). Tắt cặp BYT phải kèm lý do (CHECK ở DB).
 model DrugInteraction {
-  id               String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  tenantId         String    @map("tenant_id") @db.Uuid
-  tier             String
-  sourceRef        String?   @map("source_ref")
-  sourceVersion    String?   @map("source_version")
-  sideALabel       String    @map("side_a_label")
-  sideANames       String[]  @default([]) @map("side_a_names")
-  sideAGroupCodes  String[]  @default([]) @map("side_a_group_codes")
-  sideBLabel       String    @map("side_b_label")
-  sideBNames       String[]  @default([]) @map("side_b_names")
-  sideBGroupCodes  String[]  @default([]) @map("side_b_group_codes")
-  severity         String
+  id              String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId        String    @map("tenant_id") @db.Uuid
+  tier            String
+  sourceRef       String?   @map("source_ref")
+  sourceVersion   String?   @map("source_version")
+  sideALabel      String    @map("side_a_label")
+  sideANames      String[]  @default([]) @map("side_a_names")
+  sideAGroupCodes String[]  @default([]) @map("side_a_group_codes")
+  sideBLabel      String    @map("side_b_label")
+  sideBNames      String[]  @default([]) @map("side_b_names")
+  sideBGroupCodes String[]  @default([]) @map("side_b_group_codes")
+  severity        String
   // Cặp BYT in đậm: chỉ chống chỉ định trong một số bối cảnh/đối tượng hoặc nên tránh (khác 'tuyệt đối').
-  conditional      Boolean   @default(false)
-  mechanism        String?
-  consequence      String?
-  management       String?
-  isActive         Boolean   @default(true) @map("is_active")
-  disabledReason   String?   @map("disabled_reason")
-  disabledAt       DateTime? @map("disabled_at") @db.Timestamptz(6)
-  disabledBy       String?   @map("disabled_by") @db.Uuid
+  conditional     Boolean   @default(false)
+  mechanism       String?
+  consequence     String?
+  management      String?
+  isActive        Boolean   @default(true) @map("is_active")
+  disabledReason  String?   @map("disabled_reason")
+  disabledAt      DateTime? @map("disabled_at") @db.Timestamptz(6)
+  disabledBy      String?   @map("disabled_by") @db.Uuid
 
   // 8 cột bắt buộc
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -4540,17 +4546,100 @@ model DrugInteraction {
   @@map("drug_interaction")
 }
 
+// Vắc-xin PHÒNG BỆNH (docs/DECISIONS.md #341, N4 lát 2a) — dữ liệu CHUNG cả công ty (không branch_id). Nguồn BYT (nạp theo chương trình Tiêm chủng mở rộng, bác sĩ đối chiếu) hoặc CUSTOM (phòng khám tự thêm).
+// Sản phẩm theo hãng/nước sản xuất và mặt hàng kho đến ở lát 2b. Số mũi cơ bản/nhắc lại suy ra từ `vaccine_dose.is_booster`, không lưu cột riêng. Tên không trùng trong công ty (unique không phân biệt hoa/thường ở migration).
+model Vaccine {
+  id        String  @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId  String  @map("tenant_id") @db.Uuid
+  name      String
+  disease   String?
+  source    String  @default("CUSTOM")
+  sourceRef String? @map("source_ref")
+  isActive  Boolean @default(true) @map("is_active")
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant   Tenant           @relation(fields: [tenantId], references: [id])
+  doses    VaccineDose[]
+  products VaccineProduct[]
+
+  @@unique([tenantId, id])
+  @@map("vaccine")
+}
+
+// Lịch mũi của một vắc-xin (docs/DECISIONS.md #341) — bulk-replace như drug_dose_preset. Tuổi: ngày/tháng/năm (DAY/MONTH/YEAR); khoảng cách so với mũi trước: ngày/tuần/tháng (DAY/WEEK/MONTH). CSDL có CHECK cho cặp giá trị + đơn vị.
+model VaccineDose {
+  id                  String  @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId            String  @map("tenant_id") @db.Uuid
+  vaccineId           String  @map("vaccine_id") @db.Uuid
+  doseNo              Int     @map("dose_no") @db.SmallInt
+  isBooster           Boolean @default(false) @map("is_booster")
+  minAgeValue         Int     @map("min_age_value")
+  minAgeUnit          String  @map("min_age_unit")
+  recommendedAgeValue Int?    @map("recommended_age_value")
+  recommendedAgeUnit  String? @map("recommended_age_unit")
+  minIntervalValue    Int?    @map("min_interval_value")
+  minIntervalUnit     String? @map("min_interval_unit")
+  note                String?
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id])
+  vaccine Vaccine @relation(fields: [tenantId, vaccineId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@map("vaccine_dose")
+}
+
+// Sản phẩm vắc-xin (#341, lát 2b) = nối một vắc-xin phòng bệnh với MỘT mặt hàng kho loại VACCINE. Tên/hãng/nước SX/đơn vị/giá/lô ở `drug`, bảng này không lặp lại. Không dịch vụ tính tiền. Loại VACCINE của mặt hàng do máy chủ kiểm.
+model VaccineProduct {
+  id        String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId  String @map("tenant_id") @db.Uuid
+  vaccineId String @map("vaccine_id") @db.Uuid
+  drugId    String @map("drug_id") @db.Uuid
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id])
+  vaccine Vaccine @relation(fields: [tenantId, vaccineId], references: [tenantId, id])
+  drug    Drug    @relation(fields: [tenantId, drugId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@map("vaccine_product")
+}
+
 model PatientBirthHistory {
-  id                       String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  tenantId                 String    @map("tenant_id") @db.Uuid
-  patientId                String    @map("patient_id") @db.Uuid
-  gestationalAgeWeeks      Int?      @map("gestational_age_weeks") @db.SmallInt
-  deliveryMethod           String?   @map("delivery_method")
-  birthWeightGram          Int?      @map("birth_weight_gram")
-  birthLengthMm            Int?      @map("birth_length_mm")
-  birthHeadCircumferenceMm Int?      @map("birth_head_circumference_mm")
-  apgar1                   Int?      @map("apgar_1") @db.SmallInt
-  apgar5                   Int?      @map("apgar_5") @db.SmallInt
+  id                       String  @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId                 String  @map("tenant_id") @db.Uuid
+  patientId                String  @map("patient_id") @db.Uuid
+  gestationalAgeWeeks      Int?    @map("gestational_age_weeks") @db.SmallInt
+  deliveryMethod           String? @map("delivery_method")
+  birthWeightGram          Int?    @map("birth_weight_gram")
+  birthLengthMm            Int?    @map("birth_length_mm")
+  birthHeadCircumferenceMm Int?    @map("birth_head_circumference_mm")
+  apgar1                   Int?    @map("apgar_1") @db.SmallInt
+  apgar5                   Int?    @map("apgar_5") @db.SmallInt
   note                     String?
 
   // 8 cột bắt buộc
@@ -5650,20 +5739,20 @@ model PlatformAuditLog {
 // không thấy khái niệm này trên giao diện. `code` tự sinh qua CodeSequenceRepository (prefix "CN"), không nhập tay.
 // Đúng 1 dòng `is_default` mỗi tenant — partial unique index raw SQL trong migration (Prisma không biểu diễn được).
 model Branch {
-  patientDocuments PatientDocument[]
-  id           String  @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  tenantId     String  @map("tenant_id") @db.Uuid
-  code         String
-  name         String
-  address      String?
-  phone        String?
+  patientDocuments   PatientDocument[]
+  id                 String            @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId           String            @map("tenant_id") @db.Uuid
+  code               String
+  name               String
+  address            String?
+  phone              String?
   // Mã cơ sở khám chữa bệnh 5 chữ số (#242) — 5 ký tự đầu của mã đơn thuốc chuẩn Bộ Y tế. NULL = dùng mã công ty (tenant.facility_code).
   // CHECK `^[0-9]{5}$` khai ở migration (Prisma không biểu diễn được).
-  facilityCode String? @map("facility_code")
+  facilityCode       String?           @map("facility_code")
   // Loại phòng khám của chi nhánh (#329): danh sách mã chuyên khoa (`general` | `pediatric`), ≥ 1 phần tử (CHECK ở migration). Đóng dấu vào `encounter.specialty` lúc tiếp nhận.
-  enabledSpecialties String[] @default(["general"]) @map("enabled_specialties")
-  isDefault    Boolean @default(false) @map("is_default")
-  isActive     Boolean @default(true) @map("is_active")
+  enabledSpecialties String[]          @default(["general"]) @map("enabled_specialties")
+  isDefault          Boolean           @default(false) @map("is_default")
+  isActive           Boolean           @default(true) @map("is_active")
 
   // 8 cột bắt buộc
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)

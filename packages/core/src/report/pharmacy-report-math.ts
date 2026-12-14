@@ -10,7 +10,7 @@ import { allocateAmountByWeights, lineNetWeight } from './dashboard-math';
  * và đã thu đều tính (như cột Ghi nhận của báo cáo Doanh thu), phiếu đã huỷ/hoàn toàn phần không tính. KHÔNG dùng `invoice.total_amount`.
  */
 
-export type PharmacyItemType = 'MEDICINE' | 'SUPPLY';
+export type PharmacyItemType = 'MEDICINE' | 'SUPPLY' | 'VACCINE';
 export type PharmacyItemFilter = 'ALL' | PharmacyItemType;
 
 export interface MarginDrugInfo {

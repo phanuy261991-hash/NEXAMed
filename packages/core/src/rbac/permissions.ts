@@ -130,6 +130,9 @@ export const PERMISSIONS: readonly PermissionDefinition[] = [
   // Tương tác thuốc (docs/DECISIONS.md #338): `read` xem danh mục cặp tương tác (bác sĩ/điều dưỡng); `manage` thêm/sửa/xoá cặp phòng khám tự thêm và tạm tắt/bật lại cặp Bộ Y tế kèm lý do (clinic_admin).
   { module: 'drug_interaction', action: 'read', description: 'Xem danh mục tương tác thuốc' },
   { module: 'drug_interaction', action: 'manage', description: 'Thêm/sửa/xoá cặp tương tác của phòng khám, tạm tắt/bật lại cặp Bộ Y tế' },
+  // Danh mục vắc-xin + lịch tiêm (docs/DECISIONS.md #341, gói "Tiêm chủng"): `read` xem danh mục (bác sĩ/điều dưỡng); `manage` thêm/sửa vắc-xin và lịch mũi (quản trị phòng khám).
+  { module: 'vaccine_catalog', action: 'read', description: 'Xem danh mục vắc-xin và lịch tiêm' },
+  { module: 'vaccine_catalog', action: 'manage', description: 'Thêm/sửa vắc-xin và lịch mũi tiêm' },
   // Danh mục thuốc (Sprint 4, S4-03) — theo tenant (khác allergen_catalog/reference_catalog toàn hệ
   // thống). `drug.read` mở cho mọi vai trò lâm sàng (bác sĩ tìm thuốc lúc kê đơn). `create`/`update`
   // tách riêng (docs/DECISIONS.md #156, chủ dự án yêu cầu — trước gộp `manage`, cột "Thêm"/"Sửa" ở
@@ -478,6 +481,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, D
     'allergen_catalog.create': 'global',
     'drug.read': 'global',
     'drug_interaction.read': 'global',
+    'vaccine_catalog.read': 'global',
     'supplier.read': 'global',
     'technical_service.read': 'global',
     'service_package.read': 'global',
@@ -562,6 +566,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, D
     'allergen_catalog.create': 'global',
     'drug.read': 'global',
     'drug_interaction.read': 'global',
+    'vaccine_catalog.read': 'global',
     'supplier.read': 'global',
     'technical_service.read': 'global',
     'service_package.read': 'global',
@@ -671,7 +676,9 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, D
     'allergen_catalog.manage': 'global',
     'drug.read': 'global',
     'drug_interaction.read': 'global',
+    'vaccine_catalog.read': 'global',
     'drug_interaction.manage': 'global',
+    'vaccine_catalog.manage': 'global',
     'supplier.read': 'global',
     'technical_service.read': 'global',
     'service_package.read': 'global',

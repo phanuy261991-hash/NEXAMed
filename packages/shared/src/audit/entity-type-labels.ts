@@ -23,6 +23,7 @@ const ENTITY_TYPE_LABELS: Record<string, string> = {
   role: 'Vai trò',
   reference_catalog: 'Danh mục dùng chung',
   drug_interaction: 'Tương tác thuốc',
+  vaccine: 'Vắc-xin',
   allergen: 'Dị nguyên',
   allergen_group: 'Nhóm dị nguyên',
   department: 'Khoa/Phòng',

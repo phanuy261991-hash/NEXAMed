@@ -24,9 +24,9 @@ export async function exportLabPartnerStatementExcel(filters: { supplierId: stri
   await downloadFile(`/api/v1/lab-partner-statement/${filters.supplierId}/export?${toQueryString({ basis: filters.basis, status: filters.status, from: filters.from, to: filters.to })}`, 'bang-ke-mau-gui-doi-tac.xlsx');
 }
 
-export async function exportStockBalancesExcel(filters: { warehouseId?: string; q?: string; belowMinOnly: boolean }): Promise<void> {
+export async function exportStockBalancesExcel(filters: { warehouseId?: string; q?: string; itemType?: string; belowMinOnly: boolean }): Promise<void> {
   await downloadFile(
-    `/api/v1/inventory/balances/export?${toQueryString({ warehouseId: filters.warehouseId, q: filters.q, belowMinOnly: String(filters.belowMinOnly) })}`,
+    `/api/v1/inventory/balances/export?${toQueryString({ warehouseId: filters.warehouseId, q: filters.q, itemType: filters.itemType, belowMinOnly: String(filters.belowMinOnly) })}`,
     'ton-kho.xlsx',
   );
 }

@@ -17,10 +17,10 @@ export const PHARMACY_CONTROLLED_ENTRY_LIMIT = 2000;
 /** Tối đa bao nhiêu ngày một lần xem (như các báo cáo điều hành khác). */
 export const PHARMACY_MAX_RANGE_DAYS = 366;
 
-export const pharmacyItemFilterSchema = z.enum(['ALL', 'MEDICINE', 'SUPPLY']);
+export const pharmacyItemFilterSchema = z.enum(['ALL', 'MEDICINE', 'SUPPLY', 'VACCINE']);
 export type PharmacyItemFilterCode = z.infer<typeof pharmacyItemFilterSchema>;
 
-export const pharmacyItemTypeSchema = z.enum(['MEDICINE', 'SUPPLY']);
+export const pharmacyItemTypeSchema = z.enum(['MEDICINE', 'SUPPLY', 'VACCINE']);
 
 export const pharmacyReportQuerySchema = withReportScope({ from: isoDate, to: isoDate, itemType: pharmacyItemFilterSchema.default('ALL') });
 export type PharmacyReportQuery = z.infer<typeof pharmacyReportQuerySchema>;
@@ -152,5 +152,5 @@ export const pharmacyControlledReportSchema = z.object({
 export type PharmacyControlledReport = z.infer<typeof pharmacyControlledReportSchema>;
 
 /** Nhãn hiển thị dùng chung web và Excel — một nơi để màn hình, bản in và Excel không lệch nhau. */
-export const PHARMACY_ITEM_TYPE_LABEL: Record<z.infer<typeof pharmacyItemTypeSchema>, string> = { MEDICINE: 'Thuốc', SUPPLY: 'Vật tư' };
+export const PHARMACY_ITEM_TYPE_LABEL: Record<z.infer<typeof pharmacyItemTypeSchema>, string> = { MEDICINE: 'Thuốc', SUPPLY: 'Vật tư', VACCINE: 'Vắc-xin' };
 export const CONTROLLED_TYPE_LABEL: Record<ControlledTypeCode, string> = { NARCOTIC: 'Gây nghiện', PSYCHOTROPIC: 'Hướng thần', PRECURSOR: 'Tiền chất', TOXIC: 'Độc' };

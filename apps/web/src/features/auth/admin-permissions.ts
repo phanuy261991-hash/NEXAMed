@@ -79,6 +79,7 @@ export const CLINICAL_CATALOG_PILL_PERMISSIONS: ReadonlyArray<readonly [string, 
   ['allergen_catalog', 'read'],
   ['advice_template', 'read'],
   ['drug_interaction', 'read'],
+  ['vaccine_catalog', 'read'],
 ];
 
 /** Thêm/sửa nhà cung cấp + đối tác xét nghiệm (#291) — quyền RIÊNG, tách khỏi `drug.*`; xem danh sách cần `supplier.read`. */

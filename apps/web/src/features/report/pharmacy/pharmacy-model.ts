@@ -14,12 +14,13 @@ export const PHARMACY_ITEM_FILTER_ITEMS: ReadonlyArray<{ id: PharmacyItemFilter;
   { id: 'ALL', label: 'Tất cả' },
   { id: 'MEDICINE', label: 'Thuốc' },
   { id: 'SUPPLY', label: 'Vật tư y tế' },
+  { id: 'VACCINE', label: 'Vắc-xin' },
 ];
 
-export const PHARMACY_ITEM_FILTER_LABEL: Record<PharmacyItemFilter, string> = { ALL: 'Tất cả', MEDICINE: 'Thuốc', SUPPLY: 'Vật tư y tế' };
+export const PHARMACY_ITEM_FILTER_LABEL: Record<PharmacyItemFilter, string> = { ALL: 'Tất cả', MEDICINE: 'Thuốc', SUPPLY: 'Vật tư y tế', VACCINE: 'Vắc-xin' };
 
 /** Nhãn cột "Loại" của bảng mặt hàng (đúng mockup: "Thuốc" / "Vật tư"). */
-export const PHARMACY_ITEM_TYPE_LABEL: Record<PharmacyItemType, string> = { MEDICINE: 'Thuốc', SUPPLY: 'Vật tư' };
+export const PHARMACY_ITEM_TYPE_LABEL: Record<PharmacyItemType, string> = { MEDICINE: 'Thuốc', SUPPLY: 'Vật tư', VACCINE: 'Vắc-xin' };
 
 export const CONTROLLED_FILTER_ITEMS: ReadonlyArray<{ id: ControlledTypeFilter; label: string }> = [
   { id: 'ALL', label: 'Tất cả' },

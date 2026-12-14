@@ -23,6 +23,7 @@ export * from './doctor-availability';
 export * from './reference-catalog';
 export * from './drug-catalog-import';
 export * from './drug-interaction';
+export * from './vaccine';
 export * from './allergen';
 export * from './geo';
 export * from './icd10';
