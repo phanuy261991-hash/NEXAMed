@@ -266,6 +266,9 @@ export async function createTwoTenantFixture(prisma: PrismaClient, namePrefix = 
       await prisma.prescriptionTemplate.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.adviceTemplate.deleteMany({ where: { tenantId: { in: tenantIds } } });
       // drug (Sprint 4, S4-03) — prescription_item đã xoá ở trên nên an toàn xoá drug ở đây.
+      // Gói tiêm mẫu (#341 lát 3a) tham chiếu drug + vaccine — xoá mũi rồi gói trước drug/vaccine.
+      await prisma.vaccinePackTemplateItem.deleteMany({ where: { tenantId: { in: tenantIds } } });
+      await prisma.vaccinePackTemplate.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.vaccineProduct.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.drug.deleteMany({ where: { tenantId: { in: tenantIds } } });
       // supplier (#146) không bị FK nào tham chiếu — xoá tự do.

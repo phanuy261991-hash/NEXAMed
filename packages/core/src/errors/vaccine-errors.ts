@@ -9,6 +9,15 @@ export class VaccineProductAlreadyLinkedError extends DomainError {
   }
 }
 
+/** Tên gói tiêm mẫu đã có trong công ty (không phân biệt hoa/thường) — docs/DECISIONS.md #341 lát 3a. HTTP 409. */
+export class VaccinePackTemplateDuplicateNameError extends DomainError {
+  readonly code = 'VACCINE_PACK_TEMPLATE_DUPLICATE_NAME';
+
+  constructor() {
+    super('Đã có gói mẫu trùng tên này. Hãy chọn tên khác hoặc mở gói đã có để sửa.');
+  }
+}
+
 /** Tên vắc-xin đã có trong công ty (không phân biệt hoa/thường) — docs/DECISIONS.md #341. HTTP 409. */
 export class VaccineDuplicateNameError extends DomainError {
   readonly code = 'VACCINE_DUPLICATE_NAME';

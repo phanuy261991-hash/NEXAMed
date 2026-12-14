@@ -177,6 +177,8 @@ const ACTION_LABELS: Record<string, string> = {
   'vaccine.schedule_replaced': 'Sửa lịch mũi tiêm của vắc-xin',
   'vaccine.product_linked': 'Nối mặt hàng kho vào vắc-xin',
   'vaccine.product_unlinked': 'Gỡ mặt hàng kho khỏi vắc-xin',
+  'vaccine_pack_template.created': 'Thêm gói tiêm mẫu',
+  'vaccine_pack_template.updated': 'Sửa gói tiêm mẫu',
   'active_ingredient.imported': 'Nhập hoạt chất từ Excel',
   'system_backup.config_updated': 'Sửa cấu hình sao lưu dữ liệu',
   'system_backup.run_requested': 'Yêu cầu sao lưu dữ liệu ngay',

@@ -1,8 +1,25 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { CreateVaccineRequest, LinkVaccineProductRequest, ReplaceVaccineDosesRequest, UpdateVaccineRequest } from '@nexamed/shared';
+import type {
+  CreateVaccinePackTemplateRequest,
+  CreateVaccineRequest,
+  LinkVaccineProductRequest,
+  ReplaceVaccineDosesRequest,
+  UpdateVaccinePackTemplateRequest,
+  UpdateVaccineRequest,
+} from '@nexamed/shared';
 import { useAppConfig } from '../../app/AppConfigProvider';
 import { queryKey } from '../../shared/api/query-keys';
-import { createVaccine, linkVaccineProduct, listVaccines, replaceVaccineDoses, unlinkVaccineProduct, updateVaccine } from './vaccine.api';
+import {
+  createVaccine,
+  createVaccinePackTemplate,
+  linkVaccineProduct,
+  listVaccinePackTemplates,
+  listVaccines,
+  replaceVaccineDoses,
+  unlinkVaccineProduct,
+  updateVaccine,
+  updateVaccinePackTemplate,
+} from './vaccine.api';
 
 /** Màn quản trị: luôn lấy bản mới khi mở/focus (người khác có thể vừa sửa lịch mũi). Chỉ gọi khi gói "Tiêm chủng" đã bật (`enabled`). */
 export function useVaccinesQuery(options: { enabled?: boolean } = {}) {
@@ -39,4 +56,20 @@ export function useLinkVaccineProductMutation() {
 export function useUnlinkVaccineProductMutation() {
   const invalidate = useInvalidateVaccines();
   return useMutation({ mutationFn: ({ id, drugId }: { id: string; drugId: string }) => unlinkVaccineProduct(id, drugId), onSuccess: invalidate });
+}
+
+/** Gói tiêm mẫu (#341 lát 3a) — khoá con của 'vaccine' nên sửa danh mục vắc-xin (lịch, sản phẩm) cũng làm mới màn gói. */
+export function useVaccinePackTemplatesQuery() {
+  const { tenantId } = useAppConfig();
+  return useQuery({ queryKey: queryKey(tenantId, 'vaccine', 'pack-templates'), queryFn: listVaccinePackTemplates, staleTime: 0 });
+}
+
+export function useCreateVaccinePackTemplateMutation() {
+  const invalidate = useInvalidateVaccines();
+  return useMutation({ mutationFn: (body: CreateVaccinePackTemplateRequest) => createVaccinePackTemplate(body), onSuccess: invalidate });
+}
+
+export function useUpdateVaccinePackTemplateMutation() {
+  const invalidate = useInvalidateVaccines();
+  return useMutation({ mutationFn: ({ id, body }: { id: string; body: UpdateVaccinePackTemplateRequest }) => updateVaccinePackTemplate(id, body), onSuccess: invalidate });
 }

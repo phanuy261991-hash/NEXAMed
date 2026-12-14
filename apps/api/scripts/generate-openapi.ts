@@ -154,6 +154,10 @@ import {
   adviceTemplateSchema,
   createDrugInteractionRequestSchema,
   createVaccineRequestSchema,
+  createVaccinePackTemplateRequestSchema,
+  listVaccinePackTemplatesResponseSchema,
+  updateVaccinePackTemplateRequestSchema,
+  vaccinePackTemplateSchema,
   linkVaccineProductRequestSchema,
   listVaccinesResponseSchema,
   replaceVaccineDosesRequestSchema,
@@ -2977,6 +2981,57 @@ registry.registerPath({
     403: errorResponse('Không có quyền vaccine_catalog.manage'),
     404: errorResponse('Không tìm thấy vắc-xin, hoặc mặt hàng không thuộc vắc-xin này'),
     409: errorResponse('Chưa bật gói Tiêm chủng (MODULE_NOT_ENABLED)'),
+  },
+});
+
+// Gói tiêm MẪU (docs/DECISIONS.md #341 lát 3a) — dữ liệu chung cả công ty, quyền dùng lại vaccine_catalog.*
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/vaccine-pack-templates',
+  tags: ['vaccine'],
+  summary: '"Gói tiêm mẫu" — liệt kê gói mẫu kèm giá hôm nay + danh mục vắc-xin (lịch mũi, sản phẩm, giá) để soạn gói',
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: jsonResponse('Thành công', envelope(listVaccinePackTemplatesResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền vaccine_catalog.read'),
+    409: vaccinePackOffError,
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/vaccine-pack-templates',
+  tags: ['vaccine'],
+  summary: '"Gói tiêm mẫu" — thêm gói mẫu cùng các mũi',
+  security: [{ bearerAuth: [] }],
+  request: { body: { content: { 'application/json': { schema: createVaccinePackTemplateRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Tạo thành công', envelope(vaccinePackTemplateSchema)),
+    400: errorResponse('Dữ liệu không hợp lệ (mũi không có trong lịch, sản phẩm không thuộc vắc-xin...)'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền vaccine_catalog.manage'),
+    409: errorResponse('Tên trùng (VACCINE_PACK_TEMPLATE_DUPLICATE_NAME) hoặc chưa bật gói Tiêm chủng (MODULE_NOT_ENABLED)'),
+  },
+});
+
+registry.registerPath({
+  method: 'put',
+  path: '/api/v1/vaccine-pack-templates/{id}',
+  tags: ['vaccine'],
+  summary: '"Gói tiêm mẫu" — lưu cả gói (thông tin + toàn bộ các mũi); bắt buộc kèm version hiện có',
+  security: [{ bearerAuth: [] }],
+  request: {
+    params: z.object({ id: z.string().uuid() }),
+    body: { content: { 'application/json': { schema: updateVaccinePackTemplateRequestSchema } } },
+  },
+  responses: {
+    200: jsonResponse('Đã lưu', envelope(vaccinePackTemplateSchema)),
+    400: errorResponse('Dữ liệu không hợp lệ (mũi không có trong lịch, sản phẩm không thuộc vắc-xin...)'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền vaccine_catalog.manage'),
+    404: errorResponse('Không tìm thấy (không tồn tại hoặc thuộc công ty khác)'),
+    409: errorResponse('Version không khớp (CONCURRENT_MODIFICATION), tên trùng (VACCINE_PACK_TEMPLATE_DUPLICATE_NAME) hoặc chưa bật gói Tiêm chủng'),
   },
 });
 

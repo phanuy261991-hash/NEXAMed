@@ -94,6 +94,7 @@ const DOMAIN_ERROR_STATUS: Record<string, number> = {
   // Danh mục vắc-xin (docs/DECISIONS.md #341) — tên trùng là xung đột trạng thái hiện có.
   VACCINE_DUPLICATE_NAME: HttpStatus.CONFLICT,
   VACCINE_PRODUCT_ALREADY_LINKED: HttpStatus.CONFLICT,
+  VACCINE_PACK_TEMPLATE_DUPLICATE_NAME: HttpStatus.CONFLICT,
   ROLE_IN_USE: HttpStatus.CONFLICT,
   // Mở rộng ADM-01 — xung đột giữa Trạng thái làm việc tự-vô-hiệu-hoá và isActive:true yêu cầu.
   ACCOUNT_CANNOT_REACTIVATE_WHILE_RESIGNED: HttpStatus.CONFLICT,

@@ -20,7 +20,7 @@ export const INTERVAL_UNIT_OPTIONS: ReadonlyArray<{ value: VaccineIntervalUnit; 
 
 /** Cùng hệ số quy đổi với `ageDays` của máy chủ (tháng 30,4375 ngày; năm 365,25 ngày) — chỉ để so sánh mốc tuổi. */
 const DAYS_PER_UNIT: Record<AgeUnit, number> = { DAY: 1, MONTH: 30.4375, YEAR: 365.25 };
-const ageDays = (b: DoseAgeBound) => b.value * DAYS_PER_UNIT[b.unit];
+export const ageDays = (b: DoseAgeBound) => b.value * DAYS_PER_UNIT[b.unit];
 
 const AGE_UNIT_WORD: Record<AgeUnit, string> = { DAY: 'ngày', MONTH: 'tháng', YEAR: 'tuổi' };
 const INTERVAL_UNIT_WORD: Record<VaccineIntervalUnit, string> = { DAY: 'ngày', WEEK: 'tuần', MONTH: 'tháng' };

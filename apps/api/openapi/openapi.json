@@ -50969,6 +50969,1624 @@
         }
       }
     },
+    "/api/v1/vaccine-pack-templates": {
+      "get": {
+        "tags": [
+          "vaccine"
+        ],
+        "summary": "\"Gói tiêm mẫu\" — liệt kê gói mẫu kèm giá hôm nay + danh mục vắc-xin (lịch mũi, sản phẩm, giá) để soạn gói",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "fromAge": {
+                                "type": "object",
+                                "properties": {
+                                  "value": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 1200
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DAY",
+                                      "MONTH",
+                                      "YEAR"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "unit"
+                                ]
+                              },
+                              "toAge": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "value": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 1200
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DAY",
+                                      "MONTH",
+                                      "YEAR"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "unit"
+                                ]
+                              },
+                              "pricingMode": {
+                                "type": "string",
+                                "enum": [
+                                  "SUM_MINUS_DISCOUNT",
+                                  "FIXED"
+                                ]
+                              },
+                              "discountPercent": {
+                                "type": "integer"
+                              },
+                              "fixedPrice": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "maxExtraDiscountPercent": {
+                                "type": "integer"
+                              },
+                              "validityMonths": {
+                                "type": "integer"
+                              },
+                              "isActive": {
+                                "type": "boolean"
+                              },
+                              "items": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "vaccineId": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "vaccineName": {
+                                      "type": "string"
+                                    },
+                                    "doseNo": {
+                                      "type": "integer"
+                                    },
+                                    "doseCount": {
+                                      "type": "integer"
+                                    },
+                                    "minAge": {
+                                      "type": [
+                                        "object",
+                                        "null"
+                                      ],
+                                      "properties": {
+                                        "value": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 1200
+                                        },
+                                        "unit": {
+                                          "type": "string",
+                                          "enum": [
+                                            "DAY",
+                                            "MONTH",
+                                            "YEAR"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "value",
+                                        "unit"
+                                      ]
+                                    },
+                                    "isBooster": {
+                                      "type": "boolean"
+                                    },
+                                    "doseNote": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "defaultProduct": {
+                                      "type": [
+                                        "object",
+                                        "null"
+                                      ],
+                                      "properties": {
+                                        "drugId": {
+                                          "type": "string",
+                                          "format": "uuid"
+                                        },
+                                        "name": {
+                                          "type": "string"
+                                        },
+                                        "manufacturerCode": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        },
+                                        "countryOfOrigin": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        },
+                                        "isActive": {
+                                          "type": "boolean"
+                                        },
+                                        "unitPrice": {
+                                          "type": [
+                                            "integer",
+                                            "null"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "drugId",
+                                        "name",
+                                        "manufacturerCode",
+                                        "countryOfOrigin",
+                                        "isActive",
+                                        "unitPrice"
+                                      ]
+                                    },
+                                    "unitPrice": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
+                                    },
+                                    "priceIsFrom": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "vaccineId",
+                                    "vaccineName",
+                                    "doseNo",
+                                    "doseCount",
+                                    "minAge",
+                                    "isBooster",
+                                    "doseNote",
+                                    "defaultProduct",
+                                    "unitPrice",
+                                    "priceIsFrom"
+                                  ]
+                                }
+                              },
+                              "retailTotal": {
+                                "type": "integer"
+                              },
+                              "packPrice": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "isEstimate": {
+                                "type": "boolean"
+                              },
+                              "unpricedItemCount": {
+                                "type": "integer"
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "fromAge",
+                              "toAge",
+                              "pricingMode",
+                              "discountPercent",
+                              "fixedPrice",
+                              "maxExtraDiscountPercent",
+                              "validityMonths",
+                              "isActive",
+                              "items",
+                              "retailTotal",
+                              "packPrice",
+                              "isEstimate",
+                              "unpricedItemCount",
+                              "version"
+                            ]
+                          }
+                        },
+                        "vaccines": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "isActive": {
+                                "type": "boolean"
+                              },
+                              "doses": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "doseNo": {
+                                      "type": "integer"
+                                    },
+                                    "isBooster": {
+                                      "type": "boolean"
+                                    },
+                                    "minAge": {
+                                      "type": "object",
+                                      "properties": {
+                                        "value": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 1200
+                                        },
+                                        "unit": {
+                                          "type": "string",
+                                          "enum": [
+                                            "DAY",
+                                            "MONTH",
+                                            "YEAR"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "value",
+                                        "unit"
+                                      ]
+                                    },
+                                    "note": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "doseNo",
+                                    "isBooster",
+                                    "minAge",
+                                    "note"
+                                  ]
+                                }
+                              },
+                              "products": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "drugId": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    },
+                                    "manufacturerCode": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "countryOfOrigin": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "isActive": {
+                                      "type": "boolean"
+                                    },
+                                    "unitPrice": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "drugId",
+                                    "name",
+                                    "manufacturerCode",
+                                    "countryOfOrigin",
+                                    "isActive",
+                                    "unitPrice"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "isActive",
+                              "doses",
+                              "products"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items",
+                        "vaccines"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền vaccine_catalog.read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Công ty chưa bật gói \"Tiêm chủng & vắc-xin\" (MODULE_NOT_ENABLED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "vaccine"
+        ],
+        "summary": "\"Gói tiêm mẫu\" — thêm gói mẫu cùng các mũi",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "fromAge": {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1200
+                      },
+                      "unit": {
+                        "type": "string",
+                        "enum": [
+                          "DAY",
+                          "MONTH",
+                          "YEAR"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "unit"
+                    ]
+                  },
+                  "toAge": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "value": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1200
+                      },
+                      "unit": {
+                        "type": "string",
+                        "enum": [
+                          "DAY",
+                          "MONTH",
+                          "YEAR"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "unit"
+                    ]
+                  },
+                  "pricingMode": {
+                    "type": "string",
+                    "enum": [
+                      "SUM_MINUS_DISCOUNT",
+                      "FIXED"
+                    ]
+                  },
+                  "discountPercent": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "fixedPrice": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 10000000000
+                  },
+                  "maxExtraDiscountPercent": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "validityMonths": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 120
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "vaccineId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "doseNo": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 20
+                        },
+                        "defaultDrugId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
+                        }
+                      },
+                      "required": [
+                        "vaccineId",
+                        "doseNo",
+                        "defaultDrugId"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 40
+                  }
+                },
+                "required": [
+                  "name",
+                  "fromAge",
+                  "toAge",
+                  "pricingMode",
+                  "discountPercent",
+                  "fixedPrice",
+                  "maxExtraDiscountPercent",
+                  "validityMonths",
+                  "isActive",
+                  "items"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Tạo thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "fromAge": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1200
+                            },
+                            "unit": {
+                              "type": "string",
+                              "enum": [
+                                "DAY",
+                                "MONTH",
+                                "YEAR"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "unit"
+                          ]
+                        },
+                        "toAge": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "value": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1200
+                            },
+                            "unit": {
+                              "type": "string",
+                              "enum": [
+                                "DAY",
+                                "MONTH",
+                                "YEAR"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "unit"
+                          ]
+                        },
+                        "pricingMode": {
+                          "type": "string",
+                          "enum": [
+                            "SUM_MINUS_DISCOUNT",
+                            "FIXED"
+                          ]
+                        },
+                        "discountPercent": {
+                          "type": "integer"
+                        },
+                        "fixedPrice": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "maxExtraDiscountPercent": {
+                          "type": "integer"
+                        },
+                        "validityMonths": {
+                          "type": "integer"
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "vaccineId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "vaccineName": {
+                                "type": "string"
+                              },
+                              "doseNo": {
+                                "type": "integer"
+                              },
+                              "doseCount": {
+                                "type": "integer"
+                              },
+                              "minAge": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "value": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 1200
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DAY",
+                                      "MONTH",
+                                      "YEAR"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "unit"
+                                ]
+                              },
+                              "isBooster": {
+                                "type": "boolean"
+                              },
+                              "doseNote": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "defaultProduct": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "manufacturerCode": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "countryOfOrigin": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "isActive": {
+                                    "type": "boolean"
+                                  },
+                                  "unitPrice": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "drugId",
+                                  "name",
+                                  "manufacturerCode",
+                                  "countryOfOrigin",
+                                  "isActive",
+                                  "unitPrice"
+                                ]
+                              },
+                              "unitPrice": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "priceIsFrom": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "vaccineId",
+                              "vaccineName",
+                              "doseNo",
+                              "doseCount",
+                              "minAge",
+                              "isBooster",
+                              "doseNote",
+                              "defaultProduct",
+                              "unitPrice",
+                              "priceIsFrom"
+                            ]
+                          }
+                        },
+                        "retailTotal": {
+                          "type": "integer"
+                        },
+                        "packPrice": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "isEstimate": {
+                          "type": "boolean"
+                        },
+                        "unpricedItemCount": {
+                          "type": "integer"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "fromAge",
+                        "toAge",
+                        "pricingMode",
+                        "discountPercent",
+                        "fixedPrice",
+                        "maxExtraDiscountPercent",
+                        "validityMonths",
+                        "isActive",
+                        "items",
+                        "retailTotal",
+                        "packPrice",
+                        "isEstimate",
+                        "unpricedItemCount",
+                        "version"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ (mũi không có trong lịch, sản phẩm không thuộc vắc-xin...)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền vaccine_catalog.manage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Tên trùng (VACCINE_PACK_TEMPLATE_DUPLICATE_NAME) hoặc chưa bật gói Tiêm chủng (MODULE_NOT_ENABLED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vaccine-pack-templates/{id}": {
+      "put": {
+        "tags": [
+          "vaccine"
+        ],
+        "summary": "\"Gói tiêm mẫu\" — lưu cả gói (thông tin + toàn bộ các mũi); bắt buộc kèm version hiện có",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "fromAge": {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1200
+                      },
+                      "unit": {
+                        "type": "string",
+                        "enum": [
+                          "DAY",
+                          "MONTH",
+                          "YEAR"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "unit"
+                    ]
+                  },
+                  "toAge": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "value": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1200
+                      },
+                      "unit": {
+                        "type": "string",
+                        "enum": [
+                          "DAY",
+                          "MONTH",
+                          "YEAR"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "unit"
+                    ]
+                  },
+                  "pricingMode": {
+                    "type": "string",
+                    "enum": [
+                      "SUM_MINUS_DISCOUNT",
+                      "FIXED"
+                    ]
+                  },
+                  "discountPercent": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "fixedPrice": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 10000000000
+                  },
+                  "maxExtraDiscountPercent": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "validityMonths": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 120
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "vaccineId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "doseNo": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 20
+                        },
+                        "defaultDrugId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
+                        }
+                      },
+                      "required": [
+                        "vaccineId",
+                        "doseNo",
+                        "defaultDrugId"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 40
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "name",
+                  "fromAge",
+                  "toAge",
+                  "pricingMode",
+                  "discountPercent",
+                  "fixedPrice",
+                  "maxExtraDiscountPercent",
+                  "validityMonths",
+                  "isActive",
+                  "items",
+                  "version"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Đã lưu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "fromAge": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1200
+                            },
+                            "unit": {
+                              "type": "string",
+                              "enum": [
+                                "DAY",
+                                "MONTH",
+                                "YEAR"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "unit"
+                          ]
+                        },
+                        "toAge": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "value": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1200
+                            },
+                            "unit": {
+                              "type": "string",
+                              "enum": [
+                                "DAY",
+                                "MONTH",
+                                "YEAR"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "unit"
+                          ]
+                        },
+                        "pricingMode": {
+                          "type": "string",
+                          "enum": [
+                            "SUM_MINUS_DISCOUNT",
+                            "FIXED"
+                          ]
+                        },
+                        "discountPercent": {
+                          "type": "integer"
+                        },
+                        "fixedPrice": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "maxExtraDiscountPercent": {
+                          "type": "integer"
+                        },
+                        "validityMonths": {
+                          "type": "integer"
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "vaccineId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "vaccineName": {
+                                "type": "string"
+                              },
+                              "doseNo": {
+                                "type": "integer"
+                              },
+                              "doseCount": {
+                                "type": "integer"
+                              },
+                              "minAge": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "value": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 1200
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DAY",
+                                      "MONTH",
+                                      "YEAR"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "unit"
+                                ]
+                              },
+                              "isBooster": {
+                                "type": "boolean"
+                              },
+                              "doseNote": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "defaultProduct": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "manufacturerCode": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "countryOfOrigin": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "isActive": {
+                                    "type": "boolean"
+                                  },
+                                  "unitPrice": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "drugId",
+                                  "name",
+                                  "manufacturerCode",
+                                  "countryOfOrigin",
+                                  "isActive",
+                                  "unitPrice"
+                                ]
+                              },
+                              "unitPrice": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "priceIsFrom": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "vaccineId",
+                              "vaccineName",
+                              "doseNo",
+                              "doseCount",
+                              "minAge",
+                              "isBooster",
+                              "doseNote",
+                              "defaultProduct",
+                              "unitPrice",
+                              "priceIsFrom"
+                            ]
+                          }
+                        },
+                        "retailTotal": {
+                          "type": "integer"
+                        },
+                        "packPrice": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "isEstimate": {
+                          "type": "boolean"
+                        },
+                        "unpricedItemCount": {
+                          "type": "integer"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "fromAge",
+                        "toAge",
+                        "pricingMode",
+                        "discountPercent",
+                        "fixedPrice",
+                        "maxExtraDiscountPercent",
+                        "validityMonths",
+                        "isActive",
+                        "items",
+                        "retailTotal",
+                        "packPrice",
+                        "isEstimate",
+                        "unpricedItemCount",
+                        "version"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ (mũi không có trong lịch, sản phẩm không thuộc vắc-xin...)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền vaccine_catalog.manage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy (không tồn tại hoặc thuộc công ty khác)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version không khớp (CONCURRENT_MODIFICATION), tên trùng (VACCINE_PACK_TEMPLATE_DUPLICATE_NAME) hoặc chưa bật gói Tiêm chủng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/drug-interactions": {
       "get": {
         "tags": [

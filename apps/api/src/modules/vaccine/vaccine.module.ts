@@ -2,11 +2,17 @@ import { Module } from '@nestjs/common';
 import { VaccineController } from './vaccine.controller';
 import { VaccineRepository } from './vaccine.repository';
 import { VaccineService } from './vaccine.service';
+import { VaccinePackTemplateController } from './vaccine-pack-template.controller';
+import { VaccinePackTemplateRepository } from './vaccine-pack-template.repository';
+import { VaccinePackTemplateService } from './vaccine-pack-template.service';
 
-/** Danh mục vắc-xin + lịch mũi (docs/DECISIONS.md #341, N4 lát 2a). Guard gói "Tiêm chủng" lấy từ `TenantModuleModule` (global). Sản phẩm theo hãng + mặt hàng kho thêm ở lát 2b. */
+/**
+ * Danh mục vắc-xin + lịch mũi + sản phẩm (docs/DECISIONS.md #341, N4 lát 2) và gói tiêm mẫu (lát 3a). Guard gói "Tiêm chủng" lấy từ `TenantModuleModule` (global);
+ * `PRICING_PORT` (giá sản phẩm hôm nay) từ `PricingPortModule` (global).
+ */
 @Module({
-  controllers: [VaccineController],
-  providers: [VaccineService, VaccineRepository],
+  controllers: [VaccineController, VaccinePackTemplateController],
+  providers: [VaccineService, VaccineRepository, VaccinePackTemplateService, VaccinePackTemplateRepository],
   exports: [VaccineRepository],
 })
 export class VaccineModule {}

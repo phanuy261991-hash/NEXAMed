@@ -2,6 +2,12 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 14/12/2026 — N4 lát 3a: Gói tiêm mẫu theo độ tuổi (`docs/DECISIONS.md` #341)
+
+- **Màn "Gói tiêm"** (Danh mục Chuyên môn, chỉ khi bật gói Tiêm chủng): danh sách gói mẫu theo độ tuổi bên trái, form bên phải — tên, từ/đến tuổi, cách tính giá (tổng các mũi trừ chiết khấu % hoặc giá cố định), mức người bán được hạ thêm, hạn dùng gói, bảng mũi (vắc-xin, sản phẩm mặc định hoặc "Chọn khi bán", mũi, mốc tiêm, đơn giá). Tổng và giá gói tính ngay theo bảng giá hôm nay; dòng "Chọn khi bán" lấy giá thấp nhất, ghi "từ …" và "tạm tính".
+- **Bảng mới** `vaccine_pack_template`, `vaccine_pack_template_item` (migration `20261214100000`, chung cả công ty). API `GET/POST /vaccine-pack-templates`, `PUT /vaccine-pack-templates/:id`; tên trùng → 409; mũi không có trong lịch hoặc sản phẩm không thuộc vắc-xin → 400. Dùng quyền Danh mục vắc-xin.
+- Hàm `percentOff` (giá sau chiết khấu %, làm tròn nửa lên) chuyển về `shared/format/currency.ts`, dùng chung với form Gói dịch vụ.
+
 ## 14/12/2026 — N4 lát 2d: Nạp sẵn lịch tiêm chủng mở rộng của Bộ Y tế (`docs/DECISIONS.md` #341)
 
 - **Công ty bật gói Tiêm chủng được nạp sẵn 16 vắc-xin trẻ em (11 bệnh)** theo Điều 1 Thông tư 10/2024/TT-BYT: nguồn `BYT`, mỗi mục ghi rõ mục của thông tư ở `source_ref`; bác sĩ đối chiếu rồi sửa/tạm tắt tuỳ phòng khám.

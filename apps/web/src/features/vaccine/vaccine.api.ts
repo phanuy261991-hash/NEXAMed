@@ -1,4 +1,15 @@
-import type { CreateVaccineRequest, LinkVaccineProductRequest, ListVaccinesResponse, ReplaceVaccineDosesRequest, UpdateVaccineRequest, VaccineItem } from '@nexamed/shared';
+import type {
+  CreateVaccinePackTemplateRequest,
+  CreateVaccineRequest,
+  LinkVaccineProductRequest,
+  ListVaccinePackTemplatesResponse,
+  ListVaccinesResponse,
+  ReplaceVaccineDosesRequest,
+  UpdateVaccinePackTemplateRequest,
+  UpdateVaccineRequest,
+  VaccineItem,
+  VaccinePackTemplate,
+} from '@nexamed/shared';
 import { getApiClient, unwrap } from '../../shared/api/client';
 
 /** "Vắc-xin & lịch tiêm" (docs/DECISIONS.md #341) — dữ liệu CHUNG cả công ty; gói "Tiêm chủng" tắt thì máy chủ trả 409 `MODULE_NOT_ENABLED`. */
@@ -20,6 +31,19 @@ export async function replaceVaccineDoses(id: string, body: ReplaceVaccineDosesR
 
 export async function linkVaccineProduct(id: string, body: LinkVaccineProductRequest): Promise<VaccineItem> {
   return unwrap(await getApiClient().POST('/api/v1/vaccines/{id}/products', { params: { path: { id } }, body })) as VaccineItem;
+}
+
+/** Gói tiêm mẫu (#341 lát 3a) — kèm danh mục vắc-xin + giá sản phẩm hôm nay để soạn gói. */
+export async function listVaccinePackTemplates(): Promise<ListVaccinePackTemplatesResponse> {
+  return unwrap(await getApiClient().GET('/api/v1/vaccine-pack-templates')) as ListVaccinePackTemplatesResponse;
+}
+
+export async function createVaccinePackTemplate(body: CreateVaccinePackTemplateRequest): Promise<VaccinePackTemplate> {
+  return unwrap(await getApiClient().POST('/api/v1/vaccine-pack-templates', { body })) as VaccinePackTemplate;
+}
+
+export async function updateVaccinePackTemplate(id: string, body: UpdateVaccinePackTemplateRequest): Promise<VaccinePackTemplate> {
+  return unwrap(await getApiClient().PUT('/api/v1/vaccine-pack-templates/{id}', { params: { path: { id } }, body })) as VaccinePackTemplate;
 }
 
 export async function unlinkVaccineProduct(id: string, drugId: string): Promise<VaccineItem> {

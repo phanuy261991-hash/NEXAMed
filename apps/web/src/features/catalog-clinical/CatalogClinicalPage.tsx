@@ -9,6 +9,7 @@ import { DrugInteractionPane } from '../drug-interaction/DrugInteractionPane';
 import { ModulePackGate } from '../module-pack/ModulePackGate';
 import { useModulePackEnabled } from '../module-pack/module-pack.queries';
 import { VaccinePane } from '../vaccine/VaccinePane';
+import { VaccinePackPane } from '../vaccine/VaccinePackPane';
 import { Icd10Pane } from './Icd10Pane';
 import { ReferenceCatalogPane } from '../reference-catalog/ReferenceCatalogPane';
 
@@ -30,13 +31,18 @@ const PILLS: ConfigScreenPill[] = [
   { key: 'drug-interaction', label: 'Tương tác thuốc', permission: ['drug_interaction', 'read'] },
   // Gói "Tiêm chủng" (#341): pill chỉ hiện khi công ty bật gói (lọc ở `CatalogClinicalPage`).
   { key: 'vaccine', label: 'Vắc-xin & lịch tiêm', permission: ['vaccine_catalog', 'read'] },
+  // Gói tiêm mẫu (#341 lát 3a) — cùng quyền danh mục vắc-xin, cùng điều kiện gói bật.
+  { key: 'vaccine-pack', label: 'Gói tiêm', permission: ['vaccine_catalog', 'read'] },
   { key: 'exam-type', label: 'Dịch vụ khám', permission: ['reference_catalog', 'read'] },
   { key: 'advice-template', label: 'Mẫu lời dặn', permission: ['advice_template', 'read'] },
 ];
 
+/** Pill thuộc gói "Tiêm chủng" — chỉ hiện khi công ty bật gói. */
+const VACCINATION_PILLS = new Set(['vaccine', 'vaccine-pack']);
+
 export function CatalogClinicalPage() {
   const vaccinePackEnabled = useModulePackEnabled('vaccination').enabled;
-  const pills = useFilterByPermission(PILLS).filter((p) => p.key !== 'vaccine' || vaccinePackEnabled);
+  const pills = useFilterByPermission(PILLS).filter((p) => !VACCINATION_PILLS.has(p.key) || vaccinePackEnabled);
   const [selectedPillKey, setActivePillKey] = useState<string | null>(null);
   const activePill = pills.find((p) => p.key === selectedPillKey) ?? pills[0];
   const activePillKey = activePill?.key ?? '';
@@ -58,6 +64,11 @@ export function CatalogClinicalPage() {
       {activePillKey === 'vaccine' && (
         <ModulePackGate packId="vaccination">
           <VaccinePane />
+        </ModulePackGate>
+      )}
+      {activePillKey === 'vaccine-pack' && (
+        <ModulePackGate packId="vaccination">
+          <VaccinePackPane />
         </ModulePackGate>
       )}
       {activePillKey === 'exam-type' &&<ReferenceCatalogPane category="EXAM_TYPE" categoryLabel="Dịch vụ khám" />}

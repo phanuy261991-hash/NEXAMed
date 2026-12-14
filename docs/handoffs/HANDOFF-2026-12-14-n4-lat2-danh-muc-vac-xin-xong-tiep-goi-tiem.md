@@ -2,7 +2,8 @@
 
 ## Trạng thái
 
-- Đã commit + push 14/12/2026: lát 2a (danh mục `vaccine` + lịch mũi `vaccine_dose`), 2b (loại mặt hàng `VACCINE` + `vaccine_product`), 2c (giao diện "Vắc-xin & lịch tiêm", form mặt hàng loại Vắc-xin, lọc "Loại" ở Tồn kho), 2d (nạp sẵn 16 vắc-xin trẻ em theo Thông tư 10/2024/TT-BYT khi bật gói). Chi tiết: #341, CHANGELOG 12–14/12/2026.
+- **Commit `d67ecd09` (đã push 14/12/2026). CI (`build`, `pool-stress`) ĐANG CHẠY lúc chuyển phiên — đầu phiên sau kiểm CI trước (đọc bằng token Git Credential Manager, xem memory `reference_open_pr_via_git_credential`); đỏ thì sửa trước khi làm việc mới.** Trước push đã chạy: full API 2784 đạt, chạy lại platform/tenant-module/vaccine 50 đạt sau khi sửa seeder, web 1089, shared 173, core 1058, `typecheck` + `lint` + `db:check-schema` sạch. Working tree sạch (chỉ có bản bàn giao này nếu chưa commit). Dev server đã tắt; công ty thử dev đã bật gói và đã nạp 16 vắc-xin BYT.
+- Gồm: lát 2a (danh mục `vaccine` + lịch mũi `vaccine_dose`), 2b (loại mặt hàng `VACCINE` + `vaccine_product`), 2c (giao diện "Vắc-xin & lịch tiêm", form mặt hàng loại Vắc-xin, lọc "Loại" ở Tồn kho), 2d (nạp sẵn 16 vắc-xin trẻ em theo Thông tư 10/2024/TT-BYT khi bật gói). Chi tiết: #341, CHANGELOG 12–14/12/2026.
 - Kiểm Chrome LAN: `scripts/ui-audit/vaccine-catalog-check.cjs`, `vaccine-product-check.cjs` (chạy ở công ty thử `01a269a1-afaa-725a-af13-567938a5b813`, `dev.admin`/`Dev@12345`, gói đã bật; KHÔNG chạy ở công ty mẫu Hòa Hưng).
 - Lô / hạn dùng / FEFO của vắc-xin DÙNG LẠI màn kho sẵn có (view "Cảnh báo hạn dùng", tab "Tồn kho theo lô" ở Danh mục thuốc, FEFO khi xuất) — cột FEFO + panel lô của mockup Tồn kho đã BỎ (chủ dự án chốt 14/12/2026).
 

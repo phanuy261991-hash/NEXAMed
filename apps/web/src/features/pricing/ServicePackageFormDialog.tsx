@@ -18,7 +18,7 @@ import { Skeleton } from '../../shared/ui/Skeleton';
 import { TwoOptionToggle } from '../../shared/ui/TwoOptionToggle';
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
 import { useSaveAttempt } from '../../shared/hooks/useSaveAttempt';
-import { formatVnd } from '../../shared/format/currency';
+import { formatVnd, percentOff } from '../../shared/format/currency';
 import { useHasPermission } from '../auth/usePermission';
 import { SERVICE_PACKAGE_PRICING_MODE_LABELS } from './pricing-labels';
 import { useCreateServicePackageMutation, usePriceableItemSearch, useServicePackageQuery, useUpdateServicePackageMutation } from './pricing.queries';
@@ -52,11 +52,6 @@ function listPriceOf(item: PriceableItem): number | null {
 function toRow(item: PriceableItem): PackageRow | null {
   if (item.itemKind !== 'EXAM_TYPE' && item.itemKind !== 'TECHNICAL_SERVICE') return null;
   return { itemKind: item.itemKind, ref: item.ref, code: item.code, name: item.name, groupName: item.groupName, quantity: 1, unitPrice: listPriceOf(item) };
-}
-
-/** Làm tròn nửa lên về 1 đồng — cùng quy tắc `roundHalfUpDiv` ở API. */
-function percentOff(total: number, percent: number): number {
-  return Math.max(0, Math.floor((total * (100 - percent) * 2 + 100) / 200));
 }
 
 /**

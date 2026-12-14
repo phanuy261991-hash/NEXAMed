@@ -162,6 +162,8 @@ model Tenant {
   vaccines                    Vaccine[]
   vaccineDoses                VaccineDose[]
   vaccineProducts             VaccineProduct[]
+  vaccinePackTemplates        VaccinePackTemplate[]
+  vaccinePackTemplateItems    VaccinePackTemplateItem[]
   patientExternalMedications  PatientExternalMedication[]
   patientDocuments            PatientDocument[]
   patientDocumentFolders      PatientDocumentFolder[]
@@ -2108,6 +2110,7 @@ model Drug {
 
   tenant                    Tenant                      @relation(fields: [tenantId], references: [id])
   vaccineProducts           VaccineProduct[]
+  vaccinePackTemplateItems  VaccinePackTemplateItem[]
   prescriptionItems         PrescriptionItem[]
   prescriptionTemplateItems PrescriptionTemplateItem[]
   units                     DrugUnit[]
@@ -4567,8 +4570,9 @@ model Vaccine {
   updatedBy     String    @map("updated_by") @db.Uuid
 
   tenant   Tenant           @relation(fields: [tenantId], references: [id])
-  doses    VaccineDose[]
-  products VaccineProduct[]
+  doses             VaccineDose[]
+  products          VaccineProduct[]
+  packTemplateItems VaccinePackTemplateItem[]
 
   @@unique([tenantId, id])
   @@map("vaccine")
@@ -4627,6 +4631,66 @@ model VaccineProduct {
 
   @@unique([tenantId, id])
   @@map("vaccine_product")
+}
+
+// Gói tiêm MẪU (#341, lát 3a) — dùng chung cả công ty theo độ tuổi. Giá KHÔNG lưu (lấy từ mặt hàng kho lúc xem/bán). FIXED bắt buộc fixed_price, SUM_MINUS_DISCOUNT thì NULL (CHECK ở migration). Tên unique không phân biệt hoa/thường (index biểu thức ở migration).
+model VaccinePackTemplate {
+  id                      String  @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId                String  @map("tenant_id") @db.Uuid
+  name                    String
+  fromAgeValue            Int     @map("from_age_value")
+  fromAgeUnit             String  @map("from_age_unit")
+  toAgeValue              Int?    @map("to_age_value")
+  toAgeUnit               String? @map("to_age_unit")
+  pricingMode             String  @default("SUM_MINUS_DISCOUNT") @map("pricing_mode")
+  discountPercent         Int     @default(0) @map("discount_percent") @db.SmallInt
+  fixedPrice              BigInt? @map("fixed_price")
+  maxExtraDiscountPercent Int     @default(0) @map("max_extra_discount_percent") @db.SmallInt
+  validityMonths          Int     @default(12) @map("validity_months") @db.SmallInt
+  isActive                Boolean @default(true) @map("is_active")
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant Tenant                    @relation(fields: [tenantId], references: [id])
+  items  VaccinePackTemplateItem[]
+
+  @@unique([tenantId, id])
+  @@map("vaccine_pack_template")
+}
+
+// Một mũi của gói mẫu = (vắc-xin, số mũi trong lịch) + sản phẩm mặc định (NULL = "Chọn khi bán"). Trỏ SỐ MŨI, không trỏ vaccine_dose.id (lịch lưu kiểu bulk-replace). Lưu kiểu bulk-replace cùng lần lưu gói.
+model VaccinePackTemplateItem {
+  id            String  @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId      String  @map("tenant_id") @db.Uuid
+  templateId    String  @map("template_id") @db.Uuid
+  vaccineId     String  @map("vaccine_id") @db.Uuid
+  doseNo        Int     @map("dose_no") @db.SmallInt
+  defaultDrugId String? @map("default_drug_id") @db.Uuid
+  sortOrder     Int     @map("sort_order") @db.SmallInt
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant       Tenant              @relation(fields: [tenantId], references: [id])
+  template     VaccinePackTemplate @relation(fields: [tenantId, templateId], references: [tenantId, id])
+  vaccine      Vaccine             @relation(fields: [tenantId, vaccineId], references: [tenantId, id])
+  defaultDrug  Drug?               @relation(fields: [tenantId, defaultDrugId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@map("vaccine_pack_template_item")
 }
 
 model PatientBirthHistory {
