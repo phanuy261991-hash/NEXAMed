@@ -45,7 +45,7 @@ function Body({ report }: { report: RevenueUnpaidReport }) {
         <ReportCard title="Danh sách phiếu" hint={capped ? `${formatCount(report.rows.length)} phiếu cũ nhất trong ${formatCount(report.totalCount)}` : 'Cũ nhất trước'}>
           <ReportGridTable
             ariaLabel="Danh sách phiếu chưa thu"
-            minWidth={multiBranch ? 900 : 760}
+            minWidth={multiBranch ? 900 : 780}
             columns={[
               { header: 'Số phiếu', width: '130px' },
               { header: 'Loại', width: '110px' },

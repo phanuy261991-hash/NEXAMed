@@ -48,7 +48,8 @@ function Body({ report, from, to }: { report: RevenueByPeriodReport; from: strin
       <ReportCard title={`Chi tiết theo ${label.toLowerCase()}, ${periodCaption({ from, to })}`} hint="Đồng">
         <ReportGridTable
           ariaLabel="Doanh thu theo kỳ"
-          minWidth={1180}
+          // 1180 cho 4 nhóm gốc; nhóm "Gói tiêm" (#341) hiện thì thêm đúng bề rộng tối thiểu một cột nhóm, kẻo dòng tràn khỏi khung bảng.
+          minWidth={1180 + (groups.length - 4) * 104}
           groupHeaders={[
             { span: 1 },
             { span: groups.length + 1, label: 'GHI NHẬN · theo ngày khám, đã trừ chiết khấu', tone: 'slate' },

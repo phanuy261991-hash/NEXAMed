@@ -123,8 +123,8 @@ export function InvoiceDetailPage() {
   const openShift = currentShiftQuery.data?.openShift ?? null;
   const shiftFeatureUnavailable = currentShiftQuery.isError && currentShiftQuery.error instanceof ApiError && currentShiftQuery.error.code === 'PERMISSION_DENIED';
   const [openShiftDialogVisible, setOpenShiftDialogVisible] = useState(false);
-  // Hành động đang chờ mở ca xong: thu tiền (mặc định, hành vi cũ) hoặc mở dialog hoàn tiền thuốc (#203).
-  const [afterOpenShift, setAfterOpenShift] = useState<'pay' | 'refund-drug' | 'decline'>('pay');
+  // Hành động đang chờ mở ca xong: thu tiền (mặc định), thu bằng ví (giữ số nạp thêm nếu có), mở dialog hoàn tiền thuốc (#203) hoặc bỏ dịch vụ (#280).
+  const [afterOpenShift, setAfterOpenShift] = useState<{ kind: 'pay' } | { kind: 'pay-wallet'; topUpAmount?: number } | { kind: 'refund-drug' } | { kind: 'decline' }>({ kind: 'pay' });
   const [refundDrugOpen, setRefundDrugOpen] = useState(false);
   const [declineOpen, setDeclineOpen] = useState(false);
   const invoice = invoiceQuery.data ?? null;
@@ -276,13 +276,15 @@ export function InvoiceDetailPage() {
 
   const changeAmount = method === 'CASH' && cashReceived !== undefined ? cashReceived - (invoice?.dueAmount ?? 0) : null;
 
-  async function handlePay() {
+  async function handlePay(shiftJustOpened = false) {
     if (!invoice) return;
     // Chưa có ca thu ngân nào đang mở — bật popup "Mở ca" trước, mở xong tự chạy lại đúng thao tác
     // thu tiền này (không bắt bấm "Thu tiền" lại lần 2). Bỏ hẳn khi tenant đã tắt "Yêu cầu mở ca
     // trước khi thu tiền" (phòng khám nhỏ 1 người kiêm tiếp nhận/thu ngân/khám).
-    if (shiftRequired && !shiftFeatureUnavailable && !openShift) {
-      setAfterOpenShift('pay');
+    // `shiftJustOpened`: gọi từ `onSuccess` của hộp Mở ca — closure lúc đó còn `openShift = null` (truy vấn ca chưa kịp tải lại),
+    // không bỏ qua cổng thì lại bật hộp Mở ca (đã ẩn) rồi thoát, phiếu không được thu.
+    if (!shiftJustOpened && shiftRequired && !shiftFeatureUnavailable && !openShift) {
+      setAfterOpenShift({ kind: 'pay' });
       setOpenShiftDialogVisible(true);
       return;
     }
@@ -298,10 +300,12 @@ export function InvoiceDetailPage() {
   /** Ví tạm ứng — trừ ví hiện có (`topUpAmount` bỏ trống) hoặc nạp thêm rồi trừ ngay (2 nút gợi ý khi thiếu).
    * Trả `true`/`false` để nơi gọi (dialog xác nhận "Nạp phần thiếu"/"Nạp mức chuẩn") biết đóng dialog
    * đúng lúc thành công — KHÔNG đóng khi lỗi, để lỗi vẫn hiện + giữ dialog cho thử lại. */
-  async function handlePayWithWallet(topUpAmount?: number): Promise<boolean> {
+  async function handlePayWithWallet(topUpAmount?: number, shiftJustOpened = false): Promise<boolean> {
     if (!invoice) return false;
-    if (shiftRequired && !shiftFeatureUnavailable && !openShift) {
-      setAfterOpenShift('pay');
+    if (!shiftJustOpened && shiftRequired && !shiftFeatureUnavailable && !openShift) {
+      setAfterOpenShift({ kind: 'pay-wallet', topUpAmount });
+      // Đóng hộp "Nạp tiền & thu ngay" (nếu đang mở) — nó nằm đè lên hộp Mở ca, bấm "Xác nhận mở ca" không được. Số nạp đã giữ ở trên, mở ca xong tự chạy tiếp.
+      setQuickTopUpAmount(null);
       setOpenShiftDialogVisible(true);
       return false;
     }
@@ -327,10 +331,16 @@ export function InvoiceDetailPage() {
     }
   }
 
+  function closeTopUpDialogs() {
+    setQuickTopUpAmount(null);
+    setCustomTopUpOpen(false);
+    setCustomTopUpAmount(undefined);
+  }
+
   /** #203 — hoàn tiền thuốc có thể chi tiền mặt ra khỏi két, nên cùng cổng "phải có ca đang mở" như thu tiền. */
   function handleOpenRefundDrug() {
     if (shiftRequired && !shiftFeatureUnavailable && !openShift) {
-      setAfterOpenShift('refund-drug');
+      setAfterOpenShift({ kind: 'refund-drug' });
       setOpenShiftDialogVisible(true);
       return;
     }
@@ -343,7 +353,7 @@ export function InvoiceDetailPage() {
    */
   function handleOpenDecline() {
     if (invoice?.status === 'PAID' && shiftRequired && !shiftFeatureUnavailable && !openShift) {
-      setAfterOpenShift('decline');
+      setAfterOpenShift({ kind: 'decline' });
       setOpenShiftDialogVisible(true);
       return;
     }
@@ -1154,12 +1164,7 @@ export function InvoiceDetailPage() {
                 variant="success"
                 loading={topUpAndPayMutation.isPending}
                 onClick={async () => {
-                  const ok = await handlePayWithWallet(quickTopUpAmount);
-                  if (ok) {
-                    setQuickTopUpAmount(null);
-                    setCustomTopUpOpen(false);
-                    setCustomTopUpAmount(undefined);
-                  }
+                  if (await handlePayWithWallet(quickTopUpAmount)) closeTopUpDialogs();
                 }}
               >
                 Xác nhận nạp & thu
@@ -1184,12 +1189,16 @@ export function InvoiceDetailPage() {
           onCancel={() => setOpenShiftDialogVisible(false)}
           onSuccess={() => {
             setOpenShiftDialogVisible(false);
-            if (afterOpenShift === 'refund-drug') {
+            if (afterOpenShift.kind === 'refund-drug') {
               setRefundDrugOpen(true);
-            } else if (afterOpenShift === 'decline') {
+            } else if (afterOpenShift.kind === 'decline') {
               setDeclineOpen(true);
+            } else if (afterOpenShift.kind === 'pay-wallet') {
+              void handlePayWithWallet(afterOpenShift.topUpAmount, true).then((ok) => {
+                if (ok) closeTopUpDialogs();
+              });
             } else {
-              void handlePay();
+              void handlePay(true);
             }
           }}
         />

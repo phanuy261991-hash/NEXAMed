@@ -2,6 +2,14 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 15/12/2026 — Sửa lỗi Thu ngân "mở ca xong không tự thu tiếp" + kiểm ca thật tiền gói tiêm (#341)
+
+- **Lỗi (có từ 04/09/2026)**: chưa có ca, bấm "Thu tiền & In phiếu" → hộp "Mở ca" → mở ca xong phiếu KHÔNG được thu (phải bấm lại lần 2), dù màn hình hứa tự chạy tiếp. Nguyên nhân: `onSuccess` của hộp Mở ca gọi `handlePay()` trong closure cũ còn `openShift = null`, cổng mở ca bật lại hộp (đã ẩn) rồi thoát. Sửa: gọi lại với cờ `shiftJustOpened` bỏ qua cổng (`InvoiceDetailPage.tsx`); áp dụng cho mọi hoá đơn (khám và gói tiêm).
+- **Lỗi kèm theo ở đường thu bằng ví**: mở ca xong trước đây chạy `handlePay` (thu theo phương thức thường) thay vì thu ví; và bấm "Xác nhận nạp & thu" khi chưa có ca thì hộp Mở ca nằm SAU hộp "Nạp tiền & thu ngay", không bấm được. Sửa: thao tác chờ lưu loại `pay-wallet` + số nạp, đóng hộp nạp khi bật hộp Mở ca, mở xong tự nạp + thu bằng ví.
+- **Bảng Doanh thu theo kỳ** có thêm cột "Gói tiêm" nhưng khung bảng giữ 1180px → dòng tràn khỏi khung ở màn 1280 (viền/nền đứt ở cột cuối); nay khung nới theo số nhóm. Bảng "Phiếu chưa thu" tràn 6px (có từ trước) nới 760 → 780.
+- **Kiểm ca thật** (Chrome qua IP LAN, công ty thử): 4 gói A–D (thu tiền mặt sau khi mở ca / chuyển khoản / thu rồi hoàn / lỗi 503 để chưa thu) + gói E thu bằng ví sau khi mở ca; đối chiếu Tổng quan = Doanh thu = Báo cáo ngày, Sổ quỹ, Báo cáo dòng tiền trên màn hình + API + Excel + in; 11 màn × 4 cỡ (1280/1920/2560/3440) — 69/69 đạt. Kịch bản: `scripts/ui-audit/vaccine-pack-money-check.cjs` + `vaccine-pack-seed.cjs`.
+- Còn để ngỏ (có từ trước, chờ chủ dự án): danh sách Thu ngân ở 1280 phải cuộn ngang trong bảng mới thấy cột Trạng thái / Thao tác.
+
 ## 15/12/2026 — N4 lát 3b mục 2b: tiền gói tiêm trong Tổng quan và báo cáo (`docs/DECISIONS.md` #341)
 
 - **Nhóm "Gói tiêm"** ở Tổng quan chủ phòng khám (thực thu theo nhóm, phiếu chưa thu), Doanh thu theo kỳ / theo dịch vụ / phiếu chưa thu, Báo cáo ngày, Toàn hệ thống — màn hình, Excel và in. Gói ghi nhận theo ngày thu; gói đã hoàn không ghi nhận. Nhóm chỉ hiện khi công ty bật gói Tiêm chủng hoặc có tiền gói tiêm.
