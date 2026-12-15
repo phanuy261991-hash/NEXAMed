@@ -62,3 +62,15 @@ Không dùng cho môi trường thật: mật khẩu cố định và công ty n
 ## Hồ sơ đã ký + đính chính + nhật ký (bs.quocviet)
 
 `seed-demo-signed-record.mjs` (chạy sau `rebuild-demo.mjs`): bệnh nhân mẫu Kiều Thị Thu Trang (`0903115530`), một lượt khám ĐÃ KÝ cách đây 6 ngày (E04.1), một bản đính chính có lý do (khám bộ phận + kết luận ghi nhầm thùy trái → thùy phải), nhật ký rải nhiều ngày của 3 tài khoản có dòng XEM và dòng "Sửa hồ sơ bệnh nhân". Mốc ký và giờ nhật ký do máy chủ ghi nên cần API PHỤ cổng 3002 nạp `fake-clock.cjs` (lệnh ở đầu tệp; build API phải có `occurredAt` ở `audit-log.helper.ts`, #337). Trạng thái đọc từ nhật ký nên chạy lại không ghi thêm dòng. Nhật ký không xoá được: đã lỡ ghi thừa thì chạy lại `rebuild-demo.mjs --yes`.
+
+## Kê đơn: cảnh báo dị ứng, trùng hoạt chất, sao chép đơn, đơn mẫu (bs.quocviet)
+
+`node scripts/demo-data/seed-demo-prescribing.mjs` (chạy sau `rebuild-demo.mjs`, trong giờ làm việc). Script dựng:
+
+- Bệnh nhân Lương Thị Bảo Ngọc (`0903115540`), dị ứng Penicillin.
+- Ba thuốc mới, mỗi thuốc tồn 300: Hapacol 650 và Panadol 500mg cùng hoạt chất Paracetamol; Amoxicillin 500mg thuộc nhóm dị ứng chéo Penicillin.
+- Một lượt khám cách đây 28 ngày đã ký đơn 4 thuốc, đủ liều dùng, để chép.
+- Lượt khám hôm nay đang khám: đã có chẩn đoán, đơn để trống.
+- 3 đơn mẫu, tên ngắn để hộp "Đơn thuốc mẫu" không cắt chữ.
+
+Chạy lại không tạo trùng. Đơn mẫu mang tên cũ thì được đổi tên tại chỗ. Cuối lần chạy script in mã bệnh nhân và đường dẫn màn khám.

@@ -31,8 +31,9 @@ import { INVOICE_STATUS_META } from './invoice-status';
 
 /** Cùng khuôn `ReceptionListPage.tsx` (List Screen Pattern, .claude/docs/ui-guidelines.md mục 9).
  * Cột đầu (chọn dòng) để sẵn cho hành động hàng loạt sau này, chưa có hành động nào dùng tới. */
-const GRID_COLUMNS = '40px 170px 1.4fr 190px 170px 150px 130px 130px 120px';
-const TABLE_MIN_WIDTH_PX = 1300;
+// Vừa khung 1280 khi menu trái mở (bảng còn ~1014px): cột cố định thu theo nội dung thật, Bệnh nhân giãn trước, Khoa giãn ít.
+const GRID_COLUMNS = '36px 125px minmax(140px,1fr) 125px minmax(110px,0.3fr) 110px 110px 115px 90px';
+const TABLE_MIN_WIDTH_PX = 1000;
 const ROW_HEIGHT_PX = 60;
 
 type StatusTab = 'UNPAID' | 'PAID' | 'ALL';
