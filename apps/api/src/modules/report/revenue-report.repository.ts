@@ -1,11 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { DatedInvoice, DatedPaymentTotal, DiscountType, ServiceInvoiceInput } from '@nexamed/core';
+import type { InvoiceType } from '@nexamed/shared';
+import { recognizedInvoiceDates, unpaidInvoiceDates } from './report-invoice-dates';
 
 /**
  * Truy vấn của trang báo cáo "Doanh thu" (docs/DECISIONS.md #287). SQL phẳng, CHỈ ĐỌC, mọi truy vấn lọc `tenant_id` và `branch_id IN (phạm vi chi nhánh)` (hướng chi nhánh #231;
  * phạm vi do `ReportBranchScopeService` giải quyết ở service). KHÔNG tính tiền ở đây: chiết khấu và chia nhóm ở `@nexamed/core`. Ngày nhóm theo giờ Việt Nam (UTC+7 cố định, như các báo cáo khác).
- * Phiếu được nạp THEO ĐOẠN (một tháng lịch) để kỳ một năm không giữ hàng chục nghìn phiếu cùng lúc trong bộ nhớ.
+ * Phiếu được nạp THEO ĐOẠN (một tháng lịch) để kỳ một năm không giữ hàng chục nghìn phiếu cùng lúc trong bộ nhớ. Mốc ngày của phiếu (kể cả hoá đơn "Gói tiêm" ghi nhận lúc thu) ở
+ * `report-invoice-dates.ts`.
  */
 
 const vnDay = (column: string) => Prisma.raw(`to_char((${column} AT TIME ZONE 'UTC') + interval '7 hours', 'YYYY-MM-DD')`);
@@ -35,7 +38,7 @@ export interface CashierPaymentRaw {
 export interface UnpaidInvoiceRaw {
   invoiceId: string;
   invoiceNo: string;
-  invoiceType: 'SERVICE' | 'DRUG' | 'PARACLINICAL';
+  invoiceType: InvoiceType;
   patientCode: string;
   patientName: string;
   date: string;
@@ -67,12 +70,10 @@ export class RevenueReportRepository {
   async listRecognizedInvoices(tx: Prisma.TransactionClient, r: RevenueRange): Promise<DatedInvoice[]> {
     const [invoices, lines] = await Promise.all([
       tx.$queryRaw<InvoiceHeadRow[]>`
-        SELECT i.id, ${vnDay('e.checked_in_at')} AS d, i.total_amount, i.discount_type, i.discount_value
-          FROM invoice i
-          JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
-         WHERE i.tenant_id = ${r.tenantId}::uuid AND i.branch_id = ANY(${r.branchIds}::uuid[]) AND i.deleted_at IS NULL AND e.deleted_at IS NULL
-           AND i.status::text IN ('UNPAID', 'PAID')
-           AND e.checked_in_at >= ${r.start} AND e.checked_in_at < ${r.end}
+        WITH ri AS (${recognizedInvoiceDates(r)})
+        SELECT i.id, ${vnDay('ri.at')} AS d, i.total_amount, i.discount_type, i.discount_value
+          FROM ri
+          JOIN invoice i ON i.tenant_id = ${r.tenantId}::uuid AND i.id = ri.id
          ORDER BY i.id`,
       tx.$queryRaw<
         Array<{
@@ -84,16 +85,15 @@ export class RevenueReportRepository {
           source_stock_issue_line_id: string | null;
           source_order_item_id: string | null;
           source_order_package_id: string | null;
+          source_vaccine_pack_id: string | null;
         }>
       >`
+        WITH ri AS (${recognizedInvoiceDates(r)})
         SELECT l.invoice_id, l.line_total, l.discount_type, l.discount_value,
-               l.source_service_item_id, l.source_stock_issue_line_id, l.source_order_item_id, l.source_order_package_id
+               l.source_service_item_id, l.source_stock_issue_line_id, l.source_order_item_id, l.source_order_package_id, l.source_vaccine_pack_id
           FROM invoice_line l
-          JOIN invoice i ON i.tenant_id = l.tenant_id AND i.id = l.invoice_id
-          JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
-         WHERE l.tenant_id = ${r.tenantId}::uuid AND l.deleted_at IS NULL AND i.branch_id = ANY(${r.branchIds}::uuid[]) AND i.deleted_at IS NULL AND e.deleted_at IS NULL
-           AND i.status::text IN ('UNPAID', 'PAID')
-           AND e.checked_in_at >= ${r.start} AND e.checked_in_at < ${r.end}
+          JOIN ri ON l.invoice_id = ri.id
+         WHERE l.tenant_id = ${r.tenantId}::uuid AND l.deleted_at IS NULL
          ORDER BY l.created_at ASC, l.id ASC`,
     ]);
     const byInvoice = new Map<string, DatedInvoice['lines'][number][]>();
@@ -107,6 +107,7 @@ export class RevenueReportRepository {
         sourceStockIssueLineId: l.source_stock_issue_line_id,
         sourceOrderItemId: l.source_order_item_id,
         sourceOrderPackageId: l.source_order_package_id,
+        sourceVaccinePackId: l.source_vaccine_pack_id,
       });
       byInvoice.set(l.invoice_id, list);
     }
@@ -123,12 +124,10 @@ export class RevenueReportRepository {
   async listServiceInvoices(tx: Prisma.TransactionClient, r: RevenueRange): Promise<ServiceInvoiceInput[]> {
     const [invoices, lines] = await Promise.all([
       tx.$queryRaw<InvoiceHeadRow[]>`
-        SELECT i.id, ${vnDay('e.checked_in_at')} AS d, i.total_amount, i.discount_type, i.discount_value
-          FROM invoice i
-          JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
-         WHERE i.tenant_id = ${r.tenantId}::uuid AND i.branch_id = ANY(${r.branchIds}::uuid[]) AND i.deleted_at IS NULL AND e.deleted_at IS NULL
-           AND i.status::text IN ('UNPAID', 'PAID')
-           AND e.checked_in_at >= ${r.start} AND e.checked_in_at < ${r.end}
+        WITH ri AS (${recognizedInvoiceDates(r)})
+        SELECT i.id, ${vnDay('ri.at')} AS d, i.total_amount, i.discount_type, i.discount_value
+          FROM ri
+          JOIN invoice i ON i.tenant_id = ${r.tenantId}::uuid AND i.id = ri.id
          ORDER BY i.id`,
       tx.$queryRaw<
         Array<{
@@ -143,16 +142,15 @@ export class RevenueReportRepository {
           source_stock_issue_line_id: string | null;
           source_order_item_id: string | null;
           source_order_package_id: string | null;
+          source_vaccine_pack_id: string | null;
         }>
       >`
+        WITH ri AS (${recognizedInvoiceDates(r)})
         SELECT l.invoice_id, l.exam_type_code, l.exam_type_name, l.quantity, l.line_total, l.discount_type, l.discount_value,
-               l.source_service_item_id, l.source_stock_issue_line_id, l.source_order_item_id, l.source_order_package_id
+               l.source_service_item_id, l.source_stock_issue_line_id, l.source_order_item_id, l.source_order_package_id, l.source_vaccine_pack_id
           FROM invoice_line l
-          JOIN invoice i ON i.tenant_id = l.tenant_id AND i.id = l.invoice_id
-          JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
-         WHERE l.tenant_id = ${r.tenantId}::uuid AND l.deleted_at IS NULL AND i.branch_id = ANY(${r.branchIds}::uuid[]) AND i.deleted_at IS NULL AND e.deleted_at IS NULL
-           AND i.status::text IN ('UNPAID', 'PAID')
-           AND e.checked_in_at >= ${r.start} AND e.checked_in_at < ${r.end}
+          JOIN ri ON l.invoice_id = ri.id
+         WHERE l.tenant_id = ${r.tenantId}::uuid AND l.deleted_at IS NULL
          ORDER BY l.created_at ASC, l.id ASC`,
     ]);
     const byInvoice = new Map<string, ServiceInvoiceInput['lines'][number][]>();
@@ -169,6 +167,7 @@ export class RevenueReportRepository {
         sourceStockIssueLineId: l.source_stock_issue_line_id,
         sourceOrderItemId: l.source_order_item_id,
         sourceOrderPackageId: l.source_order_package_id,
+        sourceVaccinePackId: l.source_vaccine_pack_id,
       });
       byInvoice.set(l.invoice_id, list);
     }
@@ -237,22 +236,18 @@ export class RevenueReportRepository {
           discount_value: bigint | null;
         }>
       >`
-        SELECT i.id, i.invoice_no, i.invoice_type::text AS invoice_type, p.patient_code, p.full_name, ${vnDay('e.checked_in_at')} AS d, i.branch_id, i.total_amount, i.discount_type, i.discount_value
-          FROM invoice i
-          JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
-          JOIN patient p ON p.tenant_id = e.tenant_id AND p.id = e.patient_id
-         WHERE i.tenant_id = ${r.tenantId}::uuid AND i.branch_id = ANY(${r.branchIds}::uuid[]) AND i.deleted_at IS NULL AND e.deleted_at IS NULL
-           AND i.status::text = 'UNPAID'
-           AND e.checked_in_at >= ${r.start} AND e.checked_in_at < ${r.end}
-         ORDER BY e.checked_in_at ASC, i.created_at ASC, i.id ASC`,
+        WITH ui AS (${unpaidInvoiceDates(r)})
+        SELECT i.id, i.invoice_no, i.invoice_type::text AS invoice_type, p.patient_code, p.full_name, ${vnDay('ui.at')} AS d, i.branch_id, i.total_amount, i.discount_type, i.discount_value
+          FROM ui
+          JOIN invoice i ON i.tenant_id = ${r.tenantId}::uuid AND i.id = ui.id
+          JOIN patient p ON p.tenant_id = i.tenant_id AND p.id = i.patient_id
+         ORDER BY ui.at ASC, i.created_at ASC, i.id ASC`,
       tx.$queryRaw<Array<{ invoice_id: string; line_total: bigint; discount_type: DiscountType | null; discount_value: bigint | null }>>`
+        WITH ui AS (${unpaidInvoiceDates(r)})
         SELECT l.invoice_id, l.line_total, l.discount_type, l.discount_value
           FROM invoice_line l
-          JOIN invoice i ON i.tenant_id = l.tenant_id AND i.id = l.invoice_id
-          JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
-         WHERE l.tenant_id = ${r.tenantId}::uuid AND l.deleted_at IS NULL AND i.branch_id = ANY(${r.branchIds}::uuid[]) AND i.deleted_at IS NULL AND e.deleted_at IS NULL
-           AND i.status::text = 'UNPAID'
-           AND e.checked_in_at >= ${r.start} AND e.checked_in_at < ${r.end}
+          JOIN ui ON l.invoice_id = ui.id
+         WHERE l.tenant_id = ${r.tenantId}::uuid AND l.deleted_at IS NULL
          ORDER BY l.created_at ASC, l.id ASC`,
     ]);
     const byInvoice = new Map<string, UnpaidInvoiceRaw['lines']>();

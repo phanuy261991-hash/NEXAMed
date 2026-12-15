@@ -11,6 +11,7 @@ import {
   computeDiscountAmount,
   computeInvoiceDiscount,
   countAbnormalLabValues,
+  emptyRevenueGroupTotals,
   fillDailySeries,
   getVietnamDateString,
   listDateStrings,
@@ -25,13 +26,13 @@ import {
   type ClinicConfigReaderPort,
   type LabReferenceRow,
   type ReferenceCatalogReaderPort,
-  type RevenueGroup,
   type RevenueLineInput,
 } from '@nexamed/core';
 import type { CashierDashboard, DashboardKpi, DashboardPeriod, DashboardPeriodKind, DoctorDashboard, OwnerDashboard, ReceptionDashboard } from '@nexamed/shared';
 import { requireBranchId } from '../../common/branch-context';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { DashboardRepository } from './dashboard.repository';
+import { isVaccinationEnabled, shownRevenueGroups } from './revenue-group-visibility';
 
 const TOP_SERVICE_COUNT = 5;
 const EXPIRY_WINDOW_DAYS = 30;
@@ -287,7 +288,8 @@ export class DashboardService {
         this.repository.countBelowMinStock(tx, actor.tenantId, branchId),
         this.repository.listQueue(tx, actor.tenantId, branchId, todayRange.startUtc, todayRange.endUtc, today),
       ]);
-      return { encounters, newPatients, hourly, collectedDaily, collectedLines, unpaid, services, openShifts, expiring, belowMin, queue };
+      const vaccination = await isVaccinationEnabled(tx, actor.tenantId);
+      return { encounters, newPatients, hourly, collectedDaily, collectedLines, unpaid, services, openShifts, expiring, belowMin, queue, vaccination };
     });
 
     const encountersByDate = toDateMap(data.encounters);
@@ -332,16 +334,18 @@ export class DashboardService {
           sourceStockIssueLineId: row.sourceStockIssueLineId,
           sourceOrderItemId: row.sourceOrderItemId,
           sourceOrderPackageId: row.sourceOrderPackageId,
+          sourceVaccinePackId: row.sourceVaccinePackId,
         });
       }
       linesByInvoice.set(row.invoiceId, entry);
     }
-    const groupTotals: Record<RevenueGroup, number> = { EXAM: 0, PARACLINICAL: 0, DRUG: 0, PACKAGE: 0 };
+    const groupTotals = emptyRevenueGroupTotals();
     for (const { net, lines } of linesByInvoice.values()) {
       const parts = allocateCollectionToGroups(net, lines);
       for (const g of REVENUE_GROUPS) groupTotals[g] += parts[g];
     }
     const groupSum = REVENUE_GROUPS.reduce((s, g) => s + groupTotals[g], 0);
+    const shownGroups = shownRevenueGroups(data.vaccination, groupTotals);
 
     // Dịch vụ dùng nhiều: giá trị ròng từng dòng sau chiết khấu RIÊNG của dòng.
     const byName = new Map<string, { count: number; amount: number }>();
@@ -378,7 +382,7 @@ export class DashboardService {
       newPatients: newPatientsKpi,
       pending: { invoiceCount: pendingCount, amount: pendingAmount, series: seriesDates.map((d) => pendingByDate.get(d) ?? 0) },
       hourly: hourlyFull,
-      collectedByGroup: REVENUE_GROUPS.map((group) => ({ group, amount: groupTotals[group], percent: percentOf(groupTotals[group], groupSum) })),
+      collectedByGroup: shownGroups.map((group) => ({ group, amount: groupTotals[group], percent: percentOf(groupTotals[group], groupSum) })),
       collectedDaily: seriesDates.map((date, i) => ({ date, amount: collectedSeries[i] ?? 0 })),
       needsAttention: {
         unpaidInvoices: { count: pendingCount, amount: pendingAmount },

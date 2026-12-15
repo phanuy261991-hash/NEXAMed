@@ -28,6 +28,21 @@ describe('bản in Doanh thu', () => {
     expect(spec.infoLines![0]).toContain('Chênh lệch: 201');
   });
 
+  it('Theo kỳ có nhóm "Gói tiêm" (#341): thêm cột sau "Gói dịch vụ" và ghi chú gói ghi nhận theo ngày thu', () => {
+    const withPack = { ...groups, VACCINE_PACK: 560 };
+    const report: RevenueByPeriodReport = {
+      ...header,
+      groupBy: 'month',
+      rows: [{ key: '2026-09-01', label: 'T9/2026', byGroup: withPack, recognized: 760, discount: 0, refunded: 0, collected: 760, net: 760, netDeltaPercent: null }],
+      totals: { byGroup: withPack, recognized: 760, discount: 0, refunded: 0, collected: 760, net: 760 },
+    };
+    const spec = buildRevenueByPeriodPrintSpec(report, ctx);
+    const section = spec.sections[0]!;
+    expect(section.columns.map((c) => c.header).slice(1, 7)).toEqual(['Khám bệnh', 'Cận lâm sàng', 'Thuốc và vật tư', 'Gói dịch vụ', 'Gói tiêm', 'Tổng ghi nhận']);
+    expect(section.rows[0]!.slice(0, 7)).toEqual(['T9/2026', '100', '50', '30', '20', '560', '760']);
+    expect(spec.infoLines![1]).toContain('gói tiêm: theo ngày thu');
+  });
+
   it('phạm vi nhiều chi nhánh được ghi ở phụ đề', () => {
     const spec = buildRevenueByMethodPrintSpec({ ...header, rows: [], totals: { paymentCount: 0, collected: 0, refundCount: 0, refunded: 0, net: 0 } }, { ...ctx, scopeLabel: 'Quận 1, Quận 7' });
     expect(spec.subtitleLines).toContain('Phạm vi: Quận 1, Quận 7');

@@ -1,5 +1,5 @@
 import { computeInvoiceDiscount, type DiscountType } from '../billing/invoice-discount';
-import { allocateCollectionToGroups, REVENUE_GROUPS, type RevenueGroup, type RevenueLineInput } from './dashboard-math';
+import { allocateCollectionToGroups, emptyRevenueGroupTotals, REVENUE_GROUPS, type RevenueGroup, type RevenueLineInput } from './dashboard-math';
 import { summarizePayments, type PaymentGroupInput } from './cashier-dashboard-math';
 
 /**
@@ -13,6 +13,7 @@ export const REVENUE_GROUP_LABEL: Record<RevenueGroup, string> = {
   PARACLINICAL: 'Cận lâm sàng',
   DRUG: 'Thuốc và vật tư',
   PACKAGE: 'Gói dịch vụ',
+  VACCINE_PACK: 'Gói tiêm',
 };
 
 export interface DailyVisits {
@@ -92,7 +93,7 @@ export interface DailyRecognized {
 
 /** Doanh thu GHI NHẬN theo ngày khám: `dueAmount` từng phiếu, chia vào bốn nhóm theo tỉ trọng dòng. Tổng bốn nhóm luôn bằng `total`. */
 export function summarizeRecognizedRevenue(invoices: readonly RecognizedInvoiceInput[]): DailyRecognized {
-  const byGroup: Record<RevenueGroup, number> = { EXAM: 0, PARACLINICAL: 0, DRUG: 0, PACKAGE: 0 };
+  const byGroup = emptyRevenueGroupTotals();
   let total = 0;
   for (const invoice of invoices) {
     const due = computeInvoiceDiscount({ totalAmount: invoice.totalAmount, discountType: invoice.discountType, discountValue: invoice.discountValue, lines: invoice.lines }).dueAmount;
@@ -148,7 +149,7 @@ export function combineDailyBranches(branches: readonly DailyBranchReport[]): Da
   const visits: DailyVisits = { received: 0, newCount: 0, returnCount: 0, completed: 0, stillOpen: 0, cancelled: 0, noShow: 0 };
   const methods = new Map<string, DailyMethodTotal>();
   const collection: DailyCollection = { byMethod: [], collectedCount: 0, collectedAmount: 0, refundedCount: 0, refundedAmount: 0, netAmount: 0 };
-  const recognized: DailyRecognized = { total: 0, byGroup: { EXAM: 0, PARACLINICAL: 0, DRUG: 0, PACKAGE: 0 } };
+  const recognized: DailyRecognized = { total: 0, byGroup: emptyRevenueGroupTotals() };
   const unpaid = { invoiceCount: 0, amount: 0 };
   const counterVouchers = { incomeAmount: 0, expenseAmount: 0 };
   let shiftDiscrepancy = 0;

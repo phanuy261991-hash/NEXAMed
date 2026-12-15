@@ -77365,7 +77365,8 @@
                                   "EXAM",
                                   "PARACLINICAL",
                                   "DRUG",
-                                  "PACKAGE"
+                                  "PACKAGE",
+                                  "VACCINE_PACK"
                                 ]
                               },
                               "amount": {
@@ -79698,6 +79699,9 @@
                                       },
                                       "PACKAGE": {
                                         "type": "integer"
+                                      },
+                                      "VACCINE_PACK": {
+                                        "type": "integer"
                                       }
                                     },
                                     "required": [
@@ -79929,6 +79933,9 @@
                                       "type": "integer"
                                     },
                                     "PACKAGE": {
+                                      "type": "integer"
+                                    },
+                                    "VACCINE_PACK": {
                                       "type": "integer"
                                     }
                                   },
@@ -83350,6 +83357,9 @@
                                   },
                                   "PACKAGE": {
                                     "type": "integer"
+                                  },
+                                  "VACCINE_PACK": {
+                                    "type": "integer"
                                   }
                                 },
                                 "required": [
@@ -83410,6 +83420,9 @@
                                   "type": "integer"
                                 },
                                 "PACKAGE": {
+                                  "type": "integer"
+                                },
+                                "VACCINE_PACK": {
                                   "type": "integer"
                                 }
                               },
@@ -83833,7 +83846,8 @@
                                   "EXAM",
                                   "PARACLINICAL",
                                   "DRUG",
-                                  "PACKAGE"
+                                  "PACKAGE",
+                                  "VACCINE_PACK"
                                 ]
                               },
                               "quantity": {
@@ -83868,7 +83882,8 @@
                                   "EXAM",
                                   "PARACLINICAL",
                                   "DRUG",
-                                  "PACKAGE"
+                                  "PACKAGE",
+                                  "VACCINE_PACK"
                                 ]
                               },
                               "code": {
@@ -90887,7 +90902,8 @@
                                   "EXAM",
                                   "PARACLINICAL",
                                   "DRUG",
-                                  "PACKAGE"
+                                  "PACKAGE",
+                                  "VACCINE_PACK"
                                 ]
                               },
                               "amount": {
@@ -92170,7 +92186,8 @@
                                   "EXAM",
                                   "PARACLINICAL",
                                   "DRUG",
-                                  "PACKAGE"
+                                  "PACKAGE",
+                                  "VACCINE_PACK"
                                 ]
                               },
                               "amount": {
@@ -96879,7 +96896,10 @@
                                     "type": "string"
                                   },
                                   "encounterId": {
-                                    "type": "string"
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
                                   },
                                   "invoiceNo": {
                                     "type": "string"
@@ -120039,6 +120059,8 @@
                                 "enum": [
                                   "INVOICE_PAYMENT",
                                   "INVOICE_REFUND",
+                                  "VACCINE_PACK_PAYMENT",
+                                  "VACCINE_PACK_REFUND",
                                   "VOUCHER_INCOME",
                                   "VOUCHER_EXPENSE",
                                   "TRANSFER_IN",

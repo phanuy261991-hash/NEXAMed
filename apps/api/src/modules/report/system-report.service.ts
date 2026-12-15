@@ -29,6 +29,8 @@ import {
   vietnamDayStartUtc,
   type DoctorDirectoryPort,
   type RankInput,
+  emptyRevenueGroupTotals,
+  REVENUE_GROUPS,
   type RevenueGroup,
 } from '@nexamed/core';
 import {
@@ -59,6 +61,7 @@ import { OperationsReportRepository } from './operations-report.repository';
 import { PharmacyReportRepository } from './pharmacy-report.repository';
 import { RevenueReportRepository } from './revenue-report.repository';
 import { ServiceConsumptionReportService } from './service-consumption-report.service';
+import { isVaccinationEnabled, shownRevenueGroups } from './revenue-group-visibility';
 import { SystemReportRepository } from './system-report.repository';
 
 interface Actor {
@@ -66,8 +69,6 @@ interface Actor {
   userId: string;
   branchId: string | null;
 }
-
-const GROUPS: readonly RevenueGroup[] = ['EXAM', 'PARACLINICAL', 'DRUG', 'PACKAGE'];
 
 /** Số liệu nhẹ của một chi nhánh trong một khoảng ngày (đủ cho kỳ so sánh và dải xu hướng). */
 interface LiteMetrics {
@@ -163,9 +164,13 @@ export class SystemReportService {
     return collectedByGroup(await this.dashboard.listCollectedWithLines(tx, tenantId, branchId, w.startUtc, w.endUtc));
   }
 
-  private groupRows(totals: Record<RevenueGroup, number>) {
-    const groupTotal = GROUPS.reduce((s, g) => s + totals[g], 0);
-    return { groupTotal, groups: GROUPS.map((group) => ({ group, amount: totals[group], sharePercent: sharePercent(totals[group], groupTotal) })) };
+  /** Cộng nhóm của các chi nhánh rồi dựng các dòng nhóm — "Gói tiêm" chỉ có khi được hiện (#341). */
+  private groupRows(perBranch: ReadonlyArray<{ groups: Record<RevenueGroup, number> }>, vaccinationEnabled: boolean) {
+    const totals = emptyRevenueGroupTotals();
+    for (const b of perBranch) for (const g of REVENUE_GROUPS) totals[g] += b.groups[g];
+    const shown = shownRevenueGroups(vaccinationEnabled, totals);
+    const groupTotal = shown.reduce((s, g) => s + totals[g], 0);
+    return { groupTotal, groups: shown.map((group) => ({ group, amount: totals[group], sharePercent: sharePercent(totals[group], groupTotal) })) };
   }
 
   // ---- So sánh chi nhánh ----
@@ -179,7 +184,9 @@ export class SystemReportService {
     const untilDate = new Date(Date.parse(`${today}T00:00:00Z`) + EXPIRING_BATCH_DAYS * 86_400_000).toISOString().slice(0, 10);
     const dates = listDateStrings(query.from, query.to, SYSTEM_MAX_RANGE_DAYS);
 
+    let vaccination = false;
     const perBranch = await this.unitOfWork.runInTenantScope(actor.tenantId, async (tx) => {
+      vaccination = await isVaccinationEnabled(tx, actor.tenantId);
       const result: Array<{ branchId: string; row: SystemBranchRow; lite: LiteMetrics; previous: LiteMetrics; groups: Record<RevenueGroup, number>; waitSum: number; waitCount: number; arrived: number; overdue: number; staleShifts: number; overdueUnpaid: number; expiring: number }> = [];
       for (const branchId of scope.branchIds) {
         const lite = await this.collectLite(tx, actor.tenantId, branchId, query.from, query.to);
@@ -240,8 +247,6 @@ export class SystemReportService {
     const totalWaitCount = perBranch.reduce((s, b) => s + b.waitCount, 0);
     const totalArrived = perBranch.reduce((s, b) => s + b.arrived, 0);
     const totalOverdue = perBranch.reduce((s, b) => s + b.overdue, 0);
-    const groupTotals: Record<RevenueGroup, number> = { EXAM: 0, PARACLINICAL: 0, DRUG: 0, PACKAGE: 0 };
-    for (const b of perBranch) for (const g of GROUPS) groupTotals[g] += b.groups[g];
     const lites = perBranch.map((b) => b.lite);
     const prevs = perBranch.map((b) => b.previous);
     const unpaidAmount = rows.reduce((s, r) => s + r.unpaidAmount, 0);
@@ -277,7 +282,7 @@ export class SystemReportService {
         dates,
         series: perBranch.map((b) => ({ branchId: b.branchId, branchName: scope.names.get(b.branchId) ?? '', values: fillDailySeries(dates, b.lite.collectedByDay.map((d) => ({ date: d.date, value: d.amount }))) })),
       },
-      ...this.groupRows(groupTotals),
+      ...this.groupRows(perBranch, vaccination),
       alerts: buildSystemAlerts(
         perBranch.map((b) => ({ branchId: b.branchId, branchName: scope.names.get(b.branchId) ?? '', staleOpenShifts: b.staleShifts, overdueUnpaid: b.overdueUnpaid, expiringBatches: b.expiring, averageWaitMinutes: b.row.averageWaitMinutes })),
       ),
@@ -340,7 +345,9 @@ export class SystemReportService {
     const months = lastMonths(query.month, SYSTEM_TREND_MONTHS);
     const prevMonth = previousMonth(query.month);
 
+    let vaccination = false;
     const perBranch = await this.unitOfWork.runInTenantScope(actor.tenantId, async (tx) => {
+      vaccination = await isVaccinationEnabled(tx, actor.tenantId);
       const result: Array<{ branchId: string; byMonth: Map<string, LiteMetrics>; margin: Map<string, number>; serviceMargin: Map<string, number>; groups: Record<RevenueGroup, number> }> = [];
       for (const branchId of scope.branchIds) {
         const byMonth = new Map<string, LiteMetrics>();
@@ -368,8 +375,6 @@ export class SystemReportService {
     };
     const rows = perBranch.map((b) => ({ branchId: b.branchId, branchName: scope.names.get(b.branchId) ?? '', current: metrics(b, query.month), previous: metrics(b, prevMonth) }));
     const total = (key: 'visits' | 'newPatients' | 'recognized' | 'collected' | 'drugMargin' | 'serviceMargin' | 'totalMargin', which: 'current' | 'previous') => rows.reduce((s, r) => s + r[which][key], 0);
-    const groupTotals: Record<RevenueGroup, number> = { EXAM: 0, PARACLINICAL: 0, DRUG: 0, PACKAGE: 0 };
-    for (const b of perBranch) for (const g of GROUPS) groupTotals[g] += b.groups[g];
 
     const report: SystemMonthlyReport = {
       ...this.header(scope, range.from, range.to, now),
@@ -385,7 +390,7 @@ export class SystemReportService {
         totalMargin: kpiWithPrevious(total('totalMargin', 'current'), total('totalMargin', 'previous')),
       },
       rows,
-      ...this.groupRows(groupTotals),
+      ...this.groupRows(perBranch, vaccination),
       trend: months.map((month) => {
         const t = { visits: 0, newPatients: 0, recognized: 0, collected: 0 };
         for (const b of perBranch) {

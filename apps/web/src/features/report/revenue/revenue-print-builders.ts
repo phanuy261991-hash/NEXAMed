@@ -3,7 +3,7 @@ import { formatDobDisplay } from '../../../shared/format/date';
 import { formatDateTimeVn } from '../../../shared/format/time';
 import type { ReportPrintSpec } from '../../../shared/print/report-print-spec';
 import { formatPercent } from '../operations/operations-model';
-import { formatAgeDays, formatDeltaPercent, INVOICE_TYPE_LABEL, REVENUE_GROUP_BY_LABEL, REVENUE_GROUP_LABEL, REVENUE_GROUP_ORDER } from './revenue-model';
+import { formatAgeDays, formatDeltaPercent, INVOICE_TYPE_LABEL, presentRevenueGroups, REVENUE_GROUP_BY_LABEL, REVENUE_GROUP_LABEL } from './revenue-model';
 
 /**
  * Hàm THUẦN đổi báo cáo Doanh thu (đã tải trên màn hình) thành bản in A4 (docs/DECISIONS.md #287: mọi báo cáo phải in được trực tiếp). Không gọi API; `ReportTablePrintView` vẽ ra giấy qua loại
@@ -26,26 +26,27 @@ function subtitle(ctx: PrintContext): string[] {
 export function buildRevenueByPeriodPrintSpec(report: RevenueByPeriodReport, ctx: PrintContext): ReportPrintSpec {
   const t = report.totals;
   const label = REVENUE_GROUP_BY_LABEL[report.groupBy];
+  const groups = presentRevenueGroups(t.byGroup);
   return {
     title: 'Doanh thu theo kỳ',
     subtitleLines: [...subtitle(ctx), `Gom theo: ${label}`],
     infoLines: [
       `Tổng ghi nhận: ${n(t.recognized)} · Thực thu: ${n(t.net)} · Chênh lệch: ${n(t.recognized - t.net)} · Chiết khấu đã cho: ${n(t.discount)} · Hoàn tiền: ${n(t.refunded)}`,
-      'Ghi nhận: theo ngày khám, đã trừ chiết khấu. Thực thu: theo ngày thu, thu trừ hoàn tiền.',
+      `Ghi nhận: theo ngày khám${groups.includes('VACCINE_PACK') ? ' (gói tiêm: theo ngày thu)' : ''}, đã trừ chiết khấu. Thực thu: theo ngày thu, thu trừ hoàn tiền.`,
     ],
     sections: [
       {
         columns: [
           { header: label },
-          ...REVENUE_GROUP_ORDER.map((g) => ({ header: REVENUE_GROUP_LABEL[g], align: 'right' as const })),
+          ...groups.map((g) => ({ header: REVENUE_GROUP_LABEL[g], align: 'right' as const })),
           { header: 'Tổng ghi nhận', align: 'right' },
           { header: 'Chiết khấu', align: 'right' },
           { header: 'Hoàn tiền', align: 'right' },
           { header: 'Thực thu', align: 'right' },
           { header: 'So kỳ trước', align: 'right' },
         ],
-        rows: report.rows.map((r) => [r.label, ...REVENUE_GROUP_ORDER.map((g) => n(r.byGroup[g])), n(r.recognized), n(r.discount), n(r.refunded), n(r.net), formatDeltaPercent(r.netDeltaPercent)]),
-        totalRows: [['Cộng', ...REVENUE_GROUP_ORDER.map((g) => n(t.byGroup[g])), n(t.recognized), n(t.discount), n(t.refunded), n(t.net), '']],
+        rows: report.rows.map((r) => [r.label, ...groups.map((g) => n(r.byGroup[g] ?? 0)), n(r.recognized), n(r.discount), n(r.refunded), n(r.net), formatDeltaPercent(r.netDeltaPercent)]),
+        totalRows: [['Cộng', ...groups.map((g) => n(t.byGroup[g] ?? 0)), n(t.recognized), n(t.discount), n(t.refunded), n(t.net), '']],
         emptyText: 'Không có dữ liệu trong kỳ đã chọn.',
       },
     ],

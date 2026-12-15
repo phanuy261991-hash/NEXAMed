@@ -218,6 +218,9 @@ export type ListCashVouchersResponse = z.infer<typeof listCashVouchersResponseSc
 export const cashBookLedgerEntryTypeSchema = z.enum([
   'INVOICE_PAYMENT',
   'INVOICE_REFUND',
+  /** Thu/hoàn của hoá đơn "Gói tiêm" (#341) — tách dòng khỏi tiền khám. */
+  'VACCINE_PACK_PAYMENT',
+  'VACCINE_PACK_REFUND',
   'VOUCHER_INCOME',
   'VOUCHER_EXPENSE',
   'TRANSFER_IN',

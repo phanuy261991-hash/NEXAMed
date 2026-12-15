@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { DiscountType, DoctorEncounterInput } from '@nexamed/core';
+import type { InvoiceType } from '@nexamed/shared';
+import { unpaidInvoiceDates } from './report-invoice-dates';
 
 /**
  * Nạp số liệu thô cho Trang Tổng quan (docs/DECISIONS.md #279). Đây là mô-đun ĐỌC TỔNG HỢP nên truy vấn đi qua nhiều bảng bằng SQL phẳng (đúng tiền lệ `InvoiceRepository.listForDay`,
@@ -29,13 +31,15 @@ export interface CollectedLineRow {
   sourceStockIssueLineId: string | null;
   sourceOrderItemId: string | null;
   sourceOrderPackageId: string | null;
+  sourceVaccinePackId: string | null;
 }
 
 export interface UnpaidInvoiceRow {
   invoiceId: string;
-  encounterId: string;
+  /** `null` với hoá đơn "Gói tiêm" (#341). */
+  encounterId: string | null;
   invoiceNo: string;
-  invoiceType: 'SERVICE' | 'DRUG' | 'PARACLINICAL';
+  invoiceType: InvoiceType;
   patientName: string;
   date: string;
   totalAmount: number;
@@ -230,6 +234,7 @@ export class DashboardRepository {
         source_stock_issue_line_id: string | null;
         source_order_item_id: string | null;
         source_order_package_id: string | null;
+        source_vaccine_pack_id: string | null;
       }>
     >`
       WITH net AS (
@@ -241,7 +246,7 @@ export class DashboardRepository {
          GROUP BY pay.invoice_id
       )
       SELECT n.invoice_id, n.net, l.line_total, l.discount_type, l.discount_value,
-             l.source_service_item_id, l.source_stock_issue_line_id, l.source_order_item_id, l.source_order_package_id
+             l.source_service_item_id, l.source_stock_issue_line_id, l.source_order_item_id, l.source_order_package_id, l.source_vaccine_pack_id
         FROM net n
         LEFT JOIN invoice_line l ON l.tenant_id = ${tenantId}::uuid AND l.invoice_id = n.invoice_id AND l.deleted_at IS NULL
        WHERE n.net <> 0
@@ -256,33 +261,36 @@ export class DashboardRepository {
       sourceStockIssueLineId: r.source_stock_issue_line_id,
       sourceOrderItemId: r.source_order_item_id,
       sourceOrderPackageId: r.source_order_package_id,
+      sourceVaccinePackId: r.source_vaccine_pack_id,
     }));
   }
 
-  /** Phiếu CHƯA THU của các lượt khám tiếp nhận trong khoảng, kèm dòng — `dueAmount` tính ở `@nexamed/core`. */
+  /** Phiếu CHƯA THU trong khoảng (lượt khám theo giờ tiếp nhận + hoá đơn "Gói tiêm" theo giờ chốt gói, `report-invoice-dates.ts`), kèm dòng — `dueAmount` tính ở `@nexamed/core`. */
   listUnpaidInvoices(tx: Prisma.TransactionClient, tenantId: string, branchId: string, start: Date, end: Date): Promise<UnpaidInvoiceRow[]> {
-    return this.listInvoicesWithLines(tx, tenantId, branchId, start, end, ['UNPAID'], null);
+    return this.listInvoicesWithLines(tx, tenantId, unpaidInvoiceDates({ tenantId, branchIds: [branchId], start, end }));
   }
 
-  /** Phiếu chưa thu VÀ đã thu (không gồm đã huỷ/hoàn) của các lượt khám do MỘT bác sĩ khám trong khoảng, kèm dòng — cho ô "Doanh thu sinh ra" (#286). */
+  /** Phiếu chưa thu VÀ đã thu (không gồm đã huỷ/hoàn) của các lượt khám do MỘT bác sĩ khám trong khoảng, kèm dòng — cho ô "Doanh thu sinh ra" (#286). Hoá đơn gói không thuộc bác sĩ nào. */
   listDoctorInvoices(tx: Prisma.TransactionClient, tenantId: string, branchId: string, doctorId: string, start: Date, end: Date): Promise<UnpaidInvoiceRow[]> {
-    return this.listInvoicesWithLines(tx, tenantId, branchId, start, end, ['UNPAID', 'PAID'], doctorId);
+    return this.listInvoicesWithLines(
+      tx,
+      tenantId,
+      Prisma.sql`
+        SELECT i.id, e.checked_in_at AS at
+          FROM invoice i
+          JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
+         WHERE i.tenant_id = ${tenantId}::uuid AND i.branch_id = ${branchId}::uuid AND i.deleted_at IS NULL AND i.status::text IN ('UNPAID', 'PAID')
+           AND e.doctor_id = ${doctorId}::uuid AND e.checked_in_at >= ${start} AND e.checked_in_at < ${end}`,
+    );
   }
 
-  private async listInvoicesWithLines(
-    tx: Prisma.TransactionClient,
-    tenantId: string,
-    branchId: string,
-    start: Date,
-    end: Date,
-    statuses: readonly string[],
-    doctorId: string | null,
-  ): Promise<UnpaidInvoiceRow[]> {
+  /** Phiếu (kèm dòng) theo danh sách `(id, at)` của `picked` — `at` là mốc ngày của phiếu (giờ tiếp nhận, hoặc giờ chốt gói với hoá đơn "Gói tiêm"). */
+  private async listInvoicesWithLines(tx: Prisma.TransactionClient, tenantId: string, picked: Prisma.Sql): Promise<UnpaidInvoiceRow[]> {
     const [invoices, lines] = await Promise.all([
       tx.$queryRaw<
         Array<{
           id: string;
-          encounter_id: string;
+          encounter_id: string | null;
           invoice_no: string;
           invoice_type: UnpaidInvoiceRow['invoiceType'];
           full_name: string;
@@ -292,24 +300,20 @@ export class DashboardRepository {
           discount_value: bigint | null;
         }>
       >`
-        SELECT i.id, e.id AS encounter_id, i.invoice_no, i.invoice_type, p.full_name, ${vnDay('e.checked_in_at')} AS d, i.total_amount, i.discount_type, i.discount_value
-          FROM invoice i
-          JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
-          JOIN patient p ON p.tenant_id = e.tenant_id AND p.id = e.patient_id
-         WHERE i.tenant_id = ${tenantId}::uuid AND i.branch_id = ${branchId}::uuid AND i.deleted_at IS NULL AND i.status::text = ANY(${statuses as string[]}::text[])
-           AND (${doctorId}::uuid IS NULL OR e.doctor_id = ${doctorId}::uuid)
-           AND e.checked_in_at >= ${start} AND e.checked_in_at < ${end}
-         ORDER BY e.checked_in_at ASC, i.created_at ASC, i.id ASC`,
+        WITH picked AS (${picked})
+        SELECT i.id, i.encounter_id, i.invoice_no, i.invoice_type, p.full_name, ${vnDay('picked.at')} AS d, i.total_amount, i.discount_type, i.discount_value
+          FROM picked
+          JOIN invoice i ON i.tenant_id = ${tenantId}::uuid AND i.id = picked.id
+          JOIN patient p ON p.tenant_id = i.tenant_id AND p.id = i.patient_id
+         ORDER BY picked.at ASC, i.created_at ASC, i.id ASC`,
       tx.$queryRaw<
         Array<{ invoice_id: string; exam_type_name: string; is_drug: boolean; line_total: bigint; discount_type: DiscountType | null; discount_value: bigint | null }>
       >`
+        WITH picked AS (${picked})
         SELECT l.invoice_id, l.exam_type_name, (l.source_stock_issue_line_id IS NOT NULL) AS is_drug, l.line_total, l.discount_type, l.discount_value
           FROM invoice_line l
-          JOIN invoice i ON i.tenant_id = l.tenant_id AND i.id = l.invoice_id
-          JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
-         WHERE l.tenant_id = ${tenantId}::uuid AND l.deleted_at IS NULL AND i.branch_id = ${branchId}::uuid AND i.deleted_at IS NULL AND i.status::text = ANY(${statuses as string[]}::text[])
-           AND (${doctorId}::uuid IS NULL OR e.doctor_id = ${doctorId}::uuid)
-           AND e.checked_in_at >= ${start} AND e.checked_in_at < ${end}
+          JOIN picked ON l.invoice_id = picked.id
+         WHERE l.tenant_id = ${tenantId}::uuid AND l.deleted_at IS NULL
          ORDER BY l.created_at ASC, l.id ASC`,
     ]);
     const byInvoice = new Map<string, UnpaidInvoiceRow['lines']>();

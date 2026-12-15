@@ -1,6 +1,6 @@
 import { isValidDateString } from '../date/vietnam-period';
 import { addDaysToDateString, diffDateStrings } from '../encounter/follow-up-date';
-import { allocateCollectionToGroups, computeDelta, REVENUE_GROUPS, type RevenueGroup, type RevenueLineInput } from './dashboard-math';
+import { allocateCollectionToGroups, computeDelta, emptyRevenueGroupTotals, REVENUE_GROUPS, type RevenueGroup, type RevenueLineInput } from './dashboard-math';
 
 /**
  * Phép tính thuần của trang báo cáo "Toàn hệ thống" (docs/DECISIONS.md #287): kỳ so sánh, phần trăm thay đổi, thực thu theo nhóm, cảnh báo "Cần chú ý", ghép xếp hạng nhiều chi nhánh. Không biết gì về DB hay HTTP.
@@ -106,6 +106,7 @@ export interface CollectedRowInput {
   sourceStockIssueLineId: string | null;
   sourceOrderItemId: string | null;
   sourceOrderPackageId: string | null;
+  sourceVaccinePackId?: string | null;
 }
 
 /** Chia số THỰC THU ròng của từng phiếu vào bốn nhóm theo tỉ trọng dòng, cộng cả kỳ (tổng bốn nhóm luôn bằng tổng thực thu của các phiếu). */
@@ -122,11 +123,12 @@ export function collectedByGroup(rows: readonly CollectedRowInput[]): Record<Rev
         sourceStockIssueLineId: row.sourceStockIssueLineId,
         sourceOrderItemId: row.sourceOrderItemId,
         sourceOrderPackageId: row.sourceOrderPackageId,
+        sourceVaccinePackId: row.sourceVaccinePackId ?? null,
       });
     }
     byInvoice.set(row.invoiceId, entry);
   }
-  const totals: Record<RevenueGroup, number> = { EXAM: 0, PARACLINICAL: 0, DRUG: 0, PACKAGE: 0 };
+  const totals = emptyRevenueGroupTotals();
   for (const { net, lines } of byInvoice.values()) {
     const parts = allocateCollectionToGroups(net, lines);
     for (const group of REVENUE_GROUPS) totals[group] += parts[group];

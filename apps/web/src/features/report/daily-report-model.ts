@@ -6,14 +6,20 @@ import type { DailyBranchReportDto, DailyReport } from '@nexamed/shared';
 
 export type RevenueGroupKey = keyof DailyReport['totals']['recognized']['byGroup'];
 
-export const REVENUE_GROUP_ORDER: readonly RevenueGroupKey[] = ['EXAM', 'PARACLINICAL', 'DRUG', 'PACKAGE'];
+export const REVENUE_GROUP_ORDER: readonly RevenueGroupKey[] = ['EXAM', 'PARACLINICAL', 'DRUG', 'PACKAGE', 'VACCINE_PACK'];
 
 export const REVENUE_GROUP_LABEL: Record<RevenueGroupKey, string> = {
   EXAM: 'Khám bệnh',
   PARACLINICAL: 'Cận lâm sàng',
   DRUG: 'Thuốc và vật tư',
   PACKAGE: 'Gói dịch vụ',
+  VACCINE_PACK: 'Gói tiêm',
 };
+
+/** Các nhóm máy chủ trả về cho báo cáo này — "Gói tiêm" (#341) chỉ có khi công ty bật gói Tiêm chủng hoặc có tiền gói tiêm. */
+export function presentRevenueGroups(byGroup: DailyReport['totals']['recognized']['byGroup']): RevenueGroupKey[] {
+  return REVENUE_GROUP_ORDER.filter((g) => byGroup[g] !== undefined);
+}
 
 export const SHIFT_STATUS_LABEL: Record<DailyBranchReportDto['shifts'][number]['status'], string> = {
   OPEN: 'Đang mở',

@@ -1,5 +1,5 @@
 import { computeInvoiceDiscount } from '../billing/invoice-discount';
-import { allocateAmountByWeights, classifyInvoiceLine, lineNetWeight, REVENUE_GROUPS, type RevenueGroup, type RevenueLineInput } from './dashboard-math';
+import { allocateAmountByWeights, classifyInvoiceLine, emptyRevenueGroupTotals, lineNetWeight, REVENUE_GROUPS, type RevenueGroup, type RevenueLineInput } from './dashboard-math';
 import type { RecognizedInvoiceInput } from './daily-report-math';
 
 /**
@@ -81,7 +81,7 @@ export interface InvoiceRecognition {
   byGroup: Record<RevenueGroup, number>;
 }
 
-const emptyGroups = (): Record<RevenueGroup, number> => ({ EXAM: 0, PARACLINICAL: 0, DRUG: 0, PACKAGE: 0 });
+const emptyGroups = emptyRevenueGroupTotals;
 
 /** Ghi nhận của MỘT phiếu: số sau chiết khấu chia vào bốn nhóm theo tỉ trọng dòng (tổng bốn nhóm luôn bằng `due`). */
 export function recognizeInvoice(invoice: RecognizedInvoiceInput): InvoiceRecognition {
@@ -232,7 +232,7 @@ export function createServiceBreakdownAccumulator() {
     },
     finish(): { rows: ServiceBreakdownRow[]; byGroup: Record<RevenueGroup, { quantity: number; amount: number }> } {
       const rows = [...map.values()].sort((a, b) => b.amount - a.amount || a.name.localeCompare(b.name, 'vi'));
-      const byGroup = { EXAM: { quantity: 0, amount: 0 }, PARACLINICAL: { quantity: 0, amount: 0 }, DRUG: { quantity: 0, amount: 0 }, PACKAGE: { quantity: 0, amount: 0 } };
+      const byGroup = Object.fromEntries(REVENUE_GROUPS.map((g) => [g, { quantity: 0, amount: 0 }])) as Record<RevenueGroup, { quantity: number; amount: number }>;
       for (const r of rows) {
         byGroup[r.group].quantity += r.quantity;
         byGroup[r.group].amount += r.amount;

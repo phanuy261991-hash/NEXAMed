@@ -186,4 +186,4 @@ export const systemCrossReportSchema = z.object({
 export type SystemCrossReport = z.infer<typeof systemCrossReportSchema>;
 
 /** Nhãn nhóm doanh thu dùng chung web và Excel. */
-export const SYSTEM_GROUP_LABEL: Record<z.infer<typeof revenueGroupSchema>, string> = { EXAM: 'Khám bệnh', PARACLINICAL: 'Cận lâm sàng', DRUG: 'Thuốc và vật tư', PACKAGE: 'Gói dịch vụ' };
+export const SYSTEM_GROUP_LABEL: Record<z.infer<typeof revenueGroupSchema>, string> = { EXAM: 'Khám bệnh', PARACLINICAL: 'Cận lâm sàng', DRUG: 'Thuốc và vật tư', PACKAGE: 'Gói dịch vụ', VACCINE_PACK: 'Gói tiêm' };

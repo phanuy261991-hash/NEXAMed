@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { withReportScope } from './branch';
+import { revenueGroupAmountsSchema } from './report-dashboard';
 
 /**
  * "Báo cáo ngày" (docs/DECISIONS.md #287, mockup đã duyệt 05/11/2026). Máy chủ tính MỌI số, web chỉ hiển thị. Chỉ có HÔM NAY hoặc HÔM QUA (giờ Việt Nam) — chủ dự án chốt.
@@ -39,7 +40,7 @@ export const dailyCollectionSchema = z.object({
 
 export const dailyRecognizedSchema = z.object({
   total: z.number().int(),
-  byGroup: z.object({ EXAM: z.number().int(), PARACLINICAL: z.number().int(), DRUG: z.number().int(), PACKAGE: z.number().int() }),
+  byGroup: revenueGroupAmountsSchema,
 });
 
 export const dailyShiftSchema = z.object({

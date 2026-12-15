@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { DiscountType, RecognizedInvoiceInput } from '@nexamed/core';
+import { recognizedInvoiceDates } from './report-invoice-dates';
 
 /**
  * Nạp số liệu thô cho "Báo cáo ngày" (docs/DECISIONS.md #287). Các truy vấn dùng chung với Trang Tổng quan (số tiền thu theo phương thức, phiếu chưa thu, lượt khám theo Loại tiếp nhận)
@@ -33,18 +34,17 @@ export class DailyReportRepository {
   }
 
   /**
-   * Phiếu CHƯA HUỶ (chưa thu + đã thu) của các lượt khám tiếp nhận trong ngày, kèm dòng và nguồn của dòng — để tính doanh thu GHI NHẬN theo ngày khám và chia nhóm.
-   * Hoàn tiền không trừ ở đây (nó hiện ở Thực thu theo ngày hoàn).
+   * Phiếu GHI NHẬN trong ngày (phiếu chưa huỷ của lượt khám tiếp nhận trong ngày + hoá đơn "Gói tiêm" thu trong ngày, `report-invoice-dates.ts`), kèm dòng và nguồn của dòng — để
+   * tính doanh thu GHI NHẬN và chia nhóm. Hoàn tiền không trừ ở đây (nó hiện ở Thực thu theo ngày hoàn).
    */
   async listRecognizedInvoices(tx: Prisma.TransactionClient, tenantId: string, branchId: string, start: Date, end: Date): Promise<RecognizedInvoiceInput[]> {
+    const day = recognizedInvoiceDates({ tenantId, branchIds: [branchId], start, end });
     const [invoices, lines] = await Promise.all([
       tx.$queryRaw<Array<{ id: string; total_amount: bigint; discount_type: DiscountType | null; discount_value: bigint | null }>>`
+        WITH ri AS (${day})
         SELECT i.id, i.total_amount, i.discount_type, i.discount_value
-          FROM invoice i
-          JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
-         WHERE i.tenant_id = ${tenantId}::uuid AND i.branch_id = ${branchId}::uuid AND i.deleted_at IS NULL AND e.deleted_at IS NULL
-           AND i.status::text IN ('UNPAID', 'PAID')
-           AND e.checked_in_at >= ${start} AND e.checked_in_at < ${end}
+          FROM ri
+          JOIN invoice i ON i.tenant_id = ${tenantId}::uuid AND i.id = ri.id
          ORDER BY i.id`,
       tx.$queryRaw<
         Array<{
@@ -56,16 +56,15 @@ export class DailyReportRepository {
           source_stock_issue_line_id: string | null;
           source_order_item_id: string | null;
           source_order_package_id: string | null;
+          source_vaccine_pack_id: string | null;
         }>
       >`
+        WITH ri AS (${day})
         SELECT l.invoice_id, l.line_total, l.discount_type, l.discount_value,
-               l.source_service_item_id, l.source_stock_issue_line_id, l.source_order_item_id, l.source_order_package_id
+               l.source_service_item_id, l.source_stock_issue_line_id, l.source_order_item_id, l.source_order_package_id, l.source_vaccine_pack_id
           FROM invoice_line l
-          JOIN invoice i ON i.tenant_id = l.tenant_id AND i.id = l.invoice_id
-          JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
-         WHERE l.tenant_id = ${tenantId}::uuid AND l.deleted_at IS NULL AND i.branch_id = ${branchId}::uuid AND i.deleted_at IS NULL AND e.deleted_at IS NULL
-           AND i.status::text IN ('UNPAID', 'PAID')
-           AND e.checked_in_at >= ${start} AND e.checked_in_at < ${end}
+          JOIN ri ON l.invoice_id = ri.id
+         WHERE l.tenant_id = ${tenantId}::uuid AND l.deleted_at IS NULL
          ORDER BY l.created_at ASC, l.id ASC`,
     ]);
     const byInvoice = new Map<string, RecognizedInvoiceInput['lines'][number][]>();
@@ -79,6 +78,7 @@ export class DailyReportRepository {
         sourceStockIssueLineId: l.source_stock_issue_line_id,
         sourceOrderItemId: l.source_order_item_id,
         sourceOrderPackageId: l.source_order_package_id,
+        sourceVaccinePackId: l.source_vaccine_pack_id,
       });
       byInvoice.set(l.invoice_id, list);
     }

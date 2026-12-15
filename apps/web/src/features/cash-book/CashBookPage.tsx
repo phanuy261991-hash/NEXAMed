@@ -40,6 +40,8 @@ function monthStartDateString(): string {
 const ENTRY_TYPE_META: Record<string, { label: string; icon: typeof ArrowCircleDown }> = {
   INVOICE_PAYMENT: { label: 'Thu tiền khám', icon: ArrowCircleDown },
   INVOICE_REFUND: { label: 'Hoàn tiền khám', icon: ArrowCircleUp },
+  VACCINE_PACK_PAYMENT: { label: 'Thu tiền gói tiêm', icon: ArrowCircleDown },
+  VACCINE_PACK_REFUND: { label: 'Hoàn tiền gói tiêm', icon: ArrowCircleUp },
   VOUCHER_INCOME: { label: 'Phiếu thu', icon: ArrowCircleDown },
   VOUCHER_EXPENSE: { label: 'Phiếu chi', icon: ArrowCircleUp },
   TRANSFER_IN: { label: 'Chuyển quỹ đến', icon: ArrowsLeftRight },

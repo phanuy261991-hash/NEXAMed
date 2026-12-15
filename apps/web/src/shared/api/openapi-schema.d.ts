@@ -28973,7 +28973,7 @@ export interface paths {
                                 }[];
                                 collectedByGroup: {
                                     /** @enum {string} */
-                                    group: "EXAM" | "PARACLINICAL" | "DRUG" | "PACKAGE";
+                                    group: "EXAM" | "PARACLINICAL" | "DRUG" | "PACKAGE" | "VACCINE_PACK";
                                     amount: number;
                                     percent: number;
                                 }[];
@@ -30003,6 +30003,7 @@ export interface paths {
                                             PARACLINICAL: number;
                                             DRUG: number;
                                             PACKAGE: number;
+                                            VACCINE_PACK?: number;
                                         };
                                     };
                                     unpaid: {
@@ -30056,6 +30057,7 @@ export interface paths {
                                             PARACLINICAL: number;
                                             DRUG: number;
                                             PACKAGE: number;
+                                            VACCINE_PACK?: number;
                                         };
                                     };
                                     unpaid: {
@@ -31504,6 +31506,7 @@ export interface paths {
                                         PARACLINICAL: number;
                                         DRUG: number;
                                         PACKAGE: number;
+                                        VACCINE_PACK?: number;
                                     };
                                     recognized: number;
                                     discount: number;
@@ -31518,6 +31521,7 @@ export interface paths {
                                         PARACLINICAL: number;
                                         DRUG: number;
                                         PACKAGE: number;
+                                        VACCINE_PACK?: number;
                                     };
                                     recognized: number;
                                     discount: number;
@@ -31709,14 +31713,14 @@ export interface paths {
                                 totalAmount: number;
                                 groups: {
                                     /** @enum {string} */
-                                    group: "EXAM" | "PARACLINICAL" | "DRUG" | "PACKAGE";
+                                    group: "EXAM" | "PARACLINICAL" | "DRUG" | "PACKAGE" | "VACCINE_PACK";
                                     quantity: number;
                                     amount: number;
                                     sharePercent: number | null;
                                 }[];
                                 rows: {
                                     /** @enum {string} */
-                                    group: "EXAM" | "PARACLINICAL" | "DRUG" | "PACKAGE";
+                                    group: "EXAM" | "PARACLINICAL" | "DRUG" | "PACKAGE" | "VACCINE_PACK";
                                     code: string;
                                     name: string;
                                     quantity: number;
@@ -34690,7 +34694,7 @@ export interface paths {
                                 };
                                 groups: {
                                     /** @enum {string} */
-                                    group: "EXAM" | "PARACLINICAL" | "DRUG" | "PACKAGE";
+                                    group: "EXAM" | "PARACLINICAL" | "DRUG" | "PACKAGE" | "VACCINE_PACK";
                                     amount: number;
                                     sharePercent: number | null;
                                 }[];
@@ -35178,7 +35182,7 @@ export interface paths {
                                 }[];
                                 groups: {
                                     /** @enum {string} */
-                                    group: "EXAM" | "PARACLINICAL" | "DRUG" | "PACKAGE";
+                                    group: "EXAM" | "PARACLINICAL" | "DRUG" | "PACKAGE" | "VACCINE_PACK";
                                     amount: number;
                                     sharePercent: number | null;
                                 }[];
@@ -37150,7 +37154,7 @@ export interface paths {
                                     amount: number;
                                     items: {
                                         invoiceId: string;
-                                        encounterId: string;
+                                        encounterId: string | null;
                                         invoiceNo: string;
                                         /** @enum {string} */
                                         invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
@@ -46034,7 +46038,7 @@ export interface paths {
                                     id: string;
                                     occurredAt: string;
                                     /** @enum {string} */
-                                    entryType: "INVOICE_PAYMENT" | "INVOICE_REFUND" | "VOUCHER_INCOME" | "VOUCHER_EXPENSE" | "TRANSFER_IN" | "TRANSFER_OUT";
+                                    entryType: "INVOICE_PAYMENT" | "INVOICE_REFUND" | "VACCINE_PACK_PAYMENT" | "VACCINE_PACK_REFUND" | "VOUCHER_INCOME" | "VOUCHER_EXPENSE" | "TRANSFER_IN" | "TRANSFER_OUT";
                                     description: string;
                                     referenceNo: string;
                                     amountSigned: number;

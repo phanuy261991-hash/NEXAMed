@@ -25,12 +25,12 @@ export function parseSystemTab(raw: string | null): SystemTabId {
 /** Kỳ của các tab theo khoảng ngày (đúng mockup): Hôm nay, 7 ngày, Tháng này, Tháng trước, Quý, Năm, Tuỳ chọn. */
 export const SYSTEM_PERIOD_KINDS: readonly PeriodKind[] = ['today', 'last7', 'thisMonth', 'lastMonth', 'quarter', 'year', 'custom'];
 
-export type SystemGroup = 'EXAM' | 'PARACLINICAL' | 'DRUG' | 'PACKAGE';
+export type SystemGroup = 'EXAM' | 'PARACLINICAL' | 'DRUG' | 'PACKAGE' | 'VACCINE_PACK';
 
-export const SYSTEM_GROUP_LABEL: Record<SystemGroup, string> = { EXAM: 'Khám bệnh', PARACLINICAL: 'Cận lâm sàng', DRUG: 'Thuốc và vật tư', PACKAGE: 'Gói dịch vụ' };
+export const SYSTEM_GROUP_LABEL: Record<SystemGroup, string> = { EXAM: 'Khám bệnh', PARACLINICAL: 'Cận lâm sàng', DRUG: 'Thuốc và vật tư', PACKAGE: 'Gói dịch vụ', VACCINE_PACK: 'Gói tiêm' };
 
-/** Màu thanh của cơ cấu theo nhóm (đúng mockup). */
-export const SYSTEM_GROUP_COLOR: Record<SystemGroup, string> = { EXAM: '#1d4ed8', PARACLINICAL: '#0f766e', DRUG: '#b45309', PACKAGE: '#6d28d9' };
+/** Màu thanh của cơ cấu theo nhóm (đúng mockup; "Gói tiêm" #341 thêm sau). */
+export const SYSTEM_GROUP_COLOR: Record<SystemGroup, string> = { EXAM: '#1d4ed8', PARACLINICAL: '#0f766e', DRUG: '#b45309', PACKAGE: '#6d28d9', VACCINE_PACK: '#be185d' };
 
 /** Kiểu nét của từng chuỗi chi nhánh: màu VÀ nét khác nhau (liền, gạch, chấm...) để phân biệt được cả khi không thấy màu. */
 export const BRANCH_LINE_STYLES: ReadonlyArray<{ color: string; dash: string | undefined }> = [

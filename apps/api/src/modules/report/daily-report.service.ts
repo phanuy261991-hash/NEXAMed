@@ -24,6 +24,7 @@ import { ClinicProfileService } from '../clinic/clinic-profile.service';
 import { buildDailyReportExcel } from './daily-report-export';
 import { DailyReportRepository } from './daily-report.repository';
 import { DashboardRepository } from './dashboard.repository';
+import { isVaccinationEnabled, pickShownGroups, shownRevenueGroups } from './revenue-group-visibility';
 
 /** Mã Loại tiếp nhận (`reference_catalog` RECEPTION_TYPE) mặc định của hệ thống — cùng mã với Tổng quan lễ tân. */
 const RECEPTION_TYPE_NEW = 'RT_NEW';
@@ -62,7 +63,9 @@ export class DailyReportService {
     const date = query.day === 'yesterday' ? addDaysToDateString(today, -1)! : today;
     const range = vietnamDateRangeHalfOpenUtc(date, date);
 
+    let vaccination = false;
     const branches = await this.unitOfWork.runInTenantScope(actor.tenantId, async (tx) => {
+      vaccination = await isVaccinationEnabled(tx, actor.tenantId);
       const result: DailyBranchReport[] = [];
       // Tuần tự từng chi nhánh trong CÙNG một transaction (phạm vi thường 1–5 chi nhánh).
       for (const branchId of scope.branchIds) {
@@ -105,7 +108,11 @@ export class DailyReportService {
       return result;
     });
 
-    const report: DailyReport = { generatedAt: now.toISOString(), date, branches, totals: combineDailyBranches(branches) };
+    const totals = combineDailyBranches(branches);
+    // "Gói tiêm" (#341) chỉ hiện khi bật gói Tiêm chủng hoặc có tiền gói tiêm — áp cùng một danh sách nhóm cho mọi chi nhánh và dòng tổng.
+    const shown = shownRevenueGroups(vaccination, totals.recognized.byGroup);
+    const withShownGroups = <T extends DailyBranchReport | typeof totals>(r: T) => ({ ...r, recognized: { ...r.recognized, byGroup: pickShownGroups(r.recognized.byGroup, shown) } });
+    const report: DailyReport = { generatedAt: now.toISOString(), date, branches: branches.map(withShownGroups), totals: withShownGroups(totals) };
     return { report, scope };
   }
 

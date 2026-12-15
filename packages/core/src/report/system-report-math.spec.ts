@@ -59,13 +59,13 @@ describe('collectedByGroup', () => {
 
   it('chia thực thu của phiếu vào các nhóm theo tỉ trọng dòng; tổng nhóm đúng bằng tổng thực thu', () => {
     const totals = collectedByGroup([row('a', 100_000, 300_000, { sourceServiceItemId: 'x' }), row('a', 100_000, 100_000, { sourceStockIssueLineId: 'y' })]);
-    expect(totals).toEqual({ EXAM: 75_000, PARACLINICAL: 0, DRUG: 25_000, PACKAGE: 0 });
+    expect(totals).toEqual({ EXAM: 75_000, PARACLINICAL: 0, DRUG: 25_000, PACKAGE: 0, VACCINE_PACK: 0 });
     expect(Object.values(totals).reduce((s, v) => s + v, 0)).toBe(100_000);
   });
 
   it('nhiều phiếu cộng dồn; phiếu không còn dòng nào dồn vào Khám bệnh; hoàn tiền (âm) trừ ra', () => {
     const totals = collectedByGroup([row('a', 50_000, 50_000, { sourceOrderItemId: 'c' }), row('b', 30_000, null), row('c', -10_000, 40_000, { sourceStockIssueLineId: 'd' })]);
-    expect(totals).toEqual({ EXAM: 30_000, PARACLINICAL: 50_000, DRUG: -10_000, PACKAGE: 0 });
+    expect(totals).toEqual({ EXAM: 30_000, PARACLINICAL: 50_000, DRUG: -10_000, PACKAGE: 0, VACCINE_PACK: 0 });
   });
 });
 

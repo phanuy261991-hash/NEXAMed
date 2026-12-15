@@ -75,6 +75,7 @@ export const GROUP_LABEL: Record<OwnerDashboard['collectedByGroup'][number]['gro
   PARACLINICAL: 'Cận lâm sàng',
   DRUG: 'Thuốc và vật tư',
   PACKAGE: 'Gói dịch vụ',
+  VACCINE_PACK: 'Gói tiêm',
 };
 
 export interface AttentionItem {

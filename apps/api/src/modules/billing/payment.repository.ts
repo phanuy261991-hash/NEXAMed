@@ -160,19 +160,19 @@ export class PaymentRepository {
   listForCashAccount(tx: Prisma.TransactionClient, tenantId: string, cashAccountId: string, from?: Date, to?: Date) {
     return tx.payment.findMany({
       where: { tenantId, deletedAt: null, cashAccountId, paidAt: { gte: from, lte: to } },
-      select: { id: true, type: true, amount: true, paidAt: true, createdAt: true, invoice: { select: { invoiceNo: true } } },
+      select: { id: true, type: true, amount: true, paidAt: true, createdAt: true, invoice: { select: { invoiceNo: true, invoiceType: true } } },
       orderBy: { paidAt: 'asc' },
     });
   }
 
   /**
    * "Báo cáo dòng tiền" (GĐ2) — mọi dòng thu/hoàn tiền khám (MỌI quỹ) trong khoảng [from, to] —
-   * dùng để gộp bucket "Thu tiền khám"/"Hoàn tiền khám" (`byType`) và phân bổ theo quỹ (`byAccount`).
+   * dùng để gộp bucket "Thu tiền khám" / "Thu tiền gói tiêm" (`byType`, theo loại hoá đơn) và phân bổ theo quỹ (`byAccount`).
    */
   listForReport(tx: Prisma.TransactionClient, tenantId: string, branchIds: string[], from: Date, to: Date) {
     return tx.payment.findMany({
       where: { tenantId, deletedAt: null, paidAt: { gte: from, lte: to }, invoice: { branchId: { in: branchIds } } },
-      select: { type: true, amount: true, cashAccountId: true, invoice: { select: { branchId: true } } },
+      select: { type: true, amount: true, cashAccountId: true, invoice: { select: { branchId: true, invoiceType: true } } },
     });
   }
 

@@ -1,7 +1,8 @@
 import ExcelJS from 'exceljs';
-import { REVENUE_GROUPS, REVENUE_GROUP_LABEL } from '@nexamed/core';
+import { REVENUE_GROUP_LABEL } from '@nexamed/core';
 import type { DailyBranchReportDto, DailyReport } from '@nexamed/shared';
 import { addReportExcelHeader, formatReportDateTime } from '../../common/report-excel-header';
+import { presentRevenueGroups } from './revenue-group-visibility';
 
 export interface DailyReportExcelContext {
   clinicName: string;
@@ -59,7 +60,7 @@ function writeBranchBlocks(sheet: ExcelJS.Worksheet, data: Pick<DailyBranchRepor
   sheet.addRow([]);
 
   boldRow(sheet, ['3. Ghi nhận theo nhóm (theo ngày khám)', '', 'Số tiền']);
-  for (const group of REVENUE_GROUPS) sheet.addRow([REVENUE_GROUP_LABEL[group], '', data.recognized.byGroup[group]]);
+  for (const group of presentRevenueGroups(data.recognized.byGroup)) sheet.addRow([REVENUE_GROUP_LABEL[group], '', data.recognized.byGroup[group] ?? 0]);
   boldRow(sheet, ['Tổng ghi nhận', '', data.recognized.total]);
   sheet.addRow([`Phiếu chưa thu cuối ngày (${data.unpaid.invoiceCount} phiếu)`, data.unpaid.invoiceCount, data.unpaid.amount]);
   sheet.addRow([]);

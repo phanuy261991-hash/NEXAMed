@@ -379,3 +379,11 @@ Mockup: https://claude.ai/artifact/SRn9t99kuWYLiJZg678nNC (19 màn; thêm H menu
 - **Hoàn tiền khi hoá đơn đã thu** (không cần huỷ lượt khám); chặn "đã tiêm mũi nào" thêm cùng lát ghi nhận mũi tiêm.
 - **Trạng thái gói đi theo tiền trong CÙNG transaction** qua port nhận `tx` (`VACCINE_PACK_BILLING_PORT`): thu → `PAID` + hạn dùng + ngày dự kiến tính lại từ ngày thu; huỷ thu → `PENDING_PAYMENT`; hoàn → `REFUNDED`. Gói sai trạng thái → `VACCINE_PACK_STATE` (409), thao tác tiền lùi theo.
 - Báo cáo tiền (doanh thu, báo cáo ngày, Tổng quan, sổ quỹ tách nhóm) CHƯA tính hoá đơn gói — làm ở mục 2b.
+
+**Lát 3b mục 2b — tiền gói tiêm trong báo cáo (15/12/2026)**. Không đổi schema. Tự chọn khi làm, đã báo chủ dự án:
+
+- **Nhóm doanh thu thứ 5 "Gói tiêm"** (`VACCINE_PACK`, dòng hoá đơn có `source_vaccine_pack_id`) ở Tổng quan chủ phòng khám, Doanh thu (theo kỳ, theo dịch vụ), Báo cáo ngày, Toàn hệ thống — màn hình, Excel và bản in.
+- **Ghi nhận theo ngày THU** (mốc = lần thu sớm nhất còn hiệu lực; huỷ thu thì mất mốc). Gói đã hoàn không ghi nhận, tiền hoàn trừ ở thực thu theo ngày hoàn. Gói chưa thu vào "Phiếu chưa thu" theo ngày chốt gói.
+- **Nhóm chỉ hiện khi công ty bật gói Tiêm chủng HOẶC có tiền gói tiêm** trong kỳ — công ty không dùng không thấy thêm cột 0.
+- **Sổ quỹ tách dòng** "Thu tiền gói tiêm" / "Hoàn tiền gói tiêm" (`VACCINE_PACK_PAYMENT`/`_REFUND`); Báo cáo dòng tiền thêm nhóm "Thu tiền gói tiêm" khi có phát sinh.
+- Không tính hoá đơn gói vào: doanh thu theo bác sĩ (gói không gắn bác sĩ), "dịch vụ dùng nhiều" trên Tổng quan, cảnh báo chất lượng "phiếu chưa thu của lượt khám cũ".

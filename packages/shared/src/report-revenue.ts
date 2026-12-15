@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { invoiceTypeSchema } from './billing';
 import { withReportScope } from './branch';
-import { revenueGroupSchema } from './report-dashboard';
+import { revenueGroupAmountsSchema, revenueGroupSchema } from './report-dashboard';
 
 /**
  * Trang báo cáo "Doanh thu" (docs/DECISIONS.md #287, mockup đã duyệt 05/11/2026): Theo kỳ, Theo nhóm và dịch vụ, Theo phương thức, Phiếu chưa thu, Theo thu ngân và chốt ca.
@@ -33,7 +33,7 @@ const headerFields = {
   branchCount: count,
 };
 
-const groupAmountsSchema = z.object({ EXAM: money, PARACLINICAL: money, DRUG: money, PACKAGE: money });
+const groupAmountsSchema = revenueGroupAmountsSchema;
 
 // ---- Theo kỳ ----
 

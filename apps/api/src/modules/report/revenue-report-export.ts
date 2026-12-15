@@ -1,5 +1,6 @@
-import { REVENUE_GROUP_LABEL } from '@nexamed/core';
-import type { RevenueByCashierReport, RevenueByMethodReport, RevenueByPeriodReport, RevenueByServiceReport, RevenueGroupByCode, RevenueUnpaidReport } from '@nexamed/shared';
+import { REVENUE_GROUP_LABEL, type RevenueGroup } from '@nexamed/core';
+import type { RevenueByCashierReport, RevenueByMethodReport, RevenueByPeriodReport, RevenueByServiceReport, RevenueGroupAmounts, RevenueGroupByCode, RevenueUnpaidReport } from '@nexamed/shared';
+import { presentRevenueGroups } from './revenue-group-visibility';
 import { REVENUE_SHIFT_ROW_LIMIT, REVENUE_UNPAID_ROW_LIMIT } from '@nexamed/shared';
 import { formatReportDate, formatReportDateTime, type ReportExcelHeader } from '../../common/report-excel-header';
 import { buildTableReportExcel } from '../../common/report-table-excel';
@@ -13,7 +14,7 @@ import { REVENUE_SERVICE_ROW_LIMIT } from './revenue-report.service';
 export type RevenueExcelContext = OperationsExcelContext;
 
 const PERIOD_LABEL: Record<RevenueGroupByCode, string> = { day: 'Ngày', week: 'Tuần', month: 'Tháng', quarter: 'Quý' };
-const INVOICE_TYPE_LABEL: Record<string, string> = { SERVICE: 'Dịch vụ khám', DRUG: 'Thuốc', PARACLINICAL: 'Cận lâm sàng' };
+const INVOICE_TYPE_LABEL: Record<string, string> = { SERVICE: 'Dịch vụ khám', DRUG: 'Thuốc', PARACLINICAL: 'Cận lâm sàng', VACCINE_PACK: 'Gói tiêm' };
 const pct = (value: number | null): string => (value === null ? '—' : `${String(value).replace('.', ',')}%`);
 const money = (value: number): string => value.toLocaleString('vi-VN');
 
@@ -23,31 +24,30 @@ function header(ctx: RevenueExcelContext, title: string, from: string, to: strin
 
 export function buildRevenueByPeriodExcel(report: RevenueByPeriodReport, ctx: RevenueExcelContext): Promise<Buffer> {
   const t = report.totals;
+  const groups = presentRevenueGroups(t.byGroup);
+  const amount = (byGroup: RevenueGroupAmounts, g: RevenueGroup) => byGroup[g] ?? 0;
   return buildTableReportExcel([
     {
       name: 'Doanh thu theo kỳ',
       header: header(ctx, 'Doanh thu theo kỳ', report.from, report.to),
       infoLines: [
         `Gom theo: ${PERIOD_LABEL[report.groupBy]}`,
-        'Ghi nhận: theo ngày khám, đã trừ chiết khấu. Thực thu: theo ngày thu, thu trừ hoàn tiền.',
+        `Ghi nhận: theo ngày khám${groups.includes('VACCINE_PACK') ? ' (gói tiêm: theo ngày thu)' : ''}, đã trừ chiết khấu. Thực thu: theo ngày thu, thu trừ hoàn tiền.`,
         `Tổng ghi nhận: ${money(t.recognized)} · Thực thu: ${money(t.net)} · Chênh lệch: ${money(t.recognized - t.net)} · Chiết khấu: ${money(t.discount)} · Hoàn tiền: ${money(t.refunded)}`,
       ],
       sections: [
         {
           columns: [
             { header: PERIOD_LABEL[report.groupBy], width: 16 },
-            { header: REVENUE_GROUP_LABEL.EXAM, width: 16, numeric: true },
-            { header: REVENUE_GROUP_LABEL.PARACLINICAL, width: 16, numeric: true },
-            { header: REVENUE_GROUP_LABEL.DRUG, width: 16, numeric: true },
-            { header: REVENUE_GROUP_LABEL.PACKAGE, width: 16, numeric: true },
+            ...groups.map((g) => ({ header: REVENUE_GROUP_LABEL[g], width: 16, numeric: true })),
             { header: 'Tổng ghi nhận', width: 18, numeric: true },
             { header: 'Chiết khấu', width: 16, numeric: true },
             { header: 'Hoàn tiền', width: 16, numeric: true },
             { header: 'Thực thu', width: 18, numeric: true },
             { header: 'So kỳ trước', width: 14 },
           ],
-          rows: report.rows.map((r) => [r.label, r.byGroup.EXAM, r.byGroup.PARACLINICAL, r.byGroup.DRUG, r.byGroup.PACKAGE, r.recognized, r.discount, r.refunded, r.net, r.netDeltaPercent === null ? '—' : `${r.netDeltaPercent >= 0 ? '+' : ''}${String(r.netDeltaPercent).replace('.', ',')}%`]),
-          totalRows: [['Cộng', t.byGroup.EXAM, t.byGroup.PARACLINICAL, t.byGroup.DRUG, t.byGroup.PACKAGE, t.recognized, t.discount, t.refunded, t.net, '']],
+          rows: report.rows.map((r) => [r.label, ...groups.map((g) => amount(r.byGroup, g)), r.recognized, r.discount, r.refunded, r.net, r.netDeltaPercent === null ? '—' : `${r.netDeltaPercent >= 0 ? '+' : ''}${String(r.netDeltaPercent).replace('.', ',')}%`]),
+          totalRows: [['Cộng', ...groups.map((g) => amount(t.byGroup, g)), t.recognized, t.discount, t.refunded, t.net, '']],
           emptyText: 'Không có dữ liệu trong kỳ đã chọn.',
         },
       ],

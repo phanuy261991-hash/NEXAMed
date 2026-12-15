@@ -37,7 +37,18 @@ export const dashboardKpiSchema = z.object({
 });
 export type DashboardKpi = z.infer<typeof dashboardKpiSchema>;
 
-export const revenueGroupSchema = z.enum(['EXAM', 'PARACLINICAL', 'DRUG', 'PACKAGE']);
+/** Nhóm doanh thu. "Gói tiêm" (`VACCINE_PACK`, #341) chỉ có trong các danh sách/bảng khi công ty bật gói Tiêm chủng hoặc kỳ có tiền gói tiêm (máy chủ quyết định). */
+export const revenueGroupSchema = z.enum(['EXAM', 'PARACLINICAL', 'DRUG', 'PACKAGE', 'VACCINE_PACK']);
+
+/** Số tiền theo nhóm (dạng đối tượng); khoá `VACCINE_PACK` chỉ có khi nhóm "Gói tiêm" được hiện. */
+export const revenueGroupAmountsSchema = z.object({
+  EXAM: z.number().int(),
+  PARACLINICAL: z.number().int(),
+  DRUG: z.number().int(),
+  PACKAGE: z.number().int(),
+  VACCINE_PACK: z.number().int().optional(),
+});
+export type RevenueGroupAmounts = z.infer<typeof revenueGroupAmountsSchema>;
 
 export const ownerDashboardSchema = z.object({
   /** Thời điểm chụp số (ISO UTC) — web ghi "Số lúc HH:MM". */
@@ -106,7 +117,8 @@ export const cashierDashboardSchema = z.object({
     items: z.array(
       z.object({
         invoiceId: z.string(),
-        encounterId: z.string(),
+        /** `null` với hoá đơn "Gói tiêm" (#341) — mở bằng `/billing/pack/:invoiceId`. */
+        encounterId: z.string().nullable(),
         invoiceNo: z.string(),
         invoiceType: invoiceTypeSchema,
         patientName: z.string(),

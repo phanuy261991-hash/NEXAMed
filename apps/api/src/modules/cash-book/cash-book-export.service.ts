@@ -18,6 +18,8 @@ const VOUCHER_STATUS_LABELS: Record<CashVoucherStatus, string> = {
 const LEDGER_ENTRY_TYPE_LABELS: Record<CashBookLedgerResponse['entries'][number]['entryType'], string> = {
   INVOICE_PAYMENT: 'Thu tiền khám',
   INVOICE_REFUND: 'Hoàn tiền khám',
+  VACCINE_PACK_PAYMENT: 'Thu tiền gói tiêm',
+  VACCINE_PACK_REFUND: 'Hoàn tiền gói tiêm',
   VOUCHER_INCOME: 'Phiếu thu',
   VOUCHER_EXPENSE: 'Phiếu chi',
   TRANSFER_IN: 'Chuyển quỹ đến',

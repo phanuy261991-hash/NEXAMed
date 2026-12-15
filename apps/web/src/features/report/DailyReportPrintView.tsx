@@ -3,7 +3,7 @@ import type { DailyBranchReportDto, DailyReport } from '@nexamed/shared';
 import { formatVndPlain } from '../../shared/format/currency';
 import { formatPrintDateTime } from '../../shared/format/print-date';
 import { PrintDocument } from '../../shared/print/PrintDocument';
-import { branchShiftDiscrepancy, formatReportDate, formatShiftClock, formatSignedVnd, REVENUE_GROUP_LABEL, REVENUE_GROUP_ORDER, SHIFT_STATUS_LABEL, weekdayLabel } from './daily-report-model';
+import { branchShiftDiscrepancy, formatReportDate, formatShiftClock, formatSignedVnd, presentRevenueGroups, REVENUE_GROUP_LABEL, SHIFT_STATUS_LABEL, weekdayLabel } from './daily-report-model';
 
 type Totals = DailyReport['totals'];
 type BlockData = Pick<DailyBranchReportDto, 'visits' | 'collection' | 'recognized' | 'unpaid' | 'counterVouchers'>;
@@ -88,10 +88,10 @@ function Blocks({ data, showUnpaidPerBranch = false }: { data: BlockData; showUn
           <div>Nhóm</div>
           <div className={NUM}>Số tiền</div>
         </Row>
-        {REVENUE_GROUP_ORDER.map((g) => (
+        {presentRevenueGroups(recognized.byGroup).map((g) => (
           <Row key={g} cols="minmax(0,1fr) 150px">
             <div>{REVENUE_GROUP_LABEL[g]}</div>
-            <div className={NUM}>{formatVndPlain(recognized.byGroup[g])}</div>
+            <div className={NUM}>{formatVndPlain(recognized.byGroup[g] ?? 0)}</div>
           </Row>
         ))}
         <Row cols="minmax(0,1fr) 150px" strong shaded>

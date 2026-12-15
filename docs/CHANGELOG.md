@@ -2,6 +2,12 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 15/12/2026 — N4 lát 3b mục 2b: tiền gói tiêm trong Tổng quan và báo cáo (`docs/DECISIONS.md` #341)
+
+- **Nhóm "Gói tiêm"** ở Tổng quan chủ phòng khám (thực thu theo nhóm, phiếu chưa thu), Doanh thu theo kỳ / theo dịch vụ / phiếu chưa thu, Báo cáo ngày, Toàn hệ thống — màn hình, Excel và in. Gói ghi nhận theo ngày thu; gói đã hoàn không ghi nhận. Nhóm chỉ hiện khi công ty bật gói Tiêm chủng hoặc có tiền gói tiêm.
+- **Sổ quỹ** tách dòng "Thu tiền gói tiêm" / "Hoàn tiền gói tiêm"; Báo cáo dòng tiền có nhóm "Thu tiền gói tiêm". Tổng quan thu ngân mở đúng hoá đơn gói chưa thu.
+- **Kiểm**: `vaccine-pack-revenue-http.spec.ts` 8 ca (Tổng quan khớp Doanh thu theo kỳ, báo cáo ngày, Toàn hệ thống, sổ quỹ, chi nhánh khác, công ty B ẩn/hiện nhóm); API báo cáo + sổ quỹ + thu ngân 390 đạt; core báo cáo 156 đạt; web 164 đạt; `typecheck` + `lint` sạch.
+
 ## 15/12/2026 — N4 lát 3b mục 1 + 2a: gói tiêm đã bán + hoá đơn "Gói tiêm" ở Thu ngân (`docs/DECISIONS.md` #341)
 
 - **Bảng gói đã bán** `vaccine_pack`, `vaccine_pack_item` (ERD v2.16) + logic giá gói và ngày dự kiến từng mũi ở `packages/core` (chưa có màn bán — mục 5).

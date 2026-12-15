@@ -66,7 +66,8 @@ export function MyShiftVouchersDialog({ shift, onClose }: { shift: CashierShiftD
         kind: 'invoice' as const,
         encounterId: item.encounterId,
         invoiceId: item.invoiceId,
-        kindLabel: isRefund ? 'Hoàn tiền khám' : 'Thu tiền khám',
+        // Hoá đơn "Gói tiêm" (#341) không có lượt khám.
+        kindLabel: `${isRefund ? 'Hoàn' : 'Thu'} tiền ${item.encounterId ? 'khám' : 'gói tiêm'}`,
         label: item.fullName,
         subLabel: `${item.patientCode} · ${item.encounterNo ? `${item.encounterNo} · ` : ''}${item.invoiceNo}${isRefund && item.reason ? ` · ${item.reason}` : ''}`,
         amount: item.amount,

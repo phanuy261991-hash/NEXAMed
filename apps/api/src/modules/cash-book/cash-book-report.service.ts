@@ -1,7 +1,7 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { REFERENCE_CATALOG_READER_PORT, type ReferenceCatalogReaderPort, vietnamDayStartUtc, vietnamDayEndUtc } from '@nexamed/core';
-import type { CashBookLedgerAccountsQuery, CashBookLedgerResponse, CashFlowReportResponse, CashVoucher, ListCashVouchersQuery } from '@nexamed/shared';
+import type { CashBookLedgerAccountsQuery, CashBookLedgerEntryType, CashBookLedgerResponse, CashFlowReportResponse, CashVoucher, ListCashVouchersQuery } from '@nexamed/shared';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
 import type { RequestMeta } from '../../common/request-meta';
@@ -32,6 +32,14 @@ function startOfDayVn(date: string): Date {
 function vnDateKey(d: Date): string {
   return new Date(d.getTime() + 7 * 60 * 60_000).toISOString().slice(0, 10);
 }
+
+type PaymentEntryType = Extract<CashBookLedgerEntryType, 'INVOICE_PAYMENT' | 'INVOICE_REFUND' | 'VACCINE_PACK_PAYMENT' | 'VACCINE_PACK_REFUND'>;
+const PAYMENT_ENTRY_LABEL: Record<PaymentEntryType, string> = {
+  INVOICE_PAYMENT: 'Thu tiền khám',
+  INVOICE_REFUND: 'Hoàn tiền khám',
+  VACCINE_PACK_PAYMENT: 'Thu tiền gói tiêm',
+  VACCINE_PACK_REFUND: 'Hoàn tiền gói tiêm',
+};
 
 /** Phiên người xem (`req.user`) — chỉ các trường cần để kiểm phạm vi chi nhánh. */
 type LedgerActor = { tenantId: string; userId: string; branchId: string | null };
@@ -156,11 +164,14 @@ export class CashBookReportService {
       }
       for (const row of paymentRows) {
         const isPayment = row.type === 'PAYMENT';
+        // Hoá đơn "Gói tiêm" (#341) tách dòng riêng khỏi tiền khám.
+        const isPack = row.invoice.invoiceType === 'VACCINE_PACK';
+        const entryType: PaymentEntryType = isPack ? (isPayment ? 'VACCINE_PACK_PAYMENT' : 'VACCINE_PACK_REFUND') : isPayment ? 'INVOICE_PAYMENT' : 'INVOICE_REFUND';
         entries.push({
           occurredAt: row.paidAt,
           createdAt: row.createdAt,
-          entryType: isPayment ? 'INVOICE_PAYMENT' : 'INVOICE_REFUND',
-          description: isPayment ? 'Thu tiền khám' : 'Hoàn tiền khám',
+          entryType,
+          description: PAYMENT_ENTRY_LABEL[entryType],
           referenceNo: row.invoice.invoiceNo,
           amountSigned: isPayment ? Number(row.amount) : -Number(row.amount),
           sortKey: row.id,
@@ -269,7 +280,10 @@ export class CashBookReportService {
       const byTypeMap = new Map<string, { label: string; totalIncome: number; totalExpense: number }>();
       byTypeMap.set('INVOICE', { label: 'Thu tiền khám', totalIncome: 0, totalExpense: 0 });
       for (const row of paymentRows) {
-        const bucket = byTypeMap.get('INVOICE')!;
+        // Hoá đơn "Gói tiêm" (#341) có nhóm riêng — chỉ thêm khi có phát sinh, công ty không bán gói không thấy dòng 0.
+        const key = row.invoice.invoiceType === 'VACCINE_PACK' ? 'VACCINE_PACK' : 'INVOICE';
+        if (!byTypeMap.has(key)) byTypeMap.set(key, { label: 'Thu tiền gói tiêm', totalIncome: 0, totalExpense: 0 });
+        const bucket = byTypeMap.get(key)!;
         const kind = row.type === 'PAYMENT' ? 'totalIncome' : 'totalExpense';
         bucket[kind] += Number(row.amount);
         addToBranch(row.invoice.branchId, kind, Number(row.amount));

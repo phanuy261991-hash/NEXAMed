@@ -12,7 +12,8 @@ export function labelWithCount(label: string, invoiceCount: number): string {
 
 /** Đường dẫn mở đúng phiếu thu của lượt khám (phiếu thuốc/cận lâm sàng riêng cần `invoiceId`). */
 export function pendingInvoiceHref(item: Pick<CashierDashboard['pending']['items'][number], 'encounterId' | 'invoiceId'>): string {
-  return `/billing/${item.encounterId}?invoiceId=${item.invoiceId}`;
+  // Hoá đơn "Gói tiêm" (#341) không có lượt khám — mở màn hoá đơn gói.
+  return item.encounterId ? `/billing/${item.encounterId}?invoiceId=${item.invoiceId}` : `/billing/pack/${item.invoiceId}`;
 }
 
 export interface CashBoxRow {

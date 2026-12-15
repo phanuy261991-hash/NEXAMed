@@ -9,9 +9,15 @@ export const REVENUE_GROUP_LABEL: Record<RevenueGroupCode, string> = {
   PARACLINICAL: 'Cận lâm sàng',
   DRUG: 'Thuốc và vật tư',
   PACKAGE: 'Gói dịch vụ',
+  VACCINE_PACK: 'Gói tiêm',
 };
 
-export const REVENUE_GROUP_ORDER: readonly RevenueGroupCode[] = ['EXAM', 'PARACLINICAL', 'DRUG', 'PACKAGE'];
+export const REVENUE_GROUP_ORDER: readonly RevenueGroupCode[] = ['EXAM', 'PARACLINICAL', 'DRUG', 'PACKAGE', 'VACCINE_PACK'];
+
+/** Các nhóm có trong bộ số máy chủ trả về — "Gói tiêm" (#341) chỉ có khi công ty bật gói Tiêm chủng hoặc có tiền gói tiêm. */
+export function presentRevenueGroups(byGroup: Partial<Record<RevenueGroupCode, number>>): RevenueGroupCode[] {
+  return REVENUE_GROUP_ORDER.filter((g) => byGroup[g] !== undefined);
+}
 
 export const REVENUE_GROUP_BY_ITEMS: ReadonlyArray<{ id: RevenueGroupByCode; label: string }> = [
   { id: 'day', label: 'Ngày' },

@@ -8,11 +8,13 @@ import {
   diffDateStrings,
   getVietnamDateString,
   isValidDateString,
+  REVENUE_GROUPS,
   sharePercent,
   splitIntoMonthChunks,
   vietnamDateRangeHalfOpenUtc,
   type DoctorDirectoryPort,
   type ReferenceCatalogReaderPort,
+  type RevenueGroup,
 } from '@nexamed/core';
 import {
   REVENUE_MAX_RANGE_DAYS,
@@ -31,6 +33,7 @@ import type { RequestMeta } from '../../common/request-meta';
 import { buildReportExportContext, writeReportExportAudit } from '../../common/report-export-support';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { ClinicProfileService } from '../clinic/clinic-profile.service';
+import { isVaccinationEnabled, pickShownGroups, shownRevenueGroups } from './revenue-group-visibility';
 import { RevenueReportRepository, type RevenueRange } from './revenue-report.repository';
 
 interface Actor {
@@ -95,12 +98,22 @@ export class RevenueReportService {
   async getByPeriod(actor: Actor, query: RevenueByPeriodQuery, now: Date = new Date()): Promise<{ report: RevenueByPeriodReport; scope: ReportBranchScope }> {
     const { range, scope } = await this.resolve(actor, query);
     const acc = createRevenuePeriodAccumulator(query.from, query.to, query.groupBy);
-    await this.unitOfWork.runInTenantScope(actor.tenantId, async (tx) => {
+    const vaccination = await this.unitOfWork.runInTenantScope(actor.tenantId, async (tx) => {
       for (const chunk of this.chunks(range, query)) acc.addInvoices(await this.repository.listRecognizedInvoices(tx, chunk));
       acc.addPayments(await this.repository.sumPaymentsByDay(tx, range));
+      return isVaccinationEnabled(tx, actor.tenantId);
     });
     const { rows, totals } = acc.finish();
-    return { report: { ...this.header(scope, query, now), groupBy: query.groupBy, rows, totals }, scope };
+    const shown = shownRevenueGroups(vaccination, totals.byGroup);
+    return {
+      report: {
+        ...this.header(scope, query, now),
+        groupBy: query.groupBy,
+        rows: rows.map((r) => ({ ...r, byGroup: pickShownGroups(r.byGroup, shown) })),
+        totals: { ...totals, byGroup: pickShownGroups(totals.byGroup, shown) },
+      },
+      scope,
+    };
   }
 
   // ---- Theo nhóm và dịch vụ ----
@@ -108,15 +121,17 @@ export class RevenueReportService {
   async getByService(actor: Actor, query: RevenuePeriodQuery, now: Date = new Date()): Promise<{ report: RevenueByServiceReport; scope: ReportBranchScope }> {
     const { range, scope } = await this.resolve(actor, query);
     const acc = createServiceBreakdownAccumulator();
-    await this.unitOfWork.runInTenantScope(actor.tenantId, async (tx) => {
+    const vaccination = await this.unitOfWork.runInTenantScope(actor.tenantId, async (tx) => {
       for (const chunk of this.chunks(range, query)) acc.addInvoices(await this.repository.listServiceInvoices(tx, chunk));
+      return isVaccinationEnabled(tx, actor.tenantId);
     });
     const { rows, byGroup } = acc.finish();
     const totalAmount = rows.reduce((s, r) => s + r.amount, 0);
+    const shown = shownRevenueGroups(vaccination, Object.fromEntries(REVENUE_GROUPS.map((g) => [g, byGroup[g].amount])) as Record<RevenueGroup, number>);
     const report: RevenueByServiceReport = {
       ...this.header(scope, query, now),
       totalAmount,
-      groups: (['EXAM', 'PARACLINICAL', 'DRUG', 'PACKAGE'] as const).map((group) => ({ group, quantity: byGroup[group].quantity, amount: byGroup[group].amount, sharePercent: sharePercent(byGroup[group].amount, totalAmount) })),
+      groups: shown.map((group) => ({ group, quantity: byGroup[group].quantity, amount: byGroup[group].amount, sharePercent: sharePercent(byGroup[group].amount, totalAmount) })),
       rows: rows.slice(0, REVENUE_SERVICE_ROW_LIMIT).map((r) => ({ ...r, sharePercent: sharePercent(r.amount, totalAmount) })),
       rowTotal: rows.length,
     };
