@@ -74,3 +74,13 @@ Không dùng cho môi trường thật: mật khẩu cố định và công ty n
 - 3 đơn mẫu, tên ngắn để hộp "Đơn thuốc mẫu" không cắt chữ.
 
 Chạy lại không tạo trùng. Đơn mẫu mang tên cũ thì được đổi tên tại chỗ. Cuối lần chạy script in mã bệnh nhân và đường dẫn màn khám.
+
+## Cận lâm sàng: chỉ định, hàng đợi xét nghiệm, nhập kết quả, CĐHA
+
+`node scripts/demo-data/seed-demo-paraclinical-queue.mjs` (chạy sau `rebuild-demo.mjs`, trong ngày chụp vì hàng đợi lọc theo ngày). Script dựng 8 bệnh nhân mới (số điện thoại `0903115560`…`67`):
+
+- Một ca đang khám với bs.quocviet, chưa chỉ định gì, để tự chỉ định ở tab "Chỉ định CLS".
+- Hàng đợi xét nghiệm 4 ca, ca nào cũng đã sinh ống mẫu (SID): chờ lấy mẫu · đã lấy mẫu chưa nhập · đang nhập dở Công thức máu (bạch cầu cao, huyết sắc tố thấp theo khoảng của nữ) · chờ duyệt.
+- Hàng đợi CĐHA & thăm dò chức năng: điện tâm đồ + siêu âm tim, X-quang ngực chờ gọi vào phòng; siêu âm tuyến giáp chờ duyệt, có 1 ảnh minh hoạ do Chrome vẽ.
+
+Không duyệt kết quả nào. Chạy lại không tạo trùng: mỗi bước kiểm trạng thái hiện tại rồi mới làm tiếp. Cuối lần chạy script in mã bệnh nhân, số ca theo trạng thái và tài khoản xem được hàng đợi.

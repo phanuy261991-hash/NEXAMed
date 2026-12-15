@@ -10,6 +10,7 @@
 - **Kiểm ca thật** (Chrome qua IP LAN, công ty thử): 4 gói A–D (thu tiền mặt sau khi mở ca / chuyển khoản / thu rồi hoàn / lỗi 503 để chưa thu) + gói E thu bằng ví sau khi mở ca; đối chiếu Tổng quan = Doanh thu = Báo cáo ngày, Sổ quỹ, Báo cáo dòng tiền trên màn hình + API + Excel + in; 11 màn × 4 cỡ (1280/1920/2560/3440) — 69/69 đạt. Kịch bản: `scripts/ui-audit/vaccine-pack-money-check.cjs` + `vaccine-pack-seed.cjs`.
 - **Danh sách Thu ngân ở 1280** (có từ trước): khung tối thiểu 1300px trong khi bảng chỉ còn ~1014px khi menu trái mở → phải cuộn ngang mới thấy Trạng thái / Thao tác. Thu cột cố định theo nội dung thật, khung tối thiểu 1000px; Bệnh nhân giãn trước, Khoa giãn ít. Kiểm 1280/1366/1920/2560/3440 × menu mở/thu gọn, dữ liệu thật + dữ liệu dài nhất (tên dài, 125.000.000 đ, hai nhãn trạng thái): không cuộn ngang, không tràn ô.
 - Dữ liệu mẫu chụp bài 7 (kê đơn): `scripts/demo-data/seed-demo-prescribing.mjs` — bệnh nhân dị ứng Penicillin, hai thuốc cùng hoạt chất Paracetamol, lượt khám cũ có đơn đã ký, 3 đơn mẫu.
+- Dữ liệu mẫu chụp bài 8 (cận lâm sàng): `scripts/demo-data/seed-demo-paraclinical-queue.mjs` — ca chưa chỉ định, hàng đợi xét nghiệm 4 trạng thái có ống mẫu, kết quả nhập dở có chỉ số bất thường, hàng đợi CĐHA và phiếu siêu âm đã đính ảnh.
 
 ## 15/12/2026 — N4 lát 3b mục 2b: tiền gói tiêm trong Tổng quan và báo cáo (`docs/DECISIONS.md` #341)
 
