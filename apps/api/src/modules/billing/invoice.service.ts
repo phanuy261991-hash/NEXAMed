@@ -26,8 +26,11 @@ import {
   pageAfterCursor,
   needsRefund as computeNeedsRefund,
   REFERENCE_CATALOG_READER_PORT,
+  VACCINE_PACK_BILLING_PORT,
+  VaccinePackInvoiceDiscountError,
   vietnamDayRange,
   WalletInsufficientBalanceError,
+  type VaccinePackBillingPort,
   type CashierShiftReaderPort,
   type ClinicConfigReaderPort,
   type BillingListTab,
@@ -83,8 +86,21 @@ function toInvoiceSibling(row: OtherInvoiceRow): InvoiceDto['otherInvoices'][num
   };
 }
 
+/** Nguồn của dòng hoá đơn — nhóm hiển thị "Dịch vụ khám"/"Tiền thuốc"/"Cận lâm sàng"/"Gói tiêm" ở InvoiceDetailPage.tsx. */
+function lineSourceOf(line: InvoiceWithLines['lines'][number]): InvoiceDto['lines'][number]['lineSource'] {
+  if (line.sourceServiceItemId !== null) return 'SERVICE';
+  if (line.sourceStockIssueLineId !== null) return 'DRUG';
+  if (line.sourceVaccinePackId !== null) return 'VACCINE_PACK';
+  return 'PARACLINICAL';
+}
+
+/** Gói của hoá đơn "Gói tiêm" (#341 lát 3b) — cả gói là MỘT dòng; `null` với mọi loại hoá đơn khác. */
+function vaccinePackOf(row: InvoiceWithLines): { id: string; packNo: string; name: string } | null {
+  return row.invoiceType === 'VACCINE_PACK' ? (row.lines.find((l) => l.sourceVaccinePack !== null)?.sourceVaccinePack ?? null) : null;
+}
+
 export function toInvoiceResponse(row: InvoiceWithLines, otherInvoices: OtherInvoiceRow[] = []): InvoiceDto {
-  const encounterCancelled = row.encounter.status === 'CANCELLED';
+  const encounterCancelled = row.encounter?.status === 'CANCELLED';
   const discount = computeDue(row);
   // Hoàn MỘT PHẦN (#203) — "net" của từng dòng (tổng khớp `dueAmount` từng đồng) + số lượng/tiền đã hoàn
   // cộng theo `invoiceLineId` từ các lần hoàn một phần còn hiệu lực.
@@ -118,13 +134,14 @@ export function toInvoiceResponse(row: InvoiceWithLines, otherInvoices: OtherInv
     discountReason: row.discountReason,
     discountAmount: discount.discountAmount,
     dueAmount: discount.dueAmount,
-    encounterNo: row.encounter.encounterNo,
-    checkedInAt: row.encounter.checkedInAt.toISOString(),
-    encounterVersion: row.encounter.version,
-    patientId: row.encounter.patient.id,
-    patientCode: row.encounter.patient.patientCode,
-    fullName: row.encounter.patient.fullName,
-    departmentName: row.encounter.department.name,
+    encounterNo: row.encounter?.encounterNo ?? null,
+    checkedInAt: row.encounter?.checkedInAt.toISOString() ?? null,
+    encounterVersion: row.encounter?.version ?? null,
+    patientId: row.patient.id,
+    patientCode: row.patient.patientCode,
+    fullName: row.patient.fullName,
+    departmentName: row.encounter?.department.name ?? null,
+    vaccinePack: vaccinePackOf(row),
     lines: row.lines.map((line, index) => ({
       id: line.id,
       examTypeCode: line.examTypeCode,
@@ -137,8 +154,7 @@ export function toInvoiceResponse(row: InvoiceWithLines, otherInvoices: OtherInv
       discountType: line.discountType,
       discountValue: line.discountValue !== null ? Number(line.discountValue) : null,
       discountAmount: computeDiscountAmount(Number(line.lineTotal), line.discountType, line.discountValue !== null ? Number(line.discountValue) : null),
-      // Kho Thuốc GĐ3 (#165) — nhóm hiển thị "Dịch vụ khám"/"Tiền thuốc" ở InvoiceDetailPage.tsx.
-      lineSource: line.sourceServiceItemId !== null ? 'SERVICE' : line.sourceStockIssueLineId !== null ? 'DRUG' : 'PARACLINICAL',
+      lineSource: lineSourceOf(line),
       stockIssueNo: line.sourceStockIssueLine?.issue.issueNo ?? null,
       clinicalOrderNo: line.sourceOrderItem?.order.orderNo ?? line.sourceOrderPackage?.order.orderNo ?? null,
       netAmount: lineNets[index] ?? 0,
@@ -185,6 +201,12 @@ export function toInvoiceResponse(row: InvoiceWithLines, otherInvoices: OtherInv
 /** Một mục danh mục `PAYMENT_METHOD` (khớp `ReferenceCatalogReaderPort.listByCategory`). */
 export type PaymentMethodMeta = { code: string; name: string; countsAsCash: boolean };
 
+/**
+ * Đích của một thao tác Thu ngân: hoá đơn theo LƯỢT KHÁM (`billing/invoices/:encounterId`, kèm `invoiceId` tuỳ chọn trong body như cũ) hoặc hoá đơn "Gói tiêm"
+ * theo id (`billing/pack-invoices/:invoiceId`, #341 lát 3b — không có lượt khám). Đường theo lượt khám KHÔNG bao giờ trả hoá đơn gói và ngược lại.
+ */
+export type InvoiceTarget = { encounterId: string } | { packInvoiceId: string };
+
 @Injectable()
 export class InvoiceService {
   constructor(
@@ -197,7 +219,19 @@ export class InvoiceService {
     @Inject(REFERENCE_CATALOG_READER_PORT) private readonly referenceCatalogReader: ReferenceCatalogReaderPort,
     @Inject(CLINIC_CONFIG_READER_PORT) private readonly clinicConfigReader: ClinicConfigReaderPort,
     private readonly insuranceCardService: PatientInsuranceCardService,
+    @Inject(VACCINE_PACK_BILLING_PORT) private readonly vaccinePackBilling: VaccinePackBillingPort,
   ) {}
+
+  /** Gói của hoá đơn "Gói tiêm" (#341 lát 3b) — `null` với hoá đơn khác. Nơi gọi báo cho module tiêm chủng qua port trong CÙNG transaction. */
+  private packIdOf(invoice: InvoiceWithLines): string | null {
+    return invoice.invoiceType === 'VACCINE_PACK' ? (vaccinePackOf(invoice)?.id ?? null) : null;
+  }
+
+  /** Thu đủ hoá đơn "Gói tiêm" → kích hoạt gói, ngày dự kiến tính lại từ ngày thu (giờ Việt Nam). */
+  private async notifyPackPaid(tx: Prisma.TransactionClient, tenantId: string, invoice: InvoiceWithLines, paidAt: Date, actorId: string): Promise<void> {
+    const packId = this.packIdOf(invoice);
+    if (packId) await this.vaccinePackBilling.onPaid(tx, tenantId, packId, paidAt, getVietnamDateString(paidAt), actorId);
+  }
 
   /**
    * Thẻ BHYT đã chụp của lượt khám để IN trên phiếu thu (S2-04, #243) — web chỉ gọi khi ô tích "Số thẻ BHYT" của bản mẫu Phiếu thu bật. Công tắc "Áp dụng BHYT" tắt → `null`.
@@ -265,20 +299,33 @@ export class InvoiceService {
     tx: Prisma.TransactionClient,
     tenantId: string,
     branchId: string,
-    encounterId: string,
+    target: InvoiceTarget,
     invoiceId?: string,
   ): Promise<InvoiceWithLines | null> {
+    // Hoá đơn "Gói tiêm" (#341 lát 3b): chỉ đúng loại VACCINE_PACK của chi nhánh đang làm; `invoiceId` trong body (nếu có) phải trùng id trên URL.
+    if ('packInvoiceId' in target) {
+      if (invoiceId && invoiceId !== target.packInvoiceId) return null;
+      const pack = await this.invoiceRepository.findByIdWithLines(tx, tenantId, branchId, target.packInvoiceId);
+      return pack?.invoiceType === 'VACCINE_PACK' ? pack : null;
+    }
     if (invoiceId) {
       const specific = await this.invoiceRepository.findByIdWithLines(tx, tenantId, branchId, invoiceId);
-      return specific && specific.encounterId === encounterId ? specific : null;
+      return specific && specific.encounterId === target.encounterId ? specific : null;
     }
-    return this.invoiceRepository.findByEncounterId(tx, tenantId, branchId, encounterId);
+    return this.invoiceRepository.findByEncounterId(tx, tenantId, branchId, target.encounterId);
+  }
+
+  /** Hoá đơn "Gói tiêm" theo id (#341 lát 3b) — chi nhánh khác / loại khác → 404 (không phân biệt "không có" với "của chi nhánh khác"). */
+  async getPackInvoice(tenantId: string, branchId: string, invoiceId: string): Promise<InvoiceDto> {
+    const row = await this.unitOfWork.runInTenantScope(tenantId, (tx) => this.resolveTargetInvoice(tx, tenantId, branchId, { packInvoiceId: invoiceId }));
+    if (!row) throw new NotFoundException();
+    return toInvoiceResponse(row);
   }
 
   /** `invoiceId` tuỳ chọn (Kho Thuốc GĐ3, #165) — xem `resolveTargetInvoice()`. */
   async getByEncounterId(tenantId: string, branchId: string, encounterId: string, invoiceId?: string): Promise<InvoiceDto | null> {
     const row = await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
-      const found = await this.resolveTargetInvoice(tx, tenantId, branchId, encounterId, invoiceId);
+      const found = await this.resolveTargetInvoice(tx, tenantId, branchId, { encounterId }, invoiceId);
       // Đợt 2 chi nhánh (#233): không có phiếu VÀ lượt khám không thuộc chi nhánh đang làm → 404 (cùng triết lý cô lập: không phân biệt "không tồn tại" với
       // "của chi nhánh khác"), để web hiện trang "Không có quyền xem nội dung này" thay vì "lượt khám này không có phiếu thu". Lượt khám CỦA chi nhánh này
       // mà chưa có phiếu (chưa chỉ định dịch vụ có đơn giá) vẫn trả null như cũ.
@@ -315,27 +362,29 @@ export class InvoiceService {
     }
     const cursor = paging.cursor ? decodeKeysetCursor(paging.cursor) : null;
     if (paging.cursor && !cursor) throw new BadRequestException('Con trỏ phân trang không hợp lệ.');
-    // Sắp bằng CHÍNH khoá của con trỏ (`checkedInAt` ISO, `invoiceId`) — id UUIDv7 tăng theo thời gian nên phiếu cùng lượt khám vẫn theo thứ tự tạo.
-    const ordered = [...tabbed].sort((a, b) => (a.checkedInAt === b.checkedInAt ? (a.invoiceId < b.invoiceId ? -1 : a.invoiceId > b.invoiceId ? 1 : 0) : a.checkedInAt < b.checkedInAt ? -1 : 1));
-    const { page, nextCursor } = pageAfterCursor(ordered, (i) => ({ sortKey: i.checkedInAt, id: i.invoiceId }), { limit: paging.limit, cursor });
+    // Sắp bằng CHÍNH khoá của con trỏ (`listedAt` ISO, `invoiceId`) — id UUIDv7 tăng theo thời gian nên phiếu cùng lượt khám vẫn theo thứ tự tạo.
+    const ordered = [...tabbed].sort((a, b) => (a.listedAt === b.listedAt ? (a.invoiceId < b.invoiceId ? -1 : a.invoiceId > b.invoiceId ? 1 : 0) : a.listedAt < b.listedAt ? -1 : 1));
+    const { page, nextCursor } = pageAfterCursor(ordered, (i) => ({ sortKey: i.listedAt, id: i.invoiceId }), { limit: paging.limit, cursor });
     return { items: page, ...totals, tabCounts, nextCursor };
   }
 
   private toBillingListItem(row: BillingListRow): ListBillingInvoicesResponse['items'][number] {
-    const encounterCancelled = row.encounter.status === 'CANCELLED';
+    const encounterCancelled = row.encounter?.status === 'CANCELLED';
     const discount = computeDue(row);
     return {
       invoiceId: row.id,
       invoiceNo: row.invoiceNo,
       invoiceType: row.invoiceType,
-      encounterId: row.encounter.id,
-      encounterNo: row.encounter.encounterNo,
-      checkedInAt: row.encounter.checkedInAt.toISOString(),
-      patientId: row.encounter.patient.id,
-      patientCode: row.encounter.patient.patientCode,
-      fullName: row.encounter.patient.fullName,
-      departmentId: row.encounter.departmentId,
-      departmentName: row.encounter.department.name,
+      encounterId: row.encounter?.id ?? null,
+      encounterNo: row.encounter?.encounterNo ?? null,
+      checkedInAt: row.encounter?.checkedInAt.toISOString() ?? null,
+      listedAt: row.listedAt.toISOString(),
+      vaccinePackNo: row.vaccinePackNo,
+      patientId: row.patient.id,
+      patientCode: row.patient.patientCode,
+      fullName: row.patient.fullName,
+      departmentId: row.encounter?.departmentId ?? null,
+      departmentName: row.encounter?.department.name ?? null,
       totalAmount: Number(row.totalAmount),
       discountAmount: discount.discountAmount,
       dueAmount: discount.dueAmount,
@@ -348,7 +397,7 @@ export class InvoiceService {
   }
 
   /** "Thu tiền" (BIL-03) — đánh dấu "Đã thu" + ghi nhận phương thức. */
-  async markPaid(tenantId: string, branchId: string, actorId: string, encounterId: string, dto: MarkInvoicePaidRequest, meta: RequestMeta): Promise<InvoiceDto> {
+  async markPaid(tenantId: string, branchId: string, actorId: string, target: InvoiceTarget, dto: MarkInvoicePaidRequest, meta: RequestMeta): Promise<InvoiceDto> {
     // "Đa thu ngân" (2026-09-04) — resolve TRƯỚC transaction chính (port tự mở transaction đọc
     // riêng, không lồng `runInTenantScope`, đúng khuôn mọi port đọc khác trong dự án). `null` khi
     // không có ca nào đang mở — KHÔNG chặn thu tiền, độc lập với "Yêu cầu mở ca trước khi thu tiền".
@@ -358,7 +407,7 @@ export class InvoiceService {
       this.referenceCatalogReader.listByCategory(tenantId, 'PAYMENT_METHOD'),
     ]);
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
-      const invoice = await this.resolveTargetInvoice(tx, tenantId, branchId, encounterId, dto.invoiceId);
+      const invoice = await this.resolveTargetInvoice(tx, tenantId, branchId, target, dto.invoiceId);
       if (!invoice) {
         throw new NotFoundException();
       }
@@ -366,7 +415,7 @@ export class InvoiceService {
       const paidAt = new Date();
       const count = await this.invoiceRepository.markPaid(tx, tenantId, invoice.id, dto.version, actorId);
       if (count === 0) {
-        const recheck = await this.resolveTargetInvoice(tx, tenantId, branchId, encounterId, dto.invoiceId);
+        const recheck = await this.resolveTargetInvoice(tx, tenantId, branchId, target, dto.invoiceId);
         if (recheck?.status === 'PAID') {
           throw new InvoiceAlreadyPaidError();
         }
@@ -381,6 +430,7 @@ export class InvoiceService {
       const dueAmount = BigInt(computeDue(invoice).dueAmount);
       const cashAccountId = await this.resolveCashAccountId(tx, tenantId, branchId, dto.method, drawerAccountId, paymentMethods);
       await this.paymentRepository.create(tx, tenantId, actorId, invoice.id, dto.method, dueAmount, paidAt, cashierShiftId, cashAccountId);
+      await this.notifyPackPaid(tx, tenantId, invoice, paidAt, actorId);
 
       await writeAuditLog(tx, tenantId, {
         actorId,
@@ -392,7 +442,7 @@ export class InvoiceService {
         userAgent: meta.userAgent,
       });
 
-      const updated = await this.resolveTargetInvoice(tx, tenantId, branchId, encounterId, dto.invoiceId);
+      const updated = await this.resolveTargetInvoice(tx, tenantId, branchId, target, dto.invoiceId);
       return toInvoiceResponse(updated!);
     });
   }
@@ -410,7 +460,7 @@ export class InvoiceService {
     tenantId: string,
     branchId: string,
     actorId: string,
-    encounterId: string,
+    target: InvoiceTarget,
     invoiceId: string | undefined,
     expectedVersion: number,
     remainderPaymentMethodCode: string | undefined,
@@ -422,7 +472,7 @@ export class InvoiceService {
     mixedEnabled: boolean,
     meta: RequestMeta,
   ): Promise<InvoiceDto> {
-    const invoice = await this.resolveTargetInvoice(tx, tenantId, branchId, encounterId, invoiceId);
+    const invoice = await this.resolveTargetInvoice(tx, tenantId, branchId, target, invoiceId);
     if (!invoice) {
       throw new NotFoundException();
     }
@@ -433,7 +483,7 @@ export class InvoiceService {
       throw new InvoiceClosedError();
     }
 
-    const patientId = invoice.encounter.patient.id;
+    const patientId = invoice.patientId;
     const wallet = await this.walletService.tryGetActiveWallet(tx, tenantId, patientId);
     const balance = wallet?.balance ?? 0n;
     // Chiết khấu — trừ ĐÚNG `dueAmount` (sau chiết khấu), KHÔNG phải `invoice.totalAmount`.
@@ -453,7 +503,7 @@ export class InvoiceService {
     const paidAt = new Date();
     const count = await this.invoiceRepository.markPaid(tx, tenantId, invoice.id, expectedVersion, actorId);
     if (count === 0) {
-      const recheck = await this.resolveTargetInvoice(tx, tenantId, branchId, encounterId, invoiceId);
+      const recheck = await this.resolveTargetInvoice(tx, tenantId, branchId, target, invoiceId);
       if (recheck?.status === 'PAID') {
         throw new InvoiceAlreadyPaidError();
       }
@@ -473,6 +523,7 @@ export class InvoiceService {
       rows.push({ method: remainderPaymentMethodCode!, amount: remainder, cashAccountId });
     }
     await this.paymentRepository.createMany(tx, tenantId, actorId, invoice.id, rows, paidAt, cashierShiftId);
+    await this.notifyPackPaid(tx, tenantId, invoice, paidAt, actorId);
 
     await writeAuditLog(tx, tenantId, {
       actorId,
@@ -484,12 +535,12 @@ export class InvoiceService {
       userAgent: meta.userAgent,
     });
 
-    const updated = await this.resolveTargetInvoice(tx, tenantId, branchId, encounterId, invoiceId);
+    const updated = await this.resolveTargetInvoice(tx, tenantId, branchId, target, invoiceId);
     return toInvoiceResponse(updated!);
   }
 
   /** `POST /billing/invoices/:encounterId/pay-with-wallet` — dùng số dư ví HIỆN CÓ, không nạp thêm. */
-  async payWithWallet(tenantId: string, branchId: string, actorId: string, encounterId: string, dto: PayInvoiceWithWalletRequest, meta: RequestMeta): Promise<InvoiceDto> {
+  async payWithWallet(tenantId: string, branchId: string, actorId: string, target: InvoiceTarget, dto: PayInvoiceWithWalletRequest, meta: RequestMeta): Promise<InvoiceDto> {
     const [cashierShiftId, drawerAccountId, paymentMethods, mixedEnabled] = await Promise.all([
       this.cashierShiftReader.getRelevantOpenShiftId(tenantId, branchId, actorId),
       this.cashierShiftReader.getCashAccountIdForActor(tenantId, branchId, actorId),
@@ -497,7 +548,7 @@ export class InvoiceService {
       this.clinicConfigReader.getWalletMixedPaymentEnabled(tenantId),
     ]);
     return this.unitOfWork.runInTenantScope(tenantId, (tx) =>
-      this.payWithWalletCore(tx, tenantId, branchId, actorId, encounterId, dto.invoiceId, dto.version, dto.remainderPaymentMethodCode, cashierShiftId, drawerAccountId, paymentMethods, mixedEnabled, meta),
+      this.payWithWalletCore(tx, tenantId, branchId, actorId, target, dto.invoiceId, dto.version, dto.remainderPaymentMethodCode, cashierShiftId, drawerAccountId, paymentMethods, mixedEnabled, meta),
     );
   }
 
@@ -506,7 +557,7 @@ export class InvoiceService {
    * 2 PRD: "Nạp phần thiếu"/"Nạp mức chuẩn") rồi chạy lại đúng logic `payWithWalletCore()` trong
    * CÙNG transaction. Quyền riêng `patient_wallet.topup` (có hành động nạp tiền thật).
    */
-  async topUpAndPayWithWallet(tenantId: string, branchId: string, actorId: string, encounterId: string, dto: TopUpAndPayInvoiceWithWalletRequest, meta: RequestMeta): Promise<InvoiceDto> {
+  async topUpAndPayWithWallet(tenantId: string, branchId: string, actorId: string, target: InvoiceTarget, dto: TopUpAndPayInvoiceWithWalletRequest, meta: RequestMeta): Promise<InvoiceDto> {
     const [cashierShiftId, drawerAccountId, paymentMethods, mixedEnabled] = await Promise.all([
       this.cashierShiftReader.getRelevantOpenShiftId(tenantId, branchId, actorId),
       this.cashierShiftReader.getCashAccountIdForActor(tenantId, branchId, actorId),
@@ -514,20 +565,20 @@ export class InvoiceService {
       this.clinicConfigReader.getWalletMixedPaymentEnabled(tenantId),
     ]);
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
-      const invoice = await this.resolveTargetInvoice(tx, tenantId, branchId, encounterId, dto.invoiceId);
+      const invoice = await this.resolveTargetInvoice(tx, tenantId, branchId, target, dto.invoiceId);
       if (!invoice) {
         throw new NotFoundException();
       }
-      const patientId = invoice.encounter.patient.id;
+      const patientId = invoice.patientId;
       await this.walletService.credit(tx, tenantId, branchId, actorId, patientId, BigInt(dto.topUpAmount), dto.topUpPaymentMethodCode, dto.cashAccountId, undefined, meta, paymentMethods, { cashierShiftId, drawerAccountId });
-      return this.payWithWalletCore(tx, tenantId, branchId, actorId, encounterId, dto.invoiceId, dto.version, dto.remainderPaymentMethodCode, cashierShiftId, drawerAccountId, paymentMethods, mixedEnabled, meta);
+      return this.payWithWalletCore(tx, tenantId, branchId, actorId, target, dto.invoiceId, dto.version, dto.remainderPaymentMethodCode, cashierShiftId, drawerAccountId, paymentMethods, mixedEnabled, meta);
     });
   }
 
   /** "Đánh dấu chưa thu" (huỷ nhầm) — lý do bắt buộc, ghi audit trước/sau. */
-  async revertPayment(tenantId: string, branchId: string, actorId: string, encounterId: string, dto: RevertInvoicePaymentRequest, meta: RequestMeta): Promise<InvoiceDto> {
+  async revertPayment(tenantId: string, branchId: string, actorId: string, target: InvoiceTarget, dto: RevertInvoicePaymentRequest, meta: RequestMeta): Promise<InvoiceDto> {
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
-      const invoice = await this.resolveTargetInvoice(tx, tenantId, branchId, encounterId, dto.invoiceId);
+      const invoice = await this.resolveTargetInvoice(tx, tenantId, branchId, target, dto.invoiceId);
       if (!invoice) {
         throw new NotFoundException();
       }
@@ -540,7 +591,7 @@ export class InvoiceService {
 
       const count = await this.invoiceRepository.revertPayment(tx, tenantId, invoice.id, dto.version, actorId);
       if (count === 0) {
-        const recheck = await this.resolveTargetInvoice(tx, tenantId, branchId, encounterId, dto.invoiceId);
+        const recheck = await this.resolveTargetInvoice(tx, tenantId, branchId, target, dto.invoiceId);
         if (recheck?.status === 'UNPAID') {
           throw new InvoiceNotPaidError();
         }
@@ -556,10 +607,13 @@ export class InvoiceService {
       // thể chỉ 1 trong 2 dòng là WALLET).
       for (const p of invoice.activePayments) {
         if (p.method === 'WALLET') {
-          await this.walletService.creditBack(tx, tenantId, actorId, invoice.encounter.patient.id, p.amount, invoice.id, 'Đánh dấu chưa thu', meta);
+          await this.walletService.creditBack(tx, tenantId, actorId, invoice.patientId, p.amount, invoice.id, 'Đánh dấu chưa thu', meta);
         }
       }
       await this.paymentRepository.voidActive(tx, tenantId, invoice.id, actorId, dto.reason);
+      // Hoá đơn "Gói tiêm" thu nhầm → gói về "Chờ thanh toán" (#341 lát 3b).
+      const packId = this.packIdOf(invoice);
+      if (packId) await this.vaccinePackBilling.onPaymentReverted(tx, tenantId, packId, actorId);
 
       await writeAuditLog(tx, tenantId, {
         actorId,
@@ -572,7 +626,7 @@ export class InvoiceService {
         userAgent: meta.userAgent,
       });
 
-      const updated = await this.resolveTargetInvoice(tx, tenantId, branchId, encounterId, dto.invoiceId);
+      const updated = await this.resolveTargetInvoice(tx, tenantId, branchId, target, dto.invoiceId);
       return toInvoiceResponse(updated!);
     });
   }
@@ -584,7 +638,7 @@ export class InvoiceService {
    * Chỉ hoàn TOÀN PHẦN ở v1 — số tiền lấy đúng tổng `activePayments` đã thu (đã trừ chiết khấu nếu
    * có, xem `markPaid()`/`payWithWalletCore()`), không nhận từ client.
    */
-  async refund(tenantId: string, branchId: string, actorId: string, encounterId: string, dto: RefundInvoiceRequest, meta: RequestMeta): Promise<InvoiceDto> {
+  async refund(tenantId: string, branchId: string, actorId: string, target: InvoiceTarget, dto: RefundInvoiceRequest, meta: RequestMeta): Promise<InvoiceDto> {
     // "Đa thu ngân"/"Thủ quỹ riêng" — xem comment ở markPaid() phía trên.
     const [cashierShiftId, drawerAccountId, paymentMethods] = await Promise.all([
       this.cashierShiftReader.getRelevantOpenShiftId(tenantId, branchId, actorId),
@@ -592,14 +646,18 @@ export class InvoiceService {
       this.referenceCatalogReader.listByCategory(tenantId, 'PAYMENT_METHOD'),
     ]);
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
-      const invoice = await this.resolveTargetInvoice(tx, tenantId, branchId, encounterId, dto.invoiceId);
+      const invoice = await this.resolveTargetInvoice(tx, tenantId, branchId, target, dto.invoiceId);
       if (!invoice) {
         throw new NotFoundException();
       }
-      const encounterCancelled = invoice.encounter.status === 'CANCELLED';
-      if (!canRefundInvoice({ invoiceStatus: invoice.status, encounterCancelled })) {
-        // Chặn ĐỒNG THỜI 2 điều kiện: phiếu phải đang PAID (chưa hoàn lần nào) VÀ lượt khám phải
-        // đã thực sự bị huỷ — tránh hoàn nhầm cho ca vẫn đang khám bình thường.
+      const packId = this.packIdOf(invoice);
+      // Hoá đơn có lượt khám: chặn ĐỒNG THỜI 2 điều kiện — phiếu phải đang PAID (chưa hoàn lần nào) VÀ lượt khám phải đã thực sự bị huỷ, tránh hoàn nhầm
+      // cho ca vẫn đang khám bình thường. Hoá đơn "Gói tiêm" (#341 lát 3b) không có lượt khám: hoàn được khi đã thu; module tiêm chủng tự chặn qua port
+      // bên dưới nếu gói không còn hoàn được.
+      const refundable = packId
+        ? invoice.status === 'PAID'
+        : canRefundInvoice({ invoiceStatus: invoice.status, encounterCancelled: invoice.encounter?.status === 'CANCELLED' });
+      if (!refundable) {
         throw new InvoiceNotRefundableError();
       }
 
@@ -636,9 +694,10 @@ export class InvoiceService {
         await this.paymentRepository.createRefund(tx, tenantId, actorId, invoice.id, p.method, amount, refundedAt, dto.reason, cashierShiftId, cashAccountId);
         refundedTotal += amount;
         if (p.method === 'WALLET') {
-          await this.walletService.creditBack(tx, tenantId, actorId, invoice.encounter.patient.id, amount, invoice.id, 'Hoàn tiền do huỷ lượt khám', meta);
+          await this.walletService.creditBack(tx, tenantId, actorId, invoice.patientId, amount, invoice.id, packId ? 'Hoàn tiền gói tiêm' : 'Hoàn tiền do huỷ lượt khám', meta);
         }
       }
+      if (packId) await this.vaccinePackBilling.onRefunded(tx, tenantId, packId, actorId);
 
       await writeAuditLog(tx, tenantId, {
         actorId,
@@ -651,15 +710,15 @@ export class InvoiceService {
         userAgent: meta.userAgent,
       });
 
-      const updated = await this.resolveTargetInvoice(tx, tenantId, branchId, encounterId, dto.invoiceId);
+      const updated = await this.resolveTargetInvoice(tx, tenantId, branchId, target, dto.invoiceId);
       return toInvoiceResponse(updated!);
     });
   }
 
   /** "Lưu tạm" (F8) — lễ tân đang nhập dở phương thức/tiền khách đưa, chưa "Thu tiền". */
-  async saveDraft(tenantId: string, branchId: string, actorId: string, encounterId: string, dto: SaveInvoiceDraftRequest, meta: RequestMeta): Promise<InvoiceDto> {
+  async saveDraft(tenantId: string, branchId: string, actorId: string, target: InvoiceTarget, dto: SaveInvoiceDraftRequest, meta: RequestMeta): Promise<InvoiceDto> {
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
-      const invoice = await this.resolveTargetInvoice(tx, tenantId, branchId, encounterId, dto.invoiceId);
+      const invoice = await this.resolveTargetInvoice(tx, tenantId, branchId, target, dto.invoiceId);
       if (!invoice) {
         throw new NotFoundException();
       }
@@ -683,7 +742,7 @@ export class InvoiceService {
         ip: meta.ip,
         userAgent: meta.userAgent,
       });
-      const updated = await this.resolveTargetInvoice(tx, tenantId, branchId, encounterId, dto.invoiceId);
+      const updated = await this.resolveTargetInvoice(tx, tenantId, branchId, target, dto.invoiceId);
       return toInvoiceResponse(updated!);
     });
   }
@@ -696,17 +755,21 @@ export class InvoiceService {
    * lẫn nhau đã ở tầng schema (`applyInvoiceDiscountRequestSchema`, discriminated union theo
    * `mode`) — service không cần kiểm tra lại.
    */
-  async applyDiscount(tenantId: string, branchId: string, actorId: string, encounterId: string, dto: ApplyInvoiceDiscountRequest, meta: RequestMeta): Promise<InvoiceDto> {
+  async applyDiscount(tenantId: string, branchId: string, actorId: string, target: InvoiceTarget, dto: ApplyInvoiceDiscountRequest, meta: RequestMeta): Promise<InvoiceDto> {
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
-      const invoice = await this.resolveTargetInvoice(tx, tenantId, branchId, encounterId, dto.invoiceId);
+      const invoice = await this.resolveTargetInvoice(tx, tenantId, branchId, target, dto.invoiceId);
       if (!invoice) {
         throw new NotFoundException();
+      }
+      // Giá gói tiêm (kể cả phần hạ thêm có mức trần) chốt lúc bán — không chiết khấu thêm ở Thu ngân (#341 lát 3b).
+      if (invoice.invoiceType === 'VACCINE_PACK') {
+        throw new VaccinePackInvoiceDiscountError();
       }
       const before = computeDue(invoice);
 
       const count = await this.invoiceRepository.applyDiscount(tx, tenantId, invoice.id, dto.version, actorId, dto);
       if (count === 0) {
-        const recheck = await this.resolveTargetInvoice(tx, tenantId, branchId, encounterId, dto.invoiceId);
+        const recheck = await this.resolveTargetInvoice(tx, tenantId, branchId, target, dto.invoiceId);
         if (recheck && recheck.status !== 'UNPAID') {
           throw new InvoiceDiscountNotAllowedError();
         }
@@ -724,7 +787,7 @@ export class InvoiceService {
         userAgent: meta.userAgent,
       });
 
-      const updated = await this.resolveTargetInvoice(tx, tenantId, branchId, encounterId, dto.invoiceId);
+      const updated = await this.resolveTargetInvoice(tx, tenantId, branchId, target, dto.invoiceId);
       return toInvoiceResponse(updated!);
     });
   }
@@ -764,9 +827,9 @@ export class InvoiceService {
   }
 
   /** In phiếu thu (BIL-02, dùng chung hạ tầng in với PRE-04) — idempotent, ghi audit lần in. */
-  async markPrinted(tenantId: string, branchId: string, actorId: string, encounterId: string, invoiceId: string | undefined, meta: RequestMeta): Promise<InvoiceDto> {
+  async markPrinted(tenantId: string, branchId: string, actorId: string, target: InvoiceTarget, invoiceId: string | undefined, meta: RequestMeta): Promise<InvoiceDto> {
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
-      const invoice = await this.resolveTargetInvoice(tx, tenantId, branchId, encounterId, invoiceId);
+      const invoice = await this.resolveTargetInvoice(tx, tenantId, branchId, target, invoiceId);
       if (!invoice) {
         throw new NotFoundException();
       }
@@ -779,7 +842,7 @@ export class InvoiceService {
         ip: meta.ip,
         userAgent: meta.userAgent,
       });
-      const updated = await this.resolveTargetInvoice(tx, tenantId, branchId, encounterId, invoiceId);
+      const updated = await this.resolveTargetInvoice(tx, tenantId, branchId, target, invoiceId);
       return toInvoiceResponse(updated!);
     });
   }

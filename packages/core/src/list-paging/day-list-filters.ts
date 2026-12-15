@@ -95,7 +95,10 @@ export type BillingListTab = 'UNPAID' | 'PAID' | 'ALL';
 
 export interface BillingFilterable {
   invoiceNo: string;
-  encounterNo: string;
+  /** `null` với hoá đơn "Gói tiêm" (#341 lát 3b, không lượt khám). */
+  encounterNo: string | null;
+  /** Số phiếu gói (GT-…) của hoá đơn "Gói tiêm"; tìm được như mã lượt khám. */
+  vaccinePackNo?: string | null;
   fullName: string;
   patientCode: string;
   status: string;
@@ -106,11 +109,11 @@ export function matchesBillingTab(item: BillingFilterable, tab: BillingListTab):
   return tab === 'UNPAID' ? item.status === 'UNPAID' : item.status === 'PAID';
 }
 
-/** Mã phiếu thu, mã lượt khám, họ tên, mã bệnh nhân (không phân biệt hoa/thường); từ khoá rỗng khớp tất cả. */
+/** Mã phiếu thu, mã lượt khám (hoặc số phiếu gói tiêm), họ tên, mã bệnh nhân (không phân biệt hoa/thường); từ khoá rỗng khớp tất cả. */
 export function matchesBillingSearch(item: BillingFilterable, query: string | undefined): boolean {
   const q = (query ?? '').trim().toLowerCase();
   if (q === '') return true;
-  return item.invoiceNo.toLowerCase().includes(q) || item.encounterNo.toLowerCase().includes(q) || item.fullName.toLowerCase().includes(q) || item.patientCode.toLowerCase().includes(q);
+  return [item.invoiceNo, item.encounterNo, item.vaccinePackNo, item.fullName, item.patientCode].some((value) => value?.toLowerCase().includes(q) ?? false);
 }
 
 export interface BillingTabCounts {

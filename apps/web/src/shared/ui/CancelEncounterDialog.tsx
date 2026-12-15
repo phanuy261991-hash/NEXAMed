@@ -33,7 +33,7 @@ export function CancelEncounterDialog({
 }) {
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const invoiceQuery = useBillingInvoiceQuery(encounterId);
+  const invoiceQuery = useBillingInvoiceQuery({ encounterId });
   const mutation = useCancelEncounterMutation();
 
   const invoicePaid = invoiceQuery.data?.status === 'PAID';

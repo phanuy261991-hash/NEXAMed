@@ -5,6 +5,8 @@ import { VaccineService } from './vaccine.service';
 import { VaccinePackTemplateController } from './vaccine-pack-template.controller';
 import { VaccinePackTemplateRepository } from './vaccine-pack-template.repository';
 import { VaccinePackTemplateService } from './vaccine-pack-template.service';
+import { VaccinePackRepository } from './vaccine-pack.repository';
+import { VaccinePackPaymentService } from './vaccine-pack-payment.service';
 
 /**
  * Danh mục vắc-xin + lịch mũi + sản phẩm (docs/DECISIONS.md #341, N4 lát 2) và gói tiêm mẫu (lát 3a). Guard gói "Tiêm chủng" lấy từ `TenantModuleModule` (global);
@@ -12,7 +14,7 @@ import { VaccinePackTemplateService } from './vaccine-pack-template.service';
  */
 @Module({
   controllers: [VaccineController, VaccinePackTemplateController],
-  providers: [VaccineService, VaccineRepository, VaccinePackTemplateService, VaccinePackTemplateRepository],
-  exports: [VaccineRepository],
+  providers: [VaccineService, VaccineRepository, VaccinePackTemplateService, VaccinePackTemplateRepository, VaccinePackRepository, VaccinePackPaymentService],
+  exports: [VaccineRepository, VaccinePackPaymentService],
 })
 export class VaccineModule {}

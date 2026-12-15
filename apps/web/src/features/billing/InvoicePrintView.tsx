@@ -45,12 +45,21 @@ export function InvoicePrintView({
             <p>
               Mã bệnh nhân: <strong>{invoice.patientCode}</strong>
             </p>
-            <p>
-              Mã lượt khám: <strong>{invoice.encounterNo}</strong>
-            </p>
-            <p>
-              Khoa: <strong>{invoice.departmentName}</strong>
-            </p>
+            {invoice.vaccinePack ? (
+              // Hoá đơn gói tiêm (#341) không có lượt khám — in số phiếu gói thay cho Mã lượt khám/Khoa.
+              <p className={compact ? '' : 'col-span-2'}>
+                Gói tiêm: <strong>{invoice.vaccinePack.packNo} · {invoice.vaccinePack.name}</strong>
+              </p>
+            ) : (
+              <>
+                <p>
+                  Mã lượt khám: <strong>{invoice.encounterNo}</strong>
+                </p>
+                <p>
+                  Khoa: <strong>{invoice.departmentName}</strong>
+                </p>
+              </>
+            )}
             {config.insurance?.show && formatInsurancePrintValue(insurance, config.insurance.whenSelfPay) && (
               <p className={compact ? '' : 'col-span-2'}>
                 Số thẻ BHYT: <strong>{formatInsurancePrintValue(insurance, config.insurance.whenSelfPay)}</strong>

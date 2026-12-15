@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { invoiceTypeSchema } from './billing';
 import { withReportScope } from './branch';
 import { revenueGroupSchema } from './report-dashboard';
 
@@ -111,7 +112,7 @@ export type RevenueByMethodReport = z.infer<typeof revenueByMethodReportSchema>;
 export const revenueUnpaidRowSchema = z.object({
   invoiceId: z.string().uuid(),
   invoiceNo: z.string(),
-  invoiceType: z.enum(['SERVICE', 'DRUG', 'PARACLINICAL']),
+  invoiceType: invoiceTypeSchema,
   patientCode: z.string(),
   patientName: z.string(),
   /** Ngày khám. */

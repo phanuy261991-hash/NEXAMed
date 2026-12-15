@@ -326,10 +326,13 @@ export function InvoiceListPage() {
                       <div className="truncate text-xs text-slate-500">{item.patientCode}</div>
                     </div>
                     <div role="cell" className="min-w-0 text-center">
-                      <div className="truncate font-medium text-slate-800">{item.encounterNo}</div>
-                      <div className="truncate text-xs text-slate-500">{formatDateTime(item.checkedInAt)}</div>
+                      {/* Hoá đơn "Gói tiêm" (#341) không có lượt khám: hiện số phiếu gói + giờ chốt gói. */}
+                      <div className="truncate font-medium text-slate-800">{item.encounterNo ?? item.vaccinePackNo}</div>
+                      <div className="truncate text-xs text-slate-500">{formatDateTime(item.listedAt)}</div>
                     </div>
-                    <div role="cell" className="truncate text-center font-medium text-slate-600">{item.departmentName}</div>
+                    <div role="cell" className="truncate text-center font-medium text-slate-600">
+                      {item.invoiceType === 'VACCINE_PACK' ? <StatusBadge tone="accent">Gói tiêm</StatusBadge> : item.departmentName}
+                    </div>
                     {/* Chiết khấu — hiện đúng số tiền THẬT thu/hoàn (`dueAmount`, sau chiết khấu),
                         KHÔNG phải `totalAmount` (gross, trước chiết khấu). */}
                     <div role="cell" className="text-center font-semibold tabular-nums text-slate-900">{formatVnd(item.dueAmount)}</div>
@@ -350,7 +353,7 @@ export function InvoiceListPage() {
                     <div role="cell" className="text-center">
                       <button
                         type="button"
-                        onClick={() => navigate(`/billing/${item.encounterId}?invoiceId=${item.invoiceId}`)}
+                        onClick={() => navigate(item.encounterId ? `/billing/${item.encounterId}?invoiceId=${item.invoiceId}` : `/billing/pack/${item.invoiceId}`)}
                         className={
                           item.status === 'UNPAID'
                             ? 'rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700'

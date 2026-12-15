@@ -334,11 +334,11 @@ export class CashierShiftService implements CashierShiftReaderPort {
         }
         events.set(key, {
           invoiceId: p.invoiceId,
-          encounterId: p.invoice.encounter.id,
+          encounterId: p.invoice.encounter?.id ?? null,
           invoiceNo: p.invoice.invoiceNo,
-          encounterNo: p.invoice.encounter.encounterNo,
-          patientCode: p.invoice.encounter.patient.patientCode,
-          fullName: p.invoice.encounter.patient.fullName,
+          encounterNo: p.invoice.encounter?.encounterNo ?? null,
+          patientCode: p.invoice.patient.patientCode,
+          fullName: p.invoice.patient.fullName,
           type: p.type,
           amount: Number(p.amount),
           paidAt: p.paidAt.toISOString(),

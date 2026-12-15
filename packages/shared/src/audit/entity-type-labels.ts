@@ -25,6 +25,7 @@ const ENTITY_TYPE_LABELS: Record<string, string> = {
   drug_interaction: 'Tương tác thuốc',
   vaccine: 'Vắc-xin',
   vaccine_pack_template: 'Gói tiêm mẫu',
+  vaccine_pack: 'Gói tiêm',
   allergen: 'Dị nguyên',
   allergen_group: 'Nhóm dị nguyên',
   department: 'Khoa/Phòng',

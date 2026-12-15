@@ -39,8 +39,8 @@ function WalletTxDocument({ tx }: { tx: WalletTransaction }) {
   }
   return (
     <span className="inline-flex flex-col items-center gap-0.5">
-      {tx.invoiceId && tx.encounterId ? (
-        <Link to={`/billing/${tx.encounterId}`} className="font-medium text-blue-600 hover:text-blue-700">
+      {tx.invoiceId ? (
+        <Link to={tx.encounterId ? `/billing/${tx.encounterId}` : `/billing/pack/${tx.invoiceId}`} className="font-medium text-blue-600 hover:text-blue-700">
           {tx.invoiceNo}
         </Link>
       ) : (

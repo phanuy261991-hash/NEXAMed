@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle, Pill, Plus, Trash, X } from '@phosphor-icons/react';
-import type { StockIssueLineInput } from '@nexamed/shared';
+import type { InvoiceType, StockIssueLineInput } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
 import { Button } from '../../shared/ui/Button';
 import { PrescriptionKindChip } from '../../shared/ui/PrescriptionKindChip';
@@ -64,7 +64,7 @@ interface SuccessInfo {
   issueNo: string;
   totalAmount: number;
   encounterId: string;
-  attachedInvoice: { invoiceId: string; invoiceNo: string; invoiceType: 'SERVICE' | 'DRUG' | 'PARACLINICAL' } | null;
+  attachedInvoice: { invoiceId: string; invoiceNo: string; invoiceType: InvoiceType } | null;
 }
 
 /** Tự tách 1 số lượng cần phát qua nhiều lô theo thứ tự FEFO (đã sắp sẵn từ BE) — lấy hết lô đang

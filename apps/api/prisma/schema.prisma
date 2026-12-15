@@ -3547,6 +3547,8 @@ enum InvoiceType {
   DRUG
   // Cận lâm sàng GĐ3 (#212) — hoá đơn tiền chỉ định cận lâm sàng RIÊNG (khi hoá đơn khám đã thu), N hoá đơn/lượt khám như DRUG.
   PARACLINICAL
+  // #341 lát 3b — hoá đơn "Gói tiêm": gắn bệnh nhân + chi nhánh bán, KHÔNG lượt khám (loại DUY NHẤT có encounter_id NULL, CHECK ở migration).
+  VACCINE_PACK
 
   @@map("invoice_type")
 }
@@ -3596,7 +3598,8 @@ enum DiscountType {
 model Invoice {
   id                        String        @id @default(dbgenerated("uuidv7()")) @db.Uuid
   tenantId                  String        @map("tenant_id") @db.Uuid
-  encounterId               String        @map("encounter_id") @db.Uuid
+  // NULL CHỈ với hoá đơn "Gói tiêm" (invoiceType VACCINE_PACK) — CHECK `invoice_encounter_by_type_check` (migration 20261215091000).
+  encounterId               String?       @map("encounter_id") @db.Uuid
   // #341 lát 3b — chi nhánh THU và bệnh nhân của hoá đơn, lưu thẳng trên hoá đơn (không suy qua lượt khám): mọi truy vấn lọc chi nhánh/bệnh nhân
   // của hoá đơn, thanh toán, sổ quỹ, báo cáo đọc 2 cột này. Hoá đơn có lượt khám thì 2 cột PHẢI khớp lượt khám — FK 4 cột
   // (tenant_id, encounter_id, branch_id, patient_id) → encounter (ON UPDATE CASCADE, theo khi gộp hồ sơ) khai bằng SQL trong migration
@@ -3636,7 +3639,7 @@ model Invoice {
 
   tenant             Tenant              @relation(fields: [tenantId], references: [id])
   // Composite FK (tenant_id, encounter_id) -> encounter(tenant_id, id): chống trỏ chéo tenant.
-  encounter          Encounter           @relation(fields: [tenantId, encounterId], references: [tenantId, id])
+  encounter          Encounter?          @relation(fields: [tenantId, encounterId], references: [tenantId, id])
   branch             Branch              @relation(fields: [tenantId, branchId], references: [tenantId, id])
   patient            Patient             @relation(fields: [tenantId, patientId], references: [tenantId, id])
   lines              InvoiceLine[]
@@ -3671,6 +3674,8 @@ model InvoiceLine {
   // Cận lâm sàng GĐ3 (#212) — dòng chỉ định lẻ / dòng gói; đúng-1-trong-4 nguồn (CHECK ở migration).
   sourceOrderItemId      String? @map("source_order_item_id") @db.Uuid
   sourceOrderPackageId   String? @map("source_order_package_id") @db.Uuid
+  // #341 lát 3b — dòng "Gói tiêm" (cả gói là một dòng); đúng-1-trong-5 nguồn. Một gói chỉ một dòng còn hiệu lực (unique một phần ở migration).
+  sourceVaccinePackId    String? @map("source_vaccine_pack_id") @db.Uuid
   // examTypeCode/examTypeName GIỮ NGUYÊN bắt buộc cho MỌI dòng (kể cả nguồn tiền thuốc — snapshot
   // luôn mã/tên thuốc vào đúng 2 cột này lúc tạo dòng) để không phải sửa lại toàn bộ tầng hiển thị
   // hoá đơn hiện có (`InvoiceService.toInvoiceResponse()`/in phiếu) — chỉ khác Ý NGHĨA theo nguồn.
@@ -3709,6 +3714,7 @@ model InvoiceLine {
   sourceStockIssueLine StockIssueLine?       @relation(fields: [tenantId, sourceStockIssueLineId], references: [tenantId, id])
   sourceOrderItem      ClinicalOrderItem?    @relation(fields: [tenantId, sourceOrderItemId], references: [tenantId, id])
   sourceOrderPackage   ClinicalOrderPackage? @relation(fields: [tenantId, sourceOrderPackageId], references: [tenantId, id])
+  sourceVaccinePack    VaccinePack?          @relation(fields: [tenantId, sourceVaccinePackId], references: [tenantId, id])
   // Hoàn tiền MỘT PHẦN (#203) — các lần hoàn đã áp lên dòng này (tổng quantity = số đã hoàn).
   refundLines          InvoiceRefundLine[]
 
@@ -4757,8 +4763,9 @@ model VaccinePack {
   tenant   Tenant              @relation(fields: [tenantId], references: [id])
   branch   Branch              @relation(fields: [tenantId, branchId], references: [tenantId, id])
   patient  Patient?            @relation(fields: [tenantId, patientId], references: [tenantId, id])
-  template VaccinePackTemplate @relation(fields: [tenantId, templateId], references: [tenantId, id])
-  items    VaccinePackItem[]
+  template     VaccinePackTemplate @relation(fields: [tenantId, templateId], references: [tenantId, id])
+  items        VaccinePackItem[]
+  invoiceLines InvoiceLine[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, packNo])

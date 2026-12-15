@@ -29,6 +29,7 @@ import { TechnicalServiceModule } from './modules/technical-service/technical-se
 import { PricingModule } from './modules/pricing/pricing.module';
 import { ClinicalOrderModule } from './modules/clinical-order/clinical-order.module';
 import { ClinicalOrderCancellationModule } from './modules/clinical-order/clinical-order-cancellation.module';
+import { VaccinePackBillingModule } from './modules/vaccine/vaccine-pack-billing.module';
 import { ParaclinicalProgressReaderModule } from './modules/clinical-order/paraclinical-progress-reader.module';
 import { ServiceConsumptionDeclineModule } from './modules/inventory/service-consumption-decline.module';
 import { EncounterBillingReaderModule } from './modules/billing/encounter-billing-reader.module';
@@ -109,6 +110,7 @@ import { TenantContextMiddleware } from './common/tenant-context.middleware';
     ParaclinicalResultsReaderModule,
     // Huỷ lượt khám → đóng dòng chỉ định chưa bắt đầu (#219) — `@Global()`, cùng khuôn trên.
     ClinicalOrderCancellationModule,
+    VaccinePackBillingModule,
     // Bỏ dịch vụ ở quầy thu ngân → xử lý vật tư tiêu hao đã ghi (#297 GĐ4) — `@Global()`, cùng khuôn trên.
     ServiceConsumptionDeclineModule,
     ParaclinicalProgressReaderModule,

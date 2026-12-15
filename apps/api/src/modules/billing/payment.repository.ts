@@ -141,7 +141,9 @@ export class PaymentRepository {
         invoice: {
           select: {
             invoiceNo: true,
-            encounter: { select: { id: true, encounterNo: true, patient: { select: { patientCode: true, fullName: true } } } },
+            // Lượt khám trống với hoá đơn "Gói tiêm" (#341 lát 3b) — bệnh nhân đọc từ chính hoá đơn.
+            encounter: { select: { id: true, encounterNo: true } },
+            patient: { select: { patientCode: true, fullName: true } },
           },
         },
       },

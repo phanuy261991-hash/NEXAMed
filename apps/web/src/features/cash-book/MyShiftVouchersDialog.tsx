@@ -16,8 +16,8 @@ interface ActivityRow {
   id: string;
   timeIso: string;
   kind: 'invoice' | 'voucher';
-  /** Chỉ có với `kind==='invoice'` — để bấm "Xem" mở đúng hoá đơn. */
-  encounterId?: string;
+  /** Chỉ có với `kind==='invoice'` — để bấm "Xem" mở đúng hoá đơn. `null` = hoá đơn gói tiêm (#341, không có lượt khám). */
+  encounterId?: string | null;
   invoiceId?: string;
   kindLabel: string;
   label: string;
@@ -68,7 +68,7 @@ export function MyShiftVouchersDialog({ shift, onClose }: { shift: CashierShiftD
         invoiceId: item.invoiceId,
         kindLabel: isRefund ? 'Hoàn tiền khám' : 'Thu tiền khám',
         label: item.fullName,
-        subLabel: `${item.patientCode} · ${item.encounterNo} · ${item.invoiceNo}${isRefund && item.reason ? ` · ${item.reason}` : ''}`,
+        subLabel: `${item.patientCode} · ${item.encounterNo ? `${item.encounterNo} · ` : ''}${item.invoiceNo}${isRefund && item.reason ? ` · ${item.reason}` : ''}`,
         amount: item.amount,
         positive: !isRefund,
         statusLabel: isRefund ? 'Đã hoàn tiền' : 'Đã thu',
@@ -95,8 +95,8 @@ export function MyShiftVouchersDialog({ shift, onClose }: { shift: CashierShiftD
   const isLoading = invoiceQuery.isPending || voucherQuery.isPending;
 
   function handleRowClick(row: ActivityRow) {
-    if (row.kind === 'invoice' && row.encounterId) {
-      navigate(`/billing/${row.encounterId}?invoiceId=${row.invoiceId}`);
+    if (row.kind === 'invoice' && row.invoiceId) {
+      navigate(row.encounterId ? `/billing/${row.encounterId}?invoiceId=${row.invoiceId}` : `/billing/pack/${row.invoiceId}`);
       onClose();
     } else if (row.kind === 'voucher') {
       setVoucherDetailId(row.id.replace('voucher-', ''));

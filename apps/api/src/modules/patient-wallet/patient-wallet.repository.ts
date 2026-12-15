@@ -19,7 +19,7 @@ export interface WalletTotals {
 }
 
 export interface WalletTransactionRow extends WalletTransaction {
-  invoice: { invoiceNo: string; encounterId: string; branchId: string; branch: { name: string } } | null;
+  invoice: { invoiceNo: string; encounterId: string | null; branchId: string; branch: { name: string } } | null;
   cashVoucher: { voucherNo: string; cashAccount: { branchId: string; branch: { name: string } } } | null;
 }
 

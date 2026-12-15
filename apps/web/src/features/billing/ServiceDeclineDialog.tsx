@@ -30,7 +30,9 @@ function methodLabel(code: string, names: Map<string, string>): string {
  * Bố cục BẢNG đúng khuôn `RefundDrugItemsDialog` (ui-guidelines mục 4.2/12: đầu bảng `border-blue-600`, kẻ giữa hàng, dải tổng cuối).
  */
 export function ServiceDeclineDialog({ invoice, onClose }: { invoice: Invoice; onClose: () => void }) {
-  const previewQuery = useServiceDeclinePreviewQuery(invoice.encounterId, invoice.id);
+  // Chỉ mở với hoá đơn có lượt khám — trang chi tiết ẩn nút này với hoá đơn gói tiêm (#341).
+  const encounterId = invoice.encounterId ?? '';
+  const previewQuery = useServiceDeclinePreviewQuery(encounterId, invoice.id);
   const preview = previewQuery.data;
   const reasonsQuery = useReferenceCatalogQuery('SERVICE_DECLINE_REASON');
   const methodsQuery = useReferenceCatalogQuery('PAYMENT_METHOD');
@@ -43,10 +45,10 @@ export function ServiceDeclineDialog({ invoice, onClose }: { invoice: Invoice; o
   const [consumptionReason, setConsumptionReason] = useState('');
   const unitNameByCode = useUnitNameByCode();
   const [error, setError] = useState<string | null>(null);
-  const mutation = useDeclineServicesMutation(invoice.encounterId);
+  const mutation = useDeclineServicesMutation(encounterId);
 
   const selectedIds = useMemo(() => [...selected], [selected]);
-  const quoteQuery = useServiceDeclineQuoteQuery(invoice.encounterId, invoice.id, selectedIds);
+  const quoteQuery = useServiceDeclineQuoteQuery(encounterId, invoice.id, selectedIds);
   const quote = selectedIds.length > 0 ? quoteQuery.data : undefined;
 
   const reasonOptions = useMemo(() => (reasonsQuery.data?.items ?? []).map((r) => ({ value: r.code, label: r.name })), [reasonsQuery.data]);

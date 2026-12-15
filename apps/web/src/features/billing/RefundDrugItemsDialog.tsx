@@ -45,7 +45,7 @@ export function RefundDrugItemsDialog({ invoice, onClose }: { invoice: Invoice; 
   const [selected, setSelected] = useState<Record<string, { quantity: number; restock: boolean }>>({});
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const mutation = useRefundInvoiceItemsMutation(invoice.encounterId);
+  const mutation = useRefundInvoiceItemsMutation(invoice.encounterId ?? ''); // chỉ mở với hoá đơn có lượt khám (hoá đơn gói tiêm không có dòng thuốc)
 
   const defaultSelection = (line: RefundableLine) => ({ quantity: line.quantity - line.refundedQuantity, restock: true });
 

@@ -26,3 +26,21 @@ export class VaccineDuplicateNameError extends DomainError {
     super('Đã có vắc-xin trùng tên này. Hãy chọn tên khác hoặc mở vắc-xin đã có để sửa.');
   }
 }
+
+/** Hoá đơn "Gói tiêm" không chỉnh chiết khấu ở Thu ngân: giá gói (kể cả phần hạ thêm có mức trần) chốt lúc bán — docs/DECISIONS.md #341 lát 3b. HTTP 409. */
+export class VaccinePackInvoiceDiscountError extends DomainError {
+  readonly code = 'VACCINE_PACK_INVOICE_DISCOUNT';
+
+  constructor() {
+    super('Hoá đơn gói tiêm không chỉnh chiết khấu ở Thu ngân. Muốn đổi giá, hãy sửa gói ở màn Bán gói tiêm.');
+  }
+}
+
+/** Gói tiêm không ở trạng thái phù hợp với thao tác tiền (đã huỷ, chưa chốt, đã thu/đã hoàn) — docs/DECISIONS.md #341 lát 3b. HTTP 409. */
+export class VaccinePackStateError extends DomainError {
+  readonly code = 'VACCINE_PACK_STATE';
+
+  constructor() {
+    super('Gói tiêm đã đổi trạng thái (đã huỷ, đã thu hoặc đã hoàn). Hãy tải lại để xem trạng thái mới nhất.');
+  }
+}

@@ -371,3 +371,11 @@ Mockup: https://claude.ai/artifact/SRn9t99kuWYLiJZg678nNC (19 màn; thêm H menu
 - **"Sắp đến"**: số ngày CẤU HÌNH ĐƯỢC ở khối "Tiêm chủng" của Cấu hình phòng khám (mặc định 7); quá ngày dự kiến chưa tiêm hiện "Quá hẹn".
 - **Tab "Gói đã bán hôm nay"** = gói đã THU TIỀN hôm nay tại chi nhánh đang xem.
 - **Công tắc "Tự đặt lịch hẹn thật"**: lịch hẹn loại "Tiêm chủng" KHÔNG gán bác sĩ (bác sĩ trực hôm đó khám sàng lọc lúc tiếp nhận) và KHÔNG có giờ, chỉ đặt theo ngày. Đổi schema (chủ dự án đồng ý): `appointment.doctor_id` cho NULL CHỈ với loại Tiêm chủng (CHECK) + cờ "cả ngày". Màn Lịch hẹn hiện **dải riêng "Tiêm chủng cả ngày: N lượt" đầu ngày** (bấm mở danh sách), không chiếm ô bác sĩ; chế độ Danh sách ghi "Cả ngày" / "—"; cuối ngày chưa đến thì tính vắng mặt. **Cần mockup nhỏ cho dải này, duyệt rõ ràng rồi mới code.**
+
+**Lát 3b mục 2a — hoá đơn "Gói tiêm" ở Thu ngân (15/12/2026, ERD v2.17)**. Tự chọn khi làm, đã báo chủ dự án:
+
+- **Đường riêng theo id hoá đơn**: API `billing/pack-invoices/:invoiceId` (xem, thu, thu ví, nạp + thu ví, huỷ thu, hoàn, lưu tạm, in — cùng quyền đường lượt khám), web `/billing/pack/:id` dùng lại màn chi tiết hoá đơn. Loại khác / chi nhánh khác / công ty khác → 404.
+- **Không chiết khấu ở Thu ngân** cho hoá đơn gói (giá gói đã chốt lúc bán, hạ thêm làm ở màn bán) — `VACCINE_PACK_INVOICE_DISCOUNT` (409). Không hoàn từng dòng (cả gói là một dòng).
+- **Hoàn tiền khi hoá đơn đã thu** (không cần huỷ lượt khám); chặn "đã tiêm mũi nào" thêm cùng lát ghi nhận mũi tiêm.
+- **Trạng thái gói đi theo tiền trong CÙNG transaction** qua port nhận `tx` (`VACCINE_PACK_BILLING_PORT`): thu → `PAID` + hạn dùng + ngày dự kiến tính lại từ ngày thu; huỷ thu → `PENDING_PAYMENT`; hoàn → `REFUNDED`. Gói sai trạng thái → `VACCINE_PACK_STATE` (409), thao tác tiền lùi theo.
+- Báo cáo tiền (doanh thu, báo cáo ngày, Tổng quan, sổ quỹ tách nhóm) CHƯA tính hoá đơn gói — làm ở mục 2b.

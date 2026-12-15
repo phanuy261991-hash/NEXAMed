@@ -29,6 +29,7 @@ import {
   revertInvoicePayment,
   saveInvoiceDraft,
   topUpAndPayInvoiceWithWallet,
+  type BillingScope,
 } from './invoice.api';
 
 /** "Thu ngân" (danh sách trong ngày) + tổng kết cuối ngày (BIL-04) — 1 ngày/tenant nhỏ, không cursor. */
@@ -63,12 +64,13 @@ export function useBillingInvoiceListQuery(date?: string) {
 }
 
 /** `invoiceId` tuỳ chọn (Kho Thuốc GĐ3, #165) — mở đúng hoá đơn đó thay vì mặc định hoá đơn SERVICE. */
-export function useBillingInvoiceQuery(encounterId: string, invoiceId?: string, enabled = true) {
+export function useBillingInvoiceQuery(scope: BillingScope, invoiceId?: string, enabled = true) {
   const { tenantId } = useAppConfig();
+  const key = 'packInvoiceId' in scope ? ['pack', scope.packInvoiceId] : [scope.encounterId, invoiceId ?? ''];
   return useQuery({
-    queryKey: queryKey(tenantId, 'invoice', 'detail', encounterId, invoiceId ?? ''),
-    queryFn: () => getBillingInvoice(encounterId, invoiceId),
-    enabled: enabled && encounterId !== '',
+    queryKey: queryKey(tenantId, 'invoice', 'detail', ...key),
+    queryFn: () => getBillingInvoice(scope, invoiceId),
+    enabled: enabled && ('packInvoiceId' in scope ? scope.packInvoiceId !== '' : scope.encounterId !== ''),
   });
 }
 
@@ -78,12 +80,12 @@ function useInvalidateInvoice() {
   return () => queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'invoice') });
 }
 
-export function useMarkInvoicePaidMutation(encounterId: string) {
+export function useMarkInvoicePaidMutation(scope: BillingScope) {
   const { tenantId } = useAppConfig();
   const queryClient = useQueryClient();
   const invalidate = useInvalidateInvoice();
   return useMutation({
-    mutationFn: (body: MarkInvoicePaidRequest) => markInvoicePaid(encounterId, body),
+    mutationFn: (body: MarkInvoicePaidRequest) => markInvoicePaid(scope, body),
     // Thu tiền xong có thể mở khoá "Hàng đợi khám" ngay (gate theo thanh toán) — làm mới cả
     // 'reception' để bác sĩ thấy đúng, không cần F5 thủ công.
     onSuccess: () => {
@@ -94,12 +96,12 @@ export function useMarkInvoicePaidMutation(encounterId: string) {
 }
 
 /** Ví tạm ứng — trừ số dư ví HIỆN CÓ. Cùng invalidate 'reception' như `useMarkInvoicePaidMutation` (mở khoá "Hàng đợi khám" ngay). */
-export function usePayInvoiceWithWalletMutation(encounterId: string) {
+export function usePayInvoiceWithWalletMutation(scope: BillingScope) {
   const { tenantId } = useAppConfig();
   const queryClient = useQueryClient();
   const invalidate = useInvalidateInvoice();
   return useMutation({
-    mutationFn: (body: PayInvoiceWithWalletRequest) => payInvoiceWithWallet(encounterId, body),
+    mutationFn: (body: PayInvoiceWithWalletRequest) => payInvoiceWithWallet(scope, body),
     onSuccess: () => {
       void invalidate();
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'reception') });
@@ -109,12 +111,12 @@ export function usePayInvoiceWithWalletMutation(encounterId: string) {
 }
 
 /** Ví tạm ứng — nạp thêm rồi trừ ngay (Luồng "Nạp phần thiếu"/"Nạp mức chuẩn"). */
-export function useTopUpAndPayInvoiceWithWalletMutation(encounterId: string) {
+export function useTopUpAndPayInvoiceWithWalletMutation(scope: BillingScope) {
   const { tenantId } = useAppConfig();
   const queryClient = useQueryClient();
   const invalidate = useInvalidateInvoice();
   return useMutation({
-    mutationFn: (body: TopUpAndPayInvoiceWithWalletRequest) => topUpAndPayInvoiceWithWallet(encounterId, body),
+    mutationFn: (body: TopUpAndPayInvoiceWithWalletRequest) => topUpAndPayInvoiceWithWallet(scope, body),
     onSuccess: () => {
       void invalidate();
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'reception') });
@@ -123,12 +125,12 @@ export function useTopUpAndPayInvoiceWithWalletMutation(encounterId: string) {
   });
 }
 
-export function useRevertInvoicePaymentMutation(encounterId: string) {
+export function useRevertInvoicePaymentMutation(scope: BillingScope) {
   const { tenantId } = useAppConfig();
   const queryClient = useQueryClient();
   const invalidate = useInvalidateInvoice();
   return useMutation({
-    mutationFn: (body: RevertInvoicePaymentRequest) => revertInvoicePayment(encounterId, body),
+    mutationFn: (body: RevertInvoicePaymentRequest) => revertInvoicePayment(scope, body),
     onSuccess: () => {
       void invalidate();
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'reception') });
@@ -137,12 +139,12 @@ export function useRevertInvoicePaymentMutation(encounterId: string) {
 }
 
 /** #085 — hoàn tiền cho lượt khám đã huỷ. Nút chỉ hiện với vai trò có `invoice.refund` (mặc định chỉ `clinic_admin`). */
-export function useRefundInvoiceMutation(encounterId: string) {
+export function useRefundInvoiceMutation(scope: BillingScope) {
   const { tenantId } = useAppConfig();
   const queryClient = useQueryClient();
   const invalidate = useInvalidateInvoice();
   return useMutation({
-    mutationFn: (body: RefundInvoiceRequest) => refundInvoice(encounterId, body),
+    mutationFn: (body: RefundInvoiceRequest) => refundInvoice(scope, body),
     onSuccess: () => {
       void invalidate();
       // Tổng kết cuối ngày đổi (paidTotalAmount/refundedTotalAmount/netTotalAmount) — làm mới luôn.
@@ -227,10 +229,10 @@ export function useApplyInvoiceDiscountMutation(encounterId: string) {
   });
 }
 
-export function useSaveInvoiceDraftMutation(encounterId: string) {
+export function useSaveInvoiceDraftMutation(scope: BillingScope) {
   const invalidate = useInvalidateInvoice();
   return useMutation({
-    mutationFn: (body: SaveInvoiceDraftRequest) => saveInvoiceDraft(encounterId, body),
+    mutationFn: (body: SaveInvoiceDraftRequest) => saveInvoiceDraft(scope, body),
     onSuccess: () => void invalidate(),
   });
 }
@@ -244,10 +246,10 @@ export function usePrintCombinedInvoicesMutation(encounterId: string) {
   });
 }
 
-export function usePrintInvoiceMutation(encounterId: string, invoiceId?: string) {
+export function usePrintInvoiceMutation(scope: BillingScope, invoiceId?: string) {
   const invalidate = useInvalidateInvoice();
   return useMutation({
-    mutationFn: () => printInvoice(encounterId, invoiceId),
+    mutationFn: () => printInvoice(scope, invoiceId),
     onSuccess: () => void invalidate(),
   });
 }

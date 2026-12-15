@@ -1,5 +1,6 @@
 import { forwardRef, Module } from '@nestjs/common';
 import { InvoiceController } from './invoice.controller';
+import { PackInvoiceController } from './pack-invoice.controller';
 import { InvoiceService } from './invoice.service';
 import { InvoiceRefundService } from './invoice-refund.service';
 import { InvoiceRefundRepository } from './invoice-refund.repository';
@@ -41,7 +42,7 @@ import { PatientModule } from '../patient/patient.module';
  */
 @Module({
   imports: [ClinicModule, forwardRef(() => CashierShiftModule), CashBookModule, ReferenceCatalogModule, PatientWalletModule, forwardRef(() => InventoryModule), PatientModule],
-  controllers: [InvoiceController],
+  controllers: [InvoiceController, PackInvoiceController],
   providers: [InvoiceService, InvoiceRefundService, InvoiceRefundRepository, InvoiceRepository, PaymentRepository],
   exports: [InvoiceRepository, PaymentRepository, InvoiceRefundService],
 })

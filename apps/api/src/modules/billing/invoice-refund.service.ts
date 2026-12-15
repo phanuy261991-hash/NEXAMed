@@ -354,7 +354,7 @@ export class InvoiceRefundService {
         refundId,
       );
       if (allocation.method === 'WALLET') {
-        await this.walletService.creditBack(tx, ctx.tenantId, ctx.actorId, invoice.encounter.patient.id, BigInt(allocation.amount), invoice.id, walletNote, meta);
+        await this.walletService.creditBack(tx, ctx.tenantId, ctx.actorId, invoice.patientId, BigInt(allocation.amount), invoice.id, walletNote, meta);
       }
     }
   }

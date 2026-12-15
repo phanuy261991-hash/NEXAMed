@@ -214,6 +214,7 @@ export const SAMPLE_INVOICE: Invoice = {
   fullName: 'Lý Thị Hoài Thương',
   departmentName: 'Khoa Nội tổng quát',
   encounterVersion: 1,
+  vaccinePack: null,
   printedAt: null,
   pendingPaymentMethod: null,
   pendingCashReceivedAmount: null,

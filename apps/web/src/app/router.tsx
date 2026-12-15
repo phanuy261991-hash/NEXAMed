@@ -222,6 +222,8 @@ export const router = createBrowserRouter([
       { path: 'billing', element: <RequirePermissionRoute module="invoice" action="read"><InvoiceListPage /></RequirePermissionRoute> },
       { path: 'billing/cashier-shifts', element: <RequirePermissionRoute module="cashier_shift" action="read" minScope="department"><CashierShiftListPage /></RequirePermissionRoute> },
       { path: 'billing/:encounterId', element: <RequirePermissionRoute module="invoice" action="read"><InvoiceDetailPage /></RequirePermissionRoute> },
+      // Hoá đơn "Gói tiêm" (#341 lát 3b) — không có lượt khám, mở theo id hoá đơn.
+      { path: 'billing/pack/:packInvoiceId', element: <RequirePermissionRoute module="invoice" action="read"><InvoiceDetailPage /></RequirePermissionRoute> },
       // Sổ quỹ & Thu chi (GĐ1) — không có mục sidebar riêng cho chi tiết (mở bằng dialog tại chỗ).
       { path: 'cash-book/vouchers', element: <RequirePermissionRoute module="cash_voucher" action="read"><CashVoucherListPage /></RequirePermissionRoute> },
       // Sổ quỹ & Thu chi Giai đoạn 2 — Sổ quỹ (cash_voucher.read, cùng quyền Phiếu thu/chi) + Báo

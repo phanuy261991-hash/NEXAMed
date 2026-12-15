@@ -33,42 +33,66 @@ export async function getBillingInvoiceList(date?: string, paging?: BillingListP
   ) as ListBillingInvoicesResponse;
 }
 
-export async function getBillingInvoice(encounterId: string, invoiceId?: string): Promise<InvoiceResponse> {
+/**
+ * Đích của thao tác Thu ngân: hoá đơn theo lượt khám (`/billing/invoices/{encounterId}`), hoặc hoá đơn "Gói tiêm" theo id (`/billing/pack-invoices/{invoiceId}`,
+ * #341 lát 3b — không có lượt khám). Thân request/response giống nhau.
+ */
+export type BillingScope = { encounterId: string } | { packInvoiceId: string };
+
+export async function getBillingInvoice(scope: BillingScope, invoiceId?: string): Promise<InvoiceResponse> {
+  const client = getApiClient();
   return unwrap(
-    await getApiClient().GET('/api/v1/billing/invoices/{encounterId}', { params: { path: { encounterId }, query: { invoiceId } } }),
+    'packInvoiceId' in scope
+      ? await client.GET('/api/v1/billing/pack-invoices/{invoiceId}', { params: { path: { invoiceId: scope.packInvoiceId } } })
+      : await client.GET('/api/v1/billing/invoices/{encounterId}', { params: { path: { encounterId: scope.encounterId }, query: { invoiceId } } }),
   ) as InvoiceResponse;
 }
 
-export async function markInvoicePaid(encounterId: string, body: MarkInvoicePaidRequest): Promise<Invoice> {
+export async function markInvoicePaid(scope: BillingScope, body: MarkInvoicePaidRequest): Promise<Invoice> {
+  const client = getApiClient();
   return unwrap(
-    await getApiClient().POST('/api/v1/billing/invoices/{encounterId}/pay', { params: { path: { encounterId } }, body }),
+    'packInvoiceId' in scope
+      ? await client.POST('/api/v1/billing/pack-invoices/{invoiceId}/pay', { params: { path: { invoiceId: scope.packInvoiceId } }, body })
+      : await client.POST('/api/v1/billing/invoices/{encounterId}/pay', { params: { path: { encounterId: scope.encounterId } }, body }),
   ) as Invoice;
 }
 
 /** Ví tạm ứng — trừ số dư ví HIỆN CÓ (không nạp thêm). */
-export async function payInvoiceWithWallet(encounterId: string, body: PayInvoiceWithWalletRequest): Promise<Invoice> {
+export async function payInvoiceWithWallet(scope: BillingScope, body: PayInvoiceWithWalletRequest): Promise<Invoice> {
+  const client = getApiClient();
   return unwrap(
-    await getApiClient().POST('/api/v1/billing/invoices/{encounterId}/pay-with-wallet', { params: { path: { encounterId } }, body }),
+    'packInvoiceId' in scope
+      ? await client.POST('/api/v1/billing/pack-invoices/{invoiceId}/pay-with-wallet', { params: { path: { invoiceId: scope.packInvoiceId } }, body })
+      : await client.POST('/api/v1/billing/invoices/{encounterId}/pay-with-wallet', { params: { path: { encounterId: scope.encounterId } }, body }),
   ) as Invoice;
 }
 
 /** Ví tạm ứng — nạp thêm vào ví rồi trừ ngay trong 1 lượt (Luồng "Nạp phần thiếu"/"Nạp mức chuẩn"). */
-export async function topUpAndPayInvoiceWithWallet(encounterId: string, body: TopUpAndPayInvoiceWithWalletRequest): Promise<Invoice> {
+export async function topUpAndPayInvoiceWithWallet(scope: BillingScope, body: TopUpAndPayInvoiceWithWalletRequest): Promise<Invoice> {
+  const client = getApiClient();
   return unwrap(
-    await getApiClient().POST('/api/v1/billing/invoices/{encounterId}/topup-and-pay-with-wallet', { params: { path: { encounterId } }, body }),
+    'packInvoiceId' in scope
+      ? await client.POST('/api/v1/billing/pack-invoices/{invoiceId}/topup-and-pay-with-wallet', { params: { path: { invoiceId: scope.packInvoiceId } }, body })
+      : await client.POST('/api/v1/billing/invoices/{encounterId}/topup-and-pay-with-wallet', { params: { path: { encounterId: scope.encounterId } }, body }),
   ) as Invoice;
 }
 
-export async function revertInvoicePayment(encounterId: string, body: RevertInvoicePaymentRequest): Promise<Invoice> {
+export async function revertInvoicePayment(scope: BillingScope, body: RevertInvoicePaymentRequest): Promise<Invoice> {
+  const client = getApiClient();
   return unwrap(
-    await getApiClient().POST('/api/v1/billing/invoices/{encounterId}/revert-payment', { params: { path: { encounterId } }, body }),
+    'packInvoiceId' in scope
+      ? await client.POST('/api/v1/billing/pack-invoices/{invoiceId}/revert-payment', { params: { path: { invoiceId: scope.packInvoiceId } }, body })
+      : await client.POST('/api/v1/billing/invoices/{encounterId}/revert-payment', { params: { path: { encounterId: scope.encounterId } }, body }),
   ) as Invoice;
 }
 
-/** #085 — HOÀN TIỀN cho lượt khám đã huỷ, quyền riêng `invoice.refund` (không phải mọi vai trò gọi được). */
-export async function refundInvoice(encounterId: string, body: RefundInvoiceRequest): Promise<Invoice> {
+/** #085 — HOÀN TIỀN cho lượt khám đã huỷ (hoặc cả gói tiêm, #341), quyền riêng `invoice.refund` (không phải mọi vai trò gọi được). */
+export async function refundInvoice(scope: BillingScope, body: RefundInvoiceRequest): Promise<Invoice> {
+  const client = getApiClient();
   return unwrap(
-    await getApiClient().POST('/api/v1/billing/invoices/{encounterId}/refund', { params: { path: { encounterId } }, body }),
+    'packInvoiceId' in scope
+      ? await client.POST('/api/v1/billing/pack-invoices/{invoiceId}/refund', { params: { path: { invoiceId: scope.packInvoiceId } }, body })
+      : await client.POST('/api/v1/billing/invoices/{encounterId}/refund', { params: { path: { encounterId: scope.encounterId } }, body }),
   ) as Invoice;
 }
 
@@ -100,16 +124,22 @@ export async function declineServices(encounterId: string, body: DeclineServices
   ) as Invoice;
 }
 
-export async function saveInvoiceDraft(encounterId: string, body: SaveInvoiceDraftRequest): Promise<Invoice> {
+export async function saveInvoiceDraft(scope: BillingScope, body: SaveInvoiceDraftRequest): Promise<Invoice> {
+  const client = getApiClient();
   return unwrap(
-    await getApiClient().POST('/api/v1/billing/invoices/{encounterId}/save-draft', { params: { path: { encounterId } }, body }),
+    'packInvoiceId' in scope
+      ? await client.POST('/api/v1/billing/pack-invoices/{invoiceId}/save-draft', { params: { path: { invoiceId: scope.packInvoiceId } }, body })
+      : await client.POST('/api/v1/billing/invoices/{encounterId}/save-draft', { params: { path: { encounterId: scope.encounterId } }, body }),
   ) as Invoice;
 }
 
 /** `invoiceId` tuỳ chọn — bỏ trống = hoá đơn khám (SERVICE), có = đúng hoá đơn đó (hoá đơn thuốc riêng, #202). */
-export async function printInvoice(encounterId: string, invoiceId?: string): Promise<Invoice> {
+export async function printInvoice(scope: BillingScope, invoiceId?: string): Promise<Invoice> {
+  const client = getApiClient();
   return unwrap(
-    await getApiClient().POST('/api/v1/billing/invoices/{encounterId}/print', { params: { path: { encounterId } }, body: { invoiceId } }),
+    'packInvoiceId' in scope
+      ? await client.POST('/api/v1/billing/pack-invoices/{invoiceId}/print', { params: { path: { invoiceId: scope.packInvoiceId } }, body: { invoiceId } })
+      : await client.POST('/api/v1/billing/invoices/{encounterId}/print', { params: { path: { encounterId: scope.encounterId } }, body: { invoiceId } }),
   ) as Invoice;
 }
 

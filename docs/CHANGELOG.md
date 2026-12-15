@@ -2,6 +2,14 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 15/12/2026 — N4 lát 3b mục 1 + 2a: gói tiêm đã bán + hoá đơn "Gói tiêm" ở Thu ngân (`docs/DECISIONS.md` #341)
+
+- **Bảng gói đã bán** `vaccine_pack`, `vaccine_pack_item` (ERD v2.16) + logic giá gói và ngày dự kiến từng mũi ở `packages/core` (chưa có màn bán — mục 5).
+- **Hoá đơn loại "Gói tiêm"** (ERD v2.17): không có lượt khám, một dòng cho cả gói. Thu ngân hiện hoá đơn gói với nhãn "Gói tiêm" và số phiếu `GT-…`; chưa thu thì hiện ở tab "Chưa thu" mọi ngày kể từ ngày chốt gói; tìm được theo số phiếu gói. Màn chi tiết `/billing/pack/:id`: thu tiền mặt/chuyển khoản/ví, huỷ thu, hoàn tiền cả gói, in phiếu thu (ghi "Gói tiêm: GT-… · tên gói"); không chiết khấu, không huỷ lượt khám / bỏ dịch vụ / in gộp.
+- **Thu đủ kích hoạt gói** trong cùng giao dịch: gói "Đã thanh toán", hạn dùng = ngày thu + số tháng, ngày dự kiến tính lại từ ngày thu; huỷ thu đưa gói về "Chờ thanh toán"; hoàn tiền → "Đã hoàn tiền". Nhật ký hoạt động có "Thu tiền / Huỷ thu tiền / Hoàn tiền gói tiêm".
+- Phiếu trong ca, ví tạm ứng mở đúng hoá đơn gói. **Chưa tính vào** doanh thu, báo cáo ngày, Tổng quan, sổ quỹ tách nhóm (mục 2b).
+- **Kiểm**: `pack-invoice-http.spec.ts` 9 ca (gồm chi nhánh khác + công ty B → 404); spec billing/ca thu ngân/ví/vắc-xin 207 đạt; web 207 đạt; `typecheck` + `lint` + `db:check-schema` sạch.
+
 ## 14/12/2026 — N4 lát 3b bước nền: hoá đơn lưu thẳng chi nhánh + bệnh nhân (`docs/DECISIONS.md` #341)
 
 - **Không đổi hành vi người dùng.** Hoá đơn có thêm `branch_id` (chi nhánh thu) và `patient_id`, điền từ lượt khám; CSDL bắt buộc khớp lượt khám (FK 4 cột), không trỏ chéo công ty. Thu ngân, sổ quỹ, chốt ca, ví tạm ứng, Tổng quan và các báo cáo doanh thu/ngày/thuốc/bác sĩ/chất lượng lọc chi nhánh theo cột mới — chuẩn bị cho hoá đơn "Gói tiêm" không có lượt khám.

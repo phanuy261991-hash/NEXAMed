@@ -26,7 +26,8 @@ export type InvoiceStatus = z.infer<typeof invoiceStatusSchema>;
  * nhiều hoá đơn `DRUG`/lượt khám). Trước #165 field này chưa từng lộ ra ngoài DB.
  */
 // `PARACLINICAL` (Cận lâm sàng GĐ3, #212) — hoá đơn tiền chỉ định cận lâm sàng RIÊNG; cũng là nguồn của dòng (`lineSource`).
-export const invoiceTypeSchema = z.enum(['SERVICE', 'DRUG', 'PARACLINICAL']);
+// `VACCINE_PACK` (#341 lát 3b) — hoá đơn "Gói tiêm": gắn bệnh nhân + chi nhánh bán, KHÔNG lượt khám (mọi trường lượt khám bên dưới là `null`).
+export const invoiceTypeSchema = z.enum(['SERVICE', 'DRUG', 'PARACLINICAL', 'VACCINE_PACK']);
 export type InvoiceType = z.infer<typeof invoiceTypeSchema>;
 
 /**
@@ -121,9 +122,14 @@ export const invoiceSiblingSchema = z.object({
 });
 export type InvoiceSibling = z.infer<typeof invoiceSiblingSchema>;
 
+/** Gói tiêm của hoá đơn "Gói tiêm" (#341 lát 3b) — `null` với mọi loại hoá đơn khác. */
+export const invoiceVaccinePackSchema = z.object({ id: z.string().uuid(), packNo: z.string(), name: z.string() });
+export type InvoiceVaccinePack = z.infer<typeof invoiceVaccinePackSchema>;
+
 export const invoiceSchema = z.object({
   id: z.string().uuid(),
-  encounterId: z.string().uuid(),
+  /** `null` với hoá đơn "Gói tiêm" (không có lượt khám) — kéo theo `encounterNo`/`checkedInAt`/`departmentName`/`encounterVersion` cũng `null`. */
+  encounterId: z.string().uuid().nullable(),
   invoiceNo: z.string(),
   invoiceType: invoiceTypeSchema,
   status: invoiceStatusSchema,
@@ -141,16 +147,17 @@ export const invoiceSchema = z.object({
    * tiền khách đưa/số dư ví phải dùng field này, KHÔNG dùng `totalAmount`. */
   dueAmount: z.number().int(),
   /** Bối cảnh lượt khám/bệnh nhân — gộp sẵn cho màn "Chi tiết thanh toán" (không phải gọi thêm request). */
-  encounterNo: z.string(),
-  checkedInAt: z.string(),
+  encounterNo: z.string().nullable(),
+  checkedInAt: z.string().nullable(),
   patientId: z.string().uuid(),
   patientCode: z.string(),
   fullName: z.string(),
-  departmentName: z.string(),
+  departmentName: z.string().nullable(),
   /** #085 — version của CHÍNH `encounter` (KHÁC `version` ở cuối object này, là version của
    * `invoice`) — cần riêng cho `POST /encounters/:id/cancel` (optimistic lock độc lập với phiếu
    * thu) khi màn Chi tiết thanh toán cho phép "Khách bỏ về/Huỷ lượt khám" ngay tại đây. */
-  encounterVersion: z.number().int(),
+  encounterVersion: z.number().int().nullable(),
+  vaccinePack: invoiceVaccinePackSchema.nullable(),
   printedAt: z.string().nullable(),
   /** "Lưu tạm" (F8) — lễ tân đang nhập dở phương thức/tiền khách đưa, chưa bấm "Thu tiền". */
   pendingPaymentMethod: paymentMethodSchema.nullable(),
@@ -431,14 +438,19 @@ export const billingListItemSchema = z.object({
   /** Kho Thuốc GĐ3 (#165) — phân biệt hoá đơn khám/hoá đơn thuốc riêng ngay ở danh sách, để bấm
    * đúng dòng mở đúng hoá đơn (`InvoiceListPage.tsx` truyền kèm `invoiceId` lúc điều hướng). */
   invoiceType: invoiceTypeSchema,
-  encounterId: z.string().uuid(),
-  encounterNo: z.string(),
-  checkedInAt: z.string(),
+  /** `null` với hoá đơn "Gói tiêm" (#341) — kéo theo các trường lượt khám bên dưới cũng `null`. */
+  encounterId: z.string().uuid().nullable(),
+  encounterNo: z.string().nullable(),
+  checkedInAt: z.string().nullable(),
+  /** Mốc xếp + hiện giờ ở danh sách: giờ tiếp nhận (hoá đơn có lượt khám) hoặc giờ chốt gói (hoá đơn "Gói tiêm"). Khoá sắp của con trỏ. */
+  listedAt: z.string(),
+  /** Số phiếu gói (GT-…) — chỉ hoá đơn "Gói tiêm". */
+  vaccinePackNo: z.string().nullable(),
   patientId: z.string().uuid(),
   patientCode: z.string(),
   fullName: z.string(),
-  departmentId: z.string().uuid(),
-  departmentName: z.string(),
+  departmentId: z.string().uuid().nullable(),
+  departmentName: z.string().nullable(),
   /** Tổng tiền dịch vụ TRƯỚC chiết khấu (gross) — xem `dueAmount` bên dưới cho số tiền thật. */
   totalAmount: z.number().int(),
   discountAmount: z.number().int(),

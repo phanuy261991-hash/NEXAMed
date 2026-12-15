@@ -99,6 +99,13 @@ describe('Thu ngân — tab, tìm kiếm, đếm', () => {
     expect(matchesBillingSearch(b({}), '  ')).toBe(true);
   });
 
+  it('hoá đơn "Gói tiêm" (không lượt khám): tìm theo số phiếu gói, không lỗi khi mã lượt khám trống', () => {
+    const pack = b({ encounterNo: null, vaccinePackNo: 'GT-000012' });
+    expect(matchesBillingSearch(pack, 'gt-000012')).toBe(true);
+    expect(matchesBillingSearch(pack, 'trần thị')).toBe(true);
+    expect(matchesBillingSearch(pack, 'LK2610000064')).toBe(false);
+  });
+
   it('đếm 3 tab: phiếu hoàn/huỷ chỉ nằm trong "Tất cả"', () => {
     const day = [b({ status: 'UNPAID' }), b({ status: 'UNPAID' }), b({ status: 'PAID' }), b({ status: 'REFUNDED' }), b({ status: 'CANCELLED' })];
     expect(computeBillingTabCounts(day)).toEqual({ unpaid: 2, paid: 1, all: 5 });

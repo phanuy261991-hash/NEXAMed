@@ -9630,18 +9630,20 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                     /** Format: uuid */
-                                    encounterId: string;
-                                    encounterNo: string;
-                                    checkedInAt: string;
+                                    encounterId: string | null;
+                                    encounterNo: string | null;
+                                    checkedInAt: string | null;
+                                    listedAt: string;
+                                    vaccinePackNo: string | null;
                                     /** Format: uuid */
                                     patientId: string;
                                     patientCode: string;
                                     fullName: string;
                                     /** Format: uuid */
-                                    departmentId: string;
-                                    departmentName: string;
+                                    departmentId: string | null;
+                                    departmentName: string | null;
                                     totalAmount: number;
                                     discountAmount: number;
                                     dueAmount: number;
@@ -9742,10 +9744,10 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** Format: uuid */
-                                encounterId: string;
+                                encounterId: string | null;
                                 invoiceNo: string;
                                 /** @enum {string} */
-                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                 /** @enum {string} */
                                 status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                 totalAmount: number;
@@ -9764,7 +9766,7 @@ export interface paths {
                                     discountValue: number | null;
                                     discountAmount: number;
                                     /** @enum {string} */
-                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     netAmount: number;
@@ -9779,14 +9781,20 @@ export interface paths {
                                 discountReason: string | null;
                                 discountAmount: number;
                                 dueAmount: number;
-                                encounterNo: string;
-                                checkedInAt: string;
+                                encounterNo: string | null;
+                                checkedInAt: string | null;
                                 /** Format: uuid */
                                 patientId: string;
                                 patientCode: string;
                                 fullName: string;
-                                departmentName: string;
-                                encounterVersion: number;
+                                departmentName: string | null;
+                                encounterVersion: number | null;
+                                vaccinePack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                } | null;
                                 printedAt: string | null;
                                 pendingPaymentMethod: string | null;
                                 pendingCashReceivedAmount: number | null;
@@ -9805,7 +9813,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                     /** @enum {string} */
                                     status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     dueAmount: number;
@@ -9914,10 +9922,10 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** Format: uuid */
-                                encounterId: string;
+                                encounterId: string | null;
                                 invoiceNo: string;
                                 /** @enum {string} */
-                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                 /** @enum {string} */
                                 status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                 totalAmount: number;
@@ -9936,7 +9944,7 @@ export interface paths {
                                     discountValue: number | null;
                                     discountAmount: number;
                                     /** @enum {string} */
-                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     netAmount: number;
@@ -9951,14 +9959,20 @@ export interface paths {
                                 discountReason: string | null;
                                 discountAmount: number;
                                 dueAmount: number;
-                                encounterNo: string;
-                                checkedInAt: string;
+                                encounterNo: string | null;
+                                checkedInAt: string | null;
                                 /** Format: uuid */
                                 patientId: string;
                                 patientCode: string;
                                 fullName: string;
-                                departmentName: string;
-                                encounterVersion: number;
+                                departmentName: string | null;
+                                encounterVersion: number | null;
+                                vaccinePack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                } | null;
                                 printedAt: string | null;
                                 pendingPaymentMethod: string | null;
                                 pendingCashReceivedAmount: number | null;
@@ -9977,7 +9991,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                     /** @enum {string} */
                                     status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     dueAmount: number;
@@ -10114,10 +10128,10 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** Format: uuid */
-                                encounterId: string;
+                                encounterId: string | null;
                                 invoiceNo: string;
                                 /** @enum {string} */
-                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                 /** @enum {string} */
                                 status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                 totalAmount: number;
@@ -10136,7 +10150,7 @@ export interface paths {
                                     discountValue: number | null;
                                     discountAmount: number;
                                     /** @enum {string} */
-                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     netAmount: number;
@@ -10151,14 +10165,20 @@ export interface paths {
                                 discountReason: string | null;
                                 discountAmount: number;
                                 dueAmount: number;
-                                encounterNo: string;
-                                checkedInAt: string;
+                                encounterNo: string | null;
+                                checkedInAt: string | null;
                                 /** Format: uuid */
                                 patientId: string;
                                 patientCode: string;
                                 fullName: string;
-                                departmentName: string;
-                                encounterVersion: number;
+                                departmentName: string | null;
+                                encounterVersion: number | null;
+                                vaccinePack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                } | null;
                                 printedAt: string | null;
                                 pendingPaymentMethod: string | null;
                                 pendingCashReceivedAmount: number | null;
@@ -10177,7 +10197,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                     /** @enum {string} */
                                     status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     dueAmount: number;
@@ -10329,10 +10349,10 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** Format: uuid */
-                                encounterId: string;
+                                encounterId: string | null;
                                 invoiceNo: string;
                                 /** @enum {string} */
-                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                 /** @enum {string} */
                                 status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                 totalAmount: number;
@@ -10351,7 +10371,7 @@ export interface paths {
                                     discountValue: number | null;
                                     discountAmount: number;
                                     /** @enum {string} */
-                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     netAmount: number;
@@ -10366,14 +10386,20 @@ export interface paths {
                                 discountReason: string | null;
                                 discountAmount: number;
                                 dueAmount: number;
-                                encounterNo: string;
-                                checkedInAt: string;
+                                encounterNo: string | null;
+                                checkedInAt: string | null;
                                 /** Format: uuid */
                                 patientId: string;
                                 patientCode: string;
                                 fullName: string;
-                                departmentName: string;
-                                encounterVersion: number;
+                                departmentName: string | null;
+                                encounterVersion: number | null;
+                                vaccinePack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                } | null;
                                 printedAt: string | null;
                                 pendingPaymentMethod: string | null;
                                 pendingCashReceivedAmount: number | null;
@@ -10392,7 +10418,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                     /** @enum {string} */
                                     status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     dueAmount: number;
@@ -10550,10 +10576,10 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** Format: uuid */
-                                encounterId: string;
+                                encounterId: string | null;
                                 invoiceNo: string;
                                 /** @enum {string} */
-                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                 /** @enum {string} */
                                 status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                 totalAmount: number;
@@ -10572,7 +10598,7 @@ export interface paths {
                                     discountValue: number | null;
                                     discountAmount: number;
                                     /** @enum {string} */
-                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     netAmount: number;
@@ -10587,14 +10613,20 @@ export interface paths {
                                 discountReason: string | null;
                                 discountAmount: number;
                                 dueAmount: number;
-                                encounterNo: string;
-                                checkedInAt: string;
+                                encounterNo: string | null;
+                                checkedInAt: string | null;
                                 /** Format: uuid */
                                 patientId: string;
                                 patientCode: string;
                                 fullName: string;
-                                departmentName: string;
-                                encounterVersion: number;
+                                departmentName: string | null;
+                                encounterVersion: number | null;
+                                vaccinePack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                } | null;
                                 printedAt: string | null;
                                 pendingPaymentMethod: string | null;
                                 pendingCashReceivedAmount: number | null;
@@ -10613,7 +10645,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                     /** @enum {string} */
                                     status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     dueAmount: number;
@@ -10896,10 +10928,10 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** Format: uuid */
-                                encounterId: string;
+                                encounterId: string | null;
                                 invoiceNo: string;
                                 /** @enum {string} */
-                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                 /** @enum {string} */
                                 status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                 totalAmount: number;
@@ -10918,7 +10950,7 @@ export interface paths {
                                     discountValue: number | null;
                                     discountAmount: number;
                                     /** @enum {string} */
-                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     netAmount: number;
@@ -10933,14 +10965,20 @@ export interface paths {
                                 discountReason: string | null;
                                 discountAmount: number;
                                 dueAmount: number;
-                                encounterNo: string;
-                                checkedInAt: string;
+                                encounterNo: string | null;
+                                checkedInAt: string | null;
                                 /** Format: uuid */
                                 patientId: string;
                                 patientCode: string;
                                 fullName: string;
-                                departmentName: string;
-                                encounterVersion: number;
+                                departmentName: string | null;
+                                encounterVersion: number | null;
+                                vaccinePack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                } | null;
                                 printedAt: string | null;
                                 pendingPaymentMethod: string | null;
                                 pendingCashReceivedAmount: number | null;
@@ -10959,7 +10997,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                     /** @enum {string} */
                                     status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     dueAmount: number;
@@ -11262,10 +11300,10 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** Format: uuid */
-                                encounterId: string;
+                                encounterId: string | null;
                                 invoiceNo: string;
                                 /** @enum {string} */
-                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                 /** @enum {string} */
                                 status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                 totalAmount: number;
@@ -11284,7 +11322,7 @@ export interface paths {
                                     discountValue: number | null;
                                     discountAmount: number;
                                     /** @enum {string} */
-                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     netAmount: number;
@@ -11299,14 +11337,20 @@ export interface paths {
                                 discountReason: string | null;
                                 discountAmount: number;
                                 dueAmount: number;
-                                encounterNo: string;
-                                checkedInAt: string;
+                                encounterNo: string | null;
+                                checkedInAt: string | null;
                                 /** Format: uuid */
                                 patientId: string;
                                 patientCode: string;
                                 fullName: string;
-                                departmentName: string;
-                                encounterVersion: number;
+                                departmentName: string | null;
+                                encounterVersion: number | null;
+                                vaccinePack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                } | null;
                                 printedAt: string | null;
                                 pendingPaymentMethod: string | null;
                                 pendingCashReceivedAmount: number | null;
@@ -11325,7 +11369,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                     /** @enum {string} */
                                     status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     dueAmount: number;
@@ -11460,10 +11504,10 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** Format: uuid */
-                                encounterId: string;
+                                encounterId: string | null;
                                 invoiceNo: string;
                                 /** @enum {string} */
-                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                 /** @enum {string} */
                                 status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                 totalAmount: number;
@@ -11482,7 +11526,7 @@ export interface paths {
                                     discountValue: number | null;
                                     discountAmount: number;
                                     /** @enum {string} */
-                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     netAmount: number;
@@ -11497,14 +11541,20 @@ export interface paths {
                                 discountReason: string | null;
                                 discountAmount: number;
                                 dueAmount: number;
-                                encounterNo: string;
-                                checkedInAt: string;
+                                encounterNo: string | null;
+                                checkedInAt: string | null;
                                 /** Format: uuid */
                                 patientId: string;
                                 patientCode: string;
                                 fullName: string;
-                                departmentName: string;
-                                encounterVersion: number;
+                                departmentName: string | null;
+                                encounterVersion: number | null;
+                                vaccinePack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                } | null;
                                 printedAt: string | null;
                                 pendingPaymentMethod: string | null;
                                 pendingCashReceivedAmount: number | null;
@@ -11523,7 +11573,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                     /** @enum {string} */
                                     status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     dueAmount: number;
@@ -11637,10 +11687,10 @@ export interface paths {
                                     /** Format: uuid */
                                     id: string;
                                     /** Format: uuid */
-                                    encounterId: string;
+                                    encounterId: string | null;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                     /** @enum {string} */
                                     status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     totalAmount: number;
@@ -11659,7 +11709,7 @@ export interface paths {
                                         discountValue: number | null;
                                         discountAmount: number;
                                         /** @enum {string} */
-                                        lineSource: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                        lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                         stockIssueNo: string | null;
                                         clinicalOrderNo: string | null;
                                         netAmount: number;
@@ -11674,14 +11724,20 @@ export interface paths {
                                     discountReason: string | null;
                                     discountAmount: number;
                                     dueAmount: number;
-                                    encounterNo: string;
-                                    checkedInAt: string;
+                                    encounterNo: string | null;
+                                    checkedInAt: string | null;
                                     /** Format: uuid */
                                     patientId: string;
                                     patientCode: string;
                                     fullName: string;
-                                    departmentName: string;
-                                    encounterVersion: number;
+                                    departmentName: string | null;
+                                    encounterVersion: number | null;
+                                    vaccinePack: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        packNo: string;
+                                        name: string;
+                                    } | null;
                                     printedAt: string | null;
                                     pendingPaymentMethod: string | null;
                                     pendingCashReceivedAmount: number | null;
@@ -11700,7 +11756,7 @@ export interface paths {
                                         invoiceId: string;
                                         invoiceNo: string;
                                         /** @enum {string} */
-                                        invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                        invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                         /** @enum {string} */
                                         status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                         dueAmount: number;
@@ -11831,10 +11887,10 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** Format: uuid */
-                                encounterId: string;
+                                encounterId: string | null;
                                 invoiceNo: string;
                                 /** @enum {string} */
-                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                 /** @enum {string} */
                                 status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                 totalAmount: number;
@@ -11853,7 +11909,7 @@ export interface paths {
                                     discountValue: number | null;
                                     discountAmount: number;
                                     /** @enum {string} */
-                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     netAmount: number;
@@ -11868,14 +11924,20 @@ export interface paths {
                                 discountReason: string | null;
                                 discountAmount: number;
                                 dueAmount: number;
-                                encounterNo: string;
-                                checkedInAt: string;
+                                encounterNo: string | null;
+                                checkedInAt: string | null;
                                 /** Format: uuid */
                                 patientId: string;
                                 patientCode: string;
                                 fullName: string;
-                                departmentName: string;
-                                encounterVersion: number;
+                                departmentName: string | null;
+                                encounterVersion: number | null;
+                                vaccinePack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                } | null;
                                 printedAt: string | null;
                                 pendingPaymentMethod: string | null;
                                 pendingCashReceivedAmount: number | null;
@@ -11894,7 +11956,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                     /** @enum {string} */
                                     status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     dueAmount: number;
@@ -12050,10 +12112,10 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** Format: uuid */
-                                encounterId: string;
+                                encounterId: string | null;
                                 invoiceNo: string;
                                 /** @enum {string} */
-                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                 /** @enum {string} */
                                 status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                 totalAmount: number;
@@ -12072,7 +12134,7 @@ export interface paths {
                                     discountValue: number | null;
                                     discountAmount: number;
                                     /** @enum {string} */
-                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     netAmount: number;
@@ -12087,14 +12149,20 @@ export interface paths {
                                 discountReason: string | null;
                                 discountAmount: number;
                                 dueAmount: number;
-                                encounterNo: string;
-                                checkedInAt: string;
+                                encounterNo: string | null;
+                                checkedInAt: string | null;
                                 /** Format: uuid */
                                 patientId: string;
                                 patientCode: string;
                                 fullName: string;
-                                departmentName: string;
-                                encounterVersion: number;
+                                departmentName: string | null;
+                                encounterVersion: number | null;
+                                vaccinePack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                } | null;
                                 printedAt: string | null;
                                 pendingPaymentMethod: string | null;
                                 pendingCashReceivedAmount: number | null;
@@ -12113,7 +12181,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                     /** @enum {string} */
                                     status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     dueAmount: number;
@@ -12291,10 +12359,10 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** Format: uuid */
-                                encounterId: string;
+                                encounterId: string | null;
                                 invoiceNo: string;
                                 /** @enum {string} */
-                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                 /** @enum {string} */
                                 status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                 totalAmount: number;
@@ -12313,7 +12381,7 @@ export interface paths {
                                     discountValue: number | null;
                                     discountAmount: number;
                                     /** @enum {string} */
-                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     netAmount: number;
@@ -12328,14 +12396,20 @@ export interface paths {
                                 discountReason: string | null;
                                 discountAmount: number;
                                 dueAmount: number;
-                                encounterNo: string;
-                                checkedInAt: string;
+                                encounterNo: string | null;
+                                checkedInAt: string | null;
                                 /** Format: uuid */
                                 patientId: string;
                                 patientCode: string;
                                 fullName: string;
-                                departmentName: string;
-                                encounterVersion: number;
+                                departmentName: string | null;
+                                encounterVersion: number | null;
+                                vaccinePack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                } | null;
                                 printedAt: string | null;
                                 pendingPaymentMethod: string | null;
                                 pendingCashReceivedAmount: number | null;
@@ -12354,7 +12428,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                     /** @enum {string} */
                                     status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     dueAmount: number;
@@ -12443,6 +12517,1633 @@ export interface paths {
                     };
                 };
                 /** @description version không khớp (CONCURRENT_MODIFICATION) hoặc phiếu không còn UNPAID (INVOICE_DISCOUNT_NOT_ALLOWED) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/pack-invoices/{invoiceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chi tiết hoá đơn "Gói tiêm" của chi nhánh đang làm (loại khác / chi nhánh khác → 404) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    invoiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                encounterId: string | null;
+                                invoiceNo: string;
+                                /** @enum {string} */
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
+                                /** @enum {string} */
+                                status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
+                                totalAmount: number;
+                                lines: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    examTypeCode: string;
+                                    examTypeName: string;
+                                    priceTypeCode: string | null;
+                                    unitCode: string | null;
+                                    unitPrice: number;
+                                    quantity: number;
+                                    lineTotal: number;
+                                    /** @enum {string|null} */
+                                    discountType: "PERCENT" | "AMOUNT" | null;
+                                    discountValue: number | null;
+                                    discountAmount: number;
+                                    /** @enum {string} */
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
+                                    stockIssueNo: string | null;
+                                    clinicalOrderNo: string | null;
+                                    netAmount: number;
+                                    refundedQuantity: number;
+                                    refundedAmount: number;
+                                }[];
+                                /** @enum {string} */
+                                discountMode: "NONE" | "TOTAL" | "PER_LINE";
+                                /** @enum {string|null} */
+                                discountType: "PERCENT" | "AMOUNT" | null;
+                                discountValue: number | null;
+                                discountReason: string | null;
+                                discountAmount: number;
+                                dueAmount: number;
+                                encounterNo: string | null;
+                                checkedInAt: string | null;
+                                /** Format: uuid */
+                                patientId: string;
+                                patientCode: string;
+                                fullName: string;
+                                departmentName: string | null;
+                                encounterVersion: number | null;
+                                vaccinePack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                } | null;
+                                printedAt: string | null;
+                                pendingPaymentMethod: string | null;
+                                pendingCashReceivedAmount: number | null;
+                                paymentMethod: string | null;
+                                paidAt: string | null;
+                                payments: {
+                                    method: string;
+                                    amount: number;
+                                }[];
+                                encounterCancelled: boolean;
+                                needsRefund: boolean;
+                                refundedAt: string | null;
+                                refundReason: string | null;
+                                otherInvoices: {
+                                    /** Format: uuid */
+                                    invoiceId: string;
+                                    invoiceNo: string;
+                                    /** @enum {string} */
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
+                                    /** @enum {string} */
+                                    status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
+                                    dueAmount: number;
+                                }[];
+                                refundedAmount: number;
+                                refunds: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    refundNo: string;
+                                    refundedAt: string;
+                                    reason: string;
+                                    totalAmount: number;
+                                    lines: {
+                                        /** Format: uuid */
+                                        invoiceLineId: string;
+                                        itemName: string;
+                                        quantity: number;
+                                        amount: number;
+                                        restocked: boolean;
+                                    }[];
+                                }[];
+                                version: number;
+                            } | null;
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền invoice.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có hoá đơn gói tiêm này ở chi nhánh đang làm */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/pack-invoices/{invoiceId}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Thu tiền hoá đơn gói tiêm — thu đủ thì gói chuyển "Đã thanh toán" */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    invoiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        invoiceId?: string;
+                        method: string;
+                        version: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                encounterId: string | null;
+                                invoiceNo: string;
+                                /** @enum {string} */
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
+                                /** @enum {string} */
+                                status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
+                                totalAmount: number;
+                                lines: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    examTypeCode: string;
+                                    examTypeName: string;
+                                    priceTypeCode: string | null;
+                                    unitCode: string | null;
+                                    unitPrice: number;
+                                    quantity: number;
+                                    lineTotal: number;
+                                    /** @enum {string|null} */
+                                    discountType: "PERCENT" | "AMOUNT" | null;
+                                    discountValue: number | null;
+                                    discountAmount: number;
+                                    /** @enum {string} */
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
+                                    stockIssueNo: string | null;
+                                    clinicalOrderNo: string | null;
+                                    netAmount: number;
+                                    refundedQuantity: number;
+                                    refundedAmount: number;
+                                }[];
+                                /** @enum {string} */
+                                discountMode: "NONE" | "TOTAL" | "PER_LINE";
+                                /** @enum {string|null} */
+                                discountType: "PERCENT" | "AMOUNT" | null;
+                                discountValue: number | null;
+                                discountReason: string | null;
+                                discountAmount: number;
+                                dueAmount: number;
+                                encounterNo: string | null;
+                                checkedInAt: string | null;
+                                /** Format: uuid */
+                                patientId: string;
+                                patientCode: string;
+                                fullName: string;
+                                departmentName: string | null;
+                                encounterVersion: number | null;
+                                vaccinePack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                } | null;
+                                printedAt: string | null;
+                                pendingPaymentMethod: string | null;
+                                pendingCashReceivedAmount: number | null;
+                                paymentMethod: string | null;
+                                paidAt: string | null;
+                                payments: {
+                                    method: string;
+                                    amount: number;
+                                }[];
+                                encounterCancelled: boolean;
+                                needsRefund: boolean;
+                                refundedAt: string | null;
+                                refundReason: string | null;
+                                otherInvoices: {
+                                    /** Format: uuid */
+                                    invoiceId: string;
+                                    invoiceNo: string;
+                                    /** @enum {string} */
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
+                                    /** @enum {string} */
+                                    status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
+                                    dueAmount: number;
+                                }[];
+                                refundedAmount: number;
+                                refunds: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    refundNo: string;
+                                    refundedAt: string;
+                                    reason: string;
+                                    totalAmount: number;
+                                    lines: {
+                                        /** Format: uuid */
+                                        invoiceLineId: string;
+                                        itemName: string;
+                                        quantity: number;
+                                        amount: number;
+                                        restocked: boolean;
+                                    }[];
+                                }[];
+                                version: number;
+                            } | null;
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền invoice.update */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có hoá đơn gói tiêm này ở chi nhánh đang làm */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description CONCURRENT_MODIFICATION, INVOICE_ALREADY_PAID, INVOICE_CLOSED hoặc gói đã đổi trạng thái (VACCINE_PACK_STATE) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/pack-invoices/{invoiceId}/pay-with-wallet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Thu hoá đơn gói tiêm bằng Ví tạm ứng */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    invoiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        invoiceId?: string;
+                        remainderPaymentMethodCode?: string;
+                        version: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                encounterId: string | null;
+                                invoiceNo: string;
+                                /** @enum {string} */
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
+                                /** @enum {string} */
+                                status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
+                                totalAmount: number;
+                                lines: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    examTypeCode: string;
+                                    examTypeName: string;
+                                    priceTypeCode: string | null;
+                                    unitCode: string | null;
+                                    unitPrice: number;
+                                    quantity: number;
+                                    lineTotal: number;
+                                    /** @enum {string|null} */
+                                    discountType: "PERCENT" | "AMOUNT" | null;
+                                    discountValue: number | null;
+                                    discountAmount: number;
+                                    /** @enum {string} */
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
+                                    stockIssueNo: string | null;
+                                    clinicalOrderNo: string | null;
+                                    netAmount: number;
+                                    refundedQuantity: number;
+                                    refundedAmount: number;
+                                }[];
+                                /** @enum {string} */
+                                discountMode: "NONE" | "TOTAL" | "PER_LINE";
+                                /** @enum {string|null} */
+                                discountType: "PERCENT" | "AMOUNT" | null;
+                                discountValue: number | null;
+                                discountReason: string | null;
+                                discountAmount: number;
+                                dueAmount: number;
+                                encounterNo: string | null;
+                                checkedInAt: string | null;
+                                /** Format: uuid */
+                                patientId: string;
+                                patientCode: string;
+                                fullName: string;
+                                departmentName: string | null;
+                                encounterVersion: number | null;
+                                vaccinePack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                } | null;
+                                printedAt: string | null;
+                                pendingPaymentMethod: string | null;
+                                pendingCashReceivedAmount: number | null;
+                                paymentMethod: string | null;
+                                paidAt: string | null;
+                                payments: {
+                                    method: string;
+                                    amount: number;
+                                }[];
+                                encounterCancelled: boolean;
+                                needsRefund: boolean;
+                                refundedAt: string | null;
+                                refundReason: string | null;
+                                otherInvoices: {
+                                    /** Format: uuid */
+                                    invoiceId: string;
+                                    invoiceNo: string;
+                                    /** @enum {string} */
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
+                                    /** @enum {string} */
+                                    status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
+                                    dueAmount: number;
+                                }[];
+                                refundedAmount: number;
+                                refunds: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    refundNo: string;
+                                    refundedAt: string;
+                                    reason: string;
+                                    totalAmount: number;
+                                    lines: {
+                                        /** Format: uuid */
+                                        invoiceLineId: string;
+                                        itemName: string;
+                                        quantity: number;
+                                        amount: number;
+                                        restocked: boolean;
+                                    }[];
+                                }[];
+                                version: number;
+                            } | null;
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền invoice.update */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có hoá đơn gói tiêm này ở chi nhánh đang làm */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description CONCURRENT_MODIFICATION, WALLET_INSUFFICIENT_BALANCE hoặc VACCINE_PACK_STATE */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/pack-invoices/{invoiceId}/topup-and-pay-with-wallet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Nạp ví rồi thu hoá đơn gói tiêm */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    invoiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        invoiceId?: string;
+                        topUpAmount: number;
+                        topUpPaymentMethodCode: string;
+                        /** Format: uuid */
+                        cashAccountId?: string;
+                        remainderPaymentMethodCode?: string;
+                        version: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                encounterId: string | null;
+                                invoiceNo: string;
+                                /** @enum {string} */
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
+                                /** @enum {string} */
+                                status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
+                                totalAmount: number;
+                                lines: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    examTypeCode: string;
+                                    examTypeName: string;
+                                    priceTypeCode: string | null;
+                                    unitCode: string | null;
+                                    unitPrice: number;
+                                    quantity: number;
+                                    lineTotal: number;
+                                    /** @enum {string|null} */
+                                    discountType: "PERCENT" | "AMOUNT" | null;
+                                    discountValue: number | null;
+                                    discountAmount: number;
+                                    /** @enum {string} */
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
+                                    stockIssueNo: string | null;
+                                    clinicalOrderNo: string | null;
+                                    netAmount: number;
+                                    refundedQuantity: number;
+                                    refundedAmount: number;
+                                }[];
+                                /** @enum {string} */
+                                discountMode: "NONE" | "TOTAL" | "PER_LINE";
+                                /** @enum {string|null} */
+                                discountType: "PERCENT" | "AMOUNT" | null;
+                                discountValue: number | null;
+                                discountReason: string | null;
+                                discountAmount: number;
+                                dueAmount: number;
+                                encounterNo: string | null;
+                                checkedInAt: string | null;
+                                /** Format: uuid */
+                                patientId: string;
+                                patientCode: string;
+                                fullName: string;
+                                departmentName: string | null;
+                                encounterVersion: number | null;
+                                vaccinePack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                } | null;
+                                printedAt: string | null;
+                                pendingPaymentMethod: string | null;
+                                pendingCashReceivedAmount: number | null;
+                                paymentMethod: string | null;
+                                paidAt: string | null;
+                                payments: {
+                                    method: string;
+                                    amount: number;
+                                }[];
+                                encounterCancelled: boolean;
+                                needsRefund: boolean;
+                                refundedAt: string | null;
+                                refundReason: string | null;
+                                otherInvoices: {
+                                    /** Format: uuid */
+                                    invoiceId: string;
+                                    invoiceNo: string;
+                                    /** @enum {string} */
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
+                                    /** @enum {string} */
+                                    status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
+                                    dueAmount: number;
+                                }[];
+                                refundedAmount: number;
+                                refunds: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    refundNo: string;
+                                    refundedAt: string;
+                                    reason: string;
+                                    totalAmount: number;
+                                    lines: {
+                                        /** Format: uuid */
+                                        invoiceLineId: string;
+                                        itemName: string;
+                                        quantity: number;
+                                        amount: number;
+                                        restocked: boolean;
+                                    }[];
+                                }[];
+                                version: number;
+                            } | null;
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền patient_wallet.topup */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có hoá đơn gói tiêm này ở chi nhánh đang làm */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description CONCURRENT_MODIFICATION hoặc VACCINE_PACK_STATE */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/pack-invoices/{invoiceId}/revert-payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Đánh dấu chưa thu" hoá đơn gói tiêm — gói về "Chờ thanh toán" */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    invoiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        invoiceId?: string;
+                        reason: string;
+                        version: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                encounterId: string | null;
+                                invoiceNo: string;
+                                /** @enum {string} */
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
+                                /** @enum {string} */
+                                status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
+                                totalAmount: number;
+                                lines: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    examTypeCode: string;
+                                    examTypeName: string;
+                                    priceTypeCode: string | null;
+                                    unitCode: string | null;
+                                    unitPrice: number;
+                                    quantity: number;
+                                    lineTotal: number;
+                                    /** @enum {string|null} */
+                                    discountType: "PERCENT" | "AMOUNT" | null;
+                                    discountValue: number | null;
+                                    discountAmount: number;
+                                    /** @enum {string} */
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
+                                    stockIssueNo: string | null;
+                                    clinicalOrderNo: string | null;
+                                    netAmount: number;
+                                    refundedQuantity: number;
+                                    refundedAmount: number;
+                                }[];
+                                /** @enum {string} */
+                                discountMode: "NONE" | "TOTAL" | "PER_LINE";
+                                /** @enum {string|null} */
+                                discountType: "PERCENT" | "AMOUNT" | null;
+                                discountValue: number | null;
+                                discountReason: string | null;
+                                discountAmount: number;
+                                dueAmount: number;
+                                encounterNo: string | null;
+                                checkedInAt: string | null;
+                                /** Format: uuid */
+                                patientId: string;
+                                patientCode: string;
+                                fullName: string;
+                                departmentName: string | null;
+                                encounterVersion: number | null;
+                                vaccinePack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                } | null;
+                                printedAt: string | null;
+                                pendingPaymentMethod: string | null;
+                                pendingCashReceivedAmount: number | null;
+                                paymentMethod: string | null;
+                                paidAt: string | null;
+                                payments: {
+                                    method: string;
+                                    amount: number;
+                                }[];
+                                encounterCancelled: boolean;
+                                needsRefund: boolean;
+                                refundedAt: string | null;
+                                refundReason: string | null;
+                                otherInvoices: {
+                                    /** Format: uuid */
+                                    invoiceId: string;
+                                    invoiceNo: string;
+                                    /** @enum {string} */
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
+                                    /** @enum {string} */
+                                    status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
+                                    dueAmount: number;
+                                }[];
+                                refundedAmount: number;
+                                refunds: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    refundNo: string;
+                                    refundedAt: string;
+                                    reason: string;
+                                    totalAmount: number;
+                                    lines: {
+                                        /** Format: uuid */
+                                        invoiceLineId: string;
+                                        itemName: string;
+                                        quantity: number;
+                                        amount: number;
+                                        restocked: boolean;
+                                    }[];
+                                }[];
+                                version: number;
+                            } | null;
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền invoice.update */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có hoá đơn gói tiêm này ở chi nhánh đang làm */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description CONCURRENT_MODIFICATION, INVOICE_NOT_PAID hoặc VACCINE_PACK_STATE */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/pack-invoices/{invoiceId}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hoàn tiền cả gói tiêm — gói chuyển "Đã hoàn tiền" */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    invoiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        invoiceId?: string;
+                        reason: string;
+                        version: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                encounterId: string | null;
+                                invoiceNo: string;
+                                /** @enum {string} */
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
+                                /** @enum {string} */
+                                status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
+                                totalAmount: number;
+                                lines: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    examTypeCode: string;
+                                    examTypeName: string;
+                                    priceTypeCode: string | null;
+                                    unitCode: string | null;
+                                    unitPrice: number;
+                                    quantity: number;
+                                    lineTotal: number;
+                                    /** @enum {string|null} */
+                                    discountType: "PERCENT" | "AMOUNT" | null;
+                                    discountValue: number | null;
+                                    discountAmount: number;
+                                    /** @enum {string} */
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
+                                    stockIssueNo: string | null;
+                                    clinicalOrderNo: string | null;
+                                    netAmount: number;
+                                    refundedQuantity: number;
+                                    refundedAmount: number;
+                                }[];
+                                /** @enum {string} */
+                                discountMode: "NONE" | "TOTAL" | "PER_LINE";
+                                /** @enum {string|null} */
+                                discountType: "PERCENT" | "AMOUNT" | null;
+                                discountValue: number | null;
+                                discountReason: string | null;
+                                discountAmount: number;
+                                dueAmount: number;
+                                encounterNo: string | null;
+                                checkedInAt: string | null;
+                                /** Format: uuid */
+                                patientId: string;
+                                patientCode: string;
+                                fullName: string;
+                                departmentName: string | null;
+                                encounterVersion: number | null;
+                                vaccinePack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                } | null;
+                                printedAt: string | null;
+                                pendingPaymentMethod: string | null;
+                                pendingCashReceivedAmount: number | null;
+                                paymentMethod: string | null;
+                                paidAt: string | null;
+                                payments: {
+                                    method: string;
+                                    amount: number;
+                                }[];
+                                encounterCancelled: boolean;
+                                needsRefund: boolean;
+                                refundedAt: string | null;
+                                refundReason: string | null;
+                                otherInvoices: {
+                                    /** Format: uuid */
+                                    invoiceId: string;
+                                    invoiceNo: string;
+                                    /** @enum {string} */
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
+                                    /** @enum {string} */
+                                    status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
+                                    dueAmount: number;
+                                }[];
+                                refundedAmount: number;
+                                refunds: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    refundNo: string;
+                                    refundedAt: string;
+                                    reason: string;
+                                    totalAmount: number;
+                                    lines: {
+                                        /** Format: uuid */
+                                        invoiceLineId: string;
+                                        itemName: string;
+                                        quantity: number;
+                                        amount: number;
+                                        restocked: boolean;
+                                    }[];
+                                }[];
+                                version: number;
+                            } | null;
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền invoice.refund */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có hoá đơn gói tiêm này ở chi nhánh đang làm */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description CONCURRENT_MODIFICATION, INVOICE_NOT_REFUNDABLE hoặc VACCINE_PACK_STATE */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/pack-invoices/{invoiceId}/save-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Lưu tạm" hoá đơn gói tiêm */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    invoiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        invoiceId?: string;
+                        pendingPaymentMethod: string | null;
+                        pendingCashReceivedAmount: number | null;
+                        version: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                encounterId: string | null;
+                                invoiceNo: string;
+                                /** @enum {string} */
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
+                                /** @enum {string} */
+                                status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
+                                totalAmount: number;
+                                lines: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    examTypeCode: string;
+                                    examTypeName: string;
+                                    priceTypeCode: string | null;
+                                    unitCode: string | null;
+                                    unitPrice: number;
+                                    quantity: number;
+                                    lineTotal: number;
+                                    /** @enum {string|null} */
+                                    discountType: "PERCENT" | "AMOUNT" | null;
+                                    discountValue: number | null;
+                                    discountAmount: number;
+                                    /** @enum {string} */
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
+                                    stockIssueNo: string | null;
+                                    clinicalOrderNo: string | null;
+                                    netAmount: number;
+                                    refundedQuantity: number;
+                                    refundedAmount: number;
+                                }[];
+                                /** @enum {string} */
+                                discountMode: "NONE" | "TOTAL" | "PER_LINE";
+                                /** @enum {string|null} */
+                                discountType: "PERCENT" | "AMOUNT" | null;
+                                discountValue: number | null;
+                                discountReason: string | null;
+                                discountAmount: number;
+                                dueAmount: number;
+                                encounterNo: string | null;
+                                checkedInAt: string | null;
+                                /** Format: uuid */
+                                patientId: string;
+                                patientCode: string;
+                                fullName: string;
+                                departmentName: string | null;
+                                encounterVersion: number | null;
+                                vaccinePack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                } | null;
+                                printedAt: string | null;
+                                pendingPaymentMethod: string | null;
+                                pendingCashReceivedAmount: number | null;
+                                paymentMethod: string | null;
+                                paidAt: string | null;
+                                payments: {
+                                    method: string;
+                                    amount: number;
+                                }[];
+                                encounterCancelled: boolean;
+                                needsRefund: boolean;
+                                refundedAt: string | null;
+                                refundReason: string | null;
+                                otherInvoices: {
+                                    /** Format: uuid */
+                                    invoiceId: string;
+                                    invoiceNo: string;
+                                    /** @enum {string} */
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
+                                    /** @enum {string} */
+                                    status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
+                                    dueAmount: number;
+                                }[];
+                                refundedAmount: number;
+                                refunds: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    refundNo: string;
+                                    refundedAt: string;
+                                    reason: string;
+                                    totalAmount: number;
+                                    lines: {
+                                        /** Format: uuid */
+                                        invoiceLineId: string;
+                                        itemName: string;
+                                        quantity: number;
+                                        amount: number;
+                                        restocked: boolean;
+                                    }[];
+                                }[];
+                                version: number;
+                            } | null;
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền invoice.update */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có hoá đơn gói tiêm này ở chi nhánh đang làm */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description CONCURRENT_MODIFICATION */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/pack-invoices/{invoiceId}/print": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ghi nhận in hoá đơn gói tiêm (idempotent) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    invoiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        invoiceId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                encounterId: string | null;
+                                invoiceNo: string;
+                                /** @enum {string} */
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
+                                /** @enum {string} */
+                                status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
+                                totalAmount: number;
+                                lines: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    examTypeCode: string;
+                                    examTypeName: string;
+                                    priceTypeCode: string | null;
+                                    unitCode: string | null;
+                                    unitPrice: number;
+                                    quantity: number;
+                                    lineTotal: number;
+                                    /** @enum {string|null} */
+                                    discountType: "PERCENT" | "AMOUNT" | null;
+                                    discountValue: number | null;
+                                    discountAmount: number;
+                                    /** @enum {string} */
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
+                                    stockIssueNo: string | null;
+                                    clinicalOrderNo: string | null;
+                                    netAmount: number;
+                                    refundedQuantity: number;
+                                    refundedAmount: number;
+                                }[];
+                                /** @enum {string} */
+                                discountMode: "NONE" | "TOTAL" | "PER_LINE";
+                                /** @enum {string|null} */
+                                discountType: "PERCENT" | "AMOUNT" | null;
+                                discountValue: number | null;
+                                discountReason: string | null;
+                                discountAmount: number;
+                                dueAmount: number;
+                                encounterNo: string | null;
+                                checkedInAt: string | null;
+                                /** Format: uuid */
+                                patientId: string;
+                                patientCode: string;
+                                fullName: string;
+                                departmentName: string | null;
+                                encounterVersion: number | null;
+                                vaccinePack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                } | null;
+                                printedAt: string | null;
+                                pendingPaymentMethod: string | null;
+                                pendingCashReceivedAmount: number | null;
+                                paymentMethod: string | null;
+                                paidAt: string | null;
+                                payments: {
+                                    method: string;
+                                    amount: number;
+                                }[];
+                                encounterCancelled: boolean;
+                                needsRefund: boolean;
+                                refundedAt: string | null;
+                                refundReason: string | null;
+                                otherInvoices: {
+                                    /** Format: uuid */
+                                    invoiceId: string;
+                                    invoiceNo: string;
+                                    /** @enum {string} */
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
+                                    /** @enum {string} */
+                                    status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
+                                    dueAmount: number;
+                                }[];
+                                refundedAmount: number;
+                                refunds: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    refundNo: string;
+                                    refundedAt: string;
+                                    reason: string;
+                                    totalAmount: number;
+                                    lines: {
+                                        /** Format: uuid */
+                                        invoiceLineId: string;
+                                        itemName: string;
+                                        quantity: number;
+                                        amount: number;
+                                        restocked: boolean;
+                                    }[];
+                                }[];
+                                version: number;
+                            } | null;
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền invoice.print */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có hoá đơn gói tiêm này ở chi nhánh đang làm */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description — */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -30414,7 +32115,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                     patientCode: string;
                                     patientName: string;
                                     date: string;
@@ -35452,7 +37153,7 @@ export interface paths {
                                         encounterId: string;
                                         invoiceNo: string;
                                         /** @enum {string} */
-                                        invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                        invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                         patientName: string;
                                         summary: string;
                                         dueAmount: number;
@@ -42055,9 +43756,9 @@ export interface paths {
                                     /** Format: uuid */
                                     invoiceId: string;
                                     /** Format: uuid */
-                                    encounterId: string;
+                                    encounterId: string | null;
                                     invoiceNo: string;
-                                    encounterNo: string;
+                                    encounterNo: string | null;
                                     patientCode: string;
                                     fullName: string;
                                     /** @enum {string} */
@@ -47002,7 +48703,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                 } | null;
                             };
                             meta: Record<string, never>;
@@ -47291,7 +48992,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                 } | null;
                             };
                             meta: Record<string, never>;
@@ -47454,7 +49155,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                 } | null;
                             };
                             meta: Record<string, never>;
@@ -47646,7 +49347,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                 } | null;
                             };
                             meta: Record<string, never>;
@@ -47845,7 +49546,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                 } | null;
                             };
                             meta: Record<string, never>;
@@ -48016,7 +49717,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                 } | null;
                             };
                             meta: Record<string, never>;
@@ -48207,7 +49908,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                 } | null;
                             };
                             meta: Record<string, never>;
@@ -63820,7 +65521,7 @@ export interface paths {
                                         invoiceId: string;
                                         invoiceNo: string;
                                         /** @enum {string} */
-                                        invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                        invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                         /** @enum {string} */
                                         status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     }[];
@@ -63977,7 +65678,7 @@ export interface paths {
                                         invoiceId: string;
                                         invoiceNo: string;
                                         /** @enum {string} */
-                                        invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL";
+                                        invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK";
                                         /** @enum {string} */
                                         status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     }[];

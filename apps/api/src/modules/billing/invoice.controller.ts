@@ -63,7 +63,7 @@ export class InvoiceController {
   async pay(@Param('encounterId') encounterId: string, @Body() body: unknown, @Req() req: Request) {
     const dto = markInvoicePaidRequestSchema.parse(body);
     const { userId, tenantId } = req.user!;
-    return this.invoiceService.markPaid(tenantId, requireBranchId(req.user!), userId, encounterId, dto, extractRequestMeta(req));
+    return this.invoiceService.markPaid(tenantId, requireBranchId(req.user!), userId, { encounterId }, dto, extractRequestMeta(req));
   }
 
   @Post(':encounterId/revert-payment')
@@ -72,7 +72,7 @@ export class InvoiceController {
   async revertPayment(@Param('encounterId') encounterId: string, @Body() body: unknown, @Req() req: Request) {
     const dto = revertInvoicePaymentRequestSchema.parse(body);
     const { userId, tenantId } = req.user!;
-    return this.invoiceService.revertPayment(tenantId, requireBranchId(req.user!), userId, encounterId, dto, extractRequestMeta(req));
+    return this.invoiceService.revertPayment(tenantId, requireBranchId(req.user!), userId, { encounterId }, dto, extractRequestMeta(req));
   }
 
   /**
@@ -86,7 +86,7 @@ export class InvoiceController {
   async refund(@Param('encounterId') encounterId: string, @Body() body: unknown, @Req() req: Request) {
     const dto = refundInvoiceRequestSchema.parse(body);
     const { userId, tenantId } = req.user!;
-    return this.invoiceService.refund(tenantId, requireBranchId(req.user!), userId, encounterId, dto, extractRequestMeta(req));
+    return this.invoiceService.refund(tenantId, requireBranchId(req.user!), userId, { encounterId }, dto, extractRequestMeta(req));
   }
 
   /**
@@ -112,7 +112,7 @@ export class InvoiceController {
   async payWithWallet(@Param('encounterId') encounterId: string, @Body() body: unknown, @Req() req: Request) {
     const dto = payInvoiceWithWalletRequestSchema.parse(body);
     const { userId, tenantId } = req.user!;
-    return this.invoiceService.payWithWallet(tenantId, requireBranchId(req.user!), userId, encounterId, dto, extractRequestMeta(req));
+    return this.invoiceService.payWithWallet(tenantId, requireBranchId(req.user!), userId, { encounterId }, dto, extractRequestMeta(req));
   }
 
   /**
@@ -127,7 +127,7 @@ export class InvoiceController {
   async topUpAndPayWithWallet(@Param('encounterId') encounterId: string, @Body() body: unknown, @Req() req: Request) {
     const dto = topUpAndPayInvoiceWithWalletRequestSchema.parse(body);
     const { userId, tenantId } = req.user!;
-    return this.invoiceService.topUpAndPayWithWallet(tenantId, requireBranchId(req.user!), userId, encounterId, dto, extractRequestMeta(req));
+    return this.invoiceService.topUpAndPayWithWallet(tenantId, requireBranchId(req.user!), userId, { encounterId }, dto, extractRequestMeta(req));
   }
 
   /** "Lưu tạm" (F8) — phương thức/tiền khách đưa đang nhập dở, chưa "Thu tiền". */
@@ -137,7 +137,7 @@ export class InvoiceController {
   async saveDraft(@Param('encounterId') encounterId: string, @Body() body: unknown, @Req() req: Request) {
     const dto = saveInvoiceDraftRequestSchema.parse(body);
     const { userId, tenantId } = req.user!;
-    return this.invoiceService.saveDraft(tenantId, requireBranchId(req.user!), userId, encounterId, dto, extractRequestMeta(req));
+    return this.invoiceService.saveDraft(tenantId, requireBranchId(req.user!), userId, { encounterId }, dto, extractRequestMeta(req));
   }
 
   /**
@@ -150,7 +150,7 @@ export class InvoiceController {
   async applyDiscount(@Param('encounterId') encounterId: string, @Body() body: unknown, @Req() req: Request) {
     const dto = applyInvoiceDiscountRequestSchema.parse(body);
     const { userId, tenantId } = req.user!;
-    return this.invoiceService.applyDiscount(tenantId, requireBranchId(req.user!), userId, encounterId, dto, extractRequestMeta(req));
+    return this.invoiceService.applyDiscount(tenantId, requireBranchId(req.user!), userId, { encounterId }, dto, extractRequestMeta(req));
   }
 
   /**
@@ -173,6 +173,6 @@ export class InvoiceController {
     // Body tuỳ chọn (chỉ `invoiceId`) — client cũ không gửi gì vẫn hợp lệ (`undefined` → `{}`).
     const dto = printInvoiceRequestSchema.parse(body ?? {});
     const { userId, tenantId } = req.user!;
-    return this.invoiceService.markPrinted(tenantId, requireBranchId(req.user!), userId, encounterId, dto.invoiceId, extractRequestMeta(req));
+    return this.invoiceService.markPrinted(tenantId, requireBranchId(req.user!), userId, { encounterId }, dto.invoiceId, extractRequestMeta(req));
   }
 }

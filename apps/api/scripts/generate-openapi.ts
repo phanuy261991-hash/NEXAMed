@@ -2177,6 +2177,49 @@ registry.registerPath({
   },
 });
 
+// Hoá đơn "Gói tiêm" (#341 lát 3b) — không có lượt khám, định danh bằng id hoá đơn; cùng thân request/response với đường theo lượt khám.
+const packInvoiceIdParams = z.object({ invoiceId: z.string().uuid() });
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/billing/pack-invoices/{invoiceId}',
+  tags: ['billing'],
+  summary: 'Chi tiết hoá đơn "Gói tiêm" của chi nhánh đang làm (loại khác / chi nhánh khác → 404)',
+  security: [{ bearerAuth: [] }],
+  request: { params: packInvoiceIdParams },
+  responses: {
+    200: jsonResponse('Thành công', envelope(invoiceResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền invoice.read'),
+    404: errorResponse('Không có hoá đơn gói tiêm này ở chi nhánh đang làm'),
+  },
+});
+const packInvoiceActions: { action: string; summary: string; permission: string; body?: z.ZodTypeAny; conflict: string }[] = [
+  { action: 'pay', summary: 'Thu tiền hoá đơn gói tiêm — thu đủ thì gói chuyển "Đã thanh toán"', permission: 'invoice.update', body: markInvoicePaidRequestSchema, conflict: 'CONCURRENT_MODIFICATION, INVOICE_ALREADY_PAID, INVOICE_CLOSED hoặc gói đã đổi trạng thái (VACCINE_PACK_STATE)' },
+  { action: 'pay-with-wallet', summary: 'Thu hoá đơn gói tiêm bằng Ví tạm ứng', permission: 'invoice.update', body: payInvoiceWithWalletRequestSchema, conflict: 'CONCURRENT_MODIFICATION, WALLET_INSUFFICIENT_BALANCE hoặc VACCINE_PACK_STATE' },
+  { action: 'topup-and-pay-with-wallet', summary: 'Nạp ví rồi thu hoá đơn gói tiêm', permission: 'patient_wallet.topup', body: topUpAndPayInvoiceWithWalletRequestSchema, conflict: 'CONCURRENT_MODIFICATION hoặc VACCINE_PACK_STATE' },
+  { action: 'revert-payment', summary: '"Đánh dấu chưa thu" hoá đơn gói tiêm — gói về "Chờ thanh toán"', permission: 'invoice.update', body: revertInvoicePaymentRequestSchema, conflict: 'CONCURRENT_MODIFICATION, INVOICE_NOT_PAID hoặc VACCINE_PACK_STATE' },
+  { action: 'refund', summary: 'Hoàn tiền cả gói tiêm — gói chuyển "Đã hoàn tiền"', permission: 'invoice.refund', body: refundInvoiceRequestSchema, conflict: 'CONCURRENT_MODIFICATION, INVOICE_NOT_REFUNDABLE hoặc VACCINE_PACK_STATE' },
+  { action: 'save-draft', summary: '"Lưu tạm" hoá đơn gói tiêm', permission: 'invoice.update', body: saveInvoiceDraftRequestSchema, conflict: 'CONCURRENT_MODIFICATION' },
+  { action: 'print', summary: 'Ghi nhận in hoá đơn gói tiêm (idempotent)', permission: 'invoice.print', body: printInvoiceRequestSchema, conflict: '—' },
+];
+for (const a of packInvoiceActions) {
+  registry.registerPath({
+    method: 'post',
+    path: `/api/v1/billing/pack-invoices/{invoiceId}/${a.action}`,
+    tags: ['billing'],
+    summary: a.summary,
+    security: [{ bearerAuth: [] }],
+    request: { params: packInvoiceIdParams, ...(a.body ? { body: { content: { 'application/json': { schema: a.body } } } } : {}) },
+    responses: {
+      200: jsonResponse('Thành công', envelope(invoiceResponseSchema)),
+      401: errorResponse('Thiếu hoặc sai access token'),
+      403: errorResponse(`Không có quyền ${a.permission}`),
+      404: errorResponse('Không có hoá đơn gói tiêm này ở chi nhánh đang làm'),
+      409: errorResponse(a.conflict),
+    },
+  });
+}
+
 const userIdParams = z.object({ id: z.string().uuid() });
 
 registry.registerPath({

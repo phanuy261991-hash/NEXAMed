@@ -190,4 +190,12 @@ Migration `20261214120000_vaccine_pack` (viết tay, forward-only). Câu 1 chi n
   - **Mốc**: `confirmed_at/by` (có từ khi chốt; huỷ từ nháp thì không có), `paid_at` + `expires_on` (= ngày thu + `validity_months`, đi cặp), `cancelled_at`, `cancel_source` (`MANUAL` có `cancelled_by` | `AUTO` không), `cancel_reason` bắt buộc khi huỷ.
   - Composite FK `(tenant_id, branch_id)`, `(tenant_id, patient_id)`, `(tenant_id, template_id)`. Index một phần: `(tenant_id, branch_id, status)` chưa xoá, `(tenant_id, branch_id, paid_at)` đã thu, `(tenant_id, patient_id)` có hồ sơ.
 - **`vaccine_pack_item`** — một mũi: `vaccine_id` + `dose_no` 1..20, `drug_id` + `unit_price` (nháp được để "Chọn khi bán" — NULL; có giá thì phải có sản phẩm; chốt gói máy chủ bắt buộc đủ), `from_template` + `template_drug_id` (sản phẩm mặc định của mẫu lúc lấy dòng, để tô vàng "đổi từ mẫu"), `planned_date` DATE + `planned_date_is_manual`, `sort_order`. Composite FK tới gói, vắc-xin, drug (2 cột). Unique `(tenant_id, pack_id, vaccine_id, dose_no) WHERE deleted_at IS NULL`; lưu nháp kiểu bulk-replace.
-- Chưa có ở bước này (các bước sau của lát 3b): nguồn dòng hoá đơn trỏ về gói, lịch sử đổi ngày/đổi sản phẩm (ghi `audit_log` kèm lý do).
+- Chưa có ở bước này (các bước sau của lát 3b): lịch sử đổi ngày/đổi sản phẩm (ghi `audit_log` kèm lý do).
+
+### Hoá đơn "Gói tiêm" — `invoice_type` `VACCINE_PACK`, `invoice_line.source_vaccine_pack_id` (v2.17, lát 3b mục 2a, 15/12/2026)
+
+Migration `20261215090000_invoice_type_vaccine_pack` (thêm giá trị enum, tách riêng vì giá trị enum mới chưa dùng được trong cùng transaction), `20261215091000_invoice_vaccine_pack`, `20261215092000_invoice_vaccine_pack_index`.
+
+- **`invoice.encounter_id` cho NULL CHỈ với loại `VACCINE_PACK`** (CHECK `invoice_encounter_by_type_check`); chi nhánh + bệnh nhân lấy từ `invoice.branch_id`/`patient_id` (v2.15).
+- **`invoice_line.source_vaccine_pack_id`** — composite FK `(tenant_id, source_vaccine_pack_id)` → `vaccine_pack`; CHECK `invoice_line_source_exactly_one_check` viết lại cho 5 nguồn (khám, chỉ định, dòng xuất kho, dịch vụ kỹ thuật, gói tiêm). Unique một phần `invoice_line_source_vaccine_pack_key`: mỗi gói một dòng còn hiệu lực (xem lại khi làm "đổi sản phẩm chênh lên thu thêm").
+- Index một phần `invoice_vaccine_pack_branch_idx (tenant_id, branch_id, status, created_at) WHERE invoice_type='VACCINE_PACK' AND deleted_at IS NULL` cho danh sách Thu ngân (chưa thu hiện mọi ngày từ ngày tạo; đã thu/hoàn theo ngày thu; đã huỷ theo ngày tạo).

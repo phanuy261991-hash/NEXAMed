@@ -42,6 +42,7 @@ import {
   useSaveInvoiceDraftMutation,
   useTopUpAndPayInvoiceWithWalletMutation,
 } from './invoice.queries';
+import type { BillingScope } from './invoice.api';
 
 /** Icon riêng cho 3 mã mặc định (seed sẵn — CASH/BANK_TRANSFER ở migration `20260827121000_seed_payment_method_catalog`, WALLET ở `20260909100000_patient_wallet`) — mã tuỳ biến khác dùng icon chung. */
 const PAYMENT_METHOD_ICON: Record<string, typeof Money> = {
@@ -85,7 +86,10 @@ const DISCOUNT_MODE_OPTIONS = [
  * & In phiếu" (F9). Đã thu: "In lại phiếu" + "Đánh dấu chưa thu" (yêu cầu lý do).
  */
 export function InvoiceDetailPage() {
-  const { encounterId = '' } = useParams<{ encounterId: string }>();
+  // Hai đường vào: theo lượt khám (`/billing/:encounterId`) hoặc hoá đơn "Gói tiêm" (`/billing/pack/:packInvoiceId`, #341 lát 3b — không có lượt khám).
+  const { encounterId = '', packInvoiceId } = useParams<{ encounterId: string; packInvoiceId: string }>();
+  const isPackRoute = packInvoiceId !== undefined;
+  const scope: BillingScope = useMemo(() => (packInvoiceId !== undefined ? { packInvoiceId } : { encounterId }), [packInvoiceId, encounterId]);
   const navigate = useNavigate();
   // Kho Thuốc GĐ3 (#165) — `?invoiceId=` tuỳ chọn mở đúng hoá đơn cụ thể (hoá đơn thuốc riêng),
   // khác hoá đơn SERVICE mặc định khi bấm từ "Danh sách Thu ngân"/nút "Xem hoá đơn" sau khi phát thuốc.
@@ -103,10 +107,10 @@ export function InvoiceDetailPage() {
   // THAY `InvoicePrintView` (CSS in chỉ chịu 1 `.print-area` tại 1 thời điểm), in xong tự xoá.
   const [combinedPrint, setCombinedPrint] = useState<CombinedInvoicePrintResponse | null>(null);
 
-  const invoiceQuery = useBillingInvoiceQuery(encounterId, invoiceIdParam);
-  // Thẻ BHYT đã chụp để IN trên phiếu thu (S2-04, #243) — chỉ gọi khi công tắc "Áp dụng BHYT" bật; ô tích của bản mẫu quyết định có in hay không.
+  const invoiceQuery = useBillingInvoiceQuery(scope, invoiceIdParam);
+  // Thẻ BHYT đã chụp để IN trên phiếu thu (S2-04, #243) — chỉ gọi khi công tắc "Áp dụng BHYT" bật; ô tích của bản mẫu quyết định có in hay không. Hoá đơn gói không có lượt khám để chụp thẻ.
   const insuranceEnabledQuery = useInsuranceEnabledQuery();
-  const invoiceInsuranceQuery = useInvoiceInsuranceQuery(encounterId, insuranceEnabledQuery.data?.enabled === true);
+  const invoiceInsuranceQuery = useInvoiceInsuranceQuery(encounterId, !isPackRoute && insuranceEnabledQuery.data?.enabled === true);
   const paymentMethodQuery = useReferenceCatalogQuery('PAYMENT_METHOD');
   // "Thu tiền" đòi có ca thu ngân đang mở (đối soát tiền mặt, #chốt-ca) — không chặn cả trang, chỉ
   // chặn đúng thao tác chạm tới tiền (chốt qua AskUserQuestion, đảo hướng 2026-09-03). Công tắc
@@ -202,15 +206,17 @@ export function InvoiceDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [invoice?.id, invoice?.discountMode]);
 
-  const payMutation = useMarkInvoicePaidMutation(encounterId);
-  const payWithWalletMutation = usePayInvoiceWithWalletMutation(encounterId);
-  const topUpAndPayMutation = useTopUpAndPayInvoiceWithWalletMutation(encounterId);
-  const revertMutation = useRevertInvoicePaymentMutation(encounterId);
-  const draftMutation = useSaveInvoiceDraftMutation(encounterId);
-  const printMutation = usePrintInvoiceMutation(encounterId, invoice?.id);
+  const payMutation = useMarkInvoicePaidMutation(scope);
+  const payWithWalletMutation = usePayInvoiceWithWalletMutation(scope);
+  const topUpAndPayMutation = useTopUpAndPayInvoiceWithWalletMutation(scope);
+  const revertMutation = useRevertInvoicePaymentMutation(scope);
+  const draftMutation = useSaveInvoiceDraftMutation(scope);
+  const printMutation = usePrintInvoiceMutation(scope, invoice?.id);
+  // In gộp + chiết khấu chỉ có ở hoá đơn theo lượt khám (hoá đơn gói ẩn hai khối này — giá gói chốt lúc bán).
   const printCombinedMutation = usePrintCombinedInvoicesMutation(encounterId);
-  const refundMutation = useRefundInvoiceMutation(encounterId);
+  const refundMutation = useRefundInvoiceMutation(scope);
   const discountMutation = useApplyInvoiceDiscountMutation(encounterId);
+  const isPackInvoice = invoice?.invoiceType === 'VACCINE_PACK';
 
   /** Chiết khấu — tự lưu khi rời ô nhập (chốt qua AskUserQuestion), lý do dùng CHUNG bắt buộc. */
   function requireDiscountReason(): string | null {
@@ -413,7 +419,13 @@ export function InvoiceDetailPage() {
     const groups: { key: string; label: string; dotClassName: string; subtotal: number; lines: NonNullable<typeof invoice>['lines'] }[] = [];
     for (const line of invoice?.lines ?? []) {
       // Cận lâm sàng GĐ3 (#212) — nhóm thứ 3 "Cận lâm sàng — Phiếu CLS...": dòng chỉ định lẻ + dòng gói cùng 1 phiếu chỉ định.
-      const key = line.lineSource === 'SERVICE' ? 'SERVICE' : line.lineSource === 'PARACLINICAL' ? `CLS:${line.clinicalOrderNo ?? ''}` : `DRUG:${line.stockIssueNo ?? ''}`;
+      // Hoá đơn "Gói tiêm" (#341 lát 3b) — cả gói là một dòng, nhóm "Gói tiêm".
+      const key =
+        line.lineSource === 'SERVICE' || line.lineSource === 'VACCINE_PACK'
+          ? line.lineSource
+          : line.lineSource === 'PARACLINICAL'
+            ? `CLS:${line.clinicalOrderNo ?? ''}`
+            : `DRUG:${line.stockIssueNo ?? ''}`;
       let group = groups.find((g) => g.key === key);
       if (!group) {
         group = {
@@ -421,10 +433,12 @@ export function InvoiceDetailPage() {
           label:
             line.lineSource === 'SERVICE'
               ? 'Dịch vụ khám'
-              : line.lineSource === 'PARACLINICAL'
-                ? `Cận lâm sàng — Phiếu chỉ định ${line.clinicalOrderNo ?? ''}`
-                : `Tiền thuốc — Phiếu xuất ${line.stockIssueNo}`,
-          dotClassName: line.lineSource === 'SERVICE' ? 'bg-slate-400' : line.lineSource === 'PARACLINICAL' ? 'bg-teal-500' : 'bg-violet-500',
+              : line.lineSource === 'VACCINE_PACK'
+                ? 'Gói tiêm'
+                : line.lineSource === 'PARACLINICAL'
+                  ? `Cận lâm sàng — Phiếu chỉ định ${line.clinicalOrderNo ?? ''}`
+                  : `Tiền thuốc — Phiếu xuất ${line.stockIssueNo}`,
+          dotClassName: line.lineSource === 'SERVICE' ? 'bg-slate-400' : line.lineSource === 'VACCINE_PACK' ? 'bg-sky-500' : line.lineSource === 'PARACLINICAL' ? 'bg-teal-500' : 'bg-violet-500',
           subtotal: 0,
           lines: [],
         };
@@ -494,10 +508,18 @@ export function InvoiceDetailPage() {
 
           <div className="flex flex-wrap items-center gap-2.5">
             <h2 className="text-[15px] font-semibold text-slate-900">
-              {invoice.invoiceType === 'DRUG' ? 'Phiếu thu tiền thuốc' : invoice.invoiceType === 'PARACLINICAL' ? 'Phiếu thu cận lâm sàng' : 'Phiếu thu'} <span className="text-blue-600">{invoice.invoiceNo}</span>
+              {invoice.invoiceType === 'DRUG'
+                ? 'Phiếu thu tiền thuốc'
+                : invoice.invoiceType === 'PARACLINICAL'
+                  ? 'Phiếu thu cận lâm sàng'
+                  : invoice.invoiceType === 'VACCINE_PACK'
+                    ? 'Phiếu thu gói tiêm'
+                    : 'Phiếu thu'}{' '}
+              <span className="text-blue-600">{invoice.invoiceNo}</span>
             </h2>
             {invoice.invoiceType === 'DRUG' && <StatusBadge tone="accent">Hoá đơn thuốc riêng</StatusBadge>}
             {invoice.invoiceType === 'PARACLINICAL' && <StatusBadge tone="accent">Hoá đơn cận lâm sàng riêng</StatusBadge>}
+            {isPackInvoice && <StatusBadge tone="accent">Gói tiêm</StatusBadge>}
             {invoice.status === 'PAID' && (
               <StatusBadge tone="success">
                 <CheckCircle size={12} weight="bold" aria-hidden="true" /> Đã thu
@@ -522,7 +544,8 @@ export function InvoiceDetailPage() {
             )}
             {/* #085 — "Hủy lượt khám" ngay tại đây, dùng chung dialog. Ẩn khi lượt khám đã huỷ rồi
                 (encounterCancelled) — không huỷ lại lần 2. */}
-            {(showCombinedPrint || !invoice.encounterCancelled) && (
+            {/* Hoá đơn gói không có lượt khám: không huỷ lượt khám, không bỏ dịch vụ, không in gộp. */}
+            {!isPackInvoice && (showCombinedPrint || !invoice.encounterCancelled) && (
               <div className="ml-auto flex items-center gap-2">
                 {showCombinedPrint && (
                   <PrintButton documentType="INVOICE_COMBINED" variant="primary" onPrint={() => void handlePrintCombined()} loading={printCombinedMutation.isPending}>
@@ -551,9 +574,17 @@ export function InvoiceDetailPage() {
               <p className="text-[17px] font-semibold text-slate-900">{invoice.fullName}</p>
               <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-slate-600">
                 <span>Mã BN: {invoice.patientCode}</span>
-                <span>Lượt khám: {invoice.encounterNo}</span>
-                <span>Tiếp nhận: {formatDateTime(invoice.checkedInAt)}</span>
-                <span>Khoa: {invoice.departmentName}</span>
+                {invoice.vaccinePack ? (
+                  <span>
+                    Gói tiêm: {invoice.vaccinePack.packNo} · {invoice.vaccinePack.name}
+                  </span>
+                ) : (
+                  <>
+                    <span>Lượt khám: {invoice.encounterNo}</span>
+                    {invoice.checkedInAt && <span>Tiếp nhận: {formatDateTime(invoice.checkedInAt)}</span>}
+                    <span>Khoa: {invoice.departmentName}</span>
+                  </>
+                )}
               </p>
             </div>
             {/* Ví tạm ứng — chip số dư NGAY trong dải thông tin khách hàng (mockup đã chốt), chỉ hiện
@@ -586,7 +617,7 @@ export function InvoiceDetailPage() {
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_340px]">
             <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
               <div className="border-b border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-slate-700">
-                {lineGroups.length > 1 ? 'Chi tiết hoá đơn' : 'Dịch vụ đã chỉ định (Tiếp nhận)'}
+                {lineGroups.length > 1 ? 'Chi tiết hoá đơn' : isPackInvoice ? 'Gói tiêm đã chốt' : 'Dịch vụ đã chỉ định (Tiếp nhận)'}
               </div>
               <table className="w-full border-collapse text-sm">
                 <thead>
@@ -675,7 +706,8 @@ export function InvoiceDetailPage() {
                 {/* Chiết khấu — mặc định chỉ hiện 2 lựa chọn cách làm, chọn 1 trong 2 mới hiện ô
                     nhập tương ứng (chốt theo yêu cầu trực tiếp). "Từng dịch vụ" nhập ở bảng bên
                     trái; "Toàn hoá đơn" nhập ngay tại đây, tự lưu khi rời ô. */}
-                {invoice.status === 'UNPAID' && (
+                {/* Hoá đơn gói tiêm không chiết khấu ở đây — giá gói (kể cả phần hạ thêm) chốt lúc bán, máy chủ cũng chặn. */}
+                {invoice.status === 'UNPAID' && !isPackInvoice && (
                   <div className="flex flex-col gap-1.5">
                     <div className="flex items-center justify-between gap-1.5">
                       <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Chiết khấu</span>
@@ -991,9 +1023,10 @@ export function InvoiceDetailPage() {
                   </PrintButton>
                   {/* #085 — "Hoàn tiền" chỉ hiện khi ĐỦ điều kiện (PAID + lượt khám đã huỷ) VÀ vai
                       trò có quyền `invoice.refund` (mặc định chỉ clinic_admin). */}
-                  {invoice.needsRefund && canRefund && (
+                  {/* Hoá đơn gói tiêm (#341): hoàn được cả gói khi đã thu, cùng quyền `invoice.refund`. */}
+                  {(invoice.needsRefund || (isPackInvoice && invoice.status === 'PAID')) && canRefund && (
                     <Button type="button" variant="danger" onClick={() => setRefundOpen(true)}>
-                      Hoàn tiền
+                      {isPackInvoice ? 'Hoàn tiền gói' : 'Hoàn tiền'}
                     </Button>
                   )}
                   {/* #203 — "Hoàn tiền thuốc": khách trả thuốc, lượt khám vẫn bình thường. Chỉ khi PAID,
@@ -1069,7 +1102,7 @@ export function InvoiceDetailPage() {
             tone="danger"
             title="Hoàn tiền"
             rows={[{ label: 'Trả lại khách', value: formatVnd(invoice.dueAmount) }]}
-            note="Lượt khám đã huỷ. Chỉ hoàn toàn phần, không sửa lại được."
+            note={isPackInvoice ? 'Hoàn toàn bộ tiền gói, gói chuyển "Đã hoàn tiền". Không sửa lại được.' : 'Lượt khám đã huỷ. Chỉ hoàn toàn phần, không sửa lại được.'}
             onClose={() => setRefundOpen(false)}
             actions={
               <>
@@ -1093,7 +1126,7 @@ export function InvoiceDetailPage() {
               value={refundReason}
               onChange={(e) => setRefundReason(e.target.value)}
               className="w-full rounded-md border border-slate-300 px-3 py-2 text-[14px] font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-              placeholder="Ví dụ: khách bỏ về, chưa dùng dịch vụ nào"
+              placeholder={isPackInvoice ? 'Ví dụ: khách đổi ý, chưa tiêm mũi nào' : 'Ví dụ: khách bỏ về, chưa dùng dịch vụ nào'}
             />
           </ConfirmDialog>
         </form>
@@ -1136,7 +1169,7 @@ export function InvoiceDetailPage() {
         />
       )}
 
-      {cancelOpen && invoice && (
+      {cancelOpen && invoice && invoice.encounterId !== null && invoice.encounterVersion !== null && (
         <CancelEncounterDialog
           encounterId={invoice.encounterId}
           version={invoice.encounterVersion}

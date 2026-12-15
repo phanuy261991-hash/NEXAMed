@@ -53,9 +53,10 @@ export type CashierShiftSummary = z.infer<typeof cashierShiftSummarySchema>;
  */
 export const cashierShiftInvoicePaymentSchema = z.object({
   invoiceId: z.string().uuid(),
-  encounterId: z.string().uuid(),
+  /** `null` với hoá đơn "Gói tiêm" (#341 lát 3b, không lượt khám) — kéo theo `encounterNo` cũng `null`. */
+  encounterId: z.string().uuid().nullable(),
   invoiceNo: z.string(),
-  encounterNo: z.string(),
+  encounterNo: z.string().nullable(),
   patientCode: z.string(),
   fullName: z.string(),
   type: z.enum(['PAYMENT', 'REFUND']),

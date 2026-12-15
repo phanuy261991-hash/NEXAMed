@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { invoiceTypeSchema } from './billing';
 
 /**
  * Trang Tổng quan (docs/DECISIONS.md #279, `docs/product/reporting-plan.md`, mockup đã chốt 02/11/2026). Máy chủ tính MỌI số, web chỉ hiển thị — không tính lại tiền ở trình duyệt.
@@ -107,7 +108,7 @@ export const cashierDashboardSchema = z.object({
         invoiceId: z.string(),
         encounterId: z.string(),
         invoiceNo: z.string(),
-        invoiceType: z.enum(['SERVICE', 'DRUG', 'PARACLINICAL']),
+        invoiceType: invoiceTypeSchema,
         patientName: z.string(),
         /** Tóm tắt dịch vụ trên phiếu ("Khám nội, Công thức máu +1"). */
         summary: z.string(),

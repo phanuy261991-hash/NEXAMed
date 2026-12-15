@@ -16,7 +16,13 @@ interface EncounterContext {
    * `POST /encounters/:id/cancel` ("Khách bỏ về/Huỷ lượt khám") ngay từ màn Chi tiết thanh toán. */
   version: number;
   department: { name: string };
-  patient: { id: string; patientCode: string; fullName: string };
+}
+
+/** Bệnh nhân của hoá đơn — đọc từ CHÍNH `invoice.patient_id` (#341 lát 3b: hoá đơn "Gói tiêm" không có lượt khám). */
+interface PatientContext {
+  id: string;
+  patientCode: string;
+  fullName: string;
 }
 
 /** #085 — dòng `payment` hiệu lực tách theo chiều tiền: thu vào (`PAYMENT`) và trả ra (`REFUND`). */
@@ -50,6 +56,8 @@ interface InvoiceLineWithIssue extends InvoiceLine {
   /** Cận lâm sàng GĐ3 (#212) — mã phiếu chỉ định nguồn (dòng chỉ định lẻ hoặc dòng gói), cho nhãn nhóm "Cận lâm sàng — Phiếu CLS...". */
   sourceOrderItem: { order: { orderNo: string } } | null;
   sourceOrderPackage: { order: { orderNo: string } } | null;
+  /** Hoá đơn "Gói tiêm" (#341 lát 3b) — gói nguồn của dòng (cả gói là MỘT dòng). */
+  sourceVaccinePack: { id: string; packNo: string; name: string } | null;
 }
 
 /** Dòng hoá đơn để TẠO MỚI — đúng-1-trong-3 nguồn (phiếu xuất kho / dòng chỉ định lẻ / dòng gói); dịch vụ khám đi đường `createFromServiceItems`. */
@@ -66,7 +74,9 @@ export interface InvoiceLineToCreate {
 
 export interface InvoiceWithLines extends Invoice, PaymentSides {
   lines: InvoiceLineWithIssue[];
-  encounter: EncounterContext;
+  /** `null` với hoá đơn "Gói tiêm" (#341 lát 3b). */
+  encounter: EncounterContext | null;
+  patient: PatientContext;
   /** Các lần hoàn tiền MỘT PHẦN (#203), cũ → mới. */
   refunds: InvoiceRefundWithLines[];
 }
@@ -101,7 +111,12 @@ export interface BillingListRow extends PaymentSides {
   discountValue: bigint | null;
   lines: LineDiscountFields[];
   printedAt: Date | null;
-  encounter: EncounterContext;
+  /** `null` với hoá đơn "Gói tiêm" (#341 lát 3b). */
+  encounter: EncounterContext | null;
+  patient: PatientContext;
+  /** Mốc xếp ở danh sách: giờ tiếp nhận của lượt khám, hoặc giờ chốt gói (= giờ tạo hoá đơn "Gói tiêm"). */
+  listedAt: Date;
+  vaccinePackNo: string | null;
 }
 
 /**
@@ -133,6 +148,7 @@ const LINE_WITH_ISSUE_INCLUDE = {
       sourceStockIssueLine: { select: { issue: { select: { issueNo: true } } } },
       sourceOrderItem: { select: { order: { select: { orderNo: true } } } },
       sourceOrderPackage: { select: { order: { select: { orderNo: true } } } },
+      sourceVaccinePack: { select: { id: true, packNo: true, name: true } },
     },
   },
 } satisfies Prisma.InvoiceInclude;
@@ -148,7 +164,7 @@ const REFUND_HISTORY_INCLUDE = {
   },
 } satisfies Prisma.InvoiceInclude;
 
-/** Bối cảnh lượt khám/bệnh nhân — dùng chung cho cả chi tiết 1 phiếu thu lẫn danh sách trong ngày. */
+/** Bối cảnh lượt khám (trống với hoá đơn "Gói tiêm") + bệnh nhân của CHÍNH hoá đơn — dùng chung cho chi tiết 1 phiếu thu lẫn in gộp. */
 const ENCOUNTER_CONTEXT_INCLUDE = {
   encounter: {
     select: {
@@ -159,9 +175,9 @@ const ENCOUNTER_CONTEXT_INCLUDE = {
       status: true,
       version: true,
       department: { select: { name: true } },
-      patient: { select: { id: true, patientCode: true, fullName: true } },
     },
   },
+  patient: { select: { id: true, patientCode: true, fullName: true } },
 } satisfies Prisma.InvoiceInclude;
 
 function toPaymentSides(payments: Payment[]): PaymentSides {
@@ -387,6 +403,47 @@ export class InvoiceRepository {
     return invoice;
   }
 
+  /**
+   * Hoá đơn "Gói tiêm" (#341 lát 3b) — tạo lúc chốt gói, KHÔNG lượt khám: chi nhánh bán + bệnh nhân của gói, cả gói là MỘT dòng (đơn giá = giá gói cần thanh toán).
+   * Mỗi gói chỉ một dòng hoá đơn còn hiệu lực (unique `invoice_line_source_vaccine_pack_key`).
+   */
+  async createVaccinePackInvoice(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    actorId: string,
+    pack: { id: string; branchId: string; patientId: string; packNo: string; name: string; totalAmount: bigint },
+  ): Promise<Invoice> {
+    const invoiceNo = await this.businessCodeService.generate(tx, tenantId, actorId, 'INVOICE', new Date());
+    const invoice = await tx.invoice.create({
+      data: {
+        tenantId,
+        encounterId: null,
+        branchId: pack.branchId,
+        patientId: pack.patientId,
+        invoiceNo,
+        invoiceType: 'VACCINE_PACK',
+        totalAmount: pack.totalAmount,
+        createdBy: actorId,
+        updatedBy: actorId,
+      },
+    });
+    await tx.invoiceLine.create({
+      data: {
+        tenantId,
+        invoiceId: invoice.id,
+        sourceVaccinePackId: pack.id,
+        examTypeCode: pack.packNo,
+        examTypeName: pack.name,
+        unitPrice: pack.totalAmount,
+        quantity: 1,
+        lineTotal: pack.totalAmount,
+        createdBy: actorId,
+        updatedBy: actorId,
+      },
+    });
+    return invoice;
+  }
+
   /** Chi nhánh + bệnh nhân của hoá đơn theo lượt khám (#341 lát 3b) — FK 4 cột ở DB bắt buộc khớp lượt khám. */
   private async ownerOfEncounter(tx: Prisma.TransactionClient, tenantId: string, encounterId: string): Promise<{ branchId: string; patientId: string }> {
     return tx.encounter.findFirstOrThrow({ where: { tenantId, id: encounterId }, select: { branchId: true, patientId: true } });
@@ -512,12 +569,35 @@ export class InvoiceRepository {
   }
 
   /**
-   * BIL-04 — phiếu thu trong ngày theo `encounter.checkedInAt` trong biên ngày (giờ Việt Nam, `vietnamDayRange()` ở service) cho danh sách + tổng kết ngày. BA câu SQL phẳng theo chi nhánh + khoảng `checked_in_at` (phiếu, dòng chiết khấu, các lần thu/hoàn) rồi ghép bằng JS thay cho
-   * `findMany` + `include` lồng của Prisma: đo thật 22/10/2026 với ~1.100 phiếu/ngày — Prisma ~330 ms, các câu SQL này vài chục ms (docs/DECISIONS.md #250). Không truyền danh sách id
-   * (mỗi lần gửi ~1.200 id tốn ~50 ms chi phí tham số). Công thức chiết khấu/tiền thật vẫn ở `computeDue()` của `@nexamed/core` — chỗ này chỉ nạp dữ liệu, KHÔNG tính tiền.
+   * BIL-04 — phiếu thu của một ngày (biên ngày giờ Việt Nam, `vietnamDayRange()` ở service) cho danh sách + tổng kết ngày. BA câu SQL phẳng theo chi nhánh (phiếu, dòng chiết khấu, các
+   * lần thu/hoàn) rồi ghép bằng JS thay cho `findMany` + `include` lồng của Prisma: đo thật 22/10/2026 với ~1.100 phiếu/ngày — Prisma ~330 ms, các câu SQL này vài chục ms
+   * (docs/DECISIONS.md #250). Không truyền danh sách id (mỗi lần gửi ~1.200 id tốn ~50 ms chi phí tham số). Công thức chiết khấu/tiền thật vẫn ở `computeDue()` của `@nexamed/core`
+   * — chỗ này chỉ nạp dữ liệu, KHÔNG tính tiền.
+   *
+   * Phiếu "của ngày": hoá đơn có lượt khám theo giờ tiếp nhận (`checked_in_at`). Hoá đơn "Gói tiêm" (không lượt khám, #341 lát 3b, chủ dự án chốt 14/12/2026): chưa thu thì
+   * hiện ở MỌI ngày kể từ ngày chốt gói cho tới khi thu/huỷ; đã thu/đã hoàn theo ngày thu; đã huỷ theo ngày chốt.
    */
   async listForDay(tx: Prisma.TransactionClient, tenantId: string, branchId: string, dayStart: Date, dayEnd: Date): Promise<BillingListRow[]> {
-    const dayFilter = Prisma.sql`i.tenant_id = ${tenantId}::uuid AND i.deleted_at IS NULL AND i.branch_id = ${branchId}::uuid AND e.checked_in_at >= ${dayStart} AND e.checked_in_at < ${dayEnd}`;
+    const branchScope = Prisma.sql`i.tenant_id = ${tenantId}::uuid AND i.deleted_at IS NULL AND i.branch_id = ${branchId}::uuid`;
+    const dayInvoices = Prisma.sql`
+      SELECT i.id
+        FROM invoice i
+        JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
+       WHERE ${branchScope} AND e.checked_in_at >= ${dayStart} AND e.checked_in_at < ${dayEnd}
+      UNION ALL
+      SELECT i.id
+        FROM invoice i
+       WHERE ${branchScope} AND i.invoice_type = 'VACCINE_PACK'
+         AND (
+           (i.status = 'UNPAID' AND i.created_at < ${dayEnd})
+           OR (i.status = 'CANCELLED' AND i.created_at >= ${dayStart} AND i.created_at < ${dayEnd})
+           OR (i.status IN ('PAID', 'REFUNDED') AND EXISTS (
+             SELECT 1 FROM payment pp
+              WHERE pp.tenant_id = i.tenant_id AND pp.invoice_id = i.id AND pp.type = 'PAYMENT' AND pp.deleted_at IS NULL
+                AND pp.paid_at >= ${dayStart} AND pp.paid_at < ${dayEnd}
+           ))
+         )
+    `;
     const [invoices, lines, payments] = await Promise.all([
       tx.$queryRaw<
         Array<{
@@ -529,43 +609,53 @@ export class InvoiceRepository {
           discount_type: Invoice['discountType'];
           discount_value: bigint | null;
           printed_at: Date | null;
-          encounter_id: string;
-          encounter_no: string;
-          checked_in_at: Date;
-          department_id: string;
-          encounter_status: EncounterContext['status'];
-          encounter_version: number;
-          department_name: string;
+          created_at: Date;
+          encounter_id: string | null;
+          encounter_no: string | null;
+          checked_in_at: Date | null;
+          department_id: string | null;
+          encounter_status: EncounterContext['status'] | null;
+          encounter_version: number | null;
+          department_name: string | null;
           patient_id: string;
           patient_code: string;
           full_name: string;
+          vaccine_pack_no: string | null;
         }>
       >`
-        SELECT i.id, i.invoice_no, i.invoice_type, i.status, i.total_amount, i.discount_type, i.discount_value, i.printed_at,
+        WITH day_invoice AS (${dayInvoices})
+        SELECT i.id, i.invoice_no, i.invoice_type, i.status, i.total_amount, i.discount_type, i.discount_value, i.printed_at, i.created_at,
                e.id AS encounter_id, e.encounter_no, e.checked_in_at, e.department_id, e.status AS encounter_status, e.version AS encounter_version,
-               d.name AS department_name, p.id AS patient_id, p.patient_code, p.full_name
-          FROM invoice i
-          JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
-          JOIN department d ON d.tenant_id = e.tenant_id AND d.id = e.department_id
-          JOIN patient p ON p.tenant_id = e.tenant_id AND p.id = e.patient_id
-         WHERE ${dayFilter}
-         ORDER BY e.checked_in_at ASC, i.created_at ASC, i.id ASC
+               d.name AS department_name, p.id AS patient_id, p.patient_code, p.full_name,
+               CASE WHEN i.invoice_type = 'VACCINE_PACK' THEN (
+                 SELECT vp.pack_no
+                   FROM invoice_line l
+                   JOIN vaccine_pack vp ON vp.tenant_id = l.tenant_id AND vp.id = l.source_vaccine_pack_id
+                  WHERE l.tenant_id = i.tenant_id AND l.invoice_id = i.id AND l.deleted_at IS NULL
+                  LIMIT 1
+               ) END AS vaccine_pack_no
+          FROM day_invoice di
+          JOIN invoice i ON i.tenant_id = ${tenantId}::uuid AND i.id = di.id
+          LEFT JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
+          LEFT JOIN department d ON d.tenant_id = e.tenant_id AND d.id = e.department_id
+          JOIN patient p ON p.tenant_id = i.tenant_id AND p.id = i.patient_id
+         ORDER BY COALESCE(e.checked_in_at, i.created_at) ASC, i.created_at ASC, i.id ASC
       `,
       tx.$queryRaw<Array<{ invoice_id: string; line_total: bigint; discount_type: Invoice['discountType']; discount_value: bigint | null }>>`
+        WITH day_invoice AS (${dayInvoices})
         SELECT l.invoice_id, l.line_total, l.discount_type, l.discount_value
           FROM invoice_line l
-          JOIN invoice i ON i.tenant_id = l.tenant_id AND i.id = l.invoice_id
-          JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
-         WHERE l.deleted_at IS NULL AND ${dayFilter}
+          JOIN day_invoice di ON di.id = l.invoice_id
+         WHERE l.tenant_id = ${tenantId}::uuid AND l.deleted_at IS NULL
       `,
       tx.$queryRaw<
         Array<{ id: string; invoice_id: string; type: Payment['type']; method: Payment['method']; amount: bigint; paid_at: Date; cash_account_id: string | null; reason: string | null }>
       >`
+        WITH day_invoice AS (${dayInvoices})
         SELECT pay.id, pay.invoice_id, pay.type, pay.method, pay.amount, pay.paid_at, pay.cash_account_id, pay.reason
           FROM payment pay
-          JOIN invoice i ON i.tenant_id = pay.tenant_id AND i.id = pay.invoice_id
-          JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
-         WHERE pay.deleted_at IS NULL AND ${dayFilter}
+          JOIN day_invoice di ON di.id = pay.invoice_id
+         WHERE pay.tenant_id = ${tenantId}::uuid AND pay.deleted_at IS NULL
          ORDER BY pay.paid_at DESC, pay.created_at ASC
       `,
     ]);
@@ -594,16 +684,21 @@ export class InvoiceRepository {
       discountValue: r.discount_value,
       lines: linesByInvoice.get(r.id) ?? [],
       printedAt: r.printed_at,
-      encounter: {
-        id: r.encounter_id,
-        encounterNo: r.encounter_no,
-        checkedInAt: r.checked_in_at,
-        departmentId: r.department_id,
-        status: r.encounter_status,
-        version: r.encounter_version,
-        department: { name: r.department_name },
-        patient: { id: r.patient_id, patientCode: r.patient_code, fullName: r.full_name },
-      },
+      encounter:
+        r.encounter_id !== null
+          ? {
+              id: r.encounter_id,
+              encounterNo: r.encounter_no!,
+              checkedInAt: r.checked_in_at!,
+              departmentId: r.department_id!,
+              status: r.encounter_status!,
+              version: r.encounter_version!,
+              department: { name: r.department_name! },
+            }
+          : null,
+      patient: { id: r.patient_id, patientCode: r.patient_code, fullName: r.full_name },
+      listedAt: r.checked_in_at ?? r.created_at,
+      vaccinePackNo: r.vaccine_pack_no,
       ...toPaymentSides(paymentsByInvoice.get(r.id) ?? []),
     }));
   }
@@ -625,7 +720,8 @@ export class InvoiceRepository {
       })
       .then((rows) =>
         rows.map((row) => ({
-          encounterId: row.encounterId,
+          // Lọc `encounterId IN (...)` ở trên nên luôn có giá trị.
+          encounterId: row.encounterId!,
           status: row.status,
           totalAmount: row.totalAmount,
           discountType: row.discountType,
