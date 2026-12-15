@@ -69406,7 +69406,8 @@
                                   "CLINICAL_ORDER",
                                   "SPECIMEN_TUBE",
                                   "ARCHIVE_NO",
-                                  "LAB_PARTNER_DISPATCH"
+                                  "LAB_PARTNER_DISPATCH",
+                                  "VACCINE_PACK"
                                 ]
                               },
                               "label": {
@@ -70338,7 +70339,8 @@
                 "CLINICAL_ORDER",
                 "SPECIMEN_TUBE",
                 "ARCHIVE_NO",
-                "LAB_PARTNER_DISPATCH"
+                "LAB_PARTNER_DISPATCH",
+                "VACCINE_PACK"
               ]
             },
             "required": true,
@@ -70427,7 +70429,8 @@
                             "CLINICAL_ORDER",
                             "SPECIMEN_TUBE",
                             "ARCHIVE_NO",
-                            "LAB_PARTNER_DISPATCH"
+                            "LAB_PARTNER_DISPATCH",
+                            "VACCINE_PACK"
                           ]
                         },
                         "label": {

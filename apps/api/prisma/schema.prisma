@@ -164,6 +164,8 @@ model Tenant {
   vaccineProducts             VaccineProduct[]
   vaccinePackTemplates        VaccinePackTemplate[]
   vaccinePackTemplateItems    VaccinePackTemplateItem[]
+  vaccinePacks                VaccinePack[]
+  vaccinePackItems            VaccinePackItem[]
   patientExternalMedications  PatientExternalMedication[]
   patientDocuments            PatientDocument[]
   patientDocumentFolders      PatientDocumentFolder[]
@@ -1430,6 +1432,7 @@ model Patient {
   appointments        Appointment[]
   encounters          Encounter[]
   invoices            Invoice[]
+  vaccinePacks        VaccinePack[]
   // Dị nguyên đã biết (Sprint 4, chốt 2026-08-25) — xem model PatientAllergen.
   allergens           PatientAllergen[]
   // Bệnh lý nền + thói quen/lối sống, tiền sử gia đình có cấu trúc (Sprint 5) — xem model
@@ -2112,6 +2115,8 @@ model Drug {
   tenant                    Tenant                      @relation(fields: [tenantId], references: [id])
   vaccineProducts           VaccineProduct[]
   vaccinePackTemplateItems  VaccinePackTemplateItem[]
+  vaccinePackItems          VaccinePackItem[]           @relation("VaccinePackItemDrug")
+  vaccinePackTemplateDrugOf VaccinePackItem[]           @relation("VaccinePackItemTemplateDrug")
   prescriptionItems         PrescriptionItem[]
   prescriptionTemplateItems PrescriptionTemplateItem[]
   units                     DrugUnit[]
@@ -4582,6 +4587,7 @@ model Vaccine {
   doses             VaccineDose[]
   products          VaccineProduct[]
   packTemplateItems VaccinePackTemplateItem[]
+  packItems         VaccinePackItem[]
 
   @@unique([tenantId, id])
   @@map("vaccine")
@@ -4669,6 +4675,7 @@ model VaccinePackTemplate {
 
   tenant Tenant                    @relation(fields: [tenantId], references: [id])
   items  VaccinePackTemplateItem[]
+  packs  VaccinePack[]
 
   @@unique([tenantId, id])
   @@map("vaccine_pack_template")
@@ -4700,6 +4707,97 @@ model VaccinePackTemplateItem {
 
   @@unique([tenantId, id])
   @@map("vaccine_pack_template_item")
+}
+
+// Gói tiêm ĐÃ BÁN (#341 lát 3b) — theo CHI NHÁNH BÁN (tiền thuộc chi nhánh đó), gắn bệnh nhân; mũi tiêm được ở mọi chi nhánh.
+// Trạng thái DRAFT → PENDING_PAYMENT → PAID, nhánh phụ CANCELLED / REFUNDED; "hết hạn" suy ra từ expires_on. Ràng buộc chéo cột ở migration 20261214120000_vaccine_pack.
+// buyer_*: thông tin tạm của khách MỚI khi còn nháp (chỉ tạo hồ sơ lúc chốt). Giá chụp lại: total = base_price − extra_discount.
+model VaccinePack {
+  id                      String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId                String    @map("tenant_id") @db.Uuid
+  branchId                String    @map("branch_id") @db.Uuid
+  packNo                  String    @map("pack_no")
+  status                  String    @default("DRAFT")
+  patientId               String?   @map("patient_id") @db.Uuid
+  buyerFullName           String?   @map("buyer_full_name")
+  buyerDob                DateTime? @map("buyer_dob") @db.Date
+  buyerGender             String?   @map("buyer_gender")
+  buyerGuardianName       String?   @map("buyer_guardian_name")
+  buyerPhone              String?   @map("buyer_phone")
+  templateId              String    @map("template_id") @db.Uuid
+  name                    String
+  isCustomized            Boolean   @default(false) @map("is_customized")
+  pricingMode             String    @map("pricing_mode")
+  discountPercent         Int       @default(0) @map("discount_percent") @db.SmallInt
+  maxExtraDiscountPercent Int       @default(0) @map("max_extra_discount_percent") @db.SmallInt
+  extraDiscountPercent    Int       @default(0) @map("extra_discount_percent") @db.SmallInt
+  subtotalAmount          BigInt    @default(0) @map("subtotal_amount")
+  basePriceAmount         BigInt    @default(0) @map("base_price_amount")
+  extraDiscountAmount     BigInt    @default(0) @map("extra_discount_amount")
+  totalAmount             BigInt    @default(0) @map("total_amount")
+  validityMonths          Int       @map("validity_months") @db.SmallInt
+  confirmedAt             DateTime? @map("confirmed_at") @db.Timestamptz(6)
+  confirmedBy             String?   @map("confirmed_by") @db.Uuid
+  paidAt                  DateTime? @map("paid_at") @db.Timestamptz(6)
+  expiresOn               DateTime? @map("expires_on") @db.Date
+  cancelledAt             DateTime? @map("cancelled_at") @db.Timestamptz(6)
+  cancelledBy             String?   @map("cancelled_by") @db.Uuid
+  cancelSource            String?   @map("cancel_source")
+  cancelReason            String?   @map("cancel_reason")
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant   Tenant              @relation(fields: [tenantId], references: [id])
+  branch   Branch              @relation(fields: [tenantId, branchId], references: [tenantId, id])
+  patient  Patient?            @relation(fields: [tenantId, patientId], references: [tenantId, id])
+  template VaccinePackTemplate @relation(fields: [tenantId, templateId], references: [tenantId, id])
+  items    VaccinePackItem[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, packNo])
+  @@map("vaccine_pack")
+}
+
+// Một mũi của gói đã bán: (vắc-xin, số mũi) + sản phẩm đã chọn + đơn giá chụp lại + ngày dự kiến. Nháp được để "Chọn khi bán" (drug_id/unit_price NULL).
+// template_drug_id = sản phẩm mặc định của gói mẫu lúc lấy dòng (tô vàng "đổi từ mẫu"). Lưu nháp kiểu bulk-replace.
+model VaccinePackItem {
+  id                  String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId            String    @map("tenant_id") @db.Uuid
+  packId              String    @map("pack_id") @db.Uuid
+  vaccineId           String    @map("vaccine_id") @db.Uuid
+  doseNo              Int       @map("dose_no") @db.SmallInt
+  drugId              String?   @map("drug_id") @db.Uuid
+  unitPrice           BigInt?   @map("unit_price")
+  fromTemplate        Boolean   @map("from_template")
+  templateDrugId      String?   @map("template_drug_id") @db.Uuid
+  plannedDate         DateTime? @map("planned_date") @db.Date
+  plannedDateIsManual Boolean   @default(false) @map("planned_date_is_manual")
+  sortOrder           Int       @map("sort_order") @db.SmallInt
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant       Tenant      @relation(fields: [tenantId], references: [id])
+  pack         VaccinePack @relation(fields: [tenantId, packId], references: [tenantId, id])
+  vaccine      Vaccine     @relation(fields: [tenantId, vaccineId], references: [tenantId, id])
+  drug         Drug?       @relation("VaccinePackItemDrug", fields: [tenantId, drugId], references: [tenantId, id])
+  templateDrug Drug?       @relation("VaccinePackItemTemplateDrug", fields: [tenantId, templateDrugId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@map("vaccine_pack_item")
 }
 
 model PatientBirthHistory {
@@ -5838,6 +5936,7 @@ model Branch {
 
   tenant                     Tenant                      @relation(fields: [tenantId], references: [id])
   invoices                   Invoice[]
+  vaccinePacks               VaccinePack[]
   userBranches               UserBranch[]
   lastBranchUsers            UserAccount[]               @relation("UserLastBranch")
   sessions                   UserSession[]               @relation("SessionBranch")

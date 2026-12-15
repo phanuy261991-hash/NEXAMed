@@ -91,6 +91,7 @@ export const businessCodeTypeSchema = z.enum([
   'SPECIMEN_TUBE',
   'ARCHIVE_NO',
   'LAB_PARTNER_DISPATCH',
+  'VACCINE_PACK',
 ]);
 export type BusinessCodeType = z.infer<typeof businessCodeTypeSchema>;
 
@@ -184,6 +185,12 @@ export const BUSINESS_CODE_TYPE_REGISTRY: Record<BusinessCodeType, BusinessCodeT
     label: 'Số lưu trữ',
     internalPrefix: 'LT',
     defaults: { template: 'LT[Năm 4 số]-[Số đếm]', counterDigits: 6, resetsByDefault: true },
+  },
+  // Gói tiêm đã bán (docs/DECISIONS.md #341 lát 3b, mockup H/L) — số phiếu GT-000042, cấp lúc lưu nháp/in lần đầu, không đặt lại theo chu kỳ.
+  VACCINE_PACK: {
+    label: 'Mã phiếu gói tiêm',
+    internalPrefix: 'GT',
+    defaults: { template: 'GT-[Số đếm]', counterDigits: 6, resetsByDefault: false },
   },
 };
 

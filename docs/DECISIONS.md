@@ -358,3 +358,16 @@ Mockup: https://claude.ai/artifact/SRn9t99kuWYLiJZg678nNC (19 màn; thêm H menu
 - **Báo cáo doanh thu**: nhóm riêng "Gói tiêm", ghi nhận lúc thu (từ `dueAmount` như mọi hoá đơn); hoàn tiền trừ vào kỳ hoàn; Excel + in.
 - **Kiểm bằng ca thật** (chủ dự án yêu cầu): đi trọn luồng bán → thu ở Thu ngân → in → hoàn/huỷ trên Chrome LAN + API + DB, đối chiếu số tiền ở hoá đơn, sổ quỹ, chốt ca, doanh thu, Tổng quan.
 - **Bước nền XONG 14/12/2026** (ERD v2.15): kèm `invoice.patient_id` NOT NULL (hoá đơn gói gắn bệnh nhân, chốt ở trên) — cùng lối với `branch_id` cho mọi hoá đơn. FK 4 cột `(tenant_id, encounter_id, branch_id, patient_id)` → `encounter` (ON UPDATE CASCADE theo gộp hồ sơ) chặn lệch ở CSDL. Còn lại cho bước hoá đơn gói: truy vấn hoá đơn theo NGÀY đang lấy mốc `encounter.checked_in_at` (Thu ngân trong ngày, doanh thu ghi nhận, chưa thu) phải có mốc riêng cho hoá đơn không lượt khám; gộp hồ sơ phải chuyển cả hoá đơn/gói không lượt khám.
+
+**Lát 3b — luồng bán gói: chủ dự án chốt qua câu hỏi (14/12/2026)**:
+
+- **Nháp**: khách mới lưu nháp thì thông tin tạm (họ tên, ngày sinh, giới tính, người giám hộ, SĐT) nằm trong nháp, CHỈ tạo hồ sơ bệnh nhân lúc "Chốt gói". Nháp hiện ở tab "Gói chờ thanh toán" với nhãn "Nháp" (mọi người bán cùng chi nhánh thấy, mở lại để sửa/chốt), tự huỷ cùng hạn N ngày như gói chờ thanh toán.
+- **Số phiếu `GT-…`** sinh khi lưu nháp hoặc in lần đầu (bản in L luôn có số); nháp bị huỷ thì số bỏ qua.
+- **Thu ngân**: hoá đơn gói chờ thu hiện ở tab "Chưa thu" của MỌI ngày cho tới khi thu/huỷ/tự huỷ, có nhãn "Gói tiêm". **Thu đủ một lần** mới kích hoạt gói (mọi hình thức Thu ngân đang có, kể cả trừ ví); không đặt cọc.
+- **Gói đã chốt chưa thu**: người bán được "Sửa" (mở lại, hoá đơn chờ thu cập nhật theo) và "Huỷ" bắt buộc lý do; giữ lịch sử.
+- **Quyền "Bán gói tiêm"** mặc định: Lễ tân, Bác sĩ, Quản trị phòng khám (không cấp Điều dưỡng).
+- **Tab I (Gói tiêm đã mua)**: làm ĐỦ "Sửa gói", "Đổi ngày", "Đổi sản phẩm" trong lát 3b (đổi sản phẩm chênh lên tạo hoá đơn thu thêm, chênh xuống giữ giá; luôn ghi lý do).
+- **Ngày dự kiến** tính lại lúc thu: mũi đầu = muộn nhất của (ngày sinh + tuổi tối thiểu, ngày thu); mũi sau = muộn nhất của (ngày sinh + tuổi tối thiểu, mũi trước + khoảng cách tối thiểu); ngày người bán chỉnh tay giữ nếu còn hợp lệ.
+- **"Sắp đến"**: số ngày CẤU HÌNH ĐƯỢC ở khối "Tiêm chủng" của Cấu hình phòng khám (mặc định 7); quá ngày dự kiến chưa tiêm hiện "Quá hẹn".
+- **Tab "Gói đã bán hôm nay"** = gói đã THU TIỀN hôm nay tại chi nhánh đang xem.
+- **Công tắc "Tự đặt lịch hẹn thật"**: lịch hẹn loại "Tiêm chủng" KHÔNG gán bác sĩ (bác sĩ trực hôm đó khám sàng lọc lúc tiếp nhận) và KHÔNG có giờ, chỉ đặt theo ngày. Đổi schema (chủ dự án đồng ý): `appointment.doctor_id` cho NULL CHỈ với loại Tiêm chủng (CHECK) + cờ "cả ngày". Màn Lịch hẹn hiện **dải riêng "Tiêm chủng cả ngày: N lượt" đầu ngày** (bấm mở danh sách), không chiếm ô bác sĩ; chế độ Danh sách ghi "Cả ngày" / "—"; cuối ngày chưa đến thì tính vắng mặt. **Cần mockup nhỏ cho dải này, duyệt rõ ràng rồi mới code.**

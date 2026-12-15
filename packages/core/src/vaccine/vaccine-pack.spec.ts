@@ -1,0 +1,122 @@
+import { describe, expect, it } from 'vitest';
+import { computeVaccinePackPrice, isVaccinePackCustomized, planVaccinePackDates, resolveVaccinePackPricing, vaccinePackExpiresOn, type VaccinePackScheduleItem } from './vaccine-pack';
+
+describe('isVaccinePackCustomized', () => {
+  const template = [
+    { vaccineId: 'hepb', doseNo: 2, defaultDrugId: 'engerix' },
+    { vaccineId: 'pcv', doseNo: 1, defaultDrugId: 'synflorix' },
+    { vaccineId: 'rota', doseNo: 1, defaultDrugId: null },
+  ];
+  const same = [
+    { vaccineId: 'hepb', doseNo: 2, drugId: 'engerix' },
+    { vaccineId: 'pcv', doseNo: 1, drugId: 'synflorix' },
+    { vaccineId: 'rota', doseNo: 1, drugId: 'rotateq' },
+  ];
+
+  it('đúng mẫu, chọn sản phẩm cho dòng "Chọn khi bán" → không khác mẫu', () => {
+    expect(isVaccinePackCustomized(template, same)).toBe(false);
+  });
+
+  it('đổi sản phẩm dòng đã cố định, bỏ mũi, thêm mũi → khác mẫu', () => {
+    expect(isVaccinePackCustomized(template, same.map((p) => (p.vaccineId === 'pcv' ? { ...p, drugId: 'prevenar13' } : p)))).toBe(true);
+    expect(isVaccinePackCustomized(template, same.slice(0, 2))).toBe(true);
+    expect(isVaccinePackCustomized(template, [...same.slice(0, 2), { vaccineId: 'flu', doseNo: 1, drugId: 'vaxigrip' }])).toBe(true);
+  });
+});
+
+describe('resolveVaccinePackPricing', () => {
+  it('mẫu giá cố định: giữ nếu đúng mẫu; gói riêng chuyển sang tổng trừ chiết khấu', () => {
+    const fixed = { pricingMode: 'FIXED' as const, discountPercent: 0, fixedPrice: 2_000_000 };
+    expect(resolveVaccinePackPricing(fixed, false)).toEqual({ pricingMode: 'FIXED', discountPercent: 0, fixedPrice: 2_000_000 });
+    expect(resolveVaccinePackPricing(fixed, true)).toEqual({ pricingMode: 'SUM_MINUS_DISCOUNT', discountPercent: 0, fixedPrice: null });
+    expect(resolveVaccinePackPricing({ pricingMode: 'SUM_MINUS_DISCOUNT', discountPercent: 5, fixedPrice: null }, true)).toEqual({ pricingMode: 'SUM_MINUS_DISCOUNT', discountPercent: 5, fixedPrice: null });
+  });
+});
+
+describe('computeVaccinePackPrice', () => {
+  const mockup = [280_000, 1_050_000, 420_000, 280_000, 680_000];
+
+  it('số liệu mockup H: 2.710.000 − 5% = 2.574.500', () => {
+    expect(computeVaccinePackPrice({ pricingMode: 'SUM_MINUS_DISCOUNT', discountPercent: 5, fixedPrice: null, extraDiscountPercent: 0, unitPrices: mockup })).toEqual({
+      subtotal: 2_710_000,
+      basePrice: 2_574_500,
+      extraDiscountAmount: 0,
+      total: 2_574_500,
+      unpricedCount: 0,
+    });
+  });
+
+  it('hạ thêm 3% tính trên giá gói, làm tròn half-up về đồng', () => {
+    // 2.574.500 × 3% = 77.235
+    expect(computeVaccinePackPrice({ pricingMode: 'SUM_MINUS_DISCOUNT', discountPercent: 5, fixedPrice: null, extraDiscountPercent: 3, unitPrices: mockup })).toMatchObject({ extraDiscountAmount: 77_235, total: 2_497_265 });
+    // 1.050 × 3% = 31,5 → 32
+    expect(computeVaccinePackPrice({ pricingMode: 'SUM_MINUS_DISCOUNT', discountPercent: 0, fixedPrice: null, extraDiscountPercent: 3, unitPrices: [1_050] })).toMatchObject({ extraDiscountAmount: 32, total: 1_018 });
+  });
+
+  it('giá cố định: tổng đơn giá vẫn hiện, giá gói = giá cố định', () => {
+    expect(computeVaccinePackPrice({ pricingMode: 'FIXED', discountPercent: 0, fixedPrice: 2_000_000, extraDiscountPercent: 2, unitPrices: mockup })).toEqual({
+      subtotal: 2_710_000,
+      basePrice: 2_000_000,
+      extraDiscountAmount: 40_000,
+      total: 1_960_000,
+      unpricedCount: 0,
+    });
+  });
+
+  it('mũi chưa có giá được đếm riêng, không cộng vào tổng', () => {
+    expect(computeVaccinePackPrice({ pricingMode: 'SUM_MINUS_DISCOUNT', discountPercent: 0, fixedPrice: null, extraDiscountPercent: 0, unitPrices: [280_000, null] })).toMatchObject({ subtotal: 280_000, unpricedCount: 1 });
+  });
+});
+
+describe('planVaccinePackDates', () => {
+  const item = (o: Partial<VaccinePackScheduleItem> & Pick<VaccinePackScheduleItem, 'key' | 'vaccineId' | 'doseNo'>): VaccinePackScheduleItem => ({ minAge: null, minInterval: null, manualDate: null, ...o });
+
+  it('mũi đầu không sớm hơn ngày bắt đầu và tuổi tối thiểu; mũi sau cộng khoảng cách từ mũi trước trong gói', () => {
+    const plan = planVaccinePackDates({
+      dob: '2026-03-30',
+      startDate: '2026-12-12',
+      items: [
+        item({ key: 'hepb3', vaccineId: 'hepb', doseNo: 3, minAge: { value: 4, unit: 'MONTH' }, minInterval: { value: 4, unit: 'WEEK' } }),
+        item({ key: 'hepb2', vaccineId: 'hepb', doseNo: 2, minAge: { value: 2, unit: 'MONTH' }, minInterval: { value: 4, unit: 'WEEK' } }),
+        item({ key: 'mmr1', vaccineId: 'mmr', doseNo: 1, minAge: { value: 9, unit: 'MONTH' } }),
+      ],
+    });
+    // Mũi 2 viêm gan B: bé đã quá 2 tháng → ngày bắt đầu. Khoảng cách với mũi 1 (tiêm ngoài gói) không áp.
+    expect(plan.get('hepb2')).toEqual({ date: '2026-12-12', isManual: false, earliest: '2026-12-12' });
+    // Mũi 3: 12/12 + 4 tuần = 09/01/2027 (khớp mockup H).
+    expect(plan.get('hepb3')?.date).toBe('2027-01-09');
+    // MMR mũi 1: đủ 9 tháng ngày 30/12/2026 (khớp mockup H).
+    expect(plan.get('mmr1')?.date).toBe('2026-12-30');
+  });
+
+  it('ngày chỉnh tay hợp lệ được giữ và mũi sau tính từ ngày đó; sớm quá thì bỏ', () => {
+    const items = [
+      item({ key: 'd1', vaccineId: 'rota', doseNo: 1, manualDate: '2026-12-20' }),
+      item({ key: 'd2', vaccineId: 'rota', doseNo: 2, minInterval: { value: 1, unit: 'MONTH' } }),
+    ];
+    const plan = planVaccinePackDates({ dob: '2026-03-30', startDate: '2026-12-12', items });
+    expect(plan.get('d1')).toMatchObject({ date: '2026-12-20', isManual: true });
+    expect(plan.get('d2')?.date).toBe('2027-01-20');
+
+    // Thanh toán muộn (ngày bắt đầu 22/12) → ngày chỉnh tay 20/12 thành sớm hơn ngày thu, bị bỏ.
+    const late = planVaccinePackDates({ dob: '2026-03-30', startDate: '2026-12-22', items });
+    expect(late.get('d1')).toEqual({ date: '2026-12-22', isManual: false, earliest: '2026-12-22' });
+    expect(late.get('d2')?.date).toBe('2027-01-22');
+  });
+
+  it('cộng tháng kẹp cuối tháng (31/01 + 1 tháng = 28/02)', () => {
+    const plan = planVaccinePackDates({
+      dob: '2026-01-01',
+      startDate: '2027-01-31',
+      items: [item({ key: 'a', vaccineId: 'v', doseNo: 1 }), item({ key: 'b', vaccineId: 'v', doseNo: 2, minInterval: { value: 1, unit: 'MONTH' } })],
+    });
+    expect(plan.get('b')?.date).toBe('2027-02-28');
+  });
+});
+
+describe('vaccinePackExpiresOn', () => {
+  it('ngày thu + 12 tháng (mockup I: thu 12/12/2026 → hạn 12/12/2027)', () => {
+    expect(vaccinePackExpiresOn('2026-12-12', 12)).toBe('2027-12-12');
+    expect(vaccinePackExpiresOn('2027-02-28', 12)).toBe('2028-02-28');
+  });
+});
