@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { IdentificationCard, Warning } from '@phosphor-icons/react';
 import type { PatientSummary } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
@@ -80,6 +80,13 @@ export function PatientDetailPage() {
   );
 
   const [activeTab, setActiveTab] = useState<ProfileTabId>('info');
+  // `?tab=wallet` (vd hộp Gộp hồ sơ dẫn tới ví cần tất toán) mở thẳng đúng tab — cả khi đang ở chính trang này.
+  const [searchParams] = useSearchParams();
+  const requestedTab = searchParams.get('tab');
+  useEffect(() => {
+    const tab = TABS.find((t) => t.id === requestedTab);
+    if (tab) setActiveTab(tab.id);
+  }, [requestedTab]);
   const [editing, setEditing] = useState(false);
   const [historyDialogOpen, setHistoryDialogOpen] = useState(false);
   const [searchingMergeTarget, setSearchingMergeTarget] = useState(false);

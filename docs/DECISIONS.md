@@ -387,3 +387,10 @@ Mockup: https://claude.ai/artifact/SRn9t99kuWYLiJZg678nNC (19 màn; thêm H menu
 - **Nhóm chỉ hiện khi công ty bật gói Tiêm chủng HOẶC có tiền gói tiêm** trong kỳ — công ty không dùng không thấy thêm cột 0.
 - **Sổ quỹ tách dòng** "Thu tiền gói tiêm" / "Hoàn tiền gói tiêm" (`VACCINE_PACK_PAYMENT`/`_REFUND`); Báo cáo dòng tiền thêm nhóm "Thu tiền gói tiêm" khi có phát sinh.
 - Không tính hoá đơn gói vào: doanh thu theo bác sĩ (gói không gắn bác sĩ), "dịch vụ dùng nhiều" trên Tổng quan, cảnh báo chất lượng "phiếu chưa thu của lượt khám cũ".
+
+## 342 — Gộp hồ sơ bệnh nhân: gói tiêm và ví tạm ứng đi theo hồ sơ giữ lại (15/12/2026, chủ dự án duyệt hướng đề xuất)
+
+- **Hoá đơn "Gói tiêm" + gói đã bán** chuyển sang hồ sơ đích cùng transaction gộp (mọi chi nhánh, mọi trạng thái; `branch_id` hoá đơn giữ nguyên — tiền vẫn thuộc chi nhánh đã thu). Hoá đơn có lượt khám đi theo lượt khám (FK ON UPDATE CASCADE).
+- **Ví tạm ứng** (chung cả công ty, 1 ví/bệnh nhân): nguồn không có ví → bỏ qua; đích chưa có ví → chuyển nguyên ví nguồn (số dư + lịch sử, không sinh phiếu tiền); cả hai có ví mà ví nguồn hết tiền/đã tất toán → cho gộp, ví nguồn ở lại hồ sơ nguồn làm lịch sử; **cả hai có ví mà ví nguồn còn tiền → chặn** `PATIENT_MERGE_SOURCE_WALLET_HAS_BALANCE` (409, kèm số tiền): tất toán ví nguồn, nạp lại vào ví hồ sơ giữ lại rồi gộp. Hộp "Gộp hồ sơ" báo trước và khoá nút xác nhận.
+- **Không làm "chuyển số dư giữa 2 ví"**: cần loại giao dịch mới trong sổ ví (đổi schema), tình huống hiếm. Làm sau nếu phòng khám thật gặp nhiều.
+- Ví nguồn luôn được khoá phiên bản trong transaction gộp để lượt nạp/trừ chạy song song không ghi tiền vào ví vừa đổi chủ.

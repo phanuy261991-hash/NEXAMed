@@ -1,7 +1,11 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import type { PatientSummary } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
 import { Button } from '../../shared/ui/Button';
+import { NoticeRow } from '../../shared/ui/NoticeRow';
+import { formatVnd } from '../../shared/format/currency';
+import { useWalletQuery } from '../patient-wallet/patient-wallet.queries';
 import { useMergePatientsMutation } from './patient-merge.queries';
 
 type MergePatientsDialogProps =
@@ -22,6 +26,13 @@ export function MergePatientsDialog(props: MergePatientsDialogProps) {
     props.mode === 'confirm' ? { source: props.source, target: props.target } : null,
   );
   const mutation = useMergePatientsMutation();
+  const navigate = useNavigate();
+  // Ví tạm ứng (chung cả công ty): báo trước khi xác nhận — đích chưa có ví thì ví nguồn chuyển sang; cả hai có ví mà ví nguồn còn tiền thì
+  // máy chủ chặn (PATIENT_MERGE_SOURCE_WALLET_HAS_BALANCE), nên khoá nút luôn. Không đọc được ví thì bỏ qua phần báo, máy chủ vẫn kiểm.
+  const sourceWallet = useWalletQuery(resolved?.source.id ?? '').data ?? null;
+  const targetWallet = useWalletQuery(resolved?.target.id ?? '').data ?? null;
+  const walletBlocked = sourceWallet !== null && targetWallet !== null && sourceWallet.balance > 0;
+  const walletMoves = sourceWallet !== null && targetWallet === null;
 
   async function handleConfirm() {
     if (!resolved) return;
@@ -83,6 +94,32 @@ export function MergePatientsDialog(props: MergePatientsDialogProps) {
               {resolved.source.patientCode}) sẽ chuyển sang <span className="font-semibold text-slate-800">{resolved.target.fullName}</span> (Mã BN{' '}
               {resolved.target.patientCode}). Hồ sơ nguồn vẫn được giữ nhưng không tạo được lượt khám mới.
             </p>
+            {walletMoves && sourceWallet && (
+              <p className="mt-2 text-sm text-slate-600">
+                Ví tạm ứng (số dư <span className="font-semibold text-slate-800">{formatVnd(sourceWallet.balance)}</span>) cũng chuyển sang hồ sơ giữ lại.
+              </p>
+            )}
+            {walletBlocked && sourceWallet && (
+              <div className="mt-3">
+                <NoticeRow
+                  title={`Hồ sơ trùng còn ${formatVnd(sourceWallet.balance)} trong ví tạm ứng.`}
+                  action={
+                    <Button
+                      type="button"
+                      variant="amber"
+                      onClick={() => {
+                        props.onClose();
+                        navigate(`/patients/${resolved.source.id}?tab=wallet`);
+                      }}
+                    >
+                      Mở ví hồ sơ trùng
+                    </Button>
+                  }
+                >
+                  Tất toán ví này rồi nạp lại vào ví của hồ sơ giữ lại, sau đó gộp.
+                </NoticeRow>
+              </div>
+            )}
             {mutation.isError && (
               <p className="mt-2 text-xs font-medium text-rose-600">
                 {mutation.error instanceof ApiError ? mutation.error.message : 'Không gộp được, vui lòng thử lại.'}
@@ -92,7 +129,7 @@ export function MergePatientsDialog(props: MergePatientsDialogProps) {
               <Button type="button" variant="secondary" onClick={() => (props.mode === 'choose' ? setResolved(null) : props.onClose())}>
                 {props.mode === 'choose' ? 'Chọn lại' : 'Huỷ'}
               </Button>
-              <Button type="button" variant="danger" loading={mutation.isPending} onClick={() => void handleConfirm()}>
+              <Button type="button" variant="danger" loading={mutation.isPending} disabled={walletBlocked} onClick={() => void handleConfirm()}>
                 Xác nhận gộp
               </Button>
             </div>

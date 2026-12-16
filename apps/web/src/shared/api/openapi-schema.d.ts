@@ -3423,7 +3423,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Hồ sơ nguồn hoặc đích đã bị gộp trước đó (PATIENT_ALREADY_MERGED) */
+                /** @description Hồ sơ nguồn hoặc đích đã bị gộp trước đó (PATIENT_ALREADY_MERGED), hoặc cả hai hồ sơ đều có ví tạm ứng và ví hồ sơ nguồn còn tiền (PATIENT_MERGE_SOURCE_WALLET_HAS_BALANCE) */
                 409: {
                     headers: {
                         [name: string]: unknown;

@@ -1221,7 +1221,7 @@ registry.registerPath({
     401: errorResponse('Thiếu hoặc sai access token'),
     403: errorResponse('Không có quyền patient.merge (chỉ clinic_admin)'),
     404: errorResponse('Không tìm thấy hồ sơ nguồn/đích (không tồn tại hoặc thuộc tenant khác)'),
-    409: errorResponse('Hồ sơ nguồn hoặc đích đã bị gộp trước đó (PATIENT_ALREADY_MERGED)'),
+    409: errorResponse('Hồ sơ nguồn hoặc đích đã bị gộp trước đó (PATIENT_ALREADY_MERGED), hoặc cả hai hồ sơ đều có ví tạm ứng và ví hồ sơ nguồn còn tiền (PATIENT_MERGE_SOURCE_WALLET_HAS_BALANCE)'),
   },
 });
 

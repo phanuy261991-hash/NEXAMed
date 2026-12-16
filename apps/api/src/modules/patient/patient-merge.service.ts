@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { ConcurrentModificationError, PatientAlreadyMergedError } from '@nexamed/core';
+import type { Prisma } from '@prisma/client';
+import { ConcurrentModificationError, PatientAlreadyMergedError, PatientMergeSourceWalletHasBalanceError } from '@nexamed/core';
 import type { MergePatientsRequest, MergePatientsResponse } from '@nexamed/shared';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
@@ -13,12 +14,16 @@ import { PatientInsuranceCardRepository } from './patient-insurance-card.reposit
 import { EncounterRepository } from '../encounter/encounter.repository';
 import { PatientExternalMedicationRepository } from '../encounter/patient-external-medication.repository';
 import { PatientDocumentRepository } from '../patient-document/patient-document.repository';
+import { InvoiceRepository } from '../billing/invoice.repository';
+import { VaccinePackRepository } from '../vaccine/vaccine-pack.repository';
+import { PatientWalletRepository } from '../patient-wallet/patient-wallet.repository';
 
 /**
  * Gộp hồ sơ trùng (S5-06, PAT-04) — module điều phối riêng (`patient-merge.module.ts`), không
  * gộp chung vào `PatientService` vì đây là use case khác hẳn CRUD hồ sơ, chạm nhiều bảng thuộc
- * cả `patient` lẫn `encounter`. Chỉ chuyển `encounter` + 3 bảng tiền sử có cấu trúc sang hồ sơ
- * đích (đã hỏi và chốt với chủ dự án) — KHÔNG đụng field nào khác (địa chỉ/SĐT/ghi chú...) của
+ * cả `patient` lẫn `encounter`. Chuyển `encounter` + 3 bảng tiền sử có cấu trúc (đã hỏi và chốt
+ * với chủ dự án), về sau thêm thẻ BHYT, tiền sử sinh, thuốc ngoài, Hình ảnh & Tài liệu, hoá đơn
+ * "Gói tiêm" + gói đã bán (#341), ví tạm ứng (`mergeWallet`) sang hồ sơ đích — KHÔNG đụng field nào khác (địa chỉ/SĐT/ghi chú...) của
  * hồ sơ đích, KHÔNG đụng `appointment.patientId`.
  */
 @Injectable()
@@ -34,6 +39,9 @@ export class PatientMergeService {
     private readonly encounterRepository: EncounterRepository,
     private readonly externalMedicationRepository: PatientExternalMedicationRepository,
     private readonly documentRepository: PatientDocumentRepository,
+    private readonly invoiceRepository: InvoiceRepository,
+    private readonly vaccinePackRepository: VaccinePackRepository,
+    private readonly walletRepository: PatientWalletRepository,
   ) {}
 
   async mergePatients(tenantId: string, actorId: string, dto: MergePatientsRequest, meta: RequestMeta): Promise<MergePatientsResponse> {
@@ -48,8 +56,14 @@ export class PatientMergeService {
       if (source.mergedIntoId !== null || target.mergedIntoId !== null) {
         throw new PatientAlreadyMergedError();
       }
+      // Ví trước tiên: trường hợp bị chặn (ví nguồn còn tiền) báo ngay, trước khi chuyển bất cứ thứ gì.
+      const walletOutcome = await this.mergeWallet(tx, tenantId, dto.sourceId, dto.targetId, actorId);
 
+      // Hoá đơn CÓ lượt khám đi theo lượt khám (FK 4 cột ON UPDATE CASCADE); hoá đơn "Gói tiêm" (không lượt khám) và gói đã bán chuyển riêng (#341) —
+      // gói đi theo người bệnh, mọi chi nhánh bán, mọi trạng thái (tiền vẫn thuộc chi nhánh đã thu).
       const movedEncounterCount = await this.encounterRepository.reassignPatientId(tx, tenantId, dto.sourceId, dto.targetId, actorId);
+      const movedPackInvoiceCount = await this.invoiceRepository.moveInvoicesWithoutEncounter(tx, tenantId, dto.sourceId, dto.targetId, actorId);
+      const movedVaccinePackCount = await this.vaccinePackRepository.moveAll(tx, tenantId, dto.sourceId, dto.targetId, actorId);
 
       const [sourceAllergens, targetAllergens] = await Promise.all([
         this.patientAllergenRepository.listForPatient(tx, tenantId, dto.sourceId),
@@ -102,13 +116,44 @@ export class PatientMergeService {
         action: 'patient.merged',
         entityType: 'patient',
         entityId: dto.sourceId,
-        afterJson: { mergedIntoId: dto.targetId, movedEncounterCount, movedInsuranceCardCount, movedDocumentCount, movedBirthHistory, movedExternalMedicationCount },
+        afterJson: {
+          mergedIntoId: dto.targetId,
+          movedEncounterCount,
+          movedPackInvoiceCount,
+          movedVaccinePackCount,
+          wallet: walletOutcome,
+          movedInsuranceCardCount,
+          movedDocumentCount,
+          movedBirthHistory,
+          movedExternalMedicationCount,
+        },
         ip: meta.ip,
         userAgent: meta.userAgent,
       });
 
       return { sourceId: dto.sourceId, targetId: dto.targetId, movedEncounterCount };
     });
+  }
+
+  /**
+   * Ví tạm ứng (chung cả công ty, 1 ví/bệnh nhân): nguồn không có ví → bỏ qua; đích chưa có ví → chuyển nguyên ví nguồn
+   * (số dư + lịch sử, không sinh phiếu tiền); cả hai có ví → ví nguồn còn tiền thì chặn, hết tiền/đã tất toán thì để lại
+   * hồ sơ nguồn làm lịch sử. Mọi nhánh có ví nguồn đều khoá phiên bản ví để lượt nạp/trừ song song không lọt vào.
+   */
+  private async mergeWallet(tx: Prisma.TransactionClient, tenantId: string, sourceId: string, targetId: string, actorId: string): Promise<'NONE' | 'MOVED' | 'KEPT_ON_SOURCE'> {
+    const [sourceWallet, targetWallet] = await Promise.all([
+      this.walletRepository.findByPatientId(tx, tenantId, sourceId),
+      this.walletRepository.findByPatientId(tx, tenantId, targetId),
+    ]);
+    if (!sourceWallet) return 'NONE';
+    if (targetWallet && sourceWallet.balance > 0n) {
+      throw new PatientMergeSourceWalletHasBalanceError(Number(sourceWallet.balance));
+    }
+    const count = await this.walletRepository.lockForMerge(tx, tenantId, sourceWallet.id, sourceWallet.version, actorId, targetWallet ? null : targetId);
+    if (count === 0) {
+      throw new ConcurrentModificationError();
+    }
+    return targetWallet ? 'KEPT_ON_SOURCE' : 'MOVED';
   }
 }
 

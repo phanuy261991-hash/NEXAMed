@@ -78,6 +78,15 @@ export class VaccinePackRepository {
     return r.count;
   }
 
+  /** Gộp hồ sơ: chuyển MỌI gói của hồ sơ nguồn (mọi trạng thái, mọi chi nhánh bán) sang hồ sơ đích — gói đi theo người bệnh. */
+  async moveAll(tx: Prisma.TransactionClient, tenantId: string, fromPatientId: string, toPatientId: string, actorId: string): Promise<number> {
+    const r = await tx.vaccinePack.updateMany({
+      where: { tenantId, patientId: fromPatientId, deletedAt: null },
+      data: { patientId: toPatientId, updatedBy: actorId, version: { increment: 1 } },
+    });
+    return r.count;
+  }
+
   /** Ghi ngày dự kiến từng mũi (tính lại lúc thu). */
   async setPlannedDates(tx: Prisma.TransactionClient, tenantId: string, packId: string, dates: { id: string; plannedDate: Date; isManual: boolean }[], actorId: string): Promise<void> {
     for (const d of dates) {

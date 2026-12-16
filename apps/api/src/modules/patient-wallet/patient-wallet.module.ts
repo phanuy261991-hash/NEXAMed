@@ -32,6 +32,6 @@ import { PatientWalletRepository } from './patient-wallet.repository';
   imports: [IamModule, ClinicModule, CashBookModule, CashierShiftModule, ReferenceCatalogModule, PatientModule],
   controllers: [PatientWalletController],
   providers: [PatientWalletService, PatientWalletRepository, PatientWalletExportService],
-  exports: [PatientWalletService],
+  exports: [PatientWalletService, PatientWalletRepository],
 })
 export class PatientWalletModule {}

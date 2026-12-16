@@ -12,6 +12,8 @@ import { DomainExceptionFilter } from '../../common/domain-exception.filter';
 import { createTwoTenantFixture, getDefaultBranchId, SYSTEM_TEST_ACTOR, type TwoTenantFixture } from '../../testing/tenant-fixture';
 import { seedPermissionCatalog } from '../../infrastructure/persistence/seed-permissions';
 import { seedDefaultRolesForTenant } from '../../infrastructure/persistence/seed-tenant-roles';
+import { invoiceOwnerOf } from '../../testing/e2e-helpers';
+import { InvoiceRepository } from '../billing/invoice.repository';
 
 /**
  * HTTP e2e cho `POST /api/v1/patients/merge` (S5-06, PAT-04) — gộp hồ sơ trùng. Trọng tâm: chuyển
@@ -88,6 +90,56 @@ describe('HTTP e2e — /api/v1/patients/merge', () => {
     });
   }
 
+  const actor = { createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR };
+  let packTemplateId: string;
+  let secondBranchId: string;
+
+  /** Gói đã bán (#341) ở `branchId`, trạng thái `status`; kèm hoá đơn "Gói tiêm" (không lượt khám) nếu gói đã chốt. Dựng bằng Prisma đặc quyền — màn bán gói chưa có. */
+  async function makePack(tenantId: string, templateId: string, patientId: string, branchId: string, status: 'PENDING_PAYMENT' | 'PAID' | 'CANCELLED') {
+    const confirmed = { confirmedAt: new Date(), confirmedBy: SYSTEM_TEST_ACTOR };
+    const byStatus = {
+      PENDING_PAYMENT: confirmed,
+      PAID: { ...confirmed, paidAt: new Date(), expiresOn: new Date('2027-12-31') },
+      CANCELLED: { cancelledAt: new Date(), cancelSource: 'AUTO', cancelReason: 'Quá 7 ngày chưa thanh toán' },
+    }[status];
+    const pack = await privileged.vaccinePack.create({
+      data: {
+        tenantId,
+        branchId,
+        packNo: `GT-M${randomUUID().slice(0, 8)}`,
+        status,
+        patientId,
+        templateId,
+        name: 'Gói viêm gan B',
+        pricingMode: 'SUM_MINUS_DISCOUNT',
+        subtotalAmount: 560_000n,
+        basePriceAmount: 560_000n,
+        totalAmount: 560_000n,
+        validityMonths: 12,
+        ...byStatus,
+        ...actor,
+      },
+    });
+    if (status === 'CANCELLED') return { packId: pack.id, invoiceId: null };
+    const invoice = await privileged.$transaction((tx) =>
+      app.get(InvoiceRepository).createVaccinePackInvoice(tx, tenantId, SYSTEM_TEST_ACTOR, { id: pack.id, branchId, patientId, packNo: pack.packNo, name: pack.name, totalAmount: pack.totalAmount }),
+    );
+    return { packId: pack.id, invoiceId: invoice.id };
+  }
+
+  /** Ví tạm ứng dựng thẳng bằng Prisma đặc quyền — chỉ cần số dư/trạng thái; lịch sử giao dịch trỏ `wallet_id` nên tự đi theo ví. */
+  function makeWallet(tenantId: string, patientId: string, balance: bigint, status: 'ACTIVE' | 'CLOSED' = 'ACTIVE') {
+    return privileged.patientWallet.create({ data: { tenantId, patientId, balance, status, closedAt: status === 'CLOSED' ? new Date() : null, ...actor } });
+  }
+
+  function merge(token: string, sourceId: string, targetId: string) {
+    return request(app.getHttpServer()).post('/api/v1/patients/merge').set(authed(token)).send({ sourceId, targetId });
+  }
+
+  async function mergeAudit(sourceId: string) {
+    return (await privileged.auditLog.findFirstOrThrow({ where: { tenantId: fixture.tenantA.id, entityId: sourceId, action: 'patient.merged' } })).afterJson;
+  }
+
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = moduleRef.createNestApplication();
@@ -108,6 +160,9 @@ describe('HTTP e2e — /api/v1/patients/merge', () => {
     clinicAdminToken = await createUserWithRole(fixture.tenantA.id, 'clinic_admin');
     receptionistToken = await createUserWithRole(fixture.tenantA.id, 'receptionist');
     tenantBAdminToken = await createUserWithRole(fixture.tenantB.id, 'clinic_admin');
+
+    packTemplateId = (await privileged.vaccinePackTemplate.create({ data: { tenantId: fixture.tenantA.id, name: `Gói VGB gộp ${randomUUID().slice(0, 6)}`, fromAgeValue: 0, fromAgeUnit: 'MONTH', ...actor } })).id;
+    secondBranchId = (await privileged.branch.create({ data: { tenantId: fixture.tenantA.id, code: `ZPM${Date.now() % 100000}`, name: 'Chi nhánh khác (gộp hồ sơ)', ...actor } })).id;
   });
 
   afterAll(async () => {
@@ -172,6 +227,126 @@ describe('HTTP e2e — /api/v1/patients/merge', () => {
     expect(auditRow).not.toBeNull();
   });
 
+  it('gói tiêm (#341): chuyển MỌI gói đã bán (2 chi nhánh, mọi trạng thái) + hoá đơn "Gói tiêm" sang đích; hoá đơn có lượt khám theo lượt khám; gói người khác và công ty B giữ nguyên', async () => {
+    const tenantId = fixture.tenantA.id;
+    const defaultBranchId = await getDefaultBranchId(privileged, tenantId);
+    const source = await createPatient(receptionistToken);
+    const target = await createPatient(receptionistToken);
+    const bystander = await createPatient(receptionistToken);
+
+    const encounter = await createEncounterFor(tenantId, source.id);
+    const encounterInvoice = await privileged.invoice.create({
+      data: { tenantId, encounterId: encounter.id, ...(await invoiceOwnerOf(privileged, tenantId, encounter.id)), invoiceNo: `PT-M${randomUUID().slice(0, 8)}`, totalAmount: 150_000n, ...actor },
+    });
+    const sourcePacks = [
+      await makePack(tenantId, packTemplateId, source.id, defaultBranchId, 'PAID'),
+      await makePack(tenantId, packTemplateId, source.id, secondBranchId, 'PENDING_PAYMENT'),
+      await makePack(tenantId, packTemplateId, source.id, secondBranchId, 'CANCELLED'),
+    ];
+    const targetPack = await makePack(tenantId, packTemplateId, target.id, defaultBranchId, 'PAID');
+    const bystanderPack = await makePack(tenantId, packTemplateId, bystander.id, defaultBranchId, 'PENDING_PAYMENT');
+
+    // Công ty B: một gói + hoá đơn gói của bệnh nhân công ty B — gộp ở công ty A không được chạm tới.
+    const tenantBPatient = await privileged.patient.create({
+      data: { tenantId: fixture.tenantB.id, patientCode: `BN-MB-${randomUUID().slice(0, 8)}`, fullName: 'Bệnh nhân công ty B', dob: new Date('2020-01-01'), gender: 'male', phone: '0900000999', ...actor },
+    });
+    const tenantBTemplateId = (await privileged.vaccinePackTemplate.create({ data: { tenantId: fixture.tenantB.id, name: 'Gói công ty B', fromAgeValue: 0, fromAgeUnit: 'MONTH', ...actor } })).id;
+    const tenantBPack = await makePack(fixture.tenantB.id, tenantBTemplateId, tenantBPatient.id, await getDefaultBranchId(privileged, fixture.tenantB.id), 'PAID');
+
+    const res = await request(app.getHttpServer()).post('/api/v1/patients/merge').set(authed(clinicAdminToken)).send({ sourceId: source.id, targetId: target.id });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+
+    const packOwner = async (packId: string) => (await privileged.vaccinePack.findUniqueOrThrow({ where: { id: packId } })).patientId;
+    const invoiceOwner = async (invoiceId: string | null) => (await privileged.invoice.findUniqueOrThrow({ where: { id: invoiceId! } })).patientId;
+
+    for (const p of sourcePacks) {
+      expect(await packOwner(p.packId)).toBe(target.id);
+      if (p.invoiceId) expect(await invoiceOwner(p.invoiceId)).toBe(target.id);
+    }
+    // Tiền vẫn thuộc chi nhánh đã bán/thu — gộp hồ sơ không đổi chi nhánh.
+    expect((await privileged.invoice.findUniqueOrThrow({ where: { id: sourcePacks[1]!.invoiceId! } })).branchId).toBe(secondBranchId);
+    expect(await invoiceOwner(encounterInvoice.id)).toBe(target.id);
+    expect(await packOwner(targetPack.packId)).toBe(target.id);
+    expect(await packOwner(bystanderPack.packId)).toBe(bystander.id);
+    expect(await invoiceOwner(bystanderPack.invoiceId)).toBe(bystander.id);
+    expect(await packOwner(tenantBPack.packId)).toBe(tenantBPatient.id);
+    expect(await invoiceOwner(tenantBPack.invoiceId)).toBe(tenantBPatient.id);
+
+    // Hồ sơ nguồn không còn gói/hoá đơn nào.
+    expect(await privileged.vaccinePack.count({ where: { tenantId, patientId: source.id } })).toBe(0);
+    expect(await privileged.invoice.count({ where: { tenantId, patientId: source.id } })).toBe(0);
+
+    const auditRow = await privileged.auditLog.findFirstOrThrow({ where: { tenantId, entityId: source.id, action: 'patient.merged' } });
+    expect(auditRow.afterJson).toMatchObject({ movedEncounterCount: 1, movedPackInvoiceCount: 2, movedVaccinePackCount: 3 });
+  });
+
+  describe('ví tạm ứng', () => {
+    it('đích chưa có ví → chuyển nguyên ví nguồn (số dư giữ nguyên, tăng version để lượt nạp/trừ song song bị từ chối)', async () => {
+      const source = await createPatient(receptionistToken);
+      const target = await createPatient(receptionistToken);
+      const wallet = await makeWallet(fixture.tenantA.id, source.id, 300_000n);
+
+      const res = await merge(clinicAdminToken, source.id, target.id);
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+
+      const after = await privileged.patientWallet.findUniqueOrThrow({ where: { id: wallet.id } });
+      expect(after.patientId).toBe(target.id);
+      expect(after.balance).toBe(300_000n);
+      expect(after.version).toBe(wallet.version + 1);
+      // Lượt nạp/trừ đã đọc ví trước khi gộp (version cũ) không ghi được.
+      const stale = await privileged.patientWallet.updateMany({ where: { id: wallet.id, version: wallet.version }, data: { balance: 0n } });
+      expect(stale.count).toBe(0);
+      expect(await privileged.patientWallet.count({ where: { tenantId: fixture.tenantA.id, patientId: source.id } })).toBe(0);
+      expect(await mergeAudit(source.id)).toMatchObject({ wallet: 'MOVED' });
+    });
+
+    it('cả hai có ví, ví nguồn đã hết tiền (đã tất toán) → cho gộp, ví nguồn ở lại hồ sơ nguồn làm lịch sử, ví đích không đổi', async () => {
+      const source = await createPatient(receptionistToken);
+      const target = await createPatient(receptionistToken);
+      const sourceWallet = await makeWallet(fixture.tenantA.id, source.id, 0n, 'CLOSED');
+      const targetWallet = await makeWallet(fixture.tenantA.id, target.id, 120_000n);
+
+      const res = await merge(clinicAdminToken, source.id, target.id);
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+
+      expect((await privileged.patientWallet.findUniqueOrThrow({ where: { id: sourceWallet.id } })).patientId).toBe(source.id);
+      const targetAfter = await privileged.patientWallet.findUniqueOrThrow({ where: { id: targetWallet.id } });
+      expect(targetAfter).toMatchObject({ patientId: target.id, balance: 120_000n, version: targetWallet.version });
+      expect(await mergeAudit(source.id)).toMatchObject({ wallet: 'KEPT_ON_SOURCE' });
+    });
+
+    it('cả hai có ví, ví nguồn còn tiền → 409 PATIENT_MERGE_SOURCE_WALLET_HAS_BALANCE kèm số tiền, không chuyển gì (cả lượt khám, gói tiêm)', async () => {
+      const tenantId = fixture.tenantA.id;
+      const source = await createPatient(receptionistToken);
+      const target = await createPatient(receptionistToken);
+      const encounter = await createEncounterFor(tenantId, source.id);
+      const pack = await makePack(tenantId, packTemplateId, source.id, await getDefaultBranchId(privileged, tenantId), 'PAID');
+      const sourceWallet = await makeWallet(tenantId, source.id, 250_000n);
+      await makeWallet(tenantId, target.id, 50_000n);
+
+      const res = await merge(clinicAdminToken, source.id, target.id);
+      expect(res.status).toBe(409);
+      expect(res.body.error.code).toBe('PATIENT_MERGE_SOURCE_WALLET_HAS_BALANCE');
+      expect(res.body.error.message).toContain('250.000 đ');
+
+      expect((await privileged.patient.findUniqueOrThrow({ where: { id: source.id } })).mergedIntoId).toBeNull();
+      expect((await privileged.encounter.findUniqueOrThrow({ where: { id: encounter.id } })).patientId).toBe(source.id);
+      expect((await privileged.vaccinePack.findUniqueOrThrow({ where: { id: pack.packId } })).patientId).toBe(source.id);
+      expect(await privileged.patientWallet.findUniqueOrThrow({ where: { id: sourceWallet.id } })).toMatchObject({ patientId: source.id, balance: 250_000n, version: sourceWallet.version });
+    });
+
+    it('nguồn không có ví, đích có ví → gộp bình thường, ví đích không đổi', async () => {
+      const source = await createPatient(receptionistToken);
+      const target = await createPatient(receptionistToken);
+      const targetWallet = await makeWallet(fixture.tenantA.id, target.id, 80_000n);
+
+      const res = await merge(clinicAdminToken, source.id, target.id);
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      expect(await privileged.patientWallet.findUniqueOrThrow({ where: { id: targetWallet.id } })).toMatchObject({ balance: 80_000n, version: targetWallet.version });
+      expect(await mergeAudit(source.id)).toMatchObject({ wallet: 'NONE' });
+    });
+  });
+
   it('gộp lại hồ sơ NGUỒN đã bị gộp trước đó → 409 PATIENT_ALREADY_MERGED', async () => {
     const source = await createPatient(receptionistToken);
     const target = await createPatient(receptionistToken);
@@ -213,9 +388,11 @@ describe('HTTP e2e — /api/v1/patients/merge', () => {
     expect(second.body.error.code).toBe('PATIENT_ALREADY_MERGED');
   });
 
-  it('cách ly tenant: tenant B gộp 2 hồ sơ của tenant A → 404, không thấy hồ sơ', async () => {
+  it('cách ly tenant: tenant B gộp 2 hồ sơ của tenant A → 404, không thấy hồ sơ, gói tiêm và ví của tenant A giữ nguyên', async () => {
     const source = await createPatient(receptionistToken);
     const target = await createPatient(receptionistToken);
+    const pack = await makePack(fixture.tenantA.id, packTemplateId, source.id, await getDefaultBranchId(privileged, fixture.tenantA.id), 'PENDING_PAYMENT');
+    const wallet = await makeWallet(fixture.tenantA.id, source.id, 90_000n);
 
     const res = await request(app.getHttpServer())
       .post('/api/v1/patients/merge')
@@ -223,5 +400,8 @@ describe('HTTP e2e — /api/v1/patients/merge', () => {
       .send({ sourceId: source.id, targetId: target.id });
 
     expect(res.status).toBe(404);
+    expect((await privileged.vaccinePack.findUniqueOrThrow({ where: { id: pack.packId } })).patientId).toBe(source.id);
+    expect((await privileged.invoice.findUniqueOrThrow({ where: { id: pack.invoiceId! } })).patientId).toBe(source.id);
+    expect(await privileged.patientWallet.findUniqueOrThrow({ where: { id: wallet.id } })).toMatchObject({ patientId: source.id, version: wallet.version });
   });
 });

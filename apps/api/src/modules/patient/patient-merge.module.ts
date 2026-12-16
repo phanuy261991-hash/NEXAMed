@@ -2,6 +2,9 @@ import { Module } from '@nestjs/common';
 import { PatientModule } from './patient.module';
 import { EncounterModule } from '../encounter/encounter.module';
 import { PatientDocumentModule } from '../patient-document/patient-document.module';
+import { BillingModule } from '../billing/billing.module';
+import { VaccineModule } from '../vaccine/vaccine.module';
+import { PatientWalletModule } from '../patient-wallet/patient-wallet.module';
 import { PatientMergeController } from './patient-merge.controller';
 import { PatientMergeService } from './patient-merge.service';
 
@@ -11,10 +14,12 @@ import { PatientMergeService } from './patient-merge.service';
  * module trong 1 transaction" đã dùng ở `ReceptionModule` (docs/DECISIONS.md). `imports:
  * [PatientModule, EncounterModule]` để dùng `PatientRepository`/`PatientAllergenRepository`/
  * `PatientConditionRepository`/`PatientFamilyHistoryRepository` (đã export từ `PatientModule`)
- * và `EncounterRepository` (đã export từ `EncounterModule`).
+ * và `EncounterRepository` (đã export từ `EncounterModule`). `BillingModule` + `VaccineModule`
+ * (#341): `InvoiceRepository`/`VaccinePackRepository` để chuyển hoá đơn "Gói tiêm" + gói đã bán.
+ * `PatientWalletModule`: `PatientWalletRepository` để chuyển/khoá ví tạm ứng.
  */
 @Module({
-  imports: [PatientModule, EncounterModule, PatientDocumentModule],
+  imports: [PatientModule, EncounterModule, PatientDocumentModule, BillingModule, VaccineModule, PatientWalletModule],
   controllers: [PatientMergeController],
   providers: [PatientMergeService],
 })

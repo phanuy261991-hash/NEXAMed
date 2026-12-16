@@ -76,6 +76,19 @@ export class PatientWalletRepository {
     return result.count;
   }
 
+  /**
+   * Gộp hồ sơ: chuyển nguyên ví (số dư + lịch sử) sang bệnh nhân khác (`newPatientId`), hoặc chỉ "chạm" ví (`newPatientId`
+   * null) — cả hai đều tăng `version` theo đúng `expectedVersion` để một lượt nạp/trừ chạy song song (đã đọc version cũ)
+   * bị từ chối thay vì ghi tiền vào ví vừa đổi chủ / ví của hồ sơ vừa gộp.
+   */
+  async lockForMerge(tx: Prisma.TransactionClient, tenantId: string, id: string, expectedVersion: number, actorId: string, newPatientId: string | null): Promise<number> {
+    const result = await tx.patientWallet.updateMany({
+      where: { tenantId, id, version: expectedVersion, deletedAt: null },
+      data: { ...(newPatientId ? { patientId: newPatientId } : {}), updatedBy: actorId, version: { increment: 1 } },
+    });
+    return result.count;
+  }
+
   createTransaction(tx: Prisma.TransactionClient, tenantId: string, actorId: string, data: CreateWalletTransactionData): Promise<WalletTransaction> {
     return tx.walletTransaction.create({
       data: {

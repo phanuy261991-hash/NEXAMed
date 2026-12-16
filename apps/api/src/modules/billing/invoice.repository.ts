@@ -444,6 +444,18 @@ export class InvoiceRepository {
     return invoice;
   }
 
+  /**
+   * Gộp hồ sơ: chuyển hoá đơn KHÔNG có lượt khám (hoá đơn "Gói tiêm", #341) sang hồ sơ đích. Hoá đơn có lượt khám KHÔNG đụng ở đây —
+   * tự theo lượt khám qua FK 4 cột `invoice_encounter_branch_patient_fkey` (ON UPDATE CASCADE) khi `encounter.patient_id` đổi.
+   */
+  async moveInvoicesWithoutEncounter(tx: Prisma.TransactionClient, tenantId: string, fromPatientId: string, toPatientId: string, actorId: string): Promise<number> {
+    const result = await tx.invoice.updateMany({
+      where: { tenantId, patientId: fromPatientId, encounterId: null, deletedAt: null },
+      data: { patientId: toPatientId, updatedBy: actorId, version: { increment: 1 } },
+    });
+    return result.count;
+  }
+
   /** Chi nhánh + bệnh nhân của hoá đơn theo lượt khám (#341 lát 3b) — FK 4 cột ở DB bắt buộc khớp lượt khám. */
   private async ownerOfEncounter(tx: Prisma.TransactionClient, tenantId: string, encounterId: string): Promise<{ branchId: string; patientId: string }> {
     return tx.encounter.findFirstOrThrow({ where: { tenantId, id: encounterId }, select: { branchId: true, patientId: true } });
