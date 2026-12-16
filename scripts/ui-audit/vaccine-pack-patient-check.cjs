@@ -171,6 +171,20 @@ async function setup() {
     const dlg = flat(await dialog.innerText());
     check('ngày mới làm mũi sau vi phạm khoảng cách → liệt kê "Mũi sau sẽ lùi" với ngày cũ → ngày mới', dlg.includes('Mũi sau sẽ lùi') && dlg.includes(`${second.vaccineName} ${second.doseNo}/`) && dlg.includes(`${dmy(second.plannedDate)} →`), dlg.slice(0, 300));
     check('chưa nhập lý do → nút Đổi ngày khoá', await dialog.getByRole('button', { name: 'Đổi ngày', exact: true }).isDisabled());
+    // Xem trước lỗi 500 → khung lỗi tiếng Việt + "Thử lại" trong hộp
+    const PREVIEW = /\/api\/v1\/vaccine-packs\/[0-9a-f-]{36}\/items\/[0-9a-f-]{36}\/reschedule-preview/;
+    await page.route(PREVIEW, (r) => r.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: { code: 'INTERNAL', message: 'TypeError: Cannot read prisma' } }) }), { times: 1 });
+    await dateBox.fill(dmy(addDays(target, 1)));
+    await dateBox.blur();
+    await dialog.getByRole('button', { name: /Thử lại/ }).waitFor({ timeout: 8000 }).catch(() => {});
+    const pv = flat(await dialog.innerText());
+    check('xem trước lỗi 500 → khung lỗi tiếng Việt + "Thử lại", không chữ kỹ thuật', !RAW.test(pv) && (await dialog.getByRole('button', { name: /Thử lại/ }).count()) === 1, pv.slice(0, 200));
+    await dialog.getByRole('button', { name: /Thử lại/ }).click();
+    await dialog.getByText('Mũi sau sẽ lùi để đủ khoảng cách:').waitFor({ timeout: 8000 }).catch(() => {});
+    check('bấm "Thử lại" → xem trước chạy lại được', (await dialog.getByText('Mũi sau sẽ lùi').count()) > 0);
+    await dateBox.fill(dmy(target));
+    await dateBox.blur();
+    await dialog.getByText('Mũi sau sẽ lùi để đủ khoảng cách:').waitFor({ timeout: 8000 }).catch(() => {});
     await dialog.locator('#reschedule-reason').fill('KIEM bé sốt, hẹn lại');
     // Lỗi lưu 503 (chặn bằng regex, KHÔNG ghi thật) → thông báo tiếng Việt, giữ ngày + lý do
     const RESCHEDULE = /\/api\/v1\/vaccine-packs\/[0-9a-f-]{36}\/items\/[0-9a-f-]{36}\/reschedule$/;
@@ -182,6 +196,24 @@ async function setup() {
     check('lưu lỗi 503 → thông báo tiếng Việt, không chữ kỹ thuật; hộp Đổi ngày còn mở, giữ ngày + lý do', !RAW.test(errText) && (await dialog.locator('#reschedule-reason').inputValue()) === 'KIEM bé sốt, hẹn lại' && (await dateBox.inputValue()) === dmy(target), errText.slice(-200));
     if (await failure.count()) await failure.getByRole('button', { name: 'Đóng', exact: true }).last().click();
     await page.unroute(RESCHEDULE);
+    // Xung đột phiên bản 409 (chặn bằng regex, KHÔNG ghi thật) → câu báo + nút "Tải lại dữ liệu mới" → đóng hộp, tải lại gói, mở lại được
+    await page.route(RESCHEDULE, (r) => r.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ error: { code: 'CONCURRENT_MODIFICATION', message: 'version mismatch' } }) }), { times: 1 });
+    await dialog.getByRole('button', { name: 'Đổi ngày', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Tải lại dữ liệu mới' }).waitFor({ timeout: 8000 }).catch(() => {});
+    const cf = flat(await dialog.innerText());
+    check('lưu gặp xung đột 409 → câu báo tiếng Việt + nút "Tải lại dữ liệu mới", giữ lý do', !RAW.test(cf) && !cf.includes('version mismatch') && (await dialog.getByRole('button', { name: 'Tải lại dữ liệu mới' }).count()) === 1 && (await dialog.locator('#reschedule-reason').inputValue()) === 'KIEM bé sốt, hẹn lại', cf.slice(0, 220));
+    await page.unroute(RESCHEDULE);
+    await dialog.getByRole('button', { name: 'Tải lại dữ liệu mới' }).click();
+    await dialog.waitFor({ state: 'detached', timeout: 8000 });
+    check('"Tải lại dữ liệu mới" → đóng hộp, thẻ gói vẫn hiện', (await paidCard().count()) === 1);
+    await paidCard().getByRole('button', { name: label }).click();
+    await dialog.waitFor();
+    await dateBox.fill(dmy(target));
+    await dateBox.blur();
+    await dialog.getByText('Mũi sau sẽ lùi để đủ khoảng cách:').waitFor({ timeout: 8000 }).catch(() => {});
+    await dialog.locator('#reschedule-reason').fill('KIEM bé sốt, hẹn lại');
+    // Xem trước tải lại khi mở lại hộp (nút tạm khoá) — chờ nút bật rồi mới Enter.
+    await page.waitForFunction(() => { const b = [...document.querySelectorAll('[role="dialog"] button')].find((x) => x.textContent.trim() === 'Đổi ngày'); return b && !b.disabled; }, null, { timeout: 8000 });
     const [saveRes] = await Promise.all([
       page.waitForResponse((r) => RESCHEDULE.test(new URL(r.url()).pathname) && r.request().method() === 'POST', { timeout: 15000 }),
       dateBox.press('Enter'),
@@ -194,6 +226,20 @@ async function setup() {
     await page.waitForLoadState('networkidle');
     const pc2 = flat(await paidCard().innerText());
     check('bảng cập nhật ngày mới của 2 mũi', pc2.includes(dmy(target)) && pc2.includes(dmy(savedSecond.plannedDate)));
+
+    // ── Sửa gói: gói không còn / chi nhánh khác (chặn GET bằng regex) → màn thông báo toàn trang, nút về hồ sơ ──
+    const PACK_GET = new RegExp(`/api/v1/vaccine-packs/${pending.id}$`);
+    await page.route(PACK_GET, (r) => r.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: { code: 'NOT_FOUND', message: 'VaccinePack not found' } }) }));
+    await pendingCard().getByRole('button', { name: 'Sửa gói' }).click();
+    await page.waitForURL(/\/vaccination\/packs/, { timeout: 10000 });
+    await page.getByRole('heading', { name: 'Bạn không có quyền xem nội dung này' }).waitFor({ timeout: 15000 }).catch(() => {});
+    const nf = flat(await main().innerText());
+    check('Sửa gói gặp 404 → màn thông báo toàn trang tiếng Việt + nút "Về hồ sơ bệnh nhân", không chữ kỹ thuật', !RAW.test(nf) && !nf.includes('not found') && (await page.getByRole('button', { name: 'Về hồ sơ bệnh nhân' }).count()) === 1, nf.slice(0, 200));
+    await page.unroute(PACK_GET);
+    await page.getByRole('button', { name: 'Về hồ sơ bệnh nhân' }).click();
+    await page.waitForURL(new RegExp(`/patients/${patient.id}`), { timeout: 10000 });
+    await page.getByText(/Gói tiêm đã mua/).first().waitFor({ timeout: 15000 });
+    check('bấm "Về hồ sơ bệnh nhân" → về đúng tab Tiêm chủng của hồ sơ', /tab=vaccination/.test(page.url()));
 
     // ── Sửa gói / Bán gói tiêm ──
     await pendingCard().getByRole('button', { name: 'Sửa gói' }).click();

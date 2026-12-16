@@ -31,6 +31,8 @@ import { VaccinePackRescheduleDialog } from './VaccinePackRescheduleDialog';
 export interface VaccinePackSaleNavState {
   buyer?: { id: string; fullName: string; patientCode: string; dob: string; gender: PatientGender };
   openPackId?: string;
+  /** Trang quay về khi gói mở từ hồ sơ không còn / không xem được (màn thông báo toàn trang). */
+  returnTo?: { to: string; label: string };
 }
 
 const SUB = 'text-[13px] font-normal text-slate-500';
@@ -81,7 +83,11 @@ export function PatientVaccinationTab({ patient }: { patient: { id: string; full
       multiBranch={multiBranch}
       canEdit={editable(pack)}
       productNames={productNames}
-      onEdit={() => navigate('/vaccination/packs', { state: { openPackId: pack.id } satisfies VaccinePackSaleNavState })}
+      onEdit={() =>
+        navigate('/vaccination/packs', {
+          state: { openPackId: pack.id, returnTo: { to: `/patients/${patient.id}?tab=vaccination`, label: 'Về hồ sơ bệnh nhân' } } satisfies VaccinePackSaleNavState,
+        })
+      }
       onPrint={() => print(pack)}
       onReschedule={(item) => setReschedule({ pack, item })}
     />
@@ -126,7 +132,17 @@ export function PatientVaccinationTab({ patient }: { patient: { id: string; full
         </>
       )}
 
-      {reschedule && <VaccinePackRescheduleDialog pack={reschedule.pack} item={reschedule.item} onClose={() => setReschedule(null)} />}
+      {reschedule && (
+        <VaccinePackRescheduleDialog
+          pack={reschedule.pack}
+          item={reschedule.item}
+          onClose={() => setReschedule(null)}
+          onReload={() => {
+            setReschedule(null);
+            void query.refetch();
+          }}
+        />
+      )}
       {printJob && <VaccinePackQuotePrintView key={printJob.key} data={printJob.data} printedAt={printJob.at} />}
     </div>
   );

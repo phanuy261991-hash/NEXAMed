@@ -8,6 +8,7 @@ import { formatWeightKg } from '../../shared/format/weight';
 import { Button } from '../../shared/ui/Button';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
+import { RecordLoadError } from '../../shared/ui/RecordLoadError';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { TabBar } from '../../shared/ui/TabBar';
 import { useBranchCapabilities } from '../branch/specialty-capabilities';
@@ -51,6 +52,8 @@ function SalePage() {
   const location = useLocation();
   const navigate = useNavigate();
   const navHandled = useRef(false);
+  // Mở gói từ hồ sơ (điều hướng) mà gói không còn / không xem được → màn thông báo toàn trang có nút quay về (ui-guidelines mục 17).
+  const [navError, setNavError] = useState<{ error: unknown; packId: string; returnTo?: VaccinePackSaleNavState['returnTo'] } | null>(null);
 
   // Dựng xong tờ in (ẩn trên màn hình) rồi mới mở hộp in của trình duyệt; chờ ngắn để đầu trang phòng khám kịp tải.
   useEffect(() => {
@@ -72,9 +75,10 @@ function SalePage() {
     print(quoteFromDetail(detail, productNames, weight === null ? null : `${formatWeightKg(weight, caps.weightStepGram)} kg`));
   }
 
-  async function openPack(id: string) {
+  async function openPack(id: string, fromNav?: VaccinePackSaleNavState['returnTo'] | true) {
     setOpenError(null);
     setPendingOpen(null);
+    setNavError(null);
     try {
       const detail = await getVaccinePack(id);
       if (detail.status !== 'DRAFT' && detail.status !== 'PENDING_PAYMENT') {
@@ -85,7 +89,8 @@ function SalePage() {
       setNotice(null);
       setTab('consult');
     } catch (err) {
-      setOpenError(describeSaveError(err));
+      if (fromNav) setNavError({ error: err, packId: id, returnTo: fromNav === true ? undefined : fromNav });
+      else setOpenError(describeSaveError(err));
     }
   }
 
@@ -95,7 +100,7 @@ function SalePage() {
     const nav = location.state as VaccinePackSaleNavState | null;
     if (navHandled.current || !catalog.isSuccess || !nav) return;
     navHandled.current = true;
-    if (nav.openPackId) void openPack(nav.openPackId);
+    if (nav.openPackId) void openPack(nav.openPackId, nav.returnTo ?? true);
     else if (nav.buyer) {
       const form = { ...emptySaleForm(), patient: nav.buyer };
       setSession({ form, pack: null, baseline: saleFormSnapshot(form) });
@@ -107,6 +112,20 @@ function SalePage() {
   function requestOpen(id: string) {
     if (isSessionDirty(session)) setPendingOpen(id);
     else void openPack(id);
+  }
+
+  if (navError) {
+    return (
+      <div className="p-6">
+        <RecordLoadError
+          error={navError.error}
+          fallbackMessage="Không mở được gói tiêm."
+          onRetry={() => void openPack(navError.packId, navError.returnTo ?? true)}
+          fallbackTo={navError.returnTo?.to ?? '/vaccination/packs'}
+          fallbackLabel={navError.returnTo?.label ?? 'Về Bán gói tiêm'}
+        />
+      </div>
+    );
   }
 
   return (

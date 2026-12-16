@@ -13,6 +13,7 @@
 - **Bản in gói đã thu**: tiêu đề "DANH SÁCH GÓI TIÊM CHỦNG", thêm số hoá đơn, ngày thu, hạn dùng.
 - **API** `GET /vaccine-packs/patient/:patientId`, `GET /vaccine-packs/:id/items/:itemId/reschedule-preview`, `POST /vaccine-packs/:id/items/:itemId/reschedule`.
 - **Bỏ dòng chú thích chép từ mockup** ở màn Bán gói tiêm (giữ dòng trạng thái, cảnh báo, ghi chú trong hộp xác nhận, điều khoản tờ in).
+- **Màn lỗi (bổ sung sau khi chủ dự án nhắc)**: hộp "Đổi ngày" gặp xung đột / gói vừa đổi trạng thái có nút "Tải lại dữ liệu mới"; lỗi xem trước có "Thử lại"; "Sửa gói" mở gói không còn / chi nhánh khác → màn thông báo toàn trang có nút "Về hồ sơ bệnh nhân". Kịch bản Chrome thêm 3 ca (409, 404 điều hướng, 500 xem trước): 38/38.
 - Kiểm:
   - test API 5 ca (che tiền chi nhánh khác, công ty khác, đổi ngày/chặn/khoá lạc quan, quyền);
   - test core + web;

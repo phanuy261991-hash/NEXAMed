@@ -1,11 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { CalendarBlank } from '@phosphor-icons/react';
 import type { PatientVaccinePack, VaccinePackSaleItem } from '@nexamed/shared';
-import { describeSaveError } from '../../shared/api/save-error';
+import { ApiError } from '../../shared/api/client';
+import { describeSaveError, isConflictError } from '../../shared/api/save-error';
 import { formatDobDisplay } from '../../shared/format/date';
 import { Button } from '../../shared/ui/Button';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import { DateInput } from '../../shared/ui/DateInput';
+import { ErrorBanner } from '../../shared/ui/ErrorBanner';
+import { SaveErrorBanner } from '../../shared/ui/SaveErrorBanner';
 import { Textarea } from '../../shared/ui/Textarea';
 import { useRescheduleVaccinePackDoseMutation, useRescheduleVaccinePackPreviewQuery } from './vaccine-pack-sale.queries';
 
@@ -15,12 +18,23 @@ const REASON_MAX = 500;
 
 /**
  * "Đổi ngày" một mũi của gói đã thu (docs/DECISIONS.md #341 lát 3b mục 5b): lý do bắt buộc. Máy chủ xem trước — ngày sai tuổi/khoảng cách/sau hạn dùng thì chặn và nói ngày sớm
- * nhất; mũi sau vi phạm khoảng cách tự lùi và được liệt kê trước khi lưu. Lỗi lưu giữ nguyên ngày + lý do đang nhập.
+ * nhất; mũi sau vi phạm khoảng cách tự lùi và được liệt kê trước khi lưu. Lỗi lưu giữ nguyên ngày + lý do đang nhập; gói vừa bị người khác đổi (phiên bản lệch, đã hoàn,
+ * không còn) thì có nút "Tải lại dữ liệu mới" (`onReload` đóng hộp và tải lại danh sách gói).
  */
-export function VaccinePackRescheduleDialog({ pack, item, onClose }: { pack: PatientVaccinePack; item: VaccinePackSaleItem; onClose: () => void }) {
+export function VaccinePackRescheduleDialog({
+  pack,
+  item,
+  onClose,
+  onReload,
+}: {
+  pack: PatientVaccinePack;
+  item: VaccinePackSaleItem;
+  onClose: () => void;
+  onReload: () => void;
+}) {
   const [date, setDate] = useState(item.plannedDate ?? '');
   const [reason, setReason] = useState('');
-  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<{ message: string; stale: boolean } | null>(null);
   const validDate = ISO_DATE.test(date) && date !== item.plannedDate ? date : null;
   const preview = useRescheduleVaccinePackPreviewQuery(pack.id, item.id, validDate);
   const mutation = useRescheduleVaccinePackDoseMutation();
@@ -37,7 +51,9 @@ export function VaccinePackRescheduleDialog({ pack, item, onClose }: { pack: Pat
       await mutation.mutateAsync({ packId: pack.id, itemId: item.id, body: { plannedDate: validDate, reason: reason.trim(), version: pack.version } });
       onClose();
     } catch (err) {
-      setSaveError(describeSaveError(err));
+      // 409 (phiên bản lệch / gói đã đổi trạng thái) hoặc 404 (gói không còn ở chi nhánh này): dữ liệu đang xem đã cũ → mời tải lại.
+      const stale = isConflictError(err) || (err instanceof ApiError && (err.status === 409 || err.status === 404));
+      setSaveError({ message: describeSaveError(err), stale });
     }
   }
 
@@ -51,7 +67,6 @@ export function VaccinePackRescheduleDialog({ pack, item, onClose }: { pack: Pat
           { label: 'Mũi', value: `${item.vaccineName} ${item.doseNo}/${item.doseCount}`, sub: pack.name },
           { label: 'Ngày đang ghi', value: item.plannedDate ? formatDobDisplay(item.plannedDate) : '—' },
         ]}
-        error={saveError}
         onClose={onClose}
         actions={
           <>
@@ -65,13 +80,14 @@ export function VaccinePackRescheduleDialog({ pack, item, onClose }: { pack: Pat
         }
       >
         <div className="flex flex-col gap-3">
+          {saveError && <SaveErrorBanner message={saveError.message} onReload={saveError.stale ? onReload : undefined} />}
           <div>
             <label htmlFor="reschedule-date" className="mb-1 block text-sm font-semibold text-slate-800">
               Ngày mới <span className="text-rose-500">*</span>
             </label>
             <DateInput id="reschedule-date" value={date} onChange={setDate} required className="w-44" />
           </div>
-          {validDate !== null && preview.isError && <p className="text-sm text-rose-700">{describeSaveError(preview.error)}</p>}
+          {validDate !== null && preview.isError && <ErrorBanner message={describeSaveError(preview.error)} onRetry={() => void preview.refetch()} />}
           {blockedReason && (
             <p role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
               {blockedReason}
