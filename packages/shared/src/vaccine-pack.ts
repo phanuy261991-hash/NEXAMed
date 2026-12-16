@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ageDays, doseAgeBoundSchema } from './drug-dose-rule';
-import { MAX_VACCINE_DOSES } from './vaccine';
+import { MAX_VACCINE_DOSES, vaccineIntervalSchema } from './vaccine';
 
 /**
  * Gói tiêm MẪU (docs/DECISIONS.md #341, N4 lát 3a, mockup màn G) — gói dùng chung cả công ty theo độ tuổi, người bán lấy làm điểm bắt đầu
@@ -125,7 +125,16 @@ export const vaccinePackCatalogVaccineSchema = z.object({
   id: z.string().uuid(),
   name: z.string(),
   isActive: z.boolean(),
-  doses: z.array(z.object({ doseNo: z.number().int(), isBooster: z.boolean(), minAge: doseAgeBoundSchema, note: z.string().nullable() })),
+  doses: z.array(
+    z.object({
+      doseNo: z.number().int(),
+      isBooster: z.boolean(),
+      minAge: doseAgeBoundSchema,
+      /** Khoảng cách tối thiểu tới mũi trước; `null` = mũi đầu / không quy định (màn Bán gói tính lịch dự kiến). */
+      minInterval: vaccineIntervalSchema.nullable(),
+      note: z.string().nullable(),
+    }),
+  ),
   products: z.array(vaccinePackProductSchema),
 });
 export type VaccinePackCatalogVaccine = z.infer<typeof vaccinePackCatalogVaccineSchema>;

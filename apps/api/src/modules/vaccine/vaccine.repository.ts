@@ -25,6 +25,11 @@ export class VaccineRepository {
     return tx.vaccine.findMany({ where: { tenantId, deletedAt: null }, include: DOSES_INCLUDE, orderBy: [{ name: 'asc' }, { id: 'asc' }] });
   }
 
+  findManyByIds(tx: Prisma.TransactionClient, tenantId: string, ids: readonly string[]): Promise<VaccineWithDoses[]> {
+    if (ids.length === 0) return Promise.resolve([]);
+    return tx.vaccine.findMany({ where: { tenantId, id: { in: [...new Set(ids)] }, deletedAt: null }, include: DOSES_INCLUDE });
+  }
+
   findById(tx: Prisma.TransactionClient, tenantId: string, id: string): Promise<VaccineWithDoses | null> {
     return tx.vaccine.findFirst({ where: { tenantId, id, deletedAt: null }, include: DOSES_INCLUDE });
   }

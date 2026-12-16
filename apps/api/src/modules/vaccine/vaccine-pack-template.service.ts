@@ -13,6 +13,7 @@ import {
   type VaccinePackTemplate,
   type VaccinePackTemplateItem,
   type VaccinePackTemplateItemInput,
+  type VaccineIntervalUnit,
 } from '@nexamed/shared';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
@@ -61,7 +62,13 @@ function toCatalogVaccine(v: VaccineWithDoses, prices: Record<string, number | n
     id: v.id,
     name: v.name,
     isActive: v.isActive,
-    doses: v.doses.map((d) => ({ doseNo: d.doseNo, isBooster: d.isBooster, minAge: ageOf(d.minAgeValue, d.minAgeUnit), note: d.note })),
+    doses: v.doses.map((d) => ({
+      doseNo: d.doseNo,
+      isBooster: d.isBooster,
+      minAge: ageOf(d.minAgeValue, d.minAgeUnit),
+      minInterval: d.minIntervalValue === null || d.minIntervalUnit === null ? null : { value: d.minIntervalValue, unit: d.minIntervalUnit as VaccineIntervalUnit },
+      note: d.note,
+    })),
     products: v.products.map(
       (p): VaccinePackProduct => ({ drugId: p.drugId, name: p.drug.name, manufacturerCode: p.drug.manufacturerCode, countryOfOrigin: p.drug.countryOfOrigin, isActive: p.drug.isActive, unitPrice: prices[p.drugId] ?? null }),
     ),

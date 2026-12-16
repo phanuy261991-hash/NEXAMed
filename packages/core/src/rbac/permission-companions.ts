@@ -87,6 +87,8 @@ export const PERMISSION_COMPANIONS: Readonly<Record<string, readonly string[]>> 
   'reference_catalog.manage': ['reference_catalog.read'],
   'clinic_config.update': ['clinic_config.read', 'reference_catalog.read'],
   'audit_log.read': ['user_account.read'],
+  // "Bán gói tiêm" (#341 lát 3b mục 5a): chọn người mua tìm hồ sơ (`GET /patients`), tên hãng sản xuất của vắc-xin lấy từ danh mục dùng chung (`GET /reference-catalog/MANUFACTURER`).
+  'vaccine_pack.sell': ['patient.read', 'reference_catalog.read'],
 };
 
 /** Quyền đi kèm của một quyền (`<module>.<action>`); mảng rỗng nếu không có. */

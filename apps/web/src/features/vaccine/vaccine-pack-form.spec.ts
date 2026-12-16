@@ -10,9 +10,9 @@ const D3 = '00000000-0000-4000-8000-0000000000d3';
 
 const product = (drugId: string, unitPrice: number | null, isActive = true) => ({ drugId, name: `SP ${drugId.slice(-2)}`, manufacturerCode: null, countryOfOrigin: 'Bỉ', isActive, unitPrice });
 const catalog: VaccinePackCatalogVaccine[] = [
-  { id: VA, name: 'Sởi – Quai bị – Rubella', isActive: true, doses: [{ doseNo: 1, isBooster: false, minAge: { value: 12, unit: 'MONTH' }, note: null }], products: [product(D1, 420_000)] },
+  { id: VA, name: 'Sởi – Quai bị – Rubella', isActive: true, doses: [{ doseNo: 1, isBooster: false, minAge: { value: 12, unit: 'MONTH' }, minInterval: null, note: null }], products: [product(D1, 420_000)] },
   // Sản phẩm tắt rẻ hơn không được tính vào giá "từ".
-  { id: VB, name: 'Viêm não Nhật Bản', isActive: true, doses: [{ doseNo: 1, isBooster: false, minAge: { value: 12, unit: 'MONTH' }, note: null }], products: [product(D2, 1_000_000), product(D3, 900_000), product('00000000-0000-4000-8000-0000000000d4', 1, false)] },
+  { id: VB, name: 'Viêm não Nhật Bản', isActive: true, doses: [{ doseNo: 1, isBooster: false, minAge: { value: 12, unit: 'MONTH' }, minInterval: null, note: null }], products: [product(D2, 1_000_000), product(D3, 900_000), product('00000000-0000-4000-8000-0000000000d4', 1, false)] },
 ];
 const byId = new Map(catalog.map((v) => [v.id, v]));
 

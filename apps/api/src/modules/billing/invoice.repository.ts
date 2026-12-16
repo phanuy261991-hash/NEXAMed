@@ -444,6 +444,41 @@ export class InvoiceRepository {
     return invoice;
   }
 
+  /** Dòng hoá đơn còn hiệu lực của gói tiêm (một gói chỉ một dòng) kèm hoá đơn cha. */
+  private findVaccinePackLine(tx: Prisma.TransactionClient, tenantId: string, packId: string) {
+    return tx.invoiceLine.findFirst({ where: { tenantId, sourceVaccinePackId: packId, deletedAt: null, invoice: { deletedAt: null } }, select: { id: true, invoiceId: true } });
+  }
+
+  /**
+   * Sửa gói đang "Chờ thanh toán" (#341 mục 5a): hoá đơn chờ thu theo tên + giá gói mới. Chỉ khi hoá đơn còn `UNPAID`; trả 0 nếu Thu ngân đã thu/huỷ (nơi gọi báo 409).
+   * Tăng `version` để màn Thu ngân đang mở thấy phiếu đã đổi.
+   */
+  async updateVaccinePackInvoice(tx: Prisma.TransactionClient, tenantId: string, actorId: string, packId: string, pack: { name: string; totalAmount: bigint }): Promise<number> {
+    const line = await this.findVaccinePackLine(tx, tenantId, packId);
+    if (!line) return 0;
+    const invoice = await tx.invoice.updateMany({
+      where: { tenantId, id: line.invoiceId, invoiceType: 'VACCINE_PACK', status: 'UNPAID', deletedAt: null },
+      data: { totalAmount: pack.totalAmount, updatedBy: actorId, version: { increment: 1 } },
+    });
+    if (invoice.count === 0) return 0;
+    await tx.invoiceLine.updateMany({
+      where: { tenantId, id: line.id, deletedAt: null },
+      data: { examTypeName: pack.name, unitPrice: pack.totalAmount, lineTotal: pack.totalAmount, updatedBy: actorId, version: { increment: 1 } },
+    });
+    return invoice.count;
+  }
+
+  /** Huỷ gói "Chờ thanh toán" (#341 mục 5a): hoá đơn chờ thu → `CANCELLED`. Trả 0 nếu hoá đơn không còn `UNPAID`. */
+  async cancelVaccinePackInvoice(tx: Prisma.TransactionClient, tenantId: string, actorId: string, packId: string): Promise<number> {
+    const line = await this.findVaccinePackLine(tx, tenantId, packId);
+    if (!line) return 0;
+    const result = await tx.invoice.updateMany({
+      where: { tenantId, id: line.invoiceId, invoiceType: 'VACCINE_PACK', status: 'UNPAID', deletedAt: null },
+      data: { status: 'CANCELLED', updatedBy: actorId, version: { increment: 1 } },
+    });
+    return result.count;
+  }
+
   /**
    * Gộp hồ sơ: chuyển hoá đơn KHÔNG có lượt khám (hoá đơn "Gói tiêm", #341) sang hồ sơ đích. Hoá đơn có lượt khám KHÔNG đụng ở đây —
    * tự theo lượt khám qua FK 4 cột `invoice_encounter_branch_patient_fkey` (ON UPDATE CASCADE) khi `encounter.patient_id` đổi.

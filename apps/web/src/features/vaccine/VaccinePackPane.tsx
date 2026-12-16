@@ -20,7 +20,7 @@ import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { ToggleSwitch } from '../../shared/ui/ToggleSwitch';
 import { useHasPermission } from '../auth/usePermission';
-import { useReferenceCatalogQuery } from '../reference-catalog/reference-catalog.queries';
+import { useProductNameLookup } from './useProductNameLookup';
 import { vaccineInputClassName } from './vaccine-form';
 import { AGE_UNIT_OPTIONS, formatAge, type AgeUnit } from './vaccine-schedule';
 import {
@@ -214,11 +214,7 @@ function PackEditor({
   const createMutation = useCreateVaccinePackTemplateMutation();
   const updateMutation = useUpdateVaccinePackTemplateMutation();
   const saving = createMutation.isPending || updateMutation.isPending;
-  const manufacturers = useReferenceCatalogQuery('MANUFACTURER');
-  const manufacturerName = useMemo(() => {
-    const map = new Map((manufacturers.data?.items ?? []).map((m) => [m.code, m.name]));
-    return (code: string) => map.get(code) ?? code;
-  }, [manufacturers.data]);
+  const productNames = useProductNameLookup();
   const vaccineById = useMemo(() => new Map(vaccines.map((v) => [v.id, v])), [vaccines]);
 
   const dirty = isPackFormDirty(form, template);
@@ -374,7 +370,7 @@ function PackEditor({
                 const rowIssue = showIssues ? issues.find((i) => i.row === index + 1)?.message : undefined;
                 const productOptions: ComboboxOption[] = [
                   { value: '', label: 'Chọn khi bán' },
-                  ...(vaccine?.products ?? []).filter((p) => p.isActive || p.drugId === row.defaultDrugId).map((p) => ({ value: p.drugId, label: productLabel(p, manufacturerName) })),
+                  ...(vaccine?.products ?? []).filter((p) => p.isActive || p.drugId === row.defaultDrugId).map((p) => ({ value: p.drugId, label: productLabel(p, productNames) })),
                 ];
                 const doseOptions: ComboboxOption[] = (vaccine?.doses ?? []).map((d) => ({ value: String(d.doseNo), label: `${d.doseNo}/${vaccine!.doses.length}${d.isBooster ? ' · nhắc lại' : ''}` }));
                 return (

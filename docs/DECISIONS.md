@@ -390,6 +390,18 @@ Mockup: https://claude.ai/artifact/SRn9t99kuWYLiJZg678nNC (19 màn; thêm H menu
 
 **Lát 3b mục 4 — quyền "Bán gói tiêm" (16/12/2026)**: `vaccine_pack.sell` (một quyền, cột "Đặc quyền mở rộng", nhóm mới "Tiêm chủng" ở màn Vai trò & Phân quyền cùng "Danh mục vắc-xin"); mặc định Lễ tân, Bác sĩ, Quản lý phòng khám phạm vi Toàn bộ (lọc chi nhánh ở máy chủ), Điều dưỡng không. Lễ tân KHÔNG có `vaccine_catalog.read`, nên API của màn bán (mục 5) phải tự trả gói mẫu/sản phẩm dưới `vaccine_pack.sell`. **Menu "Tiêm chủng › Bán gói tiêm" và quyền đi kèm (`PERMISSION_COMPANIONS`) làm cùng màn bán ở mục 5**: menu không trỏ tới trang chưa có; quyền đi kèm lấy từ quét vai trò tuỳ biến trên màn thật.
 
+**Lát 3b mục 5 — màn "Bán gói tiêm" (16/12/2026, chủ dự án chốt qua câu hỏi)**: chia 3 lát — **5a** màn bán 3 tab (H tư vấn, H2 chờ thanh toán, H3 đã bán hôm nay) + in danh sách (L) + menu + API; **5b** tab "Gói tiêm đã mua" ở hồ sơ (I); **5c** "Đổi sản phẩm" + hoá đơn thu thêm. Menu: nhóm riêng **"Tiêm chủng" ngay sau "Cận lâm sàng"**, hiện khi công ty bật gói Tiêm chủng VÀ có `vaccine_pack.sell`; chỉ có "Bán gói tiêm" ("Hàng đợi tiêm", "Theo dõi sau tiêm" ẩn tới khi làm). Mockup H2/H3 vẽ thêm, chủ dự án DUYỆT 16/12 (cùng canvas https://claude.ai/artifact/SRn9t99kuWYLiJZg678nNC).
+
+**Mục 5a — tự chọn khi làm, đã báo chủ dự án**:
+
+- **API dưới `vaccine_pack.sell`** (`/vaccine-packs`: `catalog`, `other-doses`, danh sách theo tab, xem, tạo, sửa, huỷ): catalog trả gói mẫu + vắc-xin + sản phẩm + giá (kể cả mục đã tắt, để mở lại nháp cũ), lễ tân không cần `vaccine_catalog.read`. Guard (`@RequirePermission`, `@RequireModulePack`) gắn TỪNG route — gắn ở cấp class thì guard không đọc được, trả 401. Chi nhánh khác / công ty khác → 404.
+- **Giá và ngày dự kiến tính ở web để hiện ngay** (khai song song với core vì web không import giá trị từ shared); máy chủ tính lại khi lưu và khi thu — số máy chủ là số chốt.
+- **Chốt gói**: khách mới thì tạo hồ sơ bệnh nhân lúc chốt dưới `vaccine_pack.sell` (không cần `patient.create`); khách mới ≥ 18 tuổi khi công ty bật "Bắt buộc CCCD" (#313) → 400. Gói chờ thu mở lại để sửa thì khoá người mua + gói mẫu; hoá đơn chờ thu cập nhật theo. Tự huỷ: hiện hạn mặc định 7 ngày, việc tự huỷ chạy ở mục 6.
+- **Enter trong form = "Lưu nháp"** (không chốt): chốt đẩy hoá đơn sang Thu ngân nên phải bấm nút rõ ràng.
+- `other-doses` trả thêm `latestWeightGram` (cân nặng gần nhất) cho dòng gợi ý dưới ô người mua.
+- Quyền đi kèm `vaccine_pack.sell` → `patient.read` (tìm người mua), `reference_catalog.read` (tên hãng/nước sản xuất); quét vai trò tuỳ biến ĐẠT.
+- **Khác mockup**: nút thao tác ở danh sách là biểu tượng (Mở / In / Huỷ, Xem / In) thay chữ, theo bảng #340; mở gói thì nút "Huỷ phiên tư vấn" đổi thành "Thôi sửa"; dòng thêm ngoài mẫu ghi "Thêm ngoài mẫu"; tiêu đề bảng không viết hoa (#340); đầu trang không hiện tên chi nhánh (công ty 1 chi nhánh không đổi giao diện).
+
 ## 342 — Gộp hồ sơ bệnh nhân: gói tiêm và ví tạm ứng đi theo hồ sơ giữ lại (15/12/2026, chủ dự án duyệt hướng đề xuất)
 
 - **Hoá đơn "Gói tiêm" + gói đã bán** chuyển sang hồ sơ đích cùng transaction gộp (mọi chi nhánh, mọi trạng thái; `branch_id` hoá đơn giữ nguyên — tiền vẫn thuộc chi nhánh đã thu). Hoá đơn có lượt khám đi theo lượt khám (FK ON UPDATE CASCADE).

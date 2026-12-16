@@ -15,6 +15,6 @@ import { VaccinePackPaymentService } from './vaccine-pack-payment.service';
 @Module({
   controllers: [VaccineController, VaccinePackTemplateController],
   providers: [VaccineService, VaccineRepository, VaccinePackTemplateService, VaccinePackTemplateRepository, VaccinePackRepository, VaccinePackPaymentService],
-  exports: [VaccineRepository, VaccinePackPaymentService, VaccinePackRepository],
+  exports: [VaccineRepository, VaccinePackPaymentService, VaccinePackRepository, VaccinePackTemplateRepository, VaccinePackTemplateService],
 })
 export class VaccineModule {}

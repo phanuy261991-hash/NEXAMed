@@ -20,12 +20,199 @@ export interface VaccineDoseRuleRow {
   minIntervalUnit: string | null;
 }
 
+/** Các cột của gói ghi khi lưu nháp / chốt / sửa (mục 5a). Người mua: `patientId` HOẶC 5 ô khách mới (CHECK `vaccine_pack_buyer_check`). */
+export interface VaccinePackSaleData {
+  patientId: string | null;
+  buyerFullName: string | null;
+  buyerDob: Date | null;
+  buyerGender: string | null;
+  buyerGuardianName: string | null;
+  buyerPhone: string | null;
+  templateId: string;
+  name: string;
+  isCustomized: boolean;
+  pricingMode: string;
+  discountPercent: number;
+  maxExtraDiscountPercent: number;
+  extraDiscountPercent: number;
+  subtotalAmount: bigint;
+  basePriceAmount: bigint;
+  extraDiscountAmount: bigint;
+  totalAmount: bigint;
+  validityMonths: number;
+}
+
+export interface VaccinePackItemData {
+  vaccineId: string;
+  doseNo: number;
+  drugId: string | null;
+  unitPrice: bigint | null;
+  fromTemplate: boolean;
+  templateDrugId: string | null;
+  plannedDate: Date | null;
+  plannedDateIsManual: boolean;
+}
+
+const PATIENT_SELECT = { id: true, patientCode: true, fullName: true, dob: true, gender: true, phone: true, relativeFullName: true } satisfies Prisma.PatientSelect;
+const INVOICE_LINE_SELECT = {
+  where: { deletedAt: null, invoice: { deletedAt: null } },
+  select: { invoice: { select: { id: true, invoiceNo: true, status: true } } },
+  take: 1,
+} satisfies Prisma.VaccinePack$invoiceLinesArgs;
+
+const SALE_DETAIL_INCLUDE = {
+  branch: { select: { name: true } },
+  patient: { select: PATIENT_SELECT },
+  invoiceLines: INVOICE_LINE_SELECT,
+  items: {
+    where: { deletedAt: null },
+    orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+    include: { vaccine: { select: { name: true } }, drug: { select: { id: true, name: true, manufacturerCode: true, countryOfOrigin: true, isActive: true } } },
+  },
+} satisfies Prisma.VaccinePackInclude;
+export type VaccinePackSaleRow = Prisma.VaccinePackGetPayload<{ include: typeof SALE_DETAIL_INCLUDE }>;
+
+const SALE_LIST_INCLUDE = {
+  patient: { select: PATIENT_SELECT },
+  invoiceLines: INVOICE_LINE_SELECT,
+  _count: { select: { items: { where: { deletedAt: null } } } },
+} satisfies Prisma.VaccinePackInclude;
+export type VaccinePackListRow = Prisma.VaccinePackGetPayload<{ include: typeof SALE_LIST_INCLUDE }>;
+
+const PENDING_STATUSES = ['DRAFT', 'PENDING_PAYMENT'];
+const LIST_LIMIT = 200;
+const REPLACED_REASON = 'Lưu lại các mũi của gói';
+
 /**
  * Chỗ DUY NHẤT gọi Prisma cho bảng `vaccine_pack`/`vaccine_pack_item` (gói tiêm đã bán, docs/DECISIONS.md #341 lát 3b). Mọi hàm chạy trong transaction của nơi gọi,
- * lọc `tenant_id`; chuyển trạng thái kèm điều kiện trạng thái hiện tại (trả số dòng, 0 = gói đã đổi trạng thái).
+ * lọc `tenant_id`; chuyển trạng thái kèm điều kiện trạng thái hiện tại (trả số dòng, 0 = gói đã đổi trạng thái). Hàm của màn Bán gói lọc thêm CHI NHÁNH bán.
  */
 @Injectable()
 export class VaccinePackRepository {
+  // ---------- Bán gói (mục 5a) ----------
+
+  /** Gói của chi nhánh đang làm việc (chi nhánh khác / công ty khác → null, nơi gọi trả 404). */
+  findSaleDetail(tx: Prisma.TransactionClient, tenantId: string, branchId: string, id: string): Promise<VaccinePackSaleRow | null> {
+    return tx.vaccinePack.findFirst({ where: { tenantId, branchId, id, deletedAt: null }, include: SALE_DETAIL_INCLUDE });
+  }
+
+  /** Tab "Gói chờ thanh toán" (nháp + chờ thu) hoặc "Gói đã bán hôm nay" (đã thu trong ngày, chưa hoàn) của chi nhánh. */
+  listForSale(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    branchId: string,
+    filter: { tab: 'pending' | 'sold_today'; q?: string; dayStart: Date; dayEnd: Date },
+  ): Promise<VaccinePackListRow[]> {
+    const where: Prisma.VaccinePackWhereInput = { ...this.tabWhere(tenantId, branchId, filter.tab, filter.dayStart, filter.dayEnd) };
+    const q = filter.q?.trim();
+    if (q) {
+      const contains = { contains: q, mode: 'insensitive' as const };
+      where.OR = [
+        { packNo: contains },
+        { buyerFullName: contains },
+        { buyerPhone: contains },
+        { patient: { OR: [{ fullName: contains }, { phone: contains }, { patientCode: contains }, { relativePhone: contains }] } },
+      ];
+    }
+    return tx.vaccinePack.findMany({
+      where,
+      include: SALE_LIST_INCLUDE,
+      orderBy: filter.tab === 'pending' ? [{ updatedAt: 'desc' }, { id: 'desc' }] : [{ paidAt: 'desc' }, { id: 'desc' }],
+      take: LIST_LIMIT,
+    });
+  }
+
+  countForSale(tx: Prisma.TransactionClient, tenantId: string, branchId: string, tab: 'pending' | 'sold_today', dayStart: Date, dayEnd: Date): Promise<number> {
+    return tx.vaccinePack.count({ where: this.tabWhere(tenantId, branchId, tab, dayStart, dayEnd) });
+  }
+
+  private tabWhere(tenantId: string, branchId: string, tab: 'pending' | 'sold_today', dayStart: Date, dayEnd: Date): Prisma.VaccinePackWhereInput {
+    return tab === 'pending'
+      ? { tenantId, branchId, deletedAt: null, status: { in: PENDING_STATUSES } }
+      : { tenantId, branchId, deletedAt: null, status: 'PAID', paidAt: { gte: dayStart, lt: dayEnd } };
+  }
+
+  createForSale(tx: Prisma.TransactionClient, tenantId: string, branchId: string, actorId: string, packNo: string, data: VaccinePackSaleData): Promise<{ id: string }> {
+    return tx.vaccinePack.create({ data: { ...data, tenantId, branchId, packNo, status: 'DRAFT', createdBy: actorId, updatedBy: actorId }, select: { id: true } });
+  }
+
+  /** Sửa nháp / gói chờ thu: khoá lạc quan + điều kiện trạng thái (0 dòng = lệch phiên bản hoặc gói đã đổi trạng thái). */
+  async updateForSale(tx: Prisma.TransactionClient, tenantId: string, branchId: string, id: string, expectedVersion: number, actorId: string, data: VaccinePackSaleData): Promise<number> {
+    const r = await tx.vaccinePack.updateMany({
+      where: { tenantId, branchId, id, version: expectedVersion, status: { in: PENDING_STATUSES }, deletedAt: null },
+      data: { ...data, updatedBy: actorId, version: { increment: 1 } },
+    });
+    return r.count;
+  }
+
+  /** Nháp → "Chờ thanh toán" (đã có hồ sơ người mua). */
+  async markConfirmed(tx: Prisma.TransactionClient, tenantId: string, id: string, actorId: string, confirmedAt: Date): Promise<number> {
+    const r = await tx.vaccinePack.updateMany({
+      where: { tenantId, id, status: 'DRAFT', patientId: { not: null }, deletedAt: null },
+      data: { status: 'PENDING_PAYMENT', confirmedAt, confirmedBy: actorId, updatedBy: actorId, version: { increment: 1 } },
+    });
+    return r.count;
+  }
+
+  /** Huỷ tay nháp / gói chờ thu (bắt buộc lý do). */
+  async cancelManual(tx: Prisma.TransactionClient, tenantId: string, branchId: string, id: string, expectedVersion: number, actorId: string, reason: string, at: Date): Promise<number> {
+    const r = await tx.vaccinePack.updateMany({
+      where: { tenantId, branchId, id, version: expectedVersion, status: { in: PENDING_STATUSES }, deletedAt: null },
+      data: { status: 'CANCELLED', cancelledAt: at, cancelledBy: actorId, cancelSource: 'MANUAL', cancelReason: reason, updatedBy: actorId, version: { increment: 1 } },
+    });
+    return r.count;
+  }
+
+  /** Thay TOÀN BỘ các mũi (bulk-replace): xoá mềm mũi cũ rồi tạo lại theo thứ tự gửi lên. Gọi SAU khi đã khoá lạc quan trên gói. */
+  async replaceItems(tx: Prisma.TransactionClient, tenantId: string, packId: string, actorId: string, items: readonly VaccinePackItemData[]): Promise<void> {
+    await tx.vaccinePackItem.updateMany({
+      where: { tenantId, packId, deletedAt: null },
+      data: { deletedAt: new Date(), deletedReason: REPLACED_REASON, version: { increment: 1 }, updatedBy: actorId },
+    });
+    await tx.vaccinePackItem.createMany({
+      data: items.map((item, index) => ({ ...item, tenantId, packId, sortOrder: index, createdBy: actorId, updatedBy: actorId })),
+    });
+  }
+
+  /** Mũi của các gói KHÁC còn hiệu lực (chờ thu, hoặc đã thu chưa hết hạn) của người mua — cảnh báo trùng vắc-xin. Gói đi theo người bệnh nên không lọc chi nhánh. */
+  listActiveDosesOfPatient(tx: Prisma.TransactionClient, tenantId: string, patientId: string, today: Date, excludePackId?: string) {
+    return tx.vaccinePack.findMany({
+      where: {
+        tenantId,
+        patientId,
+        deletedAt: null,
+        ...(excludePackId ? { id: { not: excludePackId } } : {}),
+        OR: [{ status: 'PENDING_PAYMENT' }, { status: 'PAID', expiresOn: { gte: today } }],
+      },
+      select: { id: true, packNo: true, name: true, items: { where: { deletedAt: null }, select: { vaccineId: true } } },
+      orderBy: { createdAt: 'asc' },
+    });
+  }
+
+  /** Người mua đã có hồ sơ (chưa xoá, chưa bị gộp vào hồ sơ khác). Hồ sơ dùng chung cả công ty. */
+  findBuyerPatient(tx: Prisma.TransactionClient, tenantId: string, patientId: string) {
+    return tx.patient.findFirst({ where: { tenantId, id: patientId, deletedAt: null, mergedIntoId: null }, select: PATIENT_SELECT });
+  }
+
+  /** Cân nặng đo gần nhất của người bệnh (gram) — hiện cạnh tên người mua. */
+  async findLatestWeightGram(tx: Prisma.TransactionClient, tenantId: string, patientId: string): Promise<number | null> {
+    const row = await tx.vitalSign.findFirst({
+      where: { tenantId, deletedAt: null, weightGram: { not: null }, encounter: { patientId, deletedAt: null } },
+      orderBy: { measuredAt: 'desc' },
+      select: { weightGram: true },
+    });
+    return row?.weightGram ?? null;
+  }
+
+  /** Tên hiển thị của người bán (người tạo gói). */
+  async findUserNames(tx: Prisma.TransactionClient, tenantId: string, userIds: readonly string[]): Promise<Map<string, string>> {
+    if (userIds.length === 0) return new Map();
+    const rows = await tx.userAccount.findMany({ where: { tenantId, id: { in: [...new Set(userIds)] } }, select: { id: true, fullName: true, displayName: true } });
+    return new Map(rows.map((u) => [u.id, u.displayName?.trim() || u.fullName]));
+  }
+
+  // ---------- Thu ngân (mục 2-4) ----------
+
   findForActivation(tx: Prisma.TransactionClient, tenantId: string, packId: string): Promise<VaccinePackForActivation | null> {
     return tx.vaccinePack.findFirst({
       where: { tenantId, id: packId, deletedAt: null },

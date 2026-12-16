@@ -30,6 +30,7 @@ import { PricingModule } from './modules/pricing/pricing.module';
 import { ClinicalOrderModule } from './modules/clinical-order/clinical-order.module';
 import { ClinicalOrderCancellationModule } from './modules/clinical-order/clinical-order-cancellation.module';
 import { VaccinePackBillingModule } from './modules/vaccine/vaccine-pack-billing.module';
+import { VaccinePackSaleModule } from './modules/vaccine/vaccine-pack-sale.module';
 import { ParaclinicalProgressReaderModule } from './modules/clinical-order/paraclinical-progress-reader.module';
 import { ServiceConsumptionDeclineModule } from './modules/inventory/service-consumption-decline.module';
 import { EncounterBillingReaderModule } from './modules/billing/encounter-billing-reader.module';
@@ -118,6 +119,8 @@ import { TenantContextMiddleware } from './common/tenant-context.middleware';
     EncounterModule,
     GrowthModule,
     BillingModule,
+    // Bán gói tiêm (#341 mục 5a) — module điều phối, đặt SAU `BillingModule`/`PatientModule`/`VaccineModule` mà nó import.
+    VaccinePackSaleModule,
     ClinicalOrderModule,
     ParaclinicalResultModule,
     LabPartnerModule,

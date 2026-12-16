@@ -1,5 +1,6 @@
 import type { CreateVaccinePackTemplateRequest, DoseAgeBound, VaccinePackCatalogVaccine, VaccinePackPricingMode, VaccinePackProduct, VaccinePackTemplate } from '@nexamed/shared';
 import { percentOff } from '../../shared/format/currency';
+import type { ProductNameLookup } from './useProductNameLookup';
 import { ageDays, type AgeUnit } from './vaccine-schedule';
 
 /**
@@ -204,7 +205,7 @@ export function formatAgeRange(from: DoseAgeBound, to: DoseAgeBound | null): str
   return `${from.value} ${AGE_WORD[from.unit]} – ${to.value} ${AGE_WORD[to.unit]}`;
 }
 
-/** Nhãn sản phẩm "Tên · Hãng · Nước SX" (bỏ phần trống). */
-export function productLabel(p: Pick<VaccinePackProduct, 'name' | 'manufacturerCode' | 'countryOfOrigin'>, manufacturerName: (code: string) => string): string {
-  return [p.name, p.manufacturerCode ? manufacturerName(p.manufacturerCode) : null, p.countryOfOrigin].filter(Boolean).join(' · ');
+/** Nhãn sản phẩm "Tên · Hãng · Nước SX" (bỏ phần trống); hãng và nước lưu MÃ danh mục nên tra tên qua `names`. */
+export function productLabel(p: Pick<VaccinePackProduct, 'name' | 'manufacturerCode' | 'countryOfOrigin'>, names: ProductNameLookup): string {
+  return [p.name, p.manufacturerCode ? names.manufacturerName(p.manufacturerCode) : null, p.countryOfOrigin ? names.countryName(p.countryOfOrigin) : null].filter(Boolean).join(' · ');
 }

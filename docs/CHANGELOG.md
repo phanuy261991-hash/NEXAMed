@@ -2,6 +2,21 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 16/12/2026 — N4 lát 3b mục 5a: màn "Bán gói tiêm" (`docs/DECISIONS.md` #341)
+
+- **Menu mới "Tiêm chủng › Bán gói tiêm"** (`/vaccination/packs`, sau "Cận lâm sàng"; cần gói Tiêm chủng + quyền `vaccine_pack.sell`). Ba tab:
+  - **Tư vấn gói mới**: chọn người mua (hồ sơ có sẵn hoặc khách mới), chọn gói mẫu (gói đúng độ tuổi lên đầu). Bỏ/thêm mũi, đổi sản phẩm; dòng khác mẫu tô vàng; cảnh báo mũi đã có trong gói khác. Giá, chiết khấu, hạ thêm và lịch dự kiến hiện ngay. Có Lưu nháp (Enter), In danh sách đã chốt, Chốt gói & chuyển Thu ngân.
+  - **Gói chờ thanh toán**: nháp và gói chờ thu, có tìm, mở để sửa (hoá đơn chờ thu cập nhật theo), in, huỷ bắt buộc lý do.
+  - **Gói đã bán hôm nay**: giờ thu, số hoá đơn (mở hoá đơn), dòng tổng.
+- **Bản in "Danh sách gói tiêm chủng đã chốt"** (mockup L): người mua, các mũi, hãng và nước sản xuất, giá, điều khoản, ô ký.
+- **API** `/vaccine-packs` (catalog, other-doses, danh sách, xem, tạo, sửa, huỷ) dưới `vaccine_pack.sell`, lọc theo chi nhánh; quyền đi kèm `patient.read`, `reference_catalog.read`.
+- **Sửa lỗi có sẵn**: cột "Nước sản xuất" ở màn Vắc-xin và ô sản phẩm ở Gói tiêm mẫu hiện MÃ danh mục ("QG00001") thay vì tên nước — nay tra tên qua danh mục dùng chung (`useProductNameLookup`).
+- Kiểm:
+  - test API bán gói 12 ca, gồm chi nhánh khác và công ty khác → 404;
+  - test web 25 ca;
+  - Chrome qua IP LAN, công ty thử, có ghi, trọn luồng tư vấn → nháp → chốt → in → sửa → thu ở Thu ngân → đã bán, kèm lỗi 503/500 và 1280/1920/2560: 54/54 (`scripts/ui-audit/vaccine-pack-sale-check.cjs`);
+  - quét quyền 7 vai trò + vai trò tuỳ biến: ĐẠT.
+
 ## 16/12/2026 — Ví tạm ứng: mở lại ví đã tất toán, chuyển số dư khi gộp hồ sơ, lịch sử thao tác ví (`docs/DECISIONS.md` #343)
 
 - **Nạp vào ví đã tất toán**: tab Ví hiện nút "Nạp tạm ứng" cho người có quyền nạp; hộp "Mở lại ví và nạp tiền" hỏi trước, nạp xong ví mở lại. API `POST /wallet/topup` nhận `reopenClosed`; thiếu cờ vẫn 409 `WALLET_CLOSED` (Thu ngân không mở lại ví).

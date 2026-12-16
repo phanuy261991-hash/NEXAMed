@@ -32,6 +32,7 @@ import {
   Stack,
   Buildings,
   Stethoscope,
+  Syringe,
   Tag,
   Truck,
   UserPlus,
@@ -60,6 +61,7 @@ import {
 } from '../../features/auth/admin-permissions';
 import { DOCTOR_QUEUE_ROLES } from '../../features/auth/workflow-roles';
 import { useLabPartnerCountsQuery } from '../../features/lab-partner/lab-partner.queries';
+import { useModulePackEnabled } from '../../features/module-pack/module-pack.queries';
 import { useAllowStaffSelfScheduleEnabledQuery, useFollowUpFeatureEnabledQuery, useLabPartnerEnabledQuery, useSidebarAutoCollapseEnabledQuery, useStockRequestEnabledQuery } from '../../features/clinic/clinic.queries';
 import { useLeaveRequestPendingCountQuery } from '../../features/leave-request/leave-request.queries';
 import { useShiftSwapUnseenCountQuery } from '../../features/shift-swap/shift-swap.queries';
@@ -91,6 +93,8 @@ const EXAMINATION_GROUP_PATH = '/reception/doctor-queue';
 const INTEROP_SUBMISSIONS_PATH = '/prescription-interop/submissions';
 /** Nhóm "Cận lâm sàng" (#215): 2 mục con Xét nghiệm / CĐHA & Thăm dò chức năng, mục nào hiện tuỳ quyền `lab_result.read` / `imaging_result.read`. */
 const PARACLINICAL_GROUP_PATH = '/paraclinical';
+/** Nhóm "Tiêm chủng" (#341 lát 3b mục 5a) ngay sau "Cận lâm sàng": chỉ hiện khi gói "Tiêm chủng" BẬT và có quyền `vaccine_pack.sell`. "Hàng đợi tiêm"/"Theo dõi sau tiêm" thêm ở lát sau. */
+const VACCINATION_GROUP_PATH = '/vaccination';
 /** Đường dẫn thuộc nhóm "Tiếp nhận và Đặt lịch" — dùng để tự mở nhóm khi route đang active nằm trong
  * đó. Loại trừ `EXAMINATION_GROUP_PATH` vì cùng tiền tố `/reception` nhưng nay thuộc nhóm khác.
  * KHÔNG còn `/patients` (2026-09-08) — "Danh sách bệnh nhân" đã chuyển sang nhóm "Hồ sơ Bệnh nhân"
@@ -231,6 +235,7 @@ export function Sidebar() {
     location.pathname.startsWith(EXAMINATION_GROUP_PATH),
   );
   const [paraclinicalGroupOpen, setParaclinicalGroupOpen] = useState(location.pathname.startsWith(PARACLINICAL_GROUP_PATH));
+  const [vaccinationGroupOpen, setVaccinationGroupOpen] = useState(location.pathname.startsWith(VACCINATION_GROUP_PATH));
   const [patientRecordsGroupOpen, setPatientRecordsGroupOpen] = useState(
     PATIENT_RECORDS_GROUP_PATHS.some((path) => location.pathname.startsWith(path)),
   );
@@ -287,6 +292,10 @@ export function Sidebar() {
   const labPartnerCounts = useLabPartnerCountsQuery(canSeeLabPartner && hasLabApprove);
   const labPartnerAwaitingApproval = hasLabApprove ? (labPartnerCounts.data?.counts.awaitingApproval ?? 0) : 0;
   const canSeeParaclinical = canSeeLabQueue || canSeeImagingQueue || canSeeClinicalOrderBook || canSeeLabPartner;
+  // "Tiêm chủng" (#341 mục 5a) — gói "Tiêm chủng" bật VÀ quyền `vaccine_pack.sell` (đúng điều kiện route `/vaccination/packs`).
+  const vaccinationPackEnabled = useModulePackEnabled('vaccination').enabled;
+  const canSellVaccinePack = useHasPermission('vaccine_pack', 'sell');
+  const canSeeVaccination = vaccinationPackEnabled && canSellVaccinePack;
   // "Công nợ nhà cung cấp" Phần B (docs/DECISIONS.md #180/#182) — 2 mục "Công nợ nhà cung cấp"/
   // "Phiếu thanh toán NCC" trong nhóm "Quản lý nhà cung cấp", gate RIÊNG khỏi `canSeeCatalogPharmacy`
   // (mặc định CHỈ clinic_admin có `supplier_debt.read`, khác `drug.create`/`drug.update`).
@@ -390,6 +399,7 @@ export function Sidebar() {
   const receptionGroupExpanded = receptionGroupOpen && !collapsed;
   const examinationGroupExpanded = examinationGroupOpen && !collapsed;
   const paraclinicalGroupExpanded = paraclinicalGroupOpen && !collapsed;
+  const vaccinationGroupExpanded = vaccinationGroupOpen && !collapsed;
   const patientRecordsGroupExpanded = patientRecordsGroupOpen && !collapsed;
   const adminGroupExpanded = adminGroupOpen && !collapsed;
   const billingGroupExpanded = billingGroupOpen && !collapsed;
@@ -538,6 +548,46 @@ export function Sidebar() {
                   {canSeeClinicalOrderBook && <NavItem to="/paraclinical/orders" label="Phiếu chỉ định" icon={ClipboardText} collapsed={false} indent />}
                   {canSeeResultLookup && <NavItem to="/paraclinical/results" label="Tra cứu kết quả" icon={ListMagnifyingGlass} collapsed={false} indent />}
                   {canSeeLabPartner && <NavItem to="/paraclinical/partner" label="Gửi mẫu đối tác" icon={PaperPlaneTiltIcon} collapsed={false} indent badge={labPartnerAwaitingApproval} badgeTone="emerald" />}
+                </ul>
+              )}
+            </li>
+          )}
+
+          {/* "Tiêm chủng" (#341 lát 3b mục 5a) — nhóm riêng ngay sau "Cận lâm sàng"; hiện chỉ có "Bán gói tiêm". */}
+          {canSeeVaccination && (
+            <li>
+              <button
+                type="button"
+                title={collapsed ? 'Tiêm chủng' : undefined}
+                onClick={() => {
+                  if (collapsed) {
+                    setCollapsed(false);
+                    setVaccinationGroupOpen(true);
+                  } else {
+                    setVaccinationGroupOpen((v) => !v);
+                  }
+                }}
+                aria-expanded={vaccinationGroupExpanded}
+                className={`flex w-full items-center gap-3 rounded-md py-2 text-base font-medium text-slate-100 transition-colors hover:bg-slate-800/60 hover:text-white ${
+                  collapsed ? 'justify-center px-2' : 'px-3'
+                }`}
+              >
+                <Syringe size={collapsed ? 20 : 18} weight="regular" aria-hidden="true" className="flex-shrink-0" />
+                {!collapsed && (
+                  <>
+                    <span className="truncate text-left">Tiêm chủng</span>
+                    <CaretRight
+                      size={13}
+                      weight="bold"
+                      aria-hidden="true"
+                      className={`ml-auto flex-shrink-0 transition-transform ${vaccinationGroupExpanded ? 'rotate-90' : ''}`}
+                    />
+                  </>
+                )}
+              </button>
+              {vaccinationGroupExpanded && (
+                <ul className="mt-0.5 flex flex-col gap-0.5 border-l border-slate-800 pl-3.5">
+                  <NavItem to="/vaccination/packs" label="Bán gói tiêm" icon={ShoppingCart} collapsed={false} indent />
                 </ul>
               )}
             </li>

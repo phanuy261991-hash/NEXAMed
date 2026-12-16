@@ -16,7 +16,7 @@ import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { ToggleSwitch } from '../../shared/ui/ToggleSwitch';
 import { describeSaveError } from '../../shared/api/save-error';
 import { useHasPermission } from '../auth/usePermission';
-import { useReferenceCatalogQuery } from '../reference-catalog/reference-catalog.queries';
+import { useProductNameLookup } from './useProductNameLookup';
 import { VaccineFormModal } from './VaccineFormModal';
 import { VaccineProductDialog } from './VaccineProductDialog';
 import { VaccineScheduleEditor } from './VaccineScheduleEditor';
@@ -207,11 +207,10 @@ function VaccineIdentitySection({
 function VaccineProductsSection({ vaccine, canManage, takenDrugIds }: { vaccine: VaccineItem; canManage: boolean; takenDrugIds: ReadonlySet<string> }) {
   const linkMutation = useLinkVaccineProductMutation();
   const unlinkMutation = useUnlinkVaccineProductMutation();
-  const manufacturers = useReferenceCatalogQuery('MANUFACTURER');
   const [showAdd, setShowAdd] = useState(false);
   const [unlinking, setUnlinking] = useState<VaccineProductItem | null>(null);
   const [unlinkError, setUnlinkError] = useState<string | null>(null);
-  const manufacturerName = useMemo(() => new Map((manufacturers.data?.items ?? []).map((m) => [m.code, m.name])), [manufacturers.data]);
+  const { manufacturerName, countryName } = useProductNameLookup();
 
   const columns: DataTableColumn<VaccineProductItem>[] = [
     {
@@ -225,8 +224,8 @@ function VaccineProductsSection({ vaccine, canManage, takenDrugIds }: { vaccine:
         </>
       ),
     },
-    { key: 'manufacturer', header: 'Hãng', cell: (p) => (p.manufacturerCode ? (manufacturerName.get(p.manufacturerCode) ?? p.manufacturerCode) : '—') },
-    { key: 'country', header: 'Nước sản xuất', cell: (p) => p.countryOfOrigin ?? '—' },
+    { key: 'manufacturer', header: 'Hãng', cell: (p) => (p.manufacturerCode ? manufacturerName(p.manufacturerCode) : '—') },
+    { key: 'country', header: 'Nước sản xuất', cell: (p) => (p.countryOfOrigin ? countryName(p.countryOfOrigin) : '—') },
     { key: 'active', header: 'Dùng', align: 'center', cell: (p) => <StatusBadge tone={p.isActive ? 'success' : 'neutral'}>{p.isActive ? 'Bật' : 'Tắt'}</StatusBadge> },
     ...(canManage
       ? [{ key: 'actions', header: 'Thao tác', align: 'right' as const, cell: (p: VaccineProductItem) => <RowActionButton icon={Prohibit} label="Gỡ khỏi vắc-xin" tone="danger" onClick={() => { setUnlinkError(null); setUnlinking(p); }} /> }]
