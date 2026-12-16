@@ -402,6 +402,19 @@ Mockup: https://claude.ai/artifact/SRn9t99kuWYLiJZg678nNC (19 màn; thêm H menu
 - Quyền đi kèm `vaccine_pack.sell` → `patient.read` (tìm người mua), `reference_catalog.read` (tên hãng/nước sản xuất); quét vai trò tuỳ biến ĐẠT.
 - **Khác mockup**: nút thao tác ở danh sách là biểu tượng (Mở / In / Huỷ, Xem / In) thay chữ, theo bảng #340; mở gói thì nút "Huỷ phiên tư vấn" đổi thành "Thôi sửa"; dòng thêm ngoài mẫu ghi "Thêm ngoài mẫu"; tiêu đề bảng không viết hoa (#340); đầu trang không hiện tên chi nhánh (công ty 1 chi nhánh không đổi giao diện).
 
+**Mục 5b — tab "Tiêm chủng › Gói tiêm đã mua" ở hồ sơ bệnh nhân (16/12/2026, chủ dự án chốt 6 câu qua câu hỏi, mockup I)**:
+
+- **Tab "Tiêm chủng"** chỉ hiện khi công ty bật gói Tiêm chủng và người xem có quyền xem. Bên trong tạm chỉ có "Gói tiêm đã mua (n)" + nút "Bán gói tiêm"; "Sổ mũi tiêm" ẩn tới khi làm ghi mũi tiêm.
+- **Quyền mới `vaccine_pack.read`** ("Xem gói tiêm đã mua"): mặc định Lễ tân, Bác sĩ, Điều dưỡng, Quản lý phòng khám; quyền đi kèm `patient.read`, `reference_catalog.read`. "Đổi ngày" và "Sửa gói" cần `vaccine_pack.sell`.
+- **Gói hiện ở hồ sơ**: trên cùng là gói đã thu còn hạn + gói chờ thu (nhãn "Chờ thu"). Gói hết hạn / đã hoàn vào mục thu gọn "Gói đã kết thúc (n)". Nháp và gói đã huỷ không hiện. Số trên nút = gói đang dùng + chờ thu.
+- **Chi nhánh**: gói đi theo người bệnh nên hiện gói của MỌI chi nhánh (tên chi nhánh chỉ ghi khi công ty có từ 2 chi nhánh). Gói của chi nhánh người xem không được gán thì che giá, đơn giá, số hoá đơn; bản in bỏ cột đơn giá và phần tiền.
+- **"Sửa gói"** chỉ có ở gói chờ thu, mở màn Bán gói tiêm đúng gói đó. Gói đã thu sửa từng mũi bằng "Đổi ngày"; "Đổi sản phẩm" làm ở 5c.
+- **"Đổi ngày"** (bắt buộc lý do): máy chủ xem trước (`GET …/items/:itemId/reschedule-preview`). Ngày sớm hơn tuổi tối thiểu, khoảng cách với mũi trước hoặc hôm nay thì chặn và báo ngày sớm nhất. Mũi sau vi phạm khoảng cách thì tự lùi (ngày chỉnh tay giữ nếu còn hợp lệ); hộp xác nhận liệt kê trước các mũi bị lùi.
+- **In**: dùng lại bản in L. Gói đã thu có tiêu đề "DANH SÁCH GÓI TIÊM CHỦNG", số hoá đơn, ngày thu, hạn dùng và ngày dự kiến hiện tại của từng mũi.
+- **Tự chọn khi làm**: chỉ chi nhánh bán gói đổi ngày được (chi nhánh khác → 404). Ngày rơi sau hạn dùng gói thì chặn. Gói đã hết hạn không đổi ngày. Lý do lưu ở nhật ký thao tác (`vaccine_pack.dose_rescheduled`), không thêm cột. Tình trạng mũi: Dự kiến / Sắp đến (≤ 7 ngày) / Quá hẹn; "Đã tiêm"/"Đang theo dõi" có khi làm ghi mũi tiêm. Gói chờ thu chỉ hiện "Dự kiến" vì lịch tính lại lúc thu tiền.
+- **Khác mockup**: chưa có "Sổ mũi tiêm", "Đổi sản phẩm", trạng thái "Đã tiêm"/"Đang theo dõi" (lát sau); tiến độ luôn "0 / n mũi". Dòng chú thích cuối thẻ trong mockup không đưa vào giao diện.
+- **Bỏ chú thích mockup ở màn nghiệp vụ** (chủ dự án nhắc 16/12): dòng hướng dẫn/giải thích chép từ mockup không đưa vào giao diện, trừ dòng giải thích chức năng ở màn cấu hình. Đã bỏ ở màn Bán gói tiêm (gợi ý gói mẫu, khung "Gói đang tư vấn chỉ thuộc người mua này", hướng dẫn cuối trang, ghi chú khách mới, mô tả dưới 2 tab danh sách, phần giải thích trong dải "Đang sửa gói"). Giữ: dòng trạng thái, cảnh báo, thông tin người mua, ghi chú hậu quả trong hộp xác nhận, điều khoản trên tờ in.
+
 ## 342 — Gộp hồ sơ bệnh nhân: gói tiêm và ví tạm ứng đi theo hồ sơ giữ lại (15/12/2026, chủ dự án duyệt hướng đề xuất)
 
 - **Hoá đơn "Gói tiêm" + gói đã bán** chuyển sang hồ sơ đích cùng transaction gộp (mọi chi nhánh, mọi trạng thái; `branch_id` hoá đơn giữ nguyên — tiền vẫn thuộc chi nhánh đã thu). Hoá đơn có lượt khám đi theo lượt khám (FK ON UPDATE CASCADE).

@@ -33,14 +33,17 @@ import { usePatientDocumentsEnabledQuery } from '../clinic/clinic.queries';
 import { useCompanyHasSpecialty } from '../branch/specialty-capabilities';
 import { PatientGrowthTab } from '../growth/PatientGrowthTab';
 import { GROWTH_MAX_AGE_YEARS } from '../growth/growth-model';
+import { useModulePackEnabled } from '../module-pack/module-pack.queries';
+import { PatientVaccinationTab } from '../vaccine/PatientVaccinationTab';
 
-type ProfileTabId = 'info' | 'wallet' | 'record' | 'history' | 'growth' | 'cls' | 'documents';
+type ProfileTabId = 'info' | 'wallet' | 'record' | 'history' | 'growth' | 'vaccination' | 'cls' | 'documents';
 
 const TABS: { id: ProfileTabId; label: string; comingSoon: boolean }[] = [
   { id: 'info', label: 'Thông tin cá nhân', comingSoon: false },
   { id: 'wallet', label: 'Ví tạm ứng', comingSoon: false },
   { id: 'record', label: 'Hồ sơ bệnh án', comingSoon: false },
   { id: 'growth', label: 'Tăng trưởng', comingSoon: false },
+  { id: 'vaccination', label: 'Tiêm chủng', comingSoon: false },
   { id: 'history', label: 'Lịch sử khám', comingSoon: false },
   { id: 'cls', label: 'Kết quả cận lâm sàng', comingSoon: false },
   { id: 'documents', label: 'Hình ảnh & Tài liệu', comingSoon: false },
@@ -74,9 +77,17 @@ export function PatientDetailPage() {
   const companyHasPediatric = useCompanyHasSpecialty('pediatric');
   const patientDob = query.data?.dob;
   const canSeeGrowthTab = companyHasPediatric && canSeeMedicalRecordTab && patientDob !== undefined && calculateAgeYears(patientDob) <= GROWTH_MAX_AGE_YEARS;
+  // Tab "Tiêm chủng" (#341 lát 3b mục 5b): khi công ty bật gói Tiêm chủng và người xem có quyền xem gói tiêm đã mua.
+  const vaccinationEnabled = useModulePackEnabled('vaccination').enabled;
+  const canReadVaccinePacks = useHasPermission('vaccine_pack', 'read');
+  const canSeeVaccinationTab = vaccinationEnabled && canReadVaccinePacks;
   const visibleTabs = TABS.filter(
     (tab) =>
-      (tab.id !== 'cls' || canSeeParaclinicalTab) && (tab.id !== 'record' || canSeeMedicalRecordTab) && (tab.id !== 'growth' || canSeeGrowthTab) && (tab.id !== 'documents' || canSeeDocumentsTab),
+      (tab.id !== 'cls' || canSeeParaclinicalTab) &&
+      (tab.id !== 'record' || canSeeMedicalRecordTab) &&
+      (tab.id !== 'growth' || canSeeGrowthTab) &&
+      (tab.id !== 'vaccination' || canSeeVaccinationTab) &&
+      (tab.id !== 'documents' || canSeeDocumentsTab),
   );
 
   const [activeTab, setActiveTab] = useState<ProfileTabId>('info');
@@ -224,6 +235,7 @@ export function PatientDetailPage() {
       {activeTab === 'wallet' && <PatientWalletTab patientId={patient.id} />}
       {activeTab === 'record' && canSeeMedicalRecordTab && <PatientMedicalRecordTab patient={patient} />}
       {activeTab === 'growth' && canSeeGrowthTab && <PatientGrowthTab patientId={patient.id} patientName={patient.fullName} patientCode={patient.patientCode} canEditProfile={canEdit && !merged} onEditProfile={() => setEditing(true)} onShowHistory={() => setActiveTab('history')} />}
+      {activeTab === 'vaccination' && canSeeVaccinationTab && <PatientVaccinationTab patient={patient} />}
       {activeTab === 'history' && <PatientEncounterHistoryTab patientId={patient.id} mergedIntoId={patient.mergedIntoId} />}
       {activeTab === 'cls' && canSeeParaclinicalTab && <PatientParaclinicalResultsTab patientId={patient.id} />}
       {activeTab === 'documents' && canSeeDocumentsTab && <PatientDocumentsTab patientId={patient.id} patientName={patient.fullName} merged={merged} />}

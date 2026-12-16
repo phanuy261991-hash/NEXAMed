@@ -183,6 +183,44 @@ export const listVaccinePacksResponseSchema = z.object({
 export type ListVaccinePacksResponse = z.infer<typeof listVaccinePacksResponseSchema>;
 
 /**
+ * "Gói tiêm đã mua" ở hồ sơ bệnh nhân (docs/DECISIONS.md #341 lát 3b mục 5b, mockup I) — quyền `vaccine_pack.read`. Gói đi theo NGƯỜI BỆNH nên trả gói của MỌI chi nhánh
+ * (chờ thu, đã thu, đã hoàn; nháp và gói đã huỷ không có); tiền của chi nhánh người xem không được gán thì che (`amountHidden`: số tiền = 0, đơn giá/hoá đơn = null).
+ */
+export const patientVaccinePackSchema = vaccinePackDetailSchema.extend({
+  branchId: z.string().uuid(),
+  amountHidden: z.boolean(),
+});
+export type PatientVaccinePack = z.infer<typeof patientVaccinePackSchema>;
+
+export const listPatientVaccinePacksResponseSchema = z.object({
+  items: z.array(patientVaccinePackSchema),
+  /** Công ty có từ 2 chi nhánh hoạt động — giao diện chỉ ghi tên chi nhánh khi `true`. */
+  multiBranch: z.boolean(),
+});
+export type ListPatientVaccinePacksResponse = z.infer<typeof listPatientVaccinePacksResponseSchema>;
+
+export const VACCINE_PACK_RESCHEDULE_REASON_MAX = 500;
+
+/** "Đổi ngày" một mũi của gói đã thu — bắt buộc lý do; mũi sau vi phạm khoảng cách tự lùi (#341 mục 5b). */
+export const rescheduleVaccinePackDoseRequestSchema = z.object({
+  plannedDate: z.string().date('Ngày không hợp lệ.'),
+  reason: z.string().trim().min(1, 'Nhập lý do đổi ngày.').max(VACCINE_PACK_RESCHEDULE_REASON_MAX),
+  version: z.number().int().min(1),
+});
+export type RescheduleVaccinePackDoseRequest = z.infer<typeof rescheduleVaccinePackDoseRequestSchema>;
+
+export const rescheduleVaccinePackDosePreviewQuerySchema = z.object({ plannedDate: z.string().date('Ngày không hợp lệ.') });
+export type RescheduleVaccinePackDosePreviewQuery = z.infer<typeof rescheduleVaccinePackDosePreviewQuerySchema>;
+
+/** Xem trước khi đổi ngày: lý do chặn (nếu có) hoặc danh sách mũi đổi ngày (mũi đang đổi + mũi sau bị lùi). */
+export const rescheduleVaccinePackDosePreviewSchema = z.object({
+  /** `null` = đổi được. */
+  blockedReason: z.string().nullable(),
+  changes: z.array(z.object({ itemId: z.string().uuid(), vaccineName: z.string(), doseNo: z.number().int(), doseCount: z.number().int(), from: z.string(), to: z.string() })),
+});
+export type RescheduleVaccinePackDosePreview = z.infer<typeof rescheduleVaccinePackDosePreviewSchema>;
+
+/**
  * Mũi của gói KHÁC còn hiệu lực (chờ thu hoặc đã thu, chưa hết hạn) của cùng người mua — để cảnh báo vàng "Đã có trong gói …" — kèm cân nặng đo gần nhất cho dòng gợi ý
  * "tuổi · giới · kg" ngay khi chọn bệnh nhân.
  */

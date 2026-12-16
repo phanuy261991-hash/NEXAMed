@@ -2,7 +2,6 @@ import { BadRequestException, Inject, Injectable, NotFoundException } from '@nes
 import { ConfigService } from '@nestjs/config';
 import type { Prisma } from '@prisma/client';
 import {
-  addDaysToDateString,
   computeVaccinePackPrice,
   ConcurrentModificationError,
   getVietnamDateString,
@@ -18,17 +17,14 @@ import {
 import {
   calculateAgeYears,
   createPatientFieldsSchema,
-  VACCINE_PACK_AUTO_CANCEL_DAYS_DEFAULT,
   type CancelVaccinePackRequest,
   type CreateVaccinePackRequest,
   type DoseAgeBound,
   type ListVaccinePacksQuery,
   type ListVaccinePacksResponse,
   type ListVaccinePackTemplatesResponse,
-  type PatientGender,
   type UpdateVaccinePackRequest,
   type VaccineIntervalUnit,
-  type VaccinePackBuyerInfo,
   type VaccinePackDetail,
   type VaccinePackListItem,
   type VaccinePackOtherDosesResponse,
@@ -45,53 +41,16 @@ import { VaccineRepository, type VaccineWithDoses } from './vaccine.repository';
 import { VaccinePackTemplateRepository, type VaccinePackTemplateWithItems } from './vaccine-pack-template.repository';
 import { VaccinePackTemplateService } from './vaccine-pack-template.service';
 import { VaccinePackRepository, type VaccinePackItemData, type VaccinePackListRow, type VaccinePackSaleData, type VaccinePackSaleRow } from './vaccine-pack.repository';
+import { autoCancelOnOf, buyerOf, doseCountsOf, fromDateOnly, invoiceOf, toDateOnly, toVaccinePackDetail } from './vaccine-pack-detail';
 
-/** Cột DATE ↔ `YYYY-MM-DD` (Prisma đọc/ghi DATE dưới dạng nửa đêm UTC). */
-const toDateOnly = (date: Date): string => date.toISOString().slice(0, 10);
-const fromDateOnly = (date: string): Date => new Date(`${date}T00:00:00.000Z`);
 const ADULT_AGE = 18;
 
 type SaveRequest = CreateVaccinePackRequest | UpdateVaccinePackRequest;
-type PatientRow = NonNullable<VaccinePackSaleRow['patient']>;
 
 /** Gói + mũi đã tính xong (giá, ngày dự kiến, khác mẫu) — sẵn để ghi. */
 interface ComputedPack {
   data: VaccinePackSaleData;
   items: VaccinePackItemData[];
-}
-
-function buyerOf(row: { patient: PatientRow | null } & Pick<VaccinePackSaleRow, 'buyerFullName' | 'buyerDob' | 'buyerGender' | 'buyerGuardianName' | 'buyerPhone'>): Omit<VaccinePackBuyerInfo, 'latestWeightGram'> {
-  if (row.patient) {
-    return {
-      patientId: row.patient.id,
-      patientCode: row.patient.patientCode,
-      fullName: row.patient.fullName,
-      dob: toDateOnly(row.patient.dob),
-      gender: row.patient.gender as PatientGender,
-      phone: row.patient.phone,
-      guardianName: row.patient.relativeFullName,
-    };
-  }
-  return {
-    patientId: null,
-    patientCode: null,
-    fullName: row.buyerFullName ?? '',
-    dob: row.buyerDob ? toDateOnly(row.buyerDob) : '',
-    gender: (row.buyerGender ?? 'other') as PatientGender,
-    phone: row.buyerPhone,
-    guardianName: row.buyerGuardianName,
-  };
-}
-
-/** Ngày tự huỷ (nháp: tính từ lần lưu cuối; chờ thu: từ lúc chốt) — job tự huỷ và số ngày cấu hình được làm ở mục 6. */
-function autoCancelOnOf(row: { status: string; updatedAt: Date; confirmedAt: Date | null }): string | null {
-  const base = row.status === 'DRAFT' ? row.updatedAt : row.status === 'PENDING_PAYMENT' ? row.confirmedAt : null;
-  return base ? addDaysToDateString(getVietnamDateString(base), VACCINE_PACK_AUTO_CANCEL_DAYS_DEFAULT) : null;
-}
-
-function invoiceOf(row: { invoiceLines: { invoice: { id: string; invoiceNo: string; status: string } }[] }): { invoiceId: string | null; invoiceNo: string | null } {
-  const invoice = row.invoiceLines[0]?.invoice;
-  return { invoiceId: invoice?.id ?? null, invoiceNo: invoice?.invoiceNo ?? null };
 }
 
 /** Tóm tắt để ghi nhật ký — KHÔNG có họ tên/SĐT người mua. */
@@ -443,57 +402,10 @@ export class VaccinePackSaleService {
 
   private async loadDetail(tx: Prisma.TransactionClient, tenantId: string, branchId: string, id: string): Promise<VaccinePackDetail> {
     const row = await this.requirePack(tx, tenantId, branchId, id);
-    const doseCounts = new Map<string, number>();
-    for (const rule of await this.packs.findDoseRules(tx, tenantId, [...new Set(row.items.map((i) => i.vaccineId))])) {
-      doseCounts.set(rule.vaccineId, (doseCounts.get(rule.vaccineId) ?? 0) + 1);
-    }
+    const rules = await this.packs.findDoseRules(tx, tenantId, [...new Set(row.items.map((i) => i.vaccineId))]);
     const names = await this.packs.findUserNames(tx, tenantId, [row.createdBy]);
     const latestWeightGram = row.patientId ? await this.packs.findLatestWeightGram(tx, tenantId, row.patientId) : null;
-    return {
-      id: row.id,
-      packNo: row.packNo,
-      status: row.status as VaccinePackStatus,
-      branchName: row.branch.name,
-      buyer: { ...buyerOf(row), latestWeightGram },
-      templateId: row.templateId,
-      name: row.name,
-      isCustomized: row.isCustomized,
-      pricingMode: row.pricingMode as VaccinePackPricingMode,
-      discountPercent: row.discountPercent,
-      maxExtraDiscountPercent: row.maxExtraDiscountPercent,
-      extraDiscountPercent: row.extraDiscountPercent,
-      subtotalAmount: Number(row.subtotalAmount),
-      basePriceAmount: Number(row.basePriceAmount),
-      extraDiscountAmount: Number(row.extraDiscountAmount),
-      totalAmount: Number(row.totalAmount),
-      validityMonths: row.validityMonths,
-      sellerName: names.get(row.createdBy) ?? '',
-      savedAt: row.updatedAt.toISOString(),
-      confirmedAt: row.confirmedAt?.toISOString() ?? null,
-      paidAt: row.paidAt?.toISOString() ?? null,
-      expiresOn: row.expiresOn ? toDateOnly(row.expiresOn) : null,
-      autoCancelOn: autoCancelOnOf(row),
-      cancelledAt: row.cancelledAt?.toISOString() ?? null,
-      cancelReason: row.cancelReason,
-      ...invoiceOf(row),
-      items: row.items.map((item) => ({
-        id: item.id,
-        vaccineId: item.vaccineId,
-        vaccineName: item.vaccine.name,
-        doseNo: item.doseNo,
-        doseCount: doseCounts.get(item.vaccineId) ?? 0,
-        drugId: item.drugId,
-        product: item.drug
-          ? { drugId: item.drug.id, name: item.drug.name, manufacturerCode: item.drug.manufacturerCode, countryOfOrigin: item.drug.countryOfOrigin, isActive: item.drug.isActive, unitPrice: item.unitPrice === null ? null : Number(item.unitPrice) }
-          : null,
-        unitPrice: item.unitPrice === null ? null : Number(item.unitPrice),
-        fromTemplate: item.fromTemplate,
-        differsFromTemplate: !item.fromTemplate || (item.templateDrugId !== null && item.drugId !== item.templateDrugId),
-        plannedDate: item.plannedDate ? toDateOnly(item.plannedDate) : null,
-        plannedDateIsManual: item.plannedDateIsManual,
-      })),
-      version: row.version,
-    };
+    return toVaccinePackDetail(row, { doseCounts: doseCountsOf(rules), sellerName: names.get(row.createdBy) ?? '', latestWeightGram });
   }
 
   private toListItem(row: VaccinePackListRow, names: ReadonlyMap<string, string>): VaccinePackListItem {

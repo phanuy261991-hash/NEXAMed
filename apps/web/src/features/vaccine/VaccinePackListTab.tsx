@@ -16,7 +16,7 @@ import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { useHasPermission } from '../auth/usePermission';
-import { AUTO_CANCEL_DAYS, VACCINE_PACK_STATUS_LABELS, VACCINE_PACK_STATUS_TONES } from './vaccine-pack-sale-form';
+import { VACCINE_PACK_STATUS_LABELS, VACCINE_PACK_STATUS_TONES } from './vaccine-pack-sale-form';
 import { useCancelVaccinePackMutation, useVaccinePackListQuery } from './vaccine-pack-sale.queries';
 import { vaccineInputClassName } from './vaccine-form';
 
@@ -165,18 +165,13 @@ export function VaccinePackListTab({ tab, onOpen, onPrint }: { tab: ListTab; onO
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 pt-3">
-      {pending ? (
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="w-full max-w-sm">
+      {pending && (
+        <div className="w-full max-w-sm">
             <label htmlFor="pack-list-q" className="mb-1.5 block text-sm font-semibold text-slate-800">
               Tìm
             </label>
             <input id="pack-list-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Số phiếu, tên người mua, số điện thoại" className={vaccineInputClassName} />
-          </div>
-          <p className="ml-auto pb-2.5 text-[13px] text-slate-500">Nháp và gói chờ thu của chi nhánh đang làm việc. Quá {AUTO_CANCEL_DAYS} ngày chưa thu thì tự huỷ.</p>
         </div>
-      ) : (
-        <p className="text-[13px] text-slate-500">Gói đã thu tiền hôm nay tại chi nhánh đang làm việc.</p>
       )}
 
       {printError && <ErrorBanner message={printError} onRetry={() => setPrintError(null)} />}

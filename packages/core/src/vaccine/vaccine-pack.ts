@@ -125,6 +125,72 @@ export function planVaccinePackDates(input: { dob: string; startDate: string; it
   return result;
 }
 
+export interface VaccinePackRescheduleItem extends Omit<VaccinePackScheduleItem, 'manualDate'> {
+  /** Ngày dự kiến đang ghi. */
+  date: string;
+  isManual: boolean;
+}
+
+export interface VaccinePackDateChange {
+  key: string;
+  from: string;
+  to: string;
+  isManual: boolean;
+}
+
+export type VaccinePackRescheduleResult =
+  | { ok: true; changes: VaccinePackDateChange[] }
+  /** Sớm hơn mốc sớm nhất được phép (tuổi tối thiểu, khoảng cách với mũi trước, không trước hôm nay). */
+  | { ok: false; reason: 'TOO_EARLY'; earliest: string }
+  /** Mũi `key` (mũi đổi hoặc mũi sau bị lùi) rơi sau hạn dùng gói. */
+  | { ok: false; reason: 'AFTER_EXPIRY'; key: string; date: string };
+
+/**
+ * "Đổi ngày" một mũi của gói ĐÃ THU (#341 lát 3b mục 5b, chủ dự án chốt 16/12/2026): ngày mới sớm hơn mốc sớm nhất (ngày sinh + tuổi tối thiểu, mũi trước + khoảng
+ * cách tối thiểu, hôm nay) → chặn, trả mốc đó. Mũi SAU cùng vắc-xin vi phạm khoảng cách thì tự lùi tới ngày sớm nhất hợp lệ (bỏ cờ chỉnh tay); mũi còn hợp lệ giữ
+ * nguyên (kể cả ngày chỉnh tay). Mũi trước và vắc-xin khác không đổi. Ngày nào vượt hạn dùng gói → chặn.
+ */
+export function rescheduleVaccinePackDose(input: {
+  dob: string;
+  today: string;
+  expiresOn: string | null;
+  items: readonly VaccinePackRescheduleItem[];
+  targetKey: string;
+  newDate: string;
+}): VaccinePackRescheduleResult {
+  const target = input.items.find((i) => i.key === input.targetKey);
+  if (!target) throw new Error('Mũi cần đổi ngày không có trong gói.');
+  const doses = input.items.filter((i) => i.vaccineId === target.vaccineId).sort((a, b) => a.doseNo - b.doseNo);
+  const earliestOf = (item: VaccinePackRescheduleItem, previous: string | null): string => {
+    let earliest = item.minAge ? addAge(input.dob, item.minAge) : input.dob;
+    if (previous && item.minInterval) earliest = maxDate(earliest, addVaccineInterval(previous, item.minInterval));
+    return earliest;
+  };
+
+  const index = doses.indexOf(target);
+  const previousDate = index > 0 ? (doses[index - 1]?.date ?? null) : null;
+  const targetEarliest = maxDate(earliestOf(target, previousDate), input.today);
+  if (input.newDate < targetEarliest) return { ok: false, reason: 'TOO_EARLY', earliest: targetEarliest };
+
+  const changes: VaccinePackDateChange[] = [];
+  if (input.newDate !== target.date || !target.isManual) changes.push({ key: target.key, from: target.date, to: input.newDate, isManual: true });
+  let previous = input.newDate;
+  for (const item of doses.slice(index + 1)) {
+    const earliest = earliestOf(item, previous);
+    if (item.date < earliest) {
+      changes.push({ key: item.key, from: item.date, to: earliest, isManual: false });
+      previous = earliest;
+    } else {
+      previous = item.date;
+    }
+  }
+  if (input.expiresOn) {
+    const late = changes.find((c) => c.to > (input.expiresOn as string));
+    if (late) return { ok: false, reason: 'AFTER_EXPIRY', key: late.key, date: late.to };
+  }
+  return { ok: true, changes };
+}
+
 /** Hạn dùng gói: ngày thu + số tháng của gói mẫu (kẹp cuối tháng). */
 export function vaccinePackExpiresOn(paidDate: string, validityMonths: number): string {
   return addAge(paidDate, { value: validityMonths, unit: 'MONTH' });

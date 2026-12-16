@@ -2,6 +2,23 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 16/12/2026 — N4 lát 3b mục 5b: tab "Tiêm chủng › Gói tiêm đã mua" ở hồ sơ bệnh nhân (`docs/DECISIONS.md` #341)
+
+- **Tab mới "Tiêm chủng"** ở hồ sơ bệnh nhân (khi bật gói Tiêm chủng): mỗi gói một thẻ gồm giá, trạng thái thanh toán, tiến độ, hạn dùng, nút In và bảng mũi (vắc-xin, sản phẩm, mũi, lịch, tình trạng Dự kiến / Sắp đến / Quá hẹn).
+  - Gói đã thu còn hạn + gói chờ thu ở trên; gói hết hạn / đã hoàn ở mục thu gọn "Gói đã kết thúc".
+  - Hiện gói của mọi chi nhánh; chi nhánh không được gán thì che tiền.
+  - "Bán gói tiêm" mở màn bán chọn sẵn bệnh nhân; "Sửa gói" (gói chờ thu) mở đúng gói.
+- **"Đổi ngày" một mũi** của gói đã thu: bắt buộc lý do, chặn ngày quá sớm / sau hạn dùng và báo ngày sớm nhất, mũi sau tự lùi và được liệt kê trước khi lưu; ghi nhật ký "Đổi ngày mũi trong gói tiêm".
+- **Quyền mới `vaccine_pack.read`** ("Xem gói tiêm đã mua"): mặc định Lễ tân, Bác sĩ, Điều dưỡng, Quản lý phòng khám. Lấy mã mới cần `pnpm db:seed`.
+- **Bản in gói đã thu**: tiêu đề "DANH SÁCH GÓI TIÊM CHỦNG", thêm số hoá đơn, ngày thu, hạn dùng.
+- **API** `GET /vaccine-packs/patient/:patientId`, `GET /vaccine-packs/:id/items/:itemId/reschedule-preview`, `POST /vaccine-packs/:id/items/:itemId/reschedule`.
+- **Bỏ dòng chú thích chép từ mockup** ở màn Bán gói tiêm (giữ dòng trạng thái, cảnh báo, ghi chú trong hộp xác nhận, điều khoản tờ in).
+- Kiểm:
+  - test API 5 ca (che tiền chi nhánh khác, công ty khác, đổi ngày/chặn/khoá lạc quan, quyền);
+  - test core + web;
+  - Chrome qua IP LAN, công ty thử, có ghi: tab mới 32/32 (`scripts/ui-audit/vaccine-pack-patient-check.cjs`, gồm lỗi 503/500, điều dưỡng, kỹ thuật viên xét nghiệm, 1280/1920/2560/3440); màn bán chạy lại 54/54;
+  - quét quyền 7 vai trò + vai trò tuỳ biến (`/patients`, `/vaccination`): ĐẠT.
+
 ## 16/12/2026 — N4 lát 3b mục 5a: màn "Bán gói tiêm" (`docs/DECISIONS.md` #341)
 
 - **Menu mới "Tiêm chủng › Bán gói tiêm"** (`/vaccination/packs`, sau "Cận lâm sàng"; cần gói Tiêm chủng + quyền `vaccine_pack.sell`). Ba tab:

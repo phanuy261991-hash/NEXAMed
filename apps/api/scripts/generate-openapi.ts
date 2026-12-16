@@ -162,6 +162,11 @@ import {
   createVaccinePackRequestSchema,
   listVaccinePacksQuerySchema,
   listVaccinePacksResponseSchema,
+  listPatientVaccinePacksResponseSchema,
+  patientVaccinePackSchema,
+  rescheduleVaccinePackDosePreviewQuerySchema,
+  rescheduleVaccinePackDosePreviewSchema,
+  rescheduleVaccinePackDoseRequestSchema,
   updateVaccinePackRequestSchema,
   vaccinePackDetailSchema,
   vaccinePackOtherDosesQuerySchema,
@@ -3182,6 +3187,54 @@ registry.registerPath({
     403: sellForbidden,
     404: errorResponse('Không tìm thấy (không tồn tại, chi nhánh khác hoặc công ty khác)'),
     409: errorResponse('Version không khớp (CONCURRENT_MODIFICATION) hoặc gói đã thu/huỷ (VACCINE_PACK_STATE)'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/vaccine-packs/patient/{patientId}',
+  tags: ['vaccine'],
+  summary: '"Gói tiêm đã mua" ở hồ sơ bệnh nhân — gói mọi chi nhánh (chờ thu / đã thu / đã hoàn); tiền chi nhánh không được gán thì che (amountHidden)',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ patientId: z.string().uuid() }) },
+  responses: {
+    200: jsonResponse('Thành công', envelope(listPatientVaccinePacksResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền vaccine_pack.read'),
+    409: vaccinePackOffError,
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/vaccine-packs/{id}/items/{itemId}/reschedule-preview',
+  tags: ['vaccine'],
+  summary: '"Đổi ngày" một mũi — xem trước: lý do chặn hoặc các mũi sẽ đổi (mũi đang đổi + mũi sau bị lùi)',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid(), itemId: z.string().uuid() }), query: rescheduleVaccinePackDosePreviewQuerySchema },
+  responses: {
+    200: jsonResponse('Thành công', envelope(rescheduleVaccinePackDosePreviewSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: sellForbidden,
+    404: errorResponse('Không tìm thấy (không tồn tại, chi nhánh khác hoặc công ty khác)'),
+    409: errorResponse('Gói chưa thu tiền / đã hoàn (VACCINE_PACK_STATE) hoặc chưa bật gói Tiêm chủng'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/vaccine-packs/{id}/items/{itemId}/reschedule',
+  tags: ['vaccine'],
+  summary: '"Đổi ngày" một mũi của gói đã thu — bắt buộc lý do; mũi sau vi phạm khoảng cách tự lùi; ghi nhật ký',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid(), itemId: z.string().uuid() }), body: { content: { 'application/json': { schema: rescheduleVaccinePackDoseRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Đã đổi ngày', envelope(patientVaccinePackSchema)),
+    400: errorResponse('Thiếu lý do, ngày sớm hơn luật lịch tiêm hoặc sau hạn dùng gói'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: sellForbidden,
+    404: errorResponse('Không tìm thấy (không tồn tại, chi nhánh khác hoặc công ty khác)'),
+    409: errorResponse('Version không khớp (CONCURRENT_MODIFICATION) hoặc gói chưa thu tiền / đã hoàn (VACCINE_PACK_STATE)'),
   },
 });
 

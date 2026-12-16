@@ -21909,6 +21909,482 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vaccine-packs/patient/{patientId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** "Gói tiêm đã mua" ở hồ sơ bệnh nhân — gói mọi chi nhánh (chờ thu / đã thu / đã hoàn); tiền chi nhánh không được gán thì che (amountHidden) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    patientId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    /** @enum {string} */
+                                    status: "DRAFT" | "PENDING_PAYMENT" | "PAID" | "CANCELLED" | "REFUNDED";
+                                    branchName: string;
+                                    buyer: {
+                                        /** Format: uuid */
+                                        patientId: string | null;
+                                        patientCode: string | null;
+                                        fullName: string;
+                                        dob: string;
+                                        /** @enum {string} */
+                                        gender: "male" | "female" | "other";
+                                        phone: string | null;
+                                        guardianName: string | null;
+                                        latestWeightGram: number | null;
+                                    };
+                                    /** Format: uuid */
+                                    templateId: string;
+                                    name: string;
+                                    isCustomized: boolean;
+                                    /** @enum {string} */
+                                    pricingMode: "SUM_MINUS_DISCOUNT" | "FIXED";
+                                    discountPercent: number;
+                                    maxExtraDiscountPercent: number;
+                                    extraDiscountPercent: number;
+                                    subtotalAmount: number;
+                                    basePriceAmount: number;
+                                    extraDiscountAmount: number;
+                                    totalAmount: number;
+                                    validityMonths: number;
+                                    sellerName: string;
+                                    savedAt: string;
+                                    confirmedAt: string | null;
+                                    paidAt: string | null;
+                                    expiresOn: string | null;
+                                    autoCancelOn: string | null;
+                                    cancelledAt: string | null;
+                                    cancelReason: string | null;
+                                    /** Format: uuid */
+                                    invoiceId: string | null;
+                                    invoiceNo: string | null;
+                                    items: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        /** Format: uuid */
+                                        vaccineId: string;
+                                        vaccineName: string;
+                                        doseNo: number;
+                                        doseCount: number;
+                                        /** Format: uuid */
+                                        drugId: string | null;
+                                        product: {
+                                            /** Format: uuid */
+                                            drugId: string;
+                                            name: string;
+                                            manufacturerCode: string | null;
+                                            countryOfOrigin: string | null;
+                                            isActive: boolean;
+                                            unitPrice: number | null;
+                                        } | null;
+                                        unitPrice: number | null;
+                                        fromTemplate: boolean;
+                                        differsFromTemplate: boolean;
+                                        plannedDate: string | null;
+                                        plannedDateIsManual: boolean;
+                                    }[];
+                                    version: number;
+                                    /** Format: uuid */
+                                    branchId: string;
+                                    amountHidden: boolean;
+                                }[];
+                                multiBranch: boolean;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền vaccine_pack.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Công ty chưa bật gói "Tiêm chủng & vắc-xin" (MODULE_NOT_ENABLED) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vaccine-packs/{id}/items/{itemId}/reschedule-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** "Đổi ngày" một mũi — xem trước: lý do chặn hoặc các mũi sẽ đổi (mũi đang đổi + mũi sau bị lùi) */
+        get: {
+            parameters: {
+                query: {
+                    plannedDate: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                    itemId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                blockedReason: string | null;
+                                changes: {
+                                    /** Format: uuid */
+                                    itemId: string;
+                                    vaccineName: string;
+                                    doseNo: number;
+                                    doseCount: number;
+                                    from: string;
+                                    to: string;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền vaccine_pack.sell */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, chi nhánh khác hoặc công ty khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Gói chưa thu tiền / đã hoàn (VACCINE_PACK_STATE) hoặc chưa bật gói Tiêm chủng */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vaccine-packs/{id}/items/{itemId}/reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Đổi ngày" một mũi của gói đã thu — bắt buộc lý do; mũi sau vi phạm khoảng cách tự lùi; ghi nhật ký */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    itemId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        plannedDate: string;
+                        reason: string;
+                        version: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Đã đổi ngày */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                packNo: string;
+                                /** @enum {string} */
+                                status: "DRAFT" | "PENDING_PAYMENT" | "PAID" | "CANCELLED" | "REFUNDED";
+                                branchName: string;
+                                buyer: {
+                                    /** Format: uuid */
+                                    patientId: string | null;
+                                    patientCode: string | null;
+                                    fullName: string;
+                                    dob: string;
+                                    /** @enum {string} */
+                                    gender: "male" | "female" | "other";
+                                    phone: string | null;
+                                    guardianName: string | null;
+                                    latestWeightGram: number | null;
+                                };
+                                /** Format: uuid */
+                                templateId: string;
+                                name: string;
+                                isCustomized: boolean;
+                                /** @enum {string} */
+                                pricingMode: "SUM_MINUS_DISCOUNT" | "FIXED";
+                                discountPercent: number;
+                                maxExtraDiscountPercent: number;
+                                extraDiscountPercent: number;
+                                subtotalAmount: number;
+                                basePriceAmount: number;
+                                extraDiscountAmount: number;
+                                totalAmount: number;
+                                validityMonths: number;
+                                sellerName: string;
+                                savedAt: string;
+                                confirmedAt: string | null;
+                                paidAt: string | null;
+                                expiresOn: string | null;
+                                autoCancelOn: string | null;
+                                cancelledAt: string | null;
+                                cancelReason: string | null;
+                                /** Format: uuid */
+                                invoiceId: string | null;
+                                invoiceNo: string | null;
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    vaccineId: string;
+                                    vaccineName: string;
+                                    doseNo: number;
+                                    doseCount: number;
+                                    /** Format: uuid */
+                                    drugId: string | null;
+                                    product: {
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        name: string;
+                                        manufacturerCode: string | null;
+                                        countryOfOrigin: string | null;
+                                        isActive: boolean;
+                                        unitPrice: number | null;
+                                    } | null;
+                                    unitPrice: number | null;
+                                    fromTemplate: boolean;
+                                    differsFromTemplate: boolean;
+                                    plannedDate: string | null;
+                                    plannedDateIsManual: boolean;
+                                }[];
+                                version: number;
+                                /** Format: uuid */
+                                branchId: string;
+                                amountHidden: boolean;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu lý do, ngày sớm hơn luật lịch tiêm hoặc sau hạn dùng gói */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền vaccine_pack.sell */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, chi nhánh khác hoặc công ty khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Version không khớp (CONCURRENT_MODIFICATION) hoặc gói chưa thu tiền / đã hoàn (VACCINE_PACK_STATE) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/drug-interactions": {
         parameters: {
             query?: never;

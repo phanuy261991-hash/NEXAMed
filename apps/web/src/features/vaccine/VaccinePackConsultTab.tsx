@@ -25,7 +25,6 @@ import type { ProductNameLookup } from './useProductNameLookup';
 import { productLabel } from './vaccine-pack-form';
 import { quoteFromForm } from './vaccine-pack-quote';
 import {
-  AUTO_CANCEL_DAYS,
   MAX_SALE_ITEMS,
   buildSaleRequest,
   computeSalePrice,
@@ -220,7 +219,7 @@ export function VaccinePackConsultTab({
         <p role="status" className="rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900">
           {isPending ? (
             <>
-              Đang sửa gói <span className="font-semibold">{pack.packNo}</span> đang chờ thu (chốt {pack.confirmedAt ? formatShortDateTimeVn(pack.confirmedAt) : '—'}). Lưu xong, hoá đơn chờ thu ở Thu ngân cập nhật theo; người mua và gói mẫu không đổi được.
+              Đang sửa gói <span className="font-semibold">{pack.packNo}</span> đang chờ thu (chốt {pack.confirmedAt ? formatShortDateTimeVn(pack.confirmedAt) : '—'}).
             </>
           ) : (
             <>
@@ -245,18 +244,18 @@ export function VaccinePackConsultTab({
                   Chọn bệnh nhân trong danh sách <span className="text-rose-500">*</span>
                 </span>
                 <PatientPicker value={form.patient} onChange={(patient) => setForm({ patient })} />
-                <p className={HINT}>
-                  {form.patient
-                    ? [
-                        formatAgeLabel(form.patient.dob),
-                        GENDER_LABEL[form.patient.gender] ?? form.patient.gender,
-                        weightText,
-                        otherDoses.isSuccess ? (otherPackCount === 0 ? 'chưa có gói nào còn mũi' : `đang có ${otherPackCount} gói còn mũi`) : null,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ') + '.'
-                    : 'Gõ tên, mã bệnh nhân hoặc số điện thoại người giám hộ để tìm.'}
-                </p>
+                {form.patient && (
+                  <p className={HINT}>
+                    {[
+                      formatAgeLabel(form.patient.dob),
+                      GENDER_LABEL[form.patient.gender] ?? form.patient.gender,
+                      weightText,
+                      otherDoses.isSuccess ? (otherPackCount === 0 ? 'chưa có gói nào còn mũi' : `đang có ${otherPackCount} gói còn mũi`) : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ') + '.'}
+                  </p>
+                )}
                 <FieldIssue message={issueOf('patient')} />
               </div>
             ) : (
@@ -274,7 +273,6 @@ export function VaccinePackConsultTab({
                 Gói mẫu để bắt đầu <span className="text-rose-500">*</span>
               </label>
               <Combobox id="sale-template" value={form.templateId} options={templateOptions} placeholder="Chọn gói mẫu" disabled={locked} onChange={chooseTemplate} />
-              <p className={HINT}>Gợi ý gói mẫu đúng độ tuổi. Chọn xong, bỏ/thêm mũi, đổi sản phẩm theo nhu cầu người mua.</p>
               <FieldIssue message={issueOf('template')} />
             </div>
             <div className="flex flex-wrap gap-2 lg:pt-7">
@@ -329,11 +327,7 @@ export function VaccinePackConsultTab({
           </div>
           <FieldIssue message={issueOf('items')} />
 
-          <div className="flex flex-col gap-3.5 lg:flex-row lg:items-stretch">
-            <p className="flex-1 rounded-md bg-slate-100 px-3 py-2.5 text-[13px] leading-relaxed text-slate-600">
-              <span className="font-semibold">Gói đang tư vấn chỉ thuộc người mua này</span>; gói mẫu giữ nguyên. Dòng vàng là chỗ khác gói mẫu. Lịch dự kiến tự tính từ ngày sinh và khoảng cách tối thiểu
-              giữa các mũi, chỉ để tham khảo cho đến khi thanh toán.
-            </p>
+          <div className="flex lg:justify-end">
             <div className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 leading-7 lg:w-80">
               <PriceLine label="Tổng đơn giá" value={formatVnd(price.subtotal)} />
               {price.pricingMode === 'FIXED' ? (
@@ -369,15 +363,6 @@ export function VaccinePackConsultTab({
       <RecordFormNotice saveError={saveError} onReload={pack ? () => onReloadPack(pack.id) : undefined} />
 
       <div className="flex flex-wrap items-center gap-2.5 pb-4">
-        <p className="max-w-xl text-[13px] leading-relaxed text-slate-600">
-          {isPending ? (
-            <>Sửa xong bấm <span className="font-semibold">Lưu thay đổi</span>; in lại danh sách cho khách nếu giá đổi.</>
-          ) : (
-            <>
-              Khi khách chốt: bấm <span className="font-semibold">In danh sách đã chốt</span> đưa khách xem, rồi <span className="font-semibold">Chốt gói &amp; chuyển Thu ngân</span>. Chưa thu sau {AUTO_CANCEL_DAYS} ngày thì gói tự huỷ.
-            </>
-          )}
-        </p>
         <div className="ml-auto flex flex-wrap gap-2">
           <Button type="button" variant="secondary" disabled={saving} onClick={() => (dirty ? setConfirmReset(true) : resetSession())}>
             {pack ? 'Thôi sửa' : 'Huỷ phiên tư vấn'}
@@ -592,7 +577,6 @@ function NewBuyerFields({ form, onChange, issueOf }: { form: SaleForm; onChange:
           <FieldIssue message={issueOf('phone')} />
         </div>
       </div>
-      <p className={HINT}>Hồ sơ bệnh nhân chỉ được tạo khi bấm &quot;Chốt gói&quot; (mã bệnh nhân do hệ thống sinh). Người mua từ 18 tuổi cần CCCD thì tạo hồ sơ ở màn Bệnh nhân trước.</p>
     </div>
   );
 }

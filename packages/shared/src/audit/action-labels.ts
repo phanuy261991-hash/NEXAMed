@@ -187,6 +187,7 @@ const ACTION_LABELS: Record<string, string> = {
   'vaccine_pack.paid': 'Thu tiền gói tiêm',
   'vaccine_pack.payment_reverted': 'Huỷ thu tiền gói tiêm',
   'vaccine_pack.refunded': 'Hoàn tiền gói tiêm',
+  'vaccine_pack.dose_rescheduled': 'Đổi ngày mũi trong gói tiêm',
   'active_ingredient.imported': 'Nhập hoạt chất từ Excel',
   'system_backup.config_updated': 'Sửa cấu hình sao lưu dữ liệu',
   'system_backup.run_requested': 'Yêu cầu sao lưu dữ liệu ngay',

@@ -4,6 +4,8 @@ import {
   cancelVaccinePackRequestSchema,
   createVaccinePackRequestSchema,
   listVaccinePacksQuerySchema,
+  rescheduleVaccinePackDosePreviewQuerySchema,
+  rescheduleVaccinePackDoseRequestSchema,
   updateVaccinePackRequestSchema,
   vaccinePackOtherDosesQuerySchema,
 } from '@nexamed/shared';
@@ -13,6 +15,7 @@ import { RequirePermission } from '../../common/require-permission.decorator';
 import { extractRequestMeta } from '../../common/request-meta';
 import { requireBranchId } from '../../common/branch-context';
 import { RequireModulePack } from '../tenant-module/module-pack.decorator';
+import { VaccinePackPatientService } from './vaccine-pack-patient.service';
 import { VaccinePackSaleService } from './vaccine-pack-sale.service';
 
 /**
@@ -23,7 +26,10 @@ import { VaccinePackSaleService } from './vaccine-pack-sale.service';
 @Controller('vaccine-packs')
 @UseGuards(JwtAuthGuard, PermissionGuard)
 export class VaccinePackSaleController {
-  constructor(private readonly service: VaccinePackSaleService) {}
+  constructor(
+    private readonly service: VaccinePackSaleService,
+    private readonly patientPacks: VaccinePackPatientService,
+  ) {}
 
   @RequirePermission('vaccine_pack', 'sell')
   @RequireModulePack('vaccination')
@@ -84,5 +90,36 @@ export class VaccinePackSaleController {
     const dto = cancelVaccinePackRequestSchema.parse(body);
     const { userId, tenantId } = req.user!;
     return this.service.cancel(tenantId, requireBranchId(req.user!), userId, id, dto, extractRequestMeta(req));
+  }
+
+  // ---------- "Gói tiêm đã mua" ở hồ sơ bệnh nhân (mục 5b, mockup I) ----------
+
+  /** Gói của người bệnh ở MỌI chi nhánh (chờ thu / đã thu / đã hoàn); tiền chi nhánh không được gán thì che. */
+  @RequirePermission('vaccine_pack', 'read')
+  @RequireModulePack('vaccination')
+  @Get('patient/:patientId')
+  async listForPatient(@Param('patientId', ParseUUIDPipe) patientId: string, @Req() req: Request) {
+    const { userId, tenantId } = req.user!;
+    return this.patientPacks.listForPatient(tenantId, userId, patientId);
+  }
+
+  /** Xem trước "Đổi ngày": lý do chặn hoặc các mũi sẽ đổi. */
+  @RequirePermission('vaccine_pack', 'sell')
+  @RequireModulePack('vaccination')
+  @Get(':id/items/:itemId/reschedule-preview')
+  async previewReschedule(@Param('id', ParseUUIDPipe) id: string, @Param('itemId', ParseUUIDPipe) itemId: string, @Query() query: unknown, @Req() req: Request) {
+    const dto = rescheduleVaccinePackDosePreviewQuerySchema.parse(query);
+    return this.patientPacks.previewReschedule(req.user!.tenantId, requireBranchId(req.user!), id, itemId, dto.plannedDate);
+  }
+
+  /** "Đổi ngày" một mũi của gói đã thu (bắt buộc lý do; mũi sau vi phạm khoảng cách tự lùi). */
+  @RequirePermission('vaccine_pack', 'sell')
+  @RequireModulePack('vaccination')
+  @Post(':id/items/:itemId/reschedule')
+  @HttpCode(200)
+  async reschedule(@Param('id', ParseUUIDPipe) id: string, @Param('itemId', ParseUUIDPipe) itemId: string, @Body() body: unknown, @Req() req: Request) {
+    const dto = rescheduleVaccinePackDoseRequestSchema.parse(body);
+    const { userId, tenantId } = req.user!;
+    return this.patientPacks.reschedule(tenantId, requireBranchId(req.user!), userId, id, itemId, dto, extractRequestMeta(req));
   }
 }

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Warning } from '@phosphor-icons/react';
 import type { VaccinePackListTab } from '@nexamed/shared';
 import { describeSaveError } from '../../shared/api/save-error';
@@ -18,6 +19,8 @@ import { useVaccinePackListQuery, useVaccinePackSaleCatalogQuery } from './vacci
 import { emptySession, isSessionDirty, sessionFromDetail, VaccinePackConsultTab, type ConsultSession } from './VaccinePackConsultTab';
 import { VaccinePackListTab as PackListTab } from './VaccinePackListTab';
 import { VaccinePackQuotePrintView, type QuoteData } from './VaccinePackQuotePrintView';
+import type { VaccinePackSaleNavState } from './PatientVaccinationTab';
+import { emptySaleForm, saleFormSnapshot } from './vaccine-pack-sale-form';
 
 type Tab = 'consult' | VaccinePackListTab;
 
@@ -45,6 +48,9 @@ function SalePage() {
   const [openError, setOpenError] = useState<string | null>(null);
   const [pendingOpen, setPendingOpen] = useState<string | null>(null);
   const [printJob, setPrintJob] = useState<{ data: QuoteData; at: string; key: number } | null>(null);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const navHandled = useRef(false);
 
   // Dựng xong tờ in (ẩn trên màn hình) rồi mới mở hộp in của trình duyệt; chờ ngắn để đầu trang phòng khám kịp tải.
   useEffect(() => {
@@ -82,6 +88,21 @@ function SalePage() {
       setOpenError(describeSaveError(err));
     }
   }
+
+  // Tới từ hồ sơ bệnh nhân (#341 mục 5b): "Bán gói tiêm" chọn sẵn người mua, "Sửa gói" mở gói chờ thu. Chờ danh mục gói mẫu tải xong (mở gói cần gói mẫu), xử lý một lần rồi xoá state
+  // để tải lại trang không lặp lại.
+  useEffect(() => {
+    const nav = location.state as VaccinePackSaleNavState | null;
+    if (navHandled.current || !catalog.isSuccess || !nav) return;
+    navHandled.current = true;
+    if (nav.openPackId) void openPack(nav.openPackId);
+    else if (nav.buyer) {
+      const form = { ...emptySaleForm(), patient: nav.buyer };
+      setSession({ form, pack: null, baseline: saleFormSnapshot(form) });
+    }
+    navigate(location.pathname, { replace: true, state: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ chạy khi danh mục vừa tải xong
+  }, [catalog.isSuccess]);
 
   function requestOpen(id: string) {
     if (isSessionDirty(session)) setPendingOpen(id);

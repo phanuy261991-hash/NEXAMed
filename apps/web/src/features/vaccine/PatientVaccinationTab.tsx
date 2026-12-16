@@ -1,0 +1,260 @@
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { CaretDown, CaretRight, Syringe } from '@phosphor-icons/react';
+import type { PatientGender, PatientVaccinePack, VaccinePackSaleItem } from '@nexamed/shared';
+import { describeSaveError } from '../../shared/api/save-error';
+import { formatVnd } from '../../shared/format/currency';
+import { formatDobDisplay } from '../../shared/format/date';
+import { splitDateTimeVn } from '../../shared/format/time';
+import { formatWeightKg } from '../../shared/format/weight';
+import { PrintButton } from '../../shared/print/PrintButton';
+import { BoxedSection } from '../../shared/ui/BoxedSection';
+import { Button } from '../../shared/ui/Button';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
+import { EmptyState } from '../../shared/ui/EmptyState';
+import { ErrorBanner } from '../../shared/ui/ErrorBanner';
+import { Skeleton } from '../../shared/ui/Skeleton';
+import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { getVietnamTodayDateString } from '../appointment/schedule-grid.utils';
+import { useAuthStore } from '../auth/auth.store';
+import { useHasPermission } from '../auth/usePermission';
+import { useBranchCapabilities } from '../branch/specialty-capabilities';
+import { useProductNameLookup, type ProductNameLookup } from './useProductNameLookup';
+import { productLabel } from './vaccine-pack-form';
+import { DOSE_STATE_BADGE, doseState, PACK_STATE_BADGE, patientPackState, splitPatientPacks, type PatientPackState } from './vaccine-pack-patient';
+import { quoteFromDetail } from './vaccine-pack-quote';
+import { usePatientVaccinePacksQuery } from './vaccine-pack-sale.queries';
+import { VaccinePackQuotePrintView, type QuoteData } from './VaccinePackQuotePrintView';
+import { VaccinePackRescheduleDialog } from './VaccinePackRescheduleDialog';
+
+/** Người mua dựng sẵn khi bấm "Bán gói tiêm" từ hồ sơ — màn Bán gói tiêm đọc qua `location.state`. */
+export interface VaccinePackSaleNavState {
+  buyer?: { id: string; fullName: string; patientCode: string; dob: string; gender: PatientGender };
+  openPackId?: string;
+}
+
+const SUB = 'text-[13px] font-normal text-slate-500';
+const dateOf = (iso: string) => splitDateTimeVn(iso).date;
+
+/**
+ * Tab "Tiêm chủng" của hồ sơ bệnh nhân (docs/DECISIONS.md #341 lát 3b mục 5b, mockup I) — tạm chỉ có "Gói tiêm đã mua" ("Sổ mũi tiêm" hiện khi làm ghi mũi tiêm).
+ * Gói đi theo người bệnh nên hiện gói của mọi chi nhánh; "Đổi ngày" / "Sửa gói" chỉ ở chi nhánh bán gói và cần quyền `vaccine_pack.sell`.
+ */
+export function PatientVaccinationTab({ patient }: { patient: { id: string; fullName: string; patientCode: string; dob: string; gender: PatientGender } }) {
+  const navigate = useNavigate();
+  const query = usePatientVaccinePacksQuery(patient.id);
+  const canSell = useHasPermission('vaccine_pack', 'sell');
+  const currentBranchId = useAuthStore((s) => s.user?.currentBranchId ?? null);
+  const productNames = useProductNameLookup();
+  const caps = useBranchCapabilities();
+  const today = getVietnamTodayDateString();
+  const [showEnded, setShowEnded] = useState(false);
+  const [reschedule, setReschedule] = useState<{ pack: PatientVaccinePack; item: VaccinePackSaleItem } | null>(null);
+  const [printJob, setPrintJob] = useState<{ data: QuoteData; at: string; key: number } | null>(null);
+
+  // Dựng xong tờ in (ẩn trên màn hình) rồi mới mở hộp in; chờ ngắn để đầu trang phòng khám kịp tải (cùng cách màn Bán gói tiêm).
+  useEffect(() => {
+    if (!printJob) return;
+    const timer = setTimeout(() => window.print(), 300);
+    return () => clearTimeout(timer);
+  }, [printJob]);
+
+  const packs = query.data?.items ?? [];
+  const { current, ended } = splitPatientPacks(packs, today);
+  const multiBranch = query.data?.multiBranch ?? false;
+
+  function print(pack: PatientVaccinePack) {
+    const weight = pack.buyer.latestWeightGram;
+    const data = quoteFromDetail(pack, productNames, weight === null ? null : `${formatWeightKg(weight, caps.weightStepGram)} kg`, pack.amountHidden);
+    setPrintJob((job) => ({ data, at: new Date().toISOString(), key: (job?.key ?? 0) + 1 }));
+  }
+
+  const sell = () => navigate('/vaccination/packs', { state: { buyer: patient } satisfies VaccinePackSaleNavState });
+  const editable = (pack: PatientVaccinePack) => canSell && pack.branchId === currentBranchId;
+
+  const card = (pack: PatientVaccinePack) => (
+    <PackCard
+      key={pack.id}
+      pack={pack}
+      state={patientPackState(pack, today)}
+      today={today}
+      multiBranch={multiBranch}
+      canEdit={editable(pack)}
+      productNames={productNames}
+      onEdit={() => navigate('/vaccination/packs', { state: { openPackId: pack.id } satisfies VaccinePackSaleNavState })}
+      onPrint={() => print(pack)}
+      onReschedule={(item) => setReschedule({ pack, item })}
+    />
+  );
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center gap-2">
+        <span className="rounded-full bg-blue-600 px-4 py-1.5 text-sm font-semibold text-white">Gói tiêm đã mua{query.data ? ` (${current.length})` : ''}</span>
+        {canSell && (
+          <Button type="button" className="ml-auto" onClick={sell}>
+            Bán gói tiêm
+          </Button>
+        )}
+      </div>
+
+      {query.isPending && <Skeleton className="h-64 w-full rounded-lg" />}
+      {query.isError && <ErrorBanner message={describeSaveError(query.error)} onRetry={() => void query.refetch()} />}
+      {query.isSuccess && packs.length === 0 && (
+        <EmptyState icon={Syringe} title="Chưa mua gói tiêm nào" description={canSell ? 'Bấm "Bán gói tiêm" để tư vấn gói cho bệnh nhân này.' : 'Gói tiêm bán ở quầy sẽ hiện tại đây.'} />
+      )}
+      {query.isSuccess && packs.length > 0 && (
+        <>
+          <BoxedSection badge="Gói tiêm" className="bg-white">
+            {current.length === 0 ? <p className="text-sm text-slate-500">Không có gói đang dùng hay chờ thu.</p> : <div className="flex flex-col gap-6">{current.map(card)}</div>}
+          </BoxedSection>
+
+          {ended.length > 0 && (
+            <div className="flex flex-col gap-4">
+              <button
+                type="button"
+                aria-expanded={showEnded}
+                onClick={() => setShowEnded((v) => !v)}
+                className="inline-flex items-center gap-1.5 self-start text-sm font-semibold text-slate-700 hover:text-blue-700"
+              >
+                {showEnded ? <CaretDown size={16} aria-hidden="true" /> : <CaretRight size={16} aria-hidden="true" />}
+                Gói đã kết thúc ({ended.length})
+              </button>
+              {showEnded && <div className="flex flex-col gap-6 rounded-lg border border-slate-200 bg-white p-5">{ended.map(card)}</div>}
+            </div>
+          )}
+        </>
+      )}
+
+      {reschedule && <VaccinePackRescheduleDialog pack={reschedule.pack} item={reschedule.item} onClose={() => setReschedule(null)} />}
+      {printJob && <VaccinePackQuotePrintView key={printJob.key} data={printJob.data} printedAt={printJob.at} />}
+    </div>
+  );
+}
+
+function PackCard({
+  pack,
+  state,
+  today,
+  multiBranch,
+  canEdit,
+  productNames,
+  onEdit,
+  onPrint,
+  onReschedule,
+}: {
+  pack: PatientVaccinePack;
+  state: PatientPackState;
+  today: string;
+  multiBranch: boolean;
+  canEdit: boolean;
+  productNames: ProductNameLookup;
+  onEdit: () => void;
+  onPrint: () => void;
+  onReschedule: (item: VaccinePackSaleItem) => void;
+}) {
+  const badge = PACK_STATE_BADGE[state];
+  const paid = state === 'ACTIVE' || state === 'EXPIRED';
+  const canReschedule = canEdit && state === 'ACTIVE';
+  // Lát này chưa ghi mũi tiêm — mọi mũi còn chờ tiêm.
+  const givenCount = 0;
+  const sub = [
+    pack.isCustomized ? 'Tạo từ gói mẫu' : 'Theo gói mẫu',
+    pack.paidAt ? `bán ${dateOf(pack.paidAt)}` : pack.confirmedAt ? `chốt ${dateOf(pack.confirmedAt)}` : null,
+    multiBranch ? `chi nhánh ${pack.branchName}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const progressSub =
+    state === 'PENDING'
+      ? pack.autoCancelOn
+        ? `Tự huỷ ${formatDobDisplay(pack.autoCancelOn)}`
+        : null
+      : pack.expiresOn
+        ? `Hạn dùng đến ${formatDobDisplay(pack.expiresOn)}`
+        : null;
+
+  const columns: DataTableColumn<VaccinePackSaleItem>[] = [
+    { key: 'vaccine', header: 'Vắc-xin', align: 'center', widthClassName: 'w-[18%]', truncate: true, cell: (i) => <span title={i.vaccineName}>{i.vaccineName}</span> },
+    {
+      key: 'product',
+      header: 'Sản phẩm (hãng · nước SX)',
+      align: 'center',
+      truncate: true,
+      cell: (i) => (i.product ? <span title={productLabel(i.product, productNames)}>{productLabel(i.product, productNames)}</span> : '—'),
+    },
+    { key: 'dose', header: 'Mũi', align: 'center', widthClassName: 'w-16', cell: (i) => `${i.doseNo}/${i.doseCount}` },
+    { key: 'date', header: 'Lịch', align: 'center', widthClassName: 'w-32', cell: (i) => (i.plannedDate ? formatDobDisplay(i.plannedDate) : '—') },
+    {
+      key: 'state',
+      header: 'Tình trạng',
+      align: 'center',
+      widthClassName: 'w-36',
+      cell: (i) => {
+        if (state === 'EXPIRED' || state === 'REFUNDED') return <StatusBadge tone="neutral">{badge.label}</StatusBadge>;
+        if (!i.plannedDate) return '—';
+        // Gói chờ thu: lịch tính lại lúc thu tiền nên chưa có "Sắp đến"/"Quá hẹn".
+        if (state === 'PENDING') return <StatusBadge tone={DOSE_STATE_BADGE.PLANNED.tone}>{DOSE_STATE_BADGE.PLANNED.label}</StatusBadge>;
+        const s = DOSE_STATE_BADGE[doseState(i.plannedDate, today)];
+        return <StatusBadge tone={s.tone}>{s.label}</StatusBadge>;
+      },
+    },
+    {
+      key: 'actions',
+      header: 'Thao tác',
+      align: 'center',
+      widthClassName: 'w-32',
+      cell: (i) =>
+        canReschedule ? (
+          <button type="button" onClick={() => onReschedule(i)} className="text-sm font-semibold text-blue-600 hover:underline" aria-label={`Đổi ngày ${i.vaccineName} mũi ${i.doseNo}`}>
+            Đổi ngày
+          </button>
+        ) : null,
+    },
+  ];
+
+  return (
+    <section aria-label={`Gói ${pack.name}`}>
+      <div className="grid grid-cols-[minmax(0,1.6fr)_120px_130px_170px_minmax(0,1.2fr)] items-center gap-2">
+        <div className="min-w-0">
+          <p className="truncate font-semibold text-slate-900" title={pack.name}>
+            {pack.name}
+            {pack.isCustomized ? ' (riêng)' : ''}
+          </p>
+          <p className={`${SUB} truncate`}>{sub}</p>
+        </div>
+        <div className="text-center">
+          <p className={SUB}>Giá gói</p>
+          <p className="tabular-nums" title={pack.amountHidden ? 'Gói của chi nhánh bạn không được gán' : undefined}>
+            {pack.amountHidden ? '—' : formatVnd(pack.totalAmount)}
+          </p>
+        </div>
+        <div className="text-center">
+          <p className={SUB}>{paid ? 'Đã thanh toán' : 'Thanh toán'}</p>
+          <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>
+        </div>
+        <div className="text-center">
+          <p className={SUB}>Tiến độ</p>
+          <p className="tabular-nums">
+            {givenCount} / {pack.items.length} mũi
+          </p>
+          {progressSub && <p className="text-[12.5px] text-slate-500">{progressSub}</p>}
+        </div>
+        <div className="flex justify-end gap-2">
+          {canEdit && state === 'PENDING' && (
+            <Button type="button" variant="secondary" onClick={onEdit}>
+              Sửa gói
+            </Button>
+          )}
+          <PrintButton documentType="REPORT" onPrint={onPrint}>
+            In
+          </PrintButton>
+        </div>
+      </div>
+      <div className="my-3 h-2 rounded-full bg-slate-200" role="progressbar" aria-label="Tiến độ tiêm" aria-valuemin={0} aria-valuemax={pack.items.length} aria-valuenow={givenCount}>
+        <div className="h-2 rounded-full bg-blue-600" style={{ width: `${pack.items.length === 0 ? 0 : (givenCount / pack.items.length) * 100}%` }} />
+      </div>
+      <DataTable columns={columns} rows={pack.items} getRowKey={(i) => i.id} ariaLabel={`Các mũi của gói ${pack.name}`} />
+    </section>
+  );
+}

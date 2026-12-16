@@ -80,6 +80,7 @@ const SALE_LIST_INCLUDE = {
 export type VaccinePackListRow = Prisma.VaccinePackGetPayload<{ include: typeof SALE_LIST_INCLUDE }>;
 
 const PENDING_STATUSES = ['DRAFT', 'PENDING_PAYMENT'];
+const PATIENT_VISIBLE_STATUSES = ['PENDING_PAYMENT', 'PAID', 'REFUNDED'];
 const LIST_LIMIT = 200;
 const REPLACED_REASON = 'Lưu lại các mũi của gói';
 
@@ -94,6 +95,28 @@ export class VaccinePackRepository {
   /** Gói của chi nhánh đang làm việc (chi nhánh khác / công ty khác → null, nơi gọi trả 404). */
   findSaleDetail(tx: Prisma.TransactionClient, tenantId: string, branchId: string, id: string): Promise<VaccinePackSaleRow | null> {
     return tx.vaccinePack.findFirst({ where: { tenantId, branchId, id, deletedAt: null }, include: SALE_DETAIL_INCLUDE });
+  }
+
+  /**
+   * "Gói tiêm đã mua" ở hồ sơ (mục 5b): gói của MỌI chi nhánh (gói đi theo người bệnh) đang chờ thu / đã thu / đã hoàn — nháp và gói đã huỷ không hiện.
+   * Nơi gọi che tiền của chi nhánh người xem không được gán.
+   */
+  listForPatient(tx: Prisma.TransactionClient, tenantId: string, patientId: string): Promise<VaccinePackSaleRow[]> {
+    return tx.vaccinePack.findMany({
+      where: { tenantId, patientId, deletedAt: null, status: { in: PATIENT_VISIBLE_STATUSES } },
+      include: SALE_DETAIL_INCLUDE,
+      orderBy: [{ confirmedAt: 'desc' }, { id: 'desc' }],
+      take: LIST_LIMIT,
+    });
+  }
+
+  /** Khoá phiên bản gói ĐÃ THU của chi nhánh trước khi đổi ngày mũi (0 = người khác vừa sửa / gói đã đổi trạng thái). */
+  async bumpPaidVersion(tx: Prisma.TransactionClient, tenantId: string, branchId: string, id: string, expectedVersion: number, actorId: string): Promise<number> {
+    const r = await tx.vaccinePack.updateMany({
+      where: { tenantId, branchId, id, status: 'PAID', version: expectedVersion, deletedAt: null },
+      data: { updatedBy: actorId, version: { increment: 1 } },
+    });
+    return r.count;
   }
 
   /** Tab "Gói chờ thanh toán" (nháp + chờ thu) hoặc "Gói đã bán hôm nay" (đã thu trong ngày, chưa hoàn) của chi nhánh. */

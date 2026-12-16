@@ -1,9 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { CancelVaccinePackRequest, CreateVaccinePackRequest, ListVaccinePacksQuery, UpdateVaccinePackRequest } from '@nexamed/shared';
+import type { CancelVaccinePackRequest, CreateVaccinePackRequest, ListVaccinePacksQuery, RescheduleVaccinePackDoseRequest, UpdateVaccinePackRequest } from '@nexamed/shared';
 import { useAppConfig } from '../../app/AppConfigProvider';
 import { queryKey } from '../../shared/api/query-keys';
 import { useAuthStore } from '../auth/auth.store';
-import { cancelVaccinePack, createVaccinePack, getVaccinePackOtherDoses, getVaccinePackSaleCatalog, listVaccinePacks, updateVaccinePack } from './vaccine-pack-sale.api';
+import {
+  cancelVaccinePack,
+  createVaccinePack,
+  getVaccinePackOtherDoses,
+  getVaccinePackSaleCatalog,
+  listPatientVaccinePacks,
+  listVaccinePacks,
+  previewRescheduleVaccinePackDose,
+  rescheduleVaccinePackDose,
+  updateVaccinePack,
+} from './vaccine-pack-sale.api';
 
 /** Khoá theo chi nhánh đang làm việc — đổi chi nhánh thì danh sách tải lại, không lẫn gói của chi nhánh trước. */
 function usePackKey() {
@@ -36,8 +46,13 @@ function useInvalidatePacks() {
   const { tenantId } = useAppConfig();
   const key = usePackKey();
   const queryClient = useQueryClient();
-  // Gói chờ thu cũng là hoá đơn chờ thu ở Thu ngân → làm mới cả danh sách hoá đơn đang mở.
-  return () => Promise.all([queryClient.invalidateQueries({ queryKey: key() }), queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'invoice') })]);
+  // Gói chờ thu cũng là hoá đơn chờ thu ở Thu ngân → làm mới cả danh sách hoá đơn đang mở; gói cũng hiện ở hồ sơ bệnh nhân (khoá không theo chi nhánh).
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: key() }),
+      queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'invoice') }),
+      queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'vaccine-pack-patient') }),
+    ]);
 }
 
 export function useCreateVaccinePackMutation() {
@@ -53,4 +68,30 @@ export function useUpdateVaccinePackMutation() {
 export function useCancelVaccinePackMutation() {
   const invalidate = useInvalidatePacks();
   return useMutation({ mutationFn: ({ id, body }: { id: string; body: CancelVaccinePackRequest }) => cancelVaccinePack(id, body), onSuccess: invalidate });
+}
+
+/** Gói của MỘT bệnh nhân ở mọi chi nhánh (tab "Tiêm chủng" của hồ sơ) — khoá không theo chi nhánh đang làm việc vì danh sách không đổi theo chi nhánh. */
+export function usePatientVaccinePacksQuery(patientId: string) {
+  const { tenantId } = useAppConfig();
+  return useQuery({ queryKey: queryKey(tenantId, 'vaccine-pack-patient', patientId), queryFn: () => listPatientVaccinePacks(patientId), staleTime: 0 });
+}
+
+/** Xem trước "Đổi ngày": lý do chặn hoặc các mũi sẽ đổi (mũi đang đổi + mũi sau bị lùi). `plannedDate = null` = chưa nhập đủ ngày. */
+export function useRescheduleVaccinePackPreviewQuery(packId: string, itemId: string, plannedDate: string | null) {
+  const key = usePackKey();
+  return useQuery({
+    queryKey: key('reschedule-preview', packId, itemId, plannedDate ?? undefined),
+    queryFn: () => previewRescheduleVaccinePackDose(packId, itemId, plannedDate!),
+    enabled: plannedDate !== null,
+    staleTime: 0,
+    retry: false,
+  });
+}
+
+export function useRescheduleVaccinePackDoseMutation() {
+  const invalidate = useInvalidatePacks();
+  return useMutation({
+    mutationFn: ({ packId, itemId, body }: { packId: string; itemId: string; body: RescheduleVaccinePackDoseRequest }) => rescheduleVaccinePackDose(packId, itemId, body),
+    onSuccess: invalidate,
+  });
 }

@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { computeVaccinePackPrice, isVaccinePackCustomized, planVaccinePackDates, resolveVaccinePackPricing, vaccinePackExpiresOn, type VaccinePackScheduleItem } from './vaccine-pack';
+import {
+  computeVaccinePackPrice,
+  isVaccinePackCustomized,
+  planVaccinePackDates,
+  rescheduleVaccinePackDose,
+  resolveVaccinePackPricing,
+  vaccinePackExpiresOn,
+  type VaccinePackRescheduleItem,
+  type VaccinePackScheduleItem,
+} from './vaccine-pack';
 
 describe('isVaccinePackCustomized', () => {
   const template = [
@@ -111,6 +120,45 @@ describe('planVaccinePackDates', () => {
       items: [item({ key: 'a', vaccineId: 'v', doseNo: 1 }), item({ key: 'b', vaccineId: 'v', doseNo: 2, minInterval: { value: 1, unit: 'MONTH' } })],
     });
     expect(plan.get('b')?.date).toBe('2027-02-28');
+  });
+});
+
+describe('rescheduleVaccinePackDose', () => {
+  const dose = (o: Partial<VaccinePackRescheduleItem> & Pick<VaccinePackRescheduleItem, 'key' | 'vaccineId' | 'doseNo' | 'date'>): VaccinePackRescheduleItem => ({ minAge: null, minInterval: null, isManual: false, ...o });
+  // Viêm gan B 3 mũi cách nhau ≥ 4 tuần + MMR (vắc-xin khác, không bị đụng).
+  const items = [
+    dose({ key: 'b1', vaccineId: 'hepb', doseNo: 1, date: '2026-12-12' }),
+    dose({ key: 'b2', vaccineId: 'hepb', doseNo: 2, date: '2027-01-09', minInterval: { value: 4, unit: 'WEEK' } }),
+    dose({ key: 'b3', vaccineId: 'hepb', doseNo: 3, date: '2027-03-01', minInterval: { value: 4, unit: 'WEEK' }, isManual: true }),
+    dose({ key: 'm1', vaccineId: 'mmr', doseNo: 1, date: '2026-12-30', minAge: { value: 9, unit: 'MONTH' } }),
+  ];
+  const base = { dob: '2026-03-30', today: '2026-12-16', expiresOn: '2027-12-12', items };
+
+  it('lùi mũi 2 → mũi 3 vi phạm 4 tuần tự lùi (bỏ cờ chỉnh tay); vắc-xin khác không đổi', () => {
+    const r = rescheduleVaccinePackDose({ ...base, targetKey: 'b2', newDate: '2027-02-15' });
+    expect(r).toEqual({
+      ok: true,
+      changes: [
+        { key: 'b2', from: '2027-01-09', to: '2027-02-15', isManual: true },
+        { key: 'b3', from: '2027-03-01', to: '2027-03-15', isManual: false },
+      ],
+    });
+  });
+
+  it('mũi sau còn hợp lệ thì giữ nguyên (kể cả ngày chỉnh tay)', () => {
+    const r = rescheduleVaccinePackDose({ ...base, targetKey: 'b2', newDate: '2027-01-20' });
+    expect(r).toEqual({ ok: true, changes: [{ key: 'b2', from: '2027-01-09', to: '2027-01-20', isManual: true }] });
+  });
+
+  it('sớm hơn khoảng cách với mũi trước / tuổi tối thiểu / hôm nay → chặn, trả mốc sớm nhất', () => {
+    expect(rescheduleVaccinePackDose({ ...base, targetKey: 'b2', newDate: '2027-01-05' })).toEqual({ ok: false, reason: 'TOO_EARLY', earliest: '2027-01-09' });
+    expect(rescheduleVaccinePackDose({ ...base, targetKey: 'm1', newDate: '2026-12-20' })).toEqual({ ok: false, reason: 'TOO_EARLY', earliest: '2026-12-30' });
+    expect(rescheduleVaccinePackDose({ ...base, targetKey: 'b1', newDate: '2026-12-14' })).toEqual({ ok: false, reason: 'TOO_EARLY', earliest: '2026-12-16' });
+  });
+
+  it('mũi đổi hoặc mũi bị lùi rơi sau hạn dùng gói → chặn', () => {
+    expect(rescheduleVaccinePackDose({ ...base, targetKey: 'b3', newDate: '2027-12-13' })).toEqual({ ok: false, reason: 'AFTER_EXPIRY', key: 'b3', date: '2027-12-13' });
+    expect(rescheduleVaccinePackDose({ ...base, targetKey: 'b2', newDate: '2027-11-30' })).toEqual({ ok: false, reason: 'AFTER_EXPIRY', key: 'b3', date: '2027-12-28' });
   });
 });
 

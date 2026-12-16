@@ -62,11 +62,16 @@ export function quoteFromForm(args: {
     extraAmount: args.price.extraDiscountAmount,
     total: args.price.total,
     validityMonths: args.template.validityMonths,
+    paid: null,
+    hideAmounts: false,
   };
 }
 
-/** Bản in lại một gói đã lưu (tab "Gói chờ thanh toán" / "Gói đã bán hôm nay") — số liệu đúng như máy chủ đã chốt. */
-export function quoteFromDetail(detail: VaccinePackDetail, productNames: ProductNameLookup, weightText: string | null): QuoteData {
+/**
+ * Bản in lại một gói đã lưu (tab "Gói chờ thanh toán" / "Gói đã bán hôm nay", hồ sơ bệnh nhân) — số liệu đúng như máy chủ đã chốt. Gói đã thu thêm hoá đơn, ngày thu, hạn dùng;
+ * `hideAmounts` khi người in không được gán chi nhánh của gói (máy chủ đã che tiền).
+ */
+export function quoteFromDetail(detail: VaccinePackDetail, productNames: ProductNameLookup, weightText: string | null, hideAmounts = false): QuoteData {
   return {
     packNo: detail.packNo,
     buyerName: detail.buyer.fullName,
@@ -91,5 +96,7 @@ export function quoteFromDetail(detail: VaccinePackDetail, productNames: Product
     extraAmount: detail.extraDiscountAmount,
     total: detail.totalAmount,
     validityMonths: detail.validityMonths,
+    paid: detail.paidAt ? { invoiceNo: detail.invoiceNo, paidAt: detail.paidAt, expiresOn: detail.expiresOn } : null,
+    hideAmounts,
   };
 }
