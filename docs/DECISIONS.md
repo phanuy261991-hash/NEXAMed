@@ -388,9 +388,17 @@ Mockup: https://claude.ai/artifact/SRn9t99kuWYLiJZg678nNC (19 màn; thêm H menu
 - **Sổ quỹ tách dòng** "Thu tiền gói tiêm" / "Hoàn tiền gói tiêm" (`VACCINE_PACK_PAYMENT`/`_REFUND`); Báo cáo dòng tiền thêm nhóm "Thu tiền gói tiêm" khi có phát sinh.
 - Không tính hoá đơn gói vào: doanh thu theo bác sĩ (gói không gắn bác sĩ), "dịch vụ dùng nhiều" trên Tổng quan, cảnh báo chất lượng "phiếu chưa thu của lượt khám cũ".
 
+**Lát 3b mục 4 — quyền "Bán gói tiêm" (16/12/2026)**: `vaccine_pack.sell` (một quyền, cột "Đặc quyền mở rộng", nhóm mới "Tiêm chủng" ở màn Vai trò & Phân quyền cùng "Danh mục vắc-xin"); mặc định Lễ tân, Bác sĩ, Quản lý phòng khám phạm vi Toàn bộ (lọc chi nhánh ở máy chủ), Điều dưỡng không. Lễ tân KHÔNG có `vaccine_catalog.read`, nên API của màn bán (mục 5) phải tự trả gói mẫu/sản phẩm dưới `vaccine_pack.sell`. **Menu "Tiêm chủng › Bán gói tiêm" và quyền đi kèm (`PERMISSION_COMPANIONS`) làm cùng màn bán ở mục 5**: menu không trỏ tới trang chưa có; quyền đi kèm lấy từ quét vai trò tuỳ biến trên màn thật.
+
 ## 342 — Gộp hồ sơ bệnh nhân: gói tiêm và ví tạm ứng đi theo hồ sơ giữ lại (15/12/2026, chủ dự án duyệt hướng đề xuất)
 
 - **Hoá đơn "Gói tiêm" + gói đã bán** chuyển sang hồ sơ đích cùng transaction gộp (mọi chi nhánh, mọi trạng thái; `branch_id` hoá đơn giữ nguyên — tiền vẫn thuộc chi nhánh đã thu). Hoá đơn có lượt khám đi theo lượt khám (FK ON UPDATE CASCADE).
 - **Ví tạm ứng** (chung cả công ty, 1 ví/bệnh nhân): nguồn không có ví → bỏ qua; đích chưa có ví → chuyển nguyên ví nguồn (số dư + lịch sử, không sinh phiếu tiền); cả hai có ví mà ví nguồn hết tiền/đã tất toán → cho gộp, ví nguồn ở lại hồ sơ nguồn làm lịch sử; **cả hai có ví mà ví nguồn còn tiền → chặn** `PATIENT_MERGE_SOURCE_WALLET_HAS_BALANCE` (409, kèm số tiền): tất toán ví nguồn, nạp lại vào ví hồ sơ giữ lại rồi gộp. Hộp "Gộp hồ sơ" báo trước và khoá nút xác nhận.
 - **Không làm "chuyển số dư giữa 2 ví"**: cần loại giao dịch mới trong sổ ví (đổi schema), tình huống hiếm. Làm sau nếu phòng khám thật gặp nhiều.
 - Ví nguồn luôn được khoá phiên bản trong transaction gộp để lượt nạp/trừ chạy song song không ghi tiền vào ví vừa đổi chủ.
+
+## 343 — Ví đã tất toán: "Mở lại ví" + chuyển số dư giữa 2 ví khi gộp hồ sơ (16/12/2026, chủ dự án chọn "Làm cả hai")
+
+- **Vấn đề**: tất toán khoá ví VĨNH VIỄN (1 ví/bệnh nhân, nạp/tất toán lại → 409 `WALLET_CLOSED`, không có thao tác mở lại) → bệnh nhân đã tất toán quay lại không nạp được nữa; gộp hồ sơ mà hồ sơ giữ lại có ví đã khoá, ví nguồn còn tiền thì bị chặn (#342) và không có đường gỡ.
+- **Chốt hướng**: (1) **"Mở lại ví"** — ví đã khoá về "Đang hoạt động", số dư 0, ghi nhật ký; không sinh phiếu thu/chi nên không đổi báo cáo dòng tiền. (2) **Chuyển số dư khi gộp** — thay cho cách "tất toán ví nguồn rồi nạp lại" (cách này sinh cặp phiếu chi `PCU` + thu `PTU` cùng số tiền: tồn quỹ không đổi nhưng tổng thu và tổng chi đều tăng); cần loại giao dịch mới trong sổ ví (đổi schema, chủ dự án đồng ý), thay mục "Không làm chuyển số dư" của #342.
+- **Chưa chốt** (hỏi trước khi code): quyền và nơi đặt nút "Mở lại ví"; khi gộp có tự mở lại ví đích đang khoá hay không; nhãn dòng chuyển trong lịch sử ví.

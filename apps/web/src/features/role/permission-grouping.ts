@@ -31,6 +31,8 @@ export const MODULE_LABELS: Record<string, string> = {
   // Tương tác thuốc (#338) — nhãn thêm NGAY lúc tạo quyền; `permission-grouping.spec.ts` chặn nếu thiếu.
   drug_interaction: 'Tương tác thuốc',
   vaccine_catalog: 'Danh mục vắc-xin',
+  // "Bán gói tiêm" (#341 lát 3b) — nhãn thêm NGAY lúc tạo quyền.
+  vaccine_pack: 'Gói tiêm',
   // Quyền nhà cung cấp tách khỏi kho thuốc (#291) — nhãn thêm NGAY lúc tạo quyền; `permission-grouping.spec.ts` chặn nếu thiếu.
   supplier: 'Nhà cung cấp & Đối tác xét nghiệm',
   // "Gửi mẫu đối tác" (#291) — nhãn thêm NGAY lúc tạo quyền.
@@ -128,6 +130,7 @@ const SECTIONS: { label: string; modules: string[] }[] = [
   { label: 'Khám bệnh & Kê đơn', modules: ['clinical_note', 'prescription', 'prescription_template', 'advice_template'] },
   { label: 'Cấu hình & Quản trị', modules: ['clinic_config', 'user_account', 'role_permission', 'audit_log', 'system_backup', 'software_update'] },
   { label: 'Danh mục dùng chung', modules: ['reference_catalog'] },
+  { label: 'Tiêm chủng', modules: ['vaccine_catalog', 'vaccine_pack'] },
   {
     label: 'Cận lâm sàng',
     modules: ['technical_service', 'result_template', 'service_package', 'price_list', 'clinical_order', 'paraclinical_result', 'lab_result', 'imaging_result'],
