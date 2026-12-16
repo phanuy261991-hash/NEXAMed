@@ -2,6 +2,15 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 16/12/2026 — Ví tạm ứng: mở lại ví đã tất toán, chuyển số dư khi gộp hồ sơ, lịch sử thao tác ví (`docs/DECISIONS.md` #343)
+
+- **Nạp vào ví đã tất toán**: tab Ví hiện nút "Nạp tạm ứng" cho người có quyền nạp; hộp "Mở lại ví và nạp tiền" hỏi trước, nạp xong ví mở lại. API `POST /wallet/topup` nhận `reopenClosed`; thiếu cờ vẫn 409 `WALLET_CLOSED` (Thu ngân không mở lại ví).
+- **Gộp hồ sơ không còn bị chặn** khi cả hai có ví mà ví nguồn còn tiền: số dư chuyển sang ví hồ sơ giữ lại (dòng "Chuyển ra"/"Chuyển vào" kèm mã hồ sơ bên kia, không sinh phiếu quỹ), ví nguồn về 0 và khoá, ví đích đang khoá thì mở lại. Hộp "Gộp hồ sơ" báo trước số tiền. Migration 2 bước (enum + cột `transfer_wallet_id`), ERD v2.18.
+- **Khối "Lịch sử thao tác ví"** dưới bảng giao dịch: nạp, cấn trừ, hoàn về ví, tất toán, mở lại ví, gộp hồ sơ, kèm người thực hiện. API mới `GET /wallet/activity` (quyền `patient.read`, đọc `audit_log`).
+- Sửa kèm: hộp "Nạp tạm ứng" bấm Enter chưa lưu (nút "Lưu" chưa phải nút gửi form).
+- ERD.md vượt 80 KB: cắt lịch sử phiên bản v1.93 → v2.13 sang `docs/archive/ERD-lich-su-phien-ban-v1.93-v2.13.md`.
+- Kiểm: test API gộp hồ sơ + ví (28 ca, gồm ví đích đang hoạt động/đang khoá, công ty khác không đọc được lịch sử); Chrome qua IP LAN, công ty thử, có ghi: 12/12.
+
 ## 16/12/2026 — N4 lát 3b mục 4: quyền "Bán gói tiêm" (`docs/DECISIONS.md` #341)
 
 - **Quyền mới `vaccine_pack.sell`** ("Bán gói tiêm"): mặc định Lễ tân, Bác sĩ, Quản lý phòng khám (Toàn bộ), Điều dưỡng không. Vai trò hệ thống của công ty đã cài tự nhận quyền khi API khởi động. Màn Vai trò & Phân quyền có nhóm mới "Tiêm chủng" (Danh mục vắc-xin, Gói tiêm). Chưa có API/menu dùng quyền này: menu "Tiêm chủng › Bán gói tiêm" làm cùng màn bán (mục 5).

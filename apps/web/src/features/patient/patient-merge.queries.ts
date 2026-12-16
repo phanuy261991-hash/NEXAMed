@@ -18,6 +18,8 @@ export function useMergePatientsMutation() {
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'patient', 'list') });
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'patient', 'detail', result.sourceId) });
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'patient', 'detail', result.targetId) });
+      // Ví tạm ứng có thể đã chuyển cả ví hoặc chuyển số dư giữa hai hồ sơ (#342, #343).
+      void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'wallet') });
     },
   });
 }

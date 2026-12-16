@@ -330,6 +330,11 @@ const ACTION_LABELS: Record<string, string> = {
   'patient_wallet.deducted': 'Trừ tiền ví tạm ứng',
   'patient_wallet.credited_back': 'Hoàn tiền vào ví tạm ứng',
   'patient_wallet.settled': 'Tất toán ví tạm ứng',
+  // #343 — mở lại ví đã tất toán; gộp hồ sơ chuyển cả ví hoặc chuyển số dư giữa 2 ví.
+  'patient_wallet.reopened': 'Mở lại ví tạm ứng',
+  'patient_wallet.merge_moved': 'Gộp hồ sơ: chuyển cả ví tạm ứng',
+  'patient_wallet.merge_transfer_in': 'Gộp hồ sơ: nhận số dư ví tạm ứng',
+  'patient_wallet.merge_transfer_out': 'Gộp hồ sơ: chuyển số dư ví tạm ứng đi',
   'prescription_template.created': 'Thêm đơn thuốc mẫu',
   'prescription_template.updated': 'Sửa đơn thuốc mẫu',
   'advice_template.created': 'Thêm mẫu lời dặn',

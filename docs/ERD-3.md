@@ -199,3 +199,12 @@ Migration `20261215090000_invoice_type_vaccine_pack` (thêm giá trị enum, tá
 - **`invoice.encounter_id` cho NULL CHỈ với loại `VACCINE_PACK`** (CHECK `invoice_encounter_by_type_check`); chi nhánh + bệnh nhân lấy từ `invoice.branch_id`/`patient_id` (v2.15).
 - **`invoice_line.source_vaccine_pack_id`** — composite FK `(tenant_id, source_vaccine_pack_id)` → `vaccine_pack`; CHECK `invoice_line_source_exactly_one_check` viết lại cho 5 nguồn (khám, chỉ định, dòng xuất kho, dịch vụ kỹ thuật, gói tiêm). Unique một phần `invoice_line_source_vaccine_pack_key`: mỗi gói một dòng còn hiệu lực (xem lại khi làm "đổi sản phẩm chênh lên thu thêm").
 - Index một phần `invoice_vaccine_pack_branch_idx (tenant_id, branch_id, status, created_at) WHERE invoice_type='VACCINE_PACK' AND deleted_at IS NULL` cho danh sách Thu ngân (chưa thu hiện mọi ngày từ ngày tạo; đã thu/hoàn theo ngày thu; đã huỷ theo ngày tạo).
+
+## Ví tạm ứng: chuyển số dư khi gộp hồ sơ — `wallet_transaction.transfer_wallet_id` (v2.18, `docs/DECISIONS.md` #343, 16/12/2026)
+
+Migration `20261216100000_wallet_transfer_type` (enum `wallet_transaction_type` thêm `TRANSFER_IN`/`TRANSFER_OUT`, tách riêng vì giá trị enum mới chưa dùng được trong cùng transaction) và `20261216101000_wallet_transfer_column`.
+
+- Ví vẫn CHUNG cả công ty (theo bệnh nhân, không `branch_id`). Gộp hồ sơ mà cả hai có ví và ví nguồn còn tiền: một cặp dòng `TRANSFER_OUT` (ví nguồn, `balance_after = 0`) và `TRANSFER_IN` (ví đích), không sinh phiếu quỹ, không đụng két.
+- **`transfer_wallet_id`** (UUID, NULL) — ví bên kia; composite FK `(tenant_id, transfer_wallet_id)` → `patient_wallet(tenant_id, id)`.
+- CHECK `wallet_transaction_transfer_check`: có `transfer_wallet_id` khi và chỉ khi loại là `TRANSFER_IN`/`TRANSFER_OUT`; dòng chuyển không trỏ chính ví mình và không có `invoice_id`/`cash_voucher_id`.
+- "Mở lại ví" (nạp vào ví đã tất toán, hoặc ví đích đang khoá khi gộp) không thêm cột: `patient_wallet.status` về `ACTIVE`, `closed_at` về NULL, ghi `audit_log` `patient_wallet.reopened`. "Lịch sử thao tác ví" ở tab Ví đọc `audit_log` của ví (index `(tenant_id, entity_type, entity_id, occurred_at)`).

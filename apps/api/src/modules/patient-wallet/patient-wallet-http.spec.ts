@@ -195,6 +195,37 @@ describe('HTTP e2e — /api/v1/wallet', () => {
     expect(settleAgain.body.error.code).toBe('WALLET_CLOSED');
   });
 
+  it('ví đã tất toán: nạp kèm reopenClosed → mở lại ví và nạp trong một lần; "Lịch sử thao tác ví" ghi đủ nạp, tất toán, mở lại kèm người thực hiện (#343)', async () => {
+    const patientId = await createPatient(receptionistToken);
+    await request(app.getHttpServer()).post('/api/v1/wallet/topup').set(authed(receptionistToken)).send({ patientId, amount: 400_000, paymentMethodCode: 'CASH' });
+    const settled = await request(app.getHttpServer()).post('/api/v1/wallet/settle').set(authed(clinicAdminToken)).send({ patientId, paymentMethodCode: 'CASH' });
+    expect(settled.status).toBe(200);
+
+    const reopened = await request(app.getHttpServer())
+      .post('/api/v1/wallet/topup')
+      .set(authed(receptionistToken))
+      .send({ patientId, amount: 100_000, paymentMethodCode: 'CASH', reopenClosed: true });
+    expect(reopened.status, JSON.stringify(reopened.body)).toBe(200);
+    expect(reopened.body.data.wallet).toMatchObject({ balance: 100_000, status: 'ACTIVE', closedAt: null });
+    expect(reopened.body.data.voucherNo).toMatch(/^PTU/);
+
+    // Bác sĩ chỉ có patient.read vẫn xem được lịch sử thao tác (cùng quyền với tab Ví).
+    const activity = await request(app.getHttpServer()).get('/api/v1/wallet/activity').query({ patientId }).set(authed(doctorToken));
+    expect(activity.status).toBe(200);
+    const items = activity.body.data.items as Array<Record<string, unknown>>;
+    expect(items.map((a) => a.action)).toEqual(['TOPPED_UP', 'REOPENED', 'SETTLED', 'TOPPED_UP']);
+    expect(items[0]).toMatchObject({ amount: 100_000, documentNo: reopened.body.data.voucherNo, actorName: 'User receptionist' });
+    expect(items[1]).toMatchObject({ amount: null, documentNo: null, reopenReason: 'TOPUP', actorName: 'User receptionist' });
+    expect(items[2]).toMatchObject({ amount: 400_000, documentNo: settled.body.data.voucherNo, actorName: 'User clinic_admin' });
+
+    // Phân trang theo con trỏ: trang 2 nối tiếp đúng trang 1.
+    const page1 = await request(app.getHttpServer()).get('/api/v1/wallet/activity').query({ patientId, limit: 2 }).set(authed(doctorToken));
+    expect(page1.body.data.items).toHaveLength(2);
+    const page2 = await request(app.getHttpServer()).get('/api/v1/wallet/activity').query({ patientId, limit: 2, cursor: page1.body.data.nextCursor }).set(authed(doctorToken));
+    expect([...page1.body.data.items, ...page2.body.data.items].map((a: { id: string }) => a.id)).toEqual(items.map((a) => a.id));
+    expect(page2.body.data.nextCursor).toBeNull();
+  });
+
   it('tất toán ví chưa từng tồn tại → 404', async () => {
     const patientId = await createPatient(receptionistToken);
     const res = await request(app.getHttpServer()).post('/api/v1/wallet/settle').set(authed(clinicAdminToken)).send({ patientId });

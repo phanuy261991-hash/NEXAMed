@@ -1,18 +1,20 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BranchChip, useIsOtherBranch, useShowBranchInfo } from '../branch/BranchChip';
-import { CalendarBlank, PlusCircle, Receipt, Wallet, XCircle } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, CalendarBlank, PlusCircle, Receipt, Wallet, XCircle } from '@phosphor-icons/react';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { Button } from '../../shared/ui/Button';
+import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import { StatusBadge, type StatusBadgeTone } from '../../shared/ui/StatusBadge';
 import { formatVnd } from '../../shared/format/currency';
 import { useHasPermission } from '../auth/usePermission';
 import type { WalletTransaction } from '@nexamed/shared';
 import { useWalletQuery, useWalletTransactionsQuery } from './patient-wallet.queries';
-import { formatWalletDate, formatWalletDateTime, walletTransactionDescription, walletTransactionMeta } from './wallet-format';
+import { formatWalletDate, formatWalletDateTime, isWalletCredit, walletTransactionDescription, walletTransactionMeta } from './wallet-format';
 import { TopUpWalletDialog } from './TopUpWalletDialog';
 import { SettleWalletDialog } from './SettleWalletDialog';
+import { WalletActivitySection } from './WalletActivitySection';
 
 const BADGE_TONE_MAP: Record<ReturnType<typeof walletTransactionMeta>['badgeTone'], StatusBadgeTone> = {
   success: 'success',
@@ -61,6 +63,8 @@ export function PatientWalletTab({ patientId }: { patientId: string }) {
   const canTopUp = useHasPermission('patient_wallet', 'topup');
   const canSettle = useHasPermission('patient_wallet', 'settle');
   const [topUpOpen, setTopUpOpen] = useState(false);
+  // Ví đã tất toán: hỏi "mở lại và nạp" trước khi mở hộp nạp (#343 (a)).
+  const [reopenConfirmOpen, setReopenConfirmOpen] = useState(false);
   const [settleOpen, setSettleOpen] = useState(false);
 
   if (walletQuery.isPending) {
@@ -110,6 +114,12 @@ export function PatientWalletTab({ patientId }: { patientId: string }) {
               )}
             </div>
           )}
+          {wallet && !isActive && canTopUp && (
+            <Button type="button" variant="success" onClick={() => setReopenConfirmOpen(true)}>
+              <PlusCircle size={16} weight="bold" aria-hidden="true" />
+              Nạp tạm ứng
+            </Button>
+          )}
           {!wallet && canTopUp && (
             <Button type="button" variant="success" onClick={() => setTopUpOpen(true)}>
               <PlusCircle size={16} weight="bold" aria-hidden="true" />
@@ -143,7 +153,11 @@ export function PatientWalletTab({ patientId }: { patientId: string }) {
           </span>
         </div>
 
-        {transactions.length === 0 ? (
+        {txQuery.isError ? (
+          <div className="p-4">
+            <ErrorBanner message="Không tải được lịch sử giao dịch ví." onRetry={() => void txQuery.refetch()} />
+          </div>
+        ) : transactions.length === 0 ? (
           <p className="px-5 py-8 text-center text-sm text-slate-500">Chưa có giao dịch nào.</p>
         ) : (
           <div className="scroll-hover overflow-x-auto">
@@ -162,7 +176,7 @@ export function PatientWalletTab({ patientId }: { patientId: string }) {
               <tbody>
                 {transactions.map((tx) => {
                   const meta = walletTransactionMeta(tx);
-                  const isCredit = tx.type === 'TOPUP' || tx.type === 'REFUND';
+                  const isCredit = isWalletCredit(tx.type);
                   return (
                     <tr key={tx.id} className="border-b border-slate-100 font-medium last:border-0">
                       <td className="whitespace-nowrap px-3 py-3 text-center text-slate-700">{formatWalletDateTime(tx.createdAt)}</td>
@@ -199,19 +213,50 @@ export function PatientWalletTab({ patientId }: { patientId: string }) {
       <div className="flex gap-2 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-[13px] leading-relaxed text-slate-600">
         <CalendarBlank size={16} className="mt-0.5 flex-none text-slate-400" aria-hidden="true" />
         <span>
-          Mỗi dòng &quot;Nạp tiền&quot; và &quot;Tất toán&quot; đều gắn với một phiếu thu/chi thật trong Sổ quỹ. Dòng &quot;Cấn trừ&quot; và &quot;Hoàn về ví&quot;
-          không đụng tới két — tiền đã nằm trong quỹ từ lúc nạp.
+          Mỗi dòng &quot;Nạp tiền&quot; và &quot;Tất toán&quot; đều gắn với một phiếu thu/chi thật trong Sổ quỹ. Dòng &quot;Cấn trừ&quot;, &quot;Hoàn về ví&quot; và
+          &quot;Chuyển vào/ra&quot; (gộp hồ sơ) không đụng tới két — tiền đã nằm trong quỹ từ lúc nạp.
         </span>
       </div>
 
       {!isActive && wallet && (
         <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-100 px-4 py-3 text-sm text-slate-600">
           <XCircle size={16} weight="fill" className="flex-none text-slate-400" aria-hidden="true" />
-          Ví đã tất toán và khoá — không nạp/trừ được nữa.
+          {canTopUp ? 'Ví đã tất toán và khoá. Nạp tạm ứng sẽ mở lại ví.' : 'Ví đã tất toán và khoá — không nạp/trừ được nữa.'}
         </div>
       )}
 
-      {topUpOpen && <TopUpWalletDialog patientId={patientId} onClose={() => setTopUpOpen(false)} />}
+      <WalletActivitySection patientId={patientId} />
+
+      {reopenConfirmOpen && wallet && (
+        <ConfirmDialog
+          icon={ArrowCounterClockwise}
+          title="Mở lại ví và nạp tiền"
+          rows={[
+            { label: 'Tình trạng', value: 'Đã tất toán, đang khoá', sub: wallet.closedAt ? `Khoá lúc ${formatWalletDateTime(wallet.closedAt)}` : undefined },
+            { label: 'Số dư hiện tại', value: formatVnd(wallet.balance) },
+          ]}
+          note="Ví mở lại khi nạp xong, việc mở lại được ghi vào lịch sử thao tác."
+          onClose={() => setReopenConfirmOpen(false)}
+          actions={
+            <>
+              <Button type="button" variant="secondary" onClick={() => setReopenConfirmOpen(false)}>
+                Huỷ
+              </Button>
+              <Button
+                type="button"
+                variant="success"
+                onClick={() => {
+                  setReopenConfirmOpen(false);
+                  setTopUpOpen(true);
+                }}
+              >
+                Mở lại và nạp
+              </Button>
+            </>
+          }
+        />
+      )}
+      {topUpOpen && <TopUpWalletDialog patientId={patientId} reopenClosed={!!wallet && !isActive} onClose={() => setTopUpOpen(false)} />}
       {settleOpen && wallet && <SettleWalletDialog patientId={patientId} balance={wallet.balance} onClose={() => setSettleOpen(false)} />}
     </div>
   );

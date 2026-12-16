@@ -3,6 +3,7 @@ import type { Request, Response } from 'express';
 import {
   exportWalletsQuerySchema,
   getPatientWalletQuerySchema,
+  listWalletActivityQuerySchema,
   listWalletsQuerySchema,
   listWalletTransactionsQuerySchema,
   settleWalletRequestSchema,
@@ -46,6 +47,15 @@ export class PatientWalletController {
     const dto = listWalletTransactionsQuerySchema.parse(query);
     const { tenantId } = req.user!;
     return this.walletService.listTransactions(tenantId, dto.patientId, dto);
+  }
+
+  /** "Lịch sử thao tác ví" (#343 (d)) — ai xem được tab Ví thì xem được (cùng quyền với sổ giao dịch). */
+  @Get('activity')
+  @RequirePermission('patient', 'read')
+  async listActivity(@Query() query: unknown, @Req() req: Request) {
+    const dto = listWalletActivityQuerySchema.parse(query);
+    const { tenantId } = req.user!;
+    return this.walletService.listActivity(tenantId, dto.patientId, dto);
   }
 
   @Get('list')

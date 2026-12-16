@@ -30,18 +30,6 @@ export class PatientAlreadyMergedError extends DomainError {
   }
 }
 
-/**
- * Gộp hồ sơ khi CẢ HAI hồ sơ đều có ví tạm ứng và ví của hồ sơ nguồn còn tiền — chặn (409), không tự chuyển số dư giữa 2 ví
- * (sổ ví chưa có loại giao dịch chuyển ví). Người dùng tất toán ví nguồn, nạp lại vào ví hồ sơ giữ lại rồi gộp.
- */
-export class PatientMergeSourceWalletHasBalanceError extends DomainError {
-  readonly code = 'PATIENT_MERGE_SOURCE_WALLET_HAS_BALANCE';
-
-  constructor(readonly balance: number) {
-    super(`Hồ sơ trùng còn ${balance.toLocaleString('vi-VN')} đ trong ví tạm ứng. Tất toán ví này rồi nạp lại vào ví của hồ sơ giữ lại, sau đó gộp.`);
-  }
-}
-
 /** Công tắc "Áp dụng BHYT" đang TẮT (S2-04, #243) — thêm/sửa/xoá thẻ BHYT bị từ chối. 409. */
 export class InsuranceDisabledError extends DomainError {
   readonly code = 'INSURANCE_DISABLED';

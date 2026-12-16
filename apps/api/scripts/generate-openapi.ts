@@ -117,6 +117,8 @@ import {
   listWalletsResponseSchema,
   listWalletTransactionsQuerySchema,
   listWalletTransactionsResponseSchema,
+  listWalletActivityQuerySchema,
+  listWalletActivityResponseSchema,
   patientWalletSchema,
   settleWalletRequestSchema,
   settleWalletResponseSchema,
@@ -1221,7 +1223,7 @@ registry.registerPath({
     401: errorResponse('Thiếu hoặc sai access token'),
     403: errorResponse('Không có quyền patient.merge (chỉ clinic_admin)'),
     404: errorResponse('Không tìm thấy hồ sơ nguồn/đích (không tồn tại hoặc thuộc tenant khác)'),
-    409: errorResponse('Hồ sơ nguồn hoặc đích đã bị gộp trước đó (PATIENT_ALREADY_MERGED), hoặc cả hai hồ sơ đều có ví tạm ứng và ví hồ sơ nguồn còn tiền (PATIENT_MERGE_SOURCE_WALLET_HAS_BALANCE)'),
+    409: errorResponse('Hồ sơ nguồn hoặc đích đã bị gộp trước đó (PATIENT_ALREADY_MERGED), hoặc ví tạm ứng vừa có thao tác khác cùng lúc (CONCURRENT_MODIFICATION)'),
   },
 });
 
@@ -6237,11 +6239,25 @@ registry.registerPath({
   method: 'get',
   path: '/api/v1/wallet/transactions',
   tags: ['patient-wallet'],
-  summary: 'Lịch sử giao dịch ví (nạp/cấn trừ/hoàn/tất toán) — cursor pagination, mới nhất trước',
+  summary: 'Lịch sử giao dịch ví (nạp/cấn trừ/hoàn/tất toán/chuyển khi gộp hồ sơ) — cursor pagination, mới nhất trước',
   security: [{ bearerAuth: [] }],
   request: { query: listWalletTransactionsQuerySchema },
   responses: {
     200: jsonResponse('Thành công', envelope(listWalletTransactionsResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền patient.read'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/wallet/activity',
+  tags: ['patient-wallet'],
+  summary: 'Lịch sử thao tác ví (nạp, trừ, hoàn, tất toán, mở lại, gộp hồ sơ) kèm người thực hiện — đọc từ nhật ký, cursor pagination, mới nhất trước',
+  security: [{ bearerAuth: [] }],
+  request: { query: listWalletActivityQuerySchema },
+  responses: {
+    200: jsonResponse('Thành công', envelope(listWalletActivityResponseSchema)),
     401: errorResponse('Thiếu hoặc sai access token'),
     403: errorResponse('Không có quyền patient.read'),
   },
@@ -6265,7 +6281,7 @@ registry.registerPath({
   method: 'post',
   path: '/api/v1/wallet/topup',
   tags: ['patient-wallet'],
-  summary: 'Nạp tạm ứng — tự tạo ví nếu bệnh nhân chưa từng có, sinh phiếu thu quỹ (cash_voucher) thật',
+  summary: 'Nạp tạm ứng — tự tạo ví nếu bệnh nhân chưa từng có, sinh phiếu thu quỹ (cash_voucher) thật; ví đã tất toán chỉ nạp được khi gửi reopenClosed=true (mở lại ví)',
   security: [{ bearerAuth: [] }],
   request: { body: { content: { 'application/json': { schema: topUpWalletRequestSchema } } } },
   responses: {
@@ -6274,7 +6290,7 @@ registry.registerPath({
     401: errorResponse('Thiếu hoặc sai access token'),
     403: errorResponse('Không có quyền patient_wallet.topup'),
     404: errorResponse('Không tìm thấy bệnh nhân'),
-    409: errorResponse('Ví đã khoá (WALLET_CLOSED)'),
+    409: errorResponse('Ví đã tất toán mà không gửi reopenClosed=true (WALLET_CLOSED)'),
   },
 });
 

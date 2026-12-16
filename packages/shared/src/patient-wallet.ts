@@ -10,7 +10,8 @@ import { paymentMethodSchema } from './billing';
  * quỹ riêng.
  */
 
-export const walletTransactionTypeSchema = z.enum(['TOPUP', 'DEDUCT', 'REFUND', 'SETTLEMENT']);
+/** `TRANSFER_IN`/`TRANSFER_OUT` — chuyển số dư giữa 2 ví khi gộp hồ sơ (docs/DECISIONS.md #343), không đụng két. */
+export const walletTransactionTypeSchema = z.enum(['TOPUP', 'DEDUCT', 'REFUND', 'SETTLEMENT', 'TRANSFER_IN', 'TRANSFER_OUT']);
 export type WalletTransactionType = z.infer<typeof walletTransactionTypeSchema>;
 
 export const patientWalletStatusSchema = z.enum(['ACTIVE', 'CLOSED']);
@@ -40,8 +41,8 @@ export type GetPatientWalletQuery = z.infer<typeof getPatientWalletQuerySchema>;
 
 /**
  * 1 dòng lịch sử ví — `invoiceNo`/`voucherNo` resolve sẵn (bấm mở đúng phiếu thu/chứng từ quỹ liên
- * quan, đúng mockup màn "Ví tạm ứng"). Đúng 1 trong 2 có giá trị tuỳ `type` (TOPUP/SETTLEMENT →
- * `voucherNo`; DEDUCT/REFUND → `invoiceNo`), không bao giờ cả hai cùng có/cùng thiếu.
+ * quan, đúng mockup màn "Ví tạm ứng"). TOPUP/SETTLEMENT → `voucherNo`; DEDUCT/REFUND → `invoiceNo`;
+ * TRANSFER_IN/TRANSFER_OUT (gộp hồ sơ, #343) không có chứng từ, chỉ có `transferPatientCode`.
  */
 export const walletTransactionSchema = z.object({
   id: z.string().uuid(),
@@ -54,6 +55,8 @@ export const walletTransactionSchema = z.object({
   encounterId: z.string().uuid().nullable(),
   cashVoucherId: z.string().uuid().nullable(),
   voucherNo: z.string().nullable(),
+  /** Mã hồ sơ của ví BÊN KIA ở dòng chuyển khi gộp hồ sơ ("Gộp từ hồ sơ …"/"Gộp vào hồ sơ …"); `null` ở mọi loại khác. */
+  transferPatientCode: z.string().nullable(),
   note: z.string().nullable(),
   createdByName: z.string(),
   createdAt: z.string(),
@@ -79,6 +82,47 @@ export const listWalletTransactionsResponseSchema = z.object({
 });
 export type ListWalletTransactionsResponse = z.infer<typeof listWalletTransactionsResponseSchema>;
 
+/**
+ * "Lịch sử thao tác ví" ở tab Ví (docs/DECISIONS.md #343 (d)) — đọc từ `audit_log` của ví, không
+ * có bảng riêng. Khác sổ giao dịch: có cả thao tác không đổi số dư (mở lại ví) và người thực hiện.
+ */
+export const walletActivityActionSchema = z.enum([
+  'TOPPED_UP',
+  'DEDUCTED',
+  'CREDITED_BACK',
+  'SETTLED',
+  'REOPENED',
+  'MERGE_MOVED',
+  'MERGE_TRANSFER_IN',
+  'MERGE_TRANSFER_OUT',
+]);
+export type WalletActivityAction = z.infer<typeof walletActivityActionSchema>;
+
+export const walletActivitySchema = z.object({
+  id: z.string().uuid(),
+  action: walletActivityActionSchema,
+  occurredAt: z.string(),
+  actorName: z.string(),
+  /** Số tiền của thao tác (đồng); `null` với "Mở lại ví". */
+  amount: z.number().int().nullable(),
+  /** Số phiếu thu/chi (nạp, tất toán) hoặc số hoá đơn (trừ, hoàn lại ví). */
+  documentNo: z.string().nullable(),
+  /** Mã hồ sơ bên kia của thao tác gộp hồ sơ. */
+  counterpartPatientCode: z.string().nullable(),
+  /** "Mở lại ví": do nạp tiền vào ví đã khoá (`TOPUP`) hay do gộp hồ sơ (`MERGE`). */
+  reopenReason: z.enum(['TOPUP', 'MERGE']).nullable(),
+});
+export type WalletActivity = z.infer<typeof walletActivitySchema>;
+
+export const listWalletActivityQuerySchema = listWalletTransactionsQuerySchema;
+export type ListWalletActivityQuery = z.infer<typeof listWalletActivityQuerySchema>;
+
+export const listWalletActivityResponseSchema = z.object({
+  items: z.array(walletActivitySchema),
+  nextCursor: z.string().nullable(),
+});
+export type ListWalletActivityResponse = z.infer<typeof listWalletActivityResponseSchema>;
+
 /** `POST /wallet/topup` — tạo ví (nếu bệnh nhân chưa từng có) rồi cộng số dư, sinh phiếu thu quỹ. */
 export const topUpWalletRequestSchema = z.object({
   patientId: z.string().uuid(),
@@ -86,6 +130,11 @@ export const topUpWalletRequestSchema = z.object({
   paymentMethodCode: paymentMethodSchema,
   cashAccountId: z.string().uuid().optional(),
   note: z.string().optional(),
+  /**
+   * Ví đã tất toán (khoá): `true` = người dùng đã xác nhận "mở lại và nạp" → mở lại ví rồi nạp trong cùng transaction (#343).
+   * Thiếu/`false` mà ví đang khoá → 409 `WALLET_CLOSED` như cũ. Ví đang hoạt động thì bỏ qua cờ này.
+   */
+  reopenClosed: z.boolean().optional(),
 });
 export type TopUpWalletRequest = z.infer<typeof topUpWalletRequestSchema>;
 

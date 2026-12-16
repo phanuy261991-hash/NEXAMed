@@ -1,4 +1,5 @@
 import type {
+  ListWalletActivityResponse,
   ListWalletsResponse,
   ListWalletTransactionsResponse,
   PatientWallet,
@@ -17,6 +18,12 @@ export async function listWalletTransactions(patientId: string, cursor?: string,
   return unwrap(
     await getApiClient().GET('/api/v1/wallet/transactions', { params: { query: { patientId, cursor, limit } } }),
   ) as ListWalletTransactionsResponse;
+}
+
+export async function listWalletActivity(patientId: string, cursor?: string, limit?: number): Promise<ListWalletActivityResponse> {
+  return unwrap(
+    await getApiClient().GET('/api/v1/wallet/activity', { params: { query: { patientId, cursor, limit } } }),
+  ) as ListWalletActivityResponse;
 }
 
 export async function listWallets(params: { q?: string; status?: 'ACTIVE' | 'CLOSED'; cursor?: string; limit?: number }): Promise<ListWalletsResponse> {

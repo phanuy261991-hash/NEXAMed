@@ -31,7 +31,18 @@ interface ReceiptData {
  * như `CashVoucherFormDialog.tsx`, đúng mockup: 6 trường vừa đủ 1 khối). Mở từ tab "Ví tạm ứng" ở Hồ
  * sơ bệnh nhân, hoặc từ ô nạp bổ sung ở màn Chi tiết thanh toán khi ví thiếu tiền.
  */
-export function TopUpWalletDialog({ patientId, defaultAmount, onClose }: { patientId: string; defaultAmount?: number; onClose: () => void }) {
+export function TopUpWalletDialog({
+  patientId,
+  defaultAmount,
+  reopenClosed = false,
+  onClose,
+}: {
+  patientId: string;
+  defaultAmount?: number;
+  /** Ví đã tất toán và người dùng đã xác nhận "mở lại và nạp" (#343 (a)). */
+  reopenClosed?: boolean;
+  onClose: () => void;
+}) {
   const patientQuery = usePatientQuery(patientId);
   const walletQuery = useWalletQuery(patientId);
   const paymentMethodQuery = useReferenceCatalogQuery('PAYMENT_METHOD');
@@ -90,6 +101,7 @@ export function TopUpWalletDialog({ patientId, defaultAmount, onClose }: { patie
         paymentMethodCode,
         cashAccountId: cashAccountId || undefined,
         note: note.trim() || undefined,
+        ...(reopenClosed ? { reopenClosed: true } : {}),
       });
       if (print) {
         setReceipt({
@@ -204,7 +216,7 @@ export function TopUpWalletDialog({ patientId, defaultAmount, onClose }: { patie
           <Button type="button" variant="secondary" onClick={onClose} disabled={topUpMutation.isPending}>
             Huỷ
           </Button>
-          <Button type="button" variant="secondary" loading={topUpMutation.isPending} disabled={!isValid} onClick={() => void submit(false)}>
+          <Button type="submit" variant="secondary" loading={topUpMutation.isPending} disabled={!isValid}>
             Lưu
           </Button>
           <Button type="button" loading={topUpMutation.isPending} disabled={!isValid} onClick={() => void submit(true)}>

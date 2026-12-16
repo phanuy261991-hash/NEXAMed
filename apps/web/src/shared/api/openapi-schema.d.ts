@@ -3423,7 +3423,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Hồ sơ nguồn hoặc đích đã bị gộp trước đó (PATIENT_ALREADY_MERGED), hoặc cả hai hồ sơ đều có ví tạm ứng và ví hồ sơ nguồn còn tiền (PATIENT_MERGE_SOURCE_WALLET_HAS_BALANCE) */
+                /** @description Hồ sơ nguồn hoặc đích đã bị gộp trước đó (PATIENT_ALREADY_MERGED), hoặc ví tạm ứng vừa có thao tác khác cùng lúc (CONCURRENT_MODIFICATION) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -46390,7 +46390,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lịch sử giao dịch ví (nạp/cấn trừ/hoàn/tất toán) — cursor pagination, mới nhất trước */
+        /** Lịch sử giao dịch ví (nạp/cấn trừ/hoàn/tất toán/chuyển khi gộp hồ sơ) — cursor pagination, mới nhất trước */
         get: {
             parameters: {
                 query: {
@@ -46416,7 +46416,7 @@ export interface paths {
                                     /** Format: uuid */
                                     id: string;
                                     /** @enum {string} */
-                                    type: "TOPUP" | "DEDUCT" | "REFUND" | "SETTLEMENT";
+                                    type: "TOPUP" | "DEDUCT" | "REFUND" | "SETTLEMENT" | "TRANSFER_IN" | "TRANSFER_OUT";
                                     amount: number;
                                     balanceAfter: number;
                                     /** Format: uuid */
@@ -46427,12 +46427,101 @@ export interface paths {
                                     /** Format: uuid */
                                     cashVoucherId: string | null;
                                     voucherNo: string | null;
+                                    transferPatientCode: string | null;
                                     note: string | null;
                                     createdByName: string;
                                     createdAt: string;
                                     /** Format: uuid */
                                     branchId: string | null;
                                     branchName: string | null;
+                                }[];
+                                nextCursor: string | null;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền patient.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wallet/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lịch sử thao tác ví (nạp, trừ, hoàn, tất toán, mở lại, gộp hồ sơ) kèm người thực hiện — đọc từ nhật ký, cursor pagination, mới nhất trước */
+        get: {
+            parameters: {
+                query: {
+                    patientId: string;
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    action: "TOPPED_UP" | "DEDUCTED" | "CREDITED_BACK" | "SETTLED" | "REOPENED" | "MERGE_MOVED" | "MERGE_TRANSFER_IN" | "MERGE_TRANSFER_OUT";
+                                    occurredAt: string;
+                                    actorName: string;
+                                    amount: number | null;
+                                    documentNo: string | null;
+                                    counterpartPatientCode: string | null;
+                                    /** @enum {string|null} */
+                                    reopenReason: "TOPUP" | "MERGE" | null;
                                 }[];
                                 nextCursor: string | null;
                             };
@@ -46584,7 +46673,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Nạp tạm ứng — tự tạo ví nếu bệnh nhân chưa từng có, sinh phiếu thu quỹ (cash_voucher) thật */
+        /** Nạp tạm ứng — tự tạo ví nếu bệnh nhân chưa từng có, sinh phiếu thu quỹ (cash_voucher) thật; ví đã tất toán chỉ nạp được khi gửi reopenClosed=true (mở lại ví) */
         post: {
             parameters: {
                 query?: never;
@@ -46602,6 +46691,7 @@ export interface paths {
                         /** Format: uuid */
                         cashAccountId?: string;
                         note?: string;
+                        reopenClosed?: boolean;
                     };
                 };
             };
@@ -46697,7 +46787,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Ví đã khoá (WALLET_CLOSED) */
+                /** @description Ví đã tất toán mà không gửi reopenClosed=true (WALLET_CLOSED) */
                 409: {
                     headers: {
                         [name: string]: unknown;

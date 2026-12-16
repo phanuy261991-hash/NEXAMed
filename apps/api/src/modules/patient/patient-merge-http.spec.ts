@@ -297,7 +297,7 @@ describe('HTTP e2e — /api/v1/patients/merge', () => {
       const stale = await privileged.patientWallet.updateMany({ where: { id: wallet.id, version: wallet.version }, data: { balance: 0n } });
       expect(stale.count).toBe(0);
       expect(await privileged.patientWallet.count({ where: { tenantId: fixture.tenantA.id, patientId: source.id } })).toBe(0);
-      expect(await mergeAudit(source.id)).toMatchObject({ wallet: 'MOVED' });
+      expect(await mergeAudit(source.id)).toMatchObject({ wallet: { outcome: 'MOVED' } });
     });
 
     it('cả hai có ví, ví nguồn đã hết tiền (đã tất toán) → cho gộp, ví nguồn ở lại hồ sơ nguồn làm lịch sử, ví đích không đổi', async () => {
@@ -312,27 +312,53 @@ describe('HTTP e2e — /api/v1/patients/merge', () => {
       expect((await privileged.patientWallet.findUniqueOrThrow({ where: { id: sourceWallet.id } })).patientId).toBe(source.id);
       const targetAfter = await privileged.patientWallet.findUniqueOrThrow({ where: { id: targetWallet.id } });
       expect(targetAfter).toMatchObject({ patientId: target.id, balance: 120_000n, version: targetWallet.version });
-      expect(await mergeAudit(source.id)).toMatchObject({ wallet: 'KEPT_ON_SOURCE' });
+      expect(await mergeAudit(source.id)).toMatchObject({ wallet: { outcome: 'KEPT_ON_SOURCE' } });
     });
 
-    it('cả hai có ví, ví nguồn còn tiền → 409 PATIENT_MERGE_SOURCE_WALLET_HAS_BALANCE kèm số tiền, không chuyển gì (cả lượt khám, gói tiêm)', async () => {
+    it.each([
+      { targetStatus: 'ACTIVE' as const, targetBalance: 50_000n },
+      { targetStatus: 'CLOSED' as const, targetBalance: 0n },
+    ])('cả hai có ví, ví nguồn còn tiền, ví đích $targetStatus → chuyển số dư (dòng TRANSFER_OUT/IN, không phiếu quỹ), ví nguồn về 0 và khoá, ví đích mở lại nếu đang khoá (#343)', async ({ targetStatus, targetBalance }) => {
       const tenantId = fixture.tenantA.id;
       const source = await createPatient(receptionistToken);
       const target = await createPatient(receptionistToken);
       const encounter = await createEncounterFor(tenantId, source.id);
-      const pack = await makePack(tenantId, packTemplateId, source.id, await getDefaultBranchId(privileged, tenantId), 'PAID');
       const sourceWallet = await makeWallet(tenantId, source.id, 250_000n);
-      await makeWallet(tenantId, target.id, 50_000n);
+      const targetWallet = await makeWallet(tenantId, target.id, targetBalance, targetStatus);
+      const vouchersBefore = await privileged.cashVoucher.count({ where: { tenantId } });
 
       const res = await merge(clinicAdminToken, source.id, target.id);
-      expect(res.status).toBe(409);
-      expect(res.body.error.code).toBe('PATIENT_MERGE_SOURCE_WALLET_HAS_BALANCE');
-      expect(res.body.error.message).toContain('250.000 đ');
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      expect((await privileged.encounter.findUniqueOrThrow({ where: { id: encounter.id } })).patientId).toBe(target.id);
 
-      expect((await privileged.patient.findUniqueOrThrow({ where: { id: source.id } })).mergedIntoId).toBeNull();
-      expect((await privileged.encounter.findUniqueOrThrow({ where: { id: encounter.id } })).patientId).toBe(source.id);
-      expect((await privileged.vaccinePack.findUniqueOrThrow({ where: { id: pack.packId } })).patientId).toBe(source.id);
-      expect(await privileged.patientWallet.findUniqueOrThrow({ where: { id: sourceWallet.id } })).toMatchObject({ patientId: source.id, balance: 250_000n, version: sourceWallet.version });
+      const sourceAfter = await privileged.patientWallet.findUniqueOrThrow({ where: { id: sourceWallet.id } });
+      expect(sourceAfter).toMatchObject({ patientId: source.id, balance: 0n, status: 'CLOSED', version: sourceWallet.version + 1 });
+      expect(sourceAfter.closedAt).not.toBeNull();
+      const targetAfter = await privileged.patientWallet.findUniqueOrThrow({ where: { id: targetWallet.id } });
+      expect(targetAfter).toMatchObject({ patientId: target.id, balance: targetBalance + 250_000n, status: 'ACTIVE', closedAt: null, version: targetWallet.version + 1 });
+
+      const rows = await privileged.walletTransaction.findMany({ where: { tenantId, walletId: { in: [sourceWallet.id, targetWallet.id] } } });
+      expect(rows).toHaveLength(2);
+      expect(rows.find((r) => r.walletId === sourceWallet.id)).toMatchObject({ type: 'TRANSFER_OUT', amount: 250_000n, balanceAfter: 0n, transferWalletId: targetWallet.id, cashVoucherId: null });
+      expect(rows.find((r) => r.walletId === targetWallet.id)).toMatchObject({ type: 'TRANSFER_IN', amount: 250_000n, balanceAfter: targetBalance + 250_000n, transferWalletId: sourceWallet.id, cashVoucherId: null });
+      expect(await privileged.cashVoucher.count({ where: { tenantId } })).toBe(vouchersBefore);
+      expect(await mergeAudit(source.id)).toMatchObject({ wallet: { outcome: 'TRANSFERRED', transferredAmount: '250000', targetReopened: targetStatus === 'CLOSED' } });
+
+      // Sổ giao dịch + "Lịch sử thao tác ví" của hai hồ sơ ghi mã hồ sơ bên kia; ví đích đang khoá có thêm dòng "Mở lại ví" do gộp.
+      const [sourceCode, targetCode] = await Promise.all(
+        [source.id, target.id].map(async (id) => (await privileged.patient.findUniqueOrThrow({ where: { id } })).patientCode),
+      );
+      const targetTx = await request(app.getHttpServer()).get('/api/v1/wallet/transactions').query({ patientId: target.id }).set(authed(receptionistToken));
+      expect(targetTx.body.data.items[0]).toMatchObject({ type: 'TRANSFER_IN', amount: 250_000, transferPatientCode: sourceCode });
+      const sourceActivity = await request(app.getHttpServer()).get('/api/v1/wallet/activity').query({ patientId: source.id }).set(authed(receptionistToken));
+      expect(sourceActivity.status).toBe(200);
+      expect(sourceActivity.body.data.items).toEqual([expect.objectContaining({ action: 'MERGE_TRANSFER_OUT', amount: 250_000, counterpartPatientCode: targetCode, actorName: 'User clinic_admin' })]);
+      const targetActivity = await request(app.getHttpServer()).get('/api/v1/wallet/activity').query({ patientId: target.id }).set(authed(receptionistToken));
+      expect(targetActivity.body.data.items.map((a: { action: string }) => a.action)).toEqual(
+        targetStatus === 'CLOSED' ? ['MERGE_TRANSFER_IN', 'REOPENED'] : ['MERGE_TRANSFER_IN'],
+      );
+      expect(targetActivity.body.data.items[0]).toMatchObject({ amount: 250_000, counterpartPatientCode: sourceCode });
+      if (targetStatus === 'CLOSED') expect(targetActivity.body.data.items[1]).toMatchObject({ amount: null, reopenReason: 'MERGE' });
     });
 
     it('nguồn không có ví, đích có ví → gộp bình thường, ví đích không đổi', async () => {
@@ -343,7 +369,7 @@ describe('HTTP e2e — /api/v1/patients/merge', () => {
       const res = await merge(clinicAdminToken, source.id, target.id);
       expect(res.status, JSON.stringify(res.body)).toBe(200);
       expect(await privileged.patientWallet.findUniqueOrThrow({ where: { id: targetWallet.id } })).toMatchObject({ balance: 80_000n, version: targetWallet.version });
-      expect(await mergeAudit(source.id)).toMatchObject({ wallet: 'NONE' });
+      expect(await mergeAudit(source.id)).toMatchObject({ wallet: { outcome: 'NONE' } });
     });
   });
 
@@ -403,5 +429,11 @@ describe('HTTP e2e — /api/v1/patients/merge', () => {
     expect((await privileged.vaccinePack.findUniqueOrThrow({ where: { id: pack.packId } })).patientId).toBe(source.id);
     expect((await privileged.invoice.findUniqueOrThrow({ where: { id: pack.invoiceId! } })).patientId).toBe(source.id);
     expect(await privileged.patientWallet.findUniqueOrThrow({ where: { id: wallet.id } })).toMatchObject({ patientId: source.id, version: wallet.version });
+    // Lịch sử giao dịch/thao tác ví của công ty A không lộ sang công ty B.
+    for (const path of ['/api/v1/wallet/transactions', '/api/v1/wallet/activity']) {
+      const leak = await request(app.getHttpServer()).get(path).query({ patientId: source.id }).set(authed(tenantBAdminToken));
+      expect(leak.status).toBe(200);
+      expect(leak.body.data.items).toEqual([]);
+    }
   });
 });

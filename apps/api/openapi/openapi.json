@@ -8315,7 +8315,7 @@
             }
           },
           "409": {
-            "description": "Hồ sơ nguồn hoặc đích đã bị gộp trước đó (PATIENT_ALREADY_MERGED), hoặc cả hai hồ sơ đều có ví tạm ứng và ví hồ sơ nguồn còn tiền (PATIENT_MERGE_SOURCE_WALLET_HAS_BALANCE)",
+            "description": "Hồ sơ nguồn hoặc đích đã bị gộp trước đó (PATIENT_ALREADY_MERGED), hoặc ví tạm ứng vừa có thao tác khác cùng lúc (CONCURRENT_MODIFICATION)",
             "content": {
               "application/json": {
                 "schema": {
@@ -120850,7 +120850,7 @@
         "tags": [
           "patient-wallet"
         ],
-        "summary": "Lịch sử giao dịch ví (nạp/cấn trừ/hoàn/tất toán) — cursor pagination, mới nhất trước",
+        "summary": "Lịch sử giao dịch ví (nạp/cấn trừ/hoàn/tất toán/chuyển khi gộp hồ sơ) — cursor pagination, mới nhất trước",
         "security": [
           {
             "bearerAuth": []
@@ -120913,7 +120913,9 @@
                                   "TOPUP",
                                   "DEDUCT",
                                   "REFUND",
-                                  "SETTLEMENT"
+                                  "SETTLEMENT",
+                                  "TRANSFER_IN",
+                                  "TRANSFER_OUT"
                                 ]
                               },
                               "amount": {
@@ -120955,6 +120957,12 @@
                                   "null"
                                 ]
                               },
+                              "transferPatientCode": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
                               "note": {
                                 "type": [
                                   "string",
@@ -120991,11 +120999,225 @@
                               "encounterId",
                               "cashVoucherId",
                               "voucherNo",
+                              "transferPatientCode",
                               "note",
                               "createdByName",
                               "createdAt",
                               "branchId",
                               "branchName"
+                            ]
+                          }
+                        },
+                        "nextCursor": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "items",
+                        "nextCursor"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền patient.read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/wallet/activity": {
+      "get": {
+        "tags": [
+          "patient-wallet"
+        ],
+        "summary": "Lịch sử thao tác ví (nạp, trừ, hoàn, tất toán, mở lại, gộp hồ sơ) kèm người thực hiện — đọc từ nhật ký, cursor pagination, mới nhất trước",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "patientId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "action": {
+                                "type": "string",
+                                "enum": [
+                                  "TOPPED_UP",
+                                  "DEDUCTED",
+                                  "CREDITED_BACK",
+                                  "SETTLED",
+                                  "REOPENED",
+                                  "MERGE_MOVED",
+                                  "MERGE_TRANSFER_IN",
+                                  "MERGE_TRANSFER_OUT"
+                                ]
+                              },
+                              "occurredAt": {
+                                "type": "string"
+                              },
+                              "actorName": {
+                                "type": "string"
+                              },
+                              "amount": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "documentNo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "counterpartPatientCode": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "reopenReason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "TOPUP",
+                                  "MERGE",
+                                  null
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "action",
+                              "occurredAt",
+                              "actorName",
+                              "amount",
+                              "documentNo",
+                              "counterpartPatientCode",
+                              "reopenReason"
                             ]
                           }
                         },
@@ -121328,7 +121550,7 @@
         "tags": [
           "patient-wallet"
         ],
-        "summary": "Nạp tạm ứng — tự tạo ví nếu bệnh nhân chưa từng có, sinh phiếu thu quỹ (cash_voucher) thật",
+        "summary": "Nạp tạm ứng — tự tạo ví nếu bệnh nhân chưa từng có, sinh phiếu thu quỹ (cash_voucher) thật; ví đã tất toán chỉ nạp được khi gửi reopenClosed=true (mở lại ví)",
         "security": [
           {
             "bearerAuth": []
@@ -121358,6 +121580,9 @@
                   },
                   "note": {
                     "type": "string"
+                  },
+                  "reopenClosed": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -121594,7 +121819,7 @@
             }
           },
           "409": {
-            "description": "Ví đã khoá (WALLET_CLOSED)",
+            "description": "Ví đã tất toán mà không gửi reopenClosed=true (WALLET_CLOSED)",
             "content": {
               "application/json": {
                 "schema": {

@@ -8,8 +8,15 @@ export interface CreateWalletTransactionData {
   balanceAfter: bigint;
   invoiceId?: string | null;
   cashVoucherId?: string | null;
+  /** Ví bên kia của dòng chuyển khi gộp hồ sơ (TRANSFER_IN/TRANSFER_OUT, #343). */
+  transferWalletId?: string | null;
   note?: string | null;
 }
+
+/** Đổi trạng thái ví cùng lúc cập nhật số dư: khoá khi tất toán / gộp hồ sơ chuyển hết số dư đi, hoặc mở lại ví đã khoá (#343). */
+export type WalletStatusChange = { closedAt: Date } | 'REOPEN';
+
+export type WalletActivityRow = { id: string; action: string; actorId: string | null; beforeJson: Prisma.JsonValue; afterJson: Prisma.JsonValue; occurredAt: Date };
 
 export interface WalletTotals {
   totalToppedUp: bigint;
@@ -21,6 +28,7 @@ export interface WalletTotals {
 export interface WalletTransactionRow extends WalletTransaction {
   invoice: { invoiceNo: string; encounterId: string | null; branchId: string; branch: { name: string } } | null;
   cashVoucher: { voucherNo: string; cashAccount: { branchId: string; branch: { name: string } } } | null;
+  transferWallet: { patient: { patientCode: string } } | null;
 }
 
 export interface WalletListRow extends PatientWallet {
@@ -62,13 +70,19 @@ export class PatientWalletRepository {
     expectedVersion: number,
     actorId: string,
     newBalance: bigint,
-    close?: { closedAt: Date },
+    statusChange?: WalletStatusChange,
   ): Promise<number> {
+    const statusData =
+      statusChange === 'REOPEN'
+        ? { status: 'ACTIVE' as PatientWalletStatus, closedAt: null }
+        : statusChange
+          ? { status: 'CLOSED' as PatientWalletStatus, closedAt: statusChange.closedAt }
+          : {};
     const result = await tx.patientWallet.updateMany({
       where: { tenantId, id, version: expectedVersion, deletedAt: null },
       data: {
         balance: newBalance,
-        ...(close ? { status: 'CLOSED' as PatientWalletStatus, closedAt: close.closedAt } : {}),
+        ...statusData,
         updatedBy: actorId,
         version: { increment: 1 },
       },
@@ -99,6 +113,7 @@ export class PatientWalletRepository {
         balanceAfter: data.balanceAfter,
         invoiceId: data.invoiceId ?? null,
         cashVoucherId: data.cashVoucherId ?? null,
+        transferWalletId: data.transferWalletId ?? null,
         note: data.note ?? null,
         createdBy: actorId,
         updatedBy: actorId,
@@ -150,11 +165,39 @@ export class PatientWalletRepository {
       include: {
         invoice: { select: { invoiceNo: true, encounterId: true, branchId: true, branch: { select: { name: true } } } },
         cashVoucher: { select: { voucherNo: true, cashAccount: { select: { branchId: true, branch: { select: { name: true } } } } } },
+        transferWallet: { select: { patient: { select: { patientCode: true } } } },
       },
       orderBy: { id: 'desc' },
       take: params.take,
       ...(params.cursor ? { cursor: { id: params.cursor }, skip: 1 } : {}),
     });
+  }
+
+  /**
+   * "Lịch sử thao tác ví" (#343 (d)) — đọc nhật ký `audit_log` của đúng ví, chỉ các hành động ví hiện
+   * trên tab Ví (không gồm xuất Excel...). Dùng index `(tenant_id, entity_type, entity_id, occurred_at)`.
+   */
+  listActivity(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    walletId: string,
+    actions: readonly string[],
+    params: { cursor?: string; take: number },
+  ): Promise<WalletActivityRow[]> {
+    return tx.auditLog.findMany({
+      where: { tenantId, entityType: 'patient_wallet', entityId: walletId, action: { in: [...actions] } },
+      select: { id: true, action: true, actorId: true, beforeJson: true, afterJson: true, occurredAt: true },
+      orderBy: [{ occurredAt: 'desc' }, { id: 'desc' }],
+      take: params.take,
+      ...(params.cursor ? { cursor: { id: params.cursor }, skip: 1 } : {}),
+    });
+  }
+
+  /** Số hoá đơn cho dòng "Trừ ví"/"Hoàn lại ví" của lịch sử thao tác — nhật ký chỉ lưu `invoiceId`. */
+  async invoiceNumbers(tx: Prisma.TransactionClient, tenantId: string, invoiceIds: string[]): Promise<Map<string, string>> {
+    if (invoiceIds.length === 0) return new Map();
+    const rows = await tx.invoice.findMany({ where: { tenantId, id: { in: invoiceIds } }, select: { id: true, invoiceNo: true } });
+    return new Map(rows.map((r) => [r.id, r.invoiceNo]));
   }
 
   /** Trang "Ví tạm ứng" tổng hợp — `q` khớp `patientCode`/`phone` (startsWith, `qRaw`) hoặc tên đã

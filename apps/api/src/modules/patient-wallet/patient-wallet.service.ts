@@ -15,6 +15,8 @@ import {
   type ReferenceCatalogReaderPort,
 } from '@nexamed/core';
 import type {
+  ListWalletActivityQuery,
+  ListWalletActivityResponse,
   ListWalletsQuery,
   ListWalletsResponse,
   ListWalletTransactionsQuery,
@@ -24,6 +26,7 @@ import type {
   SettleWalletResponse,
   TopUpWalletRequest,
   TopUpWalletResponse,
+  WalletActivityAction,
 } from '@nexamed/shared';
 import type { PatientWallet } from '@prisma/client';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
@@ -33,7 +36,7 @@ import { BusinessCodeService } from '../clinic/business-code.service';
 import { CashAccountRepository } from '../cash-book/cash-account.repository';
 import { CashVoucherRepository } from '../cash-book/cash-voucher.repository';
 import { PatientRepository } from '../patient/patient.repository';
-import { PatientWalletRepository, type WalletTotals } from './patient-wallet.repository';
+import { PatientWalletRepository, type WalletActivityRow, type WalletTotals } from './patient-wallet.repository';
 
 export interface WalletSnapshot {
   id: string;
@@ -206,9 +209,12 @@ export class PatientWalletService {
     paymentMethods: Array<{ code: string; countsAsCash: boolean }>,
     /** Ca thu ngân đang mở + két riêng của người thu — caller lấy qua `CASHIER_SHIFT_READER_PORT` TRƯỚC transaction (port tự mở transaction, #296). */
     shift: { cashierShiftId: string | null; drawerAccountId: string | null },
+    /** Người dùng đã xác nhận "mở lại và nạp" ví đã tất toán (#343) — chỉ endpoint nạp ở tab Ví truyền; Thu ngân không. */
+    reopenClosed = false,
   ): Promise<{ balance: bigint; voucherNo: string; occurredAt: Date }> {
     const wallet = await this.getOrCreate(tx, tenantId, actorId, patientId);
-    if (wallet.status !== 'ACTIVE') {
+    const reopening = wallet.status !== 'ACTIVE';
+    if (reopening && !reopenClosed) {
       throw new WalletClosedError();
     }
     const patient = await this.patientRepository.findById(tx, tenantId, patientId);
@@ -240,9 +246,22 @@ export class PatientWalletService {
       cashierShiftId,
     });
     const newBalance = wallet.balance + amount;
-    const count = await this.walletRepository.updateBalance(tx, tenantId, wallet.id, wallet.version, actorId, newBalance);
+    // Mở lại ví đã tất toán cùng lần cập nhật số dư (một `version`): số dư cũ (nếu có, vd tiền hoàn về sau khi tất toán) vẫn giữ.
+    const count = await this.walletRepository.updateBalance(tx, tenantId, wallet.id, wallet.version, actorId, newBalance, reopening ? 'REOPEN' : undefined);
     if (count === 0) {
       throw new ConcurrentModificationError();
+    }
+    if (reopening) {
+      await writeAuditLog(tx, tenantId, {
+        actorId,
+        action: 'patient_wallet.reopened',
+        entityType: 'patient_wallet',
+        entityId: wallet.id,
+        beforeJson: { status: wallet.status, closedAt: wallet.closedAt?.toISOString() ?? null },
+        afterJson: { status: 'ACTIVE', reason: 'TOPUP' },
+        ip: meta.ip,
+        userAgent: meta.userAgent,
+      });
     }
     await this.walletRepository.createTransaction(tx, tenantId, actorId, {
       walletId: wallet.id,
@@ -273,7 +292,7 @@ export class PatientWalletService {
       this.cashierShiftReader.getCashAccountIdForActor(tenantId, branchId, actorId),
     ]);
     const result = await this.unitOfWork.runInTenantScope(tenantId, (tx) =>
-      this.credit(tx, tenantId, branchId, actorId, dto.patientId, BigInt(dto.amount), dto.paymentMethodCode, dto.cashAccountId, dto.note, meta, paymentMethods, { cashierShiftId, drawerAccountId }),
+      this.credit(tx, tenantId, branchId, actorId, dto.patientId, BigInt(dto.amount), dto.paymentMethodCode, dto.cashAccountId, dto.note, meta, paymentMethods, { cashierShiftId, drawerAccountId }, dto.reopenClosed === true),
     );
     const wallet = await this.getWallet(tenantId, dto.patientId);
     return { wallet: wallet!, voucherNo: result.voucherNo, occurredAt: result.occurredAt.toISOString() };
@@ -397,6 +416,7 @@ export class PatientWalletService {
           encounterId: r.invoice?.encounterId ?? null,
           cashVoucherId: r.cashVoucherId,
           voucherNo: r.cashVoucher?.voucherNo ?? null,
+          transferPatientCode: r.transferWallet?.patient.patientCode ?? null,
           note: r.note,
           createdByName: names.get(r.createdBy) ?? 'Không rõ',
           createdAt: r.createdAt.toISOString(),
@@ -406,6 +426,29 @@ export class PatientWalletService {
         }),
         nextCursor: hasMore && lastRow ? lastRow.id : null,
       };
+  }
+
+  /** "Lịch sử thao tác ví" ở tab Ví (#343 (d)) — cùng quyền xem với sổ giao dịch; ví đi theo bệnh nhân, chung cả công ty. */
+  async listActivity(tenantId: string, patientId: string, query: ListWalletActivityQuery): Promise<ListWalletActivityResponse> {
+    const loaded = await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
+      const wallet = await this.walletRepository.findByPatientId(tx, tenantId, patientId);
+      if (!wallet) return null;
+      const rows = await this.walletRepository.listActivity(tx, tenantId, wallet.id, WALLET_ACTIVITY_AUDIT_ACTIONS, { cursor: query.cursor, take: query.limit + 1 });
+      const invoiceIds = [...new Set(rows.map((r) => jsonString(r.afterJson, 'invoiceId')).filter((id): id is string => id !== null))];
+      return { rows, invoiceNos: await this.walletRepository.invoiceNumbers(tx, tenantId, invoiceIds) };
+    });
+    if (!loaded) {
+      return { items: [], nextCursor: null };
+    }
+    const hasMore = loaded.rows.length > query.limit;
+    const page = hasMore ? loaded.rows.slice(0, query.limit) : loaded.rows;
+    const actorIds = [...new Set(page.map((r) => r.actorId).filter((id): id is string => id !== null))];
+    // Tên người thực hiện lấy SAU khi transaction đóng — `DOCTOR_DIRECTORY_PORT` tự mở transaction riêng (docs/DECISIONS.md #264).
+    const names = actorIds.length > 0 ? await this.doctorDirectory.getUserFullNames(tenantId, actorIds) : new Map<string, string>();
+    return {
+      items: page.map((r) => toWalletActivity(r, names, loaded.invoiceNos)),
+      nextCursor: hasMore ? (page[page.length - 1]?.id ?? null) : null,
+    };
   }
 
   /** Trang "Ví tạm ứng" tổng hợp (Sổ quỹ & Thu chi) — quyền `patient_wallet.settle`. */
@@ -457,4 +500,41 @@ export class PatientWalletService {
       };
     });
   }
+}
+
+/** Hành động nhật ký của ví ↔ thao tác hiện ở "Lịch sử thao tác ví". */
+const WALLET_ACTIVITY_BY_AUDIT_ACTION: Record<string, WalletActivityAction> = {
+  'patient_wallet.topped_up': 'TOPPED_UP',
+  'patient_wallet.deducted': 'DEDUCTED',
+  'patient_wallet.credited_back': 'CREDITED_BACK',
+  'patient_wallet.settled': 'SETTLED',
+  'patient_wallet.reopened': 'REOPENED',
+  'patient_wallet.merge_moved': 'MERGE_MOVED',
+  'patient_wallet.merge_transfer_in': 'MERGE_TRANSFER_IN',
+  'patient_wallet.merge_transfer_out': 'MERGE_TRANSFER_OUT',
+};
+const WALLET_ACTIVITY_AUDIT_ACTIONS = Object.keys(WALLET_ACTIVITY_BY_AUDIT_ACTION);
+
+function jsonString(json: Prisma.JsonValue, key: string): string | null {
+  if (json === null || typeof json !== 'object' || Array.isArray(json)) return null;
+  const value = json[key];
+  return typeof value === 'string' ? value : null;
+}
+
+function toWalletActivity(row: WalletActivityRow, names: Map<string, string>, invoiceNos: Map<string, string>) {
+  const action = WALLET_ACTIVITY_BY_AUDIT_ACTION[row.action] ?? 'TOPPED_UP';
+  // Số tiền lưu dạng chuỗi (bigint) dưới các khoá khác nhau tuỳ hành động.
+  const rawAmount = jsonString(row.afterJson, 'amount') ?? jsonString(row.afterJson, 'refundedAmount') ?? jsonString(row.afterJson, 'balance');
+  const invoiceId = jsonString(row.afterJson, 'invoiceId');
+  const reason = jsonString(row.afterJson, 'reason');
+  return {
+    id: row.id,
+    action,
+    occurredAt: row.occurredAt.toISOString(),
+    actorName: (row.actorId && names.get(row.actorId)) ?? 'Không rõ',
+    amount: rawAmount === null ? null : Number(rawAmount),
+    documentNo: jsonString(row.afterJson, 'voucherNo') ?? (invoiceId ? (invoiceNos.get(invoiceId) ?? null) : null),
+    counterpartPatientCode: jsonString(row.afterJson, 'fromPatientCode') ?? jsonString(row.afterJson, 'toPatientCode'),
+    reopenReason: action === 'REOPENED' ? (reason === 'MERGE' ? ('MERGE' as const) : ('TOPUP' as const)) : null,
+  };
 }

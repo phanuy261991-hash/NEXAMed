@@ -2,7 +2,7 @@ import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClie
 import type { ListWalletsQuery, SettleWalletRequest, TopUpWalletRequest } from '@nexamed/shared';
 import { useAppConfig } from '../../app/AppConfigProvider';
 import { queryKey } from '../../shared/api/query-keys';
-import { getWallet, listWalletTransactions, listWallets, settleWallet, topUpWallet } from './patient-wallet.api';
+import { getWallet, listWalletActivity, listWalletTransactions, listWallets, settleWallet, topUpWallet } from './patient-wallet.api';
 
 const WALLET_TRANSACTIONS_LIMIT = 20;
 const WALLET_LIST_LIMIT = 50;
@@ -27,6 +27,18 @@ export function useWalletTransactionsQuery(patientId: string) {
   });
 }
 
+/** "Lịch sử thao tác ví" ở tab Ví (#343 (d)) — đọc từ nhật ký, cùng cỡ trang với sổ giao dịch. */
+export function useWalletActivityQuery(patientId: string) {
+  const { tenantId } = useAppConfig();
+  return useInfiniteQuery({
+    queryKey: queryKey(tenantId, 'wallet', 'activity', patientId),
+    queryFn: ({ pageParam }: { pageParam: string | undefined }) => listWalletActivity(patientId, pageParam, WALLET_TRANSACTIONS_LIMIT),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    enabled: patientId !== '',
+  });
+}
+
 /** Trang "Ví tạm ứng" tổng hợp (Sổ quỹ & Thu chi) — cursor pagination, giữ kết quả cũ khi đổi bộ lọc. */
 export function useWalletListQuery(filters: Omit<ListWalletsQuery, 'cursor' | 'limit'>) {
   const { tenantId } = useAppConfig();
@@ -43,6 +55,7 @@ export function useWalletListQuery(filters: Omit<ListWalletsQuery, 'cursor' | 'l
 function invalidateWallet(queryClient: ReturnType<typeof useQueryClient>, tenantId: string, patientId: string) {
   void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'wallet', 'detail', patientId) });
   void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'wallet', 'transactions', patientId) });
+  void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'wallet', 'activity', patientId) });
   void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'wallet', 'list') });
 }
 

@@ -4136,6 +4136,7 @@ model PatientWallet {
   // Composite FK (tenant_id, patient_id) -> patient(tenant_id, id): chống trỏ chéo tenant.
   patient      Patient             @relation(fields: [tenantId, patientId], references: [tenantId, id])
   transactions WalletTransaction[]
+  transferTransactions WalletTransaction[] @relation("WalletTransactionTransferWallet")
 
   @@unique([tenantId, id])
   @@unique([tenantId, patientId])
@@ -4147,6 +4148,9 @@ enum WalletTransactionType {
   DEDUCT
   REFUND
   SETTLEMENT
+  // Chuyển số dư giữa 2 ví khi gộp hồ sơ (#343): ví hồ sơ giữ lại nhận (IN), ví hồ sơ bị gộp chuyển đi (OUT). Không đụng két.
+  TRANSFER_IN
+  TRANSFER_OUT
 
   @@map("wallet_transaction_type")
 }
@@ -4166,6 +4170,8 @@ model WalletTransaction {
   balanceAfter  BigInt                @map("balance_after")
   invoiceId     String?               @map("invoice_id") @db.Uuid
   cashVoucherId String?               @map("cash_voucher_id") @db.Uuid
+  // Ví BÊN KIA của dòng chuyển số dư khi gộp hồ sơ (TRANSFER_IN/TRANSFER_OUT, #343) — CHỈ dòng chuyển có, không phiếu thu/phiếu quỹ (CHECK ở migration).
+  transferWalletId String?            @map("transfer_wallet_id") @db.Uuid
   note          String?
 
   // 8 cột bắt buộc
@@ -4180,6 +4186,8 @@ model WalletTransaction {
   tenant      Tenant        @relation(fields: [tenantId], references: [id])
   // Composite FK (tenant_id, wallet_id) -> patient_wallet(tenant_id, id): chống trỏ chéo tenant.
   wallet      PatientWallet @relation(fields: [tenantId, walletId], references: [tenantId, id])
+  // Composite FK (tenant_id, transfer_wallet_id) -> patient_wallet(tenant_id, id), NULLABLE.
+  transferWallet PatientWallet? @relation("WalletTransactionTransferWallet", fields: [tenantId, transferWalletId], references: [tenantId, id])
   // Composite FK (tenant_id, invoice_id) -> invoice(tenant_id, id), NULLABLE.
   invoice     Invoice?      @relation(fields: [tenantId, invoiceId], references: [tenantId, id])
   // Composite FK (tenant_id, cash_voucher_id) -> cash_voucher(tenant_id, id), NULLABLE.

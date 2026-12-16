@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
-import { ConcurrentModificationError, PatientAlreadyMergedError, PatientMergeSourceWalletHasBalanceError } from '@nexamed/core';
+import { ConcurrentModificationError, PatientAlreadyMergedError } from '@nexamed/core';
 import type { MergePatientsRequest, MergePatientsResponse } from '@nexamed/shared';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
@@ -56,8 +56,7 @@ export class PatientMergeService {
       if (source.mergedIntoId !== null || target.mergedIntoId !== null) {
         throw new PatientAlreadyMergedError();
       }
-      // Ví trước tiên: trường hợp bị chặn (ví nguồn còn tiền) báo ngay, trước khi chuyển bất cứ thứ gì.
-      const walletOutcome = await this.mergeWallet(tx, tenantId, dto.sourceId, dto.targetId, actorId);
+      const walletOutcome = await this.mergeWallet(tx, tenantId, actorId, source, target, meta);
 
       // Hoá đơn CÓ lượt khám đi theo lượt khám (FK 4 cột ON UPDATE CASCADE); hoá đơn "Gói tiêm" (không lượt khám) và gói đã bán chuyển riêng (#341) —
       // gói đi theo người bệnh, mọi chi nhánh bán, mọi trạng thái (tiền vẫn thuộc chi nhánh đã thu).
@@ -136,24 +135,53 @@ export class PatientMergeService {
   }
 
   /**
-   * Ví tạm ứng (chung cả công ty, 1 ví/bệnh nhân): nguồn không có ví → bỏ qua; đích chưa có ví → chuyển nguyên ví nguồn
-   * (số dư + lịch sử, không sinh phiếu tiền); cả hai có ví → ví nguồn còn tiền thì chặn, hết tiền/đã tất toán thì để lại
-   * hồ sơ nguồn làm lịch sử. Mọi nhánh có ví nguồn đều khoá phiên bản ví để lượt nạp/trừ song song không lọt vào.
+   * Ví tạm ứng (chung cả công ty, 1 ví/bệnh nhân; docs/DECISIONS.md #342, #343): nguồn không có ví → bỏ qua; đích chưa có ví → chuyển
+   * nguyên ví nguồn (số dư + lịch sử, không sinh phiếu tiền); cả hai có ví mà ví nguồn còn tiền → CHUYỂN SỐ DƯ sang ví đích (dòng
+   * TRANSFER_OUT/TRANSFER_IN, không đụng két), ví đích đang khoá thì tự mở lại, ví nguồn về 0 và khoá; ví nguồn hết tiền → để lại hồ sơ
+   * nguồn làm lịch sử. Mọi nhánh có ví nguồn đều khoá phiên bản ví để lượt nạp/trừ song song không lọt vào.
    */
-  private async mergeWallet(tx: Prisma.TransactionClient, tenantId: string, sourceId: string, targetId: string, actorId: string): Promise<'NONE' | 'MOVED' | 'KEPT_ON_SOURCE'> {
+  private async mergeWallet(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    actorId: string,
+    source: { id: string; patientCode: string },
+    target: { id: string; patientCode: string },
+    meta: RequestMeta,
+  ): Promise<{ outcome: 'NONE' | 'MOVED' | 'KEPT_ON_SOURCE' | 'TRANSFERRED'; transferredAmount?: string; targetReopened?: boolean }> {
     const [sourceWallet, targetWallet] = await Promise.all([
-      this.walletRepository.findByPatientId(tx, tenantId, sourceId),
-      this.walletRepository.findByPatientId(tx, tenantId, targetId),
+      this.walletRepository.findByPatientId(tx, tenantId, source.id),
+      this.walletRepository.findByPatientId(tx, tenantId, target.id),
     ]);
-    if (!sourceWallet) return 'NONE';
-    if (targetWallet && sourceWallet.balance > 0n) {
-      throw new PatientMergeSourceWalletHasBalanceError(Number(sourceWallet.balance));
+    if (!sourceWallet) return { outcome: 'NONE' };
+    const audit = (walletId: string, action: string, afterJson: Prisma.InputJsonObject) =>
+      writeAuditLog(tx, tenantId, { actorId, action, entityType: 'patient_wallet', entityId: walletId, afterJson, ip: meta.ip, userAgent: meta.userAgent });
+
+    if (!targetWallet || sourceWallet.balance <= 0n) {
+      const count = await this.walletRepository.lockForMerge(tx, tenantId, sourceWallet.id, sourceWallet.version, actorId, targetWallet ? null : target.id);
+      if (count === 0) {
+        throw new ConcurrentModificationError();
+      }
+      if (targetWallet) return { outcome: 'KEPT_ON_SOURCE' };
+      await audit(sourceWallet.id, 'patient_wallet.merge_moved', { fromPatientCode: source.patientCode, balance: sourceWallet.balance.toString() });
+      return { outcome: 'MOVED' };
     }
-    const count = await this.walletRepository.lockForMerge(tx, tenantId, sourceWallet.id, sourceWallet.version, actorId, targetWallet ? null : targetId);
-    if (count === 0) {
+
+    const amount = sourceWallet.balance;
+    const targetReopened = targetWallet.status !== 'ACTIVE';
+    const targetBalance = targetWallet.balance + amount;
+    const sourceCount = await this.walletRepository.updateBalance(tx, tenantId, sourceWallet.id, sourceWallet.version, actorId, 0n, sourceWallet.status === 'ACTIVE' ? { closedAt: new Date() } : undefined);
+    const targetCount = await this.walletRepository.updateBalance(tx, tenantId, targetWallet.id, targetWallet.version, actorId, targetBalance, targetReopened ? 'REOPEN' : undefined);
+    if (sourceCount === 0 || targetCount === 0) {
       throw new ConcurrentModificationError();
     }
-    return targetWallet ? 'KEPT_ON_SOURCE' : 'MOVED';
+    await this.walletRepository.createTransaction(tx, tenantId, actorId, { walletId: sourceWallet.id, type: 'TRANSFER_OUT', amount, balanceAfter: 0n, transferWalletId: targetWallet.id });
+    await this.walletRepository.createTransaction(tx, tenantId, actorId, { walletId: targetWallet.id, type: 'TRANSFER_IN', amount, balanceAfter: targetBalance, transferWalletId: sourceWallet.id });
+    await audit(sourceWallet.id, 'patient_wallet.merge_transfer_out', { amount: amount.toString(), toPatientCode: target.patientCode });
+    if (targetReopened) {
+      await audit(targetWallet.id, 'patient_wallet.reopened', { status: 'ACTIVE', reason: 'MERGE', closedAt: targetWallet.closedAt?.toISOString() ?? null });
+    }
+    await audit(targetWallet.id, 'patient_wallet.merge_transfer_in', { amount: amount.toString(), fromPatientCode: source.patientCode });
+    return { outcome: 'TRANSFERRED', transferredAmount: amount.toString(), targetReopened };
   }
 }
 
