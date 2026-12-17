@@ -33,3 +33,4 @@ export * from './doctor-shift-closure.port';
 export * from './dose-rules-reader.port';
 export * from './vaccine-pack-billing.port';
 export * from './vaccine-appointment.port';
+export * from './vaccination-order.port';

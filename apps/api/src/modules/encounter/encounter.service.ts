@@ -26,6 +26,7 @@ import {
   EncounterPaymentRequiredError,
   FollowUpDateInvalidError,
   CLINICAL_ORDER_CANCELLATION_PORT,
+  VACCINATION_ORDER_ENCOUNTER_PORT,
   ENCOUNTER_BILLING_READER_PORT,
   PARACLINICAL_PROGRESS_READER_PORT,
   PARACLINICAL_RESULTS_READER_PORT,
@@ -72,6 +73,7 @@ import {
   type MedicalRecordInsurance,
   type PatientMedicalRecordDocument,
   type ClinicalOrderCancellationPort,
+  type VaccinationOrderEncounterPort,
   type EncounterBillingReaderPort,
   type ParaclinicalProgressReaderPort,
   type ParaclinicalResultsReaderPort,
@@ -277,6 +279,7 @@ export class EncounterService {
     @Inject(DOCTOR_SHIFT_CLOSURE_PORT) private readonly doctorShiftClosure: DoctorShiftClosurePort,
     @Inject(ENCOUNTER_BILLING_READER_PORT) private readonly encounterBillingReader: EncounterBillingReaderPort,
     @Inject(CLINICAL_ORDER_CANCELLATION_PORT) private readonly clinicalOrderCancellation: ClinicalOrderCancellationPort,
+    @Inject(VACCINATION_ORDER_ENCOUNTER_PORT) private readonly vaccinationOrders: VaccinationOrderEncounterPort,
     private readonly diagnosisSuggestionService: DiagnosisSuggestionService,
     private readonly printTemplateService: PrintTemplateService,
     private readonly interopService: PrescriptionInteropService,
@@ -426,6 +429,8 @@ export class EncounterService {
       const cancelledInvoiceCount = await this.invoiceRepository.cancelUnpaidForEncounter(tx, tenantId, id, actorId);
       // #219 — đóng dòng chỉ định cận lâm sàng CHƯA BẮT ĐẦU (cùng transaction). Dòng đang làm dở/đã duyệt giữ nguyên; hoá đơn đã thu đi theo luồng hoàn tiền.
       const cancelledOrderItemCount = await this.clinicalOrderCancellation.cancelNotStartedItems(tx, tenantId, id, actorId);
+      // #341 lát 4a — bỏ phiếu chỉ định tiêm nháp, huỷ mũi đã ký mà tiền chưa thu (hoá đơn vừa đóng ở trên); mũi gói trả về gói.
+      await this.vaccinationOrders.releaseForCancelledEncounter(tx, { tenantId, branchId, encounterId: id, actorId });
 
       await writeAuditLog(tx, tenantId, {
         actorId,
@@ -1624,6 +1629,8 @@ export class EncounterService {
       if (primaryCount !== 1) {
         throw new DiagnosisPrimaryRequiredError();
       }
+      // #341 lát 4a — ký chỉ định tiêm là bước riêng: còn phiếu nháp có mũi thì chặn và nhắc (nháp rỗng tự bỏ).
+      await this.vaccinationOrders.assertNoPendingDraft(tx, { tenantId, branchId, encounterId: id, actorId });
 
       // Chữ ký logic cấp TRƯỚC khi chuyển trạng thái để lấy `signedAt` làm mốc năm của "Số lưu trữ" (#269). Số được cấp cùng transaction: `complete()` thất bại (khoá lạc quan) thì rollback cả bộ đếm.
       const signature = await this.signaturePort.sign(tenantId, actorId, { entityType: 'clinical_record', entityId: id });

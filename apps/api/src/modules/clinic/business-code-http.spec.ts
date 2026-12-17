@@ -83,15 +83,15 @@ describe('HTTP e2e — /api/v1/clinic-settings/code-templates', () => {
     expect(res.status).toBe(403);
   });
 
-  it('tenant chưa cấu hình gì → 34 loại mã đúng khuôn mặc định, KHÔNG locked, số bắt đầu = 1', async () => {
+  it('tenant chưa cấu hình gì → 35 loại mã đúng khuôn mặc định, KHÔNG locked, số bắt đầu = 1', async () => {
     const res = await request(app.getHttpServer()).get('/api/v1/clinic-settings/code-templates').set(authed(clinicAdminToken));
     expect(res.status).toBe(200);
     // 10 loại mã cũ + 2 (Ví tạm ứng — WALLET_TOPUP/WALLET_SETTLEMENT) + 1 (Kho Thuốc GĐ2 — STOCK_RECEIPT)
     // + 1 (Kho Thuốc GĐ3 — STOCK_ISSUE) + 1 ("Mã đơn thuốc thật" #169 — PRESCRIPTION)
     // + 1 (Kho Thuốc GĐ4, "Kiểm kê" #170 — STOCK_COUNT) + 1 (Kho Thuốc GĐ4, "Điều chuyển kho" #170 — STOCK_TRANSFER)
     // + 1 (Công nợ NCC Phần D #180/#182 — SUPPLIER_DEBT_ADJUSTMENT) + 1 (Công nợ NCC Phần E #182 câu 3 — SUPPLIER_DEBT_RECONCILIATION)
-    // + 1 (Hoàn tiền một phần #203 — INVOICE_REFUND) + 4 (Cận lâm sàng GĐ1 #212 — TECH_SERVICE_LAB/IMAGING/FUNCTIONAL, LAB_INDICATOR) + 2 (Cận lâm sàng GĐ2 #212 — SERVICE_PACKAGE, PRICE_LIST) + 1 (Cận lâm sàng GĐ3 #212 — CLINICAL_ORDER) + 1 (Lấy mẫu xét nghiệm #220 — SPECIMEN_TUBE) + 1 (Hồ sơ bệnh án #269 — MEDICAL_RECORD) + 1 (Yêu cầu cấp hàng #298 — STOCK_REQUEST) + 1 (Đơn đặt hàng NCC #298 — PURCHASE_ORDER) + 1 (Thêm nhanh mặt hàng #298 — DRUG) + 1 (Gửi mẫu đối tác #291 — LAB_PARTNER_DISPATCH) + 1 (Gói tiêm đã bán #341 — VACCINE_PACK).
-    expect(res.body.data.items).toHaveLength(34);
+    // + 1 (Hoàn tiền một phần #203 — INVOICE_REFUND) + 4 (Cận lâm sàng GĐ1 #212 — TECH_SERVICE_LAB/IMAGING/FUNCTIONAL, LAB_INDICATOR) + 2 (Cận lâm sàng GĐ2 #212 — SERVICE_PACKAGE, PRICE_LIST) + 1 (Cận lâm sàng GĐ3 #212 — CLINICAL_ORDER) + 1 (Lấy mẫu xét nghiệm #220 — SPECIMEN_TUBE) + 1 (Hồ sơ bệnh án #269 — MEDICAL_RECORD) + 1 (Yêu cầu cấp hàng #298 — STOCK_REQUEST) + 1 (Đơn đặt hàng NCC #298 — PURCHASE_ORDER) + 1 (Thêm nhanh mặt hàng #298 — DRUG) + 1 (Gửi mẫu đối tác #291 — LAB_PARTNER_DISPATCH) + 1 (Gói tiêm đã bán #341 — VACCINE_PACK) + 1 (Chỉ định tiêm #341 lát 4a — VACCINATION_ORDER).
+    expect(res.body.data.items).toHaveLength(35);
 
     const patient = res.body.data.items.find((i: { codeType: string }) => i.codeType === 'PATIENT');
     expect(patient).toMatchObject({
@@ -117,6 +117,9 @@ describe('HTTP e2e — /api/v1/clinic-settings/code-templates', () => {
     const pack = res.body.data.items.find((i: { codeType: string }) => i.codeType === 'VACCINE_PACK');
     expect(pack).toMatchObject({ label: 'Mã phiếu gói tiêm', prefix: 'GT', template: 'GT-[Số đếm]', counterDigits: 6, startingValue: 1, locked: false });
     expect(pack.exampleNextCode).toBe('GT-000001');
+    const vaccinationOrder = res.body.data.items.find((i: { codeType: string }) => i.codeType === 'VACCINATION_ORDER');
+    expect(vaccinationOrder).toMatchObject({ label: 'Mã phiếu chỉ định tiêm', template: 'CĐT-[Số đếm]', counterDigits: 6, locked: false });
+    expect(vaccinationOrder.exampleNextCode).toBe('CĐT-000001');
 
     // "Sổ quỹ & Thu chi" GĐ2 — CASH_TRANSFER (Chuyển quỹ, prefix PCK); Ví tạm ứng —
     // WALLET_TOPUP/WALLET_SETTLEMENT; Kho Thuốc GĐ2 — STOCK_RECEIPT; Kho Thuốc GĐ3 — STOCK_ISSUE;
@@ -165,6 +168,8 @@ describe('HTTP e2e — /api/v1/clinic-settings/code-templates', () => {
         'LAB_PARTNER_DISPATCH',
         // Gói tiêm đã bán (#341 lát 3b) — số phiếu GT-000042.
         'VACCINE_PACK',
+        // Chỉ định tiêm ở màn khám (#341 lát 4a) — số phiếu CĐT-000087.
+        'VACCINATION_ORDER',
         'WALLET_SETTLEMENT',
         'WALLET_TOPUP',
       ].sort(),

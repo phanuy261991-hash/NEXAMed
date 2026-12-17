@@ -26,6 +26,7 @@ export * from './drug-interaction';
 export * from './vaccine';
 export * from './vaccine-pack';
 export * from './vaccine-pack-sale';
+export * from './vaccination-order';
 export * from './allergen';
 export * from './geo';
 export * from './icd10';

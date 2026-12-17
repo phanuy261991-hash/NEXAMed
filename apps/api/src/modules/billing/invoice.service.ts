@@ -105,6 +105,7 @@ function lineSourceOf(line: InvoiceWithLines['lines'][number]): InvoiceDto['line
   if (line.sourceServiceItemId !== null) return 'SERVICE';
   if (line.sourceStockIssueLineId !== null) return 'DRUG';
   if (line.sourceVaccinePackId !== null || line.sourceVaccinePackChangeId !== null) return 'VACCINE_PACK';
+  if (line.sourceVaccinationOrderItemId !== null) return 'VACCINATION';
   return 'PARACLINICAL';
 }
 
@@ -183,6 +184,7 @@ export function toInvoiceResponse(row: InvoiceWithLines, otherInvoices: OtherInv
       lineSource: lineSourceOf(line),
       stockIssueNo: line.sourceStockIssueLine?.issue.issueNo ?? null,
       clinicalOrderNo: line.sourceOrderItem?.order.orderNo ?? line.sourceOrderPackage?.order.orderNo ?? null,
+      vaccinationOrderNo: line.sourceVaccinationOrderItem?.order.orderNo ?? null,
       netAmount: lineNets[index] ?? 0,
       refundedQuantity: refundedByLine.get(line.id)?.quantity ?? 0,
       refundedAmount: refundedByLine.get(line.id)?.amount ?? 0,

@@ -614,6 +614,11 @@ import {
   updatePriceListRequestSchema,
   updateServicePackageRequestSchema,
   getClinicalOrderResponseSchema,
+  getVaccinationOrderResponseSchema,
+  saveVaccinationOrderRequestSchema,
+  signVaccinationOrderRequestSchema,
+  cancelVaccinationOrderItemRequestSchema,
+  vaccinationQuickPackRequestSchema,
   saveClinicalOrderRequestSchema,
   getParaclinicalResultResponseSchema,
   itemsByGroupsRequestSchema,
@@ -8528,6 +8533,98 @@ registry.registerPath({
 // Cận lâm sàng GĐ3 — Chỉ định của bác sĩ (docs/DECISIONS.md #212)
 // ---------------------------------------------------------------------------------------------
 const clinicalOrderParams = z.object({ encounterId: z.string().uuid() });
+
+// ---- Chỉ định tiêm (#341 lát 4a) ----
+const vaccinationOrderParams = z.object({ encounterId: z.string().uuid() });
+const vaccinationOrderRefParams = z.object({ encounterId: z.string().uuid(), orderId: z.string().uuid() });
+const vaccinationOrderCommon = {
+  401: errorResponse('Thiếu hoặc sai access token'),
+  404: errorResponse('Không tìm thấy lượt khám/phiếu (không tồn tại, thuộc chi nhánh/công ty khác hoặc ngoài phạm vi bác sĩ)'),
+};
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/encounters/{encounterId}/vaccination-orders',
+  tags: ['vaccination-order'],
+  summary: 'Chỉ định tiêm của lượt khám: các phiếu (phiếu nháp nếu có ở cuối), mũi gói chỉ định được (gói ở chi nhánh đang làm việc), danh mục vắc-xin cho mũi tiêm lẻ (giá hôm nay, mũi gợi ý)',
+  security: [{ bearerAuth: [] }],
+  request: { params: vaccinationOrderParams },
+  responses: { 200: jsonResponse('Thành công', envelope(getVaccinationOrderResponseSchema)), 403: errorResponse('Không có quyền clinical_order.read'), 409: errorResponse('Chưa bật gói Tiêm chủng'), ...vaccinationOrderCommon },
+});
+
+registry.registerPath({
+  method: 'put',
+  path: '/api/v1/encounters/{encounterId}/vaccination-orders/draft',
+  tags: ['vaccination-order'],
+  summary: '"Lưu nháp" chỉ định tiêm: thay toàn bộ mũi của phiếu nháp (tạo phiếu nháp/phiếu bổ sung nếu chưa có). Mũi gói bị bỏ tick ghi nhật ký kèm lý do',
+  security: [{ bearerAuth: [] }],
+  request: { params: vaccinationOrderParams, body: { content: { 'application/json': { schema: saveVaccinationOrderRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Lưu thành công', envelope(getVaccinationOrderResponseSchema)),
+    403: errorResponse('Không có quyền clinical_order.create'),
+    409: errorResponse('Lượt khám không đang khám, phiếu vừa đổi ở nơi khác hoặc chưa bật gói Tiêm chủng'),
+    422: errorResponse('Mũi không hợp lệ (VACCINATION_ORDER_ITEM_INVALID): gói không dùng được, chưa đủ tuổi/khoảng cách, thiếu lý do tiêm lẻ…'),
+    ...vaccinationOrderCommon,
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/encounters/{encounterId}/vaccination-orders/draft/sign',
+  tags: ['vaccination-order'],
+  summary: '"In & ký phiếu chỉ định tiêm": ký phiếu nháp (lượt khám vẫn đang khám), chốt giá tiêm lẻ và ghi tiền vào Thu ngân ngay',
+  security: [{ bearerAuth: [] }],
+  request: { params: vaccinationOrderParams, body: { content: { 'application/json': { schema: signVaccinationOrderRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Đã ký', envelope(getVaccinationOrderResponseSchema)),
+    403: errorResponse('Không có quyền clinical_order.create'),
+    409: errorResponse('Lượt khám không đang khám hoặc phiếu vừa đổi ở nơi khác'),
+    422: errorResponse('Sản phẩm chưa có giá bán / gói không còn dùng được (VACCINATION_ORDER_ITEM_INVALID)'),
+    ...vaccinationOrderCommon,
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/encounters/{encounterId}/vaccination-orders/quick-pack',
+  tags: ['vaccination-order'],
+  summary: '"Tạo gói nhanh tại đây": chốt gói tiêm cho bệnh nhân của lượt khám (chờ thanh toán) và thêm mũi hôm nay vào phiếu nháp — một transaction. Cần thêm quyền vaccine_pack.sell',
+  security: [{ bearerAuth: [] }],
+  request: { params: vaccinationOrderParams, body: { content: { 'application/json': { schema: vaccinationQuickPackRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Đã tạo gói và lưu nháp', envelope(getVaccinationOrderResponseSchema)),
+    400: errorResponse('Gói không hợp lệ (mũi/sản phẩm/giá)'),
+    403: errorResponse('Không có quyền clinical_order.create hoặc vaccine_pack.sell'),
+    409: errorResponse('Lượt khám không đang khám hoặc phiếu vừa đổi ở nơi khác'),
+    422: errorResponse('Mũi hôm nay không hợp lệ (VACCINATION_ORDER_ITEM_INVALID)'),
+    ...vaccinationOrderCommon,
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/encounters/{encounterId}/vaccination-orders/{orderId}/items/{itemId}/cancel',
+  tags: ['vaccination-order'],
+  summary: '"Huỷ chỉ định" một mũi của phiếu đã ký (bắt buộc lý do): gỡ dòng tiền chưa thu, mũi gói trả về gói',
+  security: [{ bearerAuth: [] }],
+  request: { params: vaccinationOrderRefParams.extend({ itemId: z.string().uuid() }), body: { content: { 'application/json': { schema: cancelVaccinationOrderItemRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Đã huỷ', envelope(getVaccinationOrderResponseSchema)),
+    403: errorResponse('Không có quyền clinical_order.create'),
+    409: errorResponse('Mũi đã thu tiền / đã huỷ (VACCINATION_ORDER_LOCKED) hoặc phiếu vừa đổi ở nơi khác'),
+    ...vaccinationOrderCommon,
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/encounters/{encounterId}/vaccination-orders/{orderId}/print',
+  tags: ['vaccination-order'],
+  summary: 'Ghi audit mỗi lần in phiếu chỉ định tiêm đã ký (web tự dựng bản in)',
+  security: [{ bearerAuth: [] }],
+  request: { params: vaccinationOrderRefParams },
+  responses: { 200: jsonResponse('Đã ghi audit', envelope(z.object({ ok: z.boolean() }))), 403: errorResponse('Không có quyền clinical_order.read'), ...vaccinationOrderCommon },
+});
 
 registry.registerPath({
   method: 'get',

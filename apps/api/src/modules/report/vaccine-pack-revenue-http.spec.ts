@@ -243,7 +243,7 @@ describe('HTTP e2e — tiền gói tiêm trên Tổng quan và báo cáo', () =>
 
     await privileged.$transaction((tx) => setTenantModulePacks(tx, fixture.tenantB.id, SYSTEM_TEST_ACTOR, ['vaccination']));
     const after = await get(tenantBToken, 'reports/dashboard/owner');
-    expect(groupMap(after.collectedByGroup)).toEqual({ EXAM: 0, PARACLINICAL: 0, DRUG: 0, PACKAGE: 0, VACCINE_PACK: 0 });
+    expect(groupMap(after.collectedByGroup)).toEqual({ EXAM: 0, PARACLINICAL: 0, DRUG: 0, PACKAGE: 0, VACCINE_PACK: 0, VACCINATION: 0 });
     expect((await get(tenantBToken, `reports/revenue/by-period?${RANGE}`)).totals.byGroup.VACCINE_PACK).toBe(0);
   });
 });

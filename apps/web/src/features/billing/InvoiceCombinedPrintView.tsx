@@ -21,6 +21,10 @@ function groupTitle(invoice: Invoice): string {
     const orderNos = [...new Set(invoice.lines.map((l) => l.clinicalOrderNo).filter((n): n is string => n !== null))];
     return `Cận lâm sàng${orderNos.length > 0 ? ` · Phiếu chỉ định ${orderNos.join(', ')}` : ''} · ${invoice.invoiceNo}`;
   }
+  if (invoice.invoiceType === 'VACCINATION') {
+    const orderNos = [...new Set(invoice.lines.map((l) => l.vaccinationOrderNo).filter((n): n is string => n !== null))];
+    return `Tiêm chủng${orderNos.length > 0 ? ` · Phiếu chỉ định tiêm ${orderNos.join(', ')}` : ''} · ${invoice.invoiceNo}`;
+  }
   const issueNos = [...new Set(invoice.lines.map((l) => l.stockIssueNo).filter((n): n is string => n !== null))];
   return `Tiền thuốc${issueNos.length > 0 ? ` · Phiếu xuất ${issueNos.join(', ')}` : ''} · ${invoice.invoiceNo}`;
 }

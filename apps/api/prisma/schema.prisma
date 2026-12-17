@@ -167,6 +167,8 @@ model Tenant {
   vaccinePacks                VaccinePack[]
   vaccinePackItems            VaccinePackItem[]
   vaccinePackChanges          VaccinePackChange[]
+  vaccinationOrders           VaccinationOrder[]
+  vaccinationOrderItems       VaccinationOrderItem[]
   patientExternalMedications  PatientExternalMedication[]
   patientDocuments            PatientDocument[]
   patientDocumentFolders      PatientDocumentFolder[]
@@ -1434,6 +1436,7 @@ model Patient {
   encounters          Encounter[]
   invoices            Invoice[]
   vaccinePacks        VaccinePack[]
+  vaccinationOrders   VaccinationOrder[]
   // Dị nguyên đã biết (Sprint 4, chốt 2026-08-25) — xem model PatientAllergen.
   allergens           PatientAllergen[]
   // Bệnh lý nền + thói quen/lối sống, tiền sử gia đình có cấu trúc (Sprint 5) — xem model
@@ -1530,25 +1533,25 @@ model Appointment {
   createdBy     String    @map("created_by") @db.Uuid
   updatedBy     String    @map("updated_by") @db.Uuid
 
-  tenant          Tenant        @relation(fields: [tenantId], references: [id])
-  branch          Branch        @relation(fields: [tenantId, branchId], references: [tenantId, id])
+  tenant           Tenant            @relation(fields: [tenantId], references: [id])
+  branch           Branch            @relation(fields: [tenantId, branchId], references: [tenantId, id])
   // Composite FK (tenant_id, patient_id/doctor_id/room_id) -> ...(tenant_id, id): chống trỏ chéo
   // tenant (C5, docs/ERD.md mục 4), room_id/patient_id nullable nên FK chỉ áp khi có giá trị.
-  patient         Patient?      @relation(fields: [tenantId, patientId], references: [tenantId, id])
-  doctor          UserAccount?  @relation("AppointmentDoctor", fields: [tenantId, doctorId], references: [tenantId, id])
-  room            Room?         @relation(fields: [tenantId, roomId], references: [tenantId, id])
+  patient          Patient?          @relation(fields: [tenantId, patientId], references: [tenantId, id])
+  doctor           UserAccount?      @relation("AppointmentDoctor", fields: [tenantId, doctorId], references: [tenantId, id])
+  room             Room?             @relation(fields: [tenantId, roomId], references: [tenantId, id])
   // Composite FK (tenant_id, rescheduled_from_id) -> appointment(tenant_id, id) — cùng khuôn
   // Patient.mergedInto/mergedFrom (self-relation, phía "nhiều" khai List vì Prisma không biết đây
   // thực ra là 1-1 khi không có unique constraint).
-  rescheduledFrom Appointment?  @relation("AppointmentReschedule", fields: [tenantId, rescheduledFromId], references: [tenantId, id])
-  rescheduledTo   Appointment[] @relation("AppointmentReschedule")
+  rescheduledFrom  Appointment?      @relation("AppointmentReschedule", fields: [tenantId, rescheduledFromId], references: [tenantId, id])
+  rescheduledTo    Appointment[]     @relation("AppointmentReschedule")
   // Prisma bắt buộc khai báo back-relation cho field `Encounter.appointment` — khai dạng LIST
   // (không phải `Encounter?`) vì `appointmentId` không có `@unique` ở phía Prisma (constraint thật
   // là partial unique index raw SQL trên `encounter(tenant_id, appointment_id)`, xem migration —
   // cùng lý do `patient.nationalIdHash` không khai `@unique`). Prisma không biết đây thực ra là
   // quan hệ một-một; DB tự ép đúng ngữ nghĩa đó. Không có nơi nào cần điều hướng qua field này —
   // ReceptionRepository/EncounterRepository tự truy vấn theo `appointmentId`.
-  encounters      Encounter[]
+  encounters       Encounter[]
   vaccinePackItems VaccinePackItem[]
 
   @@unique([tenantId, id])
@@ -1709,6 +1712,7 @@ model Encounter {
   interopKindInfos        EncounterInteropKindInfo[]
   prescriptionSubmissions PrescriptionSubmission[]
   clinicalOrders          ClinicalOrder[]
+  vaccinationOrders       VaccinationOrder[]
   // Thu ngân cơ bản — TỐI ĐA 1 hoá đơn `invoiceType=SERVICE`/lượt khám (BIL-01, PRD mục 4.7), ép
   // bằng partial unique index raw SQL trong migration (`WHERE invoice_type='SERVICE' AND
   // deleted_at IS NULL`, không khai @@unique ở Prisma — cùng lý do patient.nationalIdHash). Kho
@@ -2126,6 +2130,7 @@ model Drug {
   vaccinePackTemplateDrugOf VaccinePackItem[]           @relation("VaccinePackItemTemplateDrug")
   vaccinePackChangesFrom    VaccinePackChange[]         @relation("VaccinePackChangeFromDrug")
   vaccinePackChangesTo      VaccinePackChange[]         @relation("VaccinePackChangeToDrug")
+  vaccinationOrderItems     VaccinationOrderItem[]
   prescriptionItems         PrescriptionItem[]
   prescriptionTemplateItems PrescriptionTemplateItem[]
   units                     DrugUnit[]
@@ -3558,6 +3563,8 @@ enum InvoiceType {
   PARACLINICAL
   // #341 lát 3b — hoá đơn "Gói tiêm": gắn bệnh nhân + chi nhánh bán, KHÔNG lượt khám (loại DUY NHẤT có encounter_id NULL, CHECK ở migration).
   VACCINE_PACK
+  // #341 lát 4a — hoá đơn tiền mũi tiêm lẻ của lượt khám khi hoá đơn khám đã thu (N hoá đơn/lượt khám như PARACLINICAL).
+  VACCINATION
 
   @@map("invoice_type")
 }
@@ -3672,31 +3679,33 @@ model Invoice {
 // chưa cấu hình giá). unitPrice/lineTotal snapshot tại thời điểm tạo, KHÔNG JOIN lại exam_type_price
 // lúc đọc — cùng tinh thần EncounterServiceItem/insuranceSnapshot.
 model InvoiceLine {
-  id                     String  @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  tenantId               String  @map("tenant_id") @db.Uuid
-  invoiceId              String  @map("invoice_id") @db.Uuid
+  id                           String  @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId                     String  @map("tenant_id") @db.Uuid
+  invoiceId                    String  @map("invoice_id") @db.Uuid
   // Kho Thuốc GĐ3 (#163) — đổi NULLABLE: dòng nguồn gốc từ dịch vụ khám (sourceServiceItemId) HOẶC
   // từ Phiếu xuất kho (sourceStockIssueLineId, dưới) — đúng-1-trong-2, CHECK ở migration.
-  sourceServiceItemId    String? @map("source_service_item_id") @db.Uuid
+  sourceServiceItemId          String? @map("source_service_item_id") @db.Uuid
   // Kho Thuốc GĐ3 (#163) — dòng nguồn từ Phiếu xuất kho (tiền thuốc), composite FK bên dưới.
-  sourceStockIssueLineId String? @map("source_stock_issue_line_id") @db.Uuid
+  sourceStockIssueLineId       String? @map("source_stock_issue_line_id") @db.Uuid
   // Cận lâm sàng GĐ3 (#212) — dòng chỉ định lẻ / dòng gói; đúng-1-trong-4 nguồn (CHECK ở migration).
-  sourceOrderItemId      String? @map("source_order_item_id") @db.Uuid
-  sourceOrderPackageId   String? @map("source_order_package_id") @db.Uuid
+  sourceOrderItemId            String? @map("source_order_item_id") @db.Uuid
+  sourceOrderPackageId         String? @map("source_order_package_id") @db.Uuid
   // #341 lát 3b — dòng "Gói tiêm" (cả gói là một dòng); đúng-1-trong-5 nguồn. Một gói chỉ một dòng còn hiệu lực (unique một phần ở migration).
-  sourceVaccinePackId    String? @map("source_vaccine_pack_id") @db.Uuid
+  sourceVaccinePackId          String? @map("source_vaccine_pack_id") @db.Uuid
   // #341 mục 5c — dòng "thu thêm đổi sản phẩm" (một dòng mỗi mũi đổi); đúng-1-trong-6 nguồn, một phiếu đổi chỉ một dòng còn hiệu lực.
-  sourceVaccinePackChangeId String? @map("source_vaccine_pack_change_id") @db.Uuid
+  sourceVaccinePackChangeId    String? @map("source_vaccine_pack_change_id") @db.Uuid
+  // #341 lát 4a — dòng tiền mũi tiêm lẻ (chốt giá lúc ký chỉ định); đúng-1-trong-7 nguồn, một dòng chỉ định chỉ một dòng hoá đơn còn hiệu lực.
+  sourceVaccinationOrderItemId String? @map("source_vaccination_order_item_id") @db.Uuid
   // examTypeCode/examTypeName GIỮ NGUYÊN bắt buộc cho MỌI dòng (kể cả nguồn tiền thuốc — snapshot
   // luôn mã/tên thuốc vào đúng 2 cột này lúc tạo dòng) để không phải sửa lại toàn bộ tầng hiển thị
   // hoá đơn hiện có (`InvoiceService.toInvoiceResponse()`/in phiếu) — chỉ khác Ý NGHĨA theo nguồn.
-  examTypeCode           String  @map("exam_type_code")
-  examTypeName           String  @map("exam_type_name")
-  priceTypeCode          String? @map("price_type_code")
-  unitCode               String? @map("unit_code")
-  unitPrice              BigInt  @map("unit_price")
-  quantity               Int
-  lineTotal              BigInt  @map("line_total")
+  examTypeCode                 String  @map("exam_type_code")
+  examTypeName                 String  @map("exam_type_name")
+  priceTypeCode                String? @map("price_type_code")
+  unitCode                     String? @map("unit_code")
+  unitPrice                    BigInt  @map("unit_price")
+  quantity                     Int
+  lineTotal                    BigInt  @map("line_total")
 
   // Chiết khấu "Từng dịch vụ" — CHỈ dùng khi Invoice.discountType/discountValue đang NULL (2 cách
   // loại trừ lẫn nhau, xem comment model Invoice). NULL = dòng này không chiết khấu (cho phép chiết
@@ -3713,22 +3722,23 @@ model InvoiceLine {
   createdBy     String    @map("created_by") @db.Uuid
   updatedBy     String    @map("updated_by") @db.Uuid
 
-  tenant               Tenant                @relation(fields: [tenantId], references: [id])
+  tenant                     Tenant                @relation(fields: [tenantId], references: [id])
   // Composite FK (tenant_id, invoice_id) -> invoice(tenant_id, id): chống trỏ chéo tenant.
-  invoice              Invoice               @relation(fields: [tenantId, invoiceId], references: [tenantId, id])
+  invoice                    Invoice               @relation(fields: [tenantId, invoiceId], references: [tenantId, id])
   // Composite FK (tenant_id, source_service_item_id) -> encounter_service_item(tenant_id, id):
   // biết nguồn gốc dòng, chống trỏ chéo tenant cùng nguyên tắc mọi FK khác trong file này. NULLABLE
   // từ GĐ3 (#163) — dòng nguồn Phiếu xuất kho dùng sourceStockIssueLine bên dưới thay vào đó.
-  sourceServiceItem    EncounterServiceItem? @relation(fields: [tenantId, sourceServiceItemId], references: [tenantId, id])
+  sourceServiceItem          EncounterServiceItem? @relation(fields: [tenantId, sourceServiceItemId], references: [tenantId, id])
   // Composite FK (tenant_id, source_stock_issue_line_id) -> stock_issue_line(tenant_id, id) — Kho
   // Thuốc GĐ3 (#163), NULLABLE (dòng nguồn dịch vụ khám dùng sourceServiceItem ở trên thay vào đó).
-  sourceStockIssueLine StockIssueLine?       @relation(fields: [tenantId, sourceStockIssueLineId], references: [tenantId, id])
-  sourceOrderItem      ClinicalOrderItem?    @relation(fields: [tenantId, sourceOrderItemId], references: [tenantId, id])
-  sourceOrderPackage   ClinicalOrderPackage? @relation(fields: [tenantId, sourceOrderPackageId], references: [tenantId, id])
-  sourceVaccinePack    VaccinePack?          @relation(fields: [tenantId, sourceVaccinePackId], references: [tenantId, id])
-  sourceVaccinePackChange VaccinePackChange? @relation(fields: [tenantId, sourceVaccinePackChangeId], references: [tenantId, id])
+  sourceStockIssueLine       StockIssueLine?       @relation(fields: [tenantId, sourceStockIssueLineId], references: [tenantId, id])
+  sourceOrderItem            ClinicalOrderItem?    @relation(fields: [tenantId, sourceOrderItemId], references: [tenantId, id])
+  sourceOrderPackage         ClinicalOrderPackage? @relation(fields: [tenantId, sourceOrderPackageId], references: [tenantId, id])
+  sourceVaccinePack          VaccinePack?          @relation(fields: [tenantId, sourceVaccinePackId], references: [tenantId, id])
+  sourceVaccinePackChange    VaccinePackChange?    @relation(fields: [tenantId, sourceVaccinePackChangeId], references: [tenantId, id])
+  sourceVaccinationOrderItem VaccinationOrderItem? @relation(fields: [tenantId, sourceVaccinationOrderItemId], references: [tenantId, id])
   // Hoàn tiền MỘT PHẦN (#203) — các lần hoàn đã áp lên dòng này (tổng quantity = số đã hoàn).
-  refundLines          InvoiceRefundLine[]
+  refundLines                InvoiceRefundLine[]
 
   @@unique([tenantId, id])
   @@map("invoice_line")
@@ -4144,10 +4154,10 @@ model PatientWallet {
   createdBy     String    @map("created_by") @db.Uuid
   updatedBy     String    @map("updated_by") @db.Uuid
 
-  tenant       Tenant              @relation(fields: [tenantId], references: [id])
+  tenant               Tenant              @relation(fields: [tenantId], references: [id])
   // Composite FK (tenant_id, patient_id) -> patient(tenant_id, id): chống trỏ chéo tenant.
-  patient      Patient             @relation(fields: [tenantId, patientId], references: [tenantId, id])
-  transactions WalletTransaction[]
+  patient              Patient             @relation(fields: [tenantId, patientId], references: [tenantId, id])
+  transactions         WalletTransaction[]
   transferTransactions WalletTransaction[] @relation("WalletTransactionTransferWallet")
 
   @@unique([tenantId, id])
@@ -4174,17 +4184,17 @@ enum WalletTransactionType {
 // `balanceAfter` snapshot số dư ví NGAY SAU giao dịch này — phục vụ cột "Số dư sau" ở màn "Ví tạm
 // ứng" mà không phải tính lại từ đầu lịch sử mỗi lần đọc.
 model WalletTransaction {
-  id            String                @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  tenantId      String                @map("tenant_id") @db.Uuid
-  walletId      String                @map("wallet_id") @db.Uuid
-  type          WalletTransactionType
-  amount        BigInt
-  balanceAfter  BigInt                @map("balance_after")
-  invoiceId     String?               @map("invoice_id") @db.Uuid
-  cashVoucherId String?               @map("cash_voucher_id") @db.Uuid
+  id               String                @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId         String                @map("tenant_id") @db.Uuid
+  walletId         String                @map("wallet_id") @db.Uuid
+  type             WalletTransactionType
+  amount           BigInt
+  balanceAfter     BigInt                @map("balance_after")
+  invoiceId        String?               @map("invoice_id") @db.Uuid
+  cashVoucherId    String?               @map("cash_voucher_id") @db.Uuid
   // Ví BÊN KIA của dòng chuyển số dư khi gộp hồ sơ (TRANSFER_IN/TRANSFER_OUT, #343) — CHỈ dòng chuyển có, không phiếu thu/phiếu quỹ (CHECK ở migration).
-  transferWalletId String?            @map("transfer_wallet_id") @db.Uuid
-  note          String?
+  transferWalletId String?               @map("transfer_wallet_id") @db.Uuid
+  note             String?
 
   // 8 cột bắt buộc
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -4195,15 +4205,15 @@ model WalletTransaction {
   createdBy     String    @map("created_by") @db.Uuid
   updatedBy     String    @map("updated_by") @db.Uuid
 
-  tenant      Tenant        @relation(fields: [tenantId], references: [id])
+  tenant         Tenant         @relation(fields: [tenantId], references: [id])
   // Composite FK (tenant_id, wallet_id) -> patient_wallet(tenant_id, id): chống trỏ chéo tenant.
-  wallet      PatientWallet @relation(fields: [tenantId, walletId], references: [tenantId, id])
+  wallet         PatientWallet  @relation(fields: [tenantId, walletId], references: [tenantId, id])
   // Composite FK (tenant_id, transfer_wallet_id) -> patient_wallet(tenant_id, id), NULLABLE.
   transferWallet PatientWallet? @relation("WalletTransactionTransferWallet", fields: [tenantId, transferWalletId], references: [tenantId, id])
   // Composite FK (tenant_id, invoice_id) -> invoice(tenant_id, id), NULLABLE.
-  invoice     Invoice?      @relation(fields: [tenantId, invoiceId], references: [tenantId, id])
+  invoice        Invoice?       @relation(fields: [tenantId, invoiceId], references: [tenantId, id])
   // Composite FK (tenant_id, cash_voucher_id) -> cash_voucher(tenant_id, id), NULLABLE.
-  cashVoucher CashVoucher?  @relation(fields: [tenantId, cashVoucherId], references: [tenantId, id])
+  cashVoucher    CashVoucher?   @relation(fields: [tenantId, cashVoucherId], references: [tenantId, id])
 
   @@unique([tenantId, id])
   @@map("wallet_transaction")
@@ -4609,11 +4619,12 @@ model Vaccine {
   createdBy     String    @map("created_by") @db.Uuid
   updatedBy     String    @map("updated_by") @db.Uuid
 
-  tenant   Tenant           @relation(fields: [tenantId], references: [id])
+  tenant            Tenant                    @relation(fields: [tenantId], references: [id])
   doses             VaccineDose[]
   products          VaccineProduct[]
   packTemplateItems VaccinePackTemplateItem[]
   packItems         VaccinePackItem[]
+  orderItems        VaccinationOrderItem[]
 
   @@unique([tenantId, id])
   @@map("vaccine")
@@ -4726,10 +4737,10 @@ model VaccinePackTemplateItem {
   createdBy     String    @map("created_by") @db.Uuid
   updatedBy     String    @map("updated_by") @db.Uuid
 
-  tenant       Tenant              @relation(fields: [tenantId], references: [id])
-  template     VaccinePackTemplate @relation(fields: [tenantId, templateId], references: [tenantId, id])
-  vaccine      Vaccine             @relation(fields: [tenantId, vaccineId], references: [tenantId, id])
-  defaultDrug  Drug?               @relation(fields: [tenantId, defaultDrugId], references: [tenantId, id])
+  tenant      Tenant              @relation(fields: [tenantId], references: [id])
+  template    VaccinePackTemplate @relation(fields: [tenantId, templateId], references: [tenantId, id])
+  vaccine     Vaccine             @relation(fields: [tenantId, vaccineId], references: [tenantId, id])
+  defaultDrug Drug?               @relation(fields: [tenantId, defaultDrugId], references: [tenantId, id])
 
   @@unique([tenantId, id])
   @@map("vaccine_pack_template_item")
@@ -4780,9 +4791,9 @@ model VaccinePack {
   createdBy     String    @map("created_by") @db.Uuid
   updatedBy     String    @map("updated_by") @db.Uuid
 
-  tenant   Tenant              @relation(fields: [tenantId], references: [id])
-  branch   Branch              @relation(fields: [tenantId, branchId], references: [tenantId, id])
-  patient  Patient?            @relation(fields: [tenantId, patientId], references: [tenantId, id])
+  tenant       Tenant              @relation(fields: [tenantId], references: [id])
+  branch       Branch              @relation(fields: [tenantId, branchId], references: [tenantId, id])
+  patient      Patient?            @relation(fields: [tenantId, patientId], references: [tenantId, id])
   template     VaccinePackTemplate @relation(fields: [tenantId, templateId], references: [tenantId, id])
   items        VaccinePackItem[]
   invoiceLines InvoiceLine[]
@@ -4820,13 +4831,14 @@ model VaccinePackItem {
   createdBy     String    @map("created_by") @db.Uuid
   updatedBy     String    @map("updated_by") @db.Uuid
 
-  tenant       Tenant      @relation(fields: [tenantId], references: [id])
-  pack         VaccinePack @relation(fields: [tenantId, packId], references: [tenantId, id])
-  vaccine      Vaccine     @relation(fields: [tenantId, vaccineId], references: [tenantId, id])
-  drug         Drug?       @relation("VaccinePackItemDrug", fields: [tenantId, drugId], references: [tenantId, id])
-  templateDrug Drug?       @relation("VaccinePackItemTemplateDrug", fields: [tenantId, templateDrugId], references: [tenantId, id])
-  appointment  Appointment? @relation(fields: [tenantId, appointmentId], references: [tenantId, id])
+  tenant       Tenant                 @relation(fields: [tenantId], references: [id])
+  pack         VaccinePack            @relation(fields: [tenantId, packId], references: [tenantId, id])
+  vaccine      Vaccine                @relation(fields: [tenantId, vaccineId], references: [tenantId, id])
+  drug         Drug?                  @relation("VaccinePackItemDrug", fields: [tenantId, drugId], references: [tenantId, id])
+  templateDrug Drug?                  @relation("VaccinePackItemTemplateDrug", fields: [tenantId, templateDrugId], references: [tenantId, id])
+  appointment  Appointment?           @relation(fields: [tenantId, appointmentId], references: [tenantId, id])
   changes      VaccinePackChange[]
+  orderItems   VaccinationOrderItem[]
 
   @@unique([tenantId, id])
   @@map("vaccine_pack_item")
@@ -6009,6 +6021,7 @@ model Branch {
   tenant                     Tenant                      @relation(fields: [tenantId], references: [id])
   invoices                   Invoice[]
   vaccinePacks               VaccinePack[]
+  vaccinationOrders          VaccinationOrder[]
   userBranches               UserBranch[]
   lastBranchUsers            UserAccount[]               @relation("UserLastBranch")
   sessions                   UserSession[]               @relation("SessionBranch")
@@ -6479,4 +6492,74 @@ model ImportAlias {
 
   @@unique([tenantId, id])
   @@map("import_alias")
+}
+
+/// Phiếu chỉ định tiêm của một lượt khám (#341 lát 4a, ERD v2.21). Theo chi nhánh lượt khám; NHÁP → ĐÃ KÝ (ký = Hoàn tất khám).
+model VaccinationOrder {
+  id          String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  branchId    String    @map("branch_id") @db.Uuid
+  encounterId String    @map("encounter_id") @db.Uuid
+  patientId   String    @map("patient_id") @db.Uuid
+  orderNo     String    @map("order_no")
+  status      String    @default("DRAFT")
+  signedAt    DateTime? @map("signed_at") @db.Timestamptz(6)
+  signedBy    String?   @map("signed_by") @db.Uuid
+
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant    Tenant                 @relation(fields: [tenantId], references: [id])
+  branch    Branch                 @relation(fields: [tenantId, branchId], references: [tenantId, id])
+  patient   Patient                @relation(fields: [tenantId, patientId], references: [tenantId, id])
+  // FK 4 cột (tenant_id, encounter_id, branch_id, patient_id) → encounter khai raw SQL ở migration, Prisma chỉ dùng 2 cột.
+  encounter Encounter              @relation(fields: [tenantId, encounterId], references: [tenantId, id])
+  items     VaccinationOrderItem[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, orderNo])
+  @@map("vaccination_order")
+}
+
+/// Một mũi trong phiếu chỉ định tiêm: "Trong gói" (trỏ mũi của gói đã mua, 0 đ) hoặc "Tiêm lẻ" (đơn giá chốt lúc ký).
+model VaccinationOrderItem {
+  id           String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  orderId      String    @map("order_id") @db.Uuid
+  vaccineId    String    @map("vaccine_id") @db.Uuid
+  drugId       String    @map("drug_id") @db.Uuid
+  doseNo       Int       @map("dose_no") @db.SmallInt
+  kind         String
+  packItemId   String?   @map("pack_item_id") @db.Uuid
+  unitPrice    BigInt?   @map("unit_price")
+  singleReason String?   @map("single_reason")
+  note         String?
+  sortOrder    Int       @default(0) @map("sort_order") @db.SmallInt
+  status       String    @default("ORDERED")
+  cancelledAt  DateTime? @map("cancelled_at") @db.Timestamptz(6)
+  cancelledBy  String?   @map("cancelled_by") @db.Uuid
+  cancelReason String?   @map("cancel_reason")
+
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant       Tenant           @relation(fields: [tenantId], references: [id])
+  order        VaccinationOrder @relation(fields: [tenantId, orderId], references: [tenantId, id])
+  vaccine      Vaccine          @relation(fields: [tenantId, vaccineId], references: [tenantId, id])
+  drug         Drug             @relation(fields: [tenantId, drugId], references: [tenantId, id])
+  packItem     VaccinePackItem? @relation(fields: [tenantId, packItemId], references: [tenantId, id])
+  invoiceLines InvoiceLine[]
+
+  @@unique([tenantId, id])
+  @@map("vaccination_order_item")
 }

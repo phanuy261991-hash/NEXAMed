@@ -53,7 +53,7 @@ import type { QuoteData } from './VaccinePackQuotePrintView';
 const LABEL = 'mb-1.5 block text-sm font-semibold text-slate-800';
 const HINT = 'mt-1 text-[13px] text-slate-500';
 /** Bảng nhập liệu kẻ ô đầy đủ (`ui-guidelines.md` 9i). */
-const TH = 'border-r border-slate-300 px-3 py-2 align-middle last:border-r-0';
+export const SALE_TH = 'border-r border-slate-300 px-3 py-2 align-middle last:border-r-0';
 const TD = 'border-r border-slate-200 px-3 py-2 align-middle last:border-r-0';
 const BUYER_MODES = [
   { id: 'PATIENT' as const, label: 'Đã có hồ sơ' },
@@ -290,12 +290,12 @@ export function VaccinePackConsultTab({
             <table className="w-full min-w-[880px] border-collapse text-sm" aria-label="Các mũi trong gói đang tư vấn">
               <thead>
                 <tr className="border-b-2 border-blue-600 bg-slate-200 text-[13px] font-semibold text-slate-700">
-                  <th scope="col" className={`${TH} w-14 text-center`}>Chọn</th>
-                  <th scope="col" className={`${TH} w-[26%] text-left`}>Vắc-xin</th>
-                  <th scope="col" className={`${TH} text-left`}>Sản phẩm (hãng · nước SX)</th>
-                  <th scope="col" className={`${TH} w-24 text-center`}>Mũi</th>
-                  <th scope="col" className={`${TH} w-28 text-center`}>Lịch dự kiến</th>
-                  <th scope="col" className={`${TH} w-32 text-right`}>Đơn giá</th>
+                  <th scope="col" className={`${SALE_TH} w-14 text-center`}>Chọn</th>
+                  <th scope="col" className={`${SALE_TH} w-[26%] text-left`}>Vắc-xin</th>
+                  <th scope="col" className={`${SALE_TH} text-left`}>Sản phẩm (hãng · nước SX)</th>
+                  <th scope="col" className={`${SALE_TH} w-24 text-center`}>Mũi</th>
+                  <th scope="col" className={`${SALE_TH} w-28 text-center`}>Lịch dự kiến</th>
+                  <th scope="col" className={`${SALE_TH} w-32 text-right`}>Đơn giá</th>
                 </tr>
               </thead>
               <tbody>
@@ -410,7 +410,7 @@ export function VaccinePackConsultTab({
   );
 }
 
-function SaleRowView({
+export function SaleRowView({
   row,
   index,
   vaccine,
@@ -624,7 +624,7 @@ function PatientPicker({ value, onChange }: { value: SaleForm['patient']; onChan
   );
 }
 
-function PriceLine({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
+export function PriceLine({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
   return (
     <div className={`flex justify-between gap-3 ${strong ? 'text-base font-semibold text-slate-900' : ''}`}>
       <span className={strong ? '' : 'text-slate-600'}>{label}</span>

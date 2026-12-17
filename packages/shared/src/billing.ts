@@ -27,7 +27,8 @@ export type InvoiceStatus = z.infer<typeof invoiceStatusSchema>;
  */
 // `PARACLINICAL` (Cận lâm sàng GĐ3, #212) — hoá đơn tiền chỉ định cận lâm sàng RIÊNG; cũng là nguồn của dòng (`lineSource`).
 // `VACCINE_PACK` (#341 lát 3b) — hoá đơn "Gói tiêm": gắn bệnh nhân + chi nhánh bán, KHÔNG lượt khám (mọi trường lượt khám bên dưới là `null`).
-export const invoiceTypeSchema = z.enum(['SERVICE', 'DRUG', 'PARACLINICAL', 'VACCINE_PACK']);
+// `VACCINATION` (#341 lát 4a) — hoá đơn tiền mũi tiêm lẻ của lượt khám khi hoá đơn khám đã thu; cũng là nguồn của dòng tiêm lẻ (`lineSource`).
+export const invoiceTypeSchema = z.enum(['SERVICE', 'DRUG', 'PARACLINICAL', 'VACCINE_PACK', 'VACCINATION']);
 export type InvoiceType = z.infer<typeof invoiceTypeSchema>;
 
 /**
@@ -73,6 +74,8 @@ export const invoiceLineSchema = z.object({
   stockIssueNo: z.string().nullable(),
   /** Mã phiếu chỉ định cận lâm sàng nguồn — chỉ có khi `lineSource==='PARACLINICAL'` (nhãn nhóm "Cận lâm sàng — Phiếu CLS..."). */
   clinicalOrderNo: z.string().nullable(),
+  /** Mã phiếu chỉ định tiêm nguồn — chỉ có khi `lineSource==='VACCINATION'` (nhãn nhóm "Tiêm chủng — Phiếu CĐT..."). */
+  vaccinationOrderNo: z.string().nullable(),
   /**
    * Hoàn tiền MỘT PHẦN theo dòng thuốc (#203) — số tiền THẬT của dòng sau khi chia chiết khấu (tổng
    * các dòng luôn khớp `dueAmount` từng đồng, `allocateInvoiceDueToLines()` ở `@nexamed/core`), số

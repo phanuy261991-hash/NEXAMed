@@ -107,6 +107,8 @@ export interface CollectedRowInput {
   sourceOrderItemId: string | null;
   sourceOrderPackageId: string | null;
   sourceVaccinePackId?: string | null;
+  sourceVaccinePackChangeId?: string | null;
+  sourceVaccinationOrderItemId?: string | null;
 }
 
 /** Chia số THỰC THU ròng của từng phiếu vào bốn nhóm theo tỉ trọng dòng, cộng cả kỳ (tổng bốn nhóm luôn bằng tổng thực thu của các phiếu). */
@@ -124,6 +126,8 @@ export function collectedByGroup(rows: readonly CollectedRowInput[]): Record<Rev
         sourceOrderItemId: row.sourceOrderItemId,
         sourceOrderPackageId: row.sourceOrderPackageId,
         sourceVaccinePackId: row.sourceVaccinePackId ?? null,
+        sourceVaccinePackChangeId: row.sourceVaccinePackChangeId ?? null,
+        sourceVaccinationOrderItemId: row.sourceVaccinationOrderItemId ?? null,
       });
     }
     byInvoice.set(row.invoiceId, entry);

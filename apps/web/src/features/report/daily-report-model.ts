@@ -14,6 +14,7 @@ export const REVENUE_GROUP_LABEL: Record<RevenueGroupKey, string> = {
   DRUG: 'Thuốc và vật tư',
   PACKAGE: 'Gói dịch vụ',
   VACCINE_PACK: 'Gói tiêm',
+  VACCINATION: 'Tiêm lẻ',
 };
 
 /** Các nhóm máy chủ trả về cho báo cáo này — "Gói tiêm" (#341) chỉ có khi công ty bật gói Tiêm chủng hoặc có tiền gói tiêm. */

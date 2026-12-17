@@ -22,12 +22,18 @@ describe('classifyInvoiceLine', () => {
     expect(classifyInvoiceLine({ ...none, sourceOrderItemId: 'a' })).toBe('PARACLINICAL');
     expect(classifyInvoiceLine({ ...none, sourceOrderPackageId: 'a' })).toBe('PACKAGE');
     expect(classifyInvoiceLine({ ...none, sourceVaccinePackId: 'a' })).toBe('VACCINE_PACK');
+    // Thu thêm đổi sản phẩm (#341 mục 5c) cùng nhóm Gói tiêm; mũi tiêm lẻ (#341 lát 4a) nhóm Tiêm lẻ.
+    expect(classifyInvoiceLine({ ...none, sourceVaccinePackChangeId: 'a' })).toBe('VACCINE_PACK');
+    expect(classifyInvoiceLine({ ...none, sourceVaccinationOrderItemId: 'a' })).toBe('VACCINATION');
   });
   it('"Gói tiêm" luôn hiện khi bật gói Tiêm chủng; tắt gói thì chỉ hiện khi có số khác 0; nhóm gốc luôn hiện', () => {
     expect(isRevenueGroupShown('VACCINE_PACK', true, [0])).toBe(true);
     expect(isRevenueGroupShown('VACCINE_PACK', false, [0, 0])).toBe(false);
     expect(isRevenueGroupShown('VACCINE_PACK', false, [0, -50_000])).toBe(true);
     expect(isRevenueGroupShown('PACKAGE', false, [0])).toBe(true);
+    expect(isRevenueGroupShown('VACCINATION', true, [0])).toBe(true);
+    expect(isRevenueGroupShown('VACCINATION', false, [0])).toBe(false);
+    expect(isRevenueGroupShown('VACCINATION', false, [120_000])).toBe(true);
   });
   it('không nguồn nào → Khám bệnh (không làm mất tiền khỏi tổng)', () => {
     expect(classifyInvoiceLine(none)).toBe('EXAM');
@@ -72,26 +78,26 @@ describe('allocateCollectionToGroups', () => {
     ];
     const result = allocateCollectionToGroups(900_000, lines); // đã chiết khấu 10% toàn phiếu
     expect(result.EXAM + result.PARACLINICAL + result.DRUG + result.PACKAGE).toBe(900_000);
-    expect(result).toEqual({ EXAM: 180_000, PARACLINICAL: 270_000, DRUG: 450_000, PACKAGE: 0, VACCINE_PACK: 0 });
+    expect(result).toEqual({ EXAM: 180_000, PARACLINICAL: 270_000, DRUG: 450_000, PACKAGE: 0, VACCINE_PACK: 0, VACCINATION: 0 });
   });
 
   it('chiết khấu RIÊNG của dòng làm giảm tỉ trọng của nhóm đó', () => {
     const lines = [line({ sourceServiceItemId: 's', lineTotal: 100_000, discountType: 'PERCENT', discountValue: 50 }), line({ sourceStockIssueLineId: 'd', lineTotal: 50_000 })];
     expect(lineNetWeight(lines[0]!)).toBe(50_000);
-    expect(allocateCollectionToGroups(100_000, lines)).toEqual({ EXAM: 50_000, PARACLINICAL: 0, DRUG: 50_000, PACKAGE: 0, VACCINE_PACK: 0 });
+    expect(allocateCollectionToGroups(100_000, lines)).toEqual({ EXAM: 50_000, PARACLINICAL: 0, DRUG: 50_000, PACKAGE: 0, VACCINE_PACK: 0, VACCINATION: 0 });
   });
 
   it('phiếu không có dòng → dồn vào Khám bệnh', () => {
-    expect(allocateCollectionToGroups(70_000, [])).toEqual({ EXAM: 70_000, PARACLINICAL: 0, DRUG: 0, PACKAGE: 0, VACCINE_PACK: 0 });
+    expect(allocateCollectionToGroups(70_000, [])).toEqual({ EXAM: 70_000, PARACLINICAL: 0, DRUG: 0, PACKAGE: 0, VACCINE_PACK: 0, VACCINATION: 0 });
   });
 
   it('hoá đơn gói tiêm (một dòng nguồn gói) → cả số tiền vào "Gói tiêm"', () => {
-    expect(allocateCollectionToGroups(2_574_500, [line({ sourceVaccinePackId: 'p', lineTotal: 2_574_500 })])).toEqual({ EXAM: 0, PARACLINICAL: 0, DRUG: 0, PACKAGE: 0, VACCINE_PACK: 2_574_500 });
+    expect(allocateCollectionToGroups(2_574_500, [line({ sourceVaccinePackId: 'p', lineTotal: 2_574_500 })])).toEqual({ EXAM: 0, PARACLINICAL: 0, DRUG: 0, PACKAGE: 0, VACCINE_PACK: 2_574_500, VACCINATION: 0 });
   });
 
   it('hoàn tiền (số âm) trừ vào đúng nhóm theo cùng tỉ trọng', () => {
     const lines = [line({ sourceServiceItemId: 's', lineTotal: 100_000 }), line({ sourceStockIssueLineId: 'd', lineTotal: 100_000 })];
-    expect(allocateCollectionToGroups(-100_000, lines)).toEqual({ EXAM: -50_000, PARACLINICAL: 0, DRUG: -50_000, PACKAGE: 0, VACCINE_PACK: 0 });
+    expect(allocateCollectionToGroups(-100_000, lines)).toEqual({ EXAM: -50_000, PARACLINICAL: 0, DRUG: -50_000, PACKAGE: 0, VACCINE_PACK: 0, VACCINATION: 0 });
   });
 });
 

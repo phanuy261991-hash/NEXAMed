@@ -14,6 +14,7 @@ export const REVENUE_GROUP_LABEL: Record<RevenueGroup, string> = {
   DRUG: 'Thuốc và vật tư',
   PACKAGE: 'Gói dịch vụ',
   VACCINE_PACK: 'Gói tiêm',
+  VACCINATION: 'Tiêm lẻ',
 };
 
 export interface DailyVisits {

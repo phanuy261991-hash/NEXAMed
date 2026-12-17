@@ -82,7 +82,7 @@ describe('summarizeRecognizedRevenue', () => {
       },
     ]);
     expect(r.total).toBe(900_000);
-    expect(r.byGroup).toEqual({ EXAM: 360_000, PARACLINICAL: 0, DRUG: 540_000, PACKAGE: 0, VACCINE_PACK: 0 });
+    expect(r.byGroup).toEqual({ EXAM: 360_000, PARACLINICAL: 0, DRUG: 540_000, PACKAGE: 0, VACCINE_PACK: 0, VACCINATION: 0 });
     expect(Object.values(r.byGroup).reduce((s, x) => s + x, 0)).toBe(r.total);
   });
 
@@ -103,7 +103,7 @@ describe('summarizeRecognizedRevenue', () => {
   });
 
   it('không có phiếu nào thì bằng 0', () => {
-    expect(summarizeRecognizedRevenue([])).toEqual({ total: 0, byGroup: { EXAM: 0, PARACLINICAL: 0, DRUG: 0, PACKAGE: 0, VACCINE_PACK: 0 } });
+    expect(summarizeRecognizedRevenue([])).toEqual({ total: 0, byGroup: { EXAM: 0, PARACLINICAL: 0, DRUG: 0, PACKAGE: 0, VACCINE_PACK: 0, VACCINATION: 0 } });
   });
 });
 
@@ -126,7 +126,7 @@ function branch(id: string, name: string, over: Partial<DailyBranchReport> = {})
     branchName: name,
     visits: summarizeDailyVisits(new Map([['COMPLETED', 10]]), 4, 6),
     collection: summarizeDailyCollection([{ methodCode: 'CASH', type: 'PAYMENT', hour: 9, paymentCount: 5, amount: 1_000_000 }], NAMES),
-    recognized: { total: 1_200_000, byGroup: { EXAM: 700_000, PARACLINICAL: 200_000, DRUG: 300_000, PACKAGE: 0, VACCINE_PACK: 0 } },
+    recognized: { total: 1_200_000, byGroup: { EXAM: 700_000, PARACLINICAL: 200_000, DRUG: 300_000, PACKAGE: 0, VACCINE_PACK: 0, VACCINATION: 0 } },
     unpaid: { invoiceCount: 2, amount: 200_000 },
     shifts: [shift(-20_000), shift(null)],
     counterVouchers: { incomeAmount: 0, expenseAmount: 1_200_000 },

@@ -141,16 +141,39 @@ export class VaccinePackSaleService {
     const holdDays = await this.holdDays(tenantId);
 
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
-      const template = await this.requireTemplate(tx, tenantId, dto.templateId, { mustBeActive: true });
-      const computed = await this.compute(tx, tenantId, template, dto, prices);
-      const packNo = await this.businessCodes.generate(tx, tenantId, actorId, 'VACCINE_PACK', new Date());
-      const { id } = await this.packs.createForSale(tx, tenantId, branchId, actorId, packNo, computed.data);
-      await this.packs.replaceItems(tx, tenantId, id, actorId, computed.items);
-      await writeAuditLog(tx, tenantId, { actorId, action: 'vaccine_pack.draft_saved', entityType: 'vaccine_pack', entityId: id, afterJson: snapshot(computed), ip: meta.ip, userAgent: meta.userAgent });
-      await this.auditExtraDiscount(tx, tenantId, actorId, id, 0, computed, meta);
-      if (dto.confirm) await this.confirm(tx, tenantId, branchId, actorId, id, packNo, dto, computed, encryptionKey, meta);
+      const id = await this.createWithin(tx, tenantId, branchId, actorId, dto, prices, encryptionKey, meta);
       return this.loadDetail(tx, tenantId, branchId, id, holdDays);
     });
+  }
+
+  /** Giá hôm nay của sản phẩm các mũi — đọc TRƯỚC transaction ("Tạo gói nhanh" ở màn khám, #341 lát 4a). */
+  quickSalePrices(tenantId: string, items: CreateVaccinePackRequest['items']): Promise<Record<string, number | null>> {
+    return this.pricesFor(tenantId, { items } as SaveRequest);
+  }
+
+  /**
+   * Tạo gói (nháp hoặc chốt) trong transaction của nơi gọi — dùng chung cho màn Bán gói tiêm và "Tạo gói nhanh" ở màn khám (#341 lát 4a). `prices` đọc trước bằng
+   * `quickSalePrices`/`pricesFor`. Trả id gói.
+   */
+  async createWithin(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    branchId: string,
+    actorId: string,
+    dto: CreateVaccinePackRequest,
+    prices: Record<string, number | null>,
+    encryptionKey: string,
+    meta: RequestMeta,
+  ): Promise<string> {
+    const template = await this.requireTemplate(tx, tenantId, dto.templateId, { mustBeActive: true });
+    const computed = await this.compute(tx, tenantId, template, dto, prices);
+    const packNo = await this.businessCodes.generate(tx, tenantId, actorId, 'VACCINE_PACK', new Date());
+    const { id } = await this.packs.createForSale(tx, tenantId, branchId, actorId, packNo, computed.data);
+    await this.packs.replaceItems(tx, tenantId, id, actorId, computed.items);
+    await writeAuditLog(tx, tenantId, { actorId, action: 'vaccine_pack.draft_saved', entityType: 'vaccine_pack', entityId: id, afterJson: snapshot(computed), ip: meta.ip, userAgent: meta.userAgent });
+    await this.auditExtraDiscount(tx, tenantId, actorId, id, 0, computed, meta);
+    if (dto.confirm) await this.confirm(tx, tenantId, branchId, actorId, id, packNo, dto, computed, encryptionKey, meta);
+    return id;
   }
 
   /** Sửa nháp (lưu nháp lại hoặc chốt) hoặc sửa gói "Chờ thanh toán" (hoá đơn chờ thu cập nhật theo). */

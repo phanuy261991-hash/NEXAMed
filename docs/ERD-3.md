@@ -229,3 +229,12 @@ Migration `20261217100000_appointment_source_vaccine_pack` (enum `appointment_so
 - CHECK `appointment_vaccine_pack_source_check`: nguồn `vaccine_pack` chỉ cho lịch cả ngày.
 - `vaccine_pack_item.appointment_id uuid NULL`, FK `(tenant_id, appointment_id)` → `appointment(tenant_id, id)`, index một phần `WHERE appointment_id IS NOT NULL`. Mỗi bệnh nhân mỗi ngày một lịch, gom mọi mũi có ngày dự kiến hôm đó; chi nhánh kế thừa qua gói.
 - Cấu hình `vaccine_auto_appointment` (clinic setting, chung cả công ty, mặc định `false`).
+
+## Chỉ định tiêm ở màn khám — `vaccination_order`, `vaccination_order_item`, `invoice_line.source_vaccination_order_item_id`, `invoice_type` `VACCINATION` (v2.21, `docs/DECISIONS.md` #341 lát 4a, 17/12/2026)
+
+Migration `20261217110000_invoice_type_vaccination` (enum `invoice_type` thêm `VACCINATION`, tách riêng), `20261217111000_vaccination_order` và `20261217112000_vaccination_order_multi`:
+
+- `vaccination_order` — phiếu chỉ định tiêm, THEO CHI NHÁNH của lượt khám: FK 4 cột `(tenant_id, encounter_id, branch_id, patient_id)` → `encounter` (gộp hồ sơ đổi `patient_id` theo ON UPDATE CASCADE). `order_no` sinh từ mã nghiệp vụ `VACCINATION_ORDER` (mặc định `CĐT-[Số đếm]`, unique theo công ty). `status` `DRAFT` → `SIGNED`; CHECK `signed_at`/`signed_by` có khi và chỉ khi `SIGNED`. Một lượt khám nhiều phiếu (phiếu bổ sung), **tối đa một phiếu nháp**: unique một phần `vaccination_order_encounter_draft_key (tenant_id, encounter_id) WHERE status = 'DRAFT' AND deleted_at IS NULL`.
+- `vaccination_order_item` — một dòng một mũi: `kind` `PACK` (trỏ `pack_item_id` → `vaccine_pack_item`, không đơn giá, không lý do tiêm lẻ) hoặc `SINGLE` (`unit_price` bigint chốt lúc ký, `single_reason` khi còn mũi cùng vắc-xin trong gói đã thu). `status` `ORDERED` / `CANCELLED` (CHECK `cancelled_at`, `cancelled_by`, `cancel_reason` 1–500 ký tự). Unique một phần `vaccination_order_item_pack_item_key`: một mũi của gói chỉ ở MỘT dòng còn hiệu lực (kể cả nháp).
+- `invoice_line.source_vaccination_order_item_id` — nguồn dòng hoá đơn thứ 7 (tiền mũi tiêm lẻ); `invoice_line_source_exactly_one_check` viết lại cho 7 nguồn; unique một phần `invoice_line_source_vaccination_order_item_key`. Dòng vào hoá đơn khám (`SERVICE`) của lượt nếu còn chờ thu, không thì hoá đơn `VACCINATION` đang mở của lượt, không có thì tạo mới.
+- RLS `tenant_isolation` cho cả 2 bảng.

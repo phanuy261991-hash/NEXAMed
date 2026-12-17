@@ -92,6 +92,7 @@ export const businessCodeTypeSchema = z.enum([
   'ARCHIVE_NO',
   'LAB_PARTNER_DISPATCH',
   'VACCINE_PACK',
+  'VACCINATION_ORDER',
 ]);
 export type BusinessCodeType = z.infer<typeof businessCodeTypeSchema>;
 
@@ -191,6 +192,12 @@ export const BUSINESS_CODE_TYPE_REGISTRY: Record<BusinessCodeType, BusinessCodeT
     label: 'Mã phiếu gói tiêm',
     internalPrefix: 'GT',
     defaults: { template: 'GT-[Số đếm]', counterDigits: 6, resetsByDefault: false },
+  },
+  // Phiếu chỉ định tiêm ở màn khám (docs/DECISIONS.md #341 lát 4a, mockup F) — số phiếu CĐT-000087, cấp lúc lưu nháp lần đầu, không đặt lại theo chu kỳ.
+  VACCINATION_ORDER: {
+    label: 'Mã phiếu chỉ định tiêm',
+    internalPrefix: 'CDT',
+    defaults: { template: 'CĐT-[Số đếm]', counterDigits: 6, resetsByDefault: false },
   },
 };
 

@@ -57,11 +57,13 @@ export class DailyReportRepository {
           source_order_item_id: string | null;
           source_order_package_id: string | null;
           source_vaccine_pack_id: string | null;
+          source_vaccine_pack_change_id: string | null;
+          source_vaccination_order_item_id: string | null;
         }>
       >`
         WITH ri AS (${day})
         SELECT l.invoice_id, l.line_total, l.discount_type, l.discount_value,
-               l.source_service_item_id, l.source_stock_issue_line_id, l.source_order_item_id, l.source_order_package_id, l.source_vaccine_pack_id
+               l.source_service_item_id, l.source_stock_issue_line_id, l.source_order_item_id, l.source_order_package_id, l.source_vaccine_pack_id, l.source_vaccine_pack_change_id, l.source_vaccination_order_item_id
           FROM invoice_line l
           JOIN ri ON l.invoice_id = ri.id
          WHERE l.tenant_id = ${tenantId}::uuid AND l.deleted_at IS NULL
@@ -79,6 +81,8 @@ export class DailyReportRepository {
         sourceOrderItemId: l.source_order_item_id,
         sourceOrderPackageId: l.source_order_package_id,
         sourceVaccinePackId: l.source_vaccine_pack_id,
+        sourceVaccinePackChangeId: l.source_vaccine_pack_change_id,
+        sourceVaccinationOrderItemId: l.source_vaccination_order_item_id,
       });
       byInvoice.set(l.invoice_id, list);
     }

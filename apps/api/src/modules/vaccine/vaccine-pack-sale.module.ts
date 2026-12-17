@@ -19,5 +19,6 @@ import { VaccinePackSaleService } from './vaccine-pack-sale.service';
   imports: [VaccineModule, BillingModule, ClinicModule, PatientModule],
   controllers: [VaccinePackSaleController, VaccinePackAppointmentController],
   providers: [VaccinePackSaleService, VaccinePackPatientService, VaccinePackChangeService, VaccinePackAutoCancelJob],
+  exports: [VaccinePackSaleService],
 })
 export class VaccinePackSaleModule {}

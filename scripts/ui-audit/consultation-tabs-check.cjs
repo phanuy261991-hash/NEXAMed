@@ -109,7 +109,7 @@ function check(name, ok, detail) {
       check(`${w}×${h}: tab đang chọn (Khám & Chẩn đoán) luôn hiện`, !!bar && bar.tabs.some((t) => t.current && /Khám & Chẩn đoán/.test(t.name)), JSON.stringify(bar?.tabs.map((t) => t.name)));
       console.log(`      ${w}: hiện ${bar?.tabs.length} tab${bar?.hasMore ? ' + Thêm' : ''}: ${bar?.tabs.map((t) => t.name).join(' | ')}`);
       await shot(`tabs-${w}.png`);
-      if (w >= 1920) check(`${w}×${h}: màn lớn hiện đủ tab, không có nút Thêm`, !!bar && !bar.hasMore && bar.tabs.length === 6, `hiện ${bar?.tabs.length}`);
+      if (w >= 1920) check(`${w}×${h}: màn lớn hiện đủ tab, không có nút Thêm`, !!bar && !bar.hasMore && bar.tabs.length === (bar.tabs.some((t) => /Chỉ định tiêm/.test(t.name)) ? 7 : 6), `hiện ${bar?.tabs.length}`); // 7 khi công ty bật mô-đun Tiêm chủng
     }
 
     // ── Tương tác ở 1000: menu Thêm ──

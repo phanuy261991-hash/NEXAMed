@@ -10,6 +10,7 @@ export const REVENUE_GROUP_LABEL: Record<RevenueGroupCode, string> = {
   DRUG: 'Thuốc và vật tư',
   PACKAGE: 'Gói dịch vụ',
   VACCINE_PACK: 'Gói tiêm',
+  VACCINATION: 'Tiêm lẻ',
 };
 
 export const REVENUE_GROUP_ORDER: readonly RevenueGroupCode[] = ['EXAM', 'PARACLINICAL', 'DRUG', 'PACKAGE', 'VACCINE_PACK'];
@@ -28,7 +29,7 @@ export const REVENUE_GROUP_BY_ITEMS: ReadonlyArray<{ id: RevenueGroupByCode; lab
 
 export const REVENUE_GROUP_BY_LABEL: Record<RevenueGroupByCode, string> = { day: 'Ngày', week: 'Tuần', month: 'Tháng', quarter: 'Quý' };
 
-export const INVOICE_TYPE_LABEL: Record<string, string> = { SERVICE: 'Dịch vụ khám', DRUG: 'Thuốc', PARACLINICAL: 'Cận lâm sàng', VACCINE_PACK: 'Gói tiêm' };
+export const INVOICE_TYPE_LABEL: Record<string, string> = { SERVICE: 'Dịch vụ khám', DRUG: 'Thuốc', PARACLINICAL: 'Cận lâm sàng', VACCINE_PACK: 'Gói tiêm', VACCINATION: 'Tiêm chủng' };
 
 /** "▲ 12,5%" / "▼ 10,0%" / "—" (khoảng đầu hoặc khoảng trước bằng 0). */
 export function formatDeltaPercent(value: number | null): string {

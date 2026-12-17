@@ -33,6 +33,7 @@ import { VaccinePackBillingModule } from './modules/vaccine/vaccine-pack-billing
 import { VaccineAppointmentSyncModule } from './modules/vaccine/vaccine-appointment-sync.module';
 import { VaccineAppointmentBookingModule } from './modules/appointment/vaccine-appointment-booking.module';
 import { VaccinePackSaleModule } from './modules/vaccine/vaccine-pack-sale.module';
+import { VaccinationOrderEncounterModule, VaccinationOrderModule } from './modules/vaccine/vaccination-order.module';
 import { ParaclinicalProgressReaderModule } from './modules/clinical-order/paraclinical-progress-reader.module';
 import { ServiceConsumptionDeclineModule } from './modules/inventory/service-consumption-decline.module';
 import { EncounterBillingReaderModule } from './modules/billing/encounter-billing-reader.module';
@@ -116,6 +117,8 @@ import { TenantContextMiddleware } from './common/tenant-context.middleware';
     VaccinePackBillingModule,
     VaccineAppointmentSyncModule,
     VaccineAppointmentBookingModule,
+    // Chỉ định tiêm (#341 lát 4a) — `@Global()` bind `VACCINATION_ORDER_ENCOUNTER_PORT` cho Hoàn tất/Huỷ khám.
+    VaccinationOrderEncounterModule,
     // Bỏ dịch vụ ở quầy thu ngân → xử lý vật tư tiêu hao đã ghi (#297 GĐ4) — `@Global()`, cùng khuôn trên.
     ServiceConsumptionDeclineModule,
     ParaclinicalProgressReaderModule,
@@ -125,6 +128,7 @@ import { TenantContextMiddleware } from './common/tenant-context.middleware';
     BillingModule,
     // Bán gói tiêm (#341 mục 5a) — module điều phối, đặt SAU `BillingModule`/`PatientModule`/`VaccineModule` mà nó import.
     VaccinePackSaleModule,
+    VaccinationOrderModule,
     ClinicalOrderModule,
     ParaclinicalResultModule,
     LabPartnerModule,

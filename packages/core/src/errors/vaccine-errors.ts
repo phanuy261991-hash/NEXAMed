@@ -62,3 +62,38 @@ export class VaccinePackChangeLockedError extends DomainError {
     );
   }
 }
+/**
+ * Chỉ định tiêm (#341 lát 4a) — dòng không ký/lưu được: mũi gói không còn dùng được (gói đã huỷ/hết hạn/khác chi nhánh, mũi đã nằm trong chỉ định khác), chưa đến
+ * ngày được tiêm (tuổi tối thiểu, khoảng cách mũi trước), sản phẩm chưa có giá, mũi lẻ trùng gói mà thiếu lý do. Thông điệp nói rõ dòng nào và cách sửa. HTTP 422.
+ */
+export class VaccinationOrderItemInvalidError extends DomainError {
+  readonly code = 'VACCINATION_ORDER_ITEM_INVALID';
+
+  constructor(message: string) {
+    super(message);
+  }
+}
+
+/** Chỉ định tiêm đã ký không sửa được nữa / dòng đã thu tiền nên không huỷ ở đây được (đi đường hoàn tiền). HTTP 409. */
+export class VaccinationOrderLockedError extends DomainError {
+  readonly code = 'VACCINATION_ORDER_LOCKED';
+
+  constructor(kind: 'SIGNED' | 'PAID' | 'CANCELLED') {
+    super(
+      kind === 'SIGNED'
+        ? 'Phiếu chỉ định tiêm đã ký, không sửa được nữa. Muốn bỏ mũi nào thì dùng "Huỷ chỉ định".'
+        : kind === 'PAID'
+          ? 'Mũi tiêm lẻ này đã thu tiền nên không huỷ ở đây được. Hãy hoàn tiền ở Thu ngân.'
+          : 'Dòng chỉ định này đã huỷ trước đó.',
+    );
+  }
+}
+
+/** Hoàn tất khám khi còn phiếu chỉ định tiêm nháp có mũi (#341 lát 4a, chủ dự án chốt 17/12/2026: chặn và nhắc). */
+export class VaccinationOrderDraftPendingError extends DomainError {
+  readonly code = 'VACCINATION_ORDER_DRAFT_PENDING';
+
+  constructor() {
+    super('Còn chỉ định tiêm chưa ký. Hãy ký hoặc xoá các mũi ở tab "Chỉ định tiêm" trước khi hoàn tất khám.');
+  }
+}

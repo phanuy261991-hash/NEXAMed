@@ -60,6 +60,8 @@ interface InvoiceLineWithIssue extends InvoiceLine {
   sourceVaccinePack: { id: string; packNo: string; name: string } | null;
   /** Phiếu "thu thêm đổi sản phẩm" (#341 mục 5c) — lần đổi nguồn của dòng, kèm gói được đổi. */
   sourceVaccinePackChange: { id: string; fromUnitPrice: bigint; toUnitPrice: bigint; pack: { id: string; packNo: string; name: string } } | null;
+  /** Mũi tiêm lẻ (#341 lát 4a) — mã phiếu chỉ định tiêm nguồn, cho nhãn nhóm "Tiêm chủng — Phiếu CĐT...". */
+  sourceVaccinationOrderItem: { order: { orderNo: string } } | null;
 }
 
 /** Dòng hoá đơn để TẠO MỚI — đúng-1-trong-3 nguồn (phiếu xuất kho / dòng chỉ định lẻ / dòng gói); dịch vụ khám đi đường `createFromServiceItems`. */
@@ -67,6 +69,8 @@ export interface InvoiceLineToCreate {
   sourceStockIssueLineId?: string;
   sourceOrderItemId?: string;
   sourceOrderPackageId?: string;
+  /** #341 lát 4a — dòng tiền mũi tiêm lẻ (chốt giá lúc ký chỉ định). */
+  sourceVaccinationOrderItemId?: string;
   examTypeCode: string;
   examTypeName: string;
   unitPrice: bigint;
@@ -156,6 +160,7 @@ const LINE_WITH_ISSUE_INCLUDE = {
       sourceOrderPackage: { select: { order: { select: { orderNo: true } } } },
       sourceVaccinePack: { select: { id: true, packNo: true, name: true } },
       sourceVaccinePackChange: { select: { id: true, fromUnitPrice: true, toUnitPrice: true, pack: { select: { id: true, packNo: true, name: true } } } },
+      sourceVaccinationOrderItem: { select: { order: { select: { orderNo: true } } } },
     },
   },
 } satisfies Prisma.InvoiceInclude;
@@ -423,7 +428,7 @@ export class InvoiceRepository {
     tenantId: string,
     actorId: string,
     encounterId: string,
-    invoiceType: 'DRUG' | 'PARACLINICAL',
+    invoiceType: 'DRUG' | 'PARACLINICAL' | 'VACCINATION',
     lines: InvoiceLineToCreate[],
   ): Promise<Invoice> {
     const totalAmount = lines.reduce((sum, l) => sum + l.lineTotal, 0n);
@@ -595,6 +600,7 @@ export class InvoiceRepository {
       sourceStockIssueLineId: line.sourceStockIssueLineId ?? null,
       sourceOrderItemId: line.sourceOrderItemId ?? null,
       sourceOrderPackageId: line.sourceOrderPackageId ?? null,
+      sourceVaccinationOrderItemId: line.sourceVaccinationOrderItemId ?? null,
       examTypeCode: line.examTypeCode,
       examTypeName: line.examTypeName,
       unitPrice: line.unitPrice,
@@ -610,6 +616,23 @@ export class InvoiceRepository {
     return tx.invoice.findFirst({
       where: { tenantId, encounterId, invoiceType: 'PARACLINICAL', status: 'UNPAID', deletedAt: null },
       orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  /** #341 lát 4a — hoá đơn `VACCINATION` `UNPAID` GẦN NHẤT của lượt khám (tiền mũi tiêm lẻ khi hoá đơn khám đã thu). */
+  findOpenVaccinationInvoiceForEncounter(tx: Prisma.TransactionClient, tenantId: string, encounterId: string): Promise<Invoice | null> {
+    return tx.invoice.findFirst({
+      where: { tenantId, encounterId, invoiceType: 'VACCINATION', status: 'UNPAID', deletedAt: null },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  /** #341 lát 4a — dòng hoá đơn (kèm hoá đơn cha) của các dòng chỉ định tiêm lẻ: biết dòng còn huỷ được không (hoá đơn còn `UNPAID`) và gỡ đúng dòng tiền. */
+  findLinesByVaccinationItems(tx: Prisma.TransactionClient, tenantId: string, itemIds: readonly string[]): Promise<(InvoiceLine & { invoice: Invoice })[]> {
+    if (itemIds.length === 0) return Promise.resolve([]);
+    return tx.invoiceLine.findMany({
+      where: { tenantId, deletedAt: null, sourceVaccinationOrderItemId: { in: [...itemIds] }, invoice: { deletedAt: null } },
+      include: { invoice: true },
     });
   }
 
@@ -640,7 +663,7 @@ export class InvoiceRepository {
     const remaining = await tx.invoiceLine.count({ where: { tenantId, invoiceId, deletedAt: null } });
     if (remaining === 0) {
       await tx.invoice.updateMany({
-        where: { tenantId, id: invoiceId, invoiceType: 'PARACLINICAL', status: 'UNPAID', deletedAt: null },
+        where: { tenantId, id: invoiceId, invoiceType: { in: ['PARACLINICAL', 'VACCINATION'] }, status: 'UNPAID', deletedAt: null },
         data: { status: 'CANCELLED', updatedBy: actorId, version: { increment: 1 } },
       });
     }

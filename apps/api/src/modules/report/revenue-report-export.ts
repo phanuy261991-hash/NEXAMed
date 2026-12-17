@@ -14,7 +14,7 @@ import { REVENUE_SERVICE_ROW_LIMIT } from './revenue-report.service';
 export type RevenueExcelContext = OperationsExcelContext;
 
 const PERIOD_LABEL: Record<RevenueGroupByCode, string> = { day: 'Ngày', week: 'Tuần', month: 'Tháng', quarter: 'Quý' };
-const INVOICE_TYPE_LABEL: Record<string, string> = { SERVICE: 'Dịch vụ khám', DRUG: 'Thuốc', PARACLINICAL: 'Cận lâm sàng', VACCINE_PACK: 'Gói tiêm' };
+const INVOICE_TYPE_LABEL: Record<string, string> = { SERVICE: 'Dịch vụ khám', DRUG: 'Thuốc', PARACLINICAL: 'Cận lâm sàng', VACCINE_PACK: 'Gói tiêm', VACCINATION: 'Tiêm chủng' };
 const pct = (value: number | null): string => (value === null ? '—' : `${String(value).replace('.', ',')}%`);
 const money = (value: number): string => value.toLocaleString('vi-VN');
 

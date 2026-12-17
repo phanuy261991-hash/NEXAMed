@@ -101,6 +101,8 @@ const DOMAIN_ERROR_STATUS: Record<string, number> = {
   VACCINE_PACK_INVOICE_DISCOUNT: HttpStatus.CONFLICT,
   VACCINE_PACK_STATE: HttpStatus.CONFLICT,
   VACCINE_PACK_CHANGE_LOCKED: HttpStatus.CONFLICT,
+  VACCINATION_ORDER_LOCKED: HttpStatus.CONFLICT,
+  VACCINATION_ORDER_DRAFT_PENDING: HttpStatus.CONFLICT,
   ROLE_IN_USE: HttpStatus.CONFLICT,
   // Mở rộng ADM-01 — xung đột giữa Trạng thái làm việc tự-vô-hiệu-hoá và isActive:true yêu cầu.
   ACCOUNT_CANNOT_REACTIVATE_WHILE_RESIGNED: HttpStatus.CONFLICT,

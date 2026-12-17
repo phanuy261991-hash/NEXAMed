@@ -5,24 +5,27 @@ import { computeDiscountAmount, type DiscountType } from '../billing/invoice-dis
  */
 
 /**
- * Nhóm doanh thu của Trang Tổng quan và các báo cáo, suy ra từ NGUỒN của dòng hoá đơn (`invoice_line`). "Gói tiêm" (`VACCINE_PACK`, #341 lát 3b) chỉ hiện ở báo cáo khi
- * công ty bật gói Tiêm chủng hoặc kỳ có tiền gói tiêm — xem `isRevenueGroupShown`.
+ * Nhóm doanh thu của Trang Tổng quan và các báo cáo, suy ra từ NGUỒN của dòng hoá đơn (`invoice_line`). "Gói tiêm" (`VACCINE_PACK`, #341 lát 3b) và "Tiêm lẻ"
+ * (`VACCINATION`, #341 lát 4a) chỉ hiện ở báo cáo khi công ty bật gói Tiêm chủng hoặc kỳ có tiền nhóm đó — xem `isRevenueGroupShown`.
  */
-export type RevenueGroup = 'EXAM' | 'PARACLINICAL' | 'DRUG' | 'PACKAGE' | 'VACCINE_PACK';
+export type RevenueGroup = 'EXAM' | 'PARACLINICAL' | 'DRUG' | 'PACKAGE' | 'VACCINE_PACK' | 'VACCINATION';
 
-export const REVENUE_GROUPS: readonly RevenueGroup[] = ['EXAM', 'PARACLINICAL', 'DRUG', 'PACKAGE', 'VACCINE_PACK'];
+export const REVENUE_GROUPS: readonly RevenueGroup[] = ['EXAM', 'PARACLINICAL', 'DRUG', 'PACKAGE', 'VACCINE_PACK', 'VACCINATION'];
+
+/** Nhóm chỉ hiện khi bật gói Tiêm chủng (hoặc kỳ có tiền). */
+export const VACCINATION_REVENUE_GROUPS: readonly RevenueGroup[] = ['VACCINE_PACK', 'VACCINATION'];
 
 /** Bộ số 0 cho mọi nhóm doanh thu. */
 export function emptyRevenueGroupTotals(): Record<RevenueGroup, number> {
-  return { EXAM: 0, PARACLINICAL: 0, DRUG: 0, PACKAGE: 0, VACCINE_PACK: 0 };
+  return { EXAM: 0, PARACLINICAL: 0, DRUG: 0, PACKAGE: 0, VACCINE_PACK: 0, VACCINATION: 0 };
 }
 
 /**
- * Nhóm có hiện trên báo cáo không: bốn nhóm gốc luôn hiện; "Gói tiêm" hiện khi công ty bật gói Tiêm chủng HOẶC có số khác 0 (gói đã bán trước khi tắt gói vẫn phải
- * thấy, để các nhóm cộng đúng bằng tổng).
+ * Nhóm có hiện trên báo cáo không: bốn nhóm gốc luôn hiện; "Gói tiêm"/"Tiêm lẻ" hiện khi công ty bật gói Tiêm chủng HOẶC có số khác 0 (tiền phát sinh trước khi tắt
+ * gói vẫn phải thấy, để các nhóm cộng đúng bằng tổng).
  */
 export function isRevenueGroupShown(group: RevenueGroup, vaccinationEnabled: boolean, amounts: readonly number[]): boolean {
-  return group !== 'VACCINE_PACK' || vaccinationEnabled || amounts.some((a) => a !== 0);
+  return !VACCINATION_REVENUE_GROUPS.includes(group) || vaccinationEnabled || amounts.some((a) => a !== 0);
 }
 
 export interface InvoiceLineSource {
@@ -32,14 +35,20 @@ export interface InvoiceLineSource {
   sourceOrderPackageId: string | null;
   /** Dòng hoá đơn "Gói tiêm" (#341). Không truyền = không phải dòng gói. */
   sourceVaccinePackId?: string | null;
+  /** Dòng "thu thêm đổi sản phẩm" của gói tiêm (#341 mục 5c) — cùng nhóm "Gói tiêm". */
+  sourceVaccinePackChangeId?: string | null;
+  /** Dòng tiền mũi tiêm lẻ (#341 lát 4a) — nhóm "Tiêm lẻ". */
+  sourceVaccinationOrderItemId?: string | null;
 }
 
 /**
  * Dòng hoá đơn thuộc nhóm nào: dòng nguồn từ dịch vụ khám → Khám bệnh; từ Phiếu xuất kho → Thuốc và vật tư; từ chỉ định lẻ → Cận lâm sàng; từ gói → Gói dịch vụ;
- * từ gói tiêm đã bán → Gói tiêm (CSDL có CHECK đúng-1-nguồn). Không nguồn nào (dữ liệu cũ bất thường) thì xếp Khám bệnh để không làm mất tiền khỏi tổng.
+ * từ gói tiêm đã bán (kể cả thu thêm đổi sản phẩm) → Gói tiêm; từ chỉ định tiêm lẻ → Tiêm lẻ (CSDL có CHECK đúng-1-nguồn). Không nguồn nào (dữ liệu cũ bất thường)
+ * thì xếp Khám bệnh để không làm mất tiền khỏi tổng.
  */
 export function classifyInvoiceLine(line: InvoiceLineSource): RevenueGroup {
-  if (line.sourceVaccinePackId) return 'VACCINE_PACK';
+  if (line.sourceVaccinePackId || line.sourceVaccinePackChangeId) return 'VACCINE_PACK';
+  if (line.sourceVaccinationOrderItemId) return 'VACCINATION';
   if (line.sourceStockIssueLineId) return 'DRUG';
   if (line.sourceOrderPackageId) return 'PACKAGE';
   if (line.sourceOrderItemId) return 'PARACLINICAL';

@@ -433,13 +433,15 @@ export function InvoiceDetailPage() {
     const groups: { key: string; label: string; dotClassName: string; subtotal: number; lines: NonNullable<typeof invoice>['lines'] }[] = [];
     for (const line of invoice?.lines ?? []) {
       // Cận lâm sàng GĐ3 (#212) — nhóm thứ 3 "Cận lâm sàng — Phiếu CLS...": dòng chỉ định lẻ + dòng gói cùng 1 phiếu chỉ định.
-      // Hoá đơn "Gói tiêm" (#341 lát 3b) — cả gói là một dòng, nhóm "Gói tiêm".
+      // Hoá đơn "Gói tiêm" (#341 lát 3b) — cả gói là một dòng, nhóm "Gói tiêm". Mũi tiêm lẻ (#341 lát 4a) — nhóm "Tiêm chủng — Phiếu chỉ định tiêm CĐT...".
       const key =
         line.lineSource === 'SERVICE' || line.lineSource === 'VACCINE_PACK'
           ? line.lineSource
           : line.lineSource === 'PARACLINICAL'
             ? `CLS:${line.clinicalOrderNo ?? ''}`
-            : `DRUG:${line.stockIssueNo ?? ''}`;
+            : line.lineSource === 'VACCINATION'
+              ? `VAC:${line.vaccinationOrderNo ?? ''}`
+              : `DRUG:${line.stockIssueNo ?? ''}`;
       let group = groups.find((g) => g.key === key);
       if (!group) {
         group = {
@@ -451,8 +453,17 @@ export function InvoiceDetailPage() {
                 ? 'Gói tiêm'
                 : line.lineSource === 'PARACLINICAL'
                   ? `Cận lâm sàng — Phiếu chỉ định ${line.clinicalOrderNo ?? ''}`
-                  : `Tiền thuốc — Phiếu xuất ${line.stockIssueNo}`,
-          dotClassName: line.lineSource === 'SERVICE' ? 'bg-slate-400' : line.lineSource === 'VACCINE_PACK' ? 'bg-sky-500' : line.lineSource === 'PARACLINICAL' ? 'bg-teal-500' : 'bg-violet-500',
+                  : line.lineSource === 'VACCINATION'
+                    ? `Tiêm chủng — Phiếu chỉ định tiêm ${line.vaccinationOrderNo ?? ''}`
+                    : `Tiền thuốc — Phiếu xuất ${line.stockIssueNo}`,
+          dotClassName:
+            line.lineSource === 'SERVICE'
+              ? 'bg-slate-400'
+              : line.lineSource === 'VACCINE_PACK' || line.lineSource === 'VACCINATION'
+                ? 'bg-sky-500'
+                : line.lineSource === 'PARACLINICAL'
+                  ? 'bg-teal-500'
+                  : 'bg-violet-500',
           subtotal: 0,
           lines: [],
         };
@@ -510,7 +521,9 @@ export function InvoiceDetailPage() {
                       ? 'Hoá đơn thuốc'
                       : sibling.invoiceType === 'PARACLINICAL'
                         ? 'Hoá đơn cận lâm sàng'
-                        : sibling.invoiceType === 'VACCINE_PACK'
+                        : sibling.invoiceType === 'VACCINATION'
+                          ? 'Hoá đơn tiêm chủng'
+                          : sibling.invoiceType === 'VACCINE_PACK'
                           ? sibling.packTopUp
                             ? 'Phiếu thu thêm'
                             : 'Phiếu thu gói'
@@ -535,13 +548,16 @@ export function InvoiceDetailPage() {
                 ? 'Phiếu thu tiền thuốc'
                 : invoice.invoiceType === 'PARACLINICAL'
                   ? 'Phiếu thu cận lâm sàng'
-                  : invoice.invoiceType === 'VACCINE_PACK'
+                  : invoice.invoiceType === 'VACCINATION'
+                    ? 'Phiếu thu tiêm chủng'
+                    : invoice.invoiceType === 'VACCINE_PACK'
                     ? 'Phiếu thu gói tiêm'
                     : 'Phiếu thu'}{' '}
               <span className="text-blue-600">{invoice.invoiceNo}</span>
             </h2>
             {invoice.invoiceType === 'DRUG' && <StatusBadge tone="accent">Hoá đơn thuốc riêng</StatusBadge>}
             {invoice.invoiceType === 'PARACLINICAL' && <StatusBadge tone="accent">Hoá đơn cận lâm sàng riêng</StatusBadge>}
+            {invoice.invoiceType === 'VACCINATION' && <StatusBadge tone="accent">Hoá đơn tiêm chủng riêng</StatusBadge>}
             {isPackInvoice && <StatusBadge tone="accent">Gói tiêm</StatusBadge>}
             {invoice.packTopUp && <StatusBadge tone="info">Thu thêm</StatusBadge>}
             {invoice.status === 'PAID' && (

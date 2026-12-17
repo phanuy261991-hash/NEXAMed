@@ -97,3 +97,7 @@ Dùng chung `layout-audit.cjs` (cùng đăng nhập, cùng danh sách trang):
 ## Gói Nhi N-HT (#339, 12/12/2026)
 
 - `nhi-ht-check.cjs` — dải gợi ý ưu tiên trẻ dưới 2 tháng ở Tiếp nhận (công tắc bật/tắt, "Đặt ưu tiên", "Bỏ qua", người lớn), công tắc ở Cấu hình chung (lỗi lưu rồi lưu được), Loại lịch hẹn ở Đặt lịch nhanh (5 loại, lỗi máy chủ giữ dữ liệu, gửi đúng mã), cột "Loại" + bộ lọc ở Danh sách (1280/1920/2560), ô Ngày/Tháng/Năm ở khoảng tham chiếu xét nghiệm. Mọi yêu cầu ghi là phản hồi giả trong trình duyệt; sau khi chạy đếm lại `appointment` của công ty mẫu.
+
+## Chỉ định tiêm ở màn khám (#341 lát 4a, 17/12/2026)
+
+- `vaccination-order-check.cjs` — công ty thử cố định: tạo bác sĩ `kiemcdt.bs.*`, bé KIEM có gói đã thu có mũi đến hạn hôm nay, vắc-xin "KIEM Cúm tiêm lẻ"; kiểm J (tự điền, bỏ tick cần lý do), A (7 cột, 4 đường thêm), chặn Hoàn tất khám khi còn nháp, lưu nháp lỗi 503 giữ dữ liệu, ký + bắt nội dung bản in F (mã vạch), dòng tiền tiêm lẻ ở Thu ngân, Huỷ chỉ định, K tạo gói nhanh (không thêm lại vắc-xin đã ký), lỗi tải, 3 cỡ màn hình (font, độ đậm, tràn ngang). Cuối chạy khoá tài khoản thử. Chạy: `PLAYWRIGHT_CORE=<..> UI_AUDIT_WEB=http://<IP>:5174 UI_AUDIT_OUT=<thư mục tạm> node scripts/ui-audit/vaccination-order-check.cjs`.

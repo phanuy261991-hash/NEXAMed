@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowCounterClockwise,
@@ -20,6 +20,7 @@ import {
   Pill,
   Plus,
   Stethoscope,
+  Syringe,
   UsersThree,
   Warning,
   WifiSlash,
@@ -34,6 +35,7 @@ import type {
   DiagnosisType,
   EncounterHistoryItem,
   LearnedDiagnosisPair,
+  PatientGender,
   SaveClinicalNoteRequest,
 } from '@nexamed/shared';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
@@ -75,6 +77,8 @@ import { EncounterHistoryDetailDialog } from './EncounterHistoryDetailDialog';
 import type { PatientFormValues } from '../patient/PatientFormFields';
 import { formatDobDisplay } from '../../shared/format/date';
 import { ClinicalOrderPanel } from '../clinical-order/ClinicalOrderPanel';
+import { useModulePackEnabled } from '../module-pack/module-pack.queries';
+import { VaccinationOrderPanel } from '../vaccination-order/VaccinationOrderPanel';
 import { ClinicalOrderResultsTab } from '../clinical-order/ClinicalOrderResultsBlock';
 import { EncounterConsumptionTab } from '../service-consumption/EncounterConsumptionTab';
 import { LabPartnerAwaitingBlock } from '../lab-partner/LabPartnerAwaitingBlock';
@@ -179,6 +183,8 @@ const TABS = [
   { id: 'section-donthuoc', label: 'Kê đơn thuốc', shortLabel: 'Kê đơn thuốc', priority: 1, icon: Pill },
   { id: 'section-chidinh', label: 'Chỉ định cận lâm sàng', shortLabel: 'Chỉ định CLS', priority: 2, icon: Flask },
   { id: 'section-ketqua', label: 'Kết quả cận lâm sàng', shortLabel: 'Kết quả CLS', priority: 3, icon: Microscope },
+  // Chỉ định tiêm (#341 lát 4a) — chỉ hiện khi phòng khám bật gói "Tiêm chủng & vắc-xin" và tài khoản xem được chỉ định.
+  { id: 'section-tiem', label: 'Chỉ định tiêm', shortLabel: 'Chỉ định tiêm', priority: 3, icon: Syringe },
   // Ghi vật tư/thuốc đã dùng cho dịch vụ khám (#297 GĐ4) — chỉ hiện với ai có quyền xem tiêu hao.
   { id: 'section-vattu', label: 'Vật tư đã dùng', shortLabel: 'Vật tư', priority: 6, icon: Package },
   // Ảnh/tài liệu của lượt khám (#299 bổ sung 6) — chỉ hiện khi phòng khám dùng "Hình ảnh & Tài liệu" và tài khoản được xem tệp lâm sàng.
@@ -198,6 +204,13 @@ export function EncounterConsultationPage() {
   const navigate = useNavigate();
   const query = useConsultationDetailQuery(encounterId);
   const canSeeClinicalOrders = useHasPermission('clinical_order', 'read');
+  const canSeeVaccination = useModulePackEnabled('vaccination').enabled && canSeeClinicalOrders;
+  /** Tab "Chỉ định tiêm" còn mũi chưa ký — "Hoàn tất khám" chặn và chuyển sang tab đó (#341 lát 4a). */
+  const vaccinationPendingRef = useRef(false);
+  const handleVaccinationPending = useCallback((pending: boolean) => {
+    vaccinationPendingRef.current = pending;
+  }, []);
+  const [vaccinationTabVisited, setVaccinationTabVisited] = useState(false);
   const canSeeConsumption = useHasPermission('service_consumption', 'read');
   const canReadClinicalDocuments = useHasPermission('patient_document', 'read');
   const documentsEnabled = usePatientDocumentsEnabledQuery().data?.enabled === true;
@@ -376,6 +389,10 @@ export function EncounterConsultationPage() {
   const [searchParams] = useSearchParams();
   const [activeTabId, setActiveTabId] = useState<(typeof TABS)[number]['id']>(() => (searchParams.get('tab') === 'ket-qua' && canSeeClinicalOrders ? 'section-ketqua' : 'section-kham'));
   // Mở tab kết quả = bác sĩ phụ trách đã xem → tắt nhãn "Có kết quả mới" ở Hàng đợi khám (server chỉ ghi nhận khi actor đúng là bác sĩ phụ trách). Chạy lại khi có kết quả mới về lúc đang mở tab.
+  // Tab "Chỉ định tiêm" giữ nguyên (ẩn) sau lần mở đầu để chuyển tab không mất mũi đang soạn.
+  useEffect(() => {
+    if (activeTabId === 'section-tiem') setVaccinationTabVisited(true);
+  }, [activeTabId]);
   const markResultsSeenMutation = useMarkResultsSeenMutation(encounterId);
   const markResultsSeen = markResultsSeenMutation.mutate;
   useEffect(() => {
@@ -868,12 +885,18 @@ export function EncounterConsultationPage() {
       setFormError('Phải có ít nhất một chẩn đoán chính trước khi hoàn tất khám.');
       return;
     }
+    if (vaccinationPendingRef.current) {
+      setFormError('Còn chỉ định tiêm chưa ký. Hãy ký hoặc bỏ các mũi ở tab "Chỉ định tiêm" trước khi hoàn tất khám.');
+      setActiveTabId('section-tiem');
+      return;
+    }
     try {
       const learnedPairs = [...learnedPairsRef.current.values()];
       await completeMutation.mutateAsync({ version: query.data!.encounter.version, ...(learnedPairs.length > 0 ? { learnedPairs } : {}) });
       setShowCompleteSuccessDialog(true);
     } catch (err) {
       setFormError(err instanceof ApiError ? err.message : 'Không hoàn tất được lượt khám, vui lòng thử lại.');
+      if (err instanceof ApiError && err.code === 'VACCINATION_ORDER_DRAFT_PENDING') setActiveTabId('section-tiem');
     }
   }
 
@@ -1149,7 +1172,9 @@ export function EncounterConsultationPage() {
             ariaLabel="Các phần của màn khám"
             active={activeTabId}
             onChange={setActiveTabId}
-            tabs={TABS.filter((tab) => (tab.id === 'section-hinhanh' ? canSeeImages : tab.id === 'section-vattu' ? canSeeConsumption : (tab.id !== 'section-chidinh' && tab.id !== 'section-ketqua') || canSeeClinicalOrders)).map((tab) => ({
+            tabs={TABS.filter((tab) =>
+              tab.id === 'section-hinhanh' ? canSeeImages : tab.id === 'section-vattu' ? canSeeConsumption : tab.id === 'section-tiem' ? canSeeVaccination : (tab.id !== 'section-chidinh' && tab.id !== 'section-ketqua') || canSeeClinicalOrders,
+            ).map((tab) => ({
               id: tab.id,
               label: tab.label,
               shortLabel: tab.shortLabel,
@@ -1474,6 +1499,25 @@ export function EncounterConsultationPage() {
                 diagnosisLabel={diagnoses.map((d) => `${d.icd10Name} (${d.icd10Code})`).join(' / ')}
                 doctorName={doctorDisplayName}
               />
+            )}
+
+            {canSeeVaccination && (vaccinationTabVisited || activeTabId === 'section-tiem') && (
+              <div hidden={activeTabId !== 'section-tiem'}>
+                <VaccinationOrderPanel
+                  encounterId={encounterId}
+                  isEditableEncounter={encounter.status === 'IN_CONSULTATION'}
+                  isCancelledEncounter={isCancelled}
+                  patient={{
+                    id: patient.id,
+                    fullName: patient.fullName,
+                    patientCode: patient.patientCode,
+                    dob: patient.dob,
+                    gender: patient.gender as PatientGender,
+                    weightText: vitalSigns?.weightGram ? `${formatWeightKg(vitalSigns.weightGram, encounterCaps.weightStepGram)} kg` : null,
+                  }}
+                  onPendingChange={handleVaccinationPending}
+                />
+              </div>
             )}
 
             {/* Tab "Kết quả cận lâm sàng" (#221) — tách khỏi tab Chỉ định: danh sách dịch vụ làm tại phòng khám + trạng thái + nút Xem. */}

@@ -26,9 +26,9 @@ import { VaccineRepository, type VaccineWithDoses } from './vaccine.repository';
 import { VaccinePackRepository, type VaccinePackSaleRow } from './vaccine-pack.repository';
 import { VaccinePackPatientService } from './vaccine-pack-patient.service';
 import { doseCountsOf, toDateOnly } from './vaccine-pack-detail';
+import { vnDate } from './vaccination-order.helpers';
+import { VaccinationOrderRepository } from './vaccination-order.repository';
 
-/** `YYYY-MM-DD` → `dd/MM/yyyy` cho câu báo lỗi. */
-const vnDate = (date: string) => date.split('-').reverse().join('/');
 
 /** Gói + mũi đang đổi + vắc-xin (sản phẩm nối) + mũi đang chờ thu thêm — đọc trong transaction. */
 interface ChangeContext {
@@ -37,6 +37,8 @@ interface ChangeContext {
   vaccine: VaccineWithDoses;
   doseCounts: Map<string, number>;
   pendingItemIds: Set<string>;
+  /** Mũi đang nằm trong chỉ định tiêm còn hiệu lực (#341 lát 4a) — không đổi sản phẩm được. */
+  orderedItemIds: Set<string>;
 }
 
 /** Kết quả tính: xem trước trả giao diện + các dòng thô để ghi. */
@@ -58,6 +60,7 @@ export class VaccinePackChangeService {
     private readonly vaccines: VaccineRepository,
     private readonly invoices: InvoiceRepository,
     private readonly patientPacks: VaccinePackPatientService,
+    private readonly vaccinationOrders: VaccinationOrderRepository,
     @Inject(PRICING_PORT) private readonly pricing: PricingPort,
   ) {}
 
@@ -168,12 +171,13 @@ export class VaccinePackChangeService {
     if (!vaccine) throw new NotFoundException('Vắc-xin của mũi này không còn trong danh mục.');
     const rules = await this.packs.findDoseRules(tx, tenantId, [target.vaccineId]);
     const changes = await this.packs.listChangesForPacks(tx, tenantId, [packId]);
-    return { row, target, vaccine, doseCounts: doseCountsOf(rules), pendingItemIds: new Set(changes.filter((c) => c.status === 'PENDING_PAYMENT').map((c) => c.itemId)) };
+    const orderedItemIds = await this.vaccinationOrders.findOrderedPackItemIds(tx, tenantId, row.items.map((i) => i.id));
+    return { row, target, vaccine, doseCounts: doseCountsOf(rules), pendingItemIds: new Set(changes.filter((c) => c.status === 'PENDING_PAYMENT').map((c) => c.itemId)), orderedItemIds };
   }
 
   /** Lý do chặn (câu tiếng Việt) → sản phẩm chọn được → các dòng chênh (luật thuần ở core). */
   private decide(ctx: ChangeContext, prices: Record<string, number | null>, toDrugId: string | undefined, includeLater: boolean): ChangeDecision {
-    const { row, target, vaccine, doseCounts, pendingItemIds } = ctx;
+    const { row, target, vaccine, doseCounts, pendingItemIds, orderedItemIds } = ctx;
     const doseCount = doseCounts.get(vaccine.id) ?? target.doseNo;
     const currentProduct: VaccinePackProduct | null = target.drug
       ? {
@@ -194,7 +198,8 @@ export class VaccinePackChangeService {
       doseNo: i.doseNo,
       drugId: i.drugId,
       unitPrice: i.unitPrice === null ? null : Number(i.unitPrice),
-      hasPendingChange: pendingItemIds.has(i.id),
+      // Mũi đã chỉ định coi như "đang khoá": không kéo theo khi đổi các mũi sau.
+      hasPendingChange: pendingItemIds.has(i.id) || orderedItemIds.has(i.id),
     }));
     const laterDoses = changeItems
       .filter((i) => i.vaccineId === target.vaccineId && i.doseNo > target.doseNo && !i.hasPendingChange && i.drugId !== null && i.unitPrice !== null && i.drugId !== toDrugId)
@@ -219,6 +224,7 @@ export class VaccinePackChangeService {
     const expiresOn = row.expiresOn ? toDateOnly(row.expiresOn) : null;
     if (expiresOn && expiresOn < getVietnamDateString()) return blocked(`Gói đã hết hạn dùng từ ${vnDate(expiresOn)}, không đổi sản phẩm được.`);
     if (pendingItemIds.has(target.id)) return blocked('Mũi này đang chờ thu thêm cho lần đổi trước. Thu tiền hoặc huỷ đổi trước.');
+    if (orderedItemIds.has(target.id)) return blocked('Mũi này đã được bác sĩ chỉ định tiêm, không đổi sản phẩm được. Huỷ chỉ định trước nếu cần đổi.');
     if (!target.drugId || target.unitPrice === null) return blocked('Mũi này chưa có sản phẩm, không đổi được.');
     if (!toDrugId && products.length === 0) return blocked('Vắc-xin này không có sản phẩm khác đang có giá bán.');
     if (!toDrugId) return { preview: base, lines: [] };

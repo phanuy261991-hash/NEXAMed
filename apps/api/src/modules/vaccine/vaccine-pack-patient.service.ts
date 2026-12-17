@@ -27,12 +27,12 @@ import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper
 import type { RequestMeta } from '../../common/request-meta';
 import { VaccinePackRepository, type VaccineDoseRuleRow, type VaccinePackSaleRow } from './vaccine-pack.repository';
 import { doseCountsOf, fromDateOnly, toDateOnly, toPatientVaccinePack } from './vaccine-pack-detail';
+import { vnDate } from './vaccination-order.helpers';
 import { VaccinePackAppointmentService } from './vaccine-pack-appointment.service';
 
 type DosePlan = { row: VaccinePackSaleRow; blockedReason: string | null; raw: VaccinePackDateChange[]; changes: RescheduleVaccinePackDosePreview['changes'] };
 
 /** `YYYY-MM-DD` → `dd/MM/yyyy` cho câu báo lỗi. */
-const vnDate = (date: string) => date.split('-').reverse().join('/');
 
 /**
  * "Gói tiêm đã mua" ở hồ sơ bệnh nhân + "Đổi ngày" một mũi (docs/DECISIONS.md #341 lát 3b mục 5b, mockup I).

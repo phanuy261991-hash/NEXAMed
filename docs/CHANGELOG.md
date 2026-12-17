@@ -2,6 +2,16 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 17/12/2026 — N4 lát 4a: Chỉ định tiêm ở màn khám (`docs/DECISIONS.md` #341)
+
+- **Tab "Chỉ định tiêm"** ở màn khám (khi bật gói Tiêm chủng): lần đầu mở tự điền mũi gói đến hạn hôm nay, bỏ mũi nào phải ghi lý do (mũi giữ ngày dự kiến). Thêm mũi tiêm lẻ (mũi thứ mấy tự tính theo sổ, sửa được), thêm mũi từ gói đã mua (chưa tới ngày thì chỉ được khi đủ tuổi + khoảng cách), tiêm lẻ khi còn mũi trong gói đã thu phải ghi lý do.
+- **"In & ký phiếu chỉ định tiêm"** tách khỏi Hoàn tất khám: ký xong tiền tiêm lẻ vào Thu ngân ngay (hoá đơn khám chờ thu, không thì hoá đơn "Tiêm chủng" riêng), không bắt buộc chẩn đoán. Thêm mũi sau khi ký = phiếu bổ sung; không chỉ định lại vắc-xin đã ký cùng lượt. Hoàn tất khám bị chặn khi còn nháp có mũi.
+- **"Huỷ chỉ định"** từng mũi đã ký chưa thu, bắt buộc lý do: gỡ dòng tiền, mũi gói về gói. Đã thu thì khoá (hoàn tiền ở lát 4d).
+- **"Tạo gói nhanh tại đây"**: chốt gói cho bệnh nhân đang khám + thêm mũi hôm nay vào chỉ định một lần (cần quyền Bán gói tiêm).
+- **Phiếu chỉ định tiêm in** có mã vạch số phiếu. Mã nghiệp vụ mới "Mã phiếu chỉ định tiêm" (`CĐT-000001`).
+- **Nhóm doanh thu "Tiêm lẻ"** ở Tổng quan, Doanh thu, Báo cáo ngày, Toàn hệ thống (màn hình, Excel, in). Sửa: tiền thu thêm "Đổi sản phẩm" trước tính nhầm vào nhóm Khám.
+- Kiểm: API `vaccination-order-http.spec.ts` 7 ca (gồm cô lập chi nhánh/công ty), Chrome LAN `vaccination-order-check.cjs` 30/30.
+
 ## 17/12/2026 — N4 lát 3b mục 7: lịch hẹn Tiêm chủng cả ngày + công tắc "Tự đặt lịch hẹn thật" (`docs/DECISIONS.md` #341)
 
 - **Công tắc "Tự đặt lịch hẹn thật"** ở Cấu hình phòng khám › Tiêm chủng (mặc định tắt): thu tiền gói xong tự đặt lịch hẹn cả ngày cho mọi mũi; bật lên đặt luôn cho mũi từ hôm nay của gói đã thu; tắt thì giữ lịch đã đặt.
