@@ -166,6 +166,7 @@ model Tenant {
   vaccinePackTemplateItems    VaccinePackTemplateItem[]
   vaccinePacks                VaccinePack[]
   vaccinePackItems            VaccinePackItem[]
+  vaccinePackChanges          VaccinePackChange[]
   patientExternalMedications  PatientExternalMedication[]
   patientDocuments            PatientDocument[]
   patientDocumentFolders      PatientDocumentFolder[]
@@ -2117,6 +2118,8 @@ model Drug {
   vaccinePackTemplateItems  VaccinePackTemplateItem[]
   vaccinePackItems          VaccinePackItem[]           @relation("VaccinePackItemDrug")
   vaccinePackTemplateDrugOf VaccinePackItem[]           @relation("VaccinePackItemTemplateDrug")
+  vaccinePackChangesFrom    VaccinePackChange[]         @relation("VaccinePackChangeFromDrug")
+  vaccinePackChangesTo      VaccinePackChange[]         @relation("VaccinePackChangeToDrug")
   prescriptionItems         PrescriptionItem[]
   prescriptionTemplateItems PrescriptionTemplateItem[]
   units                     DrugUnit[]
@@ -3676,6 +3679,8 @@ model InvoiceLine {
   sourceOrderPackageId   String? @map("source_order_package_id") @db.Uuid
   // #341 lát 3b — dòng "Gói tiêm" (cả gói là một dòng); đúng-1-trong-5 nguồn. Một gói chỉ một dòng còn hiệu lực (unique một phần ở migration).
   sourceVaccinePackId    String? @map("source_vaccine_pack_id") @db.Uuid
+  // #341 mục 5c — dòng "thu thêm đổi sản phẩm" (một dòng mỗi mũi đổi); đúng-1-trong-6 nguồn, một phiếu đổi chỉ một dòng còn hiệu lực.
+  sourceVaccinePackChangeId String? @map("source_vaccine_pack_change_id") @db.Uuid
   // examTypeCode/examTypeName GIỮ NGUYÊN bắt buộc cho MỌI dòng (kể cả nguồn tiền thuốc — snapshot
   // luôn mã/tên thuốc vào đúng 2 cột này lúc tạo dòng) để không phải sửa lại toàn bộ tầng hiển thị
   // hoá đơn hiện có (`InvoiceService.toInvoiceResponse()`/in phiếu) — chỉ khác Ý NGHĨA theo nguồn.
@@ -3715,6 +3720,7 @@ model InvoiceLine {
   sourceOrderItem      ClinicalOrderItem?    @relation(fields: [tenantId, sourceOrderItemId], references: [tenantId, id])
   sourceOrderPackage   ClinicalOrderPackage? @relation(fields: [tenantId, sourceOrderPackageId], references: [tenantId, id])
   sourceVaccinePack    VaccinePack?          @relation(fields: [tenantId, sourceVaccinePackId], references: [tenantId, id])
+  sourceVaccinePackChange VaccinePackChange? @relation(fields: [tenantId, sourceVaccinePackChangeId], references: [tenantId, id])
   // Hoàn tiền MỘT PHẦN (#203) — các lần hoàn đã áp lên dòng này (tổng quantity = số đã hoàn).
   refundLines          InvoiceRefundLine[]
 
@@ -4774,6 +4780,7 @@ model VaccinePack {
   template     VaccinePackTemplate @relation(fields: [tenantId, templateId], references: [tenantId, id])
   items        VaccinePackItem[]
   invoiceLines InvoiceLine[]
+  changes      VaccinePackChange[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, packNo])
@@ -4810,9 +4817,50 @@ model VaccinePackItem {
   vaccine      Vaccine     @relation(fields: [tenantId, vaccineId], references: [tenantId, id])
   drug         Drug?       @relation("VaccinePackItemDrug", fields: [tenantId, drugId], references: [tenantId, id])
   templateDrug Drug?       @relation("VaccinePackItemTemplateDrug", fields: [tenantId, templateDrugId], references: [tenantId, id])
+  changes      VaccinePackChange[]
 
   @@unique([tenantId, id])
   @@map("vaccine_pack_item")
+}
+
+// "Đổi sản phẩm" một mũi của gói đã thu (#341 mục 5c): một dòng mỗi mũi đổi. Tiền chênh = giá lẻ hôm nay của sản phẩm mới − đơn giá đã chụp (không chiết khấu gói).
+// Chênh > 0 chờ thu thêm (dòng hoá đơn nguồn `source_vaccine_pack_change_id`), thu xong mới áp sản phẩm mới; chênh ≤ 0 áp ngay. Chi nhánh kế thừa qua gói.
+model VaccinePackChange {
+  id            String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId      String    @map("tenant_id") @db.Uuid
+  packId        String    @map("pack_id") @db.Uuid
+  itemId        String    @map("item_id") @db.Uuid
+  fromDrugId    String    @map("from_drug_id") @db.Uuid
+  toDrugId      String    @map("to_drug_id") @db.Uuid
+  fromUnitPrice BigInt    @map("from_unit_price")
+  toUnitPrice   BigInt    @map("to_unit_price")
+  diffAmount    BigInt    @map("diff_amount")
+  status        String
+  reason        String
+  appliedAt     DateTime? @map("applied_at") @db.Timestamptz(6)
+  cancelledAt   DateTime? @map("cancelled_at") @db.Timestamptz(6)
+  cancelledBy   String?   @map("cancelled_by") @db.Uuid
+  cancelSource  String?   @map("cancel_source")
+  cancelReason  String?   @map("cancel_reason")
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant       Tenant          @relation(fields: [tenantId], references: [id])
+  pack         VaccinePack     @relation(fields: [tenantId, packId], references: [tenantId, id])
+  item         VaccinePackItem @relation(fields: [tenantId, itemId], references: [tenantId, id])
+  fromDrug     Drug            @relation("VaccinePackChangeFromDrug", fields: [tenantId, fromDrugId], references: [tenantId, id])
+  toDrug       Drug            @relation("VaccinePackChangeToDrug", fields: [tenantId, toDrugId], references: [tenantId, id])
+  invoiceLines InvoiceLine[]
+
+  @@unique([tenantId, id])
+  @@map("vaccine_pack_change")
 }
 
 model PatientBirthHistory {

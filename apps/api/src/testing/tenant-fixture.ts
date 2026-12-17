@@ -220,6 +220,8 @@ export async function createTwoTenantFixture(prisma: PrismaClient, namePrefix = 
       // tenant_module (#341) chỉ tham chiếu tenant — xoá tự do.
       await prisma.tenantModule.deleteMany({ where: { tenantId: { in: tenantIds } } });
       // Gói tiêm đã bán (#341 lát 3b) tham chiếu patient, branch, gói mẫu, vắc-xin, drug (FK RESTRICT) — xoá mũi rồi gói trước tất cả.
+      // Lần đổi sản phẩm (mục 5c) tham chiếu mũi + gói + drug — xoá trước (dòng hoá đơn trỏ tới đã xoá ở trên).
+      await prisma.vaccinePackChange.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.vaccinePackItem.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.vaccinePack.deleteMany({ where: { tenantId: { in: tenantIds } } });
       // patient_birth_history (gói Nhi N1, #330) tham chiếu patient (FK RESTRICT) — xoá trước patient.

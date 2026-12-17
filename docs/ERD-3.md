@@ -208,3 +208,14 @@ Migration `20261216100000_wallet_transfer_type` (enum `wallet_transaction_type` 
 - **`transfer_wallet_id`** (UUID, NULL) — ví bên kia; composite FK `(tenant_id, transfer_wallet_id)` → `patient_wallet(tenant_id, id)`.
 - CHECK `wallet_transaction_transfer_check`: có `transfer_wallet_id` khi và chỉ khi loại là `TRANSFER_IN`/`TRANSFER_OUT`; dòng chuyển không trỏ chính ví mình và không có `invoice_id`/`cash_voucher_id`.
 - "Mở lại ví" (nạp vào ví đã tất toán, hoặc ví đích đang khoá khi gộp) không thêm cột: `patient_wallet.status` về `ACTIVE`, `closed_at` về NULL, ghi `audit_log` `patient_wallet.reopened`. "Lịch sử thao tác ví" ở tab Ví đọc `audit_log` của ví (index `(tenant_id, entity_type, entity_id, occurred_at)`).
+
+## Đổi sản phẩm mũi trong gói tiêm — `vaccine_pack_change`, `invoice_line.source_vaccine_pack_change_id` (v2.19, `docs/DECISIONS.md` #341 lát 3b mục 5c, 17/12/2026)
+
+Migration `20261216120000_vaccine_pack_change` (viết tay, forward-only). Câu 1 chi nhánh: kế thừa chi nhánh qua `vaccine_pack` (không `branch_id`); phiếu thu thêm thuộc chi nhánh bán gói. RLS `tenant_isolation` bật ngay trong migration.
+
+- **`vaccine_pack_change`** — một dòng một mũi đổi: `pack_id`, `item_id`, `from_drug_id`, `to_drug_id` (composite FK theo công ty), `from_unit_price`, `to_unit_price`, `diff_amount` (bigint, đồng), `status`, `reason`, `applied_at`, `cancelled_at`, `cancelled_by`, `cancel_source`, `cancel_reason` + 8 cột bắt buộc.
+  - `status`: `PENDING_PAYMENT` (chờ thu thêm, mũi giữ sản phẩm cũ) → `APPLIED` (thu xong, hoặc chênh ≤ 0 áp ngay); nhánh `CANCELLED` (huỷ tay `MANUAL` / hoàn cả gói `PACK_REFUND` / tự huỷ `AUTO`) và `REFUNDED` (đã thu thêm rồi hoàn cả gói).
+  - CHECK: `from_drug_id <> to_drug_id`; `diff_amount = to_unit_price − from_unit_price`, giá ≥ 0; `PENDING_PAYMENT`/`REFUNDED` cần chênh > 0; lý do 1–500 ký tự; `applied_at` có đúng khi `APPLIED`/`REFUNDED`; `MANUAL`/`PACK_REFUND` cần `cancelled_by`, `AUTO` thì NULL.
+  - Unique một phần `vaccine_pack_change_pending_item_key (tenant_id, item_id) WHERE status = 'PENDING_PAYMENT'`: mỗi mũi tối đa một lần đổi chờ thu. Index `(tenant_id, pack_id)`.
+- **`invoice_line.source_vaccine_pack_change_id`** — nguồn thứ 6 của dòng hoá đơn (dòng của phiếu "thu thêm", loại hoá đơn vẫn `VACCINE_PACK`); composite FK → `vaccine_pack_change`; CHECK `invoice_line_source_exactly_one_check` viết lại cho 6 nguồn; unique một phần `invoice_line_source_vaccine_pack_change_key` (mỗi lần đổi một dòng còn hiệu lực).
+- Mũi (`vaccine_pack_item`) đổi `drug_id` + `unit_price` khi lần đổi áp: đơn giá mới = giá đã trả cho mũi (lớn hơn trong giá cũ / giá mới).

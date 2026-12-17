@@ -2,12 +2,13 @@ import { addDaysToDateString, getVietnamDateString } from '@nexamed/core';
 import {
   VACCINE_PACK_AUTO_CANCEL_DAYS_DEFAULT,
   type PatientGender,
+  type PatientVaccinePack,
   type VaccinePackBuyerInfo,
   type VaccinePackDetail,
   type VaccinePackPricingMode,
   type VaccinePackStatus,
 } from '@nexamed/shared';
-import type { VaccinePackSaleRow } from './vaccine-pack.repository';
+import type { VaccinePackChangeRow, VaccinePackSaleRow } from './vaccine-pack.repository';
 
 /** Cột DATE ↔ `YYYY-MM-DD` (Prisma đọc/ghi DATE dưới dạng nửa đêm UTC). */
 export const toDateOnly = (date: Date): string => date.toISOString().slice(0, 10);
@@ -57,6 +58,50 @@ export function doseCountsOf(rules: readonly { vaccineId: string }[]): Map<strin
   const counts = new Map<string, number>();
   for (const rule of rules) counts.set(rule.vaccineId, (counts.get(rule.vaccineId) ?? 0) + 1);
   return counts;
+}
+
+/**
+ * Gói ở tab "Gói tiêm đã mua" (mục 5b + 5c): chi tiết + lần đổi sản phẩm chờ thu thêm / đã áp của từng mũi + tiền thu thêm.
+ * Người xem không được gán chi nhánh bán thì che tiền (số tiền = 0, đơn giá/hoá đơn = null, cờ `amountHidden`).
+ */
+export function toPatientVaccinePack(
+  row: VaccinePackSaleRow,
+  ctx: Parameters<typeof toVaccinePackDetail>[1],
+  changes: readonly VaccinePackChangeRow[],
+  amountHidden: boolean,
+): PatientVaccinePack {
+  const detail = toVaccinePackDetail(row, ctx);
+  const own = changes.filter((c) => c.packId === row.id);
+  const money = (v: bigint) => (amountHidden ? null : Number(v));
+  const sumPositive = (statuses: readonly string[]) =>
+    amountHidden ? 0 : own.filter((c) => statuses.includes(c.status) && c.diffAmount > 0n).reduce((sum, c) => sum + Number(c.diffAmount), 0);
+  const items = detail.items.map((item) => {
+    const pending = own.find((c) => c.itemId === item.id && c.status === 'PENDING_PAYMENT');
+    const applied = own.filter((c) => c.itemId === item.id && c.appliedAt !== null && (c.status === 'APPLIED' || c.status === 'REFUNDED')).at(-1);
+    const invoice = pending?.invoiceLines[0]?.invoice;
+    return {
+      ...(amountHidden ? { ...item, unitPrice: null, product: item.product ? { ...item.product, unitPrice: null } : null } : item),
+      pendingChange: pending
+        ? {
+            toProduct: {
+              drugId: pending.toDrug.id,
+              name: pending.toDrug.name,
+              manufacturerCode: pending.toDrug.manufacturerCode,
+              countryOfOrigin: pending.toDrug.countryOfOrigin,
+              isActive: pending.toDrug.isActive,
+              unitPrice: money(pending.toUnitPrice),
+            },
+            diffAmount: money(pending.diffAmount),
+            invoiceId: amountHidden ? null : (invoice?.id ?? null),
+            invoiceNo: amountHidden ? null : (invoice?.invoiceNo ?? null),
+          }
+        : null,
+      lastChange: applied ? { fromProductName: applied.fromDrug.name, changedAt: applied.appliedAt!.toISOString() } : null,
+    };
+  });
+  const base = { ...detail, items, branchId: row.branchId, amountHidden, topUpPendingAmount: sumPositive(['PENDING_PAYMENT']), topUpPaidAmount: sumPositive(['APPLIED', 'REFUNDED']) };
+  if (!amountHidden) return base;
+  return { ...base, subtotalAmount: 0, basePriceAmount: 0, extraDiscountAmount: 0, totalAmount: 0, invoiceId: null, invoiceNo: null };
 }
 
 /** Gói đã bán → chi tiết trả về giao diện (màn Bán gói tiêm và tab "Gói tiêm đã mua"). */

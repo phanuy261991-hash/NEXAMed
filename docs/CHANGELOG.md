@@ -2,6 +2,23 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 17/12/2026 — N4 lát 3b mục 5c: "Đổi sản phẩm" mũi trong gói tiêm + phiếu thu thêm (`docs/DECISIONS.md` #341)
+
+- **"Đổi sản phẩm"** ở tab Tiêm chủng của hồ sơ (gói đã thu, chi nhánh bán, quyền `vaccine_pack.sell`): chọn sản phẩm cùng vắc-xin (kèm giá hôm nay), ô "Đổi cả các mũi sau cùng vắc-xin", bảng giá cũ / giá mới / chênh, bắt buộc lý do.
+  - Chênh dương → phiếu "thu thêm" ở Thu ngân; mũi hiện "Chờ thu thêm" (nền vàng, dòng "→ sản phẩm mới, khi thu thêm …"), thẻ gói ghi "+… chờ thu". Thu xong mới đổi sản phẩm, dòng phụ "đổi từ … ngày …".
+  - Chênh ≤ 0 → đổi ngay, không thu, không hoàn.
+  - "Huỷ đổi" (bắt buộc lý do) huỷ cả phiếu thu thêm chưa thu.
+- **Thu ngân**: nhãn "Thu thêm" ở phiếu và danh sách; dải khách "Đổi sản phẩm ngày … · phiếu gốc …"; bảng "Đổi sản phẩm trong gói" ghi giá lúc bán / giá hiện tại; phiếu gói và phiếu thu thêm dẫn qua lại.
+  - Hoàn cả gói hoàn kèm phiếu thu thêm đã thu, huỷ phiếu chưa thu; hộp xác nhận liệt kê từng phiếu và tổng trả lại. Phiếu thu thêm không hoàn riêng.
+  - Thu nhầm phiếu thu thêm → mũi về sản phẩm cũ; phiếu gói đã có lần đổi thì không "Đánh dấu chưa thu".
+  - Hoá đơn gói tiêm bỏ ô "Lý do chiết khấu" (không chiết khấu được).
+- **Dữ liệu**: bảng `vaccine_pack_change`, cột `invoice_line.source_vaccine_pack_change_id` (ERD v2.19). Migration `20261216120000_vaccine_pack_change`.
+- **API** `GET /vaccine-packs/:id/items/:itemId/change-preview`, `POST …/change`, `POST …/cancel-change`; hoá đơn trả thêm `packTopUp`, `createdAt`, dòng `vaccinePackChange`.
+- **Sửa kèm**: Esc trong ô chọn đang mở danh sách chỉ đóng danh sách, không đóng hộp thoại.
+- Kiểm:
+  - test core 6 ca mới; test API 5 ca (`vaccine-pack-change-http.spec.ts`: chênh theo giá lẻ, chờ thu → thu → áp, thu nhầm, chặn huỷ thu phiếu gói / hoàn riêng phiếu thu thêm, hoàn cả gói kèm phiếu thu thêm, đổi ngay khi rẻ hơn, huỷ đổi, phiên bản cũ, điều dưỡng 403, chi nhánh khác / công ty khác 404, che tiền chi nhánh không được gán);
+  - Chrome qua IP LAN, công ty thử, có ghi: 39/39 (`scripts/ui-audit/vaccine-pack-change-check.cjs`, gồm lỗi xem trước 500, lưu 503 / 409, huỷ đổi 409, điều dưỡng, 1280/1920/2560); kiểm font mọi màn Tiêm chủng kể cả 4 màn mới: đạt.
+
 ## 16/12/2026 — N4 lát 3b mục 5b: tab "Tiêm chủng › Gói tiêm đã mua" ở hồ sơ bệnh nhân (`docs/DECISIONS.md` #341)
 
 - **Tab mới "Tiêm chủng"** ở hồ sơ bệnh nhân (khi bật gói Tiêm chủng): mỗi gói một thẻ gồm giá, trạng thái thanh toán, tiến độ, hạn dùng, nút In và bảng mũi (vắc-xin, sản phẩm, mũi, lịch, tình trạng Dự kiến / Sắp đến / Quá hẹn).

@@ -16,6 +16,7 @@ import { MoneyInput } from '../../shared/ui/MoneyInput';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { formatVnd } from '../../shared/format/currency';
+import { splitDateTimeVn } from '../../shared/format/time';
 import { useAuthStore } from '../auth/auth.store';
 import { useHasPermission } from '../auth/usePermission';
 import { useWalletMixedPaymentEnabledQuery } from '../clinic/clinic.queries';
@@ -217,6 +218,9 @@ export function InvoiceDetailPage() {
   const refundMutation = useRefundInvoiceMutation(scope);
   const discountMutation = useApplyInvoiceDiscountMutation(encounterId);
   const isPackInvoice = invoice?.invoiceType === 'VACCINE_PACK';
+  // Đổi sản phẩm trong gói (#341 mục 5c): phiếu thu thêm đã thu hoàn cùng lúc khi hoàn cả gói; phiếu thu thêm chỉ về phiếu gốc.
+  const paidTopUps = isPackInvoice && invoice && !invoice.packTopUp ? invoice.otherInvoices.filter((o) => o.packTopUp && o.status === 'PAID') : [];
+  const packOriginalInvoiceNo = invoice?.packTopUp ? (invoice.otherInvoices.find((o) => o.invoiceType === 'VACCINE_PACK' && !o.packTopUp)?.invoiceNo ?? null) : null;
 
   /** Chiết khấu — tự lưu khi rời ô nhập (chốt qua AskUserQuestion), lý do dùng CHUNG bắt buộc. */
   function requireDiscountReason(): string | null {
@@ -498,11 +502,20 @@ export function InvoiceDetailPage() {
                 <button
                   key={sibling.invoiceId}
                   type="button"
-                  onClick={() => navigate(`/billing/${encounterId}?invoiceId=${sibling.invoiceId}`)}
+                  onClick={() => navigate(sibling.invoiceType === 'VACCINE_PACK' ? `/billing/pack/${sibling.invoiceId}` : `/billing/${encounterId}?invoiceId=${sibling.invoiceId}`)}
                   className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-left opacity-70 transition-opacity hover:opacity-100"
                 >
                   <span className="text-sm font-semibold text-slate-700">
-                    {sibling.invoiceType === 'DRUG' ? 'Hoá đơn thuốc' : sibling.invoiceType === 'PARACLINICAL' ? 'Hoá đơn cận lâm sàng' : 'Hoá đơn khám'} <span className="text-blue-600">{sibling.invoiceNo}</span>
+                    {sibling.invoiceType === 'DRUG'
+                      ? 'Hoá đơn thuốc'
+                      : sibling.invoiceType === 'PARACLINICAL'
+                        ? 'Hoá đơn cận lâm sàng'
+                        : sibling.invoiceType === 'VACCINE_PACK'
+                          ? sibling.packTopUp
+                            ? 'Phiếu thu thêm'
+                            : 'Phiếu thu gói'
+                          : 'Hoá đơn khám'}{' '}
+                    <span className="text-blue-600">{sibling.invoiceNo}</span>
                   </span>
                   <span className="flex items-center gap-2">
                     {sibling.status === 'PAID' && <StatusBadge tone="success">Đã thu</StatusBadge>}
@@ -530,6 +543,7 @@ export function InvoiceDetailPage() {
             {invoice.invoiceType === 'DRUG' && <StatusBadge tone="accent">Hoá đơn thuốc riêng</StatusBadge>}
             {invoice.invoiceType === 'PARACLINICAL' && <StatusBadge tone="accent">Hoá đơn cận lâm sàng riêng</StatusBadge>}
             {isPackInvoice && <StatusBadge tone="accent">Gói tiêm</StatusBadge>}
+            {invoice.packTopUp && <StatusBadge tone="info">Thu thêm</StatusBadge>}
             {invoice.status === 'PAID' && (
               <StatusBadge tone="success">
                 <CheckCircle size={12} weight="bold" aria-hidden="true" /> Đã thu
@@ -585,9 +599,17 @@ export function InvoiceDetailPage() {
               <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-slate-600">
                 <span>Mã BN: {invoice.patientCode}</span>
                 {invoice.vaccinePack ? (
-                  <span>
-                    Gói tiêm: {invoice.vaccinePack.packNo} · {invoice.vaccinePack.name}
-                  </span>
+                  <>
+                    <span>
+                      Gói tiêm: {invoice.vaccinePack.packNo} · {invoice.vaccinePack.name}
+                    </span>
+                    {invoice.packTopUp && (
+                      <span>
+                        Đổi sản phẩm ngày {splitDateTimeVn(invoice.createdAt).date}
+                        {packOriginalInvoiceNo ? ` · phiếu gốc ${packOriginalInvoiceNo}` : ''}
+                      </span>
+                    )}
+                  </>
                 ) : (
                   <>
                     <span>Lượt khám: {invoice.encounterNo}</span>
@@ -627,7 +649,7 @@ export function InvoiceDetailPage() {
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_340px]">
             <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
               <div className="border-b border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-slate-700">
-                {lineGroups.length > 1 ? 'Chi tiết hoá đơn' : isPackInvoice ? 'Gói tiêm đã chốt' : 'Dịch vụ đã chỉ định (Tiếp nhận)'}
+                {lineGroups.length > 1 ? 'Chi tiết hoá đơn' : invoice.packTopUp ? 'Đổi sản phẩm trong gói' : isPackInvoice ? 'Gói tiêm đã chốt' : 'Dịch vụ đã chỉ định (Tiếp nhận)'}
               </div>
               <table className="w-full border-collapse text-sm">
                 <thead>
@@ -665,7 +687,11 @@ export function InvoiceDetailPage() {
                           <tr key={line.id} className="border-b border-slate-100 last:border-0">
                             <td className="px-3 py-3 text-left">
                               <div className="font-semibold text-slate-900">{line.examTypeName}</div>
-                              <div className="text-xs text-slate-500">{line.examTypeCode}</div>
+                              <div className="text-xs text-slate-500">
+                                {line.vaccinePackChange
+                                  ? `Giá lúc bán ${formatVnd(line.vaccinePackChange.fromUnitPrice)} · giá hiện tại ${formatVnd(line.vaccinePackChange.toUnitPrice)}`
+                                  : line.examTypeCode}
+                              </div>
                             </td>
                             <td className="px-3 py-3 text-center font-medium text-slate-700">{line.quantity}</td>
                             <td className="px-3 py-3 text-right font-medium tabular-nums text-slate-700">{formatVnd(line.unitPrice)}</td>
@@ -762,7 +788,7 @@ export function InvoiceDetailPage() {
                   </div>
                 )}
 
-                {invoice.status === 'UNPAID' && (
+                {invoice.status === 'UNPAID' && !isPackInvoice && (
                   <div className="flex flex-col gap-1">
                     <label htmlFor="discount-reason" className="text-sm font-semibold text-slate-800">
                       Lý do chiết khấu
@@ -1034,7 +1060,7 @@ export function InvoiceDetailPage() {
                   {/* #085 — "Hoàn tiền" chỉ hiện khi ĐỦ điều kiện (PAID + lượt khám đã huỷ) VÀ vai
                       trò có quyền `invoice.refund` (mặc định chỉ clinic_admin). */}
                   {/* Hoá đơn gói tiêm (#341): hoàn được cả gói khi đã thu, cùng quyền `invoice.refund`. */}
-                  {(invoice.needsRefund || (isPackInvoice && invoice.status === 'PAID')) && canRefund && (
+                  {(invoice.needsRefund || (isPackInvoice && !invoice.packTopUp && invoice.status === 'PAID')) && canRefund && (
                     <Button type="button" variant="danger" onClick={() => setRefundOpen(true)}>
                       {isPackInvoice ? 'Hoàn tiền gói' : 'Hoàn tiền'}
                     </Button>
@@ -1111,8 +1137,12 @@ export function InvoiceDetailPage() {
             icon={ArrowCounterClockwise}
             tone="danger"
             title="Hoàn tiền"
-            rows={[{ label: 'Trả lại khách', value: formatVnd(invoice.dueAmount) }]}
-            note={isPackInvoice ? 'Hoàn toàn bộ tiền gói, gói chuyển "Đã hoàn tiền". Không sửa lại được.' : 'Lượt khám đã huỷ. Chỉ hoàn toàn phần, không sửa lại được.'}
+            rows={[
+              { label: isPackInvoice && paidTopUps.length > 0 ? 'Phiếu thu gói' : 'Trả lại khách', value: formatVnd(invoice.dueAmount), sub: isPackInvoice && paidTopUps.length > 0 ? invoice.invoiceNo : undefined },
+              ...paidTopUps.map((t) => ({ label: 'Phiếu thu thêm', value: formatVnd(t.dueAmount), sub: t.invoiceNo })),
+              ...(paidTopUps.length > 0 ? [{ label: 'Trả lại khách', value: formatVnd(invoice.dueAmount + paidTopUps.reduce((sum, t) => sum + t.dueAmount, 0)) }] : []),
+            ]}
+            note={isPackInvoice ? `Hoàn toàn bộ tiền gói${paidTopUps.length > 0 ? ' và phiếu thu thêm' : ''}, gói chuyển "Đã hoàn tiền". Không sửa lại được.` : 'Lượt khám đã huỷ. Chỉ hoàn toàn phần, không sửa lại được.'}
             onClose={() => setRefundOpen(false)}
             actions={
               <>

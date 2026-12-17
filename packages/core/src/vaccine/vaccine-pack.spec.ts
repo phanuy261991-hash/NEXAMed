@@ -3,6 +3,9 @@ import {
   computeVaccinePackPrice,
   isVaccinePackCustomized,
   planVaccinePackDates,
+  planVaccinePackProductChange,
+  vaccinePackPaidUnitPrice,
+  type VaccinePackChangeItem,
   rescheduleVaccinePackDose,
   resolveVaccinePackPricing,
   vaccinePackExpiresOn,
@@ -166,5 +169,58 @@ describe('vaccinePackExpiresOn', () => {
   it('ngày thu + 12 tháng (mockup I: thu 12/12/2026 → hạn 12/12/2027)', () => {
     expect(vaccinePackExpiresOn('2026-12-12', 12)).toBe('2027-12-12');
     expect(vaccinePackExpiresOn('2027-02-28', 12)).toBe('2028-02-28');
+  });
+});
+
+describe('planVaccinePackProductChange (#341 mục 5c)', () => {
+  const dose = (key: string, doseNo: number, drugId: string | null, unitPrice: number | null, hasPendingChange = false, vaccineId = 'hepb'): VaccinePackChangeItem => ({
+    key,
+    vaccineId,
+    doseNo,
+    drugId,
+    unitPrice,
+    hasPendingChange,
+  });
+  const items = [dose('d1', 1, 'euvax', 150_000), dose('d2', 2, 'euvax', 150_000), dose('d3', 3, 'euvax', 150_000), dose('r1', 1, 'rotateq', 500_000, false, 'rota')];
+
+  it('mũi chọn + các mũi SAU cùng vắc-xin, tiền chênh = giá mới − giá đã chụp, không đụng mũi trước và vắc-xin khác', () => {
+    const plan = planVaccinePackProductChange({ items, targetKey: 'd2', toDrugId: 'engerix', toUnitPrice: 220_000, includeLater: true });
+    expect(plan).toEqual({
+      ok: true,
+      chargeAmount: 140_000,
+      lines: [
+        { key: 'd2', doseNo: 2, fromDrugId: 'euvax', fromUnitPrice: 150_000, toUnitPrice: 220_000, diffAmount: 70_000 },
+        { key: 'd3', doseNo: 3, fromDrugId: 'euvax', fromUnitPrice: 150_000, toUnitPrice: 220_000, diffAmount: 70_000 },
+      ],
+    });
+  });
+
+  it('bỏ chọn "đổi cả các mũi sau" → chỉ mũi chọn', () => {
+    const plan = planVaccinePackProductChange({ items, targetKey: 'd2', toDrugId: 'engerix', toUnitPrice: 220_000, includeLater: false });
+    expect(plan.ok && plan.lines.map((l) => l.key)).toEqual(['d2']);
+  });
+
+  it('chênh ≤ 0 không thu (chỉ cộng phần chênh dương)', () => {
+    const mixed = [dose('a1', 1, 'x', 300_000), dose('a2', 2, 'x', 100_000)];
+    const plan = planVaccinePackProductChange({ items: mixed, targetKey: 'a1', toDrugId: 'y', toUnitPrice: 200_000, includeLater: true });
+    expect(plan.ok && plan.lines.map((l) => l.diffAmount)).toEqual([-100_000, 100_000]);
+    expect(plan.ok && plan.chargeAmount).toBe(100_000);
+  });
+
+  it('mũi sau đang chờ thu / đã đúng sản phẩm mới / chưa có giá thì bỏ qua', () => {
+    const list = [dose('b1', 1, 'x', 100), dose('b2', 2, 'x', 100, true), dose('b3', 3, 'y', 120), dose('b4', 4, 'x', null), dose('b5', 5, 'x', 100)];
+    const plan = planVaccinePackProductChange({ items: list, targetKey: 'b1', toDrugId: 'y', toUnitPrice: 120, includeLater: true });
+    expect(plan.ok && plan.lines.map((l) => l.key)).toEqual(['b1', 'b5']);
+  });
+
+  it('chặn: mũi đang chờ thu, sản phẩm trùng, mũi chưa có sản phẩm', () => {
+    expect(planVaccinePackProductChange({ items: [dose('p', 1, 'x', 100, true)], targetKey: 'p', toDrugId: 'y', toUnitPrice: 1, includeLater: true })).toEqual({ ok: false, reason: 'PENDING' });
+    expect(planVaccinePackProductChange({ items: [dose('p', 1, 'x', 100)], targetKey: 'p', toDrugId: 'x', toUnitPrice: 1, includeLater: true })).toEqual({ ok: false, reason: 'SAME_PRODUCT' });
+    expect(planVaccinePackProductChange({ items: [dose('p', 1, null, null)], targetKey: 'p', toDrugId: 'x', toUnitPrice: 1, includeLater: true })).toEqual({ ok: false, reason: 'NO_PRODUCT' });
+  });
+
+  it('đơn giá ghi lại sau khi đổi = giá đã trả cho mũi (không giảm khi đổi sang loại rẻ hơn)', () => {
+    expect(vaccinePackPaidUnitPrice(150_000, 220_000)).toBe(220_000);
+    expect(vaccinePackPaidUnitPrice(220_000, 150_000)).toBe(220_000);
   });
 });

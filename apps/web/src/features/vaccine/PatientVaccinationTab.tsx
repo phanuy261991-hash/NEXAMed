@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CaretDown, CaretRight, Syringe } from '@phosphor-icons/react';
-import type { PatientGender, PatientVaccinePack, VaccinePackSaleItem } from '@nexamed/shared';
+import type { PatientGender, PatientVaccinePack, PatientVaccinePackItem } from '@nexamed/shared';
 import { describeSaveError } from '../../shared/api/save-error';
 import { formatVnd } from '../../shared/format/currency';
 import { formatDobDisplay } from '../../shared/format/date';
@@ -24,6 +24,8 @@ import { productLabel } from './vaccine-pack-form';
 import { DOSE_STATE_BADGE, doseState, PACK_STATE_BADGE, patientPackState, splitPatientPacks, type PatientPackState } from './vaccine-pack-patient';
 import { quoteFromDetail } from './vaccine-pack-quote';
 import { usePatientVaccinePacksQuery } from './vaccine-pack-sale.queries';
+import { VaccinePackCancelChangeDialog } from './VaccinePackCancelChangeDialog';
+import { VaccinePackProductChangeDialog } from './VaccinePackProductChangeDialog';
 import { VaccinePackQuotePrintView, type QuoteData } from './VaccinePackQuotePrintView';
 import { VaccinePackRescheduleDialog } from './VaccinePackRescheduleDialog';
 
@@ -51,7 +53,7 @@ export function PatientVaccinationTab({ patient }: { patient: { id: string; full
   const caps = useBranchCapabilities();
   const today = getVietnamTodayDateString();
   const [showEnded, setShowEnded] = useState(false);
-  const [reschedule, setReschedule] = useState<{ pack: PatientVaccinePack; item: VaccinePackSaleItem } | null>(null);
+  const [dialog, setDialog] = useState<{ kind: 'reschedule' | 'change' | 'cancel-change'; pack: PatientVaccinePack; item: PatientVaccinePackItem } | null>(null);
   const [printJob, setPrintJob] = useState<{ data: QuoteData; at: string; key: number } | null>(null);
 
   // Dựng xong tờ in (ẩn trên màn hình) rồi mới mở hộp in; chờ ngắn để đầu trang phòng khám kịp tải (cùng cách màn Bán gói tiêm).
@@ -71,6 +73,12 @@ export function PatientVaccinationTab({ patient }: { patient: { id: string; full
     setPrintJob((job) => ({ data, at: new Date().toISOString(), key: (job?.key ?? 0) + 1 }));
   }
 
+  const closeDialog = () => setDialog(null);
+  const reloadAfterStale = () => {
+    setDialog(null);
+    void query.refetch();
+  };
+
   const sell = () => navigate('/vaccination/packs', { state: { buyer: patient } satisfies VaccinePackSaleNavState });
   const editable = (pack: PatientVaccinePack) => canSell && pack.branchId === currentBranchId;
 
@@ -89,7 +97,7 @@ export function PatientVaccinationTab({ patient }: { patient: { id: string; full
         })
       }
       onPrint={() => print(pack)}
-      onReschedule={(item) => setReschedule({ pack, item })}
+      onDoseAction={(kind, item) => setDialog({ kind, pack, item })}
     />
   );
 
@@ -132,17 +140,9 @@ export function PatientVaccinationTab({ patient }: { patient: { id: string; full
         </>
       )}
 
-      {reschedule && (
-        <VaccinePackRescheduleDialog
-          pack={reschedule.pack}
-          item={reschedule.item}
-          onClose={() => setReschedule(null)}
-          onReload={() => {
-            setReschedule(null);
-            void query.refetch();
-          }}
-        />
-      )}
+      {dialog?.kind === 'reschedule' && <VaccinePackRescheduleDialog pack={dialog.pack} item={dialog.item} onClose={closeDialog} onReload={reloadAfterStale} />}
+      {dialog?.kind === 'change' && <VaccinePackProductChangeDialog pack={dialog.pack} item={dialog.item} productNames={productNames} onClose={closeDialog} onReload={reloadAfterStale} />}
+      {dialog?.kind === 'cancel-change' && <VaccinePackCancelChangeDialog pack={dialog.pack} item={dialog.item} onClose={closeDialog} onReload={reloadAfterStale} />}
       {printJob && <VaccinePackQuotePrintView key={printJob.key} data={printJob.data} printedAt={printJob.at} />}
     </div>
   );
@@ -157,7 +157,7 @@ function PackCard({
   productNames,
   onEdit,
   onPrint,
-  onReschedule,
+  onDoseAction,
 }: {
   pack: PatientVaccinePack;
   state: PatientPackState;
@@ -167,7 +167,7 @@ function PackCard({
   productNames: ProductNameLookup;
   onEdit: () => void;
   onPrint: () => void;
-  onReschedule: (item: VaccinePackSaleItem) => void;
+  onDoseAction: (kind: 'reschedule' | 'change' | 'cancel-change', item: PatientVaccinePackItem) => void;
 }) {
   const badge = PACK_STATE_BADGE[state];
   const paid = state === 'ACTIVE' || state === 'EXPIRED';
@@ -190,14 +190,33 @@ function PackCard({
         ? `Hạn dùng đến ${formatDobDisplay(pack.expiresOn)}`
         : null;
 
-  const columns: DataTableColumn<VaccinePackSaleItem>[] = [
+  const columns: DataTableColumn<PatientVaccinePackItem>[] = [
     { key: 'vaccine', header: 'Vắc-xin', align: 'center', widthClassName: 'w-[18%]', truncate: true, cell: (i) => <span title={i.vaccineName}>{i.vaccineName}</span> },
     {
       key: 'product',
       header: 'Sản phẩm (hãng · nước SX)',
       align: 'center',
       truncate: true,
-      cell: (i) => (i.product ? <span title={productLabel(i.product, productNames)}>{productLabel(i.product, productNames)}</span> : '—'),
+      cell: (i) => {
+        const label = i.product ? productLabel(i.product, productNames) : '—';
+        const pending = i.pendingChange;
+        return (
+          <>
+            <span title={label}>{label}</span>
+            {pending && (
+              <span className="block truncate text-[12.5px] text-amber-700">
+                → {productLabel(pending.toProduct, productNames)}
+                {pending.diffAmount === null ? ', chờ thu thêm' : `, khi thu thêm ${formatVnd(pending.diffAmount)}`}
+              </span>
+            )}
+            {!pending && i.lastChange && (
+              <span className="block truncate text-[12.5px] text-slate-500">
+                đổi từ {i.lastChange.fromProductName} ngày {dateOf(i.lastChange.changedAt)}
+              </span>
+            )}
+          </>
+        );
+      },
     },
     { key: 'dose', header: 'Mũi', align: 'center', widthClassName: 'w-16', cell: (i) => `${i.doseNo}/${i.doseCount}` },
     { key: 'date', header: 'Lịch', align: 'center', widthClassName: 'w-32', cell: (i) => (i.plannedDate ? formatDobDisplay(i.plannedDate) : '—') },
@@ -211,6 +230,7 @@ function PackCard({
         if (!i.plannedDate) return '—';
         // Gói chờ thu: lịch tính lại lúc thu tiền nên chưa có "Sắp đến"/"Quá hẹn".
         if (state === 'PENDING') return <StatusBadge tone={DOSE_STATE_BADGE.PLANNED.tone}>{DOSE_STATE_BADGE.PLANNED.label}</StatusBadge>;
+        if (i.pendingChange) return <StatusBadge tone="warning">Chờ thu thêm</StatusBadge>;
         const s = DOSE_STATE_BADGE[doseState(i.plannedDate, today)];
         return <StatusBadge tone={s.tone}>{s.label}</StatusBadge>;
       },
@@ -219,19 +239,25 @@ function PackCard({
       key: 'actions',
       header: 'Thao tác',
       align: 'center',
-      widthClassName: 'w-32',
+      widthClassName: 'w-52',
       cell: (i) =>
         canReschedule ? (
-          <button type="button" onClick={() => onReschedule(i)} className="text-sm font-semibold text-blue-600 hover:underline" aria-label={`Đổi ngày ${i.vaccineName} mũi ${i.doseNo}`}>
-            Đổi ngày
-          </button>
+          <span className="inline-flex items-center gap-1.5">
+            <DoseActionLink label="Đổi ngày" target={i} onClick={() => onDoseAction('reschedule', i)} />
+            <span aria-hidden="true" className="text-slate-400">·</span>
+            {i.pendingChange ? (
+              <DoseActionLink label="Huỷ đổi" target={i} onClick={() => onDoseAction('cancel-change', i)} />
+            ) : (
+              <DoseActionLink label="Đổi sản phẩm" target={i} onClick={() => onDoseAction('change', i)} />
+            )}
+          </span>
         ) : null,
     },
   ];
 
   return (
     <section aria-label={`Gói ${pack.name}`}>
-      <div className="grid grid-cols-[minmax(0,1.6fr)_120px_130px_170px_minmax(0,1.2fr)] items-center gap-2">
+      <div className="grid grid-cols-[minmax(0,1.6fr)_150px_130px_170px_minmax(0,1.2fr)] items-center gap-2">
         <div className="min-w-0">
           <p className="truncate font-semibold text-slate-900" title={pack.name}>
             {pack.name}
@@ -244,6 +270,7 @@ function PackCard({
           <p className="tabular-nums" title={pack.amountHidden ? 'Gói của chi nhánh bạn không được gán' : undefined}>
             {pack.amountHidden ? '—' : formatVnd(pack.totalAmount)}
           </p>
+          {pack.topUpPendingAmount > 0 && <p className="text-[12.5px] tabular-nums text-amber-700">+{formatVnd(pack.topUpPendingAmount)} chờ thu</p>}
         </div>
         <div className="text-center">
           <p className={SUB}>{paid ? 'Đã thanh toán' : 'Thanh toán'}</p>
@@ -270,7 +297,15 @@ function PackCard({
       <div className="my-3 h-2 rounded-full bg-slate-200" role="progressbar" aria-label="Tiến độ tiêm" aria-valuemin={0} aria-valuemax={pack.items.length} aria-valuenow={givenCount}>
         <div className="h-2 rounded-full bg-blue-600" style={{ width: `${pack.items.length === 0 ? 0 : (givenCount / pack.items.length) * 100}%` }} />
       </div>
-      <DataTable columns={columns} rows={pack.items} getRowKey={(i) => i.id} ariaLabel={`Các mũi của gói ${pack.name}`} />
+      <DataTable columns={columns} rows={pack.items} getRowKey={(i) => i.id} rowClassName={(i) => (i.pendingChange ? 'bg-amber-50' : undefined)} ariaLabel={`Các mũi của gói ${pack.name}`} />
     </section>
+  );
+}
+
+function DoseActionLink({ label, target, onClick }: { label: string; target: PatientVaccinePackItem; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="text-sm font-semibold text-blue-600 hover:underline" aria-label={`${label} ${target.vaccineName} mũi ${target.doseNo}`}>
+      {label}
+    </button>
   );
 }

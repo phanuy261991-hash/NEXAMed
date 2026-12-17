@@ -81,6 +81,8 @@ export const invoiceLineSchema = z.object({
   netAmount: z.number().int(),
   refundedQuantity: z.number().int(),
   refundedAmount: z.number().int(),
+  /** Dòng "thu thêm đổi sản phẩm" của gói tiêm (#341 mục 5c): đơn giá đã chụp và giá lẻ hôm nay của sản phẩm mới; `null` với dòng khác. */
+  vaccinePackChange: z.object({ fromUnitPrice: z.number().int(), toUnitPrice: z.number().int() }).nullable(),
 });
 export type InvoiceLine = z.infer<typeof invoiceLineSchema>;
 
@@ -119,6 +121,8 @@ export const invoiceSiblingSchema = z.object({
   invoiceType: invoiceTypeSchema,
   status: invoiceStatusSchema,
   dueAmount: z.number().int(),
+  /** Phiếu "thu thêm đổi sản phẩm" của gói tiêm (#341 mục 5c) — hoá đơn gói liệt kê các phiếu thu thêm của gói và ngược lại. */
+  packTopUp: z.boolean(),
 });
 export type InvoiceSibling = z.infer<typeof invoiceSiblingSchema>;
 
@@ -158,6 +162,10 @@ export const invoiceSchema = z.object({
    * thu) khi màn Chi tiết thanh toán cho phép "Khách bỏ về/Huỷ lượt khám" ngay tại đây. */
   encounterVersion: z.number().int().nullable(),
   vaccinePack: invoiceVaccinePackSchema.nullable(),
+  /** Hoá đơn "thu thêm đổi sản phẩm" của gói tiêm (#341 mục 5c) — loại vẫn `VACCINE_PACK`, `vaccinePack` là gói được đổi. */
+  packTopUp: z.boolean(),
+  /** Lúc tạo phiếu (ISO) — phiếu thu thêm hiện "Đổi sản phẩm ngày …". */
+  createdAt: z.string(),
   printedAt: z.string().nullable(),
   /** "Lưu tạm" (F8) — lễ tân đang nhập dở phương thức/tiền khách đưa, chưa bấm "Thu tiền". */
   pendingPaymentMethod: paymentMethodSchema.nullable(),
@@ -446,6 +454,8 @@ export const billingListItemSchema = z.object({
   listedAt: z.string(),
   /** Số phiếu gói (GT-…) — chỉ hoá đơn "Gói tiêm". */
   vaccinePackNo: z.string().nullable(),
+  /** Phiếu "thu thêm đổi sản phẩm" của gói tiêm (#341 mục 5c). */
+  packTopUp: z.boolean(),
   patientId: z.string().uuid(),
   patientCode: z.string(),
   fullName: z.string(),

@@ -1,12 +1,15 @@
 import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import {
+  cancelVaccinePackChangeRequestSchema,
   cancelVaccinePackRequestSchema,
+  changeVaccinePackProductRequestSchema,
   createVaccinePackRequestSchema,
   listVaccinePacksQuerySchema,
   rescheduleVaccinePackDosePreviewQuerySchema,
   rescheduleVaccinePackDoseRequestSchema,
   updateVaccinePackRequestSchema,
+  vaccinePackChangePreviewQuerySchema,
   vaccinePackOtherDosesQuerySchema,
 } from '@nexamed/shared';
 import { JwtAuthGuard } from '../../common/jwt-auth.guard';
@@ -15,6 +18,7 @@ import { RequirePermission } from '../../common/require-permission.decorator';
 import { extractRequestMeta } from '../../common/request-meta';
 import { requireBranchId } from '../../common/branch-context';
 import { RequireModulePack } from '../tenant-module/module-pack.decorator';
+import { VaccinePackChangeService } from './vaccine-pack-change.service';
 import { VaccinePackPatientService } from './vaccine-pack-patient.service';
 import { VaccinePackSaleService } from './vaccine-pack-sale.service';
 
@@ -29,6 +33,7 @@ export class VaccinePackSaleController {
   constructor(
     private readonly service: VaccinePackSaleService,
     private readonly patientPacks: VaccinePackPatientService,
+    private readonly changes: VaccinePackChangeService,
   ) {}
 
   @RequirePermission('vaccine_pack', 'sell')
@@ -121,5 +126,38 @@ export class VaccinePackSaleController {
     const dto = rescheduleVaccinePackDoseRequestSchema.parse(body);
     const { userId, tenantId } = req.user!;
     return this.patientPacks.reschedule(tenantId, requireBranchId(req.user!), userId, id, itemId, dto, extractRequestMeta(req));
+  }
+
+  // ---------- "Đổi sản phẩm" một mũi (mục 5c, mockup I2/I3) ----------
+
+  /** Xem trước: lý do chặn, sản phẩm chọn được kèm giá hôm nay, các dòng chênh khi đã chọn sản phẩm. */
+  @RequirePermission('vaccine_pack', 'sell')
+  @RequireModulePack('vaccination')
+  @Get(':id/items/:itemId/change-preview')
+  async previewChange(@Param('id', ParseUUIDPipe) id: string, @Param('itemId', ParseUUIDPipe) itemId: string, @Query() query: unknown, @Req() req: Request) {
+    const dto = vaccinePackChangePreviewQuerySchema.parse(query);
+    return this.changes.preview(req.user!.tenantId, requireBranchId(req.user!), id, itemId, dto.toDrugId, dto.includeLater);
+  }
+
+  /** Đổi sản phẩm (bắt buộc lý do): chênh dương → phiếu thu thêm ở Thu ngân, áp khi thu xong; chênh ≤ 0 → đổi ngay. */
+  @RequirePermission('vaccine_pack', 'sell')
+  @RequireModulePack('vaccination')
+  @Post(':id/items/:itemId/change')
+  @HttpCode(200)
+  async change(@Param('id', ParseUUIDPipe) id: string, @Param('itemId', ParseUUIDPipe) itemId: string, @Body() body: unknown, @Req() req: Request) {
+    const dto = changeVaccinePackProductRequestSchema.parse(body);
+    const { userId, tenantId } = req.user!;
+    return this.changes.change(tenantId, requireBranchId(req.user!), userId, id, itemId, dto, extractRequestMeta(req));
+  }
+
+  /** Huỷ lần đổi đang chờ thu thêm của mũi (bắt buộc lý do) — phiếu thu thêm chưa thu huỷ theo. */
+  @RequirePermission('vaccine_pack', 'sell')
+  @RequireModulePack('vaccination')
+  @Post(':id/items/:itemId/cancel-change')
+  @HttpCode(200)
+  async cancelChange(@Param('id', ParseUUIDPipe) id: string, @Param('itemId', ParseUUIDPipe) itemId: string, @Body() body: unknown, @Req() req: Request) {
+    const dto = cancelVaccinePackChangeRequestSchema.parse(body);
+    const { userId, tenantId } = req.user!;
+    return this.changes.cancel(tenantId, requireBranchId(req.user!), userId, id, itemId, dto, extractRequestMeta(req));
   }
 }

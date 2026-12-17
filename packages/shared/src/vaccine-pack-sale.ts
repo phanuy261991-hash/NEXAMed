@@ -186,9 +186,28 @@ export type ListVaccinePacksResponse = z.infer<typeof listVaccinePacksResponseSc
  * "Gói tiêm đã mua" ở hồ sơ bệnh nhân (docs/DECISIONS.md #341 lát 3b mục 5b, mockup I) — quyền `vaccine_pack.read`. Gói đi theo NGƯỜI BỆNH nên trả gói của MỌI chi nhánh
  * (chờ thu, đã thu, đã hoàn; nháp và gói đã huỷ không có); tiền của chi nhánh người xem không được gán thì che (`amountHidden`: số tiền = 0, đơn giá/hoá đơn = null).
  */
+export const patientVaccinePackItemSchema = vaccinePackSaleItemSchema.extend({
+  /** Lần "Đổi sản phẩm" đang chờ thu thêm (#341 mục 5c) — sản phẩm mới chỉ áp khi thu xong. `diffAmount`/`invoiceId`/`invoiceNo` = null khi tiền bị che. */
+  pendingChange: z
+    .object({
+      toProduct: vaccinePackProductSchema,
+      diffAmount: z.number().int().nullable(),
+      invoiceId: z.string().uuid().nullable(),
+      invoiceNo: z.string().nullable(),
+    })
+    .nullable(),
+  /** Lần đổi đã áp gần nhất — dòng phụ "đổi từ … ngày …". */
+  lastChange: z.object({ fromProductName: z.string(), changedAt: z.string() }).nullable(),
+});
+export type PatientVaccinePackItem = z.infer<typeof patientVaccinePackItemSchema>;
+
 export const patientVaccinePackSchema = vaccinePackDetailSchema.extend({
   branchId: z.string().uuid(),
   amountHidden: z.boolean(),
+  items: z.array(patientVaccinePackItemSchema),
+  /** Tiền thu thêm do đổi sản phẩm: đang chờ thu / đã thu (0 khi tiền bị che). */
+  topUpPendingAmount: z.number().int(),
+  topUpPaidAmount: z.number().int(),
 });
 export type PatientVaccinePack = z.infer<typeof patientVaccinePackSchema>;
 
@@ -237,3 +256,65 @@ export const vaccinePackOtherDosesResponseSchema = z.object({
   latestWeightGram: z.number().int().nullable(),
 });
 export type VaccinePackOtherDosesResponse = z.infer<typeof vaccinePackOtherDosesResponseSchema>;
+
+export const VACCINE_PACK_CHANGE_REASON_MAX = 500;
+
+/** Xem trước "Đổi sản phẩm" (#341 mục 5c): chưa chọn sản phẩm mới thì chỉ trả danh sách sản phẩm chọn được. */
+export const vaccinePackChangePreviewQuerySchema = z.object({
+  toDrugId: z.string().uuid().optional(),
+  includeLater: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
+});
+export type VaccinePackChangePreviewQuery = z.infer<typeof vaccinePackChangePreviewQuerySchema>;
+
+export const vaccinePackChangeLineSchema = z.object({
+  itemId: z.string().uuid(),
+  doseNo: z.number().int(),
+  doseCount: z.number().int(),
+  fromUnitPrice: z.number().int(),
+  toUnitPrice: z.number().int(),
+  /** Mới − cũ; ≤ 0 thì đổi ngay, không thu, không hoàn. */
+  diffAmount: z.number().int(),
+});
+export type VaccinePackChangeLine = z.infer<typeof vaccinePackChangeLineSchema>;
+
+export const vaccinePackChangePreviewSchema = z.object({
+  /** `null` = đổi được. */
+  blockedReason: z.string().nullable(),
+  vaccineName: z.string(),
+  doseNo: z.number().int(),
+  doseCount: z.number().int(),
+  packName: z.string(),
+  currentProduct: vaccinePackProductSchema.nullable(),
+  /** Đơn giá đã chụp của mũi (lúc bán, hoặc giá đã trả sau lần đổi trước). */
+  currentUnitPrice: z.number().int().nullable(),
+  /** Sản phẩm cùng vắc-xin đang dùng, có giá hôm nay (trừ sản phẩm đang ghi). */
+  products: z.array(vaccinePackProductSchema),
+  /** Số mũi SAU cùng vắc-xin đổi được kèm (nhãn ô "Đổi cả các mũi sau…"). */
+  laterDoses: z.array(z.object({ doseNo: z.number().int(), doseCount: z.number().int() })),
+  /** Có khi đã chọn sản phẩm mới. */
+  lines: z.array(vaccinePackChangeLineSchema),
+  chargeAmount: z.number().int(),
+});
+export type VaccinePackChangePreview = z.infer<typeof vaccinePackChangePreviewSchema>;
+
+export const changeVaccinePackProductRequestSchema = z.object({
+  toDrugId: z.string().uuid('Chọn sản phẩm mới.'),
+  includeLater: z.boolean(),
+  reason: z.string().trim().min(1, 'Nhập lý do đổi sản phẩm.').max(VACCINE_PACK_CHANGE_REASON_MAX),
+  version: z.number().int().min(1),
+});
+export type ChangeVaccinePackProductRequest = z.infer<typeof changeVaccinePackProductRequestSchema>;
+
+export const changeVaccinePackProductResponseSchema = z.object({
+  pack: patientVaccinePackSchema,
+  /** Phiếu thu thêm vừa tạo ở Thu ngân; `null` khi không có tiền chênh (đã đổi ngay). */
+  invoiceId: z.string().uuid().nullable(),
+});
+export type ChangeVaccinePackProductResponse = z.infer<typeof changeVaccinePackProductResponseSchema>;
+
+/** "Huỷ đổi" lần đổi đang chờ thu thêm của một mũi — huỷ cả các mũi cùng phiếu thu thêm và phiếu đó. */
+export const cancelVaccinePackChangeRequestSchema = z.object({
+  reason: z.string().trim().min(1, 'Nhập lý do huỷ đổi.').max(VACCINE_PACK_CHANGE_REASON_MAX),
+  version: z.number().int().min(1),
+});
+export type CancelVaccinePackChangeRequest = z.infer<typeof cancelVaccinePackChangeRequestSchema>;

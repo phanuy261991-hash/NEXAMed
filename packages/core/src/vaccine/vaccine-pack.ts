@@ -191,6 +191,72 @@ export function rescheduleVaccinePackDose(input: {
   return { ok: true, changes };
 }
 
+/** Một mũi của gói đã thu, nhìn từ góc "Đổi sản phẩm". */
+export interface VaccinePackChangeItem {
+  key: string;
+  vaccineId: string;
+  doseNo: number;
+  drugId: string | null;
+  /** Đơn giá đã chụp (đồng) — lúc bán, hoặc giá đã trả sau lần đổi trước. */
+  unitPrice: number | null;
+  /** Mũi đang có lần đổi chờ thu thêm. */
+  hasPendingChange: boolean;
+}
+
+export interface VaccinePackChangeLine {
+  key: string;
+  doseNo: number;
+  fromDrugId: string;
+  fromUnitPrice: number;
+  toUnitPrice: number;
+  /** Mới − cũ; ≤ 0 thì không thu, không hoàn (áp ngay). */
+  diffAmount: number;
+}
+
+export type VaccinePackChangePlan =
+  | { ok: true; lines: VaccinePackChangeLine[]; chargeAmount: number }
+  /** Mũi đang chờ thu thêm cho lần đổi trước / sản phẩm mới trùng sản phẩm đang ghi / mũi chưa có sản phẩm hoặc giá. */
+  | { ok: false; reason: 'PENDING' | 'SAME_PRODUCT' | 'NO_PRODUCT' };
+
+/**
+ * "Đổi sản phẩm" một mũi của gói ĐÃ THU (#341 lát 3b mục 5c, chủ dự án chốt 16/12/2026). Tiền chênh mỗi mũi = giá lẻ hôm nay của sản phẩm mới − đơn giá đã chụp,
+ * KHÔNG áp chiết khấu gói; chỉ thu phần chênh dương (chênh ≤ 0 đổi ngay, không hoàn). `includeLater`: đổi cả các mũi SAU cùng vắc-xin — bỏ qua mũi đang chờ thu,
+ * mũi đã dùng đúng sản phẩm mới, mũi chưa có sản phẩm/giá.
+ */
+export function planVaccinePackProductChange(input: {
+  items: readonly VaccinePackChangeItem[];
+  targetKey: string;
+  toDrugId: string;
+  toUnitPrice: number;
+  includeLater: boolean;
+}): VaccinePackChangePlan {
+  const target = input.items.find((i) => i.key === input.targetKey);
+  if (!target) throw new Error('Mũi cần đổi sản phẩm không có trong gói.');
+  if (target.hasPendingChange) return { ok: false, reason: 'PENDING' };
+  if (target.drugId === null || target.unitPrice === null) return { ok: false, reason: 'NO_PRODUCT' };
+  if (target.drugId === input.toDrugId) return { ok: false, reason: 'SAME_PRODUCT' };
+
+  const later = input.includeLater
+    ? input.items
+        .filter((i) => i.vaccineId === target.vaccineId && i.doseNo > target.doseNo && !i.hasPendingChange && i.drugId !== null && i.unitPrice !== null && i.drugId !== input.toDrugId)
+        .sort((a, b) => a.doseNo - b.doseNo)
+    : [];
+  const lines = [target, ...later].map((i) => ({
+    key: i.key,
+    doseNo: i.doseNo,
+    fromDrugId: i.drugId as string,
+    fromUnitPrice: i.unitPrice as number,
+    toUnitPrice: input.toUnitPrice,
+    diffAmount: input.toUnitPrice - (i.unitPrice as number),
+  }));
+  return { ok: true, lines, chargeAmount: lines.reduce((sum, l) => sum + Math.max(l.diffAmount, 0), 0) };
+}
+
+/** Đơn giá ghi lại cho mũi sau khi áp lần đổi: giá đã trả cho mũi (giá cũ, cộng phần đã thu thêm nếu có) — đổi sang sản phẩm rẻ hơn không làm giảm. */
+export function vaccinePackPaidUnitPrice(fromUnitPrice: number, toUnitPrice: number): number {
+  return Math.max(fromUnitPrice, toUnitPrice);
+}
+
 /** Hạn dùng gói: ngày thu + số tháng của gói mẫu (kẹp cuối tháng). */
 export function vaccinePackExpiresOn(paidDate: string, validityMonths: number): string {
   return addAge(paidDate, { value: validityMonths, unit: 'MONTH' });

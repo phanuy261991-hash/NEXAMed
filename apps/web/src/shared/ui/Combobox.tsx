@@ -194,7 +194,9 @@ export function Combobox({
         void handleCreate();
       }
     } else if (e.key === 'Escape') {
+      // Esc lúc danh sách đang mở chỉ đóng danh sách — không lan tới hộp thoại chứa ô (ConfirmDialog đóng bằng Esc ở `window`).
       e.preventDefault();
+      e.stopPropagation();
       closeDropdown();
     } else if (e.key === 'Tab') {
       closeDropdown();

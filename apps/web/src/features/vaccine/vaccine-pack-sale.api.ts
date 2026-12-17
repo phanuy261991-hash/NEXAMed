@@ -1,5 +1,8 @@
 import type {
+  CancelVaccinePackChangeRequest,
   CancelVaccinePackRequest,
+  ChangeVaccinePackProductRequest,
+  ChangeVaccinePackProductResponse,
   CreateVaccinePackRequest,
   ListPatientVaccinePacksResponse,
   ListVaccinePackTemplatesResponse,
@@ -9,6 +12,7 @@ import type {
   RescheduleVaccinePackDosePreview,
   RescheduleVaccinePackDoseRequest,
   UpdateVaccinePackRequest,
+  VaccinePackChangePreview,
   VaccinePackDetail,
   VaccinePackOtherDosesResponse,
 } from '@nexamed/shared';
@@ -56,4 +60,21 @@ export async function previewRescheduleVaccinePackDose(id: string, itemId: strin
 
 export async function rescheduleVaccinePackDose(id: string, itemId: string, body: RescheduleVaccinePackDoseRequest): Promise<PatientVaccinePack> {
   return unwrap(await getApiClient().POST('/api/v1/vaccine-packs/{id}/items/{itemId}/reschedule', { params: { path: { id, itemId } }, body })) as PatientVaccinePack;
+}
+
+/** "Đổi sản phẩm" một mũi (#341 mục 5c) — xem trước: lý do chặn, sản phẩm chọn được, các dòng chênh khi đã chọn sản phẩm. */
+export async function previewVaccinePackChange(id: string, itemId: string, toDrugId: string | null, includeLater: boolean): Promise<VaccinePackChangePreview> {
+  return unwrap(
+    await getApiClient().GET('/api/v1/vaccine-packs/{id}/items/{itemId}/change-preview', {
+      params: { path: { id, itemId }, query: { toDrugId: toDrugId ?? undefined, includeLater: includeLater ? 'true' : 'false' } },
+    }),
+  ) as VaccinePackChangePreview;
+}
+
+export async function changeVaccinePackProduct(id: string, itemId: string, body: ChangeVaccinePackProductRequest): Promise<ChangeVaccinePackProductResponse> {
+  return unwrap(await getApiClient().POST('/api/v1/vaccine-packs/{id}/items/{itemId}/change', { params: { path: { id, itemId } }, body })) as ChangeVaccinePackProductResponse;
+}
+
+export async function cancelVaccinePackChange(id: string, itemId: string, body: CancelVaccinePackChangeRequest): Promise<PatientVaccinePack> {
+  return unwrap(await getApiClient().POST('/api/v1/vaccine-packs/{id}/items/{itemId}/cancel-change', { params: { path: { id, itemId } }, body })) as PatientVaccinePack;
 }

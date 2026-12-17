@@ -22,7 +22,7 @@ import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
 import type { RequestMeta } from '../../common/request-meta';
 import { VaccinePackRepository, type VaccineDoseRuleRow, type VaccinePackSaleRow } from './vaccine-pack.repository';
-import { doseCountsOf, fromDateOnly, toDateOnly, toVaccinePackDetail } from './vaccine-pack-detail';
+import { doseCountsOf, fromDateOnly, toDateOnly, toPatientVaccinePack } from './vaccine-pack-detail';
 
 /** `YYYY-MM-DD` → `dd/MM/yyyy` cho câu báo lỗi. */
 const vnDate = (date: string) => date.split('-').reverse().join('/');
@@ -44,10 +44,11 @@ export class VaccinePackPatientService {
   async listForPatient(tenantId: string, actorId: string, patientId: string): Promise<ListPatientVaccinePacksResponse> {
     const [assignedBranchIds, multiBranch] = await Promise.all([this.branchDirectory.listAssignedBranchIds(tenantId, actorId), this.branchDirectory.isMultiBranch(tenantId)]);
     const assigned = new Set(assignedBranchIds);
-    const { rows, rules, names, latestWeightGram } = await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
+    const { rows, rules, names, latestWeightGram, changes } = await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const rows = await this.packs.listForPatient(tx, tenantId, patientId);
       return {
         rows,
+        changes: await this.packs.listChangesForPacks(tx, tenantId, rows.map((r) => r.id)),
         rules: await this.packs.findDoseRules(tx, tenantId, [...new Set(rows.flatMap((r) => r.items.map((i) => i.vaccineId)))]),
         names: await this.packs.findUserNames(tx, tenantId, rows.map((r) => r.createdBy)),
         latestWeightGram: rows.length > 0 ? await this.packs.findLatestWeightGram(tx, tenantId, patientId) : null,
@@ -55,7 +56,7 @@ export class VaccinePackPatientService {
     });
     const doseCounts = doseCountsOf(rules);
     return {
-      items: rows.map((row) => this.toPatientPack(row, { doseCounts, sellerName: names.get(row.createdBy) ?? '', latestWeightGram }, !assigned.has(row.branchId))),
+      items: rows.map((row) => toPatientVaccinePack(row, { doseCounts, sellerName: names.get(row.createdBy) ?? '', latestWeightGram }, changes, !assigned.has(row.branchId))),
       multiBranch,
     };
   }
@@ -92,12 +93,7 @@ export class VaccinePackPatientService {
         ip: meta.ip,
         userAgent: meta.userAgent,
       });
-      const row = await this.packs.findSaleDetail(tx, tenantId, branchId, packId);
-      if (!row) throw new NotFoundException('Không tìm thấy gói tiêm này ở chi nhánh đang làm việc.');
-      const rules = await this.packs.findDoseRules(tx, tenantId, [...new Set(row.items.map((i) => i.vaccineId))]);
-      const names = await this.packs.findUserNames(tx, tenantId, [row.createdBy]);
-      const latestWeightGram = row.patientId ? await this.packs.findLatestWeightGram(tx, tenantId, row.patientId) : null;
-      return this.toPatientPack(row, { doseCounts: doseCountsOf(rules), sellerName: names.get(row.createdBy) ?? '', latestWeightGram }, false);
+      return this.loadPatientPack(tx, tenantId, branchId, packId);
     });
   }
 
@@ -161,21 +157,14 @@ export class VaccinePackPatientService {
     };
   }
 
-  /** Che tiền khi người xem không được gán chi nhánh bán (số tiền = 0, đơn giá/hoá đơn = null, cờ `amountHidden`). */
-  private toPatientPack(row: VaccinePackSaleRow, ctx: Parameters<typeof toVaccinePackDetail>[1], amountHidden: boolean): PatientVaccinePack {
-    const detail = toVaccinePackDetail(row, ctx);
-    if (!amountHidden) return { ...detail, branchId: row.branchId, amountHidden };
-    return {
-      ...detail,
-      subtotalAmount: 0,
-      basePriceAmount: 0,
-      extraDiscountAmount: 0,
-      totalAmount: 0,
-      invoiceId: null,
-      invoiceNo: null,
-      items: detail.items.map((i) => ({ ...i, unitPrice: null, product: i.product ? { ...i.product, unitPrice: null } : null })),
-      branchId: row.branchId,
-      amountHidden,
-    };
+  /** Gói ĐANG LÀM VIỆC ở chi nhánh (vừa ghi) dựng lại cho tab hồ sơ — người ghi luôn được gán chi nhánh nên không che tiền. */
+  async loadPatientPack(tx: Prisma.TransactionClient, tenantId: string, branchId: string, packId: string): Promise<PatientVaccinePack> {
+    const row = await this.packs.findSaleDetail(tx, tenantId, branchId, packId);
+    if (!row) throw new NotFoundException('Không tìm thấy gói tiêm này ở chi nhánh đang làm việc.');
+    const rules = await this.packs.findDoseRules(tx, tenantId, [...new Set(row.items.map((i) => i.vaccineId))]);
+    const names = await this.packs.findUserNames(tx, tenantId, [row.createdBy]);
+    const latestWeightGram = row.patientId ? await this.packs.findLatestWeightGram(tx, tenantId, row.patientId) : null;
+    const changes = await this.packs.listChangesForPacks(tx, tenantId, [row.id]);
+    return toPatientVaccinePack(row, { doseCounts: doseCountsOf(rules), sellerName: names.get(row.createdBy) ?? '', latestWeightGram }, changes, false);
   }
 }

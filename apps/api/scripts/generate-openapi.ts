@@ -164,6 +164,11 @@ import {
   listVaccinePacksResponseSchema,
   listPatientVaccinePacksResponseSchema,
   patientVaccinePackSchema,
+  cancelVaccinePackChangeRequestSchema,
+  changeVaccinePackProductRequestSchema,
+  changeVaccinePackProductResponseSchema,
+  vaccinePackChangePreviewQuerySchema,
+  vaccinePackChangePreviewSchema,
   rescheduleVaccinePackDosePreviewQuerySchema,
   rescheduleVaccinePackDosePreviewSchema,
   rescheduleVaccinePackDoseRequestSchema,
@@ -3235,6 +3240,56 @@ registry.registerPath({
     403: sellForbidden,
     404: errorResponse('Không tìm thấy (không tồn tại, chi nhánh khác hoặc công ty khác)'),
     409: errorResponse('Version không khớp (CONCURRENT_MODIFICATION) hoặc gói chưa thu tiền / đã hoàn (VACCINE_PACK_STATE)'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/vaccine-packs/{id}/items/{itemId}/change-preview',
+  tags: ['vaccine'],
+  summary: '"Đổi sản phẩm" một mũi — xem trước: lý do chặn, sản phẩm chọn được (giá hôm nay), mũi sau đổi kèm được, các dòng chênh khi đã chọn sản phẩm',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid(), itemId: z.string().uuid() }), query: vaccinePackChangePreviewQuerySchema },
+  responses: {
+    200: jsonResponse('Thành công', envelope(vaccinePackChangePreviewSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: sellForbidden,
+    404: errorResponse('Không tìm thấy (không tồn tại, chi nhánh khác hoặc công ty khác)'),
+    409: vaccinePackOffError,
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/vaccine-packs/{id}/items/{itemId}/change',
+  tags: ['vaccine'],
+  summary: '"Đổi sản phẩm" một mũi (kèm các mũi sau cùng vắc-xin) — chênh dương tạo phiếu "Gói tiêm – thu thêm", áp khi thu xong; chênh ≤ 0 đổi ngay; ghi nhật ký',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid(), itemId: z.string().uuid() }), body: { content: { 'application/json': { schema: changeVaccinePackProductRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Đã đổi / đã chuyển Thu ngân', envelope(changeVaccinePackProductResponseSchema)),
+    400: errorResponse('Thiếu lý do, mũi đang chờ thu thêm, gói hết hạn, sản phẩm không thuộc vắc-xin hoặc chưa có giá'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: sellForbidden,
+    404: errorResponse('Không tìm thấy (không tồn tại, chi nhánh khác hoặc công ty khác)'),
+    409: errorResponse('Version không khớp (CONCURRENT_MODIFICATION) hoặc gói chưa thu tiền / đã hoàn (VACCINE_PACK_STATE)'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/vaccine-packs/{id}/items/{itemId}/cancel-change',
+  tags: ['vaccine'],
+  summary: '"Huỷ đổi" lần đổi sản phẩm đang chờ thu thêm của mũi — huỷ cả các mũi cùng phiếu thu thêm và phiếu đó; bắt buộc lý do',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid(), itemId: z.string().uuid() }), body: { content: { 'application/json': { schema: cancelVaccinePackChangeRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Đã huỷ đổi', envelope(patientVaccinePackSchema)),
+    400: errorResponse('Thiếu lý do hoặc mũi không có lần đổi chờ thu thêm'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: sellForbidden,
+    404: errorResponse('Không tìm thấy (không tồn tại, chi nhánh khác hoặc công ty khác)'),
+    409: errorResponse('Version không khớp (CONCURRENT_MODIFICATION) hoặc phiếu thu thêm đã thu (VACCINE_PACK_STATE)'),
   },
 });
 

@@ -58,6 +58,8 @@ interface InvoiceLineWithIssue extends InvoiceLine {
   sourceOrderPackage: { order: { orderNo: string } } | null;
   /** Hoá đơn "Gói tiêm" (#341 lát 3b) — gói nguồn của dòng (cả gói là MỘT dòng). */
   sourceVaccinePack: { id: string; packNo: string; name: string } | null;
+  /** Phiếu "thu thêm đổi sản phẩm" (#341 mục 5c) — lần đổi nguồn của dòng, kèm gói được đổi. */
+  sourceVaccinePackChange: { id: string; fromUnitPrice: bigint; toUnitPrice: bigint; pack: { id: string; packNo: string; name: string } } | null;
 }
 
 /** Dòng hoá đơn để TẠO MỚI — đúng-1-trong-3 nguồn (phiếu xuất kho / dòng chỉ định lẻ / dòng gói); dịch vụ khám đi đường `createFromServiceItems`. */
@@ -92,6 +94,8 @@ export interface OtherInvoiceRow {
   discountType: Invoice['discountType'];
   discountValue: bigint | null;
   lines: LineDiscountFields[];
+  /** Phiếu "thu thêm đổi sản phẩm" của gói tiêm (#341 mục 5c). */
+  packTopUp: boolean;
 }
 
 /** Field tối thiểu để tính `dueAmount` (chiết khấu "Từng dịch vụ") — không cần đủ `InvoiceLine`. */
@@ -117,6 +121,8 @@ export interface BillingListRow extends PaymentSides {
   /** Mốc xếp ở danh sách: giờ tiếp nhận của lượt khám, hoặc giờ chốt gói (= giờ tạo hoá đơn "Gói tiêm"). */
   listedAt: Date;
   vaccinePackNo: string | null;
+  /** Phiếu "thu thêm đổi sản phẩm" của gói tiêm (#341 mục 5c). */
+  packTopUp: boolean;
 }
 
 /**
@@ -149,9 +155,33 @@ const LINE_WITH_ISSUE_INCLUDE = {
       sourceOrderItem: { select: { order: { select: { orderNo: true } } } },
       sourceOrderPackage: { select: { order: { select: { orderNo: true } } } },
       sourceVaccinePack: { select: { id: true, packNo: true, name: true } },
+      sourceVaccinePackChange: { select: { id: true, fromUnitPrice: true, toUnitPrice: true, pack: { select: { id: true, packNo: true, name: true } } } },
     },
   },
 } satisfies Prisma.InvoiceInclude;
+
+/** Tóm tắt hoá đơn cho khối tham chiếu chéo (hoá đơn khác của cùng lượt khám / cùng gói tiêm). */
+const OTHER_INVOICE_SELECT = {
+  id: true,
+  invoiceNo: true,
+  invoiceType: true,
+  status: true,
+  totalAmount: true,
+  discountType: true,
+  discountValue: true,
+  lines: { where: { deletedAt: null }, select: { lineTotal: true, discountType: true, discountValue: true, sourceVaccinePackChangeId: true } },
+} satisfies Prisma.InvoiceSelect;
+
+type OtherInvoiceSelected = Prisma.InvoiceGetPayload<{ select: typeof OTHER_INVOICE_SELECT }>;
+const toOtherInvoiceRow = (row: OtherInvoiceSelected): OtherInvoiceRow => ({ ...row, packTopUp: row.lines.some((l) => l.sourceVaccinePackChangeId !== null) });
+
+/** Hoá đơn còn hiệu lực của MỘT gói tiêm: phiếu gói (dòng nguồn gói) + các phiếu thu thêm đổi sản phẩm (dòng nguồn lần đổi của gói). */
+const packInvoicesWhere = (tenantId: string, packId: string): Prisma.InvoiceWhereInput => ({
+  tenantId,
+  deletedAt: null,
+  invoiceType: 'VACCINE_PACK',
+  lines: { some: { deletedAt: null, OR: [{ sourceVaccinePackId: packId }, { sourceVaccinePackChange: { packId } }] } },
+});
 
 /** Hoàn MỘT PHẦN (#203) — lịch sử các lần hoàn + dòng của từng lần, dùng cho DTO chi tiết/in gộp. */
 const REFUND_HISTORY_INCLUDE = {
@@ -325,19 +355,30 @@ export class InvoiceRepository {
 
   /** Kho Thuốc GĐ3 (#165) — tóm tắt mọi hoá đơn KHÁC của CÙNG lượt khám (không phải `excludeId`) —
    * khối tham chiếu chéo khi 1 lượt khám có >1 hoá đơn (hoá đơn khám đã đóng + hoá đơn thuốc riêng). */
-  findOtherInvoicesSummary(tx: Prisma.TransactionClient, tenantId: string, encounterId: string, excludeId: string): Promise<OtherInvoiceRow[]> {
-    return tx.invoice.findMany({
+  async findOtherInvoicesSummary(tx: Prisma.TransactionClient, tenantId: string, encounterId: string, excludeId: string): Promise<OtherInvoiceRow[]> {
+    const rows = await tx.invoice.findMany({
       where: { tenantId, encounterId, id: { not: excludeId }, deletedAt: null },
-      select: {
-        id: true,
-        invoiceNo: true,
-        invoiceType: true,
-        status: true,
-        totalAmount: true,
-        discountType: true,
-        discountValue: true,
-        lines: { where: { deletedAt: null }, select: { lineTotal: true, discountType: true, discountValue: true } },
-      },
+      select: OTHER_INVOICE_SELECT,
+      orderBy: { createdAt: 'asc' },
+    });
+    return rows.map(toOtherInvoiceRow);
+  }
+
+  /** Hoá đơn KHÁC của cùng gói tiêm (#341 mục 5c): phiếu gói ↔ các phiếu thu thêm đổi sản phẩm — khối tham chiếu chéo ở màn Thu ngân. */
+  async findOtherPackInvoicesSummary(tx: Prisma.TransactionClient, tenantId: string, branchId: string, packId: string, excludeId: string): Promise<OtherInvoiceRow[]> {
+    const rows = await tx.invoice.findMany({
+      where: { ...packInvoicesWhere(tenantId, packId), branchId, id: { not: excludeId } },
+      select: OTHER_INVOICE_SELECT,
+      orderBy: { createdAt: 'asc' },
+    });
+    return rows.map(toOtherInvoiceRow);
+  }
+
+  /** Phiếu thu thêm đổi sản phẩm của một gói (#341 mục 5c) — hoàn cả gói hoàn/huỷ các phiếu này trong cùng thao tác. */
+  listPackTopUpInvoiceIds(tx: Prisma.TransactionClient, tenantId: string, packId: string): Promise<{ id: string; status: Invoice['status'] }[]> {
+    return tx.invoice.findMany({
+      where: { tenantId, deletedAt: null, invoiceType: 'VACCINE_PACK', lines: { some: { deletedAt: null, sourceVaccinePackChange: { packId } } } },
+      select: { id: true, status: true },
       orderBy: { createdAt: 'asc' },
     });
   }
@@ -474,6 +515,57 @@ export class InvoiceRepository {
     if (!line) return 0;
     const result = await tx.invoice.updateMany({
       where: { tenantId, id: line.invoiceId, invoiceType: 'VACCINE_PACK', status: 'UNPAID', deletedAt: null },
+      data: { status: 'CANCELLED', updatedBy: actorId, version: { increment: 1 } },
+    });
+    return result.count;
+  }
+
+  /**
+   * Phiếu "thu thêm đổi sản phẩm" của gói tiêm (#341 mục 5c) — loại `VACCINE_PACK` (không lượt khám), chi nhánh bán + bệnh nhân của gói, MỘT dòng mỗi mũi đổi
+   * (đơn giá = tiền chênh). Không chiết khấu (máy chủ chặn như hoá đơn gói).
+   */
+  async createVaccinePackChangeInvoice(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    actorId: string,
+    input: { branchId: string; patientId: string; lines: { changeId: string; code: string; name: string; amount: bigint }[] },
+  ): Promise<Invoice> {
+    const totalAmount = input.lines.reduce((sum, l) => sum + l.amount, 0n);
+    const invoiceNo = await this.businessCodeService.generate(tx, tenantId, actorId, 'INVOICE', new Date());
+    const invoice = await tx.invoice.create({
+      data: { tenantId, encounterId: null, branchId: input.branchId, patientId: input.patientId, invoiceNo, invoiceType: 'VACCINE_PACK', totalAmount, createdBy: actorId, updatedBy: actorId },
+    });
+    await tx.invoiceLine.createMany({
+      data: input.lines.map((l) => ({
+        tenantId,
+        invoiceId: invoice.id,
+        sourceVaccinePackChangeId: l.changeId,
+        examTypeCode: l.code,
+        examTypeName: l.name,
+        unitPrice: l.amount,
+        quantity: 1,
+        lineTotal: l.amount,
+        createdBy: actorId,
+        updatedBy: actorId,
+      })),
+    });
+    return invoice;
+  }
+
+  /** Phiếu thu thêm chứa lần đổi `changeId` kèm MỌI lần đổi cùng phiếu (huỷ đổi một mũi huỷ cả phiếu). */
+  async findVaccinePackChangeInvoice(tx: Prisma.TransactionClient, tenantId: string, changeId: string): Promise<{ id: string; status: Invoice['status']; changeIds: string[] } | null> {
+    const line = await tx.invoiceLine.findFirst({
+      where: { tenantId, sourceVaccinePackChangeId: changeId, deletedAt: null, invoice: { deletedAt: null } },
+      select: { invoice: { select: { id: true, status: true, lines: { where: { deletedAt: null }, select: { sourceVaccinePackChangeId: true } } } } },
+    });
+    if (!line) return null;
+    return { id: line.invoice.id, status: line.invoice.status, changeIds: line.invoice.lines.map((l) => l.sourceVaccinePackChangeId).filter((id): id is string => id !== null) };
+  }
+
+  /** Huỷ phiếu thu thêm còn chờ thu (huỷ đổi / hoàn cả gói). Trả 0 nếu phiếu không còn `UNPAID`. */
+  async cancelVaccinePackChangeInvoice(tx: Prisma.TransactionClient, tenantId: string, actorId: string, invoiceId: string): Promise<number> {
+    const result = await tx.invoice.updateMany({
+      where: { tenantId, id: invoiceId, invoiceType: 'VACCINE_PACK', status: 'UNPAID', deletedAt: null, lines: { some: { deletedAt: null, sourceVaccinePackChangeId: { not: null } } } },
       data: { status: 'CANCELLED', updatedBy: actorId, version: { increment: 1 } },
     });
     return result.count;
@@ -668,6 +760,7 @@ export class InvoiceRepository {
           patient_code: string;
           full_name: string;
           vaccine_pack_no: string | null;
+          pack_top_up: boolean;
         }>
       >`
         WITH day_invoice AS (${dayInvoices})
@@ -677,10 +770,15 @@ export class InvoiceRepository {
                CASE WHEN i.invoice_type = 'VACCINE_PACK' THEN (
                  SELECT vp.pack_no
                    FROM invoice_line l
-                   JOIN vaccine_pack vp ON vp.tenant_id = l.tenant_id AND vp.id = l.source_vaccine_pack_id
+                   LEFT JOIN vaccine_pack_change c ON c.tenant_id = l.tenant_id AND c.id = l.source_vaccine_pack_change_id
+                   JOIN vaccine_pack vp ON vp.tenant_id = l.tenant_id AND vp.id = COALESCE(l.source_vaccine_pack_id, c.pack_id)
                   WHERE l.tenant_id = i.tenant_id AND l.invoice_id = i.id AND l.deleted_at IS NULL
                   LIMIT 1
-               ) END AS vaccine_pack_no
+               ) END AS vaccine_pack_no,
+               EXISTS (
+                 SELECT 1 FROM invoice_line l
+                  WHERE l.tenant_id = i.tenant_id AND l.invoice_id = i.id AND l.deleted_at IS NULL AND l.source_vaccine_pack_change_id IS NOT NULL
+               ) AS pack_top_up
           FROM day_invoice di
           JOIN invoice i ON i.tenant_id = ${tenantId}::uuid AND i.id = di.id
           LEFT JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
@@ -746,6 +844,7 @@ export class InvoiceRepository {
       patient: { id: r.patient_id, patientCode: r.patient_code, fullName: r.full_name },
       listedAt: r.checked_in_at ?? r.created_at,
       vaccinePackNo: r.vaccine_pack_no,
+      packTopUp: r.pack_top_up,
       ...toPaymentSides(paymentsByInvoice.get(r.id) ?? []),
     }));
   }

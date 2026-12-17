@@ -27,6 +27,7 @@ import {
   needsRefund as computeNeedsRefund,
   REFERENCE_CATALOG_READER_PORT,
   VACCINE_PACK_BILLING_PORT,
+  VaccinePackChangeLockedError,
   VaccinePackInvoiceDiscountError,
   vietnamDayRange,
   WalletInsufficientBalanceError,
@@ -57,6 +58,18 @@ import { PaymentRepository } from './payment.repository';
 import { CashAccountRepository } from '../cash-book/cash-account.repository';
 import { PatientWalletService } from '../patient-wallet/patient-wallet.service';
 
+/** Bối cảnh một lượt "Hoàn tiền" — lấy TRƯỚC khi mở transaction (ca thu ngân, két, danh mục phương thức). */
+interface RefundContext {
+  tenantId: string;
+  branchId: string;
+  actorId: string;
+  reason: string;
+  cashierShiftId: string | null;
+  drawerAccountId: string | null;
+  paymentMethods: PaymentMethodMeta[];
+  meta: RequestMeta;
+}
+
 /**
  * Nguồn tính `dueAmount` (số tiền THẬT phải thu/đã thu) DUY NHẤT cho cả DTO trả về lẫn mọi thao tác
  * tiền bạc bên dưới (`markPaid`/`payWithWalletCore`/tổng kết ngày) — xem `computeInvoiceDiscount()`
@@ -83,6 +96,7 @@ function toInvoiceSibling(row: OtherInvoiceRow): InvoiceDto['otherInvoices'][num
     invoiceType: row.invoiceType,
     status: row.status,
     dueAmount: computeDue(row).dueAmount,
+    packTopUp: row.packTopUp,
   };
 }
 
@@ -90,13 +104,23 @@ function toInvoiceSibling(row: OtherInvoiceRow): InvoiceDto['otherInvoices'][num
 function lineSourceOf(line: InvoiceWithLines['lines'][number]): InvoiceDto['lines'][number]['lineSource'] {
   if (line.sourceServiceItemId !== null) return 'SERVICE';
   if (line.sourceStockIssueLineId !== null) return 'DRUG';
-  if (line.sourceVaccinePackId !== null) return 'VACCINE_PACK';
+  if (line.sourceVaccinePackId !== null || line.sourceVaccinePackChangeId !== null) return 'VACCINE_PACK';
   return 'PARACLINICAL';
 }
 
-/** Gói của hoá đơn "Gói tiêm" (#341 lát 3b) — cả gói là MỘT dòng; `null` với mọi loại hoá đơn khác. */
+/** Gói của hoá đơn "Gói tiêm" (#341 lát 3b) — phiếu gói (cả gói một dòng) hoặc phiếu thu thêm đổi sản phẩm của gói (mục 5c); `null` với mọi loại hoá đơn khác. */
 function vaccinePackOf(row: InvoiceWithLines): { id: string; packNo: string; name: string } | null {
-  return row.invoiceType === 'VACCINE_PACK' ? (row.lines.find((l) => l.sourceVaccinePack !== null)?.sourceVaccinePack ?? null) : null;
+  if (row.invoiceType !== 'VACCINE_PACK') return null;
+  for (const line of row.lines) {
+    const pack = line.sourceVaccinePack ?? line.sourceVaccinePackChange?.pack ?? null;
+    if (pack) return pack;
+  }
+  return null;
+}
+
+/** Các lần đổi sản phẩm của phiếu "thu thêm" (#341 mục 5c) — rỗng với mọi hoá đơn khác. */
+function packChangeIdsOf(row: InvoiceWithLines): string[] {
+  return row.invoiceType === 'VACCINE_PACK' ? row.lines.flatMap((l) => (l.sourceVaccinePackChangeId !== null ? [l.sourceVaccinePackChangeId] : [])) : [];
 }
 
 export function toInvoiceResponse(row: InvoiceWithLines, otherInvoices: OtherInvoiceRow[] = []): InvoiceDto {
@@ -142,6 +166,8 @@ export function toInvoiceResponse(row: InvoiceWithLines, otherInvoices: OtherInv
     fullName: row.patient.fullName,
     departmentName: row.encounter?.department.name ?? null,
     vaccinePack: vaccinePackOf(row),
+    packTopUp: packChangeIdsOf(row).length > 0,
+    createdAt: row.createdAt.toISOString(),
     lines: row.lines.map((line, index) => ({
       id: line.id,
       examTypeCode: line.examTypeCode,
@@ -160,6 +186,9 @@ export function toInvoiceResponse(row: InvoiceWithLines, otherInvoices: OtherInv
       netAmount: lineNets[index] ?? 0,
       refundedQuantity: refundedByLine.get(line.id)?.quantity ?? 0,
       refundedAmount: refundedByLine.get(line.id)?.amount ?? 0,
+      vaccinePackChange: line.sourceVaccinePackChange
+        ? { fromUnitPrice: Number(line.sourceVaccinePackChange.fromUnitPrice), toUnitPrice: Number(line.sourceVaccinePackChange.toUnitPrice) }
+        : null,
     })),
     printedAt: row.printedAt?.toISOString() ?? null,
     pendingPaymentMethod: row.pendingPaymentMethod,
@@ -222,15 +251,17 @@ export class InvoiceService {
     @Inject(VACCINE_PACK_BILLING_PORT) private readonly vaccinePackBilling: VaccinePackBillingPort,
   ) {}
 
-  /** Gói của hoá đơn "Gói tiêm" (#341 lát 3b) — `null` với hoá đơn khác. Nơi gọi báo cho module tiêm chủng qua port trong CÙNG transaction. */
+  /** Gói của PHIẾU GÓI "Gói tiêm" (#341 lát 3b; dòng nguồn là cả gói) — `null` với hoá đơn khác và với phiếu thu thêm đổi sản phẩm. Nơi gọi báo cho module tiêm chủng qua port trong CÙNG transaction. */
   private packIdOf(invoice: InvoiceWithLines): string | null {
-    return invoice.invoiceType === 'VACCINE_PACK' ? (vaccinePackOf(invoice)?.id ?? null) : null;
+    return invoice.invoiceType === 'VACCINE_PACK' ? (invoice.lines.find((l) => l.sourceVaccinePack !== null)?.sourceVaccinePack?.id ?? null) : null;
   }
 
-  /** Thu đủ hoá đơn "Gói tiêm" → kích hoạt gói, ngày dự kiến tính lại từ ngày thu (giờ Việt Nam). */
+  /** Thu đủ hoá đơn "Gói tiêm" → kích hoạt gói, ngày dự kiến tính lại từ ngày thu (giờ Việt Nam); phiếu thu thêm → các mũi áp sản phẩm mới (mục 5c). */
   private async notifyPackPaid(tx: Prisma.TransactionClient, tenantId: string, invoice: InvoiceWithLines, paidAt: Date, actorId: string): Promise<void> {
     const packId = this.packIdOf(invoice);
     if (packId) await this.vaccinePackBilling.onPaid(tx, tenantId, packId, paidAt, getVietnamDateString(paidAt), actorId);
+    const changeIds = packChangeIdsOf(invoice);
+    if (changeIds.length > 0) await this.vaccinePackBilling.onChangesPaid(tx, tenantId, changeIds, paidAt, actorId);
   }
 
   /**
@@ -317,9 +348,14 @@ export class InvoiceService {
 
   /** Hoá đơn "Gói tiêm" theo id (#341 lát 3b) — chi nhánh khác / loại khác → 404 (không phân biệt "không có" với "của chi nhánh khác"). */
   async getPackInvoice(tenantId: string, branchId: string, invoiceId: string): Promise<InvoiceDto> {
-    const row = await this.unitOfWork.runInTenantScope(tenantId, (tx) => this.resolveTargetInvoice(tx, tenantId, branchId, { packInvoiceId: invoiceId }));
+    const { row, others } = await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
+      const row = await this.resolveTargetInvoice(tx, tenantId, branchId, { packInvoiceId: invoiceId });
+      const packId = row ? vaccinePackOf(row)?.id : undefined;
+      // Phiếu gói ↔ phiếu thu thêm đổi sản phẩm của cùng gói (mục 5c) — khối tham chiếu chéo.
+      return { row, others: row && packId ? await this.invoiceRepository.findOtherPackInvoicesSummary(tx, tenantId, branchId, packId, row.id) : [] };
+    });
     if (!row) throw new NotFoundException();
-    return toInvoiceResponse(row);
+    return toInvoiceResponse(row, others);
   }
 
   /** `invoiceId` tuỳ chọn (Kho Thuốc GĐ3, #165) — xem `resolveTargetInvoice()`. */
@@ -380,6 +416,7 @@ export class InvoiceService {
       checkedInAt: row.encounter?.checkedInAt.toISOString() ?? null,
       listedAt: row.listedAt.toISOString(),
       vaccinePackNo: row.vaccinePackNo,
+      packTopUp: row.packTopUp,
       patientId: row.patient.id,
       patientCode: row.patient.patientCode,
       fullName: row.patient.fullName,
@@ -611,9 +648,11 @@ export class InvoiceService {
         }
       }
       await this.paymentRepository.voidActive(tx, tenantId, invoice.id, actorId, dto.reason);
-      // Hoá đơn "Gói tiêm" thu nhầm → gói về "Chờ thanh toán" (#341 lát 3b).
+      // Hoá đơn "Gói tiêm" thu nhầm → gói về "Chờ thanh toán" (#341 lát 3b); phiếu thu thêm thu nhầm → các mũi về sản phẩm cũ, chờ thu lại (mục 5c).
       const packId = this.packIdOf(invoice);
       if (packId) await this.vaccinePackBilling.onPaymentReverted(tx, tenantId, packId, actorId);
+      const changeIds = packChangeIdsOf(invoice);
+      if (changeIds.length > 0) await this.vaccinePackBilling.onChangesPaymentReverted(tx, tenantId, changeIds, actorId);
 
       await writeAuditLog(tx, tenantId, {
         actorId,
@@ -651,6 +690,10 @@ export class InvoiceService {
         throw new NotFoundException();
       }
       const packId = this.packIdOf(invoice);
+      // Phiếu "thu thêm" khi đổi sản phẩm (mục 5c) không hoàn riêng — hoàn cả gói từ phiếu thu gói sẽ hoàn kèm.
+      if (!packId && packChangeIdsOf(invoice).length > 0) {
+        throw new VaccinePackChangeLockedError('TOP_UP_REFUND');
+      }
       // Hoá đơn có lượt khám: chặn ĐỒNG THỜI 2 điều kiện — phiếu phải đang PAID (chưa hoàn lần nào) VÀ lượt khám phải đã thực sự bị huỷ, tránh hoàn nhầm
       // cho ca vẫn đang khám bình thường. Hoá đơn "Gói tiêm" (#341 lát 3b) không có lượt khám: hoàn được khi đã thu; module tiêm chủng tự chặn qua port
       // bên dưới nếu gói không còn hoàn được.
@@ -661,57 +704,79 @@ export class InvoiceService {
         throw new InvoiceNotRefundableError();
       }
 
-      const refundedAt = new Date();
-      const count = await this.invoiceRepository.markRefunded(tx, tenantId, invoice.id, dto.version, actorId);
-      if (count === 0) {
-        throw new ConcurrentModificationError();
-      }
-      // `activePayments` chắc chắn có ≥1 phần tử ở đây — `canRefundInvoice` đã xác nhận
-      // `status='PAID'`. Thường 1 dòng; 2 dòng khi trả hỗn hợp (Ví tạm ứng) — lặp qua TỪNG dòng,
-      // tạo đúng 1 dòng REFUND đối ứng mỗi dòng (cùng method/amount/cashAccountId). Tổng hoàn = tổng
-      // các dòng = số tiền THẬT đã thu tại thời điểm markPaid()/payWithWalletCore() (đã trừ chiết
-      // khấu nếu có — KHÔNG phải invoice.totalAmount gross). Dòng nào là `WALLET` thì CỘNG LẠI vào
-      // ví đúng phần tiền của dòng đó (không phải toàn bộ).
-      //
-      // #203 — nếu trước đó đã hoàn MỘT PHẦN theo dòng thuốc thì CHỈ hoàn PHẦN CÒN LẠI của từng phương
-      // thức (đã thu − đã hoàn), không hoàn lại số gốc (sẽ hoàn thừa).
-      let refundedTotal = 0n;
-      for (const p of invoice.activePayments) {
-        const refundedSameMethod = invoice.refundRows.filter((r) => r.method === p.method).reduce((sum, r) => sum + r.amount, 0n);
-        const paidSameMethod = invoice.activePayments.filter((x) => x.method === p.method).reduce((sum, x) => sum + x.amount, 0n);
-        // Nhiều dòng cùng phương thức (hiếm): trừ phần đã hoàn dần vào từng dòng theo thứ tự.
-        const paidBefore = invoice.activePayments
-          .slice(0, invoice.activePayments.indexOf(p))
-          .filter((x) => x.method === p.method)
-          .reduce((sum, x) => sum + x.amount, 0n);
-        const remainingForMethod = paidSameMethod - refundedSameMethod;
-        const share = remainingForMethod - paidBefore;
-        const amount = share <= 0n ? 0n : share < p.amount ? share : p.amount;
-        if (amount <= 0n) {
-          continue;
+      const ctx: RefundContext = { tenantId, branchId, actorId, reason: dto.reason, cashierShiftId, drawerAccountId, paymentMethods, meta };
+      await this.refundCore(tx, ctx, invoice, dto.version, packId ? 'Hoàn tiền gói tiêm' : 'Hoàn tiền do huỷ lượt khám');
+      if (packId) {
+        // Hoàn cả gói: phiếu thu thêm đã thu hoàn cùng lúc, phiếu chưa thu thì huỷ (mục 5c).
+        for (const topUp of await this.invoiceRepository.listPackTopUpInvoiceIds(tx, tenantId, packId)) {
+          if (topUp.status === 'PAID') {
+            const row = await this.invoiceRepository.findByIdWithLines(tx, tenantId, branchId, topUp.id);
+            if (!row) throw new ConcurrentModificationError();
+            await this.refundCore(tx, ctx, row, row.version, 'Hoàn tiền gói tiêm');
+          } else if (topUp.status === 'UNPAID') {
+            await this.invoiceRepository.cancelVaccinePackChangeInvoice(tx, tenantId, actorId, topUp.id);
+          }
         }
-        const cashAccountId = await this.resolveCashAccountId(tx, tenantId, branchId, p.method, drawerAccountId, paymentMethods);
-        await this.paymentRepository.createRefund(tx, tenantId, actorId, invoice.id, p.method, amount, refundedAt, dto.reason, cashierShiftId, cashAccountId);
-        refundedTotal += amount;
-        if (p.method === 'WALLET') {
-          await this.walletService.creditBack(tx, tenantId, actorId, invoice.patientId, amount, invoice.id, packId ? 'Hoàn tiền gói tiêm' : 'Hoàn tiền do huỷ lượt khám', meta);
-        }
+        await this.vaccinePackBilling.onRefunded(tx, tenantId, packId, actorId, dto.reason);
       }
-      if (packId) await this.vaccinePackBilling.onRefunded(tx, tenantId, packId, actorId);
-
-      await writeAuditLog(tx, tenantId, {
-        actorId,
-        action: 'invoice.refunded',
-        entityType: 'invoice',
-        entityId: invoice.id,
-        beforeJson: { status: 'PAID' },
-        afterJson: { status: 'REFUNDED', amount: refundedTotal.toString(), reason: dto.reason },
-        ip: meta.ip,
-        userAgent: meta.userAgent,
-      });
 
       const updated = await this.resolveTargetInvoice(tx, tenantId, branchId, target, dto.invoiceId);
       return toInvoiceResponse(updated!);
+    });
+  }
+
+  /**
+   * Phần lõi "Hoàn tiền" của một hoá đơn đã PAID: đánh dấu REFUNDED, tạo dòng REFUND đối ứng từng dòng đã thu, cộng lại ví,
+   * ghi audit. Dùng chung cho hoá đơn chính và các phiếu thu thêm của gói tiêm hoàn kèm.
+   */
+  private async refundCore(tx: Prisma.TransactionClient, ctx: RefundContext, invoice: InvoiceWithLines, version: number, walletNote: string): Promise<void> {
+    const { tenantId, branchId, actorId, reason, cashierShiftId, drawerAccountId, paymentMethods, meta } = ctx;
+    const refundedAt = new Date();
+    const count = await this.invoiceRepository.markRefunded(tx, tenantId, invoice.id, version, actorId);
+    if (count === 0) {
+      throw new ConcurrentModificationError();
+    }
+    // `activePayments` chắc chắn có ≥1 phần tử ở đây — `canRefundInvoice` đã xác nhận
+    // `status='PAID'`. Thường 1 dòng; 2 dòng khi trả hỗn hợp (Ví tạm ứng) — lặp qua TỪNG dòng,
+    // tạo đúng 1 dòng REFUND đối ứng mỗi dòng (cùng method/amount/cashAccountId). Tổng hoàn = tổng
+    // các dòng = số tiền THẬT đã thu tại thời điểm markPaid()/payWithWalletCore() (đã trừ chiết
+    // khấu nếu có — KHÔNG phải invoice.totalAmount gross). Dòng nào là `WALLET` thì CỘNG LẠI vào
+    // ví đúng phần tiền của dòng đó (không phải toàn bộ).
+    //
+    // #203 — nếu trước đó đã hoàn MỘT PHẦN theo dòng thuốc thì CHỈ hoàn PHẦN CÒN LẠI của từng phương
+    // thức (đã thu − đã hoàn), không hoàn lại số gốc (sẽ hoàn thừa).
+    let refundedTotal = 0n;
+    for (const p of invoice.activePayments) {
+      const refundedSameMethod = invoice.refundRows.filter((r) => r.method === p.method).reduce((sum, r) => sum + r.amount, 0n);
+      const paidSameMethod = invoice.activePayments.filter((x) => x.method === p.method).reduce((sum, x) => sum + x.amount, 0n);
+      // Nhiều dòng cùng phương thức (hiếm): trừ phần đã hoàn dần vào từng dòng theo thứ tự.
+      const paidBefore = invoice.activePayments
+        .slice(0, invoice.activePayments.indexOf(p))
+        .filter((x) => x.method === p.method)
+        .reduce((sum, x) => sum + x.amount, 0n);
+      const remainingForMethod = paidSameMethod - refundedSameMethod;
+      const share = remainingForMethod - paidBefore;
+      const amount = share <= 0n ? 0n : share < p.amount ? share : p.amount;
+      if (amount <= 0n) {
+        continue;
+      }
+      const cashAccountId = await this.resolveCashAccountId(tx, tenantId, branchId, p.method, drawerAccountId, paymentMethods);
+      await this.paymentRepository.createRefund(tx, tenantId, actorId, invoice.id, p.method, amount, refundedAt, reason, cashierShiftId, cashAccountId);
+      refundedTotal += amount;
+      if (p.method === 'WALLET') {
+        await this.walletService.creditBack(tx, tenantId, actorId, invoice.patientId, amount, invoice.id, walletNote, meta);
+      }
+    }
+
+    await writeAuditLog(tx, tenantId, {
+      actorId,
+      action: 'invoice.refunded',
+      entityType: 'invoice',
+      entityId: invoice.id,
+      beforeJson: { status: 'PAID' },
+      afterJson: { status: 'REFUNDED', amount: refundedTotal.toString(), reason },
+      ip: meta.ip,
+      userAgent: meta.userAgent,
     });
   }
 

@@ -26015,6 +26015,9 @@
                                   "null"
                                 ]
                               },
+                              "packTopUp": {
+                                "type": "boolean"
+                              },
                               "patientId": {
                                 "type": "string",
                                 "format": "uuid"
@@ -26085,6 +26088,7 @@
                               "checkedInAt",
                               "listedAt",
                               "vaccinePackNo",
+                              "packTopUp",
                               "patientId",
                               "patientCode",
                               "fullName",
@@ -26407,6 +26411,24 @@
                               },
                               "refundedAmount": {
                                 "type": "integer"
+                              },
+                              "vaccinePackChange": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "fromUnitPrice": {
+                                    "type": "integer"
+                                  },
+                                  "toUnitPrice": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "fromUnitPrice",
+                                  "toUnitPrice"
+                                ]
                               }
                             },
                             "required": [
@@ -26426,7 +26448,8 @@
                               "clinicalOrderNo",
                               "netAmount",
                               "refundedQuantity",
-                              "refundedAmount"
+                              "refundedAmount",
+                              "vaccinePackChange"
                             ]
                           }
                         },
@@ -26523,6 +26546,12 @@
                             "packNo",
                             "name"
                           ]
+                        },
+                        "packTopUp": {
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "type": "string"
                         },
                         "printedAt": {
                           "type": [
@@ -26625,6 +26654,9 @@
                               },
                               "dueAmount": {
                                 "type": "integer"
+                              },
+                              "packTopUp": {
+                                "type": "boolean"
                               }
                             },
                             "required": [
@@ -26632,7 +26664,8 @@
                               "invoiceNo",
                               "invoiceType",
                               "status",
-                              "dueAmount"
+                              "dueAmount",
+                              "packTopUp"
                             ]
                           }
                         },
@@ -26728,6 +26761,8 @@
                         "departmentName",
                         "encounterVersion",
                         "vaccinePack",
+                        "packTopUp",
+                        "createdAt",
                         "printedAt",
                         "pendingPaymentMethod",
                         "pendingCashReceivedAmount",
@@ -27004,6 +27039,24 @@
                               },
                               "refundedAmount": {
                                 "type": "integer"
+                              },
+                              "vaccinePackChange": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "fromUnitPrice": {
+                                    "type": "integer"
+                                  },
+                                  "toUnitPrice": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "fromUnitPrice",
+                                  "toUnitPrice"
+                                ]
                               }
                             },
                             "required": [
@@ -27023,7 +27076,8 @@
                               "clinicalOrderNo",
                               "netAmount",
                               "refundedQuantity",
-                              "refundedAmount"
+                              "refundedAmount",
+                              "vaccinePackChange"
                             ]
                           }
                         },
@@ -27120,6 +27174,12 @@
                             "packNo",
                             "name"
                           ]
+                        },
+                        "packTopUp": {
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "type": "string"
                         },
                         "printedAt": {
                           "type": [
@@ -27222,6 +27282,9 @@
                               },
                               "dueAmount": {
                                 "type": "integer"
+                              },
+                              "packTopUp": {
+                                "type": "boolean"
                               }
                             },
                             "required": [
@@ -27229,7 +27292,8 @@
                               "invoiceNo",
                               "invoiceType",
                               "status",
-                              "dueAmount"
+                              "dueAmount",
+                              "packTopUp"
                             ]
                           }
                         },
@@ -27325,6 +27389,8 @@
                         "departmentName",
                         "encounterVersion",
                         "vaccinePack",
+                        "packTopUp",
+                        "createdAt",
                         "printedAt",
                         "pendingPaymentMethod",
                         "pendingCashReceivedAmount",
@@ -27663,6 +27729,24 @@
                               },
                               "refundedAmount": {
                                 "type": "integer"
+                              },
+                              "vaccinePackChange": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "fromUnitPrice": {
+                                    "type": "integer"
+                                  },
+                                  "toUnitPrice": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "fromUnitPrice",
+                                  "toUnitPrice"
+                                ]
                               }
                             },
                             "required": [
@@ -27682,7 +27766,8 @@
                               "clinicalOrderNo",
                               "netAmount",
                               "refundedQuantity",
-                              "refundedAmount"
+                              "refundedAmount",
+                              "vaccinePackChange"
                             ]
                           }
                         },
@@ -27779,6 +27864,12 @@
                             "packNo",
                             "name"
                           ]
+                        },
+                        "packTopUp": {
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "type": "string"
                         },
                         "printedAt": {
                           "type": [
@@ -27881,6 +27972,9 @@
                               },
                               "dueAmount": {
                                 "type": "integer"
+                              },
+                              "packTopUp": {
+                                "type": "boolean"
                               }
                             },
                             "required": [
@@ -27888,7 +27982,8 @@
                               "invoiceNo",
                               "invoiceType",
                               "status",
-                              "dueAmount"
+                              "dueAmount",
+                              "packTopUp"
                             ]
                           }
                         },
@@ -27984,6 +28079,8 @@
                         "departmentName",
                         "encounterVersion",
                         "vaccinePack",
+                        "packTopUp",
+                        "createdAt",
                         "printedAt",
                         "pendingPaymentMethod",
                         "pendingCashReceivedAmount",
@@ -28353,6 +28450,24 @@
                               },
                               "refundedAmount": {
                                 "type": "integer"
+                              },
+                              "vaccinePackChange": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "fromUnitPrice": {
+                                    "type": "integer"
+                                  },
+                                  "toUnitPrice": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "fromUnitPrice",
+                                  "toUnitPrice"
+                                ]
                               }
                             },
                             "required": [
@@ -28372,7 +28487,8 @@
                               "clinicalOrderNo",
                               "netAmount",
                               "refundedQuantity",
-                              "refundedAmount"
+                              "refundedAmount",
+                              "vaccinePackChange"
                             ]
                           }
                         },
@@ -28469,6 +28585,12 @@
                             "packNo",
                             "name"
                           ]
+                        },
+                        "packTopUp": {
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "type": "string"
                         },
                         "printedAt": {
                           "type": [
@@ -28571,6 +28693,9 @@
                               },
                               "dueAmount": {
                                 "type": "integer"
+                              },
+                              "packTopUp": {
+                                "type": "boolean"
                               }
                             },
                             "required": [
@@ -28578,7 +28703,8 @@
                               "invoiceNo",
                               "invoiceType",
                               "status",
-                              "dueAmount"
+                              "dueAmount",
+                              "packTopUp"
                             ]
                           }
                         },
@@ -28674,6 +28800,8 @@
                         "departmentName",
                         "encounterVersion",
                         "vaccinePack",
+                        "packTopUp",
+                        "createdAt",
                         "printedAt",
                         "pendingPaymentMethod",
                         "pendingCashReceivedAmount",
@@ -29070,6 +29198,24 @@
                               },
                               "refundedAmount": {
                                 "type": "integer"
+                              },
+                              "vaccinePackChange": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "fromUnitPrice": {
+                                    "type": "integer"
+                                  },
+                                  "toUnitPrice": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "fromUnitPrice",
+                                  "toUnitPrice"
+                                ]
                               }
                             },
                             "required": [
@@ -29089,7 +29235,8 @@
                               "clinicalOrderNo",
                               "netAmount",
                               "refundedQuantity",
-                              "refundedAmount"
+                              "refundedAmount",
+                              "vaccinePackChange"
                             ]
                           }
                         },
@@ -29186,6 +29333,12 @@
                             "packNo",
                             "name"
                           ]
+                        },
+                        "packTopUp": {
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "type": "string"
                         },
                         "printedAt": {
                           "type": [
@@ -29288,6 +29441,9 @@
                               },
                               "dueAmount": {
                                 "type": "integer"
+                              },
+                              "packTopUp": {
+                                "type": "boolean"
                               }
                             },
                             "required": [
@@ -29295,7 +29451,8 @@
                               "invoiceNo",
                               "invoiceType",
                               "status",
-                              "dueAmount"
+                              "dueAmount",
+                              "packTopUp"
                             ]
                           }
                         },
@@ -29391,6 +29548,8 @@
                         "departmentName",
                         "encounterVersion",
                         "vaccinePack",
+                        "packTopUp",
+                        "createdAt",
                         "printedAt",
                         "pendingPaymentMethod",
                         "pendingCashReceivedAmount",
@@ -30156,6 +30315,24 @@
                               },
                               "refundedAmount": {
                                 "type": "integer"
+                              },
+                              "vaccinePackChange": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "fromUnitPrice": {
+                                    "type": "integer"
+                                  },
+                                  "toUnitPrice": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "fromUnitPrice",
+                                  "toUnitPrice"
+                                ]
                               }
                             },
                             "required": [
@@ -30175,7 +30352,8 @@
                               "clinicalOrderNo",
                               "netAmount",
                               "refundedQuantity",
-                              "refundedAmount"
+                              "refundedAmount",
+                              "vaccinePackChange"
                             ]
                           }
                         },
@@ -30272,6 +30450,12 @@
                             "packNo",
                             "name"
                           ]
+                        },
+                        "packTopUp": {
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "type": "string"
                         },
                         "printedAt": {
                           "type": [
@@ -30374,6 +30558,9 @@
                               },
                               "dueAmount": {
                                 "type": "integer"
+                              },
+                              "packTopUp": {
+                                "type": "boolean"
                               }
                             },
                             "required": [
@@ -30381,7 +30568,8 @@
                               "invoiceNo",
                               "invoiceType",
                               "status",
-                              "dueAmount"
+                              "dueAmount",
+                              "packTopUp"
                             ]
                           }
                         },
@@ -30477,6 +30665,8 @@
                         "departmentName",
                         "encounterVersion",
                         "vaccinePack",
+                        "packTopUp",
+                        "createdAt",
                         "printedAt",
                         "pendingPaymentMethod",
                         "pendingCashReceivedAmount",
@@ -31170,6 +31360,24 @@
                               },
                               "refundedAmount": {
                                 "type": "integer"
+                              },
+                              "vaccinePackChange": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "fromUnitPrice": {
+                                    "type": "integer"
+                                  },
+                                  "toUnitPrice": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "fromUnitPrice",
+                                  "toUnitPrice"
+                                ]
                               }
                             },
                             "required": [
@@ -31189,7 +31397,8 @@
                               "clinicalOrderNo",
                               "netAmount",
                               "refundedQuantity",
-                              "refundedAmount"
+                              "refundedAmount",
+                              "vaccinePackChange"
                             ]
                           }
                         },
@@ -31286,6 +31495,12 @@
                             "packNo",
                             "name"
                           ]
+                        },
+                        "packTopUp": {
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "type": "string"
                         },
                         "printedAt": {
                           "type": [
@@ -31388,6 +31603,9 @@
                               },
                               "dueAmount": {
                                 "type": "integer"
+                              },
+                              "packTopUp": {
+                                "type": "boolean"
                               }
                             },
                             "required": [
@@ -31395,7 +31613,8 @@
                               "invoiceNo",
                               "invoiceType",
                               "status",
-                              "dueAmount"
+                              "dueAmount",
+                              "packTopUp"
                             ]
                           }
                         },
@@ -31491,6 +31710,8 @@
                         "departmentName",
                         "encounterVersion",
                         "vaccinePack",
+                        "packTopUp",
+                        "createdAt",
                         "printedAt",
                         "pendingPaymentMethod",
                         "pendingCashReceivedAmount",
@@ -31819,6 +32040,24 @@
                               },
                               "refundedAmount": {
                                 "type": "integer"
+                              },
+                              "vaccinePackChange": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "fromUnitPrice": {
+                                    "type": "integer"
+                                  },
+                                  "toUnitPrice": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "fromUnitPrice",
+                                  "toUnitPrice"
+                                ]
                               }
                             },
                             "required": [
@@ -31838,7 +32077,8 @@
                               "clinicalOrderNo",
                               "netAmount",
                               "refundedQuantity",
-                              "refundedAmount"
+                              "refundedAmount",
+                              "vaccinePackChange"
                             ]
                           }
                         },
@@ -31935,6 +32175,12 @@
                             "packNo",
                             "name"
                           ]
+                        },
+                        "packTopUp": {
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "type": "string"
                         },
                         "printedAt": {
                           "type": [
@@ -32037,6 +32283,9 @@
                               },
                               "dueAmount": {
                                 "type": "integer"
+                              },
+                              "packTopUp": {
+                                "type": "boolean"
                               }
                             },
                             "required": [
@@ -32044,7 +32293,8 @@
                               "invoiceNo",
                               "invoiceType",
                               "status",
-                              "dueAmount"
+                              "dueAmount",
+                              "packTopUp"
                             ]
                           }
                         },
@@ -32140,6 +32390,8 @@
                         "departmentName",
                         "encounterVersion",
                         "vaccinePack",
+                        "packTopUp",
+                        "createdAt",
                         "printedAt",
                         "pendingPaymentMethod",
                         "pendingCashReceivedAmount",
@@ -32423,6 +32675,24 @@
                                     },
                                     "refundedAmount": {
                                       "type": "integer"
+                                    },
+                                    "vaccinePackChange": {
+                                      "type": [
+                                        "object",
+                                        "null"
+                                      ],
+                                      "properties": {
+                                        "fromUnitPrice": {
+                                          "type": "integer"
+                                        },
+                                        "toUnitPrice": {
+                                          "type": "integer"
+                                        }
+                                      },
+                                      "required": [
+                                        "fromUnitPrice",
+                                        "toUnitPrice"
+                                      ]
                                     }
                                   },
                                   "required": [
@@ -32442,7 +32712,8 @@
                                     "clinicalOrderNo",
                                     "netAmount",
                                     "refundedQuantity",
-                                    "refundedAmount"
+                                    "refundedAmount",
+                                    "vaccinePackChange"
                                   ]
                                 }
                               },
@@ -32539,6 +32810,12 @@
                                   "packNo",
                                   "name"
                                 ]
+                              },
+                              "packTopUp": {
+                                "type": "boolean"
+                              },
+                              "createdAt": {
+                                "type": "string"
                               },
                               "printedAt": {
                                 "type": [
@@ -32641,6 +32918,9 @@
                                     },
                                     "dueAmount": {
                                       "type": "integer"
+                                    },
+                                    "packTopUp": {
+                                      "type": "boolean"
                                     }
                                   },
                                   "required": [
@@ -32648,7 +32928,8 @@
                                     "invoiceNo",
                                     "invoiceType",
                                     "status",
-                                    "dueAmount"
+                                    "dueAmount",
+                                    "packTopUp"
                                   ]
                                 }
                               },
@@ -32744,6 +33025,8 @@
                               "departmentName",
                               "encounterVersion",
                               "vaccinePack",
+                              "packTopUp",
+                              "createdAt",
                               "printedAt",
                               "pendingPaymentMethod",
                               "pendingCashReceivedAmount",
@@ -33088,6 +33371,24 @@
                               },
                               "refundedAmount": {
                                 "type": "integer"
+                              },
+                              "vaccinePackChange": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "fromUnitPrice": {
+                                    "type": "integer"
+                                  },
+                                  "toUnitPrice": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "fromUnitPrice",
+                                  "toUnitPrice"
+                                ]
                               }
                             },
                             "required": [
@@ -33107,7 +33408,8 @@
                               "clinicalOrderNo",
                               "netAmount",
                               "refundedQuantity",
-                              "refundedAmount"
+                              "refundedAmount",
+                              "vaccinePackChange"
                             ]
                           }
                         },
@@ -33204,6 +33506,12 @@
                             "packNo",
                             "name"
                           ]
+                        },
+                        "packTopUp": {
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "type": "string"
                         },
                         "printedAt": {
                           "type": [
@@ -33306,6 +33614,9 @@
                               },
                               "dueAmount": {
                                 "type": "integer"
+                              },
+                              "packTopUp": {
+                                "type": "boolean"
                               }
                             },
                             "required": [
@@ -33313,7 +33624,8 @@
                               "invoiceNo",
                               "invoiceType",
                               "status",
-                              "dueAmount"
+                              "dueAmount",
+                              "packTopUp"
                             ]
                           }
                         },
@@ -33409,6 +33721,8 @@
                         "departmentName",
                         "encounterVersion",
                         "vaccinePack",
+                        "packTopUp",
+                        "createdAt",
                         "printedAt",
                         "pendingPaymentMethod",
                         "pendingCashReceivedAmount",
@@ -33791,6 +34105,24 @@
                               },
                               "refundedAmount": {
                                 "type": "integer"
+                              },
+                              "vaccinePackChange": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "fromUnitPrice": {
+                                    "type": "integer"
+                                  },
+                                  "toUnitPrice": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "fromUnitPrice",
+                                  "toUnitPrice"
+                                ]
                               }
                             },
                             "required": [
@@ -33810,7 +34142,8 @@
                               "clinicalOrderNo",
                               "netAmount",
                               "refundedQuantity",
-                              "refundedAmount"
+                              "refundedAmount",
+                              "vaccinePackChange"
                             ]
                           }
                         },
@@ -33907,6 +34240,12 @@
                             "packNo",
                             "name"
                           ]
+                        },
+                        "packTopUp": {
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "type": "string"
                         },
                         "printedAt": {
                           "type": [
@@ -34009,6 +34348,9 @@
                               },
                               "dueAmount": {
                                 "type": "integer"
+                              },
+                              "packTopUp": {
+                                "type": "boolean"
                               }
                             },
                             "required": [
@@ -34016,7 +34358,8 @@
                               "invoiceNo",
                               "invoiceType",
                               "status",
-                              "dueAmount"
+                              "dueAmount",
+                              "packTopUp"
                             ]
                           }
                         },
@@ -34112,6 +34455,8 @@
                         "departmentName",
                         "encounterVersion",
                         "vaccinePack",
+                        "packTopUp",
+                        "createdAt",
                         "printedAt",
                         "pendingPaymentMethod",
                         "pendingCashReceivedAmount",
@@ -34596,6 +34941,24 @@
                               },
                               "refundedAmount": {
                                 "type": "integer"
+                              },
+                              "vaccinePackChange": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "fromUnitPrice": {
+                                    "type": "integer"
+                                  },
+                                  "toUnitPrice": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "fromUnitPrice",
+                                  "toUnitPrice"
+                                ]
                               }
                             },
                             "required": [
@@ -34615,7 +34978,8 @@
                               "clinicalOrderNo",
                               "netAmount",
                               "refundedQuantity",
-                              "refundedAmount"
+                              "refundedAmount",
+                              "vaccinePackChange"
                             ]
                           }
                         },
@@ -34712,6 +35076,12 @@
                             "packNo",
                             "name"
                           ]
+                        },
+                        "packTopUp": {
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "type": "string"
                         },
                         "printedAt": {
                           "type": [
@@ -34814,6 +35184,9 @@
                               },
                               "dueAmount": {
                                 "type": "integer"
+                              },
+                              "packTopUp": {
+                                "type": "boolean"
                               }
                             },
                             "required": [
@@ -34821,7 +35194,8 @@
                               "invoiceNo",
                               "invoiceType",
                               "status",
-                              "dueAmount"
+                              "dueAmount",
+                              "packTopUp"
                             ]
                           }
                         },
@@ -34917,6 +35291,8 @@
                         "departmentName",
                         "encounterVersion",
                         "vaccinePack",
+                        "packTopUp",
+                        "createdAt",
                         "printedAt",
                         "pendingPaymentMethod",
                         "pendingCashReceivedAmount",
@@ -35260,6 +35636,24 @@
                               },
                               "refundedAmount": {
                                 "type": "integer"
+                              },
+                              "vaccinePackChange": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "fromUnitPrice": {
+                                    "type": "integer"
+                                  },
+                                  "toUnitPrice": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "fromUnitPrice",
+                                  "toUnitPrice"
+                                ]
                               }
                             },
                             "required": [
@@ -35279,7 +35673,8 @@
                               "clinicalOrderNo",
                               "netAmount",
                               "refundedQuantity",
-                              "refundedAmount"
+                              "refundedAmount",
+                              "vaccinePackChange"
                             ]
                           }
                         },
@@ -35376,6 +35771,12 @@
                             "packNo",
                             "name"
                           ]
+                        },
+                        "packTopUp": {
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "type": "string"
                         },
                         "printedAt": {
                           "type": [
@@ -35478,6 +35879,9 @@
                               },
                               "dueAmount": {
                                 "type": "integer"
+                              },
+                              "packTopUp": {
+                                "type": "boolean"
                               }
                             },
                             "required": [
@@ -35485,7 +35889,8 @@
                               "invoiceNo",
                               "invoiceType",
                               "status",
-                              "dueAmount"
+                              "dueAmount",
+                              "packTopUp"
                             ]
                           }
                         },
@@ -35581,6 +35986,8 @@
                         "departmentName",
                         "encounterVersion",
                         "vaccinePack",
+                        "packTopUp",
+                        "createdAt",
                         "printedAt",
                         "pendingPaymentMethod",
                         "pendingCashReceivedAmount",
@@ -35888,6 +36295,24 @@
                               },
                               "refundedAmount": {
                                 "type": "integer"
+                              },
+                              "vaccinePackChange": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "fromUnitPrice": {
+                                    "type": "integer"
+                                  },
+                                  "toUnitPrice": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "fromUnitPrice",
+                                  "toUnitPrice"
+                                ]
                               }
                             },
                             "required": [
@@ -35907,7 +36332,8 @@
                               "clinicalOrderNo",
                               "netAmount",
                               "refundedQuantity",
-                              "refundedAmount"
+                              "refundedAmount",
+                              "vaccinePackChange"
                             ]
                           }
                         },
@@ -36004,6 +36430,12 @@
                             "packNo",
                             "name"
                           ]
+                        },
+                        "packTopUp": {
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "type": "string"
                         },
                         "printedAt": {
                           "type": [
@@ -36106,6 +36538,9 @@
                               },
                               "dueAmount": {
                                 "type": "integer"
+                              },
+                              "packTopUp": {
+                                "type": "boolean"
                               }
                             },
                             "required": [
@@ -36113,7 +36548,8 @@
                               "invoiceNo",
                               "invoiceType",
                               "status",
-                              "dueAmount"
+                              "dueAmount",
+                              "packTopUp"
                             ]
                           }
                         },
@@ -36209,6 +36645,8 @@
                         "departmentName",
                         "encounterVersion",
                         "vaccinePack",
+                        "packTopUp",
+                        "createdAt",
                         "printedAt",
                         "pendingPaymentMethod",
                         "pendingCashReceivedAmount",
@@ -36546,6 +36984,24 @@
                               },
                               "refundedAmount": {
                                 "type": "integer"
+                              },
+                              "vaccinePackChange": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "fromUnitPrice": {
+                                    "type": "integer"
+                                  },
+                                  "toUnitPrice": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "fromUnitPrice",
+                                  "toUnitPrice"
+                                ]
                               }
                             },
                             "required": [
@@ -36565,7 +37021,8 @@
                               "clinicalOrderNo",
                               "netAmount",
                               "refundedQuantity",
-                              "refundedAmount"
+                              "refundedAmount",
+                              "vaccinePackChange"
                             ]
                           }
                         },
@@ -36662,6 +37119,12 @@
                             "packNo",
                             "name"
                           ]
+                        },
+                        "packTopUp": {
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "type": "string"
                         },
                         "printedAt": {
                           "type": [
@@ -36764,6 +37227,9 @@
                               },
                               "dueAmount": {
                                 "type": "integer"
+                              },
+                              "packTopUp": {
+                                "type": "boolean"
                               }
                             },
                             "required": [
@@ -36771,7 +37237,8 @@
                               "invoiceNo",
                               "invoiceType",
                               "status",
-                              "dueAmount"
+                              "dueAmount",
+                              "packTopUp"
                             ]
                           }
                         },
@@ -36867,6 +37334,8 @@
                         "departmentName",
                         "encounterVersion",
                         "vaccinePack",
+                        "packTopUp",
+                        "createdAt",
                         "printedAt",
                         "pendingPaymentMethod",
                         "pendingCashReceivedAmount",
@@ -37218,6 +37687,24 @@
                               },
                               "refundedAmount": {
                                 "type": "integer"
+                              },
+                              "vaccinePackChange": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "fromUnitPrice": {
+                                    "type": "integer"
+                                  },
+                                  "toUnitPrice": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "fromUnitPrice",
+                                  "toUnitPrice"
+                                ]
                               }
                             },
                             "required": [
@@ -37237,7 +37724,8 @@
                               "clinicalOrderNo",
                               "netAmount",
                               "refundedQuantity",
-                              "refundedAmount"
+                              "refundedAmount",
+                              "vaccinePackChange"
                             ]
                           }
                         },
@@ -37334,6 +37822,12 @@
                             "packNo",
                             "name"
                           ]
+                        },
+                        "packTopUp": {
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "type": "string"
                         },
                         "printedAt": {
                           "type": [
@@ -37436,6 +37930,9 @@
                               },
                               "dueAmount": {
                                 "type": "integer"
+                              },
+                              "packTopUp": {
+                                "type": "boolean"
                               }
                             },
                             "required": [
@@ -37443,7 +37940,8 @@
                               "invoiceNo",
                               "invoiceType",
                               "status",
-                              "dueAmount"
+                              "dueAmount",
+                              "packTopUp"
                             ]
                           }
                         },
@@ -37539,6 +38037,8 @@
                         "departmentName",
                         "encounterVersion",
                         "vaccinePack",
+                        "packTopUp",
+                        "createdAt",
                         "printedAt",
                         "pendingPaymentMethod",
                         "pendingCashReceivedAmount",
@@ -37877,6 +38377,24 @@
                               },
                               "refundedAmount": {
                                 "type": "integer"
+                              },
+                              "vaccinePackChange": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "fromUnitPrice": {
+                                    "type": "integer"
+                                  },
+                                  "toUnitPrice": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "fromUnitPrice",
+                                  "toUnitPrice"
+                                ]
                               }
                             },
                             "required": [
@@ -37896,7 +38414,8 @@
                               "clinicalOrderNo",
                               "netAmount",
                               "refundedQuantity",
-                              "refundedAmount"
+                              "refundedAmount",
+                              "vaccinePackChange"
                             ]
                           }
                         },
@@ -37993,6 +38512,12 @@
                             "packNo",
                             "name"
                           ]
+                        },
+                        "packTopUp": {
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "type": "string"
                         },
                         "printedAt": {
                           "type": [
@@ -38095,6 +38620,9 @@
                               },
                               "dueAmount": {
                                 "type": "integer"
+                              },
+                              "packTopUp": {
+                                "type": "boolean"
                               }
                             },
                             "required": [
@@ -38102,7 +38630,8 @@
                               "invoiceNo",
                               "invoiceType",
                               "status",
-                              "dueAmount"
+                              "dueAmount",
+                              "packTopUp"
                             ]
                           }
                         },
@@ -38198,6 +38727,8 @@
                         "departmentName",
                         "encounterVersion",
                         "vaccinePack",
+                        "packTopUp",
+                        "createdAt",
                         "printedAt",
                         "pendingPaymentMethod",
                         "pendingCashReceivedAmount",
@@ -38536,6 +39067,24 @@
                               },
                               "refundedAmount": {
                                 "type": "integer"
+                              },
+                              "vaccinePackChange": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "fromUnitPrice": {
+                                    "type": "integer"
+                                  },
+                                  "toUnitPrice": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "fromUnitPrice",
+                                  "toUnitPrice"
+                                ]
                               }
                             },
                             "required": [
@@ -38555,7 +39104,8 @@
                               "clinicalOrderNo",
                               "netAmount",
                               "refundedQuantity",
-                              "refundedAmount"
+                              "refundedAmount",
+                              "vaccinePackChange"
                             ]
                           }
                         },
@@ -38652,6 +39202,12 @@
                             "packNo",
                             "name"
                           ]
+                        },
+                        "packTopUp": {
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "type": "string"
                         },
                         "printedAt": {
                           "type": [
@@ -38754,6 +39310,9 @@
                               },
                               "dueAmount": {
                                 "type": "integer"
+                              },
+                              "packTopUp": {
+                                "type": "boolean"
                               }
                             },
                             "required": [
@@ -38761,7 +39320,8 @@
                               "invoiceNo",
                               "invoiceType",
                               "status",
-                              "dueAmount"
+                              "dueAmount",
+                              "packTopUp"
                             ]
                           }
                         },
@@ -38857,6 +39417,8 @@
                         "departmentName",
                         "encounterVersion",
                         "vaccinePack",
+                        "packTopUp",
+                        "createdAt",
                         "printedAt",
                         "pendingPaymentMethod",
                         "pendingCashReceivedAmount",
@@ -39206,6 +39768,24 @@
                               },
                               "refundedAmount": {
                                 "type": "integer"
+                              },
+                              "vaccinePackChange": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "fromUnitPrice": {
+                                    "type": "integer"
+                                  },
+                                  "toUnitPrice": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "fromUnitPrice",
+                                  "toUnitPrice"
+                                ]
                               }
                             },
                             "required": [
@@ -39225,7 +39805,8 @@
                               "clinicalOrderNo",
                               "netAmount",
                               "refundedQuantity",
-                              "refundedAmount"
+                              "refundedAmount",
+                              "vaccinePackChange"
                             ]
                           }
                         },
@@ -39322,6 +39903,12 @@
                             "packNo",
                             "name"
                           ]
+                        },
+                        "packTopUp": {
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "type": "string"
                         },
                         "printedAt": {
                           "type": [
@@ -39424,6 +40011,9 @@
                               },
                               "dueAmount": {
                                 "type": "integer"
+                              },
+                              "packTopUp": {
+                                "type": "boolean"
                               }
                             },
                             "required": [
@@ -39431,7 +40021,8 @@
                               "invoiceNo",
                               "invoiceType",
                               "status",
-                              "dueAmount"
+                              "dueAmount",
+                              "packTopUp"
                             ]
                           }
                         },
@@ -39527,6 +40118,8 @@
                         "departmentName",
                         "encounterVersion",
                         "vaccinePack",
+                        "packTopUp",
+                        "createdAt",
                         "printedAt",
                         "pendingPaymentMethod",
                         "pendingCashReceivedAmount",
@@ -39854,6 +40447,24 @@
                               },
                               "refundedAmount": {
                                 "type": "integer"
+                              },
+                              "vaccinePackChange": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "fromUnitPrice": {
+                                    "type": "integer"
+                                  },
+                                  "toUnitPrice": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "fromUnitPrice",
+                                  "toUnitPrice"
+                                ]
                               }
                             },
                             "required": [
@@ -39873,7 +40484,8 @@
                               "clinicalOrderNo",
                               "netAmount",
                               "refundedQuantity",
-                              "refundedAmount"
+                              "refundedAmount",
+                              "vaccinePackChange"
                             ]
                           }
                         },
@@ -39970,6 +40582,12 @@
                             "packNo",
                             "name"
                           ]
+                        },
+                        "packTopUp": {
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "type": "string"
                         },
                         "printedAt": {
                           "type": [
@@ -40072,6 +40690,9 @@
                               },
                               "dueAmount": {
                                 "type": "integer"
+                              },
+                              "packTopUp": {
+                                "type": "boolean"
                               }
                             },
                             "required": [
@@ -40079,7 +40700,8 @@
                               "invoiceNo",
                               "invoiceType",
                               "status",
-                              "dueAmount"
+                              "dueAmount",
+                              "packTopUp"
                             ]
                           }
                         },
@@ -40175,6 +40797,8 @@
                         "departmentName",
                         "encounterVersion",
                         "vaccinePack",
+                        "packTopUp",
+                        "createdAt",
                         "printedAt",
                         "pendingPaymentMethod",
                         "pendingCashReceivedAmount",
@@ -62062,6 +62686,98 @@
                                     },
                                     "plannedDateIsManual": {
                                       "type": "boolean"
+                                    },
+                                    "pendingChange": {
+                                      "type": [
+                                        "object",
+                                        "null"
+                                      ],
+                                      "properties": {
+                                        "toProduct": {
+                                          "type": "object",
+                                          "properties": {
+                                            "drugId": {
+                                              "type": "string",
+                                              "format": "uuid"
+                                            },
+                                            "name": {
+                                              "type": "string"
+                                            },
+                                            "manufacturerCode": {
+                                              "type": [
+                                                "string",
+                                                "null"
+                                              ]
+                                            },
+                                            "countryOfOrigin": {
+                                              "type": [
+                                                "string",
+                                                "null"
+                                              ]
+                                            },
+                                            "isActive": {
+                                              "type": "boolean"
+                                            },
+                                            "unitPrice": {
+                                              "type": [
+                                                "integer",
+                                                "null"
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "drugId",
+                                            "name",
+                                            "manufacturerCode",
+                                            "countryOfOrigin",
+                                            "isActive",
+                                            "unitPrice"
+                                          ]
+                                        },
+                                        "diffAmount": {
+                                          "type": [
+                                            "integer",
+                                            "null"
+                                          ]
+                                        },
+                                        "invoiceId": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ],
+                                          "format": "uuid"
+                                        },
+                                        "invoiceNo": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "toProduct",
+                                        "diffAmount",
+                                        "invoiceId",
+                                        "invoiceNo"
+                                      ]
+                                    },
+                                    "lastChange": {
+                                      "type": [
+                                        "object",
+                                        "null"
+                                      ],
+                                      "properties": {
+                                        "fromProductName": {
+                                          "type": "string"
+                                        },
+                                        "changedAt": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "fromProductName",
+                                        "changedAt"
+                                      ]
                                     }
                                   },
                                   "required": [
@@ -62076,7 +62792,9 @@
                                     "fromTemplate",
                                     "differsFromTemplate",
                                     "plannedDate",
-                                    "plannedDateIsManual"
+                                    "plannedDateIsManual",
+                                    "pendingChange",
+                                    "lastChange"
                                   ]
                                 }
                               },
@@ -62089,6 +62807,12 @@
                               },
                               "amountHidden": {
                                 "type": "boolean"
+                              },
+                              "topUpPendingAmount": {
+                                "type": "integer"
+                              },
+                              "topUpPaidAmount": {
+                                "type": "integer"
                               }
                             },
                             "required": [
@@ -62122,7 +62846,9 @@
                               "items",
                               "version",
                               "branchId",
-                              "amountHidden"
+                              "amountHidden",
+                              "topUpPendingAmount",
+                              "topUpPaidAmount"
                             ]
                           }
                         },
@@ -62822,6 +63548,98 @@
                               },
                               "plannedDateIsManual": {
                                 "type": "boolean"
+                              },
+                              "pendingChange": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "toProduct": {
+                                    "type": "object",
+                                    "properties": {
+                                      "drugId": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "manufacturerCode": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "countryOfOrigin": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "isActive": {
+                                        "type": "boolean"
+                                      },
+                                      "unitPrice": {
+                                        "type": [
+                                          "integer",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "drugId",
+                                      "name",
+                                      "manufacturerCode",
+                                      "countryOfOrigin",
+                                      "isActive",
+                                      "unitPrice"
+                                    ]
+                                  },
+                                  "diffAmount": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ]
+                                  },
+                                  "invoiceId": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "format": "uuid"
+                                  },
+                                  "invoiceNo": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "toProduct",
+                                  "diffAmount",
+                                  "invoiceId",
+                                  "invoiceNo"
+                                ]
+                              },
+                              "lastChange": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "fromProductName": {
+                                    "type": "string"
+                                  },
+                                  "changedAt": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "fromProductName",
+                                  "changedAt"
+                                ]
                               }
                             },
                             "required": [
@@ -62836,7 +63654,9 @@
                               "fromTemplate",
                               "differsFromTemplate",
                               "plannedDate",
-                              "plannedDateIsManual"
+                              "plannedDateIsManual",
+                              "pendingChange",
+                              "lastChange"
                             ]
                           }
                         },
@@ -62849,6 +63669,12 @@
                         },
                         "amountHidden": {
                           "type": "boolean"
+                        },
+                        "topUpPendingAmount": {
+                          "type": "integer"
+                        },
+                        "topUpPaidAmount": {
+                          "type": "integer"
                         }
                       },
                       "required": [
@@ -62882,7 +63708,9 @@
                         "items",
                         "version",
                         "branchId",
-                        "amountHidden"
+                        "amountHidden",
+                        "topUpPendingAmount",
+                        "topUpPaidAmount"
                       ]
                     },
                     "meta": {
@@ -63024,6 +63852,1760 @@
           },
           "409": {
             "description": "Version không khớp (CONCURRENT_MODIFICATION) hoặc gói chưa thu tiền / đã hoàn (VACCINE_PACK_STATE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vaccine-packs/{id}/items/{itemId}/change-preview": {
+      "get": {
+        "tags": [
+          "vaccine"
+        ],
+        "summary": "\"Đổi sản phẩm\" một mũi — xem trước: lý do chặn, sản phẩm chọn được (giá hôm nay), mũi sau đổi kèm được, các dòng chênh khi đã chọn sản phẩm",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "itemId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "toDrugId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ],
+              "default": "true"
+            },
+            "required": false,
+            "name": "includeLater",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "blockedReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "vaccineName": {
+                          "type": "string"
+                        },
+                        "doseNo": {
+                          "type": "integer"
+                        },
+                        "doseCount": {
+                          "type": "integer"
+                        },
+                        "packName": {
+                          "type": "string"
+                        },
+                        "currentProduct": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "drugId": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "manufacturerCode": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "countryOfOrigin": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "isActive": {
+                              "type": "boolean"
+                            },
+                            "unitPrice": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "drugId",
+                            "name",
+                            "manufacturerCode",
+                            "countryOfOrigin",
+                            "isActive",
+                            "unitPrice"
+                          ]
+                        },
+                        "currentUnitPrice": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "products": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "drugId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "manufacturerCode": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "countryOfOrigin": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "isActive": {
+                                "type": "boolean"
+                              },
+                              "unitPrice": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "drugId",
+                              "name",
+                              "manufacturerCode",
+                              "countryOfOrigin",
+                              "isActive",
+                              "unitPrice"
+                            ]
+                          }
+                        },
+                        "laterDoses": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "doseNo": {
+                                "type": "integer"
+                              },
+                              "doseCount": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "doseNo",
+                              "doseCount"
+                            ]
+                          }
+                        },
+                        "lines": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "itemId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "doseNo": {
+                                "type": "integer"
+                              },
+                              "doseCount": {
+                                "type": "integer"
+                              },
+                              "fromUnitPrice": {
+                                "type": "integer"
+                              },
+                              "toUnitPrice": {
+                                "type": "integer"
+                              },
+                              "diffAmount": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "itemId",
+                              "doseNo",
+                              "doseCount",
+                              "fromUnitPrice",
+                              "toUnitPrice",
+                              "diffAmount"
+                            ]
+                          }
+                        },
+                        "chargeAmount": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "blockedReason",
+                        "vaccineName",
+                        "doseNo",
+                        "doseCount",
+                        "packName",
+                        "currentProduct",
+                        "currentUnitPrice",
+                        "products",
+                        "laterDoses",
+                        "lines",
+                        "chargeAmount"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền vaccine_pack.sell",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy (không tồn tại, chi nhánh khác hoặc công ty khác)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Công ty chưa bật gói \"Tiêm chủng & vắc-xin\" (MODULE_NOT_ENABLED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vaccine-packs/{id}/items/{itemId}/change": {
+      "post": {
+        "tags": [
+          "vaccine"
+        ],
+        "summary": "\"Đổi sản phẩm\" một mũi (kèm các mũi sau cùng vắc-xin) — chênh dương tạo phiếu \"Gói tiêm – thu thêm\", áp khi thu xong; chênh ≤ 0 đổi ngay; ghi nhật ký",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "itemId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "toDrugId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "includeLater": {
+                    "type": "boolean"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "toDrugId",
+                  "includeLater",
+                  "reason",
+                  "version"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Đã đổi / đã chuyển Thu ngân",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "pack": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "packNo": {
+                              "type": "string"
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "DRAFT",
+                                "PENDING_PAYMENT",
+                                "PAID",
+                                "CANCELLED",
+                                "REFUNDED"
+                              ]
+                            },
+                            "branchName": {
+                              "type": "string"
+                            },
+                            "buyer": {
+                              "type": "object",
+                              "properties": {
+                                "patientId": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "format": "uuid"
+                                },
+                                "patientCode": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "fullName": {
+                                  "type": "string"
+                                },
+                                "dob": {
+                                  "type": "string"
+                                },
+                                "gender": {
+                                  "type": "string",
+                                  "enum": [
+                                    "male",
+                                    "female",
+                                    "other"
+                                  ]
+                                },
+                                "phone": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "guardianName": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "latestWeightGram": {
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "patientId",
+                                "patientCode",
+                                "fullName",
+                                "dob",
+                                "gender",
+                                "phone",
+                                "guardianName",
+                                "latestWeightGram"
+                              ]
+                            },
+                            "templateId": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "isCustomized": {
+                              "type": "boolean"
+                            },
+                            "pricingMode": {
+                              "type": "string",
+                              "enum": [
+                                "SUM_MINUS_DISCOUNT",
+                                "FIXED"
+                              ]
+                            },
+                            "discountPercent": {
+                              "type": "integer"
+                            },
+                            "maxExtraDiscountPercent": {
+                              "type": "integer"
+                            },
+                            "extraDiscountPercent": {
+                              "type": "integer"
+                            },
+                            "subtotalAmount": {
+                              "type": "integer"
+                            },
+                            "basePriceAmount": {
+                              "type": "integer"
+                            },
+                            "extraDiscountAmount": {
+                              "type": "integer"
+                            },
+                            "totalAmount": {
+                              "type": "integer"
+                            },
+                            "validityMonths": {
+                              "type": "integer"
+                            },
+                            "sellerName": {
+                              "type": "string"
+                            },
+                            "savedAt": {
+                              "type": "string"
+                            },
+                            "confirmedAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "paidAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "expiresOn": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "autoCancelOn": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "cancelledAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "cancelReason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "invoiceId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "uuid"
+                            },
+                            "invoiceNo": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "vaccineId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "vaccineName": {
+                                    "type": "string"
+                                  },
+                                  "doseNo": {
+                                    "type": "integer"
+                                  },
+                                  "doseCount": {
+                                    "type": "integer"
+                                  },
+                                  "drugId": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "format": "uuid"
+                                  },
+                                  "product": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "drugId": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "manufacturerCode": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "countryOfOrigin": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "isActive": {
+                                        "type": "boolean"
+                                      },
+                                      "unitPrice": {
+                                        "type": [
+                                          "integer",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "drugId",
+                                      "name",
+                                      "manufacturerCode",
+                                      "countryOfOrigin",
+                                      "isActive",
+                                      "unitPrice"
+                                    ]
+                                  },
+                                  "unitPrice": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ]
+                                  },
+                                  "fromTemplate": {
+                                    "type": "boolean"
+                                  },
+                                  "differsFromTemplate": {
+                                    "type": "boolean"
+                                  },
+                                  "plannedDate": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "plannedDateIsManual": {
+                                    "type": "boolean"
+                                  },
+                                  "pendingChange": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "toProduct": {
+                                        "type": "object",
+                                        "properties": {
+                                          "drugId": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                          },
+                                          "name": {
+                                            "type": "string"
+                                          },
+                                          "manufacturerCode": {
+                                            "type": [
+                                              "string",
+                                              "null"
+                                            ]
+                                          },
+                                          "countryOfOrigin": {
+                                            "type": [
+                                              "string",
+                                              "null"
+                                            ]
+                                          },
+                                          "isActive": {
+                                            "type": "boolean"
+                                          },
+                                          "unitPrice": {
+                                            "type": [
+                                              "integer",
+                                              "null"
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "drugId",
+                                          "name",
+                                          "manufacturerCode",
+                                          "countryOfOrigin",
+                                          "isActive",
+                                          "unitPrice"
+                                        ]
+                                      },
+                                      "diffAmount": {
+                                        "type": [
+                                          "integer",
+                                          "null"
+                                        ]
+                                      },
+                                      "invoiceId": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ],
+                                        "format": "uuid"
+                                      },
+                                      "invoiceNo": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "toProduct",
+                                      "diffAmount",
+                                      "invoiceId",
+                                      "invoiceNo"
+                                    ]
+                                  },
+                                  "lastChange": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "fromProductName": {
+                                        "type": "string"
+                                      },
+                                      "changedAt": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "fromProductName",
+                                      "changedAt"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "vaccineId",
+                                  "vaccineName",
+                                  "doseNo",
+                                  "doseCount",
+                                  "drugId",
+                                  "product",
+                                  "unitPrice",
+                                  "fromTemplate",
+                                  "differsFromTemplate",
+                                  "plannedDate",
+                                  "plannedDateIsManual",
+                                  "pendingChange",
+                                  "lastChange"
+                                ]
+                              }
+                            },
+                            "version": {
+                              "type": "integer"
+                            },
+                            "branchId": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "amountHidden": {
+                              "type": "boolean"
+                            },
+                            "topUpPendingAmount": {
+                              "type": "integer"
+                            },
+                            "topUpPaidAmount": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "packNo",
+                            "status",
+                            "branchName",
+                            "buyer",
+                            "templateId",
+                            "name",
+                            "isCustomized",
+                            "pricingMode",
+                            "discountPercent",
+                            "maxExtraDiscountPercent",
+                            "extraDiscountPercent",
+                            "subtotalAmount",
+                            "basePriceAmount",
+                            "extraDiscountAmount",
+                            "totalAmount",
+                            "validityMonths",
+                            "sellerName",
+                            "savedAt",
+                            "confirmedAt",
+                            "paidAt",
+                            "expiresOn",
+                            "autoCancelOn",
+                            "cancelledAt",
+                            "cancelReason",
+                            "invoiceId",
+                            "invoiceNo",
+                            "items",
+                            "version",
+                            "branchId",
+                            "amountHidden",
+                            "topUpPendingAmount",
+                            "topUpPaidAmount"
+                          ]
+                        },
+                        "invoiceId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
+                        }
+                      },
+                      "required": [
+                        "pack",
+                        "invoiceId"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Thiếu lý do, mũi đang chờ thu thêm, gói hết hạn, sản phẩm không thuộc vắc-xin hoặc chưa có giá",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền vaccine_pack.sell",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy (không tồn tại, chi nhánh khác hoặc công ty khác)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version không khớp (CONCURRENT_MODIFICATION) hoặc gói chưa thu tiền / đã hoàn (VACCINE_PACK_STATE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vaccine-packs/{id}/items/{itemId}/cancel-change": {
+      "post": {
+        "tags": [
+          "vaccine"
+        ],
+        "summary": "\"Huỷ đổi\" lần đổi sản phẩm đang chờ thu thêm của mũi — huỷ cả các mũi cùng phiếu thu thêm và phiếu đó; bắt buộc lý do",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "itemId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "reason",
+                  "version"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Đã huỷ đổi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "packNo": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "DRAFT",
+                            "PENDING_PAYMENT",
+                            "PAID",
+                            "CANCELLED",
+                            "REFUNDED"
+                          ]
+                        },
+                        "branchName": {
+                          "type": "string"
+                        },
+                        "buyer": {
+                          "type": "object",
+                          "properties": {
+                            "patientId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "uuid"
+                            },
+                            "patientCode": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "fullName": {
+                              "type": "string"
+                            },
+                            "dob": {
+                              "type": "string"
+                            },
+                            "gender": {
+                              "type": "string",
+                              "enum": [
+                                "male",
+                                "female",
+                                "other"
+                              ]
+                            },
+                            "phone": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "guardianName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "latestWeightGram": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "patientId",
+                            "patientCode",
+                            "fullName",
+                            "dob",
+                            "gender",
+                            "phone",
+                            "guardianName",
+                            "latestWeightGram"
+                          ]
+                        },
+                        "templateId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "isCustomized": {
+                          "type": "boolean"
+                        },
+                        "pricingMode": {
+                          "type": "string",
+                          "enum": [
+                            "SUM_MINUS_DISCOUNT",
+                            "FIXED"
+                          ]
+                        },
+                        "discountPercent": {
+                          "type": "integer"
+                        },
+                        "maxExtraDiscountPercent": {
+                          "type": "integer"
+                        },
+                        "extraDiscountPercent": {
+                          "type": "integer"
+                        },
+                        "subtotalAmount": {
+                          "type": "integer"
+                        },
+                        "basePriceAmount": {
+                          "type": "integer"
+                        },
+                        "extraDiscountAmount": {
+                          "type": "integer"
+                        },
+                        "totalAmount": {
+                          "type": "integer"
+                        },
+                        "validityMonths": {
+                          "type": "integer"
+                        },
+                        "sellerName": {
+                          "type": "string"
+                        },
+                        "savedAt": {
+                          "type": "string"
+                        },
+                        "confirmedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "paidAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "expiresOn": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "autoCancelOn": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "cancelledAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "cancelReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "invoiceId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
+                        },
+                        "invoiceNo": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "vaccineId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "vaccineName": {
+                                "type": "string"
+                              },
+                              "doseNo": {
+                                "type": "integer"
+                              },
+                              "doseCount": {
+                                "type": "integer"
+                              },
+                              "drugId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
+                              },
+                              "product": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "manufacturerCode": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "countryOfOrigin": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "isActive": {
+                                    "type": "boolean"
+                                  },
+                                  "unitPrice": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "drugId",
+                                  "name",
+                                  "manufacturerCode",
+                                  "countryOfOrigin",
+                                  "isActive",
+                                  "unitPrice"
+                                ]
+                              },
+                              "unitPrice": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "fromTemplate": {
+                                "type": "boolean"
+                              },
+                              "differsFromTemplate": {
+                                "type": "boolean"
+                              },
+                              "plannedDate": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "plannedDateIsManual": {
+                                "type": "boolean"
+                              },
+                              "pendingChange": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "toProduct": {
+                                    "type": "object",
+                                    "properties": {
+                                      "drugId": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "manufacturerCode": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "countryOfOrigin": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "isActive": {
+                                        "type": "boolean"
+                                      },
+                                      "unitPrice": {
+                                        "type": [
+                                          "integer",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "drugId",
+                                      "name",
+                                      "manufacturerCode",
+                                      "countryOfOrigin",
+                                      "isActive",
+                                      "unitPrice"
+                                    ]
+                                  },
+                                  "diffAmount": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ]
+                                  },
+                                  "invoiceId": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "format": "uuid"
+                                  },
+                                  "invoiceNo": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "toProduct",
+                                  "diffAmount",
+                                  "invoiceId",
+                                  "invoiceNo"
+                                ]
+                              },
+                              "lastChange": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "fromProductName": {
+                                    "type": "string"
+                                  },
+                                  "changedAt": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "fromProductName",
+                                  "changedAt"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "vaccineId",
+                              "vaccineName",
+                              "doseNo",
+                              "doseCount",
+                              "drugId",
+                              "product",
+                              "unitPrice",
+                              "fromTemplate",
+                              "differsFromTemplate",
+                              "plannedDate",
+                              "plannedDateIsManual",
+                              "pendingChange",
+                              "lastChange"
+                            ]
+                          }
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "branchId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "amountHidden": {
+                          "type": "boolean"
+                        },
+                        "topUpPendingAmount": {
+                          "type": "integer"
+                        },
+                        "topUpPaidAmount": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "packNo",
+                        "status",
+                        "branchName",
+                        "buyer",
+                        "templateId",
+                        "name",
+                        "isCustomized",
+                        "pricingMode",
+                        "discountPercent",
+                        "maxExtraDiscountPercent",
+                        "extraDiscountPercent",
+                        "subtotalAmount",
+                        "basePriceAmount",
+                        "extraDiscountAmount",
+                        "totalAmount",
+                        "validityMonths",
+                        "sellerName",
+                        "savedAt",
+                        "confirmedAt",
+                        "paidAt",
+                        "expiresOn",
+                        "autoCancelOn",
+                        "cancelledAt",
+                        "cancelReason",
+                        "invoiceId",
+                        "invoiceNo",
+                        "items",
+                        "version",
+                        "branchId",
+                        "amountHidden",
+                        "topUpPendingAmount",
+                        "topUpPaidAmount"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Thiếu lý do hoặc mũi không có lần đổi chờ thu thêm",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền vaccine_pack.sell",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy (không tồn tại, chi nhánh khác hoặc công ty khác)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version không khớp (CONCURRENT_MODIFICATION) hoặc phiếu thu thêm đã thu (VACCINE_PACK_STATE)",
             "content": {
               "application/json": {
                 "schema": {

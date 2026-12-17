@@ -1,16 +1,27 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { CancelVaccinePackRequest, CreateVaccinePackRequest, ListVaccinePacksQuery, RescheduleVaccinePackDoseRequest, UpdateVaccinePackRequest } from '@nexamed/shared';
+import type {
+  CancelVaccinePackChangeRequest,
+  CancelVaccinePackRequest,
+  ChangeVaccinePackProductRequest,
+  CreateVaccinePackRequest,
+  ListVaccinePacksQuery,
+  RescheduleVaccinePackDoseRequest,
+  UpdateVaccinePackRequest,
+} from '@nexamed/shared';
 import { useAppConfig } from '../../app/AppConfigProvider';
 import { queryKey } from '../../shared/api/query-keys';
 import { useAuthStore } from '../auth/auth.store';
 import {
   cancelVaccinePack,
+  cancelVaccinePackChange,
+  changeVaccinePackProduct,
   createVaccinePack,
   getVaccinePackOtherDoses,
   getVaccinePackSaleCatalog,
   listPatientVaccinePacks,
   listVaccinePacks,
   previewRescheduleVaccinePackDose,
+  previewVaccinePackChange,
   rescheduleVaccinePackDose,
   updateVaccinePack,
 } from './vaccine-pack-sale.api';
@@ -92,6 +103,34 @@ export function useRescheduleVaccinePackDoseMutation() {
   const invalidate = useInvalidatePacks();
   return useMutation({
     mutationFn: ({ packId, itemId, body }: { packId: string; itemId: string; body: RescheduleVaccinePackDoseRequest }) => rescheduleVaccinePackDose(packId, itemId, body),
+    onSuccess: invalidate,
+  });
+}
+
+/** Xem trước "Đổi sản phẩm"; `toDrugId = null` = chưa chọn sản phẩm mới (chỉ lấy danh sách chọn được + lý do chặn). */
+export function useVaccinePackChangePreviewQuery(packId: string, itemId: string, toDrugId: string | null, includeLater: boolean) {
+  const key = usePackKey();
+  return useQuery({
+    queryKey: key('change-preview', packId, itemId, toDrugId ?? undefined, includeLater ? 'later' : 'single'),
+    queryFn: () => previewVaccinePackChange(packId, itemId, toDrugId, includeLater),
+    staleTime: 0,
+    retry: false,
+    placeholderData: (prev) => prev,
+  });
+}
+
+export function useChangeVaccinePackProductMutation() {
+  const invalidate = useInvalidatePacks();
+  return useMutation({
+    mutationFn: ({ packId, itemId, body }: { packId: string; itemId: string; body: ChangeVaccinePackProductRequest }) => changeVaccinePackProduct(packId, itemId, body),
+    onSuccess: invalidate,
+  });
+}
+
+export function useCancelVaccinePackChangeMutation() {
+  const invalidate = useInvalidatePacks();
+  return useMutation({
+    mutationFn: ({ packId, itemId, body }: { packId: string; itemId: string; body: CancelVaccinePackChangeRequest }) => cancelVaccinePackChange(packId, itemId, body),
     onSuccess: invalidate,
   });
 }

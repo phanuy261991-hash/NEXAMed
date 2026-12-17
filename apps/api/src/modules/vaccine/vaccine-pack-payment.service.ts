@@ -1,6 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
-import { planVaccinePackDates, VaccinePackStateError, vaccinePackExpiresOn, type VaccinePackScheduleItem } from '@nexamed/core';
+import {
+  planVaccinePackDates,
+  VaccinePackChangeLockedError,
+  VaccinePackStateError,
+  vaccinePackExpiresOn,
+  vaccinePackPaidUnitPrice,
+  type VaccinePackScheduleItem,
+} from '@nexamed/core';
 import type { DoseAgeBound, VaccineIntervalUnit } from '@nexamed/shared';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
 import { VaccinePackRepository } from './vaccine-pack.repository';
@@ -49,8 +56,9 @@ export class VaccinePackPaymentService {
     await writeAuditLog(tx, tenantId, { actorId, action: 'vaccine_pack.paid', entityType: 'vaccine_pack', entityId: packId, afterJson: { status: 'PAID', expiresOn } });
   }
 
-  /** Thu nhầm: gói về "Chờ thanh toán". */
+  /** Thu nhầm: gói về "Chờ thanh toán". Gói đã có lần đổi sản phẩm (chưa huỷ) thì chặn — huỷ đổi / hoàn cả gói trước. */
   async onPaymentReverted(tx: Prisma.TransactionClient, tenantId: string, packId: string, actorId: string): Promise<void> {
+    if ((await this.repository.countActiveChanges(tx, tenantId, packId)) > 0) throw new VaccinePackChangeLockedError('PACK_HAS_CHANGES');
     if ((await this.repository.revertToPending(tx, tenantId, packId, actorId)) === 0) throw new VaccinePackStateError();
     await writeAuditLog(tx, tenantId, {
       actorId,
@@ -62,16 +70,63 @@ export class VaccinePackPaymentService {
     });
   }
 
-  /** Hoàn tiền: gói "Đã hoàn tiền". Chặn khi đã tiêm mũi nào sẽ thêm cùng lát ghi nhận mũi tiêm (chưa có dữ liệu mũi đã tiêm). */
-  async onRefunded(tx: Prisma.TransactionClient, tenantId: string, packId: string, actorId: string): Promise<void> {
+  /**
+   * Hoàn tiền: gói "Đã hoàn tiền"; lần đổi đã thu thêm → "Đã hoàn" (Thu ngân hoàn phiếu thu thêm cùng lúc), lần đổi chờ thu → huỷ. Chặn khi đã tiêm mũi nào sẽ thêm
+   * cùng lát ghi nhận mũi tiêm (chưa có dữ liệu mũi đã tiêm).
+   */
+  async onRefunded(tx: Prisma.TransactionClient, tenantId: string, packId: string, actorId: string, reason: string): Promise<void> {
     if ((await this.repository.markRefunded(tx, tenantId, packId, actorId)) === 0) throw new VaccinePackStateError();
+    const refundedChanges = await this.repository.markChargedChangesRefunded(tx, tenantId, packId, actorId);
+    const cancelledChanges = await this.repository.cancelPendingChanges(tx, tenantId, { packId }, { source: 'PACK_REFUND', by: actorId, reason, at: new Date() }, actorId);
     await writeAuditLog(tx, tenantId, {
       actorId,
       action: 'vaccine_pack.refunded',
       entityType: 'vaccine_pack',
       entityId: packId,
       beforeJson: { status: 'PAID' },
-      afterJson: { status: 'REFUNDED' },
+      afterJson: { status: 'REFUNDED', refundedChanges, cancelledChanges },
     });
+  }
+
+  /** Thu xong phiếu thu thêm (mục 5c): mũi đổi sang sản phẩm mới, đơn giá ghi = giá đã trả cho mũi. */
+  async onChangesPaid(tx: Prisma.TransactionClient, tenantId: string, changeIds: readonly string[], paidAt: Date, actorId: string): Promise<void> {
+    const changes = await this.repository.findChangesByIds(tx, tenantId, changeIds);
+    if (changes.length !== changeIds.length || changes.some((c) => c.status !== 'PENDING_PAYMENT' || c.pack.status !== 'PAID')) throw new VaccinePackStateError();
+    for (const c of changes) {
+      const unitPrice = BigInt(vaccinePackPaidUnitPrice(Number(c.fromUnitPrice), Number(c.toUnitPrice)));
+      if ((await this.repository.applyItemProduct(tx, tenantId, c.itemId, c.fromDrugId, c.toDrugId, unitPrice, actorId)) === 0) throw new VaccinePackStateError();
+      if ((await this.repository.markChangeApplied(tx, tenantId, c.id, paidAt, actorId)) === 0) throw new VaccinePackStateError();
+    }
+    for (const packId of new Set(changes.map((c) => c.packId))) {
+      await this.repository.bumpVersion(tx, tenantId, packId, actorId);
+      await writeAuditLog(tx, tenantId, {
+        actorId,
+        action: 'vaccine_pack.product_changed',
+        entityType: 'vaccine_pack',
+        entityId: packId,
+        afterJson: { changes: changes.filter((c) => c.packId === packId).map((c) => ({ changeId: c.id, itemId: c.itemId, fromDrugId: c.fromDrugId, toDrugId: c.toDrugId })), paid: true },
+      });
+    }
+  }
+
+  /** Thu nhầm phiếu thu thêm: mũi về sản phẩm + đơn giá cũ, lần đổi về "Chờ thu thêm". Mũi đã đổi tiếp sau lần này thì chặn. */
+  async onChangesPaymentReverted(tx: Prisma.TransactionClient, tenantId: string, changeIds: readonly string[], actorId: string): Promise<void> {
+    const changes = await this.repository.findChangesByIds(tx, tenantId, changeIds);
+    if (changes.length !== changeIds.length || changes.some((c) => c.status !== 'APPLIED' || c.pack.status !== 'PAID')) throw new VaccinePackStateError();
+    for (const c of changes) {
+      if ((await this.repository.countLaterChanges(tx, tenantId, c.itemId, c.createdAt, changeIds)) > 0) throw new VaccinePackChangeLockedError('LATER_CHANGE');
+      if ((await this.repository.applyItemProduct(tx, tenantId, c.itemId, c.toDrugId, c.fromDrugId, c.fromUnitPrice, actorId)) === 0) throw new VaccinePackStateError();
+      if ((await this.repository.revertChangeToPending(tx, tenantId, c.id, actorId)) === 0) throw new VaccinePackStateError();
+    }
+    for (const packId of new Set(changes.map((c) => c.packId))) {
+      await this.repository.bumpVersion(tx, tenantId, packId, actorId);
+      await writeAuditLog(tx, tenantId, {
+        actorId,
+        action: 'vaccine_pack.product_change_reverted',
+        entityType: 'vaccine_pack',
+        entityId: packId,
+        afterJson: { changes: changes.filter((c) => c.packId === packId).map((c) => ({ changeId: c.id, itemId: c.itemId, drugId: c.fromDrugId })) },
+      });
+    }
   }
 }

@@ -11,10 +11,17 @@ export interface VaccinePackBillingPort {
    * `YYYY-MM-DD` giờ Việt Nam). Gói không ở trạng thái đúng của từng thao tác → ném `VaccinePackStateError` (cả transaction lùi).
    */
   onPaid(tx: unknown, tenantId: string, packId: string, paidAt: Date, paidOn: string, actorId: string): Promise<void>;
-  /** "Đánh dấu chưa thu" (thu nhầm): gói "Đã thanh toán" → "Chờ thanh toán", bỏ ngày thu + hạn dùng. */
+  /** "Đánh dấu chưa thu" (thu nhầm): gói "Đã thanh toán" → "Chờ thanh toán", bỏ ngày thu + hạn dùng. Gói đã có đổi sản phẩm → `VaccinePackChangeLockedError`. */
   onPaymentReverted(tx: unknown, tenantId: string, packId: string, actorId: string): Promise<void>;
-  /** Hoàn tiền hoá đơn gói: gói "Đã thanh toán" → "Đã hoàn tiền". */
-  onRefunded(tx: unknown, tenantId: string, packId: string, actorId: string): Promise<void>;
+  /**
+   * Hoàn tiền cả gói: gói "Đã thanh toán" → "Đã hoàn tiền"; lần đổi sản phẩm đã thu thêm → "Đã hoàn", lần đổi còn chờ thu → huỷ (Thu ngân đã hoàn/huỷ các
+   * phiếu thu thêm của gói trong cùng thao tác, #341 mục 5c).
+   */
+  onRefunded(tx: unknown, tenantId: string, packId: string, actorId: string, reason: string): Promise<void>;
+  /** Thu đủ phiếu "thu thêm đổi sản phẩm" (#341 mục 5c): các mũi của phiếu áp sản phẩm mới. Lần đổi/gói không ở đúng trạng thái → `VaccinePackStateError`. */
+  onChangesPaid(tx: unknown, tenantId: string, changeIds: readonly string[], paidAt: Date, actorId: string): Promise<void>;
+  /** "Đánh dấu chưa thu" phiếu thu thêm: các mũi về sản phẩm cũ, lần đổi về "Chờ thu thêm". Mũi đã đổi tiếp → `VaccinePackChangeLockedError`. */
+  onChangesPaymentReverted(tx: unknown, tenantId: string, changeIds: readonly string[], actorId: string): Promise<void>;
 }
 
 export const VACCINE_PACK_BILLING_PORT = Symbol('VACCINE_PACK_BILLING_PORT');

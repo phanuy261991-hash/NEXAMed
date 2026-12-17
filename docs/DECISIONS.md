@@ -415,6 +415,20 @@ Mockup: https://claude.ai/artifact/SRn9t99kuWYLiJZg678nNC (19 màn; thêm H menu
 - **Khác mockup**: chưa có "Sổ mũi tiêm", "Đổi sản phẩm", trạng thái "Đã tiêm"/"Đang theo dõi" (lát sau); tiến độ luôn "0 / n mũi". Dòng chú thích cuối thẻ trong mockup không đưa vào giao diện.
 - **Bỏ chú thích mockup ở màn nghiệp vụ** (chủ dự án nhắc 16/12): dòng hướng dẫn/giải thích chép từ mockup không đưa vào giao diện, trừ dòng giải thích chức năng ở màn cấu hình. Đã bỏ ở màn Bán gói tiêm (gợi ý gói mẫu, khung "Gói đang tư vấn chỉ thuộc người mua này", hướng dẫn cuối trang, ghi chú khách mới, mô tả dưới 2 tab danh sách, phần giải thích trong dải "Đang sửa gói"). Giữ: dòng trạng thái, cảnh báo, thông tin người mua, ghi chú hậu quả trong hộp xác nhận, điều khoản trên tờ in.
 
+**Mục 5c — "Đổi sản phẩm" một mũi của gói đã thu + phiếu thu thêm (16–17/12/2026, chủ dự án chốt 6 câu qua câu hỏi, mockup I2/I3/I4 ĐÃ DUYỆT)**:
+
+- **Bảng riêng `vaccine_pack_change`** (một dòng một mũi đổi). Chênh dương → phiếu "Gói tiêm – thu thêm" ở Thu ngân: loại hoá đơn vẫn `VACCINE_PACK`, dòng hoá đơn dùng nguồn MỚI `invoice_line.source_vaccine_pack_change_id` (một phiếu gom mọi mũi của một lần đổi).
+- **Sản phẩm mới chỉ áp khi thu xong** phiếu thu thêm; trước đó mũi giữ sản phẩm cũ, hiện "Chờ thu thêm". Thu nhầm ("Đánh dấu chưa thu") → mũi về sản phẩm + đơn giá cũ, lần đổi về chờ thu; mũi đã đổi tiếp sau lần đó thì chặn (`VACCINE_PACK_CHANGE_LOCKED`).
+- **Tiền chênh** = giá lẻ hôm nay của sản phẩm mới − đơn giá đã chụp của mũi, KHÔNG áp chiết khấu gói. Chênh ≤ 0 → đổi ngay, không thu, không hoàn (nút "Đổi sản phẩm"). Đơn giá ghi lại cho mũi sau khi đổi = giá đã trả (lớn hơn trong hai giá), đổi sang hàng rẻ hơn không làm giảm.
+- **Phạm vi**: mũi đang chọn + ô "Đổi cả các mũi sau cùng vắc-xin" (bật sẵn); bỏ qua mũi đang chờ thu, mũi đã dùng đúng sản phẩm mới. Mũi đang chờ thu không đổi tiếp được.
+- **"Huỷ đổi"** (bắt buộc lý do): huỷ lần đổi chờ thu của mũi cùng mọi mũi chung phiếu thu thêm và huỷ phiếu đó; phiếu đã thu thì 409. Tự huỷ sau 7 ngày làm ở mục 6 (cột `cancel_source = 'AUTO'` để sẵn).
+- **Hoàn cả gói** ở Thu ngân hoàn kèm mọi phiếu thu thêm ĐÃ THU trong cùng thao tác (lần đổi → `REFUNDED`) và huỷ phiếu thu thêm chưa thu (lần đổi → `CANCELLED`, nguồn `PACK_REFUND`). Phiếu thu thêm không hoàn riêng. Phiếu gói đã có lần đổi (chưa huỷ) thì không "Đánh dấu chưa thu".
+- **Chi nhánh**: lần đổi kế thừa chi nhánh qua gói (không cột `branch_id`); chỉ chi nhánh bán gói đổi / huỷ đổi được (chi nhánh khác → 404), phiếu thu thêm thuộc chi nhánh đó. Hồ sơ ở chi nhánh không được gán che tiền chênh, số phiếu và giá sản phẩm mới.
+- **Quyền**: dùng `vaccine_pack.sell` (không thêm quyền). Nhật ký: `vaccine_pack.product_change_requested`, `.product_changed` (thu xong), `.product_change_reverted` (thu nhầm), `.product_change_cancelled`.
+- **Thu ngân**: phiếu thu thêm giữ tiêu đề "Phiếu thu gói tiêm" + nhãn "Thu thêm", dải khách ghi "Đổi sản phẩm ngày … · phiếu gốc …", bảng "Đổi sản phẩm trong gói" có dòng phụ "Giá lúc bán … · giá hiện tại …". Hoá đơn gói tiêm bỏ ô "Lý do chiết khấu". Hộp "Hoàn tiền gói" liệt kê thêm phiếu thu thêm đã thu và tổng trả lại. Danh sách Thu ngân ghi nhãn "Thu thêm". Hoá đơn trả thêm `createdAt`.
+- **Khác mockup**: giá sản phẩm trong ô chọn nằm cuối nhãn ("… · 390.000 đ") thay vì canh phải (ô chọn dùng chung không có cột giá); dòng "đổi từ …" chỉ ghi tên sản phẩm cũ (không kèm hãng · nước); phiếu thu thêm có thêm khối "Phiếu thu gói …" phía trên (khối phiếu khác sẵn có của Thu ngân).
+- **Sửa kèm**: ô chọn dùng chung (`Combobox`) bấm Esc khi danh sách đang mở chỉ đóng danh sách, không đóng hộp thoại chứa nó.
+
 ## 342 — Gộp hồ sơ bệnh nhân: gói tiêm và ví tạm ứng đi theo hồ sơ giữ lại (15/12/2026, chủ dự án duyệt hướng đề xuất)
 
 - **Hoá đơn "Gói tiêm" + gói đã bán** chuyển sang hồ sơ đích cùng transaction gộp (mọi chi nhánh, mọi trạng thái; `branch_id` hoá đơn giữ nguyên — tiền vẫn thuộc chi nhánh đã thu). Hoá đơn có lượt khám đi theo lượt khám (FK ON UPDATE CASCADE).

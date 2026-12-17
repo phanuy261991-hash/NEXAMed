@@ -79,6 +79,22 @@ const SALE_LIST_INCLUDE = {
 } satisfies Prisma.VaccinePackInclude;
 export type VaccinePackListRow = Prisma.VaccinePackGetPayload<{ include: typeof SALE_LIST_INCLUDE }>;
 
+const CHANGE_SELECT = {
+  id: true,
+  packId: true,
+  itemId: true,
+  status: true,
+  fromUnitPrice: true,
+  toUnitPrice: true,
+  diffAmount: true,
+  appliedAt: true,
+  createdAt: true,
+  fromDrug: { select: { name: true } },
+  toDrug: { select: { id: true, name: true, manufacturerCode: true, countryOfOrigin: true, isActive: true } },
+  invoiceLines: { where: { deletedAt: null, invoice: { deletedAt: null } }, select: { invoice: { select: { id: true, invoiceNo: true, status: true } } }, take: 1 },
+} satisfies Prisma.VaccinePackChangeSelect;
+export type VaccinePackChangeRow = Prisma.VaccinePackChangeGetPayload<{ select: typeof CHANGE_SELECT }>;
+
 const PENDING_STATUSES = ['DRAFT', 'PENDING_PAYMENT'];
 const PATIENT_VISIBLE_STATUSES = ['PENDING_PAYMENT', 'PAID', 'REFUNDED'];
 const LIST_LIMIT = 200;
@@ -295,6 +311,109 @@ export class VaccinePackRepository {
       data: { patientId: toPatientId, updatedBy: actorId, version: { increment: 1 } },
     });
     return r.count;
+  }
+
+  // ---------- Đổi sản phẩm (mục 5c) ----------
+
+  /** Các lần đổi (mọi trạng thái, chưa xoá) của các gói — dựng "Chờ thu thêm" / "đổi từ …" và tiền thu thêm ở hồ sơ. */
+  listChangesForPacks(tx: Prisma.TransactionClient, tenantId: string, packIds: readonly string[]): Promise<VaccinePackChangeRow[]> {
+    if (packIds.length === 0) return Promise.resolve([]);
+    return tx.vaccinePackChange.findMany({
+      where: { tenantId, packId: { in: [...packIds] }, deletedAt: null },
+      select: CHANGE_SELECT,
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
+  }
+
+  createChange(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    actorId: string,
+    data: { packId: string; itemId: string; fromDrugId: string; toDrugId: string; fromUnitPrice: bigint; toUnitPrice: bigint; status: 'PENDING_PAYMENT' | 'APPLIED'; reason: string; appliedAt: Date | null },
+  ): Promise<{ id: string }> {
+    return tx.vaccinePackChange.create({
+      data: { ...data, tenantId, diffAmount: data.toUnitPrice - data.fromUnitPrice, createdBy: actorId, updatedBy: actorId },
+      select: { id: true },
+    });
+  }
+
+  findChangesByIds(tx: Prisma.TransactionClient, tenantId: string, ids: readonly string[]) {
+    return tx.vaccinePackChange.findMany({
+      where: { tenantId, id: { in: [...ids] }, deletedAt: null },
+      select: { id: true, packId: true, itemId: true, status: true, fromDrugId: true, toDrugId: true, fromUnitPrice: true, toUnitPrice: true, createdAt: true, pack: { select: { status: true } } },
+    });
+  }
+
+  /** Lần đổi đang chờ thu thêm của một mũi (tối đa 1 — chỉ mục duy nhất `vaccine_pack_change_pending_item_key`). */
+  findPendingChangeOfItem(tx: Prisma.TransactionClient, tenantId: string, packId: string, itemId: string): Promise<{ id: string } | null> {
+    return tx.vaccinePackChange.findFirst({ where: { tenantId, packId, itemId, status: 'PENDING_PAYMENT', deletedAt: null }, select: { id: true } });
+  }
+
+  /** Mũi đổi sang sản phẩm mới — chỉ khi mũi vẫn đang ghi sản phẩm cũ (0 = mũi đã đổi khác trong lúc chờ). */
+  async applyItemProduct(tx: Prisma.TransactionClient, tenantId: string, itemId: string, expectedDrugId: string, drugId: string, unitPrice: bigint, actorId: string): Promise<number> {
+    const r = await tx.vaccinePackItem.updateMany({
+      where: { tenantId, id: itemId, drugId: expectedDrugId, deletedAt: null },
+      data: { drugId, unitPrice, updatedBy: actorId, version: { increment: 1 } },
+    });
+    return r.count;
+  }
+
+  async markChangeApplied(tx: Prisma.TransactionClient, tenantId: string, id: string, at: Date, actorId: string): Promise<number> {
+    const r = await tx.vaccinePackChange.updateMany({
+      where: { tenantId, id, status: 'PENDING_PAYMENT', deletedAt: null },
+      data: { status: 'APPLIED', appliedAt: at, updatedBy: actorId, version: { increment: 1 } },
+    });
+    return r.count;
+  }
+
+  /** Thu nhầm phiếu thu thêm → lần đổi về "Chờ thu thêm". */
+  async revertChangeToPending(tx: Prisma.TransactionClient, tenantId: string, id: string, actorId: string): Promise<number> {
+    const r = await tx.vaccinePackChange.updateMany({
+      where: { tenantId, id, status: 'APPLIED', deletedAt: null },
+      data: { status: 'PENDING_PAYMENT', appliedAt: null, updatedBy: actorId, version: { increment: 1 } },
+    });
+    return r.count;
+  }
+
+  /** Huỷ các lần đổi đang chờ thu (huỷ tay / hoàn cả gói / tự huỷ). Tự huỷ không có người huỷ (CHECK `vaccine_pack_change_cancel_check`). */
+  async cancelPendingChanges(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    where: { ids: readonly string[] } | { packId: string },
+    cancel: { source: 'MANUAL' | 'PACK_REFUND' | 'AUTO'; by: string | null; reason: string; at: Date },
+    actorId: string,
+  ): Promise<number> {
+    const r = await tx.vaccinePackChange.updateMany({
+      where: { tenantId, status: 'PENDING_PAYMENT', deletedAt: null, ...('ids' in where ? { id: { in: [...where.ids] } } : { packId: where.packId }) },
+      data: { status: 'CANCELLED', cancelledAt: cancel.at, cancelledBy: cancel.by, cancelSource: cancel.source, cancelReason: cancel.reason, updatedBy: actorId, version: { increment: 1 } },
+    });
+    return r.count;
+  }
+
+  /** Lần đổi chưa huỷ của gói — có thì không "Đánh dấu chưa thu" phiếu thu gói được. */
+  countActiveChanges(tx: Prisma.TransactionClient, tenantId: string, packId: string): Promise<number> {
+    return tx.vaccinePackChange.count({ where: { tenantId, packId, deletedAt: null, status: { not: 'CANCELLED' } } });
+  }
+
+  /** Hoàn cả gói: lần đổi đã thu thêm → "Đã hoàn" (phiếu thu thêm hoàn cùng lúc). */
+  async markChargedChangesRefunded(tx: Prisma.TransactionClient, tenantId: string, packId: string, actorId: string): Promise<number> {
+    const r = await tx.vaccinePackChange.updateMany({
+      where: { tenantId, packId, status: 'APPLIED', diffAmount: { gt: 0n }, deletedAt: null },
+      data: { status: 'REFUNDED', updatedBy: actorId, version: { increment: 1 } },
+    });
+    return r.count;
+  }
+
+  /** Mũi đã có lần đổi chưa huỷ tạo SAU mốc — có thì không lùi lần đổi trước được. */
+  countLaterChanges(tx: Prisma.TransactionClient, tenantId: string, itemId: string, after: Date, excludeIds: readonly string[]): Promise<number> {
+    return tx.vaccinePackChange.count({
+      where: { tenantId, itemId, deletedAt: null, status: { not: 'CANCELLED' }, createdAt: { gt: after }, id: { notIn: [...excludeIds] } },
+    });
+  }
+
+  /** Khoá phiên bản gói khi Thu ngân đổi mũi theo lần đổi (không lọc chi nhánh — Thu ngân đã lọc theo hoá đơn). */
+  async bumpVersion(tx: Prisma.TransactionClient, tenantId: string, packId: string, actorId: string): Promise<void> {
+    await tx.vaccinePack.updateMany({ where: { tenantId, id: packId, deletedAt: null }, data: { updatedBy: actorId, version: { increment: 1 } } });
   }
 
   /** Ghi ngày dự kiến từng mũi (tính lại lúc thu). */

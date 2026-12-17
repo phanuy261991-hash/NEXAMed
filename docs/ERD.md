@@ -794,12 +794,12 @@ Khi thêm, các bảng này vẫn phải đủ 8 cột bắt buộc và tuân th
 
 ## 9. Lịch sử phiên bản
 
-> Chỉ giữ 5 phiên bản mới nhất. Lịch sử cũ ở `docs/archive/ERD-lich-su-phien-ban-v1.0-v1.77.md` (v1.0 → v1.77), `docs/archive/ERD-lich-su-phien-ban-v1.75-v1.92.md` (v1.75 → v1.92) và `docs/archive/ERD-lich-su-phien-ban-v1.93-v2.13.md` (v1.93 → v2.13), chỉ mở khi cần tra. Khi thêm phiên bản mới, thêm dòng vào bảng này; khi quá 5 dòng thì chuyển dòng cũ nhất sang file lịch sử.
+> Chỉ giữ 5 phiên bản mới nhất. Lịch sử cũ ở `docs/archive/ERD-lich-su-phien-ban-v1.0-v1.77.md` (v1.0 → v1.77), `docs/archive/ERD-lich-su-phien-ban-v1.75-v1.92.md` (v1.75 → v1.92) và `docs/archive/ERD-lich-su-phien-ban-v1.93-v2.13.md` (v1.93 → v2.14), chỉ mở khi cần tra. Khi thêm phiên bản mới, thêm dòng vào bảng này; khi quá 5 dòng thì chuyển dòng cũ nhất sang file lịch sử.
 
 | Version | Ngày | Thay đổi |
 |---|---|---|
+| v2.19 | 17/12/2026 | Đổi sản phẩm mũi trong gói tiêm (`docs/DECISIONS.md` #341, lát 3b mục 5c). Migration `20261216120000_vaccine_pack_change`: bảng `vaccine_pack_change` (lần đổi từng mũi: chờ thu thêm / đã áp / huỷ / đã hoàn), `invoice_line.source_vaccine_pack_change_id` (nguồn thứ 6, dòng phiếu thu thêm); chi tiết ở `docs/ERD-3.md`. |
 | v2.18 | 16/12/2026 | Ví tạm ứng: chuyển số dư khi gộp hồ sơ (`docs/DECISIONS.md` #343). Migration `20261216100000_wallet_transfer_type` (enum `wallet_transaction_type` thêm `TRANSFER_IN`/`TRANSFER_OUT`, tách riêng) và `20261216101000_wallet_transfer_column`: `wallet_transaction.transfer_wallet_id` + CHECK `wallet_transaction_transfer_check`; chi tiết ở `docs/ERD-3.md`. |
 | v2.17 | 15/12/2026 | Hoá đơn "Gói tiêm" (`docs/DECISIONS.md` #341, lát 3b mục 2a). Migration `20261215090000`–`20261215092000`: `invoice_type` thêm `VACCINE_PACK`, `invoice.encounter_id` NULL chỉ với loại này, `invoice_line.source_vaccine_pack_id` (nguồn thứ 5, mỗi gói một dòng), index danh sách Thu ngân; chi tiết ở `docs/ERD-3.md`. |
 | v2.16 | 15/12/2026 | Gói tiêm đã bán (`docs/DECISIONS.md` #341, lát 3b). Migration `20261214120000_vaccine_pack`: bảng `vaccine_pack` (theo chi nhánh bán, gắn bệnh nhân hoặc khách mới còn nháp, giá chụp lại) + `vaccine_pack_item`; loại mã `VACCINE_PACK` (GT-000042); chi tiết ở `docs/ERD-3.md`. |
 | v2.15 | 14/12/2026 | Hoá đơn lưu thẳng chi nhánh + bệnh nhân (`docs/DECISIONS.md` #341, lát 3b bước nền). Migration `20261214110000_invoice_branch_patient`: `invoice.branch_id`, `invoice.patient_id` NOT NULL (điền từ lượt khám), FK 4 cột khớp lượt khám; chi tiết ở `docs/ERD-3.md`. |
-| v2.14 | 14/12/2026 | Gói tiêm mẫu (`docs/DECISIONS.md` #341, N4 lát 3a). Migration `20261214100000_vaccine_pack_template`: bảng mới `vaccine_pack_template`, `vaccine_pack_template_item` (theo công ty, không `branch_id`, RLS); chi tiết ở `docs/ERD-3.md`. |

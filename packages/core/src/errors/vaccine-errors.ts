@@ -44,3 +44,21 @@ export class VaccinePackStateError extends DomainError {
     super('Gói tiêm đã đổi trạng thái (đã huỷ, đã thu hoặc đã hoàn). Hãy tải lại để xem trạng thái mới nhất.');
   }
 }
+
+/**
+ * Gói/phiếu thu thêm đã có đổi sản phẩm nên không "Đánh dấu chưa thu" / hoàn riêng được (#341 mục 5c): gói có đổi sản phẩm thì không đánh dấu chưa thu phiếu gói;
+ * phiếu thu thêm chỉ hoàn cùng cả gói; mũi đã đổi tiếp sau lần đổi đó thì không đánh dấu chưa thu phiếu thu thêm. HTTP 409.
+ */
+export class VaccinePackChangeLockedError extends DomainError {
+  readonly code = 'VACCINE_PACK_CHANGE_LOCKED';
+
+  constructor(kind: 'PACK_HAS_CHANGES' | 'TOP_UP_REFUND' | 'LATER_CHANGE') {
+    super(
+      kind === 'PACK_HAS_CHANGES'
+        ? 'Gói đã đổi sản phẩm nên không đánh dấu chưa thu được. Muốn trả tiền cho khách, hãy hoàn cả gói.'
+        : kind === 'TOP_UP_REFUND'
+          ? 'Phiếu thu thêm đổi sản phẩm được hoàn cùng cả gói. Hãy mở phiếu thu gói để hoàn.'
+          : 'Mũi này đã đổi sản phẩm tiếp sau lần đổi đó nên không đánh dấu chưa thu được.',
+    );
+  }
+}

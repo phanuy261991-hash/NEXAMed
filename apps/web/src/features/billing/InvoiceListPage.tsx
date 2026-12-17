@@ -332,7 +332,7 @@ export function InvoiceListPage() {
                       <div className="truncate text-xs text-slate-500">{formatDateTime(item.listedAt)}</div>
                     </div>
                     <div role="cell" className="truncate text-center font-medium text-slate-600">
-                      {item.invoiceType === 'VACCINE_PACK' ? <StatusBadge tone="accent">Gói tiêm</StatusBadge> : item.departmentName}
+                      {item.invoiceType === 'VACCINE_PACK' ? <StatusBadge tone={item.packTopUp ? 'info' : 'accent'}>{item.packTopUp ? 'Thu thêm' : 'Gói tiêm'}</StatusBadge> : item.departmentName}
                     </div>
                     {/* Chiết khấu — hiện đúng số tiền THẬT thu/hoàn (`dueAmount`, sau chiết khấu),
                         KHÔNG phải `totalAmount` (gross, trước chiết khấu). */}

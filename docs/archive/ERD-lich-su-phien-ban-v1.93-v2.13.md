@@ -4,6 +4,7 @@ Cắt nguyên văn từ `docs/ERD.md` mục 9 ngày 16/12/2026 (file gốc vư�
 
 | Version | Ngày | Thay đổi |
 |---|---|---|
+| v2.14 | 14/12/2026 | Gói tiêm mẫu (`docs/DECISIONS.md` #341, N4 lát 3a). Migration `20261214100000_vaccine_pack_template`: bảng mới `vaccine_pack_template`, `vaccine_pack_template_item` (theo công ty, không `branch_id`, RLS); chi tiết ở `docs/ERD-3.md`. |
 | v2.13 | 12/12/2026 | Sản phẩm vắc-xin (`docs/DECISIONS.md` #341, N4 lát 2b). Migration `20261212150000_drug_item_type_vaccine`: `drug_item_type` thêm `VACCINE`; `20261212151000_vaccine_product`: bảng mới `vaccine_product` (theo công ty, không `branch_id`, RLS); chi tiết ở `docs/ERD-3.md`. |
 | v2.12 | 12/12/2026 | Danh mục vắc-xin + lịch mũi (`docs/DECISIONS.md` #341, N4 lát 2a). Migration `20261212140000_vaccine_catalog`: bảng mới `vaccine`, `vaccine_dose` (theo công ty, không `branch_id`, RLS); chi tiết ở `docs/ERD-3.md`. |
 | v2.11 | 12/12/2026 | Gói chức năng bổ sung theo công ty (`docs/DECISIONS.md` #341, N4 Tiêm chủng). Migration `20261212130000_tenant_module`: bảng mới `tenant_module` (theo công ty, không `branch_id`, RLS); chi tiết ở `docs/ERD-3.md`. |

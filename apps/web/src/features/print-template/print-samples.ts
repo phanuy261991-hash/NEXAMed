@@ -190,6 +190,7 @@ function invoiceLine(n: number, name: string, unitPrice: number, quantity: numbe
     netAmount: unitPrice * quantity,
     refundedQuantity: 0,
     refundedAmount: 0,
+    vaccinePackChange: null,
   };
 }
 
@@ -215,6 +216,8 @@ export const SAMPLE_INVOICE: Invoice = {
   departmentName: 'Khoa Nội tổng quát',
   encounterVersion: 1,
   vaccinePack: null,
+  packTopUp: false,
+  createdAt: '2026-10-15T02:00:00.000Z',
   printedAt: null,
   pendingPaymentMethod: null,
   pendingCashReceivedAmount: null,
