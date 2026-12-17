@@ -202,6 +202,33 @@ export class VaccinePackRepository {
     return r.count;
   }
 
+  /** Gói nháp / chờ thu quá hạn giữ (mốc trước `before`) — job tự huỷ (#341 mục 6), mọi chi nhánh của công ty. */
+  findHoldExpiredPacks(tx: Prisma.TransactionClient, tenantId: string, before: Date): Promise<{ id: string; status: string; version: number }[]> {
+    return tx.vaccinePack.findMany({
+      where: { tenantId, deletedAt: null, OR: [{ status: 'DRAFT', updatedAt: { lt: before } }, { status: 'PENDING_PAYMENT', confirmedAt: { lt: before } }] },
+      select: { id: true, status: true, version: true },
+      orderBy: { id: 'asc' },
+    });
+  }
+
+  /** Tự huỷ (không có người huỷ — CHECK `vaccine_pack_cancel_check`). 0 = gói vừa được sửa/thu/huỷ. */
+  async cancelAuto(tx: Prisma.TransactionClient, tenantId: string, id: string, expectedVersion: number, actorId: string, reason: string, at: Date): Promise<number> {
+    const r = await tx.vaccinePack.updateMany({
+      where: { tenantId, id, version: expectedVersion, status: { in: PENDING_STATUSES }, deletedAt: null },
+      data: { status: 'CANCELLED', cancelledAt: at, cancelledBy: null, cancelSource: 'AUTO', cancelReason: reason, updatedBy: actorId, version: { increment: 1 } },
+    });
+    return r.count;
+  }
+
+  /** Lần đổi sản phẩm chờ thu thêm tạo trước `before` — job tự huỷ (#341 mục 6). */
+  findHoldExpiredChanges(tx: Prisma.TransactionClient, tenantId: string, before: Date): Promise<{ id: string; packId: string }[]> {
+    return tx.vaccinePackChange.findMany({
+      where: { tenantId, status: 'PENDING_PAYMENT', deletedAt: null, createdAt: { lt: before } },
+      select: { id: true, packId: true },
+      orderBy: { id: 'asc' },
+    });
+  }
+
   /** Thay TOÀN BỘ các mũi (bulk-replace): xoá mềm mũi cũ rồi tạo lại theo thứ tự gửi lên. Gọi SAU khi đã khoá lạc quan trên gói. */
   async replaceItems(tx: Prisma.TransactionClient, tenantId: string, packId: string, actorId: string, items: readonly VaccinePackItemData[]): Promise<void> {
     await tx.vaccinePackItem.updateMany({

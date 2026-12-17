@@ -138,6 +138,7 @@ describe('markNoShowForAllTenants — S5-07, APP-05', () => {
       getDicomEnabled: () => Promise.reject(new Error('không dùng trong test này')),
       getAdultNationalIdRequired: () => Promise.reject(new Error('không dùng trong test này')),
       getPurchaseOrderSettings: () => Promise.reject(new Error('không dùng trong test này')),
+      getVaccinationSettings: () => Promise.reject(new Error('không dùng trong test này')),
       getIcd10SuggestionLearningEnabled: () => Promise.reject(new Error('không dùng trong test này')),
       getParaclinicalBeforePaymentEnabled: () => Promise.reject(new Error('không dùng trong test này')),
       getSpecimenScanRequired: () => Promise.reject(new Error('không dùng trong test này')),

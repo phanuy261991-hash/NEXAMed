@@ -30,9 +30,8 @@ export const VACCINE_PACK_STATUS_TONES: Record<VaccinePackStatus, 'neutral' | 'w
   CANCELLED: 'danger',
   REFUNDED: 'info',
 };
-/** Khớp `MAX_VACCINE_PACK_ITEMS` và `VACCINE_PACK_AUTO_CANCEL_DAYS_DEFAULT` ở `packages/shared`. */
+/** Khớp `MAX_VACCINE_PACK_ITEMS` ở `packages/shared`. */
 export const MAX_SALE_ITEMS = 40;
-export const AUTO_CANCEL_DAYS = 7;
 
 export type BuyerMode = 'PATIENT' | 'NEW';
 

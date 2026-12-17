@@ -2,6 +2,7 @@ import { BadRequestException, Inject, Injectable, NotFoundException } from '@nes
 import { ConfigService } from '@nestjs/config';
 import type { Prisma } from '@prisma/client';
 import {
+  CLINIC_CONFIG_READER_PORT,
   computeVaccinePackPrice,
   ConcurrentModificationError,
   getVietnamDateString,
@@ -11,6 +12,7 @@ import {
   resolveVaccinePackPricing,
   VaccinePackStateError,
   vietnamDayRange,
+  type ClinicConfigReaderPort,
   type PricingPort,
   type VaccinePackScheduleItem,
 } from '@nexamed/core';
@@ -85,6 +87,7 @@ export class VaccinePackSaleService {
     private readonly patientService: PatientService,
     private readonly configService: ConfigService,
     @Inject(PRICING_PORT) private readonly pricing: PricingPort,
+    @Inject(CLINIC_CONFIG_READER_PORT) private readonly clinicConfig: ClinicConfigReaderPort,
   ) {}
 
   /**
@@ -97,6 +100,7 @@ export class VaccinePackSaleService {
 
   async list(tenantId: string, branchId: string, query: ListVaccinePacksQuery): Promise<ListVaccinePacksResponse> {
     const { startUtc, endUtc } = vietnamDayRange(getVietnamDateString());
+    const holdDays = await this.holdDays(tenantId);
     const { rows, pending, soldToday, names } = await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const rows = await this.packs.listForSale(tx, tenantId, branchId, { tab: query.tab, q: query.q, dayStart: startUtc, dayEnd: endUtc });
       return {
@@ -106,11 +110,12 @@ export class VaccinePackSaleService {
         names: await this.packs.findUserNames(tx, tenantId, rows.map((r) => r.createdBy)),
       };
     });
-    return { items: rows.map((r) => this.toListItem(r, names)), counts: { pending, soldToday } };
+    return { items: rows.map((r) => this.toListItem(r, names, holdDays)), counts: { pending, soldToday } };
   }
 
   async get(tenantId: string, branchId: string, id: string): Promise<VaccinePackDetail> {
-    return this.unitOfWork.runInTenantScope(tenantId, (tx) => this.loadDetail(tx, tenantId, branchId, id));
+    const holdDays = await this.holdDays(tenantId);
+    return this.unitOfWork.runInTenantScope(tenantId, (tx) => this.loadDetail(tx, tenantId, branchId, id, holdDays));
   }
 
   /** Mũi của các gói khác còn hiệu lực của người mua — cảnh báo "Đã có trong gói …". Hồ sơ dùng chung cả công ty nên không lọc chi nhánh. */
@@ -133,6 +138,7 @@ export class VaccinePackSaleService {
     const prices = await this.pricesFor(tenantId, dto);
     if (dto.confirm && dto.buyer.kind === 'NEW') await this.assertNewBuyerAllowed(tenantId, dto.buyer.dob);
     const encryptionKey = this.configService.getOrThrow<string>('ENCRYPTION_KEY');
+    const holdDays = await this.holdDays(tenantId);
 
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const template = await this.requireTemplate(tx, tenantId, dto.templateId, { mustBeActive: true });
@@ -143,7 +149,7 @@ export class VaccinePackSaleService {
       await writeAuditLog(tx, tenantId, { actorId, action: 'vaccine_pack.draft_saved', entityType: 'vaccine_pack', entityId: id, afterJson: snapshot(computed), ip: meta.ip, userAgent: meta.userAgent });
       await this.auditExtraDiscount(tx, tenantId, actorId, id, 0, computed, meta);
       if (dto.confirm) await this.confirm(tx, tenantId, branchId, actorId, id, packNo, dto, computed, encryptionKey, meta);
-      return this.loadDetail(tx, tenantId, branchId, id);
+      return this.loadDetail(tx, tenantId, branchId, id, holdDays);
     });
   }
 
@@ -152,6 +158,7 @@ export class VaccinePackSaleService {
     const prices = await this.pricesFor(tenantId, dto);
     if (dto.confirm && dto.buyer.kind === 'NEW') await this.assertNewBuyerAllowed(tenantId, dto.buyer.dob);
     const encryptionKey = this.configService.getOrThrow<string>('ENCRYPTION_KEY');
+    const holdDays = await this.holdDays(tenantId);
 
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const existing = await this.requirePack(tx, tenantId, branchId, id);
@@ -185,12 +192,13 @@ export class VaccinePackSaleService {
       } else if (dto.confirm) {
         await this.confirm(tx, tenantId, branchId, actorId, id, existing.packNo, dto, computed, encryptionKey, meta);
       }
-      return this.loadDetail(tx, tenantId, branchId, id);
+      return this.loadDetail(tx, tenantId, branchId, id, holdDays);
     });
   }
 
   /** Huỷ nháp / gói chờ thu (bắt buộc lý do); gói chờ thu thì hoá đơn chờ thu cũng huỷ. */
   async cancel(tenantId: string, branchId: string, actorId: string, id: string, dto: CancelVaccinePackRequest, meta: RequestMeta): Promise<VaccinePackDetail> {
+    const holdDays = await this.holdDays(tenantId);
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const existing = await this.requirePack(tx, tenantId, branchId, id);
       if (existing.status !== 'DRAFT' && existing.status !== 'PENDING_PAYMENT') throw new VaccinePackStateError();
@@ -207,11 +215,16 @@ export class VaccinePackSaleService {
         ip: meta.ip,
         userAgent: meta.userAgent,
       });
-      return this.loadDetail(tx, tenantId, branchId, id);
+      return this.loadDetail(tx, tenantId, branchId, id, holdDays);
     });
   }
 
   // ---------- nội bộ ----------
+
+  /** Số ngày giữ gói chờ thu (Cấu hình phòng khám › Tiêm chủng) — port tự mở transaction nên đọc TRƯỚC. */
+  private async holdDays(tenantId: string): Promise<number> {
+    return (await this.clinicConfig.getVaccinationSettings(tenantId)).vaccinePackHoldDays;
+  }
 
   /** Giá hôm nay của các sản phẩm đã chọn — port tự mở transaction nên gọi TRƯỚC transaction ghi. */
   private async pricesFor(tenantId: string, dto: SaveRequest): Promise<Record<string, number | null>> {
@@ -400,15 +413,15 @@ export class VaccinePackSaleService {
     return row;
   }
 
-  private async loadDetail(tx: Prisma.TransactionClient, tenantId: string, branchId: string, id: string): Promise<VaccinePackDetail> {
+  private async loadDetail(tx: Prisma.TransactionClient, tenantId: string, branchId: string, id: string, holdDays: number): Promise<VaccinePackDetail> {
     const row = await this.requirePack(tx, tenantId, branchId, id);
     const rules = await this.packs.findDoseRules(tx, tenantId, [...new Set(row.items.map((i) => i.vaccineId))]);
     const names = await this.packs.findUserNames(tx, tenantId, [row.createdBy]);
     const latestWeightGram = row.patientId ? await this.packs.findLatestWeightGram(tx, tenantId, row.patientId) : null;
-    return toVaccinePackDetail(row, { doseCounts: doseCountsOf(rules), sellerName: names.get(row.createdBy) ?? '', latestWeightGram });
+    return toVaccinePackDetail(row, { doseCounts: doseCountsOf(rules), sellerName: names.get(row.createdBy) ?? '', latestWeightGram, holdDays });
   }
 
-  private toListItem(row: VaccinePackListRow, names: ReadonlyMap<string, string>): VaccinePackListItem {
+  private toListItem(row: VaccinePackListRow, names: ReadonlyMap<string, string>, holdDays: number): VaccinePackListItem {
     return {
       id: row.id,
       packNo: row.packNo,
@@ -423,7 +436,7 @@ export class VaccinePackSaleService {
       confirmedAt: row.confirmedAt?.toISOString() ?? null,
       paidAt: row.paidAt?.toISOString() ?? null,
       expiresOn: row.expiresOn ? toDateOnly(row.expiresOn) : null,
-      autoCancelOn: autoCancelOnOf(row),
+      autoCancelOn: autoCancelOnOf(row, holdDays),
       ...invoiceOf(row),
       version: row.version,
     };

@@ -8,8 +8,6 @@ import { MAX_VACCINE_PACK_ITEMS, vaccinePackPricingModeSchema, vaccinePackProduc
  * lưu nháp, in danh sách đã chốt, "Chốt gói & chuyển Thu ngân". Gói bán THEO CHI NHÁNH bán; quyền `vaccine_pack.sell`.
  */
 export const VACCINE_PACK_CANCEL_REASON_MAX = 500;
-/** Số ngày gói nháp / chờ thanh toán tự huỷ khi chưa thu (mặc định; mục 6 đưa vào khối "Tiêm chủng" của Cấu hình phòng khám). */
-export const VACCINE_PACK_AUTO_CANCEL_DAYS_DEFAULT = 7;
 
 export const vaccinePackStatusSchema = z.enum(['DRAFT', 'PENDING_PAYMENT', 'PAID', 'CANCELLED', 'REFUNDED']);
 export type VaccinePackStatus = z.infer<typeof vaccinePackStatusSchema>;
@@ -194,6 +192,8 @@ export const patientVaccinePackItemSchema = vaccinePackSaleItemSchema.extend({
       diffAmount: z.number().int().nullable(),
       invoiceId: z.string().uuid().nullable(),
       invoiceNo: z.string().nullable(),
+      /** Ngày lần đổi tự huỷ nếu chưa thu thêm (`YYYY-MM-DD`, mục 6). */
+      autoCancelOn: z.string(),
     })
     .nullable(),
   /** Lần đổi đã áp gần nhất — dòng phụ "đổi từ … ngày …". */
@@ -215,6 +215,8 @@ export const listPatientVaccinePacksResponseSchema = z.object({
   items: z.array(patientVaccinePackSchema),
   /** Công ty có từ 2 chi nhánh hoạt động — giao diện chỉ ghi tên chi nhánh khi `true`. */
   multiBranch: z.boolean(),
+  /** Số ngày trước ngày dự kiến tính là "Sắp đến" (Cấu hình phòng khám › Tiêm chủng). */
+  doseSoonDays: z.number().int(),
 });
 export type ListPatientVaccinePacksResponse = z.infer<typeof listPatientVaccinePacksResponseSchema>;
 

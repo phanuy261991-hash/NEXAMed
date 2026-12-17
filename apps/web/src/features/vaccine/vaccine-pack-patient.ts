@@ -29,15 +29,12 @@ export function splitPatientPacks<T extends Pick<PatientVaccinePack, 'status' | 
   return { current, ended };
 }
 
-/** Số ngày trước hạn tính là "Sắp đến". */
-export const DOSE_SOON_DAYS = 7;
-
 export type DoseState = 'PLANNED' | 'SOON' | 'OVERDUE';
 
-/** Tình trạng một mũi chưa tiêm theo ngày dự kiến (lát này chưa ghi mũi tiêm nên chưa có "Đã tiêm"/"Đang theo dõi"). */
-export function doseState(plannedDate: string, today: string): DoseState {
+/** Tình trạng một mũi chưa tiêm theo ngày dự kiến; `soonDays` = số ngày tính "Sắp đến" (Cấu hình phòng khám › Tiêm chủng). Chưa ghi mũi tiêm nên chưa có "Đã tiêm"/"Đang theo dõi". */
+export function doseState(plannedDate: string, today: string, soonDays: number): DoseState {
   if (plannedDate < today) return 'OVERDUE';
-  return plannedDate <= addDaysVn(`${today}T00:00:00+07:00`, DOSE_SOON_DAYS) ? 'SOON' : 'PLANNED';
+  return plannedDate <= addDaysVn(`${today}T00:00:00+07:00`, soonDays) ? 'SOON' : 'PLANNED';
 }
 
 export const DOSE_STATE_BADGE: Record<DoseState, { label: string; tone: StatusBadgeTone }> = {

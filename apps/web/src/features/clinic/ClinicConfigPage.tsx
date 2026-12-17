@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { Buildings, CalendarBlank, CalendarCheck, Clock, CreditCard, Database as DatabaseIcon, MapPinLine, ShieldCheck, SlidersHorizontal, TreeStructure, Vault } from '@phosphor-icons/react';
+import { Buildings, CalendarBlank, CalendarCheck, Clock, CreditCard, Database as DatabaseIcon, MapPinLine, ShieldCheck, SlidersHorizontal, Syringe, TreeStructure, Vault } from '@phosphor-icons/react';
 import { useLocation } from 'react-router-dom';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { EmptyState } from '../../shared/ui/EmptyState';
@@ -11,6 +11,7 @@ import { BranchPane } from '../branch/BranchPane';
 import { SoftwareUpdatePane } from '../system/SoftwareUpdatePane';
 import { useSoftwareUpdateVisible } from '../system/software-update.queries';
 import { CashAccountPane } from '../cash-book/CashAccountPane';
+import { useModulePackEnabled } from '../module-pack/module-pack.queries';
 import { AppointmentConfigPane } from './AppointmentConfigPane';
 import { BackupConfigPane } from './BackupConfigPane';
 import { useBackupConfigQuery } from './clinic.queries';
@@ -21,6 +22,7 @@ import { GeneralConfigPane } from './GeneralConfigPane';
 import { InsuranceConfigPane } from './InsuranceConfigPane';
 import { PaymentConfigPane } from './PaymentConfigPane';
 import { RoomPane } from './RoomPane';
+import { VaccinationConfigPane } from './VaccinationConfigPane';
 import { WorkShiftPane } from './WorkShiftPane';
 
 /** Lazy — riêng pill này có thêm form phân tích cú pháp khuôn mẫu (`@nexamed/shared`), tránh đẩy
@@ -83,6 +85,9 @@ const FIRST_PILL = BASE_PILLS[0]!;
 /** Mục "Chi nhánh" — chèn động vào pill "Cấu hình phòng khám" (ngay sau "Thông tin phòng khám") khi actor có quyền xem chi nhánh. */
 const BRANCH_ITEM = { key: 'branches', label: 'Chi nhánh', icon: TreeStructure };
 
+/** Mục "Tiêm chủng" (docs/DECISIONS.md #341 mục 6) — thêm cuối pill "Cấu hình phòng khám" khi công ty bật gói Tiêm chủng. */
+const VACCINATION_ITEM = { key: 'vaccination', label: 'Tiêm chủng', icon: Syringe };
+
 /** Pill "Sao lưu dữ liệu" (docs/DECISIONS.md #217) — dựng động: chỉ thêm vào khi actor có quyền xem VÀ máy có container sao lưu. */
 const BACKUP_PILL: ConfigScreenPill = { key: 'backup', label: 'Sao lưu dữ liệu' };
 
@@ -118,14 +123,15 @@ export function ClinicConfigPage() {
   const showSoftwareUpdatePill = useSoftwareUpdateVisible();
   // Mục "Chi nhánh" (docs/DECISIONS.md #231) — chỉ hiện với actor có `branch.read` (mặc định clinic_admin). Hiện cả khi công ty mới có 1 chi nhánh: đó là cách thêm chi nhánh thứ hai.
   const canReadBranch = useHasPermission('branch', 'read');
+  const vaccinationEnabled = useModulePackEnabled('vaccination').enabled;
   const PILLS = useMemo(() => {
     const basePills = BASE_PILLS.map((pill) =>
-      pill.key === 'clinic' && canReadBranch && pill.items
-        ? { ...pill, items: [pill.items[0]!, BRANCH_ITEM, ...pill.items.slice(1)] }
+      pill.key === 'clinic' && pill.items
+        ? { ...pill, items: [pill.items[0]!, ...(canReadBranch ? [BRANCH_ITEM] : []), ...pill.items.slice(1), ...(vaccinationEnabled ? [VACCINATION_ITEM] : [])] }
         : pill,
     );
     return [...(canConfigureClinic ? basePills : []), ...(showBackupPill ? [BACKUP_PILL] : []), ...(showSoftwareUpdatePill ? [SOFTWARE_UPDATE_PILL] : [])];
-  }, [canConfigureClinic, canReadBranch, showBackupPill, showSoftwareUpdatePill]);
+  }, [canConfigureClinic, canReadBranch, vaccinationEnabled, showBackupPill, showSoftwareUpdatePill]);
 
   // Menu người dùng ("Cập nhật phần mềm") mở trang này, kể cả khi đã đang ở đây: chọn đúng pill được yêu cầu MỘT lần cho mỗi lượt điều hướng (không ghim, để người dùng vẫn đổi pill được).
   // Pill dựng động có thể chưa có lúc mới vào — chờ tới khi xuất hiện. Pill đang chọn không còn trong danh sách (ví dụ máy không có dịch vụ sao lưu) thì về pill đầu tiên.
@@ -185,6 +191,7 @@ export function ClinicConfigPage() {
       {activePillKey === 'clinic' && activeItemKey === 'shifts' && <WorkShiftPane />}
       {activePillKey === 'clinic' && activeItemKey === 'general' && <GeneralConfigPane />}
       {activePillKey === 'clinic' && activeItemKey === 'insurance' && <InsuranceConfigPane />}
+      {activePillKey === 'clinic' && activeItemKey === 'vaccination' && vaccinationEnabled && <VaccinationConfigPane />}
       {activePillKey === 'payment' && activeItemKey === 'config' && <PaymentConfigPane />}
       {activePillKey === 'payment' && activeItemKey === 'cash-accounts' && <CashAccountPane />}
       {activePillKey === 'exam' && <ExamConfigPane />}

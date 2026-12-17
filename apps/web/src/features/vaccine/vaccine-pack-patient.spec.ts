@@ -25,10 +25,15 @@ describe('patientPackState / splitPatientPacks', () => {
 
 describe('doseState', () => {
   it('quá hẹn trước hôm nay, sắp đến trong 7 ngày (kể cả hôm nay), còn lại dự kiến', () => {
-    expect(doseState('2026-12-15', TODAY)).toBe('OVERDUE');
-    expect(doseState(TODAY, TODAY)).toBe('SOON');
-    expect(doseState('2026-12-23', TODAY)).toBe('SOON');
-    expect(doseState('2026-12-24', TODAY)).toBe('PLANNED');
-    expect(doseState('2027-01-05', '2026-12-31')).toBe('SOON');
+    expect(doseState('2026-12-15', TODAY, 7)).toBe('OVERDUE');
+    expect(doseState(TODAY, TODAY, 7)).toBe('SOON');
+    expect(doseState('2026-12-23', TODAY, 7)).toBe('SOON');
+    expect(doseState('2026-12-24', TODAY, 7)).toBe('PLANNED');
+    expect(doseState('2027-01-05', '2026-12-31', 7)).toBe('SOON');
+  });
+
+  it('số ngày Sắp đến theo cấu hình', () => {
+    expect(doseState('2026-12-23', TODAY, 3)).toBe('PLANNED');
+    expect(doseState('2026-12-19', TODAY, 3)).toBe('SOON');
   });
 });

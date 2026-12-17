@@ -1,6 +1,5 @@
 import { addDaysToDateString, getVietnamDateString } from '@nexamed/core';
 import {
-  VACCINE_PACK_AUTO_CANCEL_DAYS_DEFAULT,
   type PatientGender,
   type PatientVaccinePack,
   type VaccinePackBuyerInfo,
@@ -42,10 +41,15 @@ export function buyerOf(
   };
 }
 
-/** Ngày tự huỷ (nháp: tính từ lần lưu cuối; chờ thu: từ lúc chốt) — job tự huỷ và số ngày cấu hình được làm ở mục 6. */
-export function autoCancelOnOf(row: { status: string; updatedAt: Date; confirmedAt: Date | null }): string | null {
+/** Ngày tự huỷ = ngày (giờ Việt Nam) của mốc + số ngày giữ đang cấu hình; job tự huỷ chạy từ 0 giờ ngày đó (#341 mục 6). */
+export function holdUntil(base: Date, holdDays: number): string {
+  return addDaysToDateString(getVietnamDateString(base), holdDays)!;
+}
+
+/** Ngày tự huỷ của gói (nháp: tính từ lần lưu cuối; chờ thu: từ lúc chốt). */
+export function autoCancelOnOf(row: { status: string; updatedAt: Date; confirmedAt: Date | null }, holdDays: number): string | null {
   const base = row.status === 'DRAFT' ? row.updatedAt : row.status === 'PENDING_PAYMENT' ? row.confirmedAt : null;
-  return base ? addDaysToDateString(getVietnamDateString(base), VACCINE_PACK_AUTO_CANCEL_DAYS_DEFAULT) : null;
+  return base ? holdUntil(base, holdDays) : null;
 }
 
 export function invoiceOf(row: { invoiceLines: { invoice: { id: string; invoiceNo: string; status: string } }[] }): { invoiceId: string | null; invoiceNo: string | null } {
@@ -94,6 +98,7 @@ export function toPatientVaccinePack(
             diffAmount: money(pending.diffAmount),
             invoiceId: amountHidden ? null : (invoice?.id ?? null),
             invoiceNo: amountHidden ? null : (invoice?.invoiceNo ?? null),
+            autoCancelOn: holdUntil(pending.createdAt, ctx.holdDays),
           }
         : null,
       lastChange: applied ? { fromProductName: applied.fromDrug.name, changedAt: applied.appliedAt!.toISOString() } : null,
@@ -107,7 +112,7 @@ export function toPatientVaccinePack(
 /** Gói đã bán → chi tiết trả về giao diện (màn Bán gói tiêm và tab "Gói tiêm đã mua"). */
 export function toVaccinePackDetail(
   row: VaccinePackSaleRow,
-  ctx: { doseCounts: ReadonlyMap<string, number>; sellerName: string; latestWeightGram: number | null },
+  ctx: { doseCounts: ReadonlyMap<string, number>; sellerName: string; latestWeightGram: number | null; holdDays: number },
 ): VaccinePackDetail {
   return {
     id: row.id,
@@ -132,7 +137,7 @@ export function toVaccinePackDetail(
     confirmedAt: row.confirmedAt?.toISOString() ?? null,
     paidAt: row.paidAt?.toISOString() ?? null,
     expiresOn: row.expiresOn ? toDateOnly(row.expiresOn) : null,
-    autoCancelOn: autoCancelOnOf(row),
+    autoCancelOn: autoCancelOnOf(row, ctx.holdDays),
     cancelledAt: row.cancelledAt?.toISOString() ?? null,
     cancelReason: row.cancelReason,
     ...invoiceOf(row),

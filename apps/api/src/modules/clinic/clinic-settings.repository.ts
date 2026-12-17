@@ -38,6 +38,8 @@ import {
   DEFAULT_ADULT_NATIONAL_ID_REQUIRED,
   DEFAULT_RECEPTION_INFANT_PRIORITY_SUGGESTION_ENABLED,
   DEFAULT_PURCHASE_ORDER_SETTINGS,
+  DEFAULT_VACCINATION_SETTINGS,
+  vaccineSettingDaysSchema,
   DEFAULT_NO_SHOW_AUTO_ENABLED,
   DEFAULT_NO_SHOW_THRESHOLD_MINUTES,
   DEFAULT_OVERDUE_WAIT_WARNING_MINUTES,
@@ -59,6 +61,9 @@ import {
 } from '@nexamed/shared';
 
 const BUSINESS_HOURS_KEY = 'business_hours';
+// Tiêm chủng (#341 mục 6) — chung cả công ty.
+const VACCINE_PACK_HOLD_DAYS_KEY = 'vaccine_pack_hold_days';
+const VACCINE_DOSE_SOON_DAYS_KEY = 'vaccine_dose_soon_days';
 const SLOT_DURATION_KEY = 'slot_duration_minutes';
 const slotDurationSchema = z.number().int().min(5).max(240);
 // Thu ngân cơ bản (Sprint 5/6) — bật/tắt "Thanh toán sau" cấp phòng khám. Mặc định false khi chưa
@@ -835,6 +840,29 @@ export class ClinicSettingsRepository {
 
   upsertAllowOverReceipt(tx: Prisma.TransactionClient, tenantId: string, actorId: string, value: boolean) {
     return this.upsert(tx, tenantId, actorId, ALLOW_OVER_RECEIPT_KEY, value);
+  }
+
+  private async readVaccineDays(tx: Prisma.TransactionClient, tenantId: string, key: string, fallback: number): Promise<number> {
+    const setting = await tx.tenantSetting.findFirst({ where: { tenantId, key } });
+    const parsed = setting ? vaccineSettingDaysSchema.safeParse(setting.valueJson) : null;
+    return parsed?.success ? parsed.data : fallback;
+  }
+
+  /** Mục "Tiêm chủng" (#341 mục 6): số ngày giữ gói chờ thu + số ngày "Sắp đến"; vắng/hỏng thì dùng mặc định 7 / 7. */
+  async getVaccinationSettings(tx: Prisma.TransactionClient, tenantId: string): Promise<{ vaccinePackHoldDays: number; vaccineDoseSoonDays: number }> {
+    const [vaccinePackHoldDays, vaccineDoseSoonDays] = await Promise.all([
+      this.readVaccineDays(tx, tenantId, VACCINE_PACK_HOLD_DAYS_KEY, DEFAULT_VACCINATION_SETTINGS.vaccinePackHoldDays),
+      this.readVaccineDays(tx, tenantId, VACCINE_DOSE_SOON_DAYS_KEY, DEFAULT_VACCINATION_SETTINGS.vaccineDoseSoonDays),
+    ]);
+    return { vaccinePackHoldDays, vaccineDoseSoonDays };
+  }
+
+  upsertVaccinePackHoldDays(tx: Prisma.TransactionClient, tenantId: string, actorId: string, value: number) {
+    return this.upsert(tx, tenantId, actorId, VACCINE_PACK_HOLD_DAYS_KEY, value);
+  }
+
+  upsertVaccineDoseSoonDays(tx: Prisma.TransactionClient, tenantId: string, actorId: string, value: number) {
+    return this.upsert(tx, tenantId, actorId, VACCINE_DOSE_SOON_DAYS_KEY, value);
   }
 
   /** Chỉ trả entry của loại mã tenant ĐÃ chủ động cấu hình — loại mã vắng mặt nghĩa là "dùng mặc

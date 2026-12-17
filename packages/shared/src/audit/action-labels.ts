@@ -192,6 +192,8 @@ const ACTION_LABELS: Record<string, string> = {
   'vaccine_pack.product_changed': 'Áp sản phẩm mới sau khi thu thêm',
   'vaccine_pack.product_change_reverted': 'Huỷ thu thêm, mũi về sản phẩm cũ',
   'vaccine_pack.product_change_cancelled': 'Huỷ đổi sản phẩm mũi trong gói tiêm',
+  'vaccine_pack.auto_cancelled': 'Tự huỷ gói tiêm quá hạn chưa thu',
+  'vaccine_pack.product_change_auto_cancelled': 'Tự huỷ lần đổi sản phẩm quá hạn chưa thu thêm',
   'active_ingredient.imported': 'Nhập hoạt chất từ Excel',
   'system_backup.config_updated': 'Sửa cấu hình sao lưu dữ liệu',
   'system_backup.run_requested': 'Yêu cầu sao lưu dữ liệu ngay',

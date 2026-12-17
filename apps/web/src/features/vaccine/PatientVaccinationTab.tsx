@@ -66,6 +66,7 @@ export function PatientVaccinationTab({ patient }: { patient: { id: string; full
   const packs = query.data?.items ?? [];
   const { current, ended } = splitPatientPacks(packs, today);
   const multiBranch = query.data?.multiBranch ?? false;
+  const soonDays = query.data?.doseSoonDays ?? 7;
 
   function print(pack: PatientVaccinePack) {
     const weight = pack.buyer.latestWeightGram;
@@ -88,6 +89,7 @@ export function PatientVaccinationTab({ patient }: { patient: { id: string; full
       pack={pack}
       state={patientPackState(pack, today)}
       today={today}
+      soonDays={soonDays}
       multiBranch={multiBranch}
       canEdit={editable(pack)}
       productNames={productNames}
@@ -152,6 +154,7 @@ function PackCard({
   pack,
   state,
   today,
+  soonDays,
   multiBranch,
   canEdit,
   productNames,
@@ -162,6 +165,7 @@ function PackCard({
   pack: PatientVaccinePack;
   state: PatientPackState;
   today: string;
+  soonDays: number;
   multiBranch: boolean;
   canEdit: boolean;
   productNames: ProductNameLookup;
@@ -230,8 +234,15 @@ function PackCard({
         if (!i.plannedDate) return '—';
         // Gói chờ thu: lịch tính lại lúc thu tiền nên chưa có "Sắp đến"/"Quá hẹn".
         if (state === 'PENDING') return <StatusBadge tone={DOSE_STATE_BADGE.PLANNED.tone}>{DOSE_STATE_BADGE.PLANNED.label}</StatusBadge>;
-        if (i.pendingChange) return <StatusBadge tone="warning">Chờ thu thêm</StatusBadge>;
-        const s = DOSE_STATE_BADGE[doseState(i.plannedDate, today)];
+        if (i.pendingChange) {
+          return (
+            <span className="inline-flex flex-col items-center gap-0.5">
+              <StatusBadge tone="warning">Chờ thu thêm</StatusBadge>
+              <span className="whitespace-nowrap text-[12.5px] text-slate-500">Tự huỷ {formatDobDisplay(i.pendingChange.autoCancelOn)}</span>
+            </span>
+          );
+        }
+        const s = DOSE_STATE_BADGE[doseState(i.plannedDate, today, soonDays)];
         return <StatusBadge tone={s.tone}>{s.label}</StatusBadge>;
       },
     },

@@ -2,6 +2,14 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 17/12/2026 — N4 lát 3b mục 6: tự huỷ gói tiêm chưa thu + mục "Tiêm chủng" ở Cấu hình phòng khám (`docs/DECISIONS.md` #341)
+
+- **Cấu hình phòng khám › Tiêm chủng** (chỉ hiện khi bật gói Tiêm chủng): "Số ngày giữ gói chờ thanh toán" và 'Báo "Sắp đến" trước ngày dự kiến', mặc định 7, 1–30 ngày, Enter để lưu.
+- **Tự huỷ**: gói chờ thu / nháp / lần đổi sản phẩm chờ thu thêm quá hạn bị huỷ lúc 00:00 của ngày ghi trên màn (job mỗi 15 phút + sau khởi động), huỷ kèm hoá đơn chờ thu, người huỷ "Hệ thống", lý do "Quá N ngày chưa thanh toán". Hồ sơ hiện "Tự huỷ dd/mm" ở mũi chờ thu thêm.
+- Tab Tiêm chủng ở hồ sơ dùng số ngày "Sắp đến" theo cấu hình (trước đây cố định 7).
+- Kiểm: `vaccine-pack-auto-cancel-http.spec.ts` (mốc 00:00, công ty B, chi nhánh khác, lần đổi), Chrome LAN `scripts/ui-audit/vaccination-config-check.cjs` 20/20.
+- Sửa trong lúc làm: lưu xong mục Tiêm chủng vẫn hiện số ngày cũ đến khi tải lại — giờ ghi ngay kết quả lưu vào bộ nhớ đệm.
+
 ## 17/12/2026 — N4 lát 3b mục 5c: "Đổi sản phẩm" mũi trong gói tiêm + phiếu thu thêm (`docs/DECISIONS.md` #341)
 
 - **"Đổi sản phẩm"** ở tab Tiêm chủng của hồ sơ (gói đã thu, chi nhánh bán, quyền `vaccine_pack.sell`): chọn sản phẩm cùng vắc-xin (kèm giá hôm nay), ô "Đổi cả các mũi sau cùng vắc-xin", bảng giá cũ / giá mới / chênh, bắt buộc lý do.

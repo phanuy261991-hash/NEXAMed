@@ -81,6 +81,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         adultNationalIdRequired,
         receptionInfantPrioritySuggestionEnabled,
         purchaseOrderSettings,
+        vaccinationSettings,
       ] = await Promise.all([
         this.clinicSettingsRepository.getBusinessHours(tx, tenantId),
         this.clinicSettingsRepository.getSlotDurationMinutes(tx, tenantId),
@@ -131,6 +132,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         this.clinicSettingsRepository.getAdultNationalIdRequired(tx, tenantId),
         this.clinicSettingsRepository.getReceptionInfantPrioritySuggestionEnabled(tx, tenantId),
         this.clinicSettingsRepository.getPurchaseOrderSettings(tx, tenantId),
+        this.clinicSettingsRepository.getVaccinationSettings(tx, tenantId),
       ]);
       return {
         businessHours,
@@ -182,6 +184,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         adultNationalIdRequired,
         receptionInfantPrioritySuggestionEnabled,
         ...purchaseOrderSettings,
+        ...vaccinationSettings,
       };
     });
   }
@@ -488,6 +491,12 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
       if (dto.allowOverReceipt !== undefined) {
         await this.clinicSettingsRepository.upsertAllowOverReceipt(tx, tenantId, actorId, dto.allowOverReceipt);
       }
+      if (dto.vaccinePackHoldDays !== undefined) {
+        await this.clinicSettingsRepository.upsertVaccinePackHoldDays(tx, tenantId, actorId, dto.vaccinePackHoldDays);
+      }
+      if (dto.vaccineDoseSoonDays !== undefined) {
+        await this.clinicSettingsRepository.upsertVaccineDoseSoonDays(tx, tenantId, actorId, dto.vaccineDoseSoonDays);
+      }
 
       const hasChanges =
         dto.businessHours !== undefined ||
@@ -540,7 +549,9 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         dto.receptionInfantPrioritySuggestionEnabled !== undefined ||
         dto.branchPurchasingEnabled !== undefined ||
         dto.branchPurchaseNeedsMainApproval !== undefined ||
-        dto.allowOverReceipt !== undefined;
+        dto.allowOverReceipt !== undefined ||
+        dto.vaccinePackHoldDays !== undefined ||
+        dto.vaccineDoseSoonDays !== undefined;
       if (hasChanges) {
         await writeAuditLog(tx, tenantId, {
           actorId,
@@ -603,6 +614,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         adultNationalIdRequired,
         receptionInfantPrioritySuggestionEnabled,
         purchaseOrderSettings,
+        vaccinationSettings,
       ] = await Promise.all([
         this.clinicSettingsRepository.getBusinessHours(tx, tenantId),
         this.clinicSettingsRepository.getSlotDurationMinutes(tx, tenantId),
@@ -653,6 +665,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         this.clinicSettingsRepository.getAdultNationalIdRequired(tx, tenantId),
         this.clinicSettingsRepository.getReceptionInfantPrioritySuggestionEnabled(tx, tenantId),
         this.clinicSettingsRepository.getPurchaseOrderSettings(tx, tenantId),
+        this.clinicSettingsRepository.getVaccinationSettings(tx, tenantId),
       ]);
       return {
         businessHours,
@@ -704,6 +717,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         adultNationalIdRequired,
         receptionInfantPrioritySuggestionEnabled,
         ...purchaseOrderSettings,
+        ...vaccinationSettings,
       };
     });
   }
@@ -857,5 +871,10 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
   /** `ClinicConfigReaderPort` — 3 công tắc Đơn đặt hàng NCC (#298 giai đoạn 2). */
   getPurchaseOrderSettings(tenantId: string): ReturnType<ClinicConfigReaderPort['getPurchaseOrderSettings']> {
     return this.unitOfWork.runInTenantScope(tenantId, (tx) => this.clinicSettingsRepository.getPurchaseOrderSettings(tx, tenantId));
+  }
+
+  /** `ClinicConfigReaderPort` — mục "Tiêm chủng" (#341 mục 6): module `vaccine` đọc TRƯỚC transaction (ngày tự huỷ, "Sắp đến", job tự huỷ). */
+  getVaccinationSettings(tenantId: string): ReturnType<ClinicConfigReaderPort['getVaccinationSettings']> {
+    return this.unitOfWork.runInTenantScope(tenantId, (tx) => this.clinicSettingsRepository.getVaccinationSettings(tx, tenantId));
   }
 }

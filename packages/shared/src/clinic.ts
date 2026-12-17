@@ -128,6 +128,11 @@ export const businessHoursSchema = z.object({
 });
 export type BusinessHours = z.infer<typeof businessHoursSchema>;
 
+/** Ô số ngày ở mục "Tiêm chủng" của Cấu hình phòng khám (#341 mục 6). */
+export const vaccineSettingDaysSchema = z.number().int().min(1).max(30);
+/** Mặc định khi công ty chưa cấu hình: giữ gói chờ thu 7 ngày, "Sắp đến" trong 7 ngày (#341). */
+export const DEFAULT_VACCINATION_SETTINGS = { vaccinePackHoldDays: 7, vaccineDoseSoonDays: 7 } as const;
+
 /**
  * `businessHours: null` = chưa cấu hình (chưa từng lưu vào `tenant_setting`).
  * `deferredPaymentEnabled` (Thu ngân cơ bản, Sprint 5/6, pill "Cấu hình thanh toán" ở
@@ -420,6 +425,12 @@ export const clinicSettingsSchema = z.object({
   branchPurchasingEnabled: z.boolean(),
   branchPurchaseNeedsMainApproval: z.boolean(),
   allowOverReceipt: z.boolean(),
+  /**
+   * Tiêm chủng (docs/DECISIONS.md #341 mục 6) — chung cả công ty, chỉ hiện khi bật gói Tiêm chủng. `vaccinePackHoldDays`: gói nháp / chờ thu và lần đổi sản phẩm chờ thu thêm
+   * quá số ngày này thì tự huỷ (áp ngay cho cả gói đang chờ). `vaccineDoseSoonDays`: mũi còn trong số ngày này tới ngày dự kiến hiện "Sắp đến".
+   */
+  vaccinePackHoldDays: vaccineSettingDaysSchema,
+  vaccineDoseSoonDays: vaccineSettingDaysSchema,
 });
 export type ClinicSettings = z.infer<typeof clinicSettingsSchema>;
 
@@ -481,6 +492,8 @@ export const updateClinicSettingsRequestSchema = z.object({
   branchPurchasingEnabled: z.boolean().optional(),
   branchPurchaseNeedsMainApproval: z.boolean().optional(),
   allowOverReceipt: z.boolean().optional(),
+  vaccinePackHoldDays: vaccineSettingDaysSchema.optional(),
+  vaccineDoseSoonDays: vaccineSettingDaysSchema.optional(),
 });
 export type UpdateClinicSettingsRequest = z.infer<typeof updateClinicSettingsRequestSchema>;
 

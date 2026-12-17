@@ -429,6 +429,14 @@ Mockup: https://claude.ai/artifact/SRn9t99kuWYLiJZg678nNC (19 màn; thêm H menu
 - **Khác mockup**: giá sản phẩm trong ô chọn nằm cuối nhãn ("… · 390.000 đ") thay vì canh phải (ô chọn dùng chung không có cột giá); dòng "đổi từ …" chỉ ghi tên sản phẩm cũ (không kèm hãng · nước); phiếu thu thêm có thêm khối "Phiếu thu gói …" phía trên (khối phiếu khác sẵn có của Thu ngân).
 - **Sửa kèm**: ô chọn dùng chung (`Combobox`) bấm Esc khi danh sách đang mở chỉ đóng danh sách, không đóng hộp thoại chứa nó.
 
+**Mục 6 — Tự huỷ gói tiêm chưa thu + mục "Tiêm chủng" ở Cấu hình phòng khám (17/12/2026, chủ dự án chốt 4 câu qua câu hỏi, duyệt bố cục)**:
+
+- **Cấu hình theo công ty** (`tenant_setting`, không migration): "Số ngày giữ gói chờ thanh toán" (`vaccine_pack_hold_days`) và 'Báo "Sắp đến" trước ngày dự kiến' (`vaccine_dose_soon_days`), mặc định 7, mỗi ô 1–30 ngày; lưu cần `clinic_config.update`. Mục "Tiêm chủng" chỉ hiện khi công ty bật gói Tiêm chủng.
+- **Mốc tự huỷ** = đầu ngày (00:00 giờ Việt Nam) của ngày ghi trên màn: gói chờ thu tính từ lúc chốt, nháp tính từ lần sửa cuối, lần đổi sản phẩm chờ thu thêm tính từ lúc đổi. Tính lúc đọc từ cấu hình hiện tại → đổi số ngày áp ngay cho mọi gói đang chờ.
+- **Tự huỷ gói**: trạng thái `CANCELLED`, `cancel_source = 'AUTO'`, người huỷ trống ("Hệ thống"), lý do "Quá N ngày chưa thanh toán", huỷ kèm hoá đơn chờ thu; giữ lịch sử. **Tự huỷ lần đổi**: huỷ phiếu thu thêm chưa thu, mũi giữ sản phẩm cũ. Hồ sơ ghi "Tự huỷ dd/mm" dưới nhãn "Chờ thu thêm". Nhật ký: `vaccine_pack.auto_cancelled`, `vaccine_pack.product_change_auto_cancelled`.
+- **Job** chạy mỗi 15 phút + một lần 2 phút sau khi máy chủ khởi động (máy on-prem tắt qua đêm). Mỗi gói/lần đổi một transaction riêng, khoá lạc quan → chạy thừa vô hại.
+- **Khác câu chốt**: câu hỏi ghi "chạy mỗi giờ", làm mỗi 15 phút để gói huỷ gần đúng 00:00 hơn. Công tắc "Tự đặt lịch hẹn thật" chưa làm — chuyển sang lát lịch hẹn Tiêm chủng (cần mockup dải "Tiêm chủng cả ngày").
+
 ## 342 — Gộp hồ sơ bệnh nhân: gói tiêm và ví tạm ứng đi theo hồ sơ giữ lại (15/12/2026, chủ dự án duyệt hướng đề xuất)
 
 - **Hoá đơn "Gói tiêm" + gói đã bán** chuyển sang hồ sơ đích cùng transaction gộp (mọi chi nhánh, mọi trạng thái; `branch_id` hoá đơn giữ nguyên — tiền vẫn thuộc chi nhánh đã thu). Hoá đơn có lượt khám đi theo lượt khám (FK ON UPDATE CASCADE).

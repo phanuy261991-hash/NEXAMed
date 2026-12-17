@@ -3867,6 +3867,8 @@ export interface paths {
                                 branchPurchasingEnabled: boolean;
                                 branchPurchaseNeedsMainApproval: boolean;
                                 allowOverReceipt: boolean;
+                                vaccinePackHoldDays: number;
+                                vaccineDoseSoonDays: number;
                             };
                             meta: Record<string, never>;
                         };
@@ -22159,6 +22161,7 @@ export interface paths {
                                             /** Format: uuid */
                                             invoiceId: string | null;
                                             invoiceNo: string | null;
+                                            autoCancelOn: string;
                                         } | null;
                                         lastChange: {
                                             fromProductName: string;
@@ -22173,6 +22176,7 @@ export interface paths {
                                     topUpPaidAmount: number;
                                 }[];
                                 multiBranch: boolean;
+                                doseSoonDays: number;
                             };
                             meta: Record<string, never>;
                         };
@@ -22468,6 +22472,7 @@ export interface paths {
                                         /** Format: uuid */
                                         invoiceId: string | null;
                                         invoiceNo: string | null;
+                                        autoCancelOn: string;
                                     } | null;
                                     lastChange: {
                                         fromProductName: string;
@@ -22834,6 +22839,7 @@ export interface paths {
                                             /** Format: uuid */
                                             invoiceId: string | null;
                                             invoiceNo: string | null;
+                                            autoCancelOn: string;
                                         } | null;
                                         lastChange: {
                                             fromProductName: string;
@@ -23055,6 +23061,7 @@ export interface paths {
                                         /** Format: uuid */
                                         invoiceId: string | null;
                                         invoiceNo: string | null;
+                                        autoCancelOn: string;
                                     } | null;
                                     lastChange: {
                                         fromProductName: string;
@@ -27271,6 +27278,8 @@ export interface paths {
                                 branchPurchasingEnabled: boolean;
                                 branchPurchaseNeedsMainApproval: boolean;
                                 allowOverReceipt: boolean;
+                                vaccinePackHoldDays: number;
+                                vaccineDoseSoonDays: number;
                             };
                             meta: Record<string, never>;
                         };
@@ -27405,6 +27414,8 @@ export interface paths {
                         branchPurchasingEnabled?: boolean;
                         branchPurchaseNeedsMainApproval?: boolean;
                         allowOverReceipt?: boolean;
+                        vaccinePackHoldDays?: number;
+                        vaccineDoseSoonDays?: number;
                     };
                 };
             };
@@ -27498,6 +27509,8 @@ export interface paths {
                                 branchPurchasingEnabled: boolean;
                                 branchPurchaseNeedsMainApproval: boolean;
                                 allowOverReceipt: boolean;
+                                vaccinePackHoldDays: number;
+                                vaccineDoseSoonDays: number;
                             };
                             meta: Record<string, never>;
                         };

@@ -9473,6 +9473,16 @@
                         },
                         "allowOverReceipt": {
                           "type": "boolean"
+                        },
+                        "vaccinePackHoldDays": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 30
+                        },
+                        "vaccineDoseSoonDays": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 30
                         }
                       },
                       "required": [
@@ -9526,7 +9536,9 @@
                         "receptionInfantPrioritySuggestionEnabled",
                         "branchPurchasingEnabled",
                         "branchPurchaseNeedsMainApproval",
-                        "allowOverReceipt"
+                        "allowOverReceipt",
+                        "vaccinePackHoldDays",
+                        "vaccineDoseSoonDays"
                       ]
                     },
                     "meta": {
@@ -62752,13 +62764,17 @@
                                             "string",
                                             "null"
                                           ]
+                                        },
+                                        "autoCancelOn": {
+                                          "type": "string"
                                         }
                                       },
                                       "required": [
                                         "toProduct",
                                         "diffAmount",
                                         "invoiceId",
-                                        "invoiceNo"
+                                        "invoiceNo",
+                                        "autoCancelOn"
                                       ]
                                     },
                                     "lastChange": {
@@ -62854,11 +62870,15 @@
                         },
                         "multiBranch": {
                           "type": "boolean"
+                        },
+                        "doseSoonDays": {
+                          "type": "integer"
                         }
                       },
                       "required": [
                         "items",
-                        "multiBranch"
+                        "multiBranch",
+                        "doseSoonDays"
                       ]
                     },
                     "meta": {
@@ -63614,13 +63634,17 @@
                                       "string",
                                       "null"
                                     ]
+                                  },
+                                  "autoCancelOn": {
+                                    "type": "string"
                                   }
                                 },
                                 "required": [
                                   "toProduct",
                                   "diffAmount",
                                   "invoiceId",
-                                  "invoiceNo"
+                                  "invoiceNo",
+                                  "autoCancelOn"
                                 ]
                               },
                               "lastChange": {
@@ -64684,13 +64708,17 @@
                                           "string",
                                           "null"
                                         ]
+                                      },
+                                      "autoCancelOn": {
+                                        "type": "string"
                                       }
                                     },
                                     "required": [
                                       "toProduct",
                                       "diffAmount",
                                       "invoiceId",
-                                      "invoiceNo"
+                                      "invoiceNo",
+                                      "autoCancelOn"
                                     ]
                                   },
                                   "lastChange": {
@@ -65368,13 +65396,17 @@
                                       "string",
                                       "null"
                                     ]
+                                  },
+                                  "autoCancelOn": {
+                                    "type": "string"
                                   }
                                 },
                                 "required": [
                                   "toProduct",
                                   "diffAmount",
                                   "invoiceId",
-                                  "invoiceNo"
+                                  "invoiceNo",
+                                  "autoCancelOn"
                                 ]
                               },
                               "lastChange": {
@@ -75119,6 +75151,16 @@
                         },
                         "allowOverReceipt": {
                           "type": "boolean"
+                        },
+                        "vaccinePackHoldDays": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 30
+                        },
+                        "vaccineDoseSoonDays": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 30
                         }
                       },
                       "required": [
@@ -75172,7 +75214,9 @@
                         "receptionInfantPrioritySuggestionEnabled",
                         "branchPurchasingEnabled",
                         "branchPurchaseNeedsMainApproval",
-                        "allowOverReceipt"
+                        "allowOverReceipt",
+                        "vaccinePackHoldDays",
+                        "vaccineDoseSoonDays"
                       ]
                     },
                     "meta": {
@@ -75588,6 +75632,16 @@
                   },
                   "allowOverReceipt": {
                     "type": "boolean"
+                  },
+                  "vaccinePackHoldDays": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 30
+                  },
+                  "vaccineDoseSoonDays": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 30
                   }
                 }
               }
@@ -75928,6 +75982,16 @@
                         },
                         "allowOverReceipt": {
                           "type": "boolean"
+                        },
+                        "vaccinePackHoldDays": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 30
+                        },
+                        "vaccineDoseSoonDays": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 30
                         }
                       },
                       "required": [
@@ -75981,7 +76045,9 @@
                         "receptionInfantPrioritySuggestionEnabled",
                         "branchPurchasingEnabled",
                         "branchPurchaseNeedsMainApproval",
-                        "allowOverReceipt"
+                        "allowOverReceipt",
+                        "vaccinePackHoldDays",
+                        "vaccineDoseSoonDays"
                       ]
                     },
                     "meta": {

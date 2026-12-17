@@ -71,6 +71,7 @@ export class VaccinePackChangeService {
 
   async change(tenantId: string, branchId: string, actorId: string, packId: string, itemId: string, dto: ChangeVaccinePackProductRequest, meta: RequestMeta): Promise<ChangeVaccinePackProductResponse> {
     const prices = await this.pricing.getDrugBaseUnitPrices(tenantId, getVietnamDateString(), [dto.toDrugId]);
+    const { vaccinePackHoldDays } = await this.patientPacks.vaccinationSettings(tenantId);
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const ctx = await this.load(tx, tenantId, branchId, packId, itemId);
       if (ctx.row.version !== dto.version) throw new ConcurrentModificationError();
@@ -122,12 +123,13 @@ export class VaccinePackChangeService {
         ip: meta.ip,
         userAgent: meta.userAgent,
       });
-      return { pack: await this.patientPacks.loadPatientPack(tx, tenantId, branchId, packId), invoiceId: invoice?.id ?? null };
+      return { pack: await this.patientPacks.loadPatientPack(tx, tenantId, branchId, packId, vaccinePackHoldDays), invoiceId: invoice?.id ?? null };
     });
   }
 
   /** "Huỷ đổi": huỷ lần đổi đang chờ thu thêm của mũi, cùng các mũi chung phiếu thu thêm và phiếu đó (phiếu đã thu thì 409). */
   async cancel(tenantId: string, branchId: string, actorId: string, packId: string, itemId: string, dto: CancelVaccinePackChangeRequest, meta: RequestMeta): Promise<PatientVaccinePack> {
+    const { vaccinePackHoldDays } = await this.patientPacks.vaccinationSettings(tenantId);
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const row = await this.packs.findSaleDetail(tx, tenantId, branchId, packId);
       if (!row) throw new NotFoundException('Không tìm thấy gói tiêm này ở chi nhánh đang làm việc.');
@@ -151,7 +153,7 @@ export class VaccinePackChangeService {
         ip: meta.ip,
         userAgent: meta.userAgent,
       });
-      return this.patientPacks.loadPatientPack(tx, tenantId, branchId, packId);
+      return this.patientPacks.loadPatientPack(tx, tenantId, branchId, packId, vaccinePackHoldDays);
     });
   }
 
