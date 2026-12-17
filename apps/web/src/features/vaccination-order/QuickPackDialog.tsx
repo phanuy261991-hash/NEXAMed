@@ -175,7 +175,7 @@ export function QuickPackDialog({
             <div className="flex flex-col gap-3.5 lg:flex-row lg:items-stretch">
               <p className="flex-1 rounded-md bg-slate-100 px-3 py-2.5 text-[13px] leading-relaxed text-slate-600">
                 {todayRows.length > 0 ? `Mũi có lịch HÔM NAY (${todayRows.length} mũi) được thêm vào chỉ định, nhãn ` : 'Chưa có mũi nào có lịch hôm nay. Mũi trong gói mang nhãn '}
-                <StatusBadge tone="success">Trong gói</StatusBadge> <span className="text-amber-800">chờ thanh toán</span>. Các mũi còn lại xếp lịch sau khi Thu ngân thu tiền gói. Chưa thanh toán thì không vào hàng đợi tiêm.
+                <StatusBadge tone="teal">Trong gói</StatusBadge> <span className="text-amber-800">chờ thanh toán</span>. Các mũi còn lại xếp lịch sau khi Thu ngân thu tiền gói. Chưa thanh toán thì không vào hàng đợi tiêm.
               </p>
               <div className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 leading-7 lg:w-80">
                 <PriceLine label="Tổng đơn giá" value={formatVnd(price.subtotal)} />

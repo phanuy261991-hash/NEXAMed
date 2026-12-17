@@ -15,6 +15,10 @@ const TONE_CLASSES = {
   info: 'bg-blue-600 text-white',
   /** Không thuộc 4 "Tín hiệu Y tế" gốc — dùng cho trạng thái đặc thù cần tách màu riêng (ví dụ phiếu thu "Đã hoàn tiền"). */
   accent: 'bg-violet-500 text-white',
+  /** Nhãn phân loại trung tính nhưng CÒN HIỆU LỰC (khác `neutral` = vô hiệu) — ví dụ "Tiêm lẻ" cạnh "Trong gói" (chủ dự án chốt 17/12/2026, #341 lát 4a). */
+  dark: 'bg-slate-600 text-white',
+  /** Xanh ngọc đậm — nhãn "Trong gói" (đã trả khi mua gói tiêm), tách khỏi `success` của trạng thái thành công (chủ dự án chốt 17/12/2026, #341 lát 4a). */
+  teal: 'bg-teal-700 text-white',
 } as const;
 
 export type StatusBadgeTone = keyof typeof TONE_CLASSES;
