@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaClient } from '@prisma/client';
-import type { ClinicConfigReaderPort } from '@nexamed/core';
+import { addDaysToDateString, getVietnamDateString, vietnamDayStartUtc, type ClinicConfigReaderPort } from '@nexamed/core';
 import { PrismaService } from '../../infrastructure/persistence/prisma.service';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { AppointmentRepository } from './appointment.repository';
@@ -139,6 +139,7 @@ describe('markNoShowForAllTenants — S5-07, APP-05', () => {
       getAdultNationalIdRequired: () => Promise.reject(new Error('không dùng trong test này')),
       getPurchaseOrderSettings: () => Promise.reject(new Error('không dùng trong test này')),
       getVaccinationSettings: () => Promise.reject(new Error('không dùng trong test này')),
+      getVaccineAutoAppointmentInTx: () => Promise.reject(new Error('không dùng trong test này')),
       getIcd10SuggestionLearningEnabled: () => Promise.reject(new Error('không dùng trong test này')),
       getParaclinicalBeforePaymentEnabled: () => Promise.reject(new Error('không dùng trong test này')),
       getSpecimenScanRequired: () => Promise.reject(new Error('không dùng trong test này')),
@@ -169,6 +170,37 @@ describe('markNoShowForAllTenants — S5-07, APP-05', () => {
     const auditRows = await privileged.auditLog.findMany({ where: { tenantId, entityId: overdue.id, action: 'appointment.no_show' } });
     expect(auditRows).toHaveLength(1);
     expect(auditRows[0]?.actorId).toBe(SYSTEM_ACTOR);
+  });
+
+  it('lịch Tiêm chủng cả ngày (#341 lát lịch hẹn): chỉ thành Không đến SAU ngày hẹn (qua 23:59), trong ngày thì giữ nguyên', async () => {
+    const branchId = branchIdByTenant.get(tenantId) as string;
+    const allDay = (dayStart: Date) =>
+      privileged.appointment.create({
+        data: {
+          tenantId,
+          branchId,
+          doctorId: null,
+          isAllDay: true,
+          appointmentTypeCode: 'TIEM_CHUNG',
+          bookingCode: `LH-TEST-${randomUUID().slice(0, 8)}`,
+          fullName: 'Khách tiêm cả ngày',
+          phone: '0900000001',
+          scheduledAt: dayStart,
+          durationMinutes: 1440,
+          status: 'SCHEDULED',
+          source: 'phone',
+          createdBy: SYSTEM_ACTOR,
+          updatedBy: SYSTEM_ACTOR,
+        },
+      });
+    const today = getVietnamDateString();
+    const todayAppt = await allDay(vietnamDayStartUtc(today));
+    const yesterdayAppt = await allDay(vietnamDayStartUtc(addDaysToDateString(today, -1)!));
+
+    await markNoShowForAllTenants(appPrisma, unitOfWork, appointmentRepository, fakeReader({ [tenantId]: { enabled: true, thresholdMinutes: 1 } }));
+
+    expect((await privileged.appointment.findUniqueOrThrow({ where: { id: todayAppt.id } })).status).toBe('SCHEDULED');
+    expect((await privileged.appointment.findUniqueOrThrow({ where: { id: yesterdayAppt.id } })).status).toBe('NO_SHOW');
   });
 
   it('tenant TẮT: lịch SCHEDULED quá ngưỡng vẫn giữ nguyên, không tự động đánh dấu', async () => {

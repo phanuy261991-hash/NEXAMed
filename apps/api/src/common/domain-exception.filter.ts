@@ -53,6 +53,9 @@ const DOMAIN_ERROR_STATUS: Record<string, number> = {
   BRANCH_NOT_ASSIGNED: HttpStatus.FORBIDDEN,
   APPOINTMENT_SLOT_CONFLICT: HttpStatus.CONFLICT,
   APPOINTMENT_NOT_CANCELLABLE: HttpStatus.CONFLICT,
+  // Lịch Tiêm chủng cả ngày (#341 lát lịch hẹn): sửa giờ/bác sĩ hoặc dời lịch theo gói qua đường thường = xung đột trạng thái; APPOINTMENT_ALL_DAY_INVALID / _DOCTOR_REQUIRED là lỗi nhập (422 mặc định).
+  APPOINTMENT_ALL_DAY_NOT_EDITABLE: HttpStatus.CONFLICT,
+  APPOINTMENT_MANAGED_BY_VACCINE_PACK: HttpStatus.CONFLICT,
   USER_ACCOUNT_DUPLICATE_USERNAME: HttpStatus.CONFLICT,
   REFERENCE_CATALOG_DUPLICATE_CODE: HttpStatus.CONFLICT,
   // "Đơn giá dịch vụ" (docs/DECISIONS.md #079) — C20 chặn chồng lấn ngày hiệu lực, cùng nhóm

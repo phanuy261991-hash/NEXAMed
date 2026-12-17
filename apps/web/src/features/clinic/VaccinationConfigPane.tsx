@@ -8,6 +8,7 @@ import { Button } from '../../shared/ui/Button';
 import { EditIconButton } from '../../shared/ui/EditIconButton';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { Skeleton } from '../../shared/ui/Skeleton';
+import { ToggleSwitch } from '../../shared/ui/ToggleSwitch';
 import { useClinicSettingsQuery, useUpdateClinicSettingsMutation } from './clinic.queries';
 import { CONFIG_SECTION_BADGE, CONFIG_SECTION_BOX } from './config-pane-styles';
 
@@ -77,6 +78,7 @@ function DaysRow({ id, title, description, value, draft, editing, disabled, onDr
 /**
  * "Tiêm chủng" — mục con của pill "Cấu hình phòng khám" (docs/DECISIONS.md #341 mục 6), chỉ hiện khi công ty bật gói Tiêm chủng. Cấu hình CHUNG cả công ty:
  * số ngày giữ gói nháp / chờ thu và lần đổi sản phẩm chờ thu thêm trước khi tự huỷ, số ngày tính "Sắp đến". Bấm bút chì ở một dòng thì sửa cả hai ô, Enter để lưu.
+ * Công tắc "Tự đặt lịch hẹn thật" (#341 lát lịch hẹn, mockup T6) lưu ngay khi bấm — bật thì máy chủ đặt bù lịch cho mũi từ hôm nay của gói đã thu.
  */
 export function VaccinationConfigPane() {
   const query = useClinicSettingsQuery();
@@ -87,6 +89,7 @@ export function VaccinationConfigPane() {
   const [holdDays, setHoldDays] = useState('');
   const [soonDays, setSoonDays] = useState('');
   const [savedNotice, setSavedNotice] = useState(false);
+  const autoMutation = useUpdateClinicSettingsMutation();
 
   const resetDrafts = () => {
     if (!query.data) return;
@@ -122,6 +125,20 @@ export function VaccinationConfigPane() {
 
   if (query.isPending) return <Skeleton className="h-40 w-full" />;
   if (query.isError) return <ErrorBanner message="Không tải được cấu hình tiêm chủng." onRetry={() => void query.refetch()} />;
+
+  function handleAutoAppointment(next: boolean) {
+    autoMutation.mutate(
+      { vaccineAutoAppointment: next },
+      {
+        onSuccess: (saved) => {
+          queryClient.setQueryData(queryKey(tenantId, 'clinic', 'settings'), saved);
+          // Bật = đặt bù lịch cho gói đã thu → làm mới Lịch hẹn và tab Tiêm chủng ở hồ sơ ("Đã đặt lịch hẹn").
+          void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'appointment') });
+          void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'vaccine-pack-patient') });
+        },
+      },
+    );
+  }
 
   const invalid = editing && (!validDays(holdDays) || !validDays(soonDays));
   const startEdit = () => {
@@ -159,6 +176,29 @@ export function VaccinationConfigPane() {
           onDraftChange={setSoonDays}
           onEdit={startEdit}
         />
+      </div>
+
+      <div className={CONFIG_SECTION_BOX}>
+        <span className={CONFIG_SECTION_BADGE}>Lịch hẹn tiêm chủng</span>
+        <div className="flex items-center justify-between gap-5">
+          <div>
+            <p className="text-[14.5px] font-semibold text-slate-900">Tự đặt lịch hẹn thật</p>
+            <p className="mt-1 max-w-2xl text-[13px] leading-snug text-slate-500">
+              Thu tiền gói xong thì đặt lịch hẹn cả ngày cho mỗi ngày tiêm theo ngày dự kiến. Bật lên thì đặt luôn cho các mũi từ hôm nay của gói đã thu; tắt thì giữ lịch đã đặt.
+            </p>
+          </div>
+          <ToggleSwitch
+            checked={query.data.vaccineAutoAppointment}
+            disabled={autoMutation.isPending}
+            onChange={handleAutoAppointment}
+            label="Tự đặt lịch hẹn thật"
+          />
+        </div>
+        {autoMutation.isError && (
+          <div className="mt-3">
+            <ErrorBanner message={describeSaveError(autoMutation.error)} />
+          </div>
+        )}
       </div>
 
       {invalid && <p className="text-sm text-red-600">Nhập số ngày từ {MIN_DAYS} đến {MAX_DAYS}.</p>}

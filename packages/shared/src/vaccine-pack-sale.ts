@@ -198,6 +198,8 @@ export const patientVaccinePackItemSchema = vaccinePackSaleItemSchema.extend({
     .nullable(),
   /** Lần đổi đã áp gần nhất — dòng phụ "đổi từ … ngày …". */
   lastChange: z.object({ fromProductName: z.string(), changedAt: z.string() }).nullable(),
+  /** Mũi đang có lịch hẹn cả ngày tự đặt còn "Đã đặt" (#341 lát lịch hẹn) — dòng "Đã đặt lịch hẹn" dưới ngày dự kiến. */
+  appointmentScheduled: z.boolean(),
 });
 export type PatientVaccinePackItem = z.infer<typeof patientVaccinePackItemSchema>;
 
@@ -320,3 +322,44 @@ export const cancelVaccinePackChangeRequestSchema = z.object({
   version: z.number().int().min(1),
 });
 export type CancelVaccinePackChangeRequest = z.infer<typeof cancelVaccinePackChangeRequestSchema>;
+
+/**
+ * Lịch hẹn Tiêm chủng tự đặt từ gói (#341 lát lịch hẹn) — mũi gắn với lịch cả ngày của một ngày ở chi nhánh đang làm việc, cho panel "Tiêm chủng cả ngày" và chi tiết lịch hẹn.
+ * Quyền `appointment.read`. Lịch đặt tay (tiêm lẻ) không có mũi.
+ */
+export const vaccineAppointmentDosesQuerySchema = z.object({ date: z.string().date('Ngày không hợp lệ.') });
+export type VaccineAppointmentDosesQuery = z.infer<typeof vaccineAppointmentDosesQuerySchema>;
+
+export const vaccineAppointmentDoseSchema = z.object({
+  itemId: z.string().uuid(),
+  packId: z.string().uuid(),
+  packName: z.string(),
+  vaccineName: z.string(),
+  doseNo: z.number().int(),
+  doseCount: z.number().int(),
+  /** Tên sản phẩm (null khi mũi chưa chọn sản phẩm). */
+  productName: z.string().nullable(),
+});
+export type VaccineAppointmentDose = z.infer<typeof vaccineAppointmentDoseSchema>;
+
+export const vaccineAppointmentDosesResponseSchema = z.object({
+  items: z.array(z.object({ appointmentId: z.string().uuid(), patientId: z.string().uuid(), dob: z.string(), doses: z.array(vaccineAppointmentDoseSchema) })),
+});
+export type VaccineAppointmentDosesResponse = z.infer<typeof vaccineAppointmentDosesResponseSchema>;
+
+/**
+ * "Dời lịch" một lịch tự đặt = "Đổi ngày" mọi mũi của lịch (cùng kiểm tuổi tối thiểu / khoảng cách / hạn gói, mũi sau lùi thì lịch của chúng dời theo). Quyền `vaccine_pack.sell`,
+ * bắt buộc lý do; `version` là của LỊCH HẸN.
+ */
+export const rescheduleVaccineAppointmentRequestSchema = z.object({
+  plannedDate: z.string().date('Ngày không hợp lệ.'),
+  reason: z.string().trim().min(1, 'Nhập lý do dời lịch.').max(VACCINE_PACK_RESCHEDULE_REASON_MAX),
+  version: z.number().int().min(1),
+});
+export type RescheduleVaccineAppointmentRequest = z.infer<typeof rescheduleVaccineAppointmentRequestSchema>;
+
+export const rescheduleVaccineAppointmentResponseSchema = z.object({
+  /** Lịch hẹn mới của ngày đã dời tới (`null` khi ngày mới đã qua — không đặt lịch cho ngày quá khứ). */
+  appointmentId: z.string().uuid().nullable(),
+});
+export type RescheduleVaccineAppointmentResponse = z.infer<typeof rescheduleVaccineAppointmentResponseSchema>;

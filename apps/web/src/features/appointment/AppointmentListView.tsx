@@ -180,7 +180,7 @@ export function AppointmentListView({
               }
 
               const meta = APPOINTMENT_STATUS_META[a.status];
-              const late = isAppointmentLate(a.status, a.scheduledAt, noShowThresholdMinutes);
+              const late = isAppointmentLate(a.status, a.scheduledAt, noShowThresholdMinutes, a.isAllDay);
               return (
                 <div
                   key={a.id}
@@ -205,7 +205,7 @@ export function AppointmentListView({
                     )}
                   </div>
                   <div role="cell" className="text-center leading-tight">
-                    <div className="font-semibold text-brand-teal tabular-nums">{formatTimeRange(a.scheduledAt, a.durationMinutes)}</div>
+                    <div className="font-semibold text-brand-teal tabular-nums">{a.isAllDay ? 'Cả ngày' : formatTimeRange(a.scheduledAt, a.durationMinutes)}</div>
                     <div className="text-xs font-medium text-slate-500 tabular-nums">{formatDateLabel(a.scheduledAt)}</div>
                   </div>
                   <div role="cell" className="truncate font-medium text-slate-900">
@@ -218,7 +218,7 @@ export function AppointmentListView({
                       a.fullName
                     )}
                   </div>
-                  <div role="cell" className="truncate font-medium text-slate-600">{doctorNameById.get(a.doctorId) ?? '—'}</div>
+                  <div role="cell" className={`truncate font-medium ${a.doctorId ? 'text-slate-600' : 'text-slate-400'}`}>{a.doctorId ? (doctorNameById.get(a.doctorId) ?? '—') : '—'}</div>
                   {showCreator && (
                     <div role="cell" className="truncate text-center text-[13px] font-medium text-slate-600">
                       {a.createdByName ?? '—'}

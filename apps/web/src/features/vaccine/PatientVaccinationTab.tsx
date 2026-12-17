@@ -223,7 +223,22 @@ function PackCard({
       },
     },
     { key: 'dose', header: 'Mũi', align: 'center', widthClassName: 'w-16', cell: (i) => `${i.doseNo}/${i.doseCount}` },
-    { key: 'date', header: 'Lịch', align: 'center', widthClassName: 'w-32', cell: (i) => (i.plannedDate ? formatDobDisplay(i.plannedDate) : '—') },
+    {
+      key: 'date',
+      header: 'Lịch',
+      align: 'center',
+      widthClassName: 'w-32',
+      // Mũi đang có lịch hẹn cả ngày tự đặt (#341 lát lịch hẹn, mockup T7).
+      cell: (i) =>
+        i.plannedDate ? (
+          <span className="leading-tight">
+            {formatDobDisplay(i.plannedDate)}
+            {i.appointmentScheduled && <span className="block text-xs text-teal-700">Đã đặt lịch hẹn</span>}
+          </span>
+        ) : (
+          '—'
+        ),
+    },
     {
       key: 'state',
       header: 'Tình trạng',

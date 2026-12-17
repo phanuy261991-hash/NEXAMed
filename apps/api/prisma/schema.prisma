@@ -1475,6 +1475,8 @@ enum AppointmentSource {
   walk_in
   phone
   online
+  // Lịch tự đặt từ gói tiêm (#341 lát lịch hẹn) — chỉ lịch cả ngày (CHECK appointment_vaccine_pack_source_check).
+  vaccine_pack
 
   @@map("appointment_source")
 }
@@ -1494,7 +1496,8 @@ model Appointment {
   id                  String            @id @default(dbgenerated("uuidv7()")) @db.Uuid
   tenantId            String            @map("tenant_id") @db.Uuid
   patientId           String?           @map("patient_id") @db.Uuid
-  doctorId            String            @map("doctor_id") @db.Uuid
+  // NULL CHỈ với lịch cả ngày loại Tiêm chủng (#341 lát lịch hẹn, CHECK appointment_all_day_check) — bác sĩ khám sàng lọc chọn lúc tiếp nhận.
+  doctorId            String?           @map("doctor_id") @db.Uuid
   roomId              String?           @map("room_id") @db.Uuid
   bookingCode         String            @map("booking_code")
   fullName            String            @map("full_name")
@@ -1504,6 +1507,8 @@ model Appointment {
   appointmentTypeCode String?           @map("appointment_type_code")
   scheduledAt         DateTime          @map("scheduled_at") @db.Timestamptz(6)
   durationMinutes     Int               @map("duration_minutes")
+  // Lịch cả ngày (#341): scheduled_at = 00:00 giờ Việt Nam của ngày hẹn, không gán bác sĩ, không chiếm ô lưới.
+  isAllDay            Boolean           @default(false) @map("is_all_day")
   status              AppointmentStatus @default(SCHEDULED)
   source              AppointmentSource
   cancelReason        String?           @map("cancel_reason")
@@ -1530,7 +1535,7 @@ model Appointment {
   // Composite FK (tenant_id, patient_id/doctor_id/room_id) -> ...(tenant_id, id): chống trỏ chéo
   // tenant (C5, docs/ERD.md mục 4), room_id/patient_id nullable nên FK chỉ áp khi có giá trị.
   patient         Patient?      @relation(fields: [tenantId, patientId], references: [tenantId, id])
-  doctor          UserAccount   @relation("AppointmentDoctor", fields: [tenantId, doctorId], references: [tenantId, id])
+  doctor          UserAccount?  @relation("AppointmentDoctor", fields: [tenantId, doctorId], references: [tenantId, id])
   room            Room?         @relation(fields: [tenantId, roomId], references: [tenantId, id])
   // Composite FK (tenant_id, rescheduled_from_id) -> appointment(tenant_id, id) — cùng khuôn
   // Patient.mergedInto/mergedFrom (self-relation, phía "nhiều" khai List vì Prisma không biết đây
@@ -1544,6 +1549,7 @@ model Appointment {
   // quan hệ một-một; DB tự ép đúng ngữ nghĩa đó. Không có nơi nào cần điều hướng qua field này —
   // ReceptionRepository/EncounterRepository tự truy vấn theo `appointmentId`.
   encounters      Encounter[]
+  vaccinePackItems VaccinePackItem[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, bookingCode])
@@ -4802,6 +4808,8 @@ model VaccinePackItem {
   plannedDate         DateTime? @map("planned_date") @db.Date
   plannedDateIsManual Boolean   @default(false) @map("planned_date_is_manual")
   sortOrder           Int       @map("sort_order") @db.SmallInt
+  // Lịch hẹn tự đặt của mũi (#341 lát lịch hẹn, công tắc "Tự đặt lịch hẹn thật"): mỗi bệnh nhân mỗi ngày một lịch cả ngày, gom các mũi cùng ngày.
+  appointmentId       String?   @map("appointment_id") @db.Uuid
 
   // 8 cột bắt buộc
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -4817,6 +4825,7 @@ model VaccinePackItem {
   vaccine      Vaccine     @relation(fields: [tenantId, vaccineId], references: [tenantId, id])
   drug         Drug?       @relation("VaccinePackItemDrug", fields: [tenantId, drugId], references: [tenantId, id])
   templateDrug Drug?       @relation("VaccinePackItemTemplateDrug", fields: [tenantId, templateDrugId], references: [tenantId, id])
+  appointment  Appointment? @relation(fields: [tenantId, appointmentId], references: [tenantId, id])
   changes      VaccinePackChange[]
 
   @@unique([tenantId, id])

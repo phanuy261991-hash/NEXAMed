@@ -72,6 +72,14 @@ describe('summarizeReceptionAppointments', () => {
     expect(summarizeReceptionAppointments(list, [{ userId: 'd2', startMinute: 420, endMinute: 660 }], TODAY, NOW, 5).leaveAlerts).toEqual([]);
   });
 
+  it('lịch Tiêm chủng cả ngày (không bác sĩ) chỉ tính vào tổng, không vào giờ, sắp tới hay cảnh báo nghỉ', () => {
+    const allDay = { doctorId: null, doctorName: null, durationMinutes: 1440 };
+    const r = summarizeReceptionAppointments([appt('v1', '00:00', 'SCHEDULED', allDay), appt('v2', '00:00', 'CONVERTED', allDay)], [{ userId: 'd1', startMinute: 0, endMinute: 1440 }], TODAY, NOW, 5);
+    expect(r).toMatchObject({ total: 2, arrived: 1, notArrived: 1, leaveAlerts: [] });
+    expect(r.hourly.every((h) => h.arrived === 0 && h.notArrived === 0)).toBe(true);
+    expect(r.upcoming.items).toEqual([]);
+  });
+
   it('ngày không có lịch → toàn số 0', () => {
     const r = summarizeReceptionAppointments([], [], TODAY, NOW, 5);
     expect(r).toMatchObject({ total: 0, arrived: 0, notArrived: 0, leaveAlerts: [], upcoming: { items: [], moreCount: 0 } });

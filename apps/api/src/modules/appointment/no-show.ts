@@ -1,5 +1,5 @@
 import type { PrismaClient } from '@prisma/client';
-import { SYSTEM_ACTOR_ID, type ClinicConfigReaderPort } from '@nexamed/core';
+import { SYSTEM_ACTOR_ID, getVietnamDateString, vietnamDayStartUtc, type ClinicConfigReaderPort } from '@nexamed/core';
 import type { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
 import type { AppointmentRepository } from './appointment.repository';
@@ -29,8 +29,9 @@ export async function markNoShowForAllTenants(
     if (!enabled) continue;
 
     const cutoff = new Date(Date.now() - thresholdMinutes * 60_000);
+    const todayStart = vietnamDayStartUtc(getVietnamDateString());
     const marked = await unitOfWork.runInTenantScope(tenant.id, async (tx) => {
-      const due = await appointmentRepository.findScheduledPastThreshold(tx, tenant.id, cutoff);
+      const due = await appointmentRepository.findScheduledPastThreshold(tx, tenant.id, cutoff, todayStart);
       if (due.length === 0) return 0;
 
       const count = await appointmentRepository.markNoShow(

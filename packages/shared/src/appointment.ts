@@ -8,9 +8,12 @@ export const APPOINTMENT_STATUSES = ['SCHEDULED', 'CANCELLED', 'NO_SHOW', 'CONVE
 export const appointmentStatusSchema = z.enum(APPOINTMENT_STATUSES);
 export type AppointmentStatus = z.infer<typeof appointmentStatusSchema>;
 
-export const APPOINTMENT_SOURCES = ['walk_in', 'phone', 'online'] as const;
+/** `vaccine_pack`: lịch cả ngày tự đặt từ gói tiêm (#341 lát lịch hẹn) — không chọn được khi đặt tay. */
+export const APPOINTMENT_SOURCES = ['walk_in', 'phone', 'online', 'vaccine_pack'] as const;
 export const appointmentSourceSchema = z.enum(APPOINTMENT_SOURCES);
 export type AppointmentSource = z.infer<typeof appointmentSourceSchema>;
+/** Nguồn chọn được khi đặt tay (bỏ `vaccine_pack` — chỉ hệ thống ghi). */
+export const MANUAL_APPOINTMENT_SOURCES = ['walk_in', 'phone', 'online'] as const;
 
 /**
  * Mặc định 15 phút theo docs/product/prd.md APP-02 — chưa đọc `tenant_setting.slot_duration_minutes`
@@ -30,8 +33,16 @@ export const APPOINTMENT_BOOKING_CODE_PREFIX = 'LH';
 /** Mã loại lịch hẹn mặc định (#339) — lịch chưa chọn loại (`appointmentTypeCode = null`) hiển thị và lọc như loại này. Web khai báo lại cục bộ (chỉ import type từ shared). */
 export const DEFAULT_APPOINTMENT_TYPE_CODE = 'KHAM_BENH';
 
+/** Mã loại lịch hẹn "Tiêm chủng" (seed cố định, #339) — lịch cả ngày chỉ dùng loại này (#341 lát lịch hẹn, CHECK `appointment_all_day_check`). */
+export const VACCINATION_APPOINTMENT_TYPE_CODE = 'TIEM_CHUNG';
+
 export const createAppointmentRequestSchema = z.object({
-  doctorId: z.string().uuid(),
+  /** Bắt buộc với lịch thường; bỏ trống với lịch cả ngày (`isAllDay`). Máy chủ kiểm cặp này. */
+  doctorId: z.string().uuid().optional(),
+  /**
+   * Lịch Tiêm chủng cả ngày (#341 lát lịch hẹn): không bác sĩ, không giờ — `scheduledAt` chỉ lấy NGÀY (giờ Việt Nam), loại phải là Tiêm chủng và công ty bật gói Tiêm chủng.
+   */
+  isAllDay: z.boolean().optional(),
   /** Tuỳ chọn — đặt lịch qua điện thoại/online chưa chắc gán phòng ngay, xem schema.prisma. */
   roomId: z.string().uuid().optional(),
   fullName: z.string().min(1),
@@ -42,7 +53,7 @@ export const createAppointmentRequestSchema = z.object({
   appointmentTypeCode: z.string().min(1).max(50).optional(),
   scheduledAt: z.string().datetime(),
   durationMinutes: z.number().int().min(5).max(240).default(DEFAULT_APPOINTMENT_DURATION_MINUTES),
-  source: appointmentSourceSchema,
+  source: z.enum(MANUAL_APPOINTMENT_SOURCES),
 });
 export type CreateAppointmentRequest = z.infer<typeof createAppointmentRequestSchema>;
 
@@ -57,9 +68,12 @@ export const appointmentSummarySchema = z.object({
   reason: z.string().nullable(),
   /** Mã loại lịch hẹn (#339); `null` = chưa chọn (hiển thị như "Khám bệnh"). Tên tra từ danh mục `APPOINTMENT_TYPE` phía web. */
   appointmentTypeCode: z.string().nullable(),
-  doctorId: z.string().uuid(),
+  /** `null` với lịch cả ngày (Tiêm chủng) — bác sĩ chọn lúc tiếp nhận. */
+  doctorId: z.string().uuid().nullable(),
   roomId: z.string().uuid().nullable(),
   scheduledAt: z.string(),
+  /** Lịch cả ngày (#341): `scheduledAt` = 00:00 giờ Việt Nam của ngày hẹn; không chiếm ô bác sĩ trên lưới. */
+  isAllDay: z.boolean(),
   durationMinutes: z.number().int(),
   status: appointmentStatusSchema,
   /** `null` khi lịch bị ẩn thông tin theo `restricted` (xem dưới). */
@@ -146,7 +160,8 @@ export type MarkNoShowRequest = z.infer<typeof markNoShowRequestSchema>;
  * locking cho bước đánh dấu RESCHEDULED (cùng quy ước `cancelAppointmentRequestSchema`).
  */
 export const rescheduleAppointmentRequestSchema = z.object({
-  doctorId: z.string().uuid(),
+  /** Bỏ trống khi dời lịch cả ngày đặt tay (chỉ đổi ngày). Lịch tự đặt từ gói dời qua `/vaccine-pack-appointments`. */
+  doctorId: z.string().uuid().optional(),
   scheduledAt: z.string().datetime(),
   version: z.number().int().positive(),
 });

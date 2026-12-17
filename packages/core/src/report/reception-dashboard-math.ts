@@ -11,8 +11,9 @@ export interface ReceptionAppointmentInput {
   scheduledAt: Date;
   durationMinutes: number;
   patientName: string;
-  doctorId: string;
-  doctorName: string;
+  /** `null` ở lịch Tiêm chủng cả ngày (#341 lát lịch hẹn) — lịch đó chỉ tính vào tổng đã đến/chưa đến, không vào giờ, sắp tới hay cảnh báo nghỉ. */
+  doctorId: string | null;
+  doctorName: string | null;
   /** Ngày sinh `YYYY-MM-DD` nếu lịch gắn hồ sơ bệnh nhân. */
   dob: string | null;
 }
@@ -87,6 +88,11 @@ export function summarizeReceptionAppointments(
 
   for (const a of appointments) {
     const hour = Math.min(23, Math.floor(vietnamMinuteOfDay(a.scheduledAt) / 60));
+    if (a.doctorId === null || a.doctorName === null) {
+      if (a.status === 'CONVERTED') arrived += 1;
+      else notArrived += 1;
+      continue;
+    }
     if (a.status === 'CONVERTED') {
       arrived += 1;
       hourly[hour]!.arrived += 1;

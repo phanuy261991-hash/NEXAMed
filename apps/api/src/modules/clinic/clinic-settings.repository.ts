@@ -64,6 +64,7 @@ const BUSINESS_HOURS_KEY = 'business_hours';
 // Tiêm chủng (#341 mục 6) — chung cả công ty.
 const VACCINE_PACK_HOLD_DAYS_KEY = 'vaccine_pack_hold_days';
 const VACCINE_DOSE_SOON_DAYS_KEY = 'vaccine_dose_soon_days';
+const VACCINE_AUTO_APPOINTMENT_KEY = 'vaccine_auto_appointment';
 const SLOT_DURATION_KEY = 'slot_duration_minutes';
 const slotDurationSchema = z.number().int().min(5).max(240);
 // Thu ngân cơ bản (Sprint 5/6) — bật/tắt "Thanh toán sau" cấp phòng khám. Mặc định false khi chưa
@@ -848,13 +849,23 @@ export class ClinicSettingsRepository {
     return parsed?.success ? parsed.data : fallback;
   }
 
-  /** Mục "Tiêm chủng" (#341 mục 6): số ngày giữ gói chờ thu + số ngày "Sắp đến"; vắng/hỏng thì dùng mặc định 7 / 7. */
-  async getVaccinationSettings(tx: Prisma.TransactionClient, tenantId: string): Promise<{ vaccinePackHoldDays: number; vaccineDoseSoonDays: number }> {
-    const [vaccinePackHoldDays, vaccineDoseSoonDays] = await Promise.all([
+  /** Mục "Tiêm chủng" (#341 mục 6 + lát lịch hẹn): số ngày giữ gói chờ thu, số ngày "Sắp đến", công tắc "Tự đặt lịch hẹn thật"; vắng/hỏng thì dùng mặc định 7 / 7 / tắt. */
+  async getVaccinationSettings(tx: Prisma.TransactionClient, tenantId: string): Promise<{ vaccinePackHoldDays: number; vaccineDoseSoonDays: number; vaccineAutoAppointment: boolean }> {
+    const [vaccinePackHoldDays, vaccineDoseSoonDays, vaccineAutoAppointment] = await Promise.all([
       this.readVaccineDays(tx, tenantId, VACCINE_PACK_HOLD_DAYS_KEY, DEFAULT_VACCINATION_SETTINGS.vaccinePackHoldDays),
       this.readVaccineDays(tx, tenantId, VACCINE_DOSE_SOON_DAYS_KEY, DEFAULT_VACCINATION_SETTINGS.vaccineDoseSoonDays),
+      this.getVaccineAutoAppointment(tx, tenantId),
     ]);
-    return { vaccinePackHoldDays, vaccineDoseSoonDays };
+    return { vaccinePackHoldDays, vaccineDoseSoonDays, vaccineAutoAppointment };
+  }
+
+  async getVaccineAutoAppointment(tx: Prisma.TransactionClient, tenantId: string): Promise<boolean> {
+    const setting = await tx.tenantSetting.findFirst({ where: { tenantId, key: VACCINE_AUTO_APPOINTMENT_KEY } });
+    return setting?.valueJson === true;
+  }
+
+  upsertVaccineAutoAppointment(tx: Prisma.TransactionClient, tenantId: string, actorId: string, value: boolean) {
+    return this.upsert(tx, tenantId, actorId, VACCINE_AUTO_APPOINTMENT_KEY, value);
   }
 
   upsertVaccinePackHoldDays(tx: Prisma.TransactionClient, tenantId: string, actorId: string, value: number) {

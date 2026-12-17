@@ -2,6 +2,16 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 17/12/2026 — N4 lát 3b mục 7: lịch hẹn Tiêm chủng cả ngày + công tắc "Tự đặt lịch hẹn thật" (`docs/DECISIONS.md` #341)
+
+- **Công tắc "Tự đặt lịch hẹn thật"** ở Cấu hình phòng khám › Tiêm chủng (mặc định tắt): thu tiền gói xong tự đặt lịch hẹn cả ngày cho mọi mũi; bật lên đặt luôn cho mũi từ hôm nay của gói đã thu; tắt thì giữ lịch đã đặt.
+- **Màn Lịch hẹn**: dải "Tiêm chủng cả ngày: N lượt" trên lưới, panel phải liệt kê lượt tiêm (tuổi, mũi x/y, sản phẩm, nguồn); lịch cả ngày không nằm trong lưới bác sĩ, ở Danh sách hiện "Cả ngày", bác sĩ "—".
+- **Chi tiết lịch**: dòng Mũi tiêm, Gói (dẫn tới hồ sơ), Bác sĩ "Chọn lúc tiếp nhận"; nút "Dời lịch" mở hộp "Dời lịch tiêm" — đổi luôn ngày dự kiến các mũi, lý do bắt buộc.
+- **Đặt lịch nhanh** loại "Tiêm chủng" (khi bật gói Tiêm chủng): giờ "Cả ngày", không chọn bác sĩ. Tiếp nhận lịch cả ngày thì chọn bác sĩ khám sàng lọc.
+- Đổi ngày mũi ở hồ sơ → lịch đi theo; hoàn tiền / thu nhầm → huỷ lịch của gói. Tab Tiêm chủng ở hồ sơ ghi "Đã đặt lịch hẹn" dưới ngày mũi.
+- Lịch thường thiếu bác sĩ giờ trả 422 `APPOINTMENT_DOCTOR_REQUIRED` (trước 400).
+- Kiểm: `vaccine-pack-appointment-http.spec.ts` (8 ca, gồm chi nhánh khác + công ty B + công ty tắt gói), `no-show.spec.ts` (lịch cả ngày), Chrome LAN `scripts/ui-audit/vaccination-appointment-check.cjs` 23/23.
+
 ## 17/12/2026 — N4 lát 3b mục 6: tự huỷ gói tiêm chưa thu + mục "Tiêm chủng" ở Cấu hình phòng khám (`docs/DECISIONS.md` #341)
 
 - **Cấu hình phòng khám › Tiêm chủng** (chỉ hiện khi bật gói Tiêm chủng): "Số ngày giữ gói chờ thanh toán" và 'Báo "Sắp đến" trước ngày dự kiến', mặc định 7, 1–30 ngày, Enter để lưu.

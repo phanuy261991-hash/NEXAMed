@@ -1,10 +1,12 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import {
   CashierDrawerSeparateRequiresMultiCashierError,
   DEFAULT_PRESCRIPTION_KIND_MAPPING,
   SoloClinicWorkflowConflictsWithMultiCashierError,
+  VACCINE_APPOINTMENT_SYNC_PORT,
   type ClinicConfigReaderPort,
+  type VaccineAppointmentSyncPort,
   type PrescriptionKindMapping,
 } from '@nexamed/core';
 import type { ClinicSettings, PrescriptionKindMappingResponse, UpdateClinicSettingsRequest, UpdatePrescriptionKindMappingRequest } from '@nexamed/shared';
@@ -27,6 +29,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
     private readonly unitOfWork: UnitOfWorkService,
     private readonly clinicSettingsRepository: ClinicSettingsRepository,
     private readonly doctorRoomSessionRepository: DoctorRoomSessionRepository,
+    @Inject(VACCINE_APPOINTMENT_SYNC_PORT) private readonly vaccineAppointmentSync: VaccineAppointmentSyncPort,
   ) {}
 
   async getSettings(tenantId: string): Promise<ClinicSettings> {
@@ -317,7 +320,12 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
     dto: UpdateClinicSettingsRequest,
     meta: RequestMeta,
   ): Promise<ClinicSettings> {
-    return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
+    // Bật "Tự đặt lịch hẹn thật" (#341 lát lịch hẹn): đặt bù lịch cho gói đã thu SAU khi đóng transaction (port tự mở transaction).
+    let autoAppointmentTurnedOn = false;
+    const saved = await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
+      if (dto.vaccineAutoAppointment === true) {
+        autoAppointmentTurnedOn = !(await this.clinicSettingsRepository.getVaccineAutoAppointment(tx, tenantId));
+      }
       if (dto.cashierDrawerSeparateEnabled === true) {
         // "Thủ quỹ riêng" chỉ có nghĩa khi mỗi thu ngân có ca RIÊNG — mô hình 1 két dùng chung/1 ca
         // duy nhất không có khái niệm "két CỦA TỪNG người" để tách. Đọc giá trị SẼ CÓ sau khi patch
@@ -497,6 +505,9 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
       if (dto.vaccineDoseSoonDays !== undefined) {
         await this.clinicSettingsRepository.upsertVaccineDoseSoonDays(tx, tenantId, actorId, dto.vaccineDoseSoonDays);
       }
+      if (dto.vaccineAutoAppointment !== undefined) {
+        await this.clinicSettingsRepository.upsertVaccineAutoAppointment(tx, tenantId, actorId, dto.vaccineAutoAppointment);
+      }
 
       const hasChanges =
         dto.businessHours !== undefined ||
@@ -551,7 +562,8 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         dto.branchPurchaseNeedsMainApproval !== undefined ||
         dto.allowOverReceipt !== undefined ||
         dto.vaccinePackHoldDays !== undefined ||
-        dto.vaccineDoseSoonDays !== undefined;
+        dto.vaccineDoseSoonDays !== undefined ||
+        dto.vaccineAutoAppointment !== undefined;
       if (hasChanges) {
         await writeAuditLog(tx, tenantId, {
           actorId,
@@ -720,6 +732,10 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         ...vaccinationSettings,
       };
     });
+    if (autoAppointmentTurnedOn) {
+      await this.vaccineAppointmentSync.backfill(tenantId, actorId);
+    }
+    return saved;
   }
 
   /** `ClinicConfigReaderPort` (#242) — bảng ánh xạ loại thuốc → loại đơn; module `encounter` đọc TRƯỚC transaction chính. */
@@ -874,6 +890,10 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
   }
 
   /** `ClinicConfigReaderPort` — mục "Tiêm chủng" (#341 mục 6): module `vaccine` đọc TRƯỚC transaction (ngày tự huỷ, "Sắp đến", job tự huỷ). */
+  getVaccineAutoAppointmentInTx(tx: unknown, tenantId: string): Promise<boolean> {
+    return this.clinicSettingsRepository.getVaccineAutoAppointment(tx as Prisma.TransactionClient, tenantId);
+  }
+
   getVaccinationSettings(tenantId: string): ReturnType<ClinicConfigReaderPort['getVaccinationSettings']> {
     return this.unitOfWork.runInTenantScope(tenantId, (tx) => this.clinicSettingsRepository.getVaccinationSettings(tx, tenantId));
   }

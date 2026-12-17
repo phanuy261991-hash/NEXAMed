@@ -117,8 +117,9 @@ function VitalField({ id, label, value, onChange, step }: { id: string; label: s
 export interface ReceptionIntakeCheckinContext {
   appointmentId: string;
   appointmentVersion: number;
-  doctorId: string;
-  doctorName: string;
+  /** `null` ở lịch Tiêm chủng cả ngày (#341 lát lịch hẹn) — không có bác sĩ mặc định, lễ tân chọn bác sĩ khám sàng lọc. */
+  doctorId: string | null;
+  doctorName: string | null;
   fullName: string;
   phone: string;
   reason?: string;
@@ -1099,7 +1100,9 @@ export function ReceptionIntakeForm({
             )}
           </div>
           {mode === 'checkin' && routingMode === 'doctor' && (
-            <p className="mt-1.5 text-xs text-slate-400">Mặc định theo bác sĩ đã đặt lịch ({checkin?.doctorName}) — vẫn chọn được bác sĩ khác.</p>
+            <p className="mt-1.5 text-xs text-slate-400">
+              {checkin?.doctorId ? `Mặc định theo bác sĩ đã đặt lịch (${checkin.doctorName ?? '—'}) — vẫn chọn được bác sĩ khác.` : 'Lịch tiêm cả ngày — chọn bác sĩ khám sàng lọc.'}
+            </p>
           )}
         </div>
       </div>

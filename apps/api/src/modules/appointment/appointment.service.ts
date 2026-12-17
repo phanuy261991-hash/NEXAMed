@@ -1,7 +1,11 @@
 import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type Appointment } from '@prisma/client';
 import {
+  AppointmentAllDayInvalidError,
+  AppointmentAllDayNotEditableError,
   AppointmentDoctorOnLeaveError,
+  AppointmentDoctorRequiredError,
+  AppointmentManagedByVaccinePackError,
   DoctorNoShiftOnDateError,
   AppointmentInvalidReferenceError,
   AppointmentInvalidTypeError,
@@ -19,6 +23,7 @@ import {
   getVietnamDateString,
   isAppointmentDetailRestricted,
   vietnamDayRange,
+  vietnamDayStartUtc,
   type ClinicConfigReaderPort,
   type DoctorDirectoryPort,
   type LeaveReaderPort,
@@ -26,6 +31,7 @@ import {
   type WorkShiftAssignmentReaderPort,
 } from '@nexamed/core';
 import {
+  VACCINATION_APPOINTMENT_TYPE_CODE,
   type AppointmentPhoneLookupResponse,
   type AppointmentSummary,
   type CancelAppointmentRequest,
@@ -44,7 +50,14 @@ import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
 import { BusinessCodeService } from '../clinic/business-code.service';
 import type { RequestMeta } from '../../common/request-meta';
+import { TenantModuleService } from '../tenant-module/tenant-module.service';
 import { AppointmentRepository } from './appointment.repository';
+
+/** Lịch Tiêm chủng cả ngày (#341 lát lịch hẹn): giữ chỗ cả ngày, không giờ, không bác sĩ. */
+const ALL_DAY_MINUTES = 24 * 60;
+
+/** Lịch tự đặt theo gói tiêm do hệ thống tạo lúc thu tiền — không thuộc "lịch do người khác tạo" (#323), ai xem được lịch hẹn đều xem được chi tiết. */
+const creatorOf = (a: Pick<Appointment, 'source' | 'createdBy'>, actorId: string) => (a.source === 'vaccine_pack' ? actorId : a.createdBy);
 
 const EXCLUSION_CONSTRAINT_NAME = 'appointment_doctor_slot_excl';
 
@@ -84,6 +97,7 @@ export class AppointmentService {
     @Inject(WORK_SHIFT_ASSIGNMENT_READER_PORT) private readonly workShiftAssignmentReader: WorkShiftAssignmentReaderPort,
     @Inject(LEAVE_READER_PORT) private readonly leaveReader: LeaveReaderPort,
     @Inject(REFERENCE_CATALOG_READER_PORT) private readonly referenceCatalog: ReferenceCatalogReaderPort,
+    private readonly tenantModules: TenantModuleService,
   ) {}
 
   /**
@@ -159,11 +173,20 @@ export class AppointmentService {
     if (dataScope === 'personal' && dto.doctorId !== actorId) {
       throw new ForbiddenException({
         code: 'PERMISSION_DENIED',
-        message: 'Chỉ có thể tạo lịch hẹn cho chính mình.',
+        message: dto.isAllDay ? 'Vai trò của bạn chỉ đặt được lịch cho chính mình, không đặt được lịch tiêm cả ngày.' : 'Chỉ có thể tạo lịch hẹn cho chính mình.',
       });
     }
-    await this.assertWithinWorkShift(tenantId, branchId, dto.doctorId, dto.scheduledAt, dto.durationMinutes);
-    await this.assertDoctorNotOnLeave(tenantId, branchId, dto.doctorId, dto.scheduledAt, dto.durationMinutes);
+    const allDay = dto.isAllDay === true;
+    if (allDay) {
+      // Lịch Tiêm chủng cả ngày (#341 lát lịch hẹn): không bác sĩ nên không kiểm ca/nghỉ; chỉ khi công ty bật gói Tiêm chủng.
+      if (dto.doctorId || dto.appointmentTypeCode !== VACCINATION_APPOINTMENT_TYPE_CODE || !(await this.tenantModules.isEnabled(tenantId, 'vaccination'))) {
+        throw new AppointmentAllDayInvalidError();
+      }
+    } else {
+      if (!dto.doctorId) throw new AppointmentDoctorRequiredError();
+      await this.assertWithinWorkShift(tenantId, branchId, dto.doctorId, dto.scheduledAt, dto.durationMinutes);
+      await this.assertDoctorNotOnLeave(tenantId, branchId, dto.doctorId, dto.scheduledAt, dto.durationMinutes);
+    }
     // Loại lịch hẹn (#339): port tự mở transaction nên kiểm TRƯỚC `runInTenantScope`; chỉ nhận mã đang hoạt động của danh mục (mục đã ẩn không chọn mới được).
     if (dto.appointmentTypeCode && !(await this.referenceCatalog.findActiveByCode(tenantId, 'APPOINTMENT_TYPE', dto.appointmentTypeCode))) {
       throw new AppointmentInvalidTypeError();
@@ -182,11 +205,13 @@ export class AppointmentService {
           phone: dto.phone,
           reason: dto.reason ?? null,
           appointmentTypeCode: dto.appointmentTypeCode ?? null,
-          doctorId: dto.doctorId,
-          roomId: dto.roomId ?? null,
-          scheduledAt: new Date(dto.scheduledAt),
-          durationMinutes: dto.durationMinutes,
+          doctorId: allDay ? null : (dto.doctorId ?? null),
+          roomId: allDay ? null : (dto.roomId ?? null),
+          // Cả ngày: chỉ lấy NGÀY (giờ Việt Nam) của `scheduledAt`, ghi 0h.
+          scheduledAt: allDay ? vietnamDayStartUtc(getVietnamDateString(new Date(dto.scheduledAt))) : new Date(dto.scheduledAt),
+          durationMinutes: allDay ? ALL_DAY_MINUTES : dto.durationMinutes,
           source: dto.source,
+          isAllDay: allDay,
         });
       } catch (err) {
         if (isExclusionViolation(err)) {
@@ -227,7 +252,7 @@ export class AppointmentService {
         // hoàn toàn) — để dành khi có yêu cầu nghiệp vụ cụ thể cần vượt qua tình huống này.
         throw new NotFoundException();
       }
-      this.assertDetailAllowed(creatorScopeEnabled, dataScope, appointment.createdBy, actorId);
+      this.assertDetailAllowed(creatorScopeEnabled, dataScope, creatorOf(appointment, actorId), actorId);
       return this.toSummary(appointment);
     });
   }
@@ -293,7 +318,7 @@ export class AppointmentService {
           a,
           onLeaveIds.has(a.id),
           page.creatorNames
-            ? { restricted: isAppointmentDetailRestricted({ creatorScopeEnabled, dataScope, createdBy: a.createdBy, actorId }), name: page.creatorNames.get(a.createdBy) ?? null }
+            ? { restricted: isAppointmentDetailRestricted({ creatorScopeEnabled, dataScope, createdBy: creatorOf(a, actorId), actorId }), name: page.creatorNames.get(a.createdBy) ?? null }
             : undefined,
         ),
       ),
@@ -322,7 +347,7 @@ export class AppointmentService {
       if (!existing || (dataScope === 'personal' && existing.doctorId !== actorId)) {
         throw new NotFoundException();
       }
-      this.assertDetailAllowed(creatorScopeEnabled, dataScope, existing.createdBy, actorId);
+      this.assertDetailAllowed(creatorScopeEnabled, dataScope, creatorOf(existing, actorId), actorId);
       if (existing.status !== 'SCHEDULED') {
         throw new AppointmentNotCancellableError();
       }
@@ -360,7 +385,7 @@ export class AppointmentService {
       if (!existing || (dataScope === 'personal' && existing.doctorId !== actorId)) {
         throw new NotFoundException();
       }
-      this.assertDetailAllowed(creatorScopeEnabled, dataScope, existing.createdBy, actorId);
+      this.assertDetailAllowed(creatorScopeEnabled, dataScope, creatorOf(existing, actorId), actorId);
       if (existing.status !== 'SCHEDULED') {
         throw new AppointmentNotCancellableError();
       }
@@ -409,6 +434,9 @@ export class AppointmentService {
         message: 'Chỉ có thể sửa lịch hẹn cho chính mình.',
       });
     }
+    // Lịch cả ngày không có giờ/bác sĩ để sửa (#341 lát lịch hẹn) — chặn TRƯỚC khi kiểm ca/nghỉ để báo đúng lỗi.
+    const current = await this.unitOfWork.runInTenantScope(tenantId, (tx) => this.appointmentRepository.findById(tx, tenantId, branchId, id));
+    if (current?.isAllDay) throw new AppointmentAllDayNotEditableError();
     await this.assertWithinWorkShift(tenantId, branchId, dto.doctorId, dto.scheduledAt, dto.durationMinutes);
     await this.assertDoctorNotOnLeave(tenantId, branchId, dto.doctorId, dto.scheduledAt, dto.durationMinutes);
 
@@ -419,6 +447,7 @@ export class AppointmentService {
         throw new NotFoundException();
       }
       this.assertDetailAllowed(creatorScopeEnabled, dataScope, existing.createdBy, actorId);
+      if (existing.isAllDay) throw new AppointmentAllDayNotEditableError();
       if (existing.status !== 'SCHEDULED') {
         throw new AppointmentNotCancellableError();
       }
@@ -507,8 +536,16 @@ export class AppointmentService {
     if (!preview || (dataScope === 'personal' && preview.doctorId !== actorId)) {
       throw new NotFoundException();
     }
-    await this.assertWithinWorkShift(tenantId, branchId, dto.doctorId, dto.scheduledAt, preview.durationMinutes);
-    await this.assertDoctorNotOnLeave(tenantId, branchId, dto.doctorId, dto.scheduledAt, preview.durationMinutes);
+    // Lịch cả ngày (#341 lát lịch hẹn): lịch theo gói dời bằng "Dời lịch tiêm" (đổi luôn ngày mũi); lịch đặt tay dời sang NGÀY khác, vẫn cả ngày, không bác sĩ.
+    if (preview.source === 'vaccine_pack') throw new AppointmentManagedByVaccinePackError();
+    const allDay = preview.isAllDay;
+    if (allDay) {
+      if (dto.doctorId) throw new AppointmentAllDayInvalidError();
+    } else {
+      if (!dto.doctorId) throw new AppointmentDoctorRequiredError();
+      await this.assertWithinWorkShift(tenantId, branchId, dto.doctorId, dto.scheduledAt, preview.durationMinutes);
+      await this.assertDoctorNotOnLeave(tenantId, branchId, dto.doctorId, dto.scheduledAt, preview.durationMinutes);
+    }
 
     const creatorScopeEnabled = await this.clinicConfigReader.getAppointmentCreatorScopeEnabled(tenantId);
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
@@ -517,6 +554,7 @@ export class AppointmentService {
         throw new NotFoundException();
       }
       this.assertDetailAllowed(creatorScopeEnabled, dataScope, existing.createdBy, actorId);
+      if (existing.isAllDay !== allDay || existing.source === 'vaccine_pack') throw new ConcurrentModificationError();
       if (existing.status !== 'SCHEDULED') {
         throw new AppointmentNotCancellableError();
       }
@@ -536,11 +574,12 @@ export class AppointmentService {
           phone: existing.phone,
           reason: existing.reason,
           appointmentTypeCode: existing.appointmentTypeCode,
-          doctorId: dto.doctorId,
+          doctorId: allDay ? null : (dto.doctorId ?? null),
           roomId: existing.roomId,
-          scheduledAt: new Date(dto.scheduledAt),
+          scheduledAt: allDay ? vietnamDayStartUtc(getVietnamDateString(new Date(dto.scheduledAt))) : new Date(dto.scheduledAt),
           durationMinutes: existing.durationMinutes,
           source: existing.source,
+          isAllDay: allDay,
           rescheduledFromId: existing.id,
         });
       } catch (err) {
@@ -630,7 +669,8 @@ export class AppointmentService {
     const scheduled = rows.filter((a) => a.status === 'SCHEDULED');
     if (scheduled.length === 0) return new Set();
     const dates = scheduled.map((a) => getVietnamDateString(a.scheduledAt)).sort();
-    const doctorIds = [...new Set(scheduled.map((a) => a.doctorId))];
+    const doctorIds = [...new Set(scheduled.flatMap((a) => (a.doctorId ? [a.doctorId] : [])))];
+    if (doctorIds.length === 0) return new Set();
     const leaves = await this.leaveReader.getLeaveInRange(tenantId, branchId, doctorIds, dates[0] as string, dates[dates.length - 1] as string);
     const approved = leaves.filter((l) => l.status === 'APPROVED');
     if (approved.length === 0) return new Set();
@@ -679,6 +719,7 @@ export class AppointmentService {
         roomId: appointment.roomId,
         scheduledAt: appointment.scheduledAt.toISOString(),
         durationMinutes: appointment.durationMinutes,
+        isAllDay: appointment.isAllDay,
         status: appointment.status,
         source: null,
         cancelReason: null,
@@ -702,6 +743,7 @@ export class AppointmentService {
       roomId: appointment.roomId,
       scheduledAt: appointment.scheduledAt.toISOString(),
       durationMinutes: appointment.durationMinutes,
+      isAllDay: appointment.isAllDay,
       status: appointment.status,
       source: appointment.source,
       cancelReason: appointment.cancelReason,

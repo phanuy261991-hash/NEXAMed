@@ -40,7 +40,7 @@ export function LeaveAttentionPanel({
                   <span className="font-semibold tabular-nums text-brand-teal">
                     {minutesToLabel(start)} – {minutesToLabel(start + a.durationMinutes)}
                   </span>
-                  <span className="truncate text-xs font-semibold text-rose-600">{doctorNameById.get(a.doctorId) ?? 'Bác sĩ'} nghỉ</span>
+                  <span className="truncate text-xs font-semibold text-rose-600">{(a.doctorId && doctorNameById.get(a.doctorId)) || 'Bác sĩ'} nghỉ</span>
                 </div>
                 {a.restricted ? (
                   <div className="mt-0.5 text-slate-500">Lịch do người khác tạo</div>

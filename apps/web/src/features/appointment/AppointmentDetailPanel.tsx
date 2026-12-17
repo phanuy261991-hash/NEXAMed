@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Clock, Warning, X } from '@phosphor-icons/react';
 import type { AppointmentSummary, DoctorOption } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
+import { formatDobDisplay } from '../../shared/format/date';
 import { Button } from '../../shared/ui/Button';
 import { Combobox } from '../../shared/ui/Combobox';
 import { DateInput } from '../../shared/ui/DateInput';
 import { TimeInput } from '../../shared/ui/TimeInput';
 import { useHasPermission } from '../auth/usePermission';
+import { useModulePackEnabled } from '../module-pack/module-pack.queries';
 import type { ReceptionIntakeCheckinContext } from '../reception/ReceptionIntakeForm';
-import { APPOINTMENT_SOURCE_LABEL, APPOINTMENT_STATUS_META, getNoShowCountdownTier, isAppointmentLate, noShowCountdownTierMeta } from './appointment-status';
+import { APPOINTMENT_SOURCE_LABEL, APPOINTMENT_STATUS_META, formatVaccineDoseLine, getNoShowCountdownTier, isAppointmentLate, noShowCountdownTierMeta } from './appointment-status';
 import { useAppointmentTypes } from './appointment-type';
 const DURATION_OPTIONS = [15, 30, 45, 60].map((m) => ({ value: String(m), label: `${m} phút` }));
 import {
@@ -18,7 +20,9 @@ import {
   useEditAppointmentMutation,
   useMarkNoShowMutation,
   useRescheduleAppointmentMutation,
+  useVaccineAppointmentDosesQuery,
 } from './appointment.queries';
+import { VaccineAppointmentMoveDialog } from './VaccineAppointmentMoveDialog';
 import { DoctorAvailabilityList } from './DoctorAvailabilityList';
 import { formatDateLabel, getVietnamTodayDateString, isoToVietnamDateString, minutesToLabel, vnDateTimeToIso, vnTimeOfDayMinutes } from './schedule-grid.utils';
 
@@ -57,9 +61,13 @@ export function AppointmentDetailPanel({
   const [rescheduleDoctorId, setRescheduleDoctorId] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [rescheduleResult, setRescheduleResult] = useState<AppointmentSummary | null>(null);
+  // "Dời lịch tiêm" (mockup T4) cho lịch tự đặt theo gói.
+  const [movingVaccine, setMovingVaccine] = useState(false);
 
   const navigate = useNavigate();
   const canCheckIn = useHasPermission('encounter', 'create');
+  const canSellVaccinePack = useHasPermission('vaccine_pack', 'sell');
+  const vaccinationEnabled = useModulePackEnabled('vaccination').enabled;
 
   const cancelMutation = useCancelAppointmentMutation();
   const editMutation = useEditAppointmentMutation();
@@ -69,6 +77,11 @@ export function AppointmentDetailPanel({
   const editDayQuery = useAppointmentsByDateQuery(appointment ? isoToVietnamDateString(appointment.scheduledAt) : getVietnamTodayDateString());
   // "Dời lịch": bác sĩ trống/bận theo NGÀY ĐANG DỜI TỚI — có thể khác ngày lịch hẹn gốc, tải riêng.
   const rescheduleDayQuery = useAppointmentsByDateQuery(rescheduleDate);
+  // Lịch Tiêm chủng cả ngày (#341 lát lịch hẹn): mũi tiêm + gói của lịch — cùng khoá với dải/panel ở trang Lịch hẹn nên dùng lại dữ liệu đã tải.
+  const dosesQuery = useVaccineAppointmentDosesQuery(
+    appointment ? isoToVietnamDateString(appointment.scheduledAt) : getVietnamTodayDateString(),
+    vaccinationEnabled && appointment?.isAllDay === true,
+  );
 
   const appointmentTypes = useAppointmentTypes();
   const doctorNameById = useMemo(() => new Map(doctors.map((d) => [d.id, d.displayName ?? d.fullName])), [doctors]);
@@ -81,11 +94,12 @@ export function AppointmentDetailPanel({
     setError(null);
     setEditTime(minutesToLabel(vnTimeOfDayMinutes(appointment.scheduledAt)));
     setEditDuration(appointment.durationMinutes);
-    setEditDoctorId(appointment.doctorId);
+    setEditDoctorId(appointment.doctorId ?? '');
     setRescheduleDate(isoToVietnamDateString(appointment.scheduledAt));
     setRescheduleTime(minutesToLabel(vnTimeOfDayMinutes(appointment.scheduledAt)));
-    setRescheduleDoctorId(appointment.doctorId);
+    setRescheduleDoctorId(appointment.doctorId ?? '');
     setRescheduleResult(null);
+    setMovingVaccine(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [appointment]);
 
@@ -94,8 +108,13 @@ export function AppointmentDetailPanel({
   const open = appointment !== null;
   const meta = APPOINTMENT_STATUS_META[appointment.status];
   const editable = appointment.status === 'SCHEDULED';
-  const late = isAppointmentLate(appointment.status, appointment.scheduledAt, noShowThresholdMinutes);
-  const countdownTier = getNoShowCountdownTier(appointment.status, appointment.scheduledAt, noShowThresholdMinutes, noShowAutoEnabled);
+  const allDay = appointment.isAllDay;
+  const fromPack = appointment.source === 'vaccine_pack';
+  const vaccineEntry = allDay ? dosesQuery.data?.items.find((e) => e.appointmentId === appointment.id) : undefined;
+  const doses = vaccineEntry?.doses ?? [];
+  const packs = [...new Map(doses.map((d) => [d.packId, d.packName])).entries()];
+  const late = isAppointmentLate(appointment.status, appointment.scheduledAt, noShowThresholdMinutes, allDay);
+  const countdownTier = getNoShowCountdownTier(appointment.status, appointment.scheduledAt, noShowThresholdMinutes, noShowAutoEnabled, allDay);
   const countdown = countdownTier ? noShowCountdownTierMeta(countdownTier) : null;
   const appointmentDate = isoToVietnamDateString(appointment.scheduledAt);
 
@@ -142,16 +161,15 @@ export function AppointmentDetailPanel({
   }
 
   async function handleReschedule() {
-    if (!appointment || !rescheduleDoctorId || !rescheduleDate || !rescheduleTime) return;
+    if (!appointment || !rescheduleDate || (!allDay && (!rescheduleDoctorId || !rescheduleTime))) return;
     setError(null);
     try {
+      // Lịch cả ngày đặt tay: chỉ đổi NGÀY, vẫn cả ngày, không bác sĩ.
       const result = await rescheduleMutation.mutateAsync({
         id: appointment.id,
-        body: {
-          doctorId: rescheduleDoctorId,
-          scheduledAt: vnDateTimeToIso(rescheduleDate, rescheduleTime),
-          version: appointment.version,
-        },
+        body: allDay
+          ? { scheduledAt: vnDateTimeToIso(rescheduleDate, '00:00'), version: appointment.version }
+          : { doctorId: rescheduleDoctorId, scheduledAt: vnDateTimeToIso(rescheduleDate, rescheduleTime), version: appointment.version },
       });
       setRescheduleResult(result);
     } catch (err) {
@@ -165,7 +183,7 @@ export function AppointmentDetailPanel({
       appointmentId: appointment.id,
       appointmentVersion: appointment.version,
       doctorId: appointment.doctorId,
-      doctorName: doctorNameById.get(appointment.doctorId) ?? '—',
+      doctorName: appointment.doctorId ? (doctorNameById.get(appointment.doctorId) ?? '—') : null,
       fullName: appointment.fullName,
       phone: appointment.phone,
       reason: appointment.reason ?? undefined,
@@ -210,12 +228,50 @@ export function AppointmentDetailPanel({
                 <Row label="Số điện thoại" value={appointment.phone} />
                 {!appointment.restricted && <Row label="Loại lịch hẹn" value={appointmentTypes.labelOf(appointment.appointmentTypeCode)} />}
                 {appointment.reason && <Row label="Lý do khám" value={appointment.reason} />}
-                <Row label="Bác sĩ" value={doctorNameById.get(appointment.doctorId) ?? '—'} />
+                {doses.length > 0 && (
+                  <Row
+                    label="Mũi tiêm"
+                    value={
+                      <span className="block text-right">
+                        {doses.map((d) => (
+                          <span key={d.itemId} className="block">
+                            {formatVaccineDoseLine(d)}
+                          </span>
+                        ))}
+                      </span>
+                    }
+                  />
+                )}
+                {packs.length > 0 && vaccineEntry && (
+                  <Row
+                    label="Gói"
+                    value={
+                      <span className="block text-right">
+                        {packs.map(([packId, name]) => (
+                          <Link key={packId} to={`/patients/${vaccineEntry.patientId}?tab=vaccination`} className="block text-blue-600 hover:underline">
+                            {name}
+                          </Link>
+                        ))}
+                      </span>
+                    }
+                  />
+                )}
+                {allDay && dosesQuery.isError && (
+                  <p role="alert" className="py-2.5 text-sm text-rose-600">
+                    Không tải được mũi tiêm của lịch này.{' '}
+                    <button type="button" className="font-semibold underline" onClick={() => void dosesQuery.refetch()}>
+                      Thử lại
+                    </button>
+                  </p>
+                )}
+                <Row label="Bác sĩ" value={appointment.doctorId ? (doctorNameById.get(appointment.doctorId) ?? '—') : 'Chọn lúc tiếp nhận'} />
                 <Row
                   label="Thời gian"
-                  value={`${minutesToLabel(vnTimeOfDayMinutes(appointment.scheduledAt))} – ${minutesToLabel(
-                    vnTimeOfDayMinutes(appointment.scheduledAt) + appointment.durationMinutes,
-                  )}`}
+                  value={
+                    allDay
+                      ? `Cả ngày · ${formatDobDisplay(appointmentDate)}`
+                      : `${minutesToLabel(vnTimeOfDayMinutes(appointment.scheduledAt))} – ${minutesToLabel(vnTimeOfDayMinutes(appointment.scheduledAt) + appointment.durationMinutes)}`
+                  }
                 />
                 <Row label="Nguồn" value={appointment.source ? APPOINTMENT_SOURCE_LABEL[appointment.source] : '—'} />
                 <Row
@@ -323,6 +379,12 @@ export function AppointmentDetailPanel({
                   </label>
                   <DateInput id="reschedule-date" value={rescheduleDate} onChange={(v) => v && setRescheduleDate(v)} />
                 </div>
+                {allDay ? (
+                  <div className="flex-1">
+                    <span className="mb-1.5 block text-sm font-semibold text-slate-800">Giờ</span>
+                    <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-[15px] text-slate-600">Cả ngày</div>
+                  </div>
+                ) : (
                 <div className="flex-1">
                   <label htmlFor="reschedule-time" className="mb-1.5 block text-sm font-semibold text-slate-800">
                     Giờ
@@ -334,7 +396,9 @@ export function AppointmentDetailPanel({
                     className="w-full rounded-md border border-slate-300 px-3 py-2 text-[15px] font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                   />
                 </div>
+                )}
               </div>
+              {!allDay && (
               <div>
                 <span className="mb-1.5 block text-sm font-semibold text-slate-800">
                   Bác sĩ — trống/bận trong ngày đã chọn
@@ -351,6 +415,7 @@ export function AppointmentDetailPanel({
                   excludeAppointmentId={appointment.id}
                 />
               </div>
+              )}
             </div>
           )}
 
@@ -362,8 +427,32 @@ export function AppointmentDetailPanel({
         </div>
 
         <div className="flex flex-shrink-0 flex-col gap-2.5 border-t border-slate-200 px-4 py-3.5">
+          {mode === 'view' && editable && allDay && (
+            <>
+              {/* Lịch Tiêm chủng cả ngày (mockup T3): không có "Sửa lịch" (không giờ/bác sĩ); lịch theo gói dời bằng "Dời lịch tiêm" (đổi luôn ngày mũi). */}
+              <div className="grid grid-cols-2 gap-2.5">
+                {canCheckIn && (
+                  <Button type="button" onClick={handleCheckIn}>
+                    Tiếp nhận
+                  </Button>
+                )}
+                {(!fromPack || (canSellVaccinePack && doses.length > 0)) && (
+                  <Button type="button" variant="secondary" onClick={() => (fromPack ? setMovingVaccine(true) : setMode('reschedule'))}>
+                    Dời lịch
+                  </Button>
+                )}
+              </div>
+              <Button type="button" variant="secondary" className="w-full" onClick={() => setConfirmingNoShow(true)}>
+                Đánh dấu Không đến
+              </Button>
+              <Button type="button" variant="danger" className="w-full" disabled={!cancelReason.trim()} loading={cancelMutation.isPending} onClick={() => void handleCancel()}>
+                Huỷ lịch hẹn
+              </Button>
+            </>
+          )}
           {mode === 'view' &&
-            editable && (
+            editable &&
+            !allDay && (
               <>
                 {canCheckIn && (
                   <Button type="button" className="w-full" onClick={handleCheckIn}>
@@ -419,7 +508,7 @@ export function AppointmentDetailPanel({
               <Button
                 type="button"
                 className="flex-1"
-                disabled={!rescheduleDoctorId || !rescheduleDate || !rescheduleTime}
+                disabled={!rescheduleDate || (!allDay && (!rescheduleDoctorId || !rescheduleTime))}
                 loading={rescheduleMutation.isPending}
                 onClick={() => void handleReschedule()}
               >
@@ -439,6 +528,10 @@ export function AppointmentDetailPanel({
             onClose();
           }}
         />
+      )}
+
+      {movingVaccine && (
+        <VaccineAppointmentMoveDialog appointment={appointment} doses={doses} onDone={onClose} onClose={() => setMovingVaccine(false)} />
       )}
 
       {confirmingNoShow && (
@@ -516,7 +609,7 @@ function RescheduleConfirmDialog({
   newAppointment: AppointmentSummary;
   onConfirm: () => void;
 }) {
-  const timeLabel = minutesToLabel(vnTimeOfDayMinutes(newAppointment.scheduledAt));
+  const timeLabel = newAppointment.isAllDay ? 'Cả ngày' : minutesToLabel(vnTimeOfDayMinutes(newAppointment.scheduledAt));
   const dateLabel = formatDateLabel(isoToVietnamDateString(newAppointment.scheduledAt));
   return (
     <div className="fixed inset-0 z-60 flex items-center justify-center bg-slate-900/50 px-4">

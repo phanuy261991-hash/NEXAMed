@@ -92,3 +92,39 @@ export class DoctorNoShiftOnDateError extends DomainError {
     super('Bác sĩ chưa đăng ký ca làm việc cho ngày này.');
   }
 }
+
+/** Lịch cả ngày chỉ dành cho loại Tiêm chủng, không chọn bác sĩ (docs/DECISIONS.md #341 lát lịch hẹn) — lỗi nhập (422). */
+export class AppointmentAllDayInvalidError extends DomainError {
+  readonly code = 'APPOINTMENT_ALL_DAY_INVALID';
+
+  constructor() {
+    super('Chỉ lịch Tiêm chủng mới đặt cả ngày và không chọn bác sĩ.');
+  }
+}
+
+/** Lịch có giờ phải có bác sĩ — `doctorId` chỉ được bỏ trống ở lịch Tiêm chủng cả ngày. */
+export class AppointmentDoctorRequiredError extends DomainError {
+  readonly code = 'APPOINTMENT_DOCTOR_REQUIRED';
+
+  constructor() {
+    super('Chọn bác sĩ cho lịch hẹn.');
+  }
+}
+
+/** "Sửa lịch" (đổi giờ/bác sĩ tại chỗ) không áp cho lịch cả ngày — đổi ngày dùng "Dời lịch". */
+export class AppointmentAllDayNotEditableError extends DomainError {
+  readonly code = 'APPOINTMENT_ALL_DAY_NOT_EDITABLE';
+
+  constructor() {
+    super('Lịch tiêm cả ngày không có giờ và bác sĩ để sửa. Muốn đổi ngày, dùng "Dời lịch".');
+  }
+}
+
+/** Lịch tự đặt theo gói tiêm dời bằng "Dời lịch tiêm" (đổi luôn ngày dự kiến mũi), không qua đường dời lịch thường. */
+export class AppointmentManagedByVaccinePackError extends DomainError {
+  readonly code = 'APPOINTMENT_MANAGED_BY_VACCINE_PACK';
+
+  constructor() {
+    super('Lịch này đặt theo gói tiêm. Dời lịch ở màn Lịch hẹn hoặc đổi ngày mũi ở hồ sơ để ngày mũi tiêm đổi theo.');
+  }
+}

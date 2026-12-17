@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Globe, PersonSimpleWalk, Phone, WarningCircle, X, type Icon } from '@phosphor-icons/react';
-import type { AppointmentSource, AppointmentSummary, DoctorOption } from '@nexamed/shared';
+import type { AppointmentSummary, CreateAppointmentRequest, DoctorOption } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
 import { formatDobDisplay } from '../../shared/format/date';
 import { useAuthStore } from '../auth/auth.store';
+import { useModulePackEnabled } from '../module-pack/module-pack.queries';
 import { usePatientByPhoneQuery } from '../patient/patient.queries';
 import { Button } from '../../shared/ui/Button';
 import { Combobox } from '../../shared/ui/Combobox';
@@ -15,7 +16,12 @@ import { useAppointmentPhoneLookupQuery, useAppointmentsByDateQuery, useCreateAp
 import { DoctorAvailabilityList } from './DoctorAvailabilityList';
 import { formatDateLabel, minutesToLabel, vnDateTimeToIso, vnTimeOfDayMinutes } from './schedule-grid.utils';
 
-const SOURCE_OPTIONS: { value: AppointmentSource; label: string; icon: Icon }[] = [
+type ManualSource = CreateAppointmentRequest['source'];
+
+/** Mã loại "Tiêm chủng" (seed cố định, #339) — khớp `VACCINATION_APPOINTMENT_TYPE_CODE` ở packages/shared (web chỉ import kiểu). */
+const VACCINATION_TYPE_CODE = 'TIEM_CHUNG';
+
+const SOURCE_OPTIONS: { value: ManualSource; label: string; icon: Icon }[] = [
   { value: 'phone', label: 'Điện thoại', icon: Phone },
   { value: 'online', label: 'Online', icon: Globe },
   { value: 'walk_in', label: 'Tự đến', icon: PersonSimpleWalk },
@@ -68,7 +74,7 @@ export function AppointmentQuickCreatePanel({
   // Không đặt mặc định — bấm chọn Nguồn đặt lịch mới tô màu, tránh cảm giác "chưa bấm đã chọn"
   // (phản hồi thật của chủ dự án lúc dùng thử) và ép lễ tân thật sự xác nhận nguồn thay vì để mặc
   // định 'phone' âm thầm cho mọi lượt đặt.
-  const [source, setSource] = useState<AppointmentSource | null>(null);
+  const [source, setSource] = useState<ManualSource | null>(null);
   const [phone, setPhone] = useState('');
   const [fullName, setFullName] = useState('');
   const [reason, setReason] = useState('');
@@ -77,6 +83,9 @@ export function AppointmentQuickCreatePanel({
   const appointmentTypes = useAppointmentTypes();
   // Ô chọn hiện sẵn "Khám bệnh" khi chưa chọn gì (nếu loại này còn hoạt động); để mặc định thì KHÔNG gửi mã — máy chủ lưu trống và mọi nơi hiển thị như "Khám bệnh".
   const typeInputValue = appointmentTypeCode || (appointmentTypes.options.some((o) => o.value === DEFAULT_APPOINTMENT_TYPE_CODE) ? DEFAULT_APPOINTMENT_TYPE_CODE : '');
+  // Lịch Tiêm chủng cả ngày (mockup T3, #341 lát lịch hẹn): công ty bật gói Tiêm chủng + chọn loại Tiêm chủng → không giờ, bác sĩ chọn lúc tiếp nhận.
+  const vaccinationEnabled = useModulePackEnabled('vaccination').enabled;
+  const allDay = vaccinationEnabled && typeInputValue === VACCINATION_TYPE_CODE;
   const [lockedPatient, setLockedPatient] = useState<{ id: string; patientCode: string } | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [confirmedBooking, setConfirmedBooking] = useState<AppointmentSummary | null>(null);
@@ -114,16 +123,16 @@ export function AppointmentQuickCreatePanel({
   const showSpamWarning = (phoneCancelHistory.data?.cancelledCount ?? 0) >= APPOINTMENT_SPAM_CANCELLED_THRESHOLD;
 
   async function handleSubmit() {
-    if (!doctorId || !source || fullName.trim() === '' || phone.trim() === '') return;
+    if ((!allDay && !doctorId) || !source || fullName.trim() === '' || phone.trim() === '') return;
     setSubmitError(null);
     try {
       const created = await createMutation.mutateAsync({
-        doctorId,
+        ...(allDay ? { isAllDay: true } : { doctorId: doctorId ?? undefined }),
         fullName: fullName.trim(),
         phone: phone.trim(),
         reason: reason.trim() === '' ? undefined : reason.trim(),
         appointmentTypeCode: typeInputValue === '' || typeInputValue === DEFAULT_APPOINTMENT_TYPE_CODE ? undefined : typeInputValue,
-        scheduledAt: vnDateTimeToIso(selectedDate, time),
+        scheduledAt: vnDateTimeToIso(selectedDate, allDay ? '00:00' : time),
         durationMinutes: defaultDurationMinutes,
         source,
       });
@@ -133,7 +142,7 @@ export function AppointmentQuickCreatePanel({
     }
   }
 
-  const canSubmit = Boolean(doctorId) && Boolean(source) && fullName.trim() !== '' && phone.trim().length >= 8;
+  const canSubmit = (allDay || Boolean(doctorId)) && Boolean(source) && fullName.trim() !== '' && phone.trim().length >= 8;
 
   return (
     <>
@@ -302,12 +311,19 @@ export function AppointmentQuickCreatePanel({
                     </label>
                     <DateInput id="quick-create-date" value={selectedDate} onChange={(v) => v && setSelectedDate(v)} required />
                   </div>
-                  <div className="flex-1">
-                    <label htmlFor="quick-create-time" className="mb-1.5 block text-sm font-semibold text-slate-800">
-                      Giờ hẹn <span className="text-rose-500">*</span>
-                    </label>
-                    <TimeInput id="quick-create-time" required value={time} onChange={setTime} className={inputClassName} />
-                  </div>
+                  {allDay ? (
+                    <div className="flex-1">
+                      <span className="mb-1.5 block text-sm font-semibold text-slate-800">Giờ hẹn</span>
+                      <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-[15px] text-slate-600">Cả ngày</div>
+                    </div>
+                  ) : (
+                    <div className="flex-1">
+                      <label htmlFor="quick-create-time" className="mb-1.5 block text-sm font-semibold text-slate-800">
+                        Giờ hẹn <span className="text-rose-500">*</span>
+                      </label>
+                      <TimeInput id="quick-create-time" required value={time} onChange={setTime} className={inputClassName} />
+                    </div>
+                  )}
                 </div>
 
               </div>
@@ -317,15 +333,19 @@ export function AppointmentQuickCreatePanel({
               <span className="absolute -top-3 left-4 rounded-md bg-blue-600 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-white">
                 Bác sĩ
               </span>
-              <DoctorAvailabilityList
-                doctors={doctors}
-                selectedDoctorId={doctorId}
-                onSelect={setDoctorId}
-                date={date}
-                time={time}
-                durationMinutes={defaultDurationMinutes}
-                dayAppointments={dayAppointments}
-              />
+              {allDay ? (
+                <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-[15px] text-slate-600">Chọn lúc tiếp nhận</div>
+              ) : (
+                <DoctorAvailabilityList
+                  doctors={doctors}
+                  selectedDoctorId={doctorId}
+                  onSelect={setDoctorId}
+                  date={date}
+                  time={time}
+                  durationMinutes={defaultDurationMinutes}
+                  dayAppointments={dayAppointments}
+                />
+              )}
             </section>
 
             <p className="text-[12.5px] text-slate-500">
@@ -370,7 +390,7 @@ export function AppointmentQuickCreatePanel({
  * (CLAUDE.md: trùng lặp lần hai mới trích xuất).
  */
 function BookingConfirmDialog({ appointment, date, onConfirm }: { appointment: AppointmentSummary; date: string; onConfirm: () => void }) {
-  const timeLabel = minutesToLabel(vnTimeOfDayMinutes(appointment.scheduledAt));
+  const timeLabel = appointment.isAllDay ? 'Cả ngày' : minutesToLabel(vnTimeOfDayMinutes(appointment.scheduledAt));
   return (
     <div className="fixed inset-0 z-60 flex items-center justify-center bg-slate-900/50 px-4">
       <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-2xl">

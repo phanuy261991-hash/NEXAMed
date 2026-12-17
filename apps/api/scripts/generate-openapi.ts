@@ -172,6 +172,10 @@ import {
   rescheduleVaccinePackDosePreviewQuerySchema,
   rescheduleVaccinePackDosePreviewSchema,
   rescheduleVaccinePackDoseRequestSchema,
+  rescheduleVaccineAppointmentRequestSchema,
+  rescheduleVaccineAppointmentResponseSchema,
+  vaccineAppointmentDosesQuerySchema,
+  vaccineAppointmentDosesResponseSchema,
   updateVaccinePackRequestSchema,
   vaccinePackDetailSchema,
   vaccinePackOtherDosesQuerySchema,
@@ -3240,6 +3244,54 @@ registry.registerPath({
     403: sellForbidden,
     404: errorResponse('Không tìm thấy (không tồn tại, chi nhánh khác hoặc công ty khác)'),
     409: errorResponse('Version không khớp (CONCURRENT_MODIFICATION) hoặc gói chưa thu tiền / đã hoàn (VACCINE_PACK_STATE)'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/vaccine-pack-appointments',
+  tags: ['vaccine'],
+  summary: 'Mũi tiêm của các lịch Tiêm chủng cả ngày ở chi nhánh trong một ngày (màn Lịch hẹn) — quyền appointment.read',
+  security: [{ bearerAuth: [] }],
+  request: { query: vaccineAppointmentDosesQuerySchema },
+  responses: {
+    200: jsonResponse('Thành công', envelope(vaccineAppointmentDosesResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền appointment.read'),
+    409: vaccinePackOffError,
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/vaccine-pack-appointments/{appointmentId}/reschedule-preview',
+  tags: ['vaccine'],
+  summary: '"Dời lịch tiêm" — xem trước: lý do chặn hoặc các mũi sẽ đổi ngày (mọi mũi trên lịch + mũi sau bị lùi)',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ appointmentId: z.string().uuid() }), query: rescheduleVaccinePackDosePreviewQuerySchema },
+  responses: {
+    200: jsonResponse('Thành công', envelope(rescheduleVaccinePackDosePreviewSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: sellForbidden,
+    404: errorResponse('Không tìm thấy (không tồn tại, không phải lịch theo gói, chi nhánh khác hoặc công ty khác)'),
+    409: errorResponse('Lịch không còn Đã đặt hoặc gói đã hoàn (VACCINE_PACK_STATE) hoặc chưa bật gói Tiêm chủng'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/vaccine-pack-appointments/{appointmentId}/reschedule',
+  tags: ['vaccine'],
+  summary: '"Dời lịch tiêm" — đổi ngày dự kiến mọi mũi trên lịch (cùng luật Đổi ngày), lịch cũ thành Đã dời; bắt buộc lý do',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ appointmentId: z.string().uuid() }), body: { content: { 'application/json': { schema: rescheduleVaccineAppointmentRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Đã dời lịch', envelope(rescheduleVaccineAppointmentResponseSchema)),
+    400: errorResponse('Thiếu lý do, ngày sớm hơn luật lịch tiêm, sau hạn dùng gói hoặc trùng ngày đang hẹn'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: sellForbidden,
+    404: errorResponse('Không tìm thấy (không tồn tại, chi nhánh khác hoặc công ty khác)'),
+    409: errorResponse('Version lịch không khớp (CONCURRENT_MODIFICATION) hoặc lịch không còn Đã đặt (VACCINE_PACK_STATE)'),
   },
 });
 

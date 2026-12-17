@@ -67,7 +67,11 @@ const SALE_DETAIL_INCLUDE = {
   items: {
     where: { deletedAt: null },
     orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
-    include: { vaccine: { select: { name: true } }, drug: { select: { id: true, name: true, manufacturerCode: true, countryOfOrigin: true, isActive: true } } },
+    include: {
+      vaccine: { select: { name: true } },
+      drug: { select: { id: true, name: true, manufacturerCode: true, countryOfOrigin: true, isActive: true } },
+      appointment: { select: { status: true } },
+    },
   },
 } satisfies Prisma.VaccinePackInclude;
 export type VaccinePackSaleRow = Prisma.VaccinePackGetPayload<{ include: typeof SALE_DETAIL_INCLUDE }>;
@@ -441,6 +445,93 @@ export class VaccinePackRepository {
   /** Khoá phiên bản gói khi Thu ngân đổi mũi theo lần đổi (không lọc chi nhánh — Thu ngân đã lọc theo hoá đơn). */
   async bumpVersion(tx: Prisma.TransactionClient, tenantId: string, packId: string, actorId: string): Promise<void> {
     await tx.vaccinePack.updateMany({ where: { tenantId, id: packId, deletedAt: null }, data: { updatedBy: actorId, version: { increment: 1 } } });
+  }
+
+  // ---------- Lịch hẹn Tiêm chủng tự đặt (lát lịch hẹn) ----------
+
+  /** Gói + người bệnh + mũi kèm trạng thái lịch hẹn đang gắn — để đặt / dời / gỡ lịch cả ngày. Không lọc chi nhánh (lịch đặt ở chi nhánh bán gói). */
+  findForAppointments(tx: Prisma.TransactionClient, tenantId: string, packId: string) {
+    return tx.vaccinePack.findFirst({
+      where: { tenantId, id: packId, deletedAt: null },
+      select: {
+        id: true,
+        status: true,
+        branchId: true,
+        expiresOn: true,
+        patient: { select: { id: true, fullName: true, phone: true } },
+        items: {
+          where: { deletedAt: null },
+          select: { id: true, plannedDate: true, appointmentId: true, appointment: { select: { status: true } } },
+        },
+      },
+    });
+  }
+
+  /** Lịch cả ngày còn "Đã đặt" của người bệnh ở ngày `dayStart` (đang gắn mũi của bất kỳ gói nào của người đó) — mỗi bệnh nhân mỗi ngày một lịch. */
+  async findPatientDayAppointmentId(tx: Prisma.TransactionClient, tenantId: string, branchId: string, patientId: string, dayStart: Date): Promise<string | null> {
+    const row = await tx.vaccinePackItem.findFirst({
+      where: {
+        tenantId,
+        deletedAt: null,
+        appointment: { branchId, isAllDay: true, status: 'SCHEDULED', deletedAt: null, scheduledAt: dayStart },
+        pack: { patientId, deletedAt: null },
+      },
+      select: { appointmentId: true },
+    });
+    return row?.appointmentId ?? null;
+  }
+
+  async setItemsAppointment(tx: Prisma.TransactionClient, tenantId: string, itemIds: readonly string[], appointmentId: string | null, actorId: string): Promise<void> {
+    if (itemIds.length === 0) return;
+    await tx.vaccinePackItem.updateMany({
+      where: { tenantId, id: { in: [...itemIds] }, deletedAt: null },
+      data: { appointmentId, updatedBy: actorId, version: { increment: 1 } },
+    });
+  }
+
+  countItemsOnAppointment(tx: Prisma.TransactionClient, tenantId: string, appointmentId: string): Promise<number> {
+    return tx.vaccinePackItem.count({ where: { tenantId, appointmentId, deletedAt: null } });
+  }
+
+  /** Gói đã thu còn hạn có mũi dự kiến từ `todayDate` (DATE) trở đi — đặt bù khi bật công tắc. */
+  async listPaidPackIdsWithUpcomingDoses(tx: Prisma.TransactionClient, tenantId: string, todayDate: Date): Promise<string[]> {
+    const rows = await tx.vaccinePack.findMany({
+      where: {
+        tenantId,
+        deletedAt: null,
+        status: 'PAID',
+        patientId: { not: null },
+        OR: [{ expiresOn: null }, { expiresOn: { gte: todayDate } }],
+        items: { some: { deletedAt: null, plannedDate: { gte: todayDate } } },
+      },
+      select: { id: true },
+    });
+    return rows.map((r) => r.id);
+  }
+
+  /** Mũi gắn lịch cả ngày của chi nhánh trong khoảng [start, end) — panel "Tiêm chủng cả ngày" ở màn Lịch hẹn. */
+  listAppointmentDoses(tx: Prisma.TransactionClient, tenantId: string, branchId: string, start: Date, end: Date) {
+    return tx.vaccinePackItem.findMany({
+      where: { tenantId, deletedAt: null, appointment: { branchId, isAllDay: true, deletedAt: null, scheduledAt: { gte: start, lt: end } } },
+      orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+      select: {
+        id: true,
+        vaccineId: true,
+        doseNo: true,
+        appointmentId: true,
+        vaccine: { select: { name: true } },
+        drug: { select: { name: true } },
+        pack: { select: { id: true, name: true, patientId: true, patient: { select: { dob: true } } } },
+      },
+    });
+  }
+
+  /** Mũi đang gắn một lịch của chi nhánh (Dời lịch từ màn Lịch hẹn). Lịch của chi nhánh khác → rỗng. */
+  findItemsOnAppointment(tx: Prisma.TransactionClient, tenantId: string, branchId: string, appointmentId: string) {
+    return tx.vaccinePackItem.findMany({
+      where: { tenantId, deletedAt: null, appointmentId, appointment: { branchId, deletedAt: null } },
+      select: { id: true, packId: true, appointment: { select: { status: true, version: true } } },
+    });
   }
 
   /** Ghi ngày dự kiến từng mũi (tính lại lúc thu). */

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Clock, Globe, Lock, PersonSimpleWalk, Phone, Plus, type Icon } from '@phosphor-icons/react';
+import { Clock, Globe, Lock, PersonSimpleWalk, Phone, Plus, Syringe, type Icon } from '@phosphor-icons/react';
 import type { AppointmentSource, AppointmentSummary, BusinessHours, DoctorOption } from '@nexamed/shared';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { APPOINTMENT_SOURCE_LABEL, APPOINTMENT_STATUS_META, getNoShowCountdownTier, isAppointmentLate, noShowCountdownTierMeta } from './appointment-status';
@@ -30,7 +30,7 @@ interface DoctorShiftBlock {
 const TIME_COL_WIDTH = 64;
 const DOCTOR_COL_MIN_WIDTH = 180;
 
-const SOURCE_ICON: Record<AppointmentSource, Icon> = { phone: Phone, online: Globe, walk_in: PersonSimpleWalk };
+const SOURCE_ICON: Record<AppointmentSource, Icon> = { phone: Phone, online: Globe, walk_in: PersonSimpleWalk, vaccine_pack: Syringe };
 
 function initials(fullName: string): string {
   return fullName
@@ -98,6 +98,8 @@ export function AppointmentGridView({
   const byDoctor = useMemo(() => {
     const map = new Map<string, AppointmentSummary[]>();
     for (const a of appointments) {
+      // Lịch cả ngày (không bác sĩ) không vào lưới — trang Lịch hẹn đã tách ra dải "Tiêm chủng cả ngày".
+      if (!a.doctorId) continue;
       const list = map.get(a.doctorId) ?? [];
       list.push(a);
       map.set(a.doctorId, list);

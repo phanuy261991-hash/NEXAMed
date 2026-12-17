@@ -1,16 +1,23 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import {
+  CLINIC_CONFIG_READER_PORT,
   planVaccinePackDates,
   VaccinePackChangeLockedError,
   VaccinePackStateError,
   vaccinePackExpiresOn,
   vaccinePackPaidUnitPrice,
+  type ClinicConfigReaderPort,
   type VaccinePackScheduleItem,
 } from '@nexamed/core';
 import type { DoseAgeBound, VaccineIntervalUnit } from '@nexamed/shared';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
 import { VaccinePackRepository } from './vaccine-pack.repository';
+import { VaccinePackAppointmentService } from './vaccine-pack-appointment.service';
+
+/** Lý do huỷ lịch hẹn tự đặt khi gói thôi hiệu lực (#341 lát lịch hẹn). */
+const APPOINTMENT_CANCEL_REVERTED = 'Gói tiêm về chờ thanh toán (thu nhầm)';
+const APPOINTMENT_CANCEL_REFUNDED = 'Gói tiêm đã hoàn tiền';
 
 /** Cột DATE ↔ `YYYY-MM-DD` (Prisma đọc/ghi DATE dưới dạng nửa đêm UTC). */
 const toDateOnly = (date: Date): string => date.toISOString().slice(0, 10);
@@ -22,7 +29,11 @@ const fromDateOnly = (date: string): Date => new Date(`${date}T00:00:00.000Z`);
  */
 @Injectable()
 export class VaccinePackPaymentService {
-  constructor(private readonly repository: VaccinePackRepository) {}
+  constructor(
+    private readonly repository: VaccinePackRepository,
+    private readonly appointments: VaccinePackAppointmentService,
+    @Inject(CLINIC_CONFIG_READER_PORT) private readonly clinicConfig: ClinicConfigReaderPort,
+  ) {}
 
   /** Thu đủ: gói "Đã thanh toán", hạn dùng = ngày thu + số tháng của gói, ngày dự kiến từng mũi tính lại từ ngày thu (giữ ngày chỉnh tay còn hợp lệ). */
   async onPaid(tx: Prisma.TransactionClient, tenantId: string, packId: string, paidAt: Date, paidOn: string, actorId: string): Promise<void> {
@@ -54,12 +65,15 @@ export class VaccinePackPaymentService {
       actorId,
     );
     await writeAuditLog(tx, tenantId, { actorId, action: 'vaccine_pack.paid', entityType: 'vaccine_pack', entityId: packId, afterJson: { status: 'PAID', expiresOn } });
+    // "Tự đặt lịch hẹn thật" (#341 lát lịch hẹn): đặt lịch cả ngày cho từng ngày tiêm, cùng transaction với tiền.
+    if (await this.clinicConfig.getVaccineAutoAppointmentInTx(tx, tenantId)) await this.appointments.bookPack(tx, tenantId, packId, actorId);
   }
 
   /** Thu nhầm: gói về "Chờ thanh toán". Gói đã có lần đổi sản phẩm (chưa huỷ) thì chặn — huỷ đổi / hoàn cả gói trước. */
   async onPaymentReverted(tx: Prisma.TransactionClient, tenantId: string, packId: string, actorId: string): Promise<void> {
     if ((await this.repository.countActiveChanges(tx, tenantId, packId)) > 0) throw new VaccinePackChangeLockedError('PACK_HAS_CHANGES');
     if ((await this.repository.revertToPending(tx, tenantId, packId, actorId)) === 0) throw new VaccinePackStateError();
+    await this.appointments.releasePack(tx, tenantId, packId, APPOINTMENT_CANCEL_REVERTED, actorId);
     await writeAuditLog(tx, tenantId, {
       actorId,
       action: 'vaccine_pack.payment_reverted',
@@ -78,6 +92,7 @@ export class VaccinePackPaymentService {
     if ((await this.repository.markRefunded(tx, tenantId, packId, actorId)) === 0) throw new VaccinePackStateError();
     const refundedChanges = await this.repository.markChargedChangesRefunded(tx, tenantId, packId, actorId);
     const cancelledChanges = await this.repository.cancelPendingChanges(tx, tenantId, { packId }, { source: 'PACK_REFUND', by: actorId, reason, at: new Date() }, actorId);
+    await this.appointments.releasePack(tx, tenantId, packId, APPOINTMENT_CANCEL_REFUNDED, actorId);
     await writeAuditLog(tx, tenantId, {
       actorId,
       action: 'vaccine_pack.refunded',

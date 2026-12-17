@@ -81,8 +81,8 @@ export interface AppointmentDayRow {
   scheduledAt: Date;
   durationMinutes: number;
   patientName: string;
-  doctorId: string;
-  doctorName: string;
+  doctorId: string | null;
+  doctorName: string | null;
   dob: string | null;
 }
 
@@ -97,12 +97,12 @@ export class DashboardRepository {
   /** Lịch hẹn hôm nay đang hiệu lực (`SCHEDULED` chưa đến, `CONVERTED` đã đến); không tính huỷ/không đến/đã dời. */
   async listAppointmentsForDay(tx: Prisma.TransactionClient, tenantId: string, branchId: string, start: Date, end: Date): Promise<AppointmentDayRow[]> {
     const rows = await tx.$queryRaw<
-      Array<{ id: string; status: AppointmentDayRow['status']; scheduled_at: Date; duration_minutes: number; full_name: string; doctor_id: string; doctor_name: string; dob: string | null }>
+      Array<{ id: string; status: AppointmentDayRow['status']; scheduled_at: Date; duration_minutes: number; full_name: string; doctor_id: string | null; doctor_name: string | null; dob: string | null }>
     >`
       SELECT a.id, a.status, a.scheduled_at, a.duration_minutes, a.full_name, a.doctor_id, COALESCE(u.display_name, u.full_name) AS doctor_name,
              to_char(p.dob, 'YYYY-MM-DD') AS dob
         FROM appointment a
-        JOIN user_account u ON u.tenant_id = a.tenant_id AND u.id = a.doctor_id
+        LEFT JOIN user_account u ON u.tenant_id = a.tenant_id AND u.id = a.doctor_id
         LEFT JOIN patient p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id
        WHERE a.tenant_id = ${tenantId}::uuid AND a.branch_id = ${branchId}::uuid AND a.deleted_at IS NULL AND a.status IN ('SCHEDULED', 'CONVERTED')
          AND a.scheduled_at >= ${start} AND a.scheduled_at < ${end}

@@ -219,3 +219,13 @@ Migration `20261216120000_vaccine_pack_change` (viết tay, forward-only). Câu 
   - Unique một phần `vaccine_pack_change_pending_item_key (tenant_id, item_id) WHERE status = 'PENDING_PAYMENT'`: mỗi mũi tối đa một lần đổi chờ thu. Index `(tenant_id, pack_id)`.
 - **`invoice_line.source_vaccine_pack_change_id`** — nguồn thứ 6 của dòng hoá đơn (dòng của phiếu "thu thêm", loại hoá đơn vẫn `VACCINE_PACK`); composite FK → `vaccine_pack_change`; CHECK `invoice_line_source_exactly_one_check` viết lại cho 6 nguồn; unique một phần `invoice_line_source_vaccine_pack_change_key` (mỗi lần đổi một dòng còn hiệu lực).
 - Mũi (`vaccine_pack_item`) đổi `drug_id` + `unit_price` khi lần đổi áp: đơn giá mới = giá đã trả cho mũi (lớn hơn trong giá cũ / giá mới).
+
+## Lịch hẹn Tiêm chủng cả ngày — `appointment.is_all_day`, `vaccine_pack_item.appointment_id` (v2.20, `docs/DECISIONS.md` #341 lát 3b mục 7, 17/12/2026)
+
+Migration `20261217100000_appointment_source_vaccine_pack` (enum `appointment_source` thêm `vaccine_pack`, tách riêng) và `20261217101000_vaccine_appointment`:
+
+- `appointment.doctor_id` cho NULL; cột `is_all_day boolean NOT NULL DEFAULT false`.
+- CHECK `appointment_all_day_check`: (`is_all_day = false` và có `doctor_id`) hoặc (`is_all_day = true`, `doctor_id` NULL, `appointment_type_code = 'TIEM_CHUNG'`). Exclusion chống trùng giờ bác sĩ bỏ qua dòng `doctor_id` NULL.
+- CHECK `appointment_vaccine_pack_source_check`: nguồn `vaccine_pack` chỉ cho lịch cả ngày.
+- `vaccine_pack_item.appointment_id uuid NULL`, FK `(tenant_id, appointment_id)` → `appointment(tenant_id, id)`, index một phần `WHERE appointment_id IS NOT NULL`. Mỗi bệnh nhân mỗi ngày một lịch, gom mọi mũi có ngày dự kiến hôm đó; chi nhánh kế thừa qua gói.
+- Cấu hình `vaccine_auto_appointment` (clinic setting, chung cả công ty, mặc định `false`).

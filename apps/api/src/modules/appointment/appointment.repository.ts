@@ -17,11 +17,16 @@ export interface CreateAppointmentData {
   reason: string | null;
   /** Mã loại lịch hẹn (#339) — đã kiểm có trong danh mục ở service. */
   appointmentTypeCode: string | null;
-  doctorId: string;
+  /** `null` CHỈ với lịch cả ngày (CHECK `appointment_all_day_check`). */
+  doctorId: string | null;
   roomId: string | null;
   scheduledAt: Date;
   durationMinutes: number;
   source: Prisma.AppointmentCreateInput['source'];
+  /** Lịch Tiêm chủng cả ngày (#341 lát lịch hẹn). */
+  isAllDay?: boolean;
+  /** Lịch tự đặt từ gói biết sẵn hồ sơ bệnh nhân; lịch đặt tay để trống (gắn lúc tiếp nhận). */
+  patientId?: string | null;
   /** Chỉ có giá trị khi lịch này sinh ra từ một lần dời lịch — xem `reschedule()` bên dưới. */
   rescheduledFromId?: string;
 }
@@ -36,7 +41,7 @@ export class AppointmentRepository {
         branchId,
         // patientId luôn null lúc tạo — đặt lịch "lead capture" không tạo/gắn patient
         // (docs/DECISIONS.md #032). Cột để sẵn cho Tiếp nhận (Sprint 3) gắn hồ sơ thật sau.
-        patientId: null,
+        patientId: data.patientId ?? null,
         bookingCode: data.bookingCode,
         fullName: data.fullName,
         phone: data.phone,
@@ -46,6 +51,7 @@ export class AppointmentRepository {
         roomId: data.roomId,
         scheduledAt: data.scheduledAt,
         durationMinutes: data.durationMinutes,
+        isAllDay: data.isAllDay ?? false,
         source: data.source,
         rescheduledFromId: data.rescheduledFromId,
         createdBy: actorId,
@@ -174,8 +180,19 @@ export class AppointmentRepository {
    * đã chọn (không lặp lại điều kiện thời gian — tránh race giữa lúc SELECT và UPDATE kéo thêm
    * dòng mới đủ điều kiện). Không kiểm `version` — job hệ thống, không có client nào giữ version cũ.
    */
-  findScheduledPastThreshold(tx: Prisma.TransactionClient, tenantId: string, cutoff: Date): Promise<Appointment[]> {
-    return tx.appointment.findMany({ where: { tenantId, status: 'SCHEDULED', deletedAt: null, scheduledAt: { lt: cutoff } } });
+  findScheduledPastThreshold(tx: Prisma.TransactionClient, tenantId: string, cutoff: Date, todayStart: Date): Promise<Appointment[]> {
+    // Lịch cả ngày (Tiêm chủng, #341) không có giờ: chỉ tính "Không đến" khi đã qua hết ngày hẹn (scheduled_at = 00:00 ngày hẹn < 00:00 hôm nay).
+    return tx.appointment.findMany({
+      where: {
+        tenantId,
+        status: 'SCHEDULED',
+        deletedAt: null,
+        OR: [
+          { isAllDay: false, scheduledAt: { lt: cutoff } },
+          { isAllDay: true, scheduledAt: { lt: todayStart } },
+        ],
+      },
+    });
   }
 
   async markNoShow(tx: Prisma.TransactionClient, tenantId: string, ids: string[], actorId: string): Promise<number> {
@@ -233,6 +250,22 @@ export class AppointmentRepository {
     const result = await tx.appointment.updateMany({
       where: { tenantId, id, version: expectedVersion, deletedAt: null, status: 'SCHEDULED' },
       data: { status: 'RESCHEDULED', updatedBy: actorId, version: { increment: 1 } },
+    });
+    return result.count;
+  }
+
+  /** Trạng thái của nhiều lịch (lịch tự đặt từ gói tiêm, #341) — id không thuộc công ty vắng trong Map. */
+  async statusesOf(tx: Prisma.TransactionClient, tenantId: string, ids: readonly string[]): Promise<Map<string, string>> {
+    if (ids.length === 0) return new Map();
+    const rows = await tx.appointment.findMany({ where: { tenantId, id: { in: [...ids] }, deletedAt: null }, select: { id: true, status: true } });
+    return new Map(rows.map((r) => [r.id, r.status]));
+  }
+
+  /** Gỡ lịch còn "Đã đặt" (dời hết mũi / gói huỷ-hoàn) — không kiểm version (thao tác hệ thống theo gói), chỉ đụng lịch còn SCHEDULED. */
+  async retire(tx: Prisma.TransactionClient, tenantId: string, id: string, status: 'RESCHEDULED' | 'CANCELLED', cancelReason: string | null, actorId: string): Promise<number> {
+    const result = await tx.appointment.updateMany({
+      where: { tenantId, id, deletedAt: null, status: 'SCHEDULED' },
+      data: { status, cancelReason, updatedBy: actorId, version: { increment: 1 } },
     });
     return result.count;
   }

@@ -14,8 +14,10 @@ import { AppointmentListView } from './AppointmentListView';
 import { AppointmentQuickCreatePanel } from './AppointmentQuickCreatePanel';
 import { LeaveAttentionPanel } from './LeaveAttentionPanel';
 import { RestrictedAppointmentDialog } from './RestrictedAppointmentDialog';
+import { VaccineDayPanel, VaccineDayStrip } from './VaccineDayPanel';
+import { useModulePackEnabled } from '../module-pack/module-pack.queries';
 import { useAppointmentTypes } from './appointment-type';
-import { useAppointmentsByDateQuery, useDoctorWorkShiftsQuery, useDoctorsQuery, useScheduleConfigQuery } from './appointment.queries';
+import { useAppointmentsByDateQuery, useDoctorWorkShiftsQuery, useDoctorsQuery, useScheduleConfigQuery, useVaccineAppointmentDosesQuery } from './appointment.queries';
 import { addDays, formatDateLabel, getVietnamTodayDateString, selectGridDoctors } from './schedule-grid.utils';
 
 /**
@@ -68,6 +70,9 @@ export function AppointmentSchedulePage() {
   const [detailMode, setDetailMode] = useState<'view' | 'edit' | 'reschedule'>('view');
   const [showUnregistered, setShowUnregistered] = useState(false);
   const [attentionOpen, setAttentionOpen] = useState(false);
+  // Panel "Tiêm chủng cả ngày" (mockup T2, #341 lát lịch hẹn) — mở bằng dải phía trên lưới; mở panel này thì đóng "Cần xử lý" và ngược lại.
+  const [vaccinePanelOpen, setVaccinePanelOpen] = useState(false);
+  const vaccinationEnabled = useModulePackEnabled('vaccination').enabled;
 
   const doctorsQuery = useDoctorsQuery();
   const scheduleConfigQuery = useScheduleConfigQuery();
@@ -76,6 +81,10 @@ export function AppointmentSchedulePage() {
 
   const doctors = doctorsQuery.data?.items ?? [];
   const dayAppointments = dayQuery.data?.items ?? [];
+  // Lịch Tiêm chủng cả ngày không có giờ/bác sĩ: không nằm trong lưới, gom vào dải + panel riêng (danh sách vẫn hiện đủ).
+  const timedAppointments = dayAppointments.filter((a): a is AppointmentSummary & { doctorId: string } => !a.isAllDay && a.doctorId !== null);
+  const allDayAppointments = dayAppointments.filter((a) => a.isAllDay);
+  const vaccineDosesQuery = useVaccineAppointmentDosesQuery(date, vaccinationEnabled && allDayAppointments.length > 0);
   const creatorScopeEnabled = scheduleConfigQuery.data?.appointmentCreatorScopeEnabled ?? false;
   const restrictedCount = dayAppointments.filter((a) => a.restricted === true).length;
   const defaultDuration = scheduleConfigQuery.data?.slotDurationMinutes ?? 15;
@@ -85,7 +94,7 @@ export function AppointmentSchedulePage() {
   const shiftsByDoctor = doctorWorkShiftsQuery.data?.byDoctorId ?? {};
   const leaveByDoctor = doctorWorkShiftsQuery.data?.leaveByDoctorId ?? {};
   // Chỉ lưới lọc bác sĩ theo ca; danh sách/panel Đặt lịch giữ nguyên `doctors` đầy đủ.
-  const gridSelection = selectGridDoctors({ doctors, shiftsByDoctor, leaveByDoctor, appointments: dayAppointments, showUnregistered });
+  const gridSelection = selectGridDoctors({ doctors, shiftsByDoctor, leaveByDoctor, appointments: timedAppointments, showUnregistered });
   const unregisteredTotal = doctors.filter((d) => (shiftsByDoctor[d.id] ?? []).length === 0).length;
   const needAttention = dayAppointments
     .filter((a) => a.doctorOnLeave === true && a.status === 'SCHEDULED')
@@ -216,7 +225,10 @@ export function AppointmentSchedulePage() {
               type="button"
               variant="danger"
               className="px-3 py-1.5 text-[13px] font-semibold"
-              onClick={() => setAttentionOpen((o) => !o)}
+              onClick={() => {
+                setAttentionOpen((o) => !o);
+                setVaccinePanelOpen(false);
+              }}
               aria-expanded={attentionOpen}
               aria-label={`${needAttention.length} lịch hẹn cần xử lý`}
             >
@@ -305,11 +317,21 @@ export function AppointmentSchedulePage() {
               onRetry={() => void dayQuery.refetch()}
             />
           )}
+          {dayQuery.isSuccess && allDayAppointments.length > 0 && (
+            <VaccineDayStrip
+              appointments={allDayAppointments}
+              open={vaccinePanelOpen}
+              onToggle={() => {
+                setVaccinePanelOpen((o) => !o);
+                setAttentionOpen(false);
+              }}
+            />
+          )}
           {dayQuery.isSuccess && (
             <div className="flex min-h-0 flex-1 gap-3">
             <AppointmentGridView
               date={date}
-              appointments={dayAppointments}
+              appointments={timedAppointments}
               doctors={gridSelection.doctors}
               businessHours={scheduleConfigQuery.data?.businessHours ?? null}
               noShowThresholdMinutes={noShowThresholdMinutes}
@@ -326,6 +348,15 @@ export function AppointmentSchedulePage() {
                 doctorNameById={doctorNameById}
                 onAction={(a, mode) => openDetail(a, mode)}
                 onClose={() => setAttentionOpen(false)}
+              />
+            )}
+            {vaccinePanelOpen && allDayAppointments.length > 0 && (
+              <VaccineDayPanel
+                date={date}
+                appointments={allDayAppointments}
+                dosesQuery={vaccinationEnabled ? vaccineDosesQuery : null}
+                onOpen={(a) => openDetail(a)}
+                onClose={() => setVaccinePanelOpen(false)}
               />
             )}
             </div>
@@ -350,7 +381,7 @@ export function AppointmentSchedulePage() {
 
       <RestrictedAppointmentDialog
         appointment={restrictedAppointment}
-        doctorName={restrictedAppointment ? (doctorNameById.get(restrictedAppointment.doctorId) ?? '—') : ''}
+        doctorName={restrictedAppointment?.doctorId ? (doctorNameById.get(restrictedAppointment.doctorId) ?? '—') : restrictedAppointment ? '—' : ''}
         onClose={() => setRestrictedAppointment(null)}
       />
 

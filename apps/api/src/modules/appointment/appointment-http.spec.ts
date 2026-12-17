@@ -999,7 +999,8 @@ describe('HTTP e2e — /api/v1/appointments', () => {
       expect(res.status).toBe(404);
     });
 
-    it('thiếu trường bắt buộc (doctorId) → 400 VALIDATION_ERROR', async () => {
+    // doctorId không còn bắt buộc ở schema (lịch Tiêm chủng cả ngày dời không bác sĩ, #341 lát lịch hẹn) — lịch thường thiếu bác sĩ do máy chủ chặn.
+    it('lịch thường thiếu bác sĩ (doctorId) → 422 APPOINTMENT_DOCTOR_REQUIRED', async () => {
       const created = await request(app.getHttpServer())
         .post('/api/v1/appointments')
         .set(authed(receptionistToken))
@@ -1011,8 +1012,8 @@ describe('HTTP e2e — /api/v1/appointments', () => {
         .set(authed(receptionistToken))
         .send({ scheduledAt: isoAt(16, 0, 23), version: 1 });
 
-      expect(res.status).toBe(400);
-      expect(res.body.error.code).toBe('VALIDATION_ERROR');
+      expect(res.status).toBe(422);
+      expect(res.body.error.code).toBe('APPOINTMENT_DOCTOR_REQUIRED');
     });
   });
 

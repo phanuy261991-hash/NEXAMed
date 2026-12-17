@@ -131,7 +131,7 @@ export type BusinessHours = z.infer<typeof businessHoursSchema>;
 /** Ô số ngày ở mục "Tiêm chủng" của Cấu hình phòng khám (#341 mục 6). */
 export const vaccineSettingDaysSchema = z.number().int().min(1).max(30);
 /** Mặc định khi công ty chưa cấu hình: giữ gói chờ thu 7 ngày, "Sắp đến" trong 7 ngày (#341). */
-export const DEFAULT_VACCINATION_SETTINGS = { vaccinePackHoldDays: 7, vaccineDoseSoonDays: 7 } as const;
+export const DEFAULT_VACCINATION_SETTINGS = { vaccinePackHoldDays: 7, vaccineDoseSoonDays: 7, vaccineAutoAppointment: false } as const;
 
 /**
  * `businessHours: null` = chưa cấu hình (chưa từng lưu vào `tenant_setting`).
@@ -431,6 +431,11 @@ export const clinicSettingsSchema = z.object({
    */
   vaccinePackHoldDays: vaccineSettingDaysSchema,
   vaccineDoseSoonDays: vaccineSettingDaysSchema,
+  /**
+   * "Tự đặt lịch hẹn thật" (#341 lát lịch hẹn, mặc định TẮT): thu tiền gói xong thì đặt lịch cả ngày cho mỗi ngày tiêm theo ngày dự kiến. Bật lên thì đặt luôn cho các mũi
+   * từ hôm nay của gói đã thu; tắt thì giữ lịch đã đặt.
+   */
+  vaccineAutoAppointment: z.boolean(),
 });
 export type ClinicSettings = z.infer<typeof clinicSettingsSchema>;
 
@@ -494,6 +499,7 @@ export const updateClinicSettingsRequestSchema = z.object({
   allowOverReceipt: z.boolean().optional(),
   vaccinePackHoldDays: vaccineSettingDaysSchema.optional(),
   vaccineDoseSoonDays: vaccineSettingDaysSchema.optional(),
+  vaccineAutoAppointment: z.boolean().optional(),
 });
 export type UpdateClinicSettingsRequest = z.infer<typeof updateClinicSettingsRequestSchema>;
 

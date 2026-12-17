@@ -4,6 +4,7 @@ import { ClinicModule } from '../clinic/clinic.module';
 import { PatientModule } from '../patient/patient.module';
 import { VaccineModule } from './vaccine.module';
 import { VaccinePackSaleController } from './vaccine-pack-sale.controller';
+import { VaccinePackAppointmentController } from './vaccine-pack-appointment.controller';
 import { VaccinePackAutoCancelJob } from './vaccine-pack-auto-cancel.job';
 import { VaccinePackChangeService } from './vaccine-pack-change.service';
 import { VaccinePackPatientService } from './vaccine-pack-patient.service';
@@ -16,7 +17,7 @@ import { VaccinePackSaleService } from './vaccine-pack-sale.service';
  */
 @Module({
   imports: [VaccineModule, BillingModule, ClinicModule, PatientModule],
-  controllers: [VaccinePackSaleController],
+  controllers: [VaccinePackSaleController, VaccinePackAppointmentController],
   providers: [VaccinePackSaleService, VaccinePackPatientService, VaccinePackChangeService, VaccinePackAutoCancelJob],
 })
 export class VaccinePackSaleModule {}

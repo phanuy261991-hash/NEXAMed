@@ -3488,15 +3488,16 @@ export interface paths {
                                     reason: string | null;
                                     appointmentTypeCode: string | null;
                                     /** Format: uuid */
-                                    doctorId: string;
+                                    doctorId: string | null;
                                     /** Format: uuid */
                                     roomId: string | null;
                                     scheduledAt: string;
+                                    isAllDay: boolean;
                                     durationMinutes: number;
                                     /** @enum {string} */
                                     status: "SCHEDULED" | "CANCELLED" | "NO_SHOW" | "CONVERTED" | "RESCHEDULED";
                                     /** @enum {string|null} */
-                                    source: "walk_in" | "phone" | "online" | null;
+                                    source: "walk_in" | "phone" | "online" | "vaccine_pack" | null;
                                     cancelReason: string | null;
                                     /** Format: uuid */
                                     rescheduledFromId: string | null;
@@ -3557,7 +3558,8 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** Format: uuid */
-                        doctorId: string;
+                        doctorId?: string;
+                        isAllDay?: boolean;
                         /** Format: uuid */
                         roomId?: string;
                         fullName: string;
@@ -3592,15 +3594,16 @@ export interface paths {
                                 reason: string | null;
                                 appointmentTypeCode: string | null;
                                 /** Format: uuid */
-                                doctorId: string;
+                                doctorId: string | null;
                                 /** Format: uuid */
                                 roomId: string | null;
                                 scheduledAt: string;
+                                isAllDay: boolean;
                                 durationMinutes: number;
                                 /** @enum {string} */
                                 status: "SCHEDULED" | "CANCELLED" | "NO_SHOW" | "CONVERTED" | "RESCHEDULED";
                                 /** @enum {string|null} */
-                                source: "walk_in" | "phone" | "online" | null;
+                                source: "walk_in" | "phone" | "online" | "vaccine_pack" | null;
                                 cancelReason: string | null;
                                 /** Format: uuid */
                                 rescheduledFromId: string | null;
@@ -3869,6 +3872,7 @@ export interface paths {
                                 allowOverReceipt: boolean;
                                 vaccinePackHoldDays: number;
                                 vaccineDoseSoonDays: number;
+                                vaccineAutoAppointment: boolean;
                             };
                             meta: Record<string, never>;
                         };
@@ -4116,15 +4120,16 @@ export interface paths {
                                 reason: string | null;
                                 appointmentTypeCode: string | null;
                                 /** Format: uuid */
-                                doctorId: string;
+                                doctorId: string | null;
                                 /** Format: uuid */
                                 roomId: string | null;
                                 scheduledAt: string;
+                                isAllDay: boolean;
                                 durationMinutes: number;
                                 /** @enum {string} */
                                 status: "SCHEDULED" | "CANCELLED" | "NO_SHOW" | "CONVERTED" | "RESCHEDULED";
                                 /** @enum {string|null} */
-                                source: "walk_in" | "phone" | "online" | null;
+                                source: "walk_in" | "phone" | "online" | "vaccine_pack" | null;
                                 cancelReason: string | null;
                                 /** Format: uuid */
                                 rescheduledFromId: string | null;
@@ -4233,15 +4238,16 @@ export interface paths {
                                 reason: string | null;
                                 appointmentTypeCode: string | null;
                                 /** Format: uuid */
-                                doctorId: string;
+                                doctorId: string | null;
                                 /** Format: uuid */
                                 roomId: string | null;
                                 scheduledAt: string;
+                                isAllDay: boolean;
                                 durationMinutes: number;
                                 /** @enum {string} */
                                 status: "SCHEDULED" | "CANCELLED" | "NO_SHOW" | "CONVERTED" | "RESCHEDULED";
                                 /** @enum {string|null} */
-                                source: "walk_in" | "phone" | "online" | null;
+                                source: "walk_in" | "phone" | "online" | "vaccine_pack" | null;
                                 cancelReason: string | null;
                                 /** Format: uuid */
                                 rescheduledFromId: string | null;
@@ -4380,15 +4386,16 @@ export interface paths {
                                 reason: string | null;
                                 appointmentTypeCode: string | null;
                                 /** Format: uuid */
-                                doctorId: string;
+                                doctorId: string | null;
                                 /** Format: uuid */
                                 roomId: string | null;
                                 scheduledAt: string;
+                                isAllDay: boolean;
                                 durationMinutes: number;
                                 /** @enum {string} */
                                 status: "SCHEDULED" | "CANCELLED" | "NO_SHOW" | "CONVERTED" | "RESCHEDULED";
                                 /** @enum {string|null} */
-                                source: "walk_in" | "phone" | "online" | null;
+                                source: "walk_in" | "phone" | "online" | "vaccine_pack" | null;
                                 cancelReason: string | null;
                                 /** Format: uuid */
                                 rescheduledFromId: string | null;
@@ -4515,15 +4522,16 @@ export interface paths {
                                 reason: string | null;
                                 appointmentTypeCode: string | null;
                                 /** Format: uuid */
-                                doctorId: string;
+                                doctorId: string | null;
                                 /** Format: uuid */
                                 roomId: string | null;
                                 scheduledAt: string;
+                                isAllDay: boolean;
                                 durationMinutes: number;
                                 /** @enum {string} */
                                 status: "SCHEDULED" | "CANCELLED" | "NO_SHOW" | "CONVERTED" | "RESCHEDULED";
                                 /** @enum {string|null} */
-                                source: "walk_in" | "phone" | "online" | null;
+                                source: "walk_in" | "phone" | "online" | "vaccine_pack" | null;
                                 cancelReason: string | null;
                                 /** Format: uuid */
                                 rescheduledFromId: string | null;
@@ -4644,15 +4652,16 @@ export interface paths {
                                 reason: string | null;
                                 appointmentTypeCode: string | null;
                                 /** Format: uuid */
-                                doctorId: string;
+                                doctorId: string | null;
                                 /** Format: uuid */
                                 roomId: string | null;
                                 scheduledAt: string;
+                                isAllDay: boolean;
                                 durationMinutes: number;
                                 /** @enum {string} */
                                 status: "SCHEDULED" | "CANCELLED" | "NO_SHOW" | "CONVERTED" | "RESCHEDULED";
                                 /** @enum {string|null} */
-                                source: "walk_in" | "phone" | "online" | null;
+                                source: "walk_in" | "phone" | "online" | "vaccine_pack" | null;
                                 cancelReason: string | null;
                                 /** Format: uuid */
                                 rescheduledFromId: string | null;
@@ -4742,7 +4751,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** Format: uuid */
-                        doctorId: string;
+                        doctorId?: string;
                         /** Format: date-time */
                         scheduledAt: string;
                         version: number;
@@ -4768,15 +4777,16 @@ export interface paths {
                                 reason: string | null;
                                 appointmentTypeCode: string | null;
                                 /** Format: uuid */
-                                doctorId: string;
+                                doctorId: string | null;
                                 /** Format: uuid */
                                 roomId: string | null;
                                 scheduledAt: string;
+                                isAllDay: boolean;
                                 durationMinutes: number;
                                 /** @enum {string} */
                                 status: "SCHEDULED" | "CANCELLED" | "NO_SHOW" | "CONVERTED" | "RESCHEDULED";
                                 /** @enum {string|null} */
-                                source: "walk_in" | "phone" | "online" | null;
+                                source: "walk_in" | "phone" | "online" | "vaccine_pack" | null;
                                 cancelReason: string | null;
                                 /** Format: uuid */
                                 rescheduledFromId: string | null;
@@ -22167,6 +22177,7 @@ export interface paths {
                                             fromProductName: string;
                                             changedAt: string;
                                         } | null;
+                                        appointmentScheduled: boolean;
                                     }[];
                                     version: number;
                                     /** Format: uuid */
@@ -22478,6 +22489,7 @@ export interface paths {
                                         fromProductName: string;
                                         changedAt: string;
                                     } | null;
+                                    appointmentScheduled: boolean;
                                 }[];
                                 version: number;
                                 /** Format: uuid */
@@ -22551,6 +22563,353 @@ export interface paths {
                     };
                 };
                 /** @description Version không khớp (CONCURRENT_MODIFICATION) hoặc gói chưa thu tiền / đã hoàn (VACCINE_PACK_STATE) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vaccine-pack-appointments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mũi tiêm của các lịch Tiêm chủng cả ngày ở chi nhánh trong một ngày (màn Lịch hẹn) — quyền appointment.read */
+        get: {
+            parameters: {
+                query: {
+                    date: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    appointmentId: string;
+                                    /** Format: uuid */
+                                    patientId: string;
+                                    dob: string;
+                                    doses: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        /** Format: uuid */
+                                        packId: string;
+                                        packName: string;
+                                        vaccineName: string;
+                                        doseNo: number;
+                                        doseCount: number;
+                                        productName: string | null;
+                                    }[];
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền appointment.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Công ty chưa bật gói "Tiêm chủng & vắc-xin" (MODULE_NOT_ENABLED) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vaccine-pack-appointments/{appointmentId}/reschedule-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** "Dời lịch tiêm" — xem trước: lý do chặn hoặc các mũi sẽ đổi ngày (mọi mũi trên lịch + mũi sau bị lùi) */
+        get: {
+            parameters: {
+                query: {
+                    plannedDate: string;
+                };
+                header?: never;
+                path: {
+                    appointmentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                blockedReason: string | null;
+                                changes: {
+                                    /** Format: uuid */
+                                    itemId: string;
+                                    vaccineName: string;
+                                    doseNo: number;
+                                    doseCount: number;
+                                    from: string;
+                                    to: string;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền vaccine_pack.sell */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, không phải lịch theo gói, chi nhánh khác hoặc công ty khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Lịch không còn Đã đặt hoặc gói đã hoàn (VACCINE_PACK_STATE) hoặc chưa bật gói Tiêm chủng */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vaccine-pack-appointments/{appointmentId}/reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Dời lịch tiêm" — đổi ngày dự kiến mọi mũi trên lịch (cùng luật Đổi ngày), lịch cũ thành Đã dời; bắt buộc lý do */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    appointmentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        plannedDate: string;
+                        reason: string;
+                        version: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Đã dời lịch */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                appointmentId: string | null;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu lý do, ngày sớm hơn luật lịch tiêm, sau hạn dùng gói hoặc trùng ngày đang hẹn */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền vaccine_pack.sell */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, chi nhánh khác hoặc công ty khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Version lịch không khớp (CONCURRENT_MODIFICATION) hoặc lịch không còn Đã đặt (VACCINE_PACK_STATE) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -22845,6 +23204,7 @@ export interface paths {
                                             fromProductName: string;
                                             changedAt: string;
                                         } | null;
+                                        appointmentScheduled: boolean;
                                     }[];
                                     version: number;
                                     /** Format: uuid */
@@ -23067,6 +23427,7 @@ export interface paths {
                                         fromProductName: string;
                                         changedAt: string;
                                     } | null;
+                                    appointmentScheduled: boolean;
                                 }[];
                                 version: number;
                                 /** Format: uuid */
@@ -27280,6 +27641,7 @@ export interface paths {
                                 allowOverReceipt: boolean;
                                 vaccinePackHoldDays: number;
                                 vaccineDoseSoonDays: number;
+                                vaccineAutoAppointment: boolean;
                             };
                             meta: Record<string, never>;
                         };
@@ -27416,6 +27778,7 @@ export interface paths {
                         allowOverReceipt?: boolean;
                         vaccinePackHoldDays?: number;
                         vaccineDoseSoonDays?: number;
+                        vaccineAutoAppointment?: boolean;
                     };
                 };
             };
@@ -27511,6 +27874,7 @@ export interface paths {
                                 allowOverReceipt: boolean;
                                 vaccinePackHoldDays: number;
                                 vaccineDoseSoonDays: number;
+                                vaccineAutoAppointment: boolean;
                             };
                             meta: Record<string, never>;
                         };

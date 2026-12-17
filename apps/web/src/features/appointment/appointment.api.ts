@@ -10,6 +10,10 @@ import type {
   ListDoctorsResponse,
   MarkNoShowRequest,
   RescheduleAppointmentRequest,
+  RescheduleVaccineAppointmentRequest,
+  RescheduleVaccineAppointmentResponse,
+  RescheduleVaccinePackDosePreview,
+  VaccineAppointmentDosesResponse,
 } from '@nexamed/shared';
 import { getApiClient, unwrap } from '../../shared/api/client';
 
@@ -81,4 +85,22 @@ export async function getDoctorWorkShifts(date: string): Promise<DoctorWorkShift
   return unwrap(
     await getApiClient().GET('/api/v1/appointments/doctor-work-shifts', { params: { query: { date } } }),
   ) as DoctorWorkShiftsForDateResponse;
+}
+
+/** Mũi tiêm của các lịch Tiêm chủng cả ngày trong ngày (#341 lát lịch hẹn) — quyền `appointment.read`, chỉ gọi khi công ty bật gói Tiêm chủng. */
+export async function listVaccineAppointmentDoses(date: string): Promise<VaccineAppointmentDosesResponse> {
+  return unwrap(await getApiClient().GET('/api/v1/vaccine-pack-appointments', { params: { query: { date } } })) as VaccineAppointmentDosesResponse;
+}
+
+export async function previewVaccineAppointmentReschedule(appointmentId: string, plannedDate: string): Promise<RescheduleVaccinePackDosePreview> {
+  return unwrap(
+    await getApiClient().GET('/api/v1/vaccine-pack-appointments/{appointmentId}/reschedule-preview', { params: { path: { appointmentId }, query: { plannedDate } } }),
+  ) as RescheduleVaccinePackDosePreview;
+}
+
+/** "Dời lịch tiêm" = đổi ngày dự kiến mọi mũi trên lịch (quyền `vaccine_pack.sell`). */
+export async function rescheduleVaccineAppointment(appointmentId: string, body: RescheduleVaccineAppointmentRequest): Promise<RescheduleVaccineAppointmentResponse> {
+  return unwrap(
+    await getApiClient().POST('/api/v1/vaccine-pack-appointments/{appointmentId}/reschedule', { params: { path: { appointmentId } }, body }),
+  ) as RescheduleVaccineAppointmentResponse;
 }

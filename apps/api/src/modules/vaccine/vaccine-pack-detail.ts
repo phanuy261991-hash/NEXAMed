@@ -102,6 +102,7 @@ export function toPatientVaccinePack(
           }
         : null,
       lastChange: applied ? { fromProductName: applied.fromDrug.name, changedAt: applied.appliedAt!.toISOString() } : null,
+      appointmentScheduled: row.items.find((i) => i.id === item.id)?.appointment?.status === 'SCHEDULED',
     };
   });
   const base = { ...detail, items, branchId: row.branchId, amountHidden, topUpPendingAmount: sumPositive(['PENDING_PAYMENT']), topUpPaidAmount: sumPositive(['APPLIED', 'REFUNDED']) };

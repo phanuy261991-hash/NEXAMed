@@ -1,4 +1,5 @@
-import type { AppointmentSource, AppointmentStatus } from '@nexamed/shared';
+import type { AppointmentSource, AppointmentStatus, VaccineAppointmentDose } from '@nexamed/shared';
+import type { StatusBadgeTone } from '../../shared/ui/StatusBadge';
 
 /**
  * Màu theo trạng thái — đúng token "Tín hiệu Y tế" ở .claude/docs/ui-guidelines.md mục 2.1
@@ -67,10 +68,20 @@ export const APPOINTMENT_STATUS_META: Record<
   },
 };
 
+/** Tông `StatusBadge` theo trạng thái (panel "Tiêm chủng cả ngày", #341 lát lịch hẹn) — cùng màu đặc `badgeBg` ở trên. */
+export const APPOINTMENT_STATUS_TONE: Record<AppointmentStatus, StatusBadgeTone> = {
+  SCHEDULED: 'info',
+  CONVERTED: 'success',
+  NO_SHOW: 'warning',
+  CANCELLED: 'neutral',
+  RESCHEDULED: 'neutral',
+};
+
 export const APPOINTMENT_SOURCE_LABEL: Record<AppointmentSource, string> = {
   phone: 'Điện thoại',
   online: 'Online',
   walk_in: 'Walk-in',
+  vaccine_pack: 'Gói tiêm',
 };
 
 /** Ngưỡng cảnh báo spam theo SĐT — 5 lần huỷ trở lên (docs/DECISIONS.md #032, đã chốt với chủ dự
@@ -86,8 +97,9 @@ export const APPOINTMENT_SPAM_CANCELLED_THRESHOLD = 5;
  * đồng bộ với đúng ngưỡng cấu hình được ở pill "Lịch hẹn", tránh lệch giữa cảnh báo thị giác và
  * ngưỡng job nền tự động đánh dấu thật sự dùng.
  */
-export function isAppointmentLate(status: AppointmentStatus, scheduledAt: string, thresholdMinutes: number): boolean {
-  if (status !== 'SCHEDULED') return false;
+export function isAppointmentLate(status: AppointmentStatus, scheduledAt: string, thresholdMinutes: number, isAllDay = false): boolean {
+  // Lịch Tiêm chủng cả ngày (#341 lát lịch hẹn) không có giờ hẹn nên không "trễ" trong ngày.
+  if (status !== 'SCHEDULED' || isAllDay) return false;
   const diffMinutes = (Date.now() - new Date(scheduledAt).getTime()) / 60_000;
   return diffMinutes > thresholdMinutes;
 }
@@ -112,8 +124,9 @@ export function getNoShowCountdownTier(
   scheduledAt: string,
   thresholdMinutes: number,
   autoEnabled: boolean,
+  isAllDay = false,
 ): NoShowCountdownTier | null {
-  if (!autoEnabled || status !== 'SCHEDULED') return null;
+  if (!autoEnabled || status !== 'SCHEDULED' || isAllDay) return null;
   const elapsedMinutes = (Date.now() - new Date(scheduledAt).getTime()) / 60_000;
   const remainingMinutes = thresholdMinutes - elapsedMinutes;
   if (remainingMinutes <= 0) return null;
@@ -125,4 +138,9 @@ export function getNoShowCountdownTier(
 
 export function noShowCountdownTierMeta(tier: NoShowCountdownTier) {
   return COUNTDOWN_TIER_META[tier];
+}
+
+/** Một dòng mũi tiêm của lịch Tiêm chủng cả ngày: "6 trong 1 · mũi 2/4 · Hexaxim" (mockup T2/T3). */
+export function formatVaccineDoseLine(d: Pick<VaccineAppointmentDose, 'vaccineName' | 'doseNo' | 'doseCount' | 'productName'>): string {
+  return [d.vaccineName, `mũi ${d.doseNo}/${d.doseCount}`, d.productName].filter(Boolean).join(' · ');
 }

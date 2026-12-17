@@ -1,5 +1,12 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { CancelAppointmentRequest, CreateAppointmentRequest, EditAppointmentRequest, MarkNoShowRequest, RescheduleAppointmentRequest } from '@nexamed/shared';
+import type {
+  CancelAppointmentRequest,
+  CreateAppointmentRequest,
+  EditAppointmentRequest,
+  MarkNoShowRequest,
+  RescheduleAppointmentRequest,
+  RescheduleVaccineAppointmentRequest,
+} from '@nexamed/shared';
 import { useAppConfig } from '../../app/AppConfigProvider';
 import { queryKey } from '../../shared/api/query-keys';
 import { STALE_OPTIONS_MS, STALE_REFERENCE_MS } from '../../shared/api/stale-time';
@@ -16,6 +23,9 @@ import {
   lookupAppointmentByPhone,
   markNoShow,
   rescheduleAppointment,
+  listVaccineAppointmentDoses,
+  previewVaccineAppointmentReschedule,
+  rescheduleVaccineAppointment,
 } from './appointment.api';
 
 /** Chế độ lưới (S2-09) — một ngày/tenant chỉ vài chục lịch hẹn, không cần phân trang thật.
@@ -150,5 +160,42 @@ export function useMarkNoShowMutation() {
   return useMutation({
     mutationFn: ({ id, body }: { id: string; body: MarkNoShowRequest }) => markNoShow(id, body),
     onSuccess: () => void invalidate(),
+  });
+}
+
+/** Mũi tiêm của lịch Tiêm chủng cả ngày (dải + panel + chi tiết lịch). Khoá nằm dưới `appointment` nên mọi thao tác lịch hẹn làm mới theo. */
+export function useVaccineAppointmentDosesQuery(date: string, enabled: boolean) {
+  const { tenantId } = useAppConfig();
+  return useQuery({
+    queryKey: queryKey(tenantId, 'appointment', 'vaccine-doses', date),
+    queryFn: () => listVaccineAppointmentDoses(date),
+    enabled,
+    refetchInterval: AUTO_REFRESH_INTERVAL_MS,
+  });
+}
+
+export function useVaccineAppointmentReschedulePreviewQuery(appointmentId: string, plannedDate: string | null) {
+  const { tenantId } = useAppConfig();
+  return useQuery({
+    queryKey: queryKey(tenantId, 'appointment', 'vaccine-reschedule-preview', appointmentId, plannedDate ?? undefined),
+    queryFn: () => previewVaccineAppointmentReschedule(appointmentId, plannedDate!),
+    enabled: plannedDate !== null,
+    staleTime: 0,
+    retry: false,
+  });
+}
+
+/** Dời lịch tiêm đổi luôn ngày mũi → làm mới lịch hẹn, gói tiêm (màn Bán gói) và tab Tiêm chủng ở hồ sơ. */
+export function useRescheduleVaccineAppointmentMutation() {
+  const { tenantId } = useAppConfig();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ appointmentId, body }: { appointmentId: string; body: RescheduleVaccineAppointmentRequest }) => rescheduleVaccineAppointment(appointmentId, body),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'appointment') }),
+        queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'vaccine-pack') }),
+        queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'vaccine-pack-patient') }),
+      ]),
   });
 }
