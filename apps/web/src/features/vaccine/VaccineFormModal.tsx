@@ -7,7 +7,7 @@ import { Button } from '../../shared/ui/Button';
 import { ModalHeader } from '../../shared/ui/ModalHeader';
 import { RecordFormNotice } from '../../shared/ui/RecordFormNotice';
 import { SaveFlashBanner } from '../../shared/ui/SaveFlashBanner';
-import { VACCINE_DISEASE_MAX, VACCINE_NAME_MAX, vaccineInputClassName } from './vaccine-form';
+import { VACCINE_ADVICE_MAX, VACCINE_DISEASE_MAX, VACCINE_NAME_MAX, vaccineInputClassName } from './vaccine-form';
 
 /**
  * "Thêm vắc-xin" (vắc-xin phòng bệnh do phòng khám tự thêm, `source = CUSTOM`). Lịch mũi và sản phẩm thêm sau ở màn chi tiết.
@@ -24,11 +24,12 @@ export function VaccineFormModal({
 }) {
   const [name, setName] = useState('');
   const [disease, setDisease] = useState('');
+  const [advice, setAdvice] = useState('');
   const { flashVisible, triggerFlash } = useSaveFlash();
   const { saveError, run } = useSaveAttempt();
   const isInvalid = name.trim() === '';
 
-  const buildRequest = (): CreateVaccineRequest => ({ name: name.trim(), disease: disease.trim() === '' ? null : disease.trim() });
+  const buildRequest = (): CreateVaccineRequest => ({ name: name.trim(), disease: disease.trim() === '' ? null : disease.trim(), postVaccinationAdvice: advice.trim() === '' ? null : advice.trim() });
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -41,6 +42,7 @@ export function VaccineFormModal({
     if (!(await run(() => onSubmit(buildRequest())))) return;
     setName('');
     setDisease('');
+    setAdvice('');
     triggerFlash();
   }
 
@@ -61,6 +63,12 @@ export function VaccineFormModal({
               Phòng bệnh
             </label>
             <input id="vaccine-disease" maxLength={VACCINE_DISEASE_MAX} value={disease} onChange={(e) => setDisease(e.target.value)} placeholder="Ví dụ: Viêm gan B" className={vaccineInputClassName} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="vaccine-advice" className="text-sm font-semibold text-slate-800">
+              Dặn dò sau tiêm
+            </label>
+            <textarea id="vaccine-advice" rows={2} maxLength={VACCINE_ADVICE_MAX} value={advice} onChange={(e) => setAdvice(e.target.value)} placeholder="In thêm dưới dặn dò chung trên phiếu xác nhận sau tiêm" className={vaccineInputClassName} />
           </div>
         </div>
         <RecordFormNotice saveError={saveError} />

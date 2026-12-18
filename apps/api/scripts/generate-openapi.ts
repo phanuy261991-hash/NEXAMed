@@ -616,6 +616,14 @@ import {
   getClinicalOrderResponseSchema,
   getVaccinationOrderResponseSchema,
   getVaccinationQueueResponseSchema,
+  getVaccinationWatchQuerySchema,
+  getVaccinationWatchResponseSchema,
+  completeVaccinationObservationRequestSchema,
+  completeVaccinationObservationResponseSchema,
+  vaccinationConfirmationSchema,
+  getVaccinationBookResponseSchema,
+  createExternalVaccinationRequestSchema,
+  amendVaccinationRecordRequestSchema,
   getVaccinationStationsResponseSchema,
   getVaccinationAdministerResponseSchema,
   startVaccinationSessionRequestSchema,
@@ -8722,6 +8730,96 @@ registry.registerPath({
   security: [{ bearerAuth: [] }],
   request: { params: vaccinationQueueItemParams, body: { content: { 'application/json': { schema: notGivenVaccinationRequestSchema } } } },
   responses: { 200: jsonResponse('Đã ghi', envelope(getVaccinationQueueResponseSchema)), 409: errorResponse('Chưa chọn bàn, mũi chưa thu / đã tiêm / bàn khác đang nhận (VACCINATION_QUEUE_CONFLICT)'), ...vaccinationQueueCommon },
+});
+
+// ---- Theo dõi sau tiêm + sổ tiêm ở hồ sơ (#341 lát 4c) ----
+const vaccinationRecordParams = z.object({ recordId: z.string().uuid() });
+const vaccinationPatientParams = z.object({ patientId: z.string().uuid() });
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/vaccination-watch',
+  tags: ['vaccination-watch'],
+  summary: 'Theo dõi sau tiêm: mũi tiêm hôm nay ở chi nhánh chưa hoàn thành theo dõi (mặc định phòng đang trực; ALL = tất cả phòng tiêm)',
+  security: [{ bearerAuth: [] }],
+  request: { query: getVaccinationWatchQuerySchema },
+  responses: { 200: jsonResponse('Thành công', envelope(getVaccinationWatchResponseSchema)), 409: errorResponse('Chưa bật gói Tiêm chủng'), ...vaccinationQueueCommon },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/vaccination-watch/records/{recordId}/complete',
+  tags: ['vaccination-watch'],
+  summary: '"Hoàn thành tiêm": kết quả theo dõi đã ký + số phiếu xác nhận; chưa đủ số phút thì bắt buộc lý do về trước giờ',
+  security: [{ bearerAuth: [] }],
+  request: { params: vaccinationRecordParams, query: getVaccinationWatchQuerySchema, body: { content: { 'application/json': { schema: completeVaccinationObservationRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Đã hoàn thành', envelope(completeVaccinationObservationResponseSchema)),
+    409: errorResponse('Mũi đã hoàn thành theo dõi (VACCINATION_RECORD_CONFLICT) hoặc chưa bật gói Tiêm chủng'),
+    422: errorResponse('Về trước giờ thiếu lý do (VACCINATION_RECORD_INVALID)'),
+    ...vaccinationQueueCommon,
+  },
+});
+
+const vaccinationRecordCommon = {
+  401: errorResponse('Thiếu hoặc sai access token'),
+  404: errorResponse('Không tìm thấy (không tồn tại, thuộc công ty khác)'),
+};
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/vaccination-records/patient/{patientId}',
+  tags: ['vaccination-records'],
+  summary: 'Sổ tiêm của bệnh nhân (mọi chi nhánh): các mũi, lịch sử đính chính, gợi ý mũi kế tiếp theo ngày sinh',
+  security: [{ bearerAuth: [] }],
+  request: { params: vaccinationPatientParams },
+  responses: { 200: jsonResponse('Thành công', envelope(getVaccinationBookResponseSchema)), 403: errorResponse('Không có quyền patient.read'), 409: errorResponse('Chưa bật gói Tiêm chủng'), ...vaccinationRecordCommon },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/vaccination-records/patient/{patientId}',
+  tags: ['vaccination-records'],
+  summary: '"Ghi mũi đã tiêm nơi khác": không lô / sản phẩm / tiền / kho, khoá sau khi lưu',
+  security: [{ bearerAuth: [] }],
+  request: { params: vaccinationPatientParams, body: { content: { 'application/json': { schema: createExternalVaccinationRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Đã ghi', envelope(getVaccinationBookResponseSchema)),
+    403: errorResponse('Không có quyền vaccination.record'),
+    422: errorResponse('Mũi ngoài lịch, ngày ở tương lai hoặc trước ngày sinh (VACCINATION_RECORD_INVALID)'),
+    ...vaccinationRecordCommon,
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/vaccination-records/{recordId}/amend',
+  tags: ['vaccination-records'],
+  summary: 'Đính chính một dòng sổ tiêm (lý do bắt buộc): bản mới trỏ bản cũ, bản cũ xoá mềm',
+  security: [{ bearerAuth: [] }],
+  request: { params: vaccinationRecordParams, body: { content: { 'application/json': { schema: amendVaccinationRecordRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Đã đính chính', envelope(getVaccinationBookResponseSchema)),
+    403: errorResponse('Không có quyền vaccination.record'),
+    409: errorResponse('Lệch phiên bản, mũi của chi nhánh khác hoặc chưa hoàn thành theo dõi (VACCINATION_RECORD_CONFLICT)'),
+    422: errorResponse('Dữ liệu đính chính không hợp lệ (VACCINATION_RECORD_INVALID)'),
+    ...vaccinationRecordCommon,
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/vaccination-records/{recordId}/confirmation',
+  tags: ['vaccination-records'],
+  summary: 'Dữ liệu in lại phiếu xác nhận sau tiêm',
+  security: [{ bearerAuth: [] }],
+  request: { params: vaccinationRecordParams },
+  responses: {
+    200: jsonResponse('Thành công', envelope(vaccinationConfirmationSchema)),
+    403: errorResponse('Không có quyền patient.read'),
+    409: errorResponse('Mũi chưa hoàn thành theo dõi (VACCINATION_RECORD_CONFLICT)'),
+    ...vaccinationRecordCommon,
+  },
 });
 
 registry.registerPath({

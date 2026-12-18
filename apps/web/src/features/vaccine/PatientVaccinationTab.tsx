@@ -19,6 +19,7 @@ import { getVietnamTodayDateString } from '../appointment/schedule-grid.utils';
 import { useAuthStore } from '../auth/auth.store';
 import { useHasPermission } from '../auth/usePermission';
 import { useBranchCapabilities } from '../branch/specialty-capabilities';
+import { VaccinationBookPane } from '../vaccination-record/VaccinationBookPane';
 import { useProductNameLookup, type ProductNameLookup } from './useProductNameLookup';
 import { productLabel } from './vaccine-pack-form';
 import { DOSE_STATE_BADGE, doseState, PACK_STATE_BADGE, patientPackState, splitPatientPacks, type PatientPackState } from './vaccine-pack-patient';
@@ -40,11 +41,44 @@ export interface VaccinePackSaleNavState {
 const SUB = 'text-[13px] font-normal text-slate-500';
 const dateOf = (iso: string) => splitDateTimeVn(iso).date;
 
+type TabPatient = { id: string; fullName: string; patientCode: string; dob: string; gender: PatientGender; phone?: string | null };
+type VaccinationPill = 'book' | 'packs';
+
+const pillClass = (active: boolean) =>
+  `rounded-full px-3.5 py-1.5 text-sm font-semibold ${active ? 'bg-blue-600 text-white' : 'bg-white text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50'}`;
+
 /**
- * Tab "Tiêm chủng" của hồ sơ bệnh nhân (docs/DECISIONS.md #341 lát 3b mục 5b, mockup I) — tạm chỉ có "Gói tiêm đã mua" ("Sổ mũi tiêm" hiện khi làm ghi mũi tiêm).
- * Gói đi theo người bệnh nên hiện gói của mọi chi nhánh; "Đổi ngày" / "Sửa gói" chỉ ở chi nhánh bán gói và cần quyền `vaccine_pack.sell`.
+ * Tab "Tiêm chủng" của hồ sơ bệnh nhân (docs/DECISIONS.md #341 lát 4c, mockup 1): "Sổ mũi tiêm" (mặc định, ai mở được hồ sơ cũng xem) và "Gói tiêm đã mua" (lát 3b mục 5b, mockup I — cần `vaccine_pack.read`).
  */
-export function PatientVaccinationTab({ patient }: { patient: { id: string; fullName: string; patientCode: string; dob: string; gender: PatientGender } }) {
+export function PatientVaccinationTab({ patient }: { patient: TabPatient }) {
+  const canReadPacks = useHasPermission('vaccine_pack', 'read');
+  const packsQuery = usePatientVaccinePacksQuery(patient.id, canReadPacks);
+  const today = getVietnamTodayDateString();
+  const [pill, setPill] = useState<VaccinationPill>('book');
+  const currentCount = packsQuery.data ? splitPatientPacks(packsQuery.data.items, today).current.length : null;
+  const active: VaccinationPill = canReadPacks ? pill : 'book';
+
+  return (
+    <div className="flex flex-col gap-4">
+      {canReadPacks && (
+        <div className="flex items-center gap-2" role="group" aria-label="Nội dung tiêm chủng">
+          <button type="button" aria-pressed={active === 'book'} className={pillClass(active === 'book')} onClick={() => setPill('book')}>
+            Sổ mũi tiêm
+          </button>
+          <button type="button" aria-pressed={active === 'packs'} className={pillClass(active === 'packs')} onClick={() => setPill('packs')}>
+            Gói tiêm đã mua{currentCount === null ? '' : ` (${currentCount})`}
+          </button>
+        </div>
+      )}
+      {active === 'book' ? <VaccinationBookPane patient={patient} /> : <PatientVaccinePacksPane patient={patient} />}
+    </div>
+  );
+}
+
+/**
+ * "Gói tiêm đã mua" — gói đi theo người bệnh nên hiện gói của mọi chi nhánh; "Đổi ngày" / "Sửa gói" chỉ ở chi nhánh bán gói và cần quyền `vaccine_pack.sell`.
+ */
+function PatientVaccinePacksPane({ patient }: { patient: TabPatient }) {
   const navigate = useNavigate();
   const query = usePatientVaccinePacksQuery(patient.id);
   const canSell = useHasPermission('vaccine_pack', 'sell');
@@ -80,7 +114,8 @@ export function PatientVaccinationTab({ patient }: { patient: { id: string; full
     void query.refetch();
   };
 
-  const sell = () => navigate('/vaccination/packs', { state: { buyer: patient } satisfies VaccinePackSaleNavState });
+  const buyer = { id: patient.id, fullName: patient.fullName, patientCode: patient.patientCode, dob: patient.dob, gender: patient.gender };
+  const sell = () => navigate('/vaccination/packs', { state: { buyer } satisfies VaccinePackSaleNavState });
   const editable = (pack: PatientVaccinePack) => canSell && pack.branchId === currentBranchId;
 
   const card = (pack: PatientVaccinePack) => (
@@ -105,14 +140,13 @@ export function PatientVaccinationTab({ patient }: { patient: { id: string; full
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-2">
-        <span className="rounded-full bg-blue-600 px-4 py-1.5 text-sm font-semibold text-white">Gói tiêm đã mua{query.data ? ` (${current.length})` : ''}</span>
-        {canSell && (
-          <Button type="button" className="ml-auto" onClick={sell}>
+      {canSell && (
+        <div className="flex items-center justify-end">
+          <Button type="button" onClick={sell}>
             Bán gói tiêm
           </Button>
-        )}
-      </div>
+        </div>
+      )}
 
       {query.isPending && <Skeleton className="h-64 w-full rounded-lg" />}
       {query.isError && <ErrorBanner message={describeSaveError(query.error)} onRetry={() => void query.refetch()} />}

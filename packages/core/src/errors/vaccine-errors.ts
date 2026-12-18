@@ -120,3 +120,24 @@ export class VaccinationOrderDraftPendingError extends DomainError {
     super('Còn chỉ định tiêm chưa ký. Hãy ký hoặc xoá các mũi ở tab "Chỉ định tiêm" trước khi hoàn tất khám.');
   }
 }
+
+/**
+ * Theo dõi sau tiêm / sổ tiêm (#341 lát 4c) — dữ liệu không hợp lệ: về trước giờ thiếu lý do, ngày tiêm ở tương lai hoặc trước ngày sinh, mũi ngoài lịch của vắc-xin,
+ * giờ tiêm đính chính sang ngày khác. HTTP 422.
+ */
+export class VaccinationRecordInvalidError extends DomainError {
+  readonly code = 'VACCINATION_RECORD_INVALID';
+
+  constructor(message: string) {
+    super(message);
+  }
+}
+
+/** Theo dõi sau tiêm / sổ tiêm (#341 lát 4c) — trạng thái đã đổi: mũi đã hoàn thành theo dõi, đính chính mũi của chi nhánh khác, chưa có kết quả theo dõi. HTTP 409. */
+export class VaccinationRecordConflictError extends DomainError {
+  readonly code = 'VACCINATION_RECORD_CONFLICT';
+
+  constructor(message: string) {
+    super(message);
+  }
+}

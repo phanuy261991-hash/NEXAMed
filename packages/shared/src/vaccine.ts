@@ -80,9 +80,13 @@ export type ReplaceVaccineDosesRequest = z.infer<typeof replaceVaccineDosesReque
 
 const vaccineNameSchema = z.string().trim().min(1, 'Nhập tên vắc-xin.').max(VACCINE_NAME_MAX);
 
+/** Dặn dò sau tiêm riêng của vắc-xin (#341 lát 4c) — in thêm dưới đoạn chung trên phiếu xác nhận sau tiêm. */
+export const VACCINE_ADVICE_MAX = 2000;
+
 export const createVaccineRequestSchema = z.object({
   name: vaccineNameSchema,
   disease: optionalText(VACCINE_DISEASE_MAX),
+  postVaccinationAdvice: optionalText(VACCINE_ADVICE_MAX),
 });
 export type CreateVaccineRequest = z.infer<typeof createVaccineRequestSchema>;
 
@@ -90,6 +94,7 @@ export const updateVaccineRequestSchema = z.object({
   version: z.number().int().min(1),
   name: vaccineNameSchema,
   disease: optionalText(VACCINE_DISEASE_MAX),
+  postVaccinationAdvice: optionalText(VACCINE_ADVICE_MAX),
   isActive: z.boolean(),
 });
 export type UpdateVaccineRequest = z.infer<typeof updateVaccineRequestSchema>;
@@ -123,6 +128,7 @@ export const vaccineItemSchema = z.object({
   id: z.string().uuid(),
   name: z.string(),
   disease: z.string().nullable(),
+  postVaccinationAdvice: z.string().nullable(),
   source: vaccineSourceSchema,
   isActive: z.boolean(),
   /** Số mũi cơ bản và nhắc lại — suy ra từ lịch. */

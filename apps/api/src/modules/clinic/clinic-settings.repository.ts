@@ -40,6 +40,8 @@ import {
   DEFAULT_PURCHASE_ORDER_SETTINGS,
   DEFAULT_VACCINATION_SETTINGS,
   vaccineSettingDaysSchema,
+  vaccineObservationMinutesSchema,
+  vaccinePostAdviceSchema,
   DEFAULT_NO_SHOW_AUTO_ENABLED,
   DEFAULT_NO_SHOW_THRESHOLD_MINUTES,
   DEFAULT_OVERDUE_WAIT_WARNING_MINUTES,
@@ -65,6 +67,8 @@ const BUSINESS_HOURS_KEY = 'business_hours';
 const VACCINE_PACK_HOLD_DAYS_KEY = 'vaccine_pack_hold_days';
 const VACCINE_DOSE_SOON_DAYS_KEY = 'vaccine_dose_soon_days';
 const VACCINE_AUTO_APPOINTMENT_KEY = 'vaccine_auto_appointment';
+const VACCINE_OBSERVATION_MINUTES_KEY = 'vaccine_observation_minutes';
+const VACCINE_POST_ADVICE_KEY = 'vaccine_post_advice';
 const SLOT_DURATION_KEY = 'slot_duration_minutes';
 const slotDurationSchema = z.number().int().min(5).max(240);
 // Thu ngân cơ bản (Sprint 5/6) — bật/tắt "Thanh toán sau" cấp phòng khám. Mặc định false khi chưa
@@ -849,14 +853,27 @@ export class ClinicSettingsRepository {
     return parsed?.success ? parsed.data : fallback;
   }
 
-  /** Mục "Tiêm chủng" (#341 mục 6 + lát lịch hẹn): số ngày giữ gói chờ thu, số ngày "Sắp đến", công tắc "Tự đặt lịch hẹn thật"; vắng/hỏng thì dùng mặc định 7 / 7 / tắt. */
-  async getVaccinationSettings(tx: Prisma.TransactionClient, tenantId: string): Promise<{ vaccinePackHoldDays: number; vaccineDoseSoonDays: number; vaccineAutoAppointment: boolean }> {
-    const [vaccinePackHoldDays, vaccineDoseSoonDays, vaccineAutoAppointment] = await Promise.all([
+  /**
+   * Mục "Tiêm chủng" (#341 mục 6 + lát lịch hẹn + lát 4c): số ngày giữ gói chờ thu, số ngày "Sắp đến", công tắc "Tự đặt lịch hẹn thật", số phút theo dõi sau tiêm,
+   * dặn dò sau tiêm chung; vắng/hỏng thì dùng mặc định 7 / 7 / tắt / 30 / rỗng.
+   */
+  async getVaccinationSettings(tx: Prisma.TransactionClient, tenantId: string): Promise<{ vaccinePackHoldDays: number; vaccineDoseSoonDays: number; vaccineAutoAppointment: boolean; vaccineObservationMinutes: number; vaccinePostAdvice: string }> {
+    const [vaccinePackHoldDays, vaccineDoseSoonDays, vaccineAutoAppointment, observation, advice] = await Promise.all([
       this.readVaccineDays(tx, tenantId, VACCINE_PACK_HOLD_DAYS_KEY, DEFAULT_VACCINATION_SETTINGS.vaccinePackHoldDays),
       this.readVaccineDays(tx, tenantId, VACCINE_DOSE_SOON_DAYS_KEY, DEFAULT_VACCINATION_SETTINGS.vaccineDoseSoonDays),
       this.getVaccineAutoAppointment(tx, tenantId),
+      tx.tenantSetting.findFirst({ where: { tenantId, key: VACCINE_OBSERVATION_MINUTES_KEY } }),
+      tx.tenantSetting.findFirst({ where: { tenantId, key: VACCINE_POST_ADVICE_KEY } }),
     ]);
-    return { vaccinePackHoldDays, vaccineDoseSoonDays, vaccineAutoAppointment };
+    const minutes = observation ? vaccineObservationMinutesSchema.safeParse(observation.valueJson) : null;
+    const adviceText = advice ? vaccinePostAdviceSchema.safeParse(advice.valueJson) : null;
+    return {
+      vaccinePackHoldDays,
+      vaccineDoseSoonDays,
+      vaccineAutoAppointment,
+      vaccineObservationMinutes: minutes?.success ? minutes.data : DEFAULT_VACCINATION_SETTINGS.vaccineObservationMinutes,
+      vaccinePostAdvice: adviceText?.success ? adviceText.data : DEFAULT_VACCINATION_SETTINGS.vaccinePostAdvice,
+    };
   }
 
   async getVaccineAutoAppointment(tx: Prisma.TransactionClient, tenantId: string): Promise<boolean> {
@@ -874,6 +891,14 @@ export class ClinicSettingsRepository {
 
   upsertVaccineDoseSoonDays(tx: Prisma.TransactionClient, tenantId: string, actorId: string, value: number) {
     return this.upsert(tx, tenantId, actorId, VACCINE_DOSE_SOON_DAYS_KEY, value);
+  }
+
+  upsertVaccineObservationMinutes(tx: Prisma.TransactionClient, tenantId: string, actorId: string, value: number) {
+    return this.upsert(tx, tenantId, actorId, VACCINE_OBSERVATION_MINUTES_KEY, value);
+  }
+
+  upsertVaccinePostAdvice(tx: Prisma.TransactionClient, tenantId: string, actorId: string, value: string) {
+    return this.upsert(tx, tenantId, actorId, VACCINE_POST_ADVICE_KEY, value);
   }
 
   /** Chỉ trả entry của loại mã tenant ĐÃ chủ động cấu hình — loại mã vắng mặt nghĩa là "dùng mặc

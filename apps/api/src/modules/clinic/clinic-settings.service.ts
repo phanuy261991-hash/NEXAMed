@@ -508,6 +508,12 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
       if (dto.vaccineAutoAppointment !== undefined) {
         await this.clinicSettingsRepository.upsertVaccineAutoAppointment(tx, tenantId, actorId, dto.vaccineAutoAppointment);
       }
+      if (dto.vaccineObservationMinutes !== undefined) {
+        await this.clinicSettingsRepository.upsertVaccineObservationMinutes(tx, tenantId, actorId, dto.vaccineObservationMinutes);
+      }
+      if (dto.vaccinePostAdvice !== undefined) {
+        await this.clinicSettingsRepository.upsertVaccinePostAdvice(tx, tenantId, actorId, dto.vaccinePostAdvice);
+      }
 
       const hasChanges =
         dto.businessHours !== undefined ||
@@ -563,7 +569,9 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         dto.allowOverReceipt !== undefined ||
         dto.vaccinePackHoldDays !== undefined ||
         dto.vaccineDoseSoonDays !== undefined ||
-        dto.vaccineAutoAppointment !== undefined;
+        dto.vaccineAutoAppointment !== undefined ||
+        dto.vaccineObservationMinutes !== undefined ||
+        dto.vaccinePostAdvice !== undefined;
       if (hasChanges) {
         await writeAuditLog(tx, tenantId, {
           actorId,

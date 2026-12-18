@@ -28,6 +28,7 @@ export * from './vaccine-pack';
 export * from './vaccine-pack-sale';
 export * from './vaccination-order';
 export * from './vaccination-queue';
+export * from './vaccination-record';
 export * from './allergen';
 export * from './geo';
 export * from './icd10';

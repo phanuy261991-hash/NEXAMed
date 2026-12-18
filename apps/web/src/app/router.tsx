@@ -82,6 +82,7 @@ const LabPartnerQueuePage = lazyRoute(() => import('../features/lab-partner/LabP
 // Thu ngân cơ bản (Sprint 5/6, BIL-01→04).
 const InvoiceListPage = lazyRoute(() => import('../features/billing/InvoiceListPage').then((m) => ({ default: m.InvoiceListPage })));
 const InvoiceDetailPage = lazyRoute(() => import('../features/billing/InvoiceDetailPage').then((m) => ({ default: m.InvoiceDetailPage })));
+const VaccinationWatchPage = lazyRoute(() => import('../features/vaccination-record/VaccinationWatchPage').then((m) => ({ default: m.VaccinationWatchPage })));
 const VaccinationQueuePage = lazyRoute(() => import('../features/vaccination-queue/VaccinationQueuePage').then((m) => ({ default: m.VaccinationQueuePage })));
 const VaccinePackSalePage = lazyRoute(() => import('../features/vaccine/VaccinePackSalePage').then((m) => ({ default: m.VaccinePackSalePage })));
 const CashierShiftListPage = lazyRoute(() =>
@@ -216,6 +217,7 @@ export const router = createBrowserRouter([
       { path: 'paraclinical/lab/items/:itemId', element: <RequirePermissionRoute module="lab_result" action="read"><ParaclinicalResultPage key="lab" group="lab" /></RequirePermissionRoute> },
       { path: 'paraclinical/imaging', element: <RequirePermissionRoute module="imaging_result" action="read"><ParaclinicalQueuePage key="imaging" group="imaging" /></RequirePermissionRoute> },
       { path: 'vaccination/queue', element: <RequirePermissionRoute module="vaccination" action="administer"><VaccinationQueuePage /></RequirePermissionRoute> },
+      { path: 'vaccination/watch', element: <RequirePermissionRoute module="vaccination" action="administer"><VaccinationWatchPage /></RequirePermissionRoute> },
       { path: 'vaccination/packs', element: <RequirePermissionRoute module="vaccine_pack" action="sell"><VaccinePackSalePage /></RequirePermissionRoute> },
       { path: 'paraclinical/partner', element: <RequirePermissionRoute module="lab_partner" action="read"><LabPartnerQueuePage /></RequirePermissionRoute> },
       { path: 'paraclinical/orders', element: <RequirePermissionRoute module="clinical_order" action="read"><ClinicalOrderBookPage /></RequirePermissionRoute> },

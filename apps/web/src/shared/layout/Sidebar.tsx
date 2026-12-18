@@ -21,6 +21,7 @@ import {
   House,
   HandCoins,
   ListChecks,
+  Timer,
   ShoppingCart,
   Pill,
   Printer,
@@ -593,6 +594,7 @@ export function Sidebar() {
                 <ul className="mt-0.5 flex flex-col gap-0.5 border-l border-slate-800 pl-3.5">
                   {canSeeVaccineQueue && <NavItem to="/vaccination/queue" label="Hàng đợi tiêm" icon={ListChecks} collapsed={false} indent />}
                   {canSeeVaccinePackSale && <NavItem to="/vaccination/packs" label="Bán gói tiêm" icon={ShoppingCart} collapsed={false} indent />}
+                  {canSeeVaccineQueue && <NavItem to="/vaccination/watch" label="Theo dõi sau tiêm" icon={Timer} collapsed={false} indent />}
                 </ul>
               )}
             </li>

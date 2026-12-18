@@ -93,6 +93,7 @@ export const businessCodeTypeSchema = z.enum([
   'LAB_PARTNER_DISPATCH',
   'VACCINE_PACK',
   'VACCINATION_ORDER',
+  'VACCINATION_CONFIRM',
 ]);
 export type BusinessCodeType = z.infer<typeof businessCodeTypeSchema>;
 
@@ -198,6 +199,12 @@ export const BUSINESS_CODE_TYPE_REGISTRY: Record<BusinessCodeType, BusinessCodeT
     label: 'Mã phiếu chỉ định tiêm',
     internalPrefix: 'CDT',
     defaults: { template: 'CĐT-[Số đếm]', counterDigits: 6, resetsByDefault: false },
+  },
+  // Phiếu xác nhận sau tiêm (docs/DECISIONS.md #341 lát 4c, mockup M) — số phiếu XN-000051, cấp lúc hoàn thành theo dõi, không đặt lại theo chu kỳ.
+  VACCINATION_CONFIRM: {
+    label: 'Mã phiếu xác nhận sau tiêm',
+    internalPrefix: 'XNT',
+    defaults: { template: 'XN-[Số đếm]', counterDigits: 6, resetsByDefault: false },
   },
 };
 

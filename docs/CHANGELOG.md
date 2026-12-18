@@ -2,6 +2,16 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 18/12/2026 — N4 lát 4c: Theo dõi sau tiêm + sổ tiêm ở hồ sơ (`docs/DECISIONS.md` #341)
+
+- **Menu "Tiêm chủng › Theo dõi sau tiêm"**: mũi vừa tiêm hôm nay của phòng đang trực (chọn được "Tất cả phòng tiêm"), đếm ngược số phút; "Gọi & hoàn thành" khi đủ giờ, "Về trước giờ" bắt buộc lý do. Ghi tình trạng sau tiêm (Bình thường / Phản ứng nhẹ / Phản ứng cần xử lý + mô tả).
+- **Phiếu xác nhận sau tiêm** in được ngay khi hoàn thành và in lại ở sổ: mã `XN-000001` (mã nghiệp vụ mới), dặn dò chung + dặn dò riêng của vắc-xin, chữ ký người nhà và điều dưỡng.
+- **Tab "Tiêm chủng" ở hồ sơ** có pill "Sổ mũi tiêm" (mặc định, ai mở được hồ sơ cũng xem) và "Gói tiêm đã mua": Mũi kế tiếp gợi ý theo ngày sinh (Đến hạn / Quá hạn / Sắp đến / Chưa đến) + "Hẹn" mở Đặt lịch nhanh loại Tiêm chủng; sổ mũi tiêm; "Xem" chi tiết + lịch sử đính chính; "In sổ tiêm chủng".
+- **"Ghi mũi đã tiêm nơi khác"** và **đính chính sổ** (bắt buộc lý do) cần quyền mới "Ghi sổ tiêm" (cấp sẵn Bác sĩ, Điều dưỡng, Quản trị). Mũi tại phòng khám chỉ đính chính giờ, vị trí, tình trạng — ở chi nhánh đã tiêm.
+- **Cấu hình › Tiêm chủng** thêm "Thời gian theo dõi sau tiêm" (15–120 phút, mặc định 30) và "Dặn dò chung sau tiêm"; danh mục vắc-xin thêm ô "Dặn dò sau tiêm".
+- Gộp hồ sơ chuyển cả mũi nơi khác. Nâng cấp: chạy `db:seed` để cấp quyền mới cho vai trò mặc định.
+- Kiểm: API `vaccination-record-http.spec.ts` 8 ca (gồm chi nhánh khác + công ty B → 404, tắt gói → 409), core `vaccination-book.spec.ts` 6 ca, Chrome LAN `scripts/ui-audit/vaccination-watch-check.cjs` 50/50.
+
 ## 18/12/2026 — N4 lát 4b: Hàng đợi tiêm + Ghi mũi tiêm (`docs/DECISIONS.md` #341)
 
 - **Loại phòng "Phòng tiêm"** ở Cấu hình phòng khám › Tầng phòng (khi bật gói Tiêm chủng); bàn tiêm là Bàn/Ghế của phòng. Phòng tiêm không hiện ở chọn phòng khám của bác sĩ.

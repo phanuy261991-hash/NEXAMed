@@ -53,14 +53,15 @@ export function AppointmentSchedulePage() {
   const [typeFilter, setTypeFilter] = useState('ALL');
   const appointmentTypes = useAppointmentTypes();
   // `book=1` (từ trang Hẹn tái khám, #285): mở sẵn form Đặt lịch với tên/SĐT/bác sĩ điền sẵn; tham số bị xoá khỏi địa chỉ ngay sau đó.
-  const [quickCreate, setQuickCreate] = useState<{ open: boolean; doctorId: string | null; time: string; prefill: { fullName: string; phone: string; reason: string } | null }>(() => {
+  // `type=<mã loại lịch hẹn>` (nút "Hẹn" ở sổ tiêm, #341 lát 4c): chọn sẵn loại lịch hẹn, ví dụ TIEM_CHUNG; ngày lấy từ `date`.
+  const [quickCreate, setQuickCreate] = useState<{ open: boolean; doctorId: string | null; time: string; prefill: { fullName: string; phone: string; reason: string; typeCode: string } | null }>(() => {
     if (searchParams.get('book') !== '1') return { open: false, doctorId: null, time: '08:00', prefill: null };
     const doctor = searchParams.get('doctorId');
     return {
       open: true,
       doctorId: doctor && /^[0-9a-f-]{36}$/i.test(doctor) ? doctor : null,
       time: '08:00',
-      prefill: { fullName: searchParams.get('name') ?? '', phone: searchParams.get('phone') ?? '', reason: searchParams.get('reason') ?? '' },
+      prefill: { fullName: searchParams.get('name') ?? '', phone: searchParams.get('phone') ?? '', reason: searchParams.get('reason') ?? '', typeCode: searchParams.get('type') ?? '' },
     };
   });
   const [detailAppointment, setDetailAppointment] = useState<AppointmentSummary | null>(null);
@@ -375,6 +376,7 @@ export function AppointmentSchedulePage() {
         initialFullName={quickCreate.prefill?.fullName}
         initialPhone={quickCreate.prefill?.phone}
         initialReason={quickCreate.prefill?.reason}
+        initialAppointmentTypeCode={quickCreate.prefill?.typeCode}
         doctors={doctors}
         defaultDurationMinutes={defaultDuration}
       />

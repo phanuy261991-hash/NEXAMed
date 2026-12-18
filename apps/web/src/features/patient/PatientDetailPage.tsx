@@ -77,10 +77,8 @@ export function PatientDetailPage() {
   const companyHasPediatric = useCompanyHasSpecialty('pediatric');
   const patientDob = query.data?.dob;
   const canSeeGrowthTab = companyHasPediatric && canSeeMedicalRecordTab && patientDob !== undefined && calculateAgeYears(patientDob) <= GROWTH_MAX_AGE_YEARS;
-  // Tab "Tiêm chủng" (#341 lát 3b mục 5b): khi công ty bật gói Tiêm chủng và người xem có quyền xem gói tiêm đã mua.
-  const vaccinationEnabled = useModulePackEnabled('vaccination').enabled;
-  const canReadVaccinePacks = useHasPermission('vaccine_pack', 'read');
-  const canSeeVaccinationTab = vaccinationEnabled && canReadVaccinePacks;
+  // Tab "Tiêm chủng" (#341 lát 4c): khi công ty bật gói Tiêm chủng — "Sổ mũi tiêm" ai mở được hồ sơ cũng xem; pill "Gói tiêm đã mua" tự ẩn khi thiếu `vaccine_pack.read`.
+  const canSeeVaccinationTab = useModulePackEnabled('vaccination').enabled;
   const visibleTabs = TABS.filter(
     (tab) =>
       (tab.id !== 'cls' || canSeeParaclinicalTab) &&

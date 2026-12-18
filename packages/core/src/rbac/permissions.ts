@@ -140,6 +140,8 @@ export const PERMISSIONS: readonly PermissionDefinition[] = [
   { module: 'vaccine_pack', action: 'read', description: 'Xem gói tiêm đã mua trong hồ sơ bệnh nhân' },
   // "Thực hiện tiêm" (#341 lát 4b, chủ dự án chốt 17/12/2026): chọn phòng/bàn tiêm, xem Hàng đợi tiêm, nhận ca, ghi mũi (chọn lô, trừ kho), "Không tiêm được".
   { module: 'vaccination', action: 'administer', description: 'Thực hiện tiêm (hàng đợi tiêm, ghi mũi tiêm, không tiêm được)' },
+  // "Ghi sổ tiêm" (#341 lát 4c, chủ dự án chốt 18/12/2026): ghi mũi đã tiêm nơi khác và đính chính sổ tiêm (có lý do). Xem sổ chỉ cần `patient.read`.
+  { module: 'vaccination', action: 'record', description: 'Ghi sổ tiêm (mũi tiêm nơi khác, đính chính sổ tiêm)' },
   // Danh mục thuốc (Sprint 4, S4-03) — theo tenant (khác allergen_catalog/reference_catalog toàn hệ
   // thống). `drug.read` mở cho mọi vai trò lâm sàng (bác sĩ tìm thuốc lúc kê đơn). `create`/`update`
   // tách riêng (docs/DECISIONS.md #156, chủ dự án yêu cầu — trước gộp `manage`, cột "Thêm"/"Sửa" ở
@@ -471,6 +473,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, D
   nurse: {
     // "Thực hiện tiêm" (#341 lát 4b): mặc định Điều dưỡng + Quản trị phòng khám.
     'vaccination.administer': 'global',
+    // "Ghi sổ tiêm" (#341 lát 4c): mặc định Bác sĩ, Điều dưỡng, Quản trị phòng khám.
+    'vaccination.record': 'global',
     'patient_external_medication.read': 'global',
     'patient_external_medication.manage': 'global',
     // Hình ảnh & Tài liệu (#299): điều dưỡng xem và tải lên tệp lâm sàng.
@@ -584,6 +588,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, D
     // "Bán gói tiêm" (#341): bác sĩ tư vấn và bán gói ngay khi khám; gói không gắn bác sĩ nên phạm vi 'global' (lọc theo chi nhánh ở máy chủ).
     'vaccine_pack.sell': 'global',
     'vaccine_pack.read': 'global',
+    'vaccination.record': 'global',
     'supplier.read': 'global',
     'technical_service.read': 'global',
     'service_package.read': 'global',
@@ -815,6 +820,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, D
     'patient_wallet.topup': 'global',
     'patient_wallet.settle': 'global',
     'vaccination.administer': 'global',
+    'vaccination.record': 'global',
   },
   system_admin: {
     'system_backup.read': 'global',

@@ -8,6 +8,7 @@ import { VaccinePackTemplateService } from './vaccine-pack-template.service';
 import { VaccinePackRepository } from './vaccine-pack.repository';
 import { VaccinePackPaymentService } from './vaccine-pack-payment.service';
 import { VaccinePackAppointmentService } from './vaccine-pack-appointment.service';
+import { VaccinationRecordRepository } from './vaccination-record.repository';
 import { ClinicModule } from '../clinic/clinic.module';
 
 /**
@@ -26,7 +27,9 @@ import { ClinicModule } from '../clinic/clinic.module';
     VaccinePackRepository,
     VaccinePackPaymentService,
     VaccinePackAppointmentService,
+    VaccinationRecordRepository,
   ],
-  exports: [VaccineRepository, VaccinePackPaymentService, VaccinePackRepository, VaccinePackTemplateRepository, VaccinePackTemplateService, VaccinePackAppointmentService],
+  // `VaccinationRecordRepository` (sổ tiêm, #341 lát 4c): màn Theo dõi / sổ ở hồ sơ và gộp hồ sơ (chuyển mũi tiêm nơi khác).
+  exports: [VaccinationRecordRepository, VaccineRepository, VaccinePackPaymentService, VaccinePackRepository, VaccinePackTemplateRepository, VaccinePackTemplateService, VaccinePackAppointmentService],
 })
 export class VaccineModule {}

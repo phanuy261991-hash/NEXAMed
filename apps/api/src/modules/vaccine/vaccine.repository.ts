@@ -57,11 +57,11 @@ export class VaccineRepository {
     return result.count;
   }
 
-  create(tx: Prisma.TransactionClient, tenantId: string, actorId: string, data: { name: string; disease: string | null }): Promise<Vaccine> {
+  create(tx: Prisma.TransactionClient, tenantId: string, actorId: string, data: { name: string; disease: string | null; postVaccinationAdvice: string | null }): Promise<Vaccine> {
     return tx.vaccine.create({ data: { ...data, tenantId, source: 'CUSTOM', createdBy: actorId, updatedBy: actorId } });
   }
 
-  async update(tx: Prisma.TransactionClient, tenantId: string, id: string, expectedVersion: number, actorId: string, data: { name: string; disease: string | null; isActive: boolean }): Promise<number> {
+  async update(tx: Prisma.TransactionClient, tenantId: string, id: string, expectedVersion: number, actorId: string, data: { name: string; disease: string | null; postVaccinationAdvice: string | null; isActive: boolean }): Promise<number> {
     const result = await tx.vaccine.updateMany({
       where: { tenantId, id, deletedAt: null, version: expectedVersion },
       data: { ...data, version: { increment: 1 }, updatedBy: actorId },

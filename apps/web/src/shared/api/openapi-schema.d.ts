@@ -3873,6 +3873,8 @@ export interface paths {
                                 vaccinePackHoldDays: number;
                                 vaccineDoseSoonDays: number;
                                 vaccineAutoAppointment: boolean;
+                                vaccineObservationMinutes: number;
+                                vaccinePostAdvice: string;
                             };
                             meta: Record<string, never>;
                         };
@@ -19527,6 +19529,7 @@ export interface paths {
                                     id: string;
                                     name: string;
                                     disease: string | null;
+                                    postVaccinationAdvice: string | null;
                                     /** @enum {string} */
                                     source: "BYT" | "CUSTOM";
                                     isActive: boolean;
@@ -19631,6 +19634,7 @@ export interface paths {
                     "application/json": {
                         name: string;
                         disease?: string | null;
+                        postVaccinationAdvice?: string | null;
                     };
                 };
             };
@@ -19647,6 +19651,7 @@ export interface paths {
                                 id: string;
                                 name: string;
                                 disease: string | null;
+                                postVaccinationAdvice: string | null;
                                 /** @enum {string} */
                                 source: "BYT" | "CUSTOM";
                                 isActive: boolean;
@@ -19786,6 +19791,7 @@ export interface paths {
                         version: number;
                         name: string;
                         disease?: string | null;
+                        postVaccinationAdvice?: string | null;
                         isActive: boolean;
                     };
                 };
@@ -19803,6 +19809,7 @@ export interface paths {
                                 id: string;
                                 name: string;
                                 disease: string | null;
+                                postVaccinationAdvice: string | null;
                                 /** @enum {string} */
                                 source: "BYT" | "CUSTOM";
                                 isActive: boolean;
@@ -19983,6 +19990,7 @@ export interface paths {
                                 id: string;
                                 name: string;
                                 disease: string | null;
+                                postVaccinationAdvice: string | null;
                                 /** @enum {string} */
                                 source: "BYT" | "CUSTOM";
                                 isActive: boolean;
@@ -20149,6 +20157,7 @@ export interface paths {
                                 id: string;
                                 name: string;
                                 disease: string | null;
+                                postVaccinationAdvice: string | null;
                                 /** @enum {string} */
                                 source: "BYT" | "CUSTOM";
                                 isActive: boolean;
@@ -20309,6 +20318,7 @@ export interface paths {
                                 id: string;
                                 name: string;
                                 disease: string | null;
+                                postVaccinationAdvice: string | null;
                                 /** @enum {string} */
                                 source: "BYT" | "CUSTOM";
                                 isActive: boolean;
@@ -27672,6 +27682,8 @@ export interface paths {
                                 vaccinePackHoldDays: number;
                                 vaccineDoseSoonDays: number;
                                 vaccineAutoAppointment: boolean;
+                                vaccineObservationMinutes: number;
+                                vaccinePostAdvice: string;
                             };
                             meta: Record<string, never>;
                         };
@@ -27809,6 +27821,8 @@ export interface paths {
                         vaccinePackHoldDays?: number;
                         vaccineDoseSoonDays?: number;
                         vaccineAutoAppointment?: boolean;
+                        vaccineObservationMinutes?: number;
+                        vaccinePostAdvice?: string;
                     };
                 };
             };
@@ -27905,6 +27919,8 @@ export interface paths {
                                 vaccinePackHoldDays: number;
                                 vaccineDoseSoonDays: number;
                                 vaccineAutoAppointment: boolean;
+                                vaccineObservationMinutes: number;
+                                vaccinePostAdvice: string;
                             };
                             meta: Record<string, never>;
                         };
@@ -30993,7 +31009,7 @@ export interface paths {
                             data: {
                                 items: {
                                     /** @enum {string} */
-                                    codeType: "PATIENT" | "DEPARTMENT" | "EMPLOYEE" | "APPOINTMENT_BOOKING" | "ENCOUNTER" | "INVOICE" | "CASHIER_SHIFT" | "CASH_RECEIPT" | "CASH_PAYMENT" | "CASH_TRANSFER" | "WALLET_TOPUP" | "WALLET_SETTLEMENT" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "PRESCRIPTION" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "DRUG" | "SUPPLIER_DEBT_ADJUSTMENT" | "SUPPLIER_DEBT_RECONCILIATION" | "INVOICE_REFUND" | "TECH_SERVICE_LAB" | "TECH_SERVICE_IMAGING" | "TECH_SERVICE_FUNCTIONAL" | "LAB_INDICATOR" | "SERVICE_PACKAGE" | "PRICE_LIST" | "CLINICAL_ORDER" | "SPECIMEN_TUBE" | "ARCHIVE_NO" | "LAB_PARTNER_DISPATCH" | "VACCINE_PACK" | "VACCINATION_ORDER";
+                                    codeType: "PATIENT" | "DEPARTMENT" | "EMPLOYEE" | "APPOINTMENT_BOOKING" | "ENCOUNTER" | "INVOICE" | "CASHIER_SHIFT" | "CASH_RECEIPT" | "CASH_PAYMENT" | "CASH_TRANSFER" | "WALLET_TOPUP" | "WALLET_SETTLEMENT" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "PRESCRIPTION" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "DRUG" | "SUPPLIER_DEBT_ADJUSTMENT" | "SUPPLIER_DEBT_RECONCILIATION" | "INVOICE_REFUND" | "TECH_SERVICE_LAB" | "TECH_SERVICE_IMAGING" | "TECH_SERVICE_FUNCTIONAL" | "LAB_INDICATOR" | "SERVICE_PACKAGE" | "PRICE_LIST" | "CLINICAL_ORDER" | "SPECIMEN_TUBE" | "ARCHIVE_NO" | "LAB_PARTNER_DISPATCH" | "VACCINE_PACK" | "VACCINATION_ORDER" | "VACCINATION_CONFIRM";
                                     label: string;
                                     prefix: string;
                                     template: string;
@@ -31366,7 +31382,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    codeType: "PATIENT" | "DEPARTMENT" | "EMPLOYEE" | "APPOINTMENT_BOOKING" | "ENCOUNTER" | "INVOICE" | "CASHIER_SHIFT" | "CASH_RECEIPT" | "CASH_PAYMENT" | "CASH_TRANSFER" | "WALLET_TOPUP" | "WALLET_SETTLEMENT" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "PRESCRIPTION" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "DRUG" | "SUPPLIER_DEBT_ADJUSTMENT" | "SUPPLIER_DEBT_RECONCILIATION" | "INVOICE_REFUND" | "TECH_SERVICE_LAB" | "TECH_SERVICE_IMAGING" | "TECH_SERVICE_FUNCTIONAL" | "LAB_INDICATOR" | "SERVICE_PACKAGE" | "PRICE_LIST" | "CLINICAL_ORDER" | "SPECIMEN_TUBE" | "ARCHIVE_NO" | "LAB_PARTNER_DISPATCH" | "VACCINE_PACK" | "VACCINATION_ORDER";
+                    codeType: "PATIENT" | "DEPARTMENT" | "EMPLOYEE" | "APPOINTMENT_BOOKING" | "ENCOUNTER" | "INVOICE" | "CASHIER_SHIFT" | "CASH_RECEIPT" | "CASH_PAYMENT" | "CASH_TRANSFER" | "WALLET_TOPUP" | "WALLET_SETTLEMENT" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "PRESCRIPTION" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "DRUG" | "SUPPLIER_DEBT_ADJUSTMENT" | "SUPPLIER_DEBT_RECONCILIATION" | "INVOICE_REFUND" | "TECH_SERVICE_LAB" | "TECH_SERVICE_IMAGING" | "TECH_SERVICE_FUNCTIONAL" | "LAB_INDICATOR" | "SERVICE_PACKAGE" | "PRICE_LIST" | "CLINICAL_ORDER" | "SPECIMEN_TUBE" | "ARCHIVE_NO" | "LAB_PARTNER_DISPATCH" | "VACCINE_PACK" | "VACCINATION_ORDER" | "VACCINATION_CONFIRM";
                 };
                 cookie?: never;
             };
@@ -31391,7 +31407,7 @@ export interface paths {
                         "application/json": {
                             data: {
                                 /** @enum {string} */
-                                codeType: "PATIENT" | "DEPARTMENT" | "EMPLOYEE" | "APPOINTMENT_BOOKING" | "ENCOUNTER" | "INVOICE" | "CASHIER_SHIFT" | "CASH_RECEIPT" | "CASH_PAYMENT" | "CASH_TRANSFER" | "WALLET_TOPUP" | "WALLET_SETTLEMENT" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "PRESCRIPTION" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "DRUG" | "SUPPLIER_DEBT_ADJUSTMENT" | "SUPPLIER_DEBT_RECONCILIATION" | "INVOICE_REFUND" | "TECH_SERVICE_LAB" | "TECH_SERVICE_IMAGING" | "TECH_SERVICE_FUNCTIONAL" | "LAB_INDICATOR" | "SERVICE_PACKAGE" | "PRICE_LIST" | "CLINICAL_ORDER" | "SPECIMEN_TUBE" | "ARCHIVE_NO" | "LAB_PARTNER_DISPATCH" | "VACCINE_PACK" | "VACCINATION_ORDER";
+                                codeType: "PATIENT" | "DEPARTMENT" | "EMPLOYEE" | "APPOINTMENT_BOOKING" | "ENCOUNTER" | "INVOICE" | "CASHIER_SHIFT" | "CASH_RECEIPT" | "CASH_PAYMENT" | "CASH_TRANSFER" | "WALLET_TOPUP" | "WALLET_SETTLEMENT" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "PRESCRIPTION" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "DRUG" | "SUPPLIER_DEBT_ADJUSTMENT" | "SUPPLIER_DEBT_RECONCILIATION" | "INVOICE_REFUND" | "TECH_SERVICE_LAB" | "TECH_SERVICE_IMAGING" | "TECH_SERVICE_FUNCTIONAL" | "LAB_INDICATOR" | "SERVICE_PACKAGE" | "PRICE_LIST" | "CLINICAL_ORDER" | "SPECIMEN_TUBE" | "ARCHIVE_NO" | "LAB_PARTNER_DISPATCH" | "VACCINE_PACK" | "VACCINATION_ORDER" | "VACCINATION_CONFIRM";
                                 label: string;
                                 prefix: string;
                                 template: string;
@@ -71262,6 +71278,1128 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vaccination-watch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Theo dõi sau tiêm: mũi tiêm hôm nay ở chi nhánh chưa hoàn thành theo dõi (mặc định phòng đang trực; ALL = tất cả phòng tiêm) */
+        get: {
+            parameters: {
+                query?: {
+                    roomId?: string | "ALL";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                serverNow: string;
+                                observationMinutes: number;
+                                rooms: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                                /** Format: uuid */
+                                roomId: string | null;
+                                rows: {
+                                    /** Format: uuid */
+                                    recordId: string;
+                                    patient: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        fullName: string;
+                                        patientCode: string;
+                                    };
+                                    /** @enum {string} */
+                                    kind: "PACK" | "SINGLE";
+                                    vaccineName: string;
+                                    doseNo: number;
+                                    doseCount: number;
+                                    product: {
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        name: string;
+                                        manufacturerCode: string | null;
+                                        countryOfOrigin: string | null;
+                                        isActive: boolean;
+                                        unitPrice: number | null;
+                                    };
+                                    administeredAt: string;
+                                    observationMinutes: number;
+                                    roomName: string;
+                                    stationName: string;
+                                    nurseName: string;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền vaccination.administer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, thuộc chi nhánh/công ty khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chưa bật gói Tiêm chủng */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vaccination-watch/records/{recordId}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Hoàn thành tiêm": kết quả theo dõi đã ký + số phiếu xác nhận; chưa đủ số phút thì bắt buộc lý do về trước giờ */
+        post: {
+            parameters: {
+                query?: {
+                    roomId?: string | "ALL";
+                };
+                header?: never;
+                path: {
+                    recordId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        reaction: "NORMAL" | "MILD" | "SEVERE";
+                        reactionNote?: string;
+                        earlyLeaveReason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Đã hoàn thành */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                watch: {
+                                    serverNow: string;
+                                    observationMinutes: number;
+                                    rooms: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        name: string;
+                                    }[];
+                                    /** Format: uuid */
+                                    roomId: string | null;
+                                    rows: {
+                                        /** Format: uuid */
+                                        recordId: string;
+                                        patient: {
+                                            /** Format: uuid */
+                                            id: string;
+                                            fullName: string;
+                                            patientCode: string;
+                                        };
+                                        /** @enum {string} */
+                                        kind: "PACK" | "SINGLE";
+                                        vaccineName: string;
+                                        doseNo: number;
+                                        doseCount: number;
+                                        product: {
+                                            /** Format: uuid */
+                                            drugId: string;
+                                            name: string;
+                                            manufacturerCode: string | null;
+                                            countryOfOrigin: string | null;
+                                            isActive: boolean;
+                                            unitPrice: number | null;
+                                        };
+                                        administeredAt: string;
+                                        observationMinutes: number;
+                                        roomName: string;
+                                        stationName: string;
+                                        nurseName: string;
+                                    }[];
+                                };
+                                confirmation: {
+                                    /** Format: uuid */
+                                    recordId: string;
+                                    patient: {
+                                        fullName: string;
+                                        patientCode: string;
+                                        dob: string | null;
+                                        gender: string | null;
+                                    };
+                                    branchName: string;
+                                    roomName: string;
+                                    stationName: string;
+                                    nurseName: string;
+                                    /** @enum {string} */
+                                    kind: "PACK" | "SINGLE";
+                                    vaccineName: string;
+                                    doseNo: number;
+                                    doseCount: number;
+                                    product: {
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        name: string;
+                                        manufacturerCode: string | null;
+                                        countryOfOrigin: string | null;
+                                        isActive: boolean;
+                                        unitPrice: number | null;
+                                    };
+                                    batchNo: string;
+                                    expiryDate: string | null;
+                                    administeredAt: string;
+                                    /** @enum {string} */
+                                    siteCode: "THIGH_LEFT" | "THIGH_RIGHT" | "ARM_LEFT" | "ARM_RIGHT" | "BUTTOCK_LEFT" | "BUTTOCK_RIGHT" | "ORAL" | "NASAL" | "OTHER";
+                                    siteNote: string | null;
+                                    observationMinutes: number;
+                                    observation: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        confirmNo: string;
+                                        observedAt: string;
+                                        observedByName: string;
+                                        /** @enum {string} */
+                                        reaction: "NORMAL" | "MILD" | "SEVERE";
+                                        reactionNote: string | null;
+                                        earlyLeaveReason: string | null;
+                                    };
+                                    advice: string[];
+                                };
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền vaccination.administer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, thuộc chi nhánh/công ty khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Mũi đã hoàn thành theo dõi (VACCINATION_RECORD_CONFLICT) hoặc chưa bật gói Tiêm chủng */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Về trước giờ thiếu lý do (VACCINATION_RECORD_INVALID) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vaccination-records/patient/{patientId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sổ tiêm của bệnh nhân (mọi chi nhánh): các mũi, lịch sử đính chính, gợi ý mũi kế tiếp theo ngày sinh */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    patientId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                patient: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    fullName: string;
+                                    patientCode: string;
+                                    dob: string | null;
+                                    gender: string | null;
+                                    guardianName: string | null;
+                                };
+                                records: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    version: number;
+                                    /** @enum {string} */
+                                    source: "CLINIC" | "EXTERNAL";
+                                    /** Format: uuid */
+                                    vaccineId: string;
+                                    vaccineName: string;
+                                    doseNo: number;
+                                    doseCount: number;
+                                    administeredAt: string;
+                                    /** @enum {string|null} */
+                                    kind: "PACK" | "SINGLE" | null;
+                                    product: {
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        name: string;
+                                        manufacturerCode: string | null;
+                                        countryOfOrigin: string | null;
+                                        isActive: boolean;
+                                        unitPrice: number | null;
+                                    } | null;
+                                    batchNo: string | null;
+                                    expiryDate: string | null;
+                                    /** @enum {string|null} */
+                                    siteCode: "THIGH_LEFT" | "THIGH_RIGHT" | "ARM_LEFT" | "ARM_RIGHT" | "BUTTOCK_LEFT" | "BUTTOCK_RIGHT" | "ORAL" | "NASAL" | "OTHER" | null;
+                                    siteNote: string | null;
+                                    branchName: string | null;
+                                    roomName: string | null;
+                                    stationName: string | null;
+                                    nurseName: string | null;
+                                    lotChangeReason: string | null;
+                                    observationMinutes: number | null;
+                                    observation: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        confirmNo: string;
+                                        observedAt: string;
+                                        observedByName: string;
+                                        /** @enum {string} */
+                                        reaction: "NORMAL" | "MILD" | "SEVERE";
+                                        reactionNote: string | null;
+                                        earlyLeaveReason: string | null;
+                                    } | null;
+                                    externalPlace: string | null;
+                                    note: string | null;
+                                    recordedByName: string;
+                                    amendableHere: boolean;
+                                    history: {
+                                        at: string;
+                                        byName: string;
+                                        reason: string;
+                                    }[];
+                                }[];
+                                nextDoses: {
+                                    /** Format: uuid */
+                                    vaccineId: string;
+                                    vaccineName: string;
+                                    doseNo: number;
+                                    doseCount: number;
+                                    fromDate: string;
+                                    /** @enum {string} */
+                                    basis: "MIN_AGE" | "INTERVAL";
+                                    minAge: {
+                                        value: number;
+                                        /** @enum {string} */
+                                        unit: "DAY" | "MONTH" | "YEAR";
+                                    };
+                                    minInterval: {
+                                        value: number;
+                                        /** @enum {string} */
+                                        unit: "DAY" | "WEEK" | "MONTH";
+                                    } | null;
+                                    previousDoseNo: number | null;
+                                    /** @enum {string} */
+                                    status: "DUE" | "OVERDUE" | "SOON" | "LATER";
+                                }[];
+                                vaccines: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    doseCount: number;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền patient.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, thuộc công ty khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chưa bật gói Tiêm chủng */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** "Ghi mũi đã tiêm nơi khác": không lô / sản phẩm / tiền / kho, khoá sau khi lưu */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    patientId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        vaccineId: string;
+                        doseNo: number;
+                        administeredDate: string;
+                        place: string;
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Đã ghi */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                patient: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    fullName: string;
+                                    patientCode: string;
+                                    dob: string | null;
+                                    gender: string | null;
+                                    guardianName: string | null;
+                                };
+                                records: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    version: number;
+                                    /** @enum {string} */
+                                    source: "CLINIC" | "EXTERNAL";
+                                    /** Format: uuid */
+                                    vaccineId: string;
+                                    vaccineName: string;
+                                    doseNo: number;
+                                    doseCount: number;
+                                    administeredAt: string;
+                                    /** @enum {string|null} */
+                                    kind: "PACK" | "SINGLE" | null;
+                                    product: {
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        name: string;
+                                        manufacturerCode: string | null;
+                                        countryOfOrigin: string | null;
+                                        isActive: boolean;
+                                        unitPrice: number | null;
+                                    } | null;
+                                    batchNo: string | null;
+                                    expiryDate: string | null;
+                                    /** @enum {string|null} */
+                                    siteCode: "THIGH_LEFT" | "THIGH_RIGHT" | "ARM_LEFT" | "ARM_RIGHT" | "BUTTOCK_LEFT" | "BUTTOCK_RIGHT" | "ORAL" | "NASAL" | "OTHER" | null;
+                                    siteNote: string | null;
+                                    branchName: string | null;
+                                    roomName: string | null;
+                                    stationName: string | null;
+                                    nurseName: string | null;
+                                    lotChangeReason: string | null;
+                                    observationMinutes: number | null;
+                                    observation: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        confirmNo: string;
+                                        observedAt: string;
+                                        observedByName: string;
+                                        /** @enum {string} */
+                                        reaction: "NORMAL" | "MILD" | "SEVERE";
+                                        reactionNote: string | null;
+                                        earlyLeaveReason: string | null;
+                                    } | null;
+                                    externalPlace: string | null;
+                                    note: string | null;
+                                    recordedByName: string;
+                                    amendableHere: boolean;
+                                    history: {
+                                        at: string;
+                                        byName: string;
+                                        reason: string;
+                                    }[];
+                                }[];
+                                nextDoses: {
+                                    /** Format: uuid */
+                                    vaccineId: string;
+                                    vaccineName: string;
+                                    doseNo: number;
+                                    doseCount: number;
+                                    fromDate: string;
+                                    /** @enum {string} */
+                                    basis: "MIN_AGE" | "INTERVAL";
+                                    minAge: {
+                                        value: number;
+                                        /** @enum {string} */
+                                        unit: "DAY" | "MONTH" | "YEAR";
+                                    };
+                                    minInterval: {
+                                        value: number;
+                                        /** @enum {string} */
+                                        unit: "DAY" | "WEEK" | "MONTH";
+                                    } | null;
+                                    previousDoseNo: number | null;
+                                    /** @enum {string} */
+                                    status: "DUE" | "OVERDUE" | "SOON" | "LATER";
+                                }[];
+                                vaccines: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    doseCount: number;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền vaccination.record */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, thuộc công ty khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Mũi ngoài lịch, ngày ở tương lai hoặc trước ngày sinh (VACCINATION_RECORD_INVALID) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vaccination-records/{recordId}/amend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đính chính một dòng sổ tiêm (lý do bắt buộc): bản mới trỏ bản cũ, bản cũ xoá mềm */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    recordId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        version: number;
+                        reason: string;
+                        external?: {
+                            /** Format: uuid */
+                            vaccineId: string;
+                            doseNo: number;
+                            administeredDate: string;
+                            place: string;
+                            note?: string;
+                        };
+                        clinic?: {
+                            /** Format: date-time */
+                            administeredAt: string;
+                            /** @enum {string} */
+                            siteCode: "THIGH_LEFT" | "THIGH_RIGHT" | "ARM_LEFT" | "ARM_RIGHT" | "BUTTOCK_LEFT" | "BUTTOCK_RIGHT" | "ORAL" | "NASAL" | "OTHER";
+                            siteNote?: string;
+                            /** @enum {string} */
+                            reaction?: "NORMAL" | "MILD" | "SEVERE";
+                            reactionNote?: string;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Đã đính chính */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                patient: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    fullName: string;
+                                    patientCode: string;
+                                    dob: string | null;
+                                    gender: string | null;
+                                    guardianName: string | null;
+                                };
+                                records: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    version: number;
+                                    /** @enum {string} */
+                                    source: "CLINIC" | "EXTERNAL";
+                                    /** Format: uuid */
+                                    vaccineId: string;
+                                    vaccineName: string;
+                                    doseNo: number;
+                                    doseCount: number;
+                                    administeredAt: string;
+                                    /** @enum {string|null} */
+                                    kind: "PACK" | "SINGLE" | null;
+                                    product: {
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        name: string;
+                                        manufacturerCode: string | null;
+                                        countryOfOrigin: string | null;
+                                        isActive: boolean;
+                                        unitPrice: number | null;
+                                    } | null;
+                                    batchNo: string | null;
+                                    expiryDate: string | null;
+                                    /** @enum {string|null} */
+                                    siteCode: "THIGH_LEFT" | "THIGH_RIGHT" | "ARM_LEFT" | "ARM_RIGHT" | "BUTTOCK_LEFT" | "BUTTOCK_RIGHT" | "ORAL" | "NASAL" | "OTHER" | null;
+                                    siteNote: string | null;
+                                    branchName: string | null;
+                                    roomName: string | null;
+                                    stationName: string | null;
+                                    nurseName: string | null;
+                                    lotChangeReason: string | null;
+                                    observationMinutes: number | null;
+                                    observation: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        confirmNo: string;
+                                        observedAt: string;
+                                        observedByName: string;
+                                        /** @enum {string} */
+                                        reaction: "NORMAL" | "MILD" | "SEVERE";
+                                        reactionNote: string | null;
+                                        earlyLeaveReason: string | null;
+                                    } | null;
+                                    externalPlace: string | null;
+                                    note: string | null;
+                                    recordedByName: string;
+                                    amendableHere: boolean;
+                                    history: {
+                                        at: string;
+                                        byName: string;
+                                        reason: string;
+                                    }[];
+                                }[];
+                                nextDoses: {
+                                    /** Format: uuid */
+                                    vaccineId: string;
+                                    vaccineName: string;
+                                    doseNo: number;
+                                    doseCount: number;
+                                    fromDate: string;
+                                    /** @enum {string} */
+                                    basis: "MIN_AGE" | "INTERVAL";
+                                    minAge: {
+                                        value: number;
+                                        /** @enum {string} */
+                                        unit: "DAY" | "MONTH" | "YEAR";
+                                    };
+                                    minInterval: {
+                                        value: number;
+                                        /** @enum {string} */
+                                        unit: "DAY" | "WEEK" | "MONTH";
+                                    } | null;
+                                    previousDoseNo: number | null;
+                                    /** @enum {string} */
+                                    status: "DUE" | "OVERDUE" | "SOON" | "LATER";
+                                }[];
+                                vaccines: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    doseCount: number;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền vaccination.record */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, thuộc công ty khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Lệch phiên bản, mũi của chi nhánh khác hoặc chưa hoàn thành theo dõi (VACCINATION_RECORD_CONFLICT) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Dữ liệu đính chính không hợp lệ (VACCINATION_RECORD_INVALID) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vaccination-records/{recordId}/confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dữ liệu in lại phiếu xác nhận sau tiêm */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    recordId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                recordId: string;
+                                patient: {
+                                    fullName: string;
+                                    patientCode: string;
+                                    dob: string | null;
+                                    gender: string | null;
+                                };
+                                branchName: string;
+                                roomName: string;
+                                stationName: string;
+                                nurseName: string;
+                                /** @enum {string} */
+                                kind: "PACK" | "SINGLE";
+                                vaccineName: string;
+                                doseNo: number;
+                                doseCount: number;
+                                product: {
+                                    /** Format: uuid */
+                                    drugId: string;
+                                    name: string;
+                                    manufacturerCode: string | null;
+                                    countryOfOrigin: string | null;
+                                    isActive: boolean;
+                                    unitPrice: number | null;
+                                };
+                                batchNo: string;
+                                expiryDate: string | null;
+                                administeredAt: string;
+                                /** @enum {string} */
+                                siteCode: "THIGH_LEFT" | "THIGH_RIGHT" | "ARM_LEFT" | "ARM_RIGHT" | "BUTTOCK_LEFT" | "BUTTOCK_RIGHT" | "ORAL" | "NASAL" | "OTHER";
+                                siteNote: string | null;
+                                observationMinutes: number;
+                                observation: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    confirmNo: string;
+                                    observedAt: string;
+                                    observedByName: string;
+                                    /** @enum {string} */
+                                    reaction: "NORMAL" | "MILD" | "SEVERE";
+                                    reactionNote: string | null;
+                                    earlyLeaveReason: string | null;
+                                };
+                                advice: string[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền patient.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, thuộc công ty khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Mũi chưa hoàn thành theo dõi (VACCINATION_RECORD_CONFLICT) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;

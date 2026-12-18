@@ -53,6 +53,7 @@ export function AppointmentQuickCreatePanel({
   initialFullName,
   initialPhone,
   initialReason,
+  initialAppointmentTypeCode,
   doctors,
   defaultDurationMinutes,
 }: {
@@ -65,6 +66,8 @@ export function AppointmentQuickCreatePanel({
   initialFullName?: string;
   initialPhone?: string;
   initialReason?: string;
+  /** Loại lịch hẹn chọn sẵn (mở từ nút "Hẹn" ở sổ tiêm: TIEM_CHUNG). */
+  initialAppointmentTypeCode?: string;
   doctors: DoctorOption[];
   defaultDurationMinutes: number;
 }) {
@@ -108,11 +111,11 @@ export function AppointmentQuickCreatePanel({
     setPhone(initialPhone ?? '');
     setFullName(initialFullName ?? '');
     setReason(initialReason ?? '');
-    setAppointmentTypeCode('');
+    setAppointmentTypeCode(initialAppointmentTypeCode ?? '');
     setLockedPatient(null);
     setSubmitError(null);
     setConfirmedBooking(null);
-  }, [open, date, initialTime, initialDoctorId, initialFullName, initialPhone, initialReason]);
+  }, [open, date, initialTime, initialDoctorId, initialFullName, initialPhone, initialReason, initialAppointmentTypeCode]);
 
   function pickPatient(p: { id: string; fullName: string; phone: string; patientCode: string }) {
     setLockedPatient({ id: p.id, patientCode: p.patientCode });

@@ -12,14 +12,19 @@ import { ToggleSwitch } from '../../shared/ui/ToggleSwitch';
 import { useClinicSettingsQuery, useUpdateClinicSettingsMutation } from './clinic.queries';
 import { CONFIG_SECTION_BADGE, CONFIG_SECTION_BOX } from './config-pane-styles';
 
-/** Khớp `vaccineSettingDaysSchema` ở `@nexamed/shared` (web không import giá trị từ shared). */
+/** Khớp `vaccineSettingDaysSchema`, `vaccineObservationMinutesSchema`, `vaccinePostAdviceSchema` ở `@nexamed/shared` (web không import giá trị từ shared). */
 const MIN_DAYS = 1;
 const MAX_DAYS = 30;
+const MIN_WATCH_MINUTES = 15;
+const MAX_WATCH_MINUTES = 120;
+const ADVICE_MAX = 2000;
 
-const validDays = (value: string) => {
+const inRange = (value: string, min: number, max: number) => {
   const n = Number(value);
-  return Number.isInteger(n) && n >= MIN_DAYS && n <= MAX_DAYS;
+  return value.trim() !== '' && Number.isInteger(n) && n >= min && n <= max;
 };
+const validDays = (value: string) => inRange(value, MIN_DAYS, MAX_DAYS);
+const validMinutes = (value: string) => inRange(value, MIN_WATCH_MINUTES, MAX_WATCH_MINUTES);
 
 interface DaysRowProps {
   id: string;
@@ -31,9 +36,12 @@ interface DaysRowProps {
   disabled: boolean;
   onDraftChange: (value: string) => void;
   onEdit: () => void;
+  min?: number;
+  max?: number;
+  unit?: string;
 }
 
-function DaysRow({ id, title, description, value, draft, editing, disabled, onDraftChange, onEdit }: DaysRowProps) {
+function DaysRow({ id, title, description, value, draft, editing, disabled, onDraftChange, onEdit, min = MIN_DAYS, max = MAX_DAYS, unit = 'ngày' }: DaysRowProps) {
   return (
     <div className="flex items-center justify-between gap-5">
       <div>
@@ -52,20 +60,20 @@ function DaysRow({ id, title, description, value, draft, editing, disabled, onDr
             <input
               id={id}
               type="number"
-              min={MIN_DAYS}
-              max={MAX_DAYS}
+              min={min}
+              max={max}
               value={draft}
               disabled={disabled}
-              aria-invalid={!validDays(draft)}
+              aria-invalid={!inRange(draft, min, max)}
               onChange={(e) => onDraftChange(e.target.value)}
               className="w-20 rounded-md border border-slate-300 px-2.5 py-1.5 text-sm font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
             />
-            <span className="text-sm text-slate-500">ngày</span>
+            <span className="text-sm text-slate-500">{unit}</span>
           </>
         ) : (
           <>
             <span className="rounded-md border border-blue-200 bg-blue-50 px-3 py-1.5 text-[15px] font-semibold text-blue-700">
-              {value} ngày
+              {value} {unit}
             </span>
             <EditIconButton onClick={onEdit} />
           </>
@@ -79,6 +87,7 @@ function DaysRow({ id, title, description, value, draft, editing, disabled, onDr
  * "Tiêm chủng" — mục con của pill "Cấu hình phòng khám" (docs/DECISIONS.md #341 mục 6), chỉ hiện khi công ty bật gói Tiêm chủng. Cấu hình CHUNG cả công ty:
  * số ngày giữ gói nháp / chờ thu và lần đổi sản phẩm chờ thu thêm trước khi tự huỷ, số ngày tính "Sắp đến". Bấm bút chì ở một dòng thì sửa cả hai ô, Enter để lưu.
  * Công tắc "Tự đặt lịch hẹn thật" (#341 lát lịch hẹn, mockup T6) lưu ngay khi bấm — bật thì máy chủ đặt bù lịch cho mũi từ hôm nay của gói đã thu.
+ * "Theo dõi sau tiêm" (#341 lát 4c): số phút theo dõi (chụp vào mũi lúc tiêm) và lời dặn chung in trên phiếu xác nhận, trên lời dặn riêng của từng vắc-xin.
  */
 export function VaccinationConfigPane() {
   const query = useClinicSettingsQuery();
@@ -88,6 +97,8 @@ export function VaccinationConfigPane() {
   const [editing, setEditing] = useState(false);
   const [holdDays, setHoldDays] = useState('');
   const [soonDays, setSoonDays] = useState('');
+  const [watchMinutes, setWatchMinutes] = useState('');
+  const [advice, setAdvice] = useState('');
   const [savedNotice, setSavedNotice] = useState(false);
   const autoMutation = useUpdateClinicSettingsMutation();
 
@@ -95,6 +106,8 @@ export function VaccinationConfigPane() {
     if (!query.data) return;
     setHoldDays(String(query.data.vaccinePackHoldDays));
     setSoonDays(String(query.data.vaccineDoseSoonDays));
+    setWatchMinutes(String(query.data.vaccineObservationMinutes));
+    setAdvice(query.data.vaccinePostAdvice);
   };
   useEffect(resetDrafts, [query.data]);
 
@@ -106,15 +119,21 @@ export function VaccinationConfigPane() {
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!validDays(holdDays) || !validDays(soonDays)) return;
+    if (!validDays(holdDays) || !validDays(soonDays) || !validMinutes(watchMinutes) || advice.trim().length > ADVICE_MAX) return;
     mutation.mutate(
-      { vaccinePackHoldDays: Number(holdDays), vaccineDoseSoonDays: Number(soonDays) },
+      {
+        vaccinePackHoldDays: Number(holdDays),
+        vaccineDoseSoonDays: Number(soonDays),
+        vaccineObservationMinutes: Number(watchMinutes),
+        vaccinePostAdvice: advice.trim(),
+      },
       {
         onSuccess: (saved) => {
           // Hiện ngay số vừa lưu (không chờ tải lại cấu hình). Ngày tự huỷ và "Sắp đến" tính lúc đọc — làm mới màn Bán gói tiêm và tab hồ sơ.
           queryClient.setQueryData(queryKey(tenantId, 'clinic', 'settings'), saved);
           void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'vaccine-pack') });
           void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'vaccine-pack-patient') });
+          void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'vaccination-watch') });
           setEditing(false);
           setSavedNotice(true);
           setTimeout(() => setSavedNotice(false), 3000);
@@ -140,7 +159,9 @@ export function VaccinationConfigPane() {
     );
   }
 
-  const invalid = editing && (!validDays(holdDays) || !validDays(soonDays));
+  const daysInvalid = editing && (!validDays(holdDays) || !validDays(soonDays));
+  const minutesInvalid = editing && !validMinutes(watchMinutes);
+  const invalid = daysInvalid || minutesInvalid;
   const startEdit = () => {
     setSavedNotice(false);
     setEditing(true);
@@ -179,6 +200,59 @@ export function VaccinationConfigPane() {
       </div>
 
       <div className={CONFIG_SECTION_BOX}>
+        <span className={CONFIG_SECTION_BADGE}>Theo dõi sau tiêm</span>
+        <div className="space-y-5">
+          <DaysRow
+            id="vaccine-observation-minutes"
+            title="Thời gian theo dõi sau tiêm"
+            description="Mũi tiêm từ nay theo dõi đủ số phút này mới hoàn thành; mũi đã tiêm giữ số phút cũ."
+            value={query.data.vaccineObservationMinutes}
+            draft={watchMinutes}
+            editing={editing}
+            disabled={mutation.isPending}
+            onDraftChange={setWatchMinutes}
+            onEdit={startEdit}
+            min={MIN_WATCH_MINUTES}
+            max={MAX_WATCH_MINUTES}
+            unit="phút"
+          />
+          <div>
+            {editing ? (
+              <label htmlFor="vaccine-post-advice" className="text-[14.5px] font-semibold text-slate-900">
+                Dặn dò chung sau tiêm
+              </label>
+            ) : (
+              <p className="text-[14.5px] font-semibold text-slate-900">Dặn dò chung sau tiêm</p>
+            )}
+            <p className="mt-1 max-w-2xl text-[13px] leading-snug text-slate-500">In trên phiếu xác nhận sau tiêm, phía trên dặn dò riêng của từng vắc-xin.</p>
+            {editing ? (
+              <textarea
+                id="vaccine-post-advice"
+                rows={4}
+                maxLength={ADVICE_MAX}
+                value={advice}
+                disabled={mutation.isPending}
+                onChange={(e) => setAdvice(e.target.value)}
+                onKeyDown={(e) => {
+                  // Enter để lưu (Shift+Enter xuống dòng), như các ô khác của form.
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    e.currentTarget.form?.requestSubmit();
+                  }
+                }}
+                className="mt-2 w-full max-w-3xl rounded-md border border-slate-300 px-2.5 py-2 text-sm font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              />
+            ) : (
+              <div className="mt-2 flex items-start gap-2">
+                <p className="max-w-3xl whitespace-pre-line text-sm text-slate-700">{query.data.vaccinePostAdvice || 'Chưa có lời dặn chung.'}</p>
+                <EditIconButton onClick={startEdit} />
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className={CONFIG_SECTION_BOX}>
         <span className={CONFIG_SECTION_BADGE}>Lịch hẹn tiêm chủng</span>
         <div className="flex items-center justify-between gap-5">
           <div>
@@ -201,7 +275,12 @@ export function VaccinationConfigPane() {
         )}
       </div>
 
-      {invalid && <p className="text-sm text-red-600">Nhập số ngày từ {MIN_DAYS} đến {MAX_DAYS}.</p>}
+      {daysInvalid && <p className="text-sm text-red-600">Nhập số ngày từ {MIN_DAYS} đến {MAX_DAYS}.</p>}
+      {minutesInvalid && (
+        <p className="text-sm text-red-600">
+          Nhập số phút theo dõi từ {MIN_WATCH_MINUTES} đến {MAX_WATCH_MINUTES}.
+        </p>
+      )}
       {mutation.isError && <ErrorBanner message={describeSaveError(mutation.error)} />}
 
       {editing && (

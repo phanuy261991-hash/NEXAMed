@@ -33,7 +33,8 @@ export const MODULE_LABELS: Record<string, string> = {
   vaccine_catalog: 'Danh mục vắc-xin',
   // "Bán gói tiêm" (#341 lát 3b) — nhãn thêm NGAY lúc tạo quyền.
   vaccine_pack: 'Gói tiêm',
-  vaccination: 'Thực hiện tiêm',
+  // Lát 4c thêm `vaccination.record` (Ghi sổ tiêm) vào cùng module.
+  vaccination: 'Thực hiện tiêm và sổ tiêm',
   // Quyền nhà cung cấp tách khỏi kho thuốc (#291) — nhãn thêm NGAY lúc tạo quyền; `permission-grouping.spec.ts` chặn nếu thiếu.
   supplier: 'Nhà cung cấp & Đối tác xét nghiệm',
   // "Gửi mẫu đối tác" (#291) — nhãn thêm NGAY lúc tạo quyền.

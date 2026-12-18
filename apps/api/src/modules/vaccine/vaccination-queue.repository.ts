@@ -69,6 +69,8 @@ export interface VaccinationRecordData {
   stationId: string;
   signedAt: Date;
   signedBy: string;
+  /** Số phút theo dõi sau tiêm theo cấu hình lúc ghi mũi (lát 4c). */
+  observationMinutes: number;
 }
 
 const SESSION_CHANGED_REASON = 'Đổi phòng/bàn tiêm';

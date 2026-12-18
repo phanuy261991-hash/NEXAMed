@@ -82,9 +82,9 @@ export function useCancelVaccinePackMutation() {
 }
 
 /** Gói của MỘT bệnh nhân ở mọi chi nhánh (tab "Tiêm chủng" của hồ sơ) — khoá không theo chi nhánh đang làm việc vì danh sách không đổi theo chi nhánh. */
-export function usePatientVaccinePacksQuery(patientId: string) {
+export function usePatientVaccinePacksQuery(patientId: string, enabled = true) {
   const { tenantId } = useAppConfig();
-  return useQuery({ queryKey: queryKey(tenantId, 'vaccine-pack-patient', patientId), queryFn: () => listPatientVaccinePacks(patientId), staleTime: 0 });
+  return useQuery({ queryKey: queryKey(tenantId, 'vaccine-pack-patient', patientId), queryFn: () => listPatientVaccinePacks(patientId), staleTime: 0, enabled });
 }
 
 /** Xem trước "Đổi ngày": lý do chặn hoặc các mũi sẽ đổi (mũi đang đổi + mũi sau bị lùi). `plannedDate = null` = chưa nhập đủ ngày. */

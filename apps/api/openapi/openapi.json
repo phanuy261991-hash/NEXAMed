@@ -9504,6 +9504,14 @@
                         },
                         "vaccineAutoAppointment": {
                           "type": "boolean"
+                        },
+                        "vaccineObservationMinutes": {
+                          "type": "integer",
+                          "minimum": 15,
+                          "maximum": 120
+                        },
+                        "vaccinePostAdvice": {
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -9560,7 +9568,9 @@
                         "allowOverReceipt",
                         "vaccinePackHoldDays",
                         "vaccineDoseSoonDays",
-                        "vaccineAutoAppointment"
+                        "vaccineAutoAppointment",
+                        "vaccineObservationMinutes",
+                        "vaccinePostAdvice"
                       ]
                     },
                     "meta": {
@@ -55264,6 +55274,12 @@
                                   "null"
                                 ]
                               },
+                              "postVaccinationAdvice": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
                               "source": {
                                 "type": "string",
                                 "enum": [
@@ -55434,6 +55450,7 @@
                               "id",
                               "name",
                               "disease",
+                              "postVaccinationAdvice",
                               "source",
                               "isActive",
                               "primaryDoseCount",
@@ -55584,6 +55601,13 @@
                       "null"
                     ],
                     "maxLength": 300
+                  },
+                  "postVaccinationAdvice": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 2000
                   }
                 },
                 "required": [
@@ -55612,6 +55636,12 @@
                           "type": "string"
                         },
                         "disease": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "postVaccinationAdvice": {
                           "type": [
                             "string",
                             "null"
@@ -55787,6 +55817,7 @@
                         "id",
                         "name",
                         "disease",
+                        "postVaccinationAdvice",
                         "source",
                         "isActive",
                         "primaryDoseCount",
@@ -55980,6 +56011,13 @@
                     ],
                     "maxLength": 300
                   },
+                  "postVaccinationAdvice": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 2000
+                  },
                   "isActive": {
                     "type": "boolean"
                   }
@@ -56012,6 +56050,12 @@
                           "type": "string"
                         },
                         "disease": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "postVaccinationAdvice": {
                           "type": [
                             "string",
                             "null"
@@ -56187,6 +56231,7 @@
                         "id",
                         "name",
                         "disease",
+                        "postVaccinationAdvice",
                         "source",
                         "isActive",
                         "primaryDoseCount",
@@ -56533,6 +56578,12 @@
                             "null"
                           ]
                         },
+                        "postVaccinationAdvice": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "source": {
                           "type": "string",
                           "enum": [
@@ -56703,6 +56754,7 @@
                         "id",
                         "name",
                         "disease",
+                        "postVaccinationAdvice",
                         "source",
                         "isActive",
                         "primaryDoseCount",
@@ -56947,6 +56999,12 @@
                             "null"
                           ]
                         },
+                        "postVaccinationAdvice": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "source": {
                           "type": "string",
                           "enum": [
@@ -57117,6 +57175,7 @@
                         "id",
                         "name",
                         "disease",
+                        "postVaccinationAdvice",
                         "source",
                         "isActive",
                         "primaryDoseCount",
@@ -57352,6 +57411,12 @@
                             "null"
                           ]
                         },
+                        "postVaccinationAdvice": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "source": {
                           "type": "string",
                           "enum": [
@@ -57522,6 +57587,7 @@
                         "id",
                         "name",
                         "disease",
+                        "postVaccinationAdvice",
                         "source",
                         "isActive",
                         "primaryDoseCount",
@@ -76177,6 +76243,14 @@
                         },
                         "vaccineAutoAppointment": {
                           "type": "boolean"
+                        },
+                        "vaccineObservationMinutes": {
+                          "type": "integer",
+                          "minimum": 15,
+                          "maximum": 120
+                        },
+                        "vaccinePostAdvice": {
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -76233,7 +76307,9 @@
                         "allowOverReceipt",
                         "vaccinePackHoldDays",
                         "vaccineDoseSoonDays",
-                        "vaccineAutoAppointment"
+                        "vaccineAutoAppointment",
+                        "vaccineObservationMinutes",
+                        "vaccinePostAdvice"
                       ]
                     },
                     "meta": {
@@ -76662,6 +76738,15 @@
                   },
                   "vaccineAutoAppointment": {
                     "type": "boolean"
+                  },
+                  "vaccineObservationMinutes": {
+                    "type": "integer",
+                    "minimum": 15,
+                    "maximum": 120
+                  },
+                  "vaccinePostAdvice": {
+                    "type": "string",
+                    "maxLength": 2000
                   }
                 }
               }
@@ -77015,6 +77100,14 @@
                         },
                         "vaccineAutoAppointment": {
                           "type": "boolean"
+                        },
+                        "vaccineObservationMinutes": {
+                          "type": "integer",
+                          "minimum": 15,
+                          "maximum": 120
+                        },
+                        "vaccinePostAdvice": {
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -77071,7 +77164,9 @@
                         "allowOverReceipt",
                         "vaccinePackHoldDays",
                         "vaccineDoseSoonDays",
-                        "vaccineAutoAppointment"
+                        "vaccineAutoAppointment",
+                        "vaccineObservationMinutes",
+                        "vaccinePostAdvice"
                       ]
                     },
                     "meta": {
@@ -83549,7 +83644,8 @@
                                   "ARCHIVE_NO",
                                   "LAB_PARTNER_DISPATCH",
                                   "VACCINE_PACK",
-                                  "VACCINATION_ORDER"
+                                  "VACCINATION_ORDER",
+                                  "VACCINATION_CONFIRM"
                                 ]
                               },
                               "label": {
@@ -84483,7 +84579,8 @@
                 "ARCHIVE_NO",
                 "LAB_PARTNER_DISPATCH",
                 "VACCINE_PACK",
-                "VACCINATION_ORDER"
+                "VACCINATION_ORDER",
+                "VACCINATION_CONFIRM"
               ]
             },
             "required": true,
@@ -84574,7 +84671,8 @@
                             "ARCHIVE_NO",
                             "LAB_PARTNER_DISPATCH",
                             "VACCINE_PACK",
-                            "VACCINATION_ORDER"
+                            "VACCINATION_ORDER",
+                            "VACCINATION_CONFIRM"
                           ]
                         },
                         "label": {
@@ -192158,6 +192256,3438 @@
           },
           "409": {
             "description": "Chưa chọn bàn, mũi chưa thu / đã tiêm / bàn khác đang nhận (VACCINATION_QUEUE_CONFLICT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vaccination-watch": {
+      "get": {
+        "tags": [
+          "vaccination-watch"
+        ],
+        "summary": "Theo dõi sau tiêm: mũi tiêm hôm nay ở chi nhánh chưa hoàn thành theo dõi (mặc định phòng đang trực; ALL = tất cả phòng tiêm)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "ALL"
+                  ]
+                }
+              ]
+            },
+            "required": false,
+            "name": "roomId",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "serverNow": {
+                          "type": "string"
+                        },
+                        "observationMinutes": {
+                          "type": "integer"
+                        },
+                        "rooms": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name"
+                            ]
+                          }
+                        },
+                        "roomId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
+                        },
+                        "rows": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "recordId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "patient": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "fullName": {
+                                    "type": "string"
+                                  },
+                                  "patientCode": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "fullName",
+                                  "patientCode"
+                                ]
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "PACK",
+                                  "SINGLE"
+                                ]
+                              },
+                              "vaccineName": {
+                                "type": "string"
+                              },
+                              "doseNo": {
+                                "type": "integer"
+                              },
+                              "doseCount": {
+                                "type": "integer"
+                              },
+                              "product": {
+                                "type": "object",
+                                "properties": {
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "manufacturerCode": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "countryOfOrigin": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "isActive": {
+                                    "type": "boolean"
+                                  },
+                                  "unitPrice": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "drugId",
+                                  "name",
+                                  "manufacturerCode",
+                                  "countryOfOrigin",
+                                  "isActive",
+                                  "unitPrice"
+                                ]
+                              },
+                              "administeredAt": {
+                                "type": "string"
+                              },
+                              "observationMinutes": {
+                                "type": "integer"
+                              },
+                              "roomName": {
+                                "type": "string"
+                              },
+                              "stationName": {
+                                "type": "string"
+                              },
+                              "nurseName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "recordId",
+                              "patient",
+                              "kind",
+                              "vaccineName",
+                              "doseNo",
+                              "doseCount",
+                              "product",
+                              "administeredAt",
+                              "observationMinutes",
+                              "roomName",
+                              "stationName",
+                              "nurseName"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "serverNow",
+                        "observationMinutes",
+                        "rooms",
+                        "roomId",
+                        "rows"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền vaccination.administer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy (không tồn tại, thuộc chi nhánh/công ty khác)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Chưa bật gói Tiêm chủng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vaccination-watch/records/{recordId}/complete": {
+      "post": {
+        "tags": [
+          "vaccination-watch"
+        ],
+        "summary": "\"Hoàn thành tiêm\": kết quả theo dõi đã ký + số phiếu xác nhận; chưa đủ số phút thì bắt buộc lý do về trước giờ",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "recordId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "ALL"
+                  ]
+                }
+              ]
+            },
+            "required": false,
+            "name": "roomId",
+            "in": "query"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reaction": {
+                    "type": "string",
+                    "enum": [
+                      "NORMAL",
+                      "MILD",
+                      "SEVERE"
+                    ]
+                  },
+                  "reactionNote": {
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "earlyLeaveReason": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "reaction"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Đã hoàn thành",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "watch": {
+                          "type": "object",
+                          "properties": {
+                            "serverNow": {
+                              "type": "string"
+                            },
+                            "observationMinutes": {
+                              "type": "integer"
+                            },
+                            "rooms": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name"
+                                ]
+                              }
+                            },
+                            "roomId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "uuid"
+                            },
+                            "rows": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "recordId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "patient": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                      },
+                                      "fullName": {
+                                        "type": "string"
+                                      },
+                                      "patientCode": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "fullName",
+                                      "patientCode"
+                                    ]
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "PACK",
+                                      "SINGLE"
+                                    ]
+                                  },
+                                  "vaccineName": {
+                                    "type": "string"
+                                  },
+                                  "doseNo": {
+                                    "type": "integer"
+                                  },
+                                  "doseCount": {
+                                    "type": "integer"
+                                  },
+                                  "product": {
+                                    "type": "object",
+                                    "properties": {
+                                      "drugId": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "manufacturerCode": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "countryOfOrigin": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "isActive": {
+                                        "type": "boolean"
+                                      },
+                                      "unitPrice": {
+                                        "type": [
+                                          "integer",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "drugId",
+                                      "name",
+                                      "manufacturerCode",
+                                      "countryOfOrigin",
+                                      "isActive",
+                                      "unitPrice"
+                                    ]
+                                  },
+                                  "administeredAt": {
+                                    "type": "string"
+                                  },
+                                  "observationMinutes": {
+                                    "type": "integer"
+                                  },
+                                  "roomName": {
+                                    "type": "string"
+                                  },
+                                  "stationName": {
+                                    "type": "string"
+                                  },
+                                  "nurseName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "recordId",
+                                  "patient",
+                                  "kind",
+                                  "vaccineName",
+                                  "doseNo",
+                                  "doseCount",
+                                  "product",
+                                  "administeredAt",
+                                  "observationMinutes",
+                                  "roomName",
+                                  "stationName",
+                                  "nurseName"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "serverNow",
+                            "observationMinutes",
+                            "rooms",
+                            "roomId",
+                            "rows"
+                          ]
+                        },
+                        "confirmation": {
+                          "type": "object",
+                          "properties": {
+                            "recordId": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "patient": {
+                              "type": "object",
+                              "properties": {
+                                "fullName": {
+                                  "type": "string"
+                                },
+                                "patientCode": {
+                                  "type": "string"
+                                },
+                                "dob": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "gender": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "fullName",
+                                "patientCode",
+                                "dob",
+                                "gender"
+                              ]
+                            },
+                            "branchName": {
+                              "type": "string"
+                            },
+                            "roomName": {
+                              "type": "string"
+                            },
+                            "stationName": {
+                              "type": "string"
+                            },
+                            "nurseName": {
+                              "type": "string"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "PACK",
+                                "SINGLE"
+                              ]
+                            },
+                            "vaccineName": {
+                              "type": "string"
+                            },
+                            "doseNo": {
+                              "type": "integer"
+                            },
+                            "doseCount": {
+                              "type": "integer"
+                            },
+                            "product": {
+                              "type": "object",
+                              "properties": {
+                                "drugId": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "manufacturerCode": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "countryOfOrigin": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "isActive": {
+                                  "type": "boolean"
+                                },
+                                "unitPrice": {
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "drugId",
+                                "name",
+                                "manufacturerCode",
+                                "countryOfOrigin",
+                                "isActive",
+                                "unitPrice"
+                              ]
+                            },
+                            "batchNo": {
+                              "type": "string"
+                            },
+                            "expiryDate": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "administeredAt": {
+                              "type": "string"
+                            },
+                            "siteCode": {
+                              "type": "string",
+                              "enum": [
+                                "THIGH_LEFT",
+                                "THIGH_RIGHT",
+                                "ARM_LEFT",
+                                "ARM_RIGHT",
+                                "BUTTOCK_LEFT",
+                                "BUTTOCK_RIGHT",
+                                "ORAL",
+                                "NASAL",
+                                "OTHER"
+                              ]
+                            },
+                            "siteNote": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "observationMinutes": {
+                              "type": "integer"
+                            },
+                            "observation": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "confirmNo": {
+                                  "type": "string"
+                                },
+                                "observedAt": {
+                                  "type": "string"
+                                },
+                                "observedByName": {
+                                  "type": "string"
+                                },
+                                "reaction": {
+                                  "type": "string",
+                                  "enum": [
+                                    "NORMAL",
+                                    "MILD",
+                                    "SEVERE"
+                                  ]
+                                },
+                                "reactionNote": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "earlyLeaveReason": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "confirmNo",
+                                "observedAt",
+                                "observedByName",
+                                "reaction",
+                                "reactionNote",
+                                "earlyLeaveReason"
+                              ]
+                            },
+                            "advice": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "required": [
+                            "recordId",
+                            "patient",
+                            "branchName",
+                            "roomName",
+                            "stationName",
+                            "nurseName",
+                            "kind",
+                            "vaccineName",
+                            "doseNo",
+                            "doseCount",
+                            "product",
+                            "batchNo",
+                            "expiryDate",
+                            "administeredAt",
+                            "siteCode",
+                            "siteNote",
+                            "observationMinutes",
+                            "observation",
+                            "advice"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "watch",
+                        "confirmation"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền vaccination.administer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy (không tồn tại, thuộc chi nhánh/công ty khác)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Mũi đã hoàn thành theo dõi (VACCINATION_RECORD_CONFLICT) hoặc chưa bật gói Tiêm chủng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Về trước giờ thiếu lý do (VACCINATION_RECORD_INVALID)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vaccination-records/patient/{patientId}": {
+      "get": {
+        "tags": [
+          "vaccination-records"
+        ],
+        "summary": "Sổ tiêm của bệnh nhân (mọi chi nhánh): các mũi, lịch sử đính chính, gợi ý mũi kế tiếp theo ngày sinh",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "patientId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "patient": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "fullName": {
+                              "type": "string"
+                            },
+                            "patientCode": {
+                              "type": "string"
+                            },
+                            "dob": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "gender": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "guardianName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "fullName",
+                            "patientCode",
+                            "dob",
+                            "gender",
+                            "guardianName"
+                          ]
+                        },
+                        "records": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "version": {
+                                "type": "integer"
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "CLINIC",
+                                  "EXTERNAL"
+                                ]
+                              },
+                              "vaccineId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "vaccineName": {
+                                "type": "string"
+                              },
+                              "doseNo": {
+                                "type": "integer"
+                              },
+                              "doseCount": {
+                                "type": "integer"
+                              },
+                              "administeredAt": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "PACK",
+                                  "SINGLE",
+                                  null
+                                ]
+                              },
+                              "product": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "manufacturerCode": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "countryOfOrigin": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "isActive": {
+                                    "type": "boolean"
+                                  },
+                                  "unitPrice": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "drugId",
+                                  "name",
+                                  "manufacturerCode",
+                                  "countryOfOrigin",
+                                  "isActive",
+                                  "unitPrice"
+                                ]
+                              },
+                              "batchNo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "expiryDate": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "siteCode": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "THIGH_LEFT",
+                                  "THIGH_RIGHT",
+                                  "ARM_LEFT",
+                                  "ARM_RIGHT",
+                                  "BUTTOCK_LEFT",
+                                  "BUTTOCK_RIGHT",
+                                  "ORAL",
+                                  "NASAL",
+                                  "OTHER",
+                                  null
+                                ]
+                              },
+                              "siteNote": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "branchName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "roomName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "stationName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "nurseName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "lotChangeReason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "observationMinutes": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "observation": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "confirmNo": {
+                                    "type": "string"
+                                  },
+                                  "observedAt": {
+                                    "type": "string"
+                                  },
+                                  "observedByName": {
+                                    "type": "string"
+                                  },
+                                  "reaction": {
+                                    "type": "string",
+                                    "enum": [
+                                      "NORMAL",
+                                      "MILD",
+                                      "SEVERE"
+                                    ]
+                                  },
+                                  "reactionNote": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "earlyLeaveReason": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "confirmNo",
+                                  "observedAt",
+                                  "observedByName",
+                                  "reaction",
+                                  "reactionNote",
+                                  "earlyLeaveReason"
+                                ]
+                              },
+                              "externalPlace": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "recordedByName": {
+                                "type": "string"
+                              },
+                              "amendableHere": {
+                                "type": "boolean"
+                              },
+                              "history": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "at": {
+                                      "type": "string"
+                                    },
+                                    "byName": {
+                                      "type": "string"
+                                    },
+                                    "reason": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "at",
+                                    "byName",
+                                    "reason"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "version",
+                              "source",
+                              "vaccineId",
+                              "vaccineName",
+                              "doseNo",
+                              "doseCount",
+                              "administeredAt",
+                              "kind",
+                              "product",
+                              "batchNo",
+                              "expiryDate",
+                              "siteCode",
+                              "siteNote",
+                              "branchName",
+                              "roomName",
+                              "stationName",
+                              "nurseName",
+                              "lotChangeReason",
+                              "observationMinutes",
+                              "observation",
+                              "externalPlace",
+                              "note",
+                              "recordedByName",
+                              "amendableHere",
+                              "history"
+                            ]
+                          }
+                        },
+                        "nextDoses": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "vaccineId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "vaccineName": {
+                                "type": "string"
+                              },
+                              "doseNo": {
+                                "type": "integer"
+                              },
+                              "doseCount": {
+                                "type": "integer"
+                              },
+                              "fromDate": {
+                                "type": "string"
+                              },
+                              "basis": {
+                                "type": "string",
+                                "enum": [
+                                  "MIN_AGE",
+                                  "INTERVAL"
+                                ]
+                              },
+                              "minAge": {
+                                "type": "object",
+                                "properties": {
+                                  "value": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 1200
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DAY",
+                                      "MONTH",
+                                      "YEAR"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "unit"
+                                ]
+                              },
+                              "minInterval": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "value": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 1200
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DAY",
+                                      "WEEK",
+                                      "MONTH"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "unit"
+                                ]
+                              },
+                              "previousDoseNo": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "DUE",
+                                  "OVERDUE",
+                                  "SOON",
+                                  "LATER"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "vaccineId",
+                              "vaccineName",
+                              "doseNo",
+                              "doseCount",
+                              "fromDate",
+                              "basis",
+                              "minAge",
+                              "minInterval",
+                              "previousDoseNo",
+                              "status"
+                            ]
+                          }
+                        },
+                        "vaccines": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "doseCount": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "doseCount"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "patient",
+                        "records",
+                        "nextDoses",
+                        "vaccines"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền patient.read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy (không tồn tại, thuộc công ty khác)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Chưa bật gói Tiêm chủng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "vaccination-records"
+        ],
+        "summary": "\"Ghi mũi đã tiêm nơi khác\": không lô / sản phẩm / tiền / kho, khoá sau khi lưu",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "patientId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "vaccineId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "doseNo": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20
+                  },
+                  "administeredDate": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "place": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "vaccineId",
+                  "doseNo",
+                  "administeredDate",
+                  "place"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Đã ghi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "patient": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "fullName": {
+                              "type": "string"
+                            },
+                            "patientCode": {
+                              "type": "string"
+                            },
+                            "dob": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "gender": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "guardianName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "fullName",
+                            "patientCode",
+                            "dob",
+                            "gender",
+                            "guardianName"
+                          ]
+                        },
+                        "records": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "version": {
+                                "type": "integer"
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "CLINIC",
+                                  "EXTERNAL"
+                                ]
+                              },
+                              "vaccineId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "vaccineName": {
+                                "type": "string"
+                              },
+                              "doseNo": {
+                                "type": "integer"
+                              },
+                              "doseCount": {
+                                "type": "integer"
+                              },
+                              "administeredAt": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "PACK",
+                                  "SINGLE",
+                                  null
+                                ]
+                              },
+                              "product": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "manufacturerCode": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "countryOfOrigin": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "isActive": {
+                                    "type": "boolean"
+                                  },
+                                  "unitPrice": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "drugId",
+                                  "name",
+                                  "manufacturerCode",
+                                  "countryOfOrigin",
+                                  "isActive",
+                                  "unitPrice"
+                                ]
+                              },
+                              "batchNo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "expiryDate": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "siteCode": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "THIGH_LEFT",
+                                  "THIGH_RIGHT",
+                                  "ARM_LEFT",
+                                  "ARM_RIGHT",
+                                  "BUTTOCK_LEFT",
+                                  "BUTTOCK_RIGHT",
+                                  "ORAL",
+                                  "NASAL",
+                                  "OTHER",
+                                  null
+                                ]
+                              },
+                              "siteNote": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "branchName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "roomName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "stationName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "nurseName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "lotChangeReason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "observationMinutes": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "observation": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "confirmNo": {
+                                    "type": "string"
+                                  },
+                                  "observedAt": {
+                                    "type": "string"
+                                  },
+                                  "observedByName": {
+                                    "type": "string"
+                                  },
+                                  "reaction": {
+                                    "type": "string",
+                                    "enum": [
+                                      "NORMAL",
+                                      "MILD",
+                                      "SEVERE"
+                                    ]
+                                  },
+                                  "reactionNote": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "earlyLeaveReason": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "confirmNo",
+                                  "observedAt",
+                                  "observedByName",
+                                  "reaction",
+                                  "reactionNote",
+                                  "earlyLeaveReason"
+                                ]
+                              },
+                              "externalPlace": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "recordedByName": {
+                                "type": "string"
+                              },
+                              "amendableHere": {
+                                "type": "boolean"
+                              },
+                              "history": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "at": {
+                                      "type": "string"
+                                    },
+                                    "byName": {
+                                      "type": "string"
+                                    },
+                                    "reason": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "at",
+                                    "byName",
+                                    "reason"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "version",
+                              "source",
+                              "vaccineId",
+                              "vaccineName",
+                              "doseNo",
+                              "doseCount",
+                              "administeredAt",
+                              "kind",
+                              "product",
+                              "batchNo",
+                              "expiryDate",
+                              "siteCode",
+                              "siteNote",
+                              "branchName",
+                              "roomName",
+                              "stationName",
+                              "nurseName",
+                              "lotChangeReason",
+                              "observationMinutes",
+                              "observation",
+                              "externalPlace",
+                              "note",
+                              "recordedByName",
+                              "amendableHere",
+                              "history"
+                            ]
+                          }
+                        },
+                        "nextDoses": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "vaccineId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "vaccineName": {
+                                "type": "string"
+                              },
+                              "doseNo": {
+                                "type": "integer"
+                              },
+                              "doseCount": {
+                                "type": "integer"
+                              },
+                              "fromDate": {
+                                "type": "string"
+                              },
+                              "basis": {
+                                "type": "string",
+                                "enum": [
+                                  "MIN_AGE",
+                                  "INTERVAL"
+                                ]
+                              },
+                              "minAge": {
+                                "type": "object",
+                                "properties": {
+                                  "value": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 1200
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DAY",
+                                      "MONTH",
+                                      "YEAR"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "unit"
+                                ]
+                              },
+                              "minInterval": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "value": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 1200
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DAY",
+                                      "WEEK",
+                                      "MONTH"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "unit"
+                                ]
+                              },
+                              "previousDoseNo": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "DUE",
+                                  "OVERDUE",
+                                  "SOON",
+                                  "LATER"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "vaccineId",
+                              "vaccineName",
+                              "doseNo",
+                              "doseCount",
+                              "fromDate",
+                              "basis",
+                              "minAge",
+                              "minInterval",
+                              "previousDoseNo",
+                              "status"
+                            ]
+                          }
+                        },
+                        "vaccines": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "doseCount": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "doseCount"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "patient",
+                        "records",
+                        "nextDoses",
+                        "vaccines"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền vaccination.record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy (không tồn tại, thuộc công ty khác)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Mũi ngoài lịch, ngày ở tương lai hoặc trước ngày sinh (VACCINATION_RECORD_INVALID)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vaccination-records/{recordId}/amend": {
+      "post": {
+        "tags": [
+          "vaccination-records"
+        ],
+        "summary": "Đính chính một dòng sổ tiêm (lý do bắt buộc): bản mới trỏ bản cũ, bản cũ xoá mềm",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "recordId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "external": {
+                    "type": "object",
+                    "properties": {
+                      "vaccineId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "doseNo": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 20
+                      },
+                      "administeredDate": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                      },
+                      "place": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "note": {
+                        "type": "string",
+                        "maxLength": 500
+                      }
+                    },
+                    "required": [
+                      "vaccineId",
+                      "doseNo",
+                      "administeredDate",
+                      "place"
+                    ]
+                  },
+                  "clinic": {
+                    "type": "object",
+                    "properties": {
+                      "administeredAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "siteCode": {
+                        "type": "string",
+                        "enum": [
+                          "THIGH_LEFT",
+                          "THIGH_RIGHT",
+                          "ARM_LEFT",
+                          "ARM_RIGHT",
+                          "BUTTOCK_LEFT",
+                          "BUTTOCK_RIGHT",
+                          "ORAL",
+                          "NASAL",
+                          "OTHER"
+                        ]
+                      },
+                      "siteNote": {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      "reaction": {
+                        "type": "string",
+                        "enum": [
+                          "NORMAL",
+                          "MILD",
+                          "SEVERE"
+                        ]
+                      },
+                      "reactionNote": {
+                        "type": "string",
+                        "maxLength": 1000
+                      }
+                    },
+                    "required": [
+                      "administeredAt",
+                      "siteCode"
+                    ]
+                  }
+                },
+                "required": [
+                  "version",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Đã đính chính",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "patient": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "fullName": {
+                              "type": "string"
+                            },
+                            "patientCode": {
+                              "type": "string"
+                            },
+                            "dob": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "gender": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "guardianName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "fullName",
+                            "patientCode",
+                            "dob",
+                            "gender",
+                            "guardianName"
+                          ]
+                        },
+                        "records": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "version": {
+                                "type": "integer"
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "CLINIC",
+                                  "EXTERNAL"
+                                ]
+                              },
+                              "vaccineId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "vaccineName": {
+                                "type": "string"
+                              },
+                              "doseNo": {
+                                "type": "integer"
+                              },
+                              "doseCount": {
+                                "type": "integer"
+                              },
+                              "administeredAt": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "PACK",
+                                  "SINGLE",
+                                  null
+                                ]
+                              },
+                              "product": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "manufacturerCode": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "countryOfOrigin": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "isActive": {
+                                    "type": "boolean"
+                                  },
+                                  "unitPrice": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "drugId",
+                                  "name",
+                                  "manufacturerCode",
+                                  "countryOfOrigin",
+                                  "isActive",
+                                  "unitPrice"
+                                ]
+                              },
+                              "batchNo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "expiryDate": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "siteCode": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "THIGH_LEFT",
+                                  "THIGH_RIGHT",
+                                  "ARM_LEFT",
+                                  "ARM_RIGHT",
+                                  "BUTTOCK_LEFT",
+                                  "BUTTOCK_RIGHT",
+                                  "ORAL",
+                                  "NASAL",
+                                  "OTHER",
+                                  null
+                                ]
+                              },
+                              "siteNote": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "branchName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "roomName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "stationName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "nurseName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "lotChangeReason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "observationMinutes": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "observation": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "confirmNo": {
+                                    "type": "string"
+                                  },
+                                  "observedAt": {
+                                    "type": "string"
+                                  },
+                                  "observedByName": {
+                                    "type": "string"
+                                  },
+                                  "reaction": {
+                                    "type": "string",
+                                    "enum": [
+                                      "NORMAL",
+                                      "MILD",
+                                      "SEVERE"
+                                    ]
+                                  },
+                                  "reactionNote": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "earlyLeaveReason": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "confirmNo",
+                                  "observedAt",
+                                  "observedByName",
+                                  "reaction",
+                                  "reactionNote",
+                                  "earlyLeaveReason"
+                                ]
+                              },
+                              "externalPlace": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "recordedByName": {
+                                "type": "string"
+                              },
+                              "amendableHere": {
+                                "type": "boolean"
+                              },
+                              "history": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "at": {
+                                      "type": "string"
+                                    },
+                                    "byName": {
+                                      "type": "string"
+                                    },
+                                    "reason": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "at",
+                                    "byName",
+                                    "reason"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "version",
+                              "source",
+                              "vaccineId",
+                              "vaccineName",
+                              "doseNo",
+                              "doseCount",
+                              "administeredAt",
+                              "kind",
+                              "product",
+                              "batchNo",
+                              "expiryDate",
+                              "siteCode",
+                              "siteNote",
+                              "branchName",
+                              "roomName",
+                              "stationName",
+                              "nurseName",
+                              "lotChangeReason",
+                              "observationMinutes",
+                              "observation",
+                              "externalPlace",
+                              "note",
+                              "recordedByName",
+                              "amendableHere",
+                              "history"
+                            ]
+                          }
+                        },
+                        "nextDoses": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "vaccineId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "vaccineName": {
+                                "type": "string"
+                              },
+                              "doseNo": {
+                                "type": "integer"
+                              },
+                              "doseCount": {
+                                "type": "integer"
+                              },
+                              "fromDate": {
+                                "type": "string"
+                              },
+                              "basis": {
+                                "type": "string",
+                                "enum": [
+                                  "MIN_AGE",
+                                  "INTERVAL"
+                                ]
+                              },
+                              "minAge": {
+                                "type": "object",
+                                "properties": {
+                                  "value": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 1200
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DAY",
+                                      "MONTH",
+                                      "YEAR"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "unit"
+                                ]
+                              },
+                              "minInterval": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "value": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 1200
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DAY",
+                                      "WEEK",
+                                      "MONTH"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "unit"
+                                ]
+                              },
+                              "previousDoseNo": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "DUE",
+                                  "OVERDUE",
+                                  "SOON",
+                                  "LATER"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "vaccineId",
+                              "vaccineName",
+                              "doseNo",
+                              "doseCount",
+                              "fromDate",
+                              "basis",
+                              "minAge",
+                              "minInterval",
+                              "previousDoseNo",
+                              "status"
+                            ]
+                          }
+                        },
+                        "vaccines": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "doseCount": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "doseCount"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "patient",
+                        "records",
+                        "nextDoses",
+                        "vaccines"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền vaccination.record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy (không tồn tại, thuộc công ty khác)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lệch phiên bản, mũi của chi nhánh khác hoặc chưa hoàn thành theo dõi (VACCINATION_RECORD_CONFLICT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu đính chính không hợp lệ (VACCINATION_RECORD_INVALID)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vaccination-records/{recordId}/confirmation": {
+      "get": {
+        "tags": [
+          "vaccination-records"
+        ],
+        "summary": "Dữ liệu in lại phiếu xác nhận sau tiêm",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "recordId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "recordId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "patient": {
+                          "type": "object",
+                          "properties": {
+                            "fullName": {
+                              "type": "string"
+                            },
+                            "patientCode": {
+                              "type": "string"
+                            },
+                            "dob": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "gender": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "fullName",
+                            "patientCode",
+                            "dob",
+                            "gender"
+                          ]
+                        },
+                        "branchName": {
+                          "type": "string"
+                        },
+                        "roomName": {
+                          "type": "string"
+                        },
+                        "stationName": {
+                          "type": "string"
+                        },
+                        "nurseName": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "PACK",
+                            "SINGLE"
+                          ]
+                        },
+                        "vaccineName": {
+                          "type": "string"
+                        },
+                        "doseNo": {
+                          "type": "integer"
+                        },
+                        "doseCount": {
+                          "type": "integer"
+                        },
+                        "product": {
+                          "type": "object",
+                          "properties": {
+                            "drugId": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "manufacturerCode": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "countryOfOrigin": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "isActive": {
+                              "type": "boolean"
+                            },
+                            "unitPrice": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "drugId",
+                            "name",
+                            "manufacturerCode",
+                            "countryOfOrigin",
+                            "isActive",
+                            "unitPrice"
+                          ]
+                        },
+                        "batchNo": {
+                          "type": "string"
+                        },
+                        "expiryDate": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "administeredAt": {
+                          "type": "string"
+                        },
+                        "siteCode": {
+                          "type": "string",
+                          "enum": [
+                            "THIGH_LEFT",
+                            "THIGH_RIGHT",
+                            "ARM_LEFT",
+                            "ARM_RIGHT",
+                            "BUTTOCK_LEFT",
+                            "BUTTOCK_RIGHT",
+                            "ORAL",
+                            "NASAL",
+                            "OTHER"
+                          ]
+                        },
+                        "siteNote": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "observationMinutes": {
+                          "type": "integer"
+                        },
+                        "observation": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "confirmNo": {
+                              "type": "string"
+                            },
+                            "observedAt": {
+                              "type": "string"
+                            },
+                            "observedByName": {
+                              "type": "string"
+                            },
+                            "reaction": {
+                              "type": "string",
+                              "enum": [
+                                "NORMAL",
+                                "MILD",
+                                "SEVERE"
+                              ]
+                            },
+                            "reactionNote": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "earlyLeaveReason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "confirmNo",
+                            "observedAt",
+                            "observedByName",
+                            "reaction",
+                            "reactionNote",
+                            "earlyLeaveReason"
+                          ]
+                        },
+                        "advice": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "recordId",
+                        "patient",
+                        "branchName",
+                        "roomName",
+                        "stationName",
+                        "nurseName",
+                        "kind",
+                        "vaccineName",
+                        "doseNo",
+                        "doseCount",
+                        "product",
+                        "batchNo",
+                        "expiryDate",
+                        "administeredAt",
+                        "siteCode",
+                        "siteNote",
+                        "observationMinutes",
+                        "observation",
+                        "advice"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền patient.read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy (không tồn tại, thuộc công ty khác)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Mũi chưa hoàn thành theo dõi (VACCINATION_RECORD_CONFLICT)",
             "content": {
               "application/json": {
                 "schema": {

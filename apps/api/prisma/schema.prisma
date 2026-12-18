@@ -171,6 +171,7 @@ model Tenant {
   vaccinationOrderItems       VaccinationOrderItem[]
   vaccinationStationSessions  VaccinationStationSession[]
   vaccinationRecords          VaccinationRecord[]
+  vaccinationObservations     VaccinationObservation[]
   patientExternalMedications  PatientExternalMedication[]
   patientDocuments            PatientDocument[]
   patientDocumentFolders      PatientDocumentFolder[]
@@ -4622,6 +4623,8 @@ model Vaccine {
   source    String  @default("CUSTOM")
   sourceRef String? @map("source_ref")
   isActive  Boolean @default(true) @map("is_active")
+  /// Dặn dò sau tiêm riêng của vắc-xin (#341 lát 4c) — in thêm dưới đoạn chung trên phiếu xác nhận sau tiêm.
+  postVaccinationAdvice String? @map("post_vaccination_advice")
 
   // 8 cột bắt buộc
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -6037,6 +6040,7 @@ model Branch {
   vaccinePacks               VaccinePack[]
   vaccinationOrders          VaccinationOrder[]
   vaccinationStationSessions VaccinationStationSession[]
+  vaccinationObservations    VaccinationObservation[]
   userBranches               UserBranch[]
   lastBranchUsers            UserAccount[]               @relation("UserLastBranch")
   sessions                   UserSession[]               @relation("SessionBranch")
@@ -6648,6 +6652,11 @@ model VaccinationRecord {
   signedBy        String?   @map("signed_by") @db.Uuid
   supersedesId    String?   @map("supersedes_id") @db.Uuid
   amendmentReason String?   @map("amendment_reason")
+  /// Số phút theo dõi sau tiêm chụp lúc ghi mũi (CLINIC, #341 lát 4c); EXTERNAL = null.
+  observationMinutes Int?   @map("observation_minutes") @db.SmallInt
+  /// Mũi tiêm nơi khác (EXTERNAL): nơi tiêm ghi tay.
+  externalPlace   String?   @map("external_place")
+  note            String?
 
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -6657,12 +6666,47 @@ model VaccinationRecord {
   createdBy     String    @map("created_by") @db.Uuid
   updatedBy     String    @map("updated_by") @db.Uuid
 
-  tenant    Tenant                @relation(fields: [tenantId], references: [id])
-  patient   Patient               @relation(fields: [tenantId, patientId], references: [tenantId, id])
-  vaccine   Vaccine               @relation(fields: [tenantId, vaccineId], references: [tenantId, id])
-  orderItem VaccinationOrderItem? @relation(fields: [tenantId, orderItemId], references: [tenantId, id])
+  tenant       Tenant                   @relation(fields: [tenantId], references: [id])
+  patient      Patient                  @relation(fields: [tenantId, patientId], references: [tenantId, id])
+  vaccine      Vaccine                  @relation(fields: [tenantId, vaccineId], references: [tenantId, id])
+  orderItem    VaccinationOrderItem?    @relation(fields: [tenantId, orderItemId], references: [tenantId, id])
+  observations VaccinationObservation[]
 
   @@unique([tenantId, id])
   @@index([tenantId, patientId])
   @@map("vaccination_record")
+}
+
+/// Kết quả theo dõi sau tiêm của một mũi tại phòng khám (#341 lát 4c, mockup D/M) — bản ghi riêng vì dòng sổ tiêm đã ký bất biến. Đã ký; đính chính = bản mới
+/// `supersedesId` + `amendmentReason` (bản cũ soft-delete), giữ số phiếu xác nhận. Một mũi một kết quả còn hiệu lực (unique một phần ở migration).
+model VaccinationObservation {
+  id               String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId         String    @map("tenant_id") @db.Uuid
+  recordId         String    @map("record_id") @db.Uuid
+  branchId         String    @map("branch_id") @db.Uuid
+  confirmNo        String    @map("confirm_no")
+  observedAt       DateTime  @map("observed_at") @db.Timestamptz(6)
+  observedBy       String    @map("observed_by") @db.Uuid
+  reaction         String
+  reactionNote     String?   @map("reaction_note")
+  earlyLeaveReason String?   @map("early_leave_reason")
+  signedAt         DateTime  @map("signed_at") @db.Timestamptz(6)
+  signedBy         String    @map("signed_by") @db.Uuid
+  supersedesId     String?   @map("supersedes_id") @db.Uuid
+  amendmentReason  String?   @map("amendment_reason")
+
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant Tenant            @relation(fields: [tenantId], references: [id])
+  record VaccinationRecord @relation(fields: [tenantId, recordId], references: [tenantId, id], map: "vaccination_observation_record_fkey")
+  branch Branch            @relation(fields: [tenantId, branchId], references: [tenantId, id], map: "vaccination_observation_branch_fkey")
+
+  @@unique([tenantId, id])
+  @@map("vaccination_observation")
 }

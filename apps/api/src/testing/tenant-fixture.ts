@@ -125,6 +125,10 @@ export async function createTwoTenantFixture(prisma: PrismaClient, namePrefix = 
       await prisma.stockBalance.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.stockLedger.deleteMany({ where: { tenantId: { in: tenantIds } } });
       // Sổ tiêm (#341 lát 4b) trỏ tới phiếu xuất / lô / kho / dòng chỉ định tiêm (FK RESTRICT) → xoá trước.
+      // Lát 4c: kết quả theo dõi trỏ dòng sổ; cả hai tự tham chiếu `supersedes_id` (RESTRICT, kiểm ngay từng dòng) → gỡ liên kết đính chính trước khi xoá.
+      await prisma.vaccinationObservation.updateMany({ where: { tenantId: { in: tenantIds } }, data: { supersedesId: null, amendmentReason: null } });
+      await prisma.vaccinationObservation.deleteMany({ where: { tenantId: { in: tenantIds } } });
+      await prisma.vaccinationRecord.updateMany({ where: { tenantId: { in: tenantIds } }, data: { supersedesId: null, amendmentReason: null } });
       await prisma.vaccinationRecord.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.stockIssue.deleteMany({ where: { tenantId: { in: tenantIds } } });
       // Kho Thuốc GĐ4, phần "Kiểm kê" (#170) — `stock_count_line.batch_id` tham chiếu

@@ -16,6 +16,7 @@ import { PatientExternalMedicationRepository } from '../encounter/patient-extern
 import { PatientDocumentRepository } from '../patient-document/patient-document.repository';
 import { InvoiceRepository } from '../billing/invoice.repository';
 import { VaccinePackRepository } from '../vaccine/vaccine-pack.repository';
+import { VaccinationRecordRepository } from '../vaccine/vaccination-record.repository';
 import { PatientWalletRepository } from '../patient-wallet/patient-wallet.repository';
 
 /**
@@ -41,6 +42,7 @@ export class PatientMergeService {
     private readonly documentRepository: PatientDocumentRepository,
     private readonly invoiceRepository: InvoiceRepository,
     private readonly vaccinePackRepository: VaccinePackRepository,
+    private readonly vaccinationRecordRepository: VaccinationRecordRepository,
     private readonly walletRepository: PatientWalletRepository,
   ) {}
 
@@ -63,6 +65,8 @@ export class PatientMergeService {
       const movedEncounterCount = await this.encounterRepository.reassignPatientId(tx, tenantId, dto.sourceId, dto.targetId, actorId);
       const movedPackInvoiceCount = await this.invoiceRepository.moveInvoicesWithoutEncounter(tx, tenantId, dto.sourceId, dto.targetId, actorId);
       const movedVaccinePackCount = await this.vaccinePackRepository.moveAll(tx, tenantId, dto.sourceId, dto.targetId, actorId);
+      // Sổ tiêm (#341 lát 4c): mũi tại phòng khám đi theo lượt khám (FK 4 cột); mũi tiêm nơi khác không có lượt khám nên chuyển riêng.
+      const movedExternalVaccinationCount = await this.vaccinationRecordRepository.moveExternal(tx, tenantId, dto.sourceId, dto.targetId, actorId);
 
       const [sourceAllergens, targetAllergens] = await Promise.all([
         this.patientAllergenRepository.listForPatient(tx, tenantId, dto.sourceId),
@@ -120,6 +124,7 @@ export class PatientMergeService {
           movedEncounterCount,
           movedPackInvoiceCount,
           movedVaccinePackCount,
+          movedExternalVaccinationCount,
           wallet: walletOutcome,
           movedInsuranceCardCount,
           movedDocumentCount,

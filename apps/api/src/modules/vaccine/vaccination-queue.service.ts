@@ -1,11 +1,13 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import {
+  CLINIC_CONFIG_READER_PORT,
   DOCTOR_DIRECTORY_PORT,
   getVietnamDateString,
   VaccinationAdministerInvalidError,
   VaccinationQueueConflictError,
   vietnamDayRange,
+  type ClinicConfigReaderPort,
   type DoctorDirectoryPort,
 } from '@nexamed/core';
 import type {
@@ -77,6 +79,7 @@ export class VaccinationQueueService {
     private readonly stockIssues: StockIssueService,
     private readonly allergens: PatientAllergenRepository,
     @Inject(DOCTOR_DIRECTORY_PORT) private readonly doctorDirectory: DoctorDirectoryPort,
+    @Inject(CLINIC_CONFIG_READER_PORT) private readonly clinicConfig: ClinicConfigReaderPort,
   ) {}
 
   // ---------- Phòng / bàn trực (mockup B) ----------
@@ -219,6 +222,8 @@ export class VaccinationQueueService {
   /** "Ký & bắt đầu theo dõi": phiếu xuất "Xuất tiêm chủng" trừ đúng lô + dòng sổ tiêm đã ký + mũi "Đã tiêm" — cùng một transaction. */
   async administer(ctx: Ctx, itemId: string, dto: AdministerVaccinationRequest, meta: RequestMeta): Promise<GetVaccinationQueueResponse> {
     const actorDepartmentId = await resolveActorDepartmentId(this.doctorDirectory, ctx.tenantId, ctx.actorId, ctx.dataScope);
+    // Số phút theo dõi sau tiêm (lát 4c) chụp vào dòng sổ lúc ghi mũi — port đọc TRƯỚC khi mở giao dịch.
+    const { vaccineObservationMinutes } = await this.clinicConfig.getVaccinationSettings(ctx.tenantId);
     try {
       return await this.unitOfWork.runInTenantScope(ctx.tenantId, async (tx) => {
         const preview = await this.repository.findQueueItem(tx, ctx.tenantId, ctx.branchId, itemId);
@@ -275,6 +280,7 @@ export class VaccinationQueueService {
           stationId: session.stationId,
           signedAt: now,
           signedBy: ctx.actorId,
+          observationMinutes: vaccineObservationMinutes,
         });
         if ((await this.repository.markAdministered(tx, ctx.tenantId, item.id, session.id, now, ctx.actorId)) === 0) {
           throw new VaccinationQueueConflictError('Mũi này vừa được ghi ở bàn khác. Tải lại hàng đợi.');

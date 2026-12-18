@@ -34,6 +34,7 @@ function toItem(row: VaccineWithDoses): VaccineItem {
     id: row.id,
     name: row.name,
     disease: row.disease,
+    postVaccinationAdvice: row.postVaccinationAdvice,
     source: row.source as VaccineSource,
     isActive: row.isActive,
     primaryDoseCount: doses.filter((d) => !d.isBooster).length,
@@ -52,8 +53,8 @@ function toItem(row: VaccineWithDoses): VaccineItem {
 }
 
 /** Tóm tắt để ghi nhật ký (không chứa dữ liệu bệnh nhân). */
-function snapshot(row: VaccineWithDoses | { name: string; disease: string | null; isActive: boolean }): Prisma.InputJsonValue {
-  return { name: row.name, disease: row.disease, isActive: row.isActive, ...('doses' in row ? { doseCount: row.doses.length } : {}) };
+function snapshot(row: VaccineWithDoses | { name: string; disease: string | null; postVaccinationAdvice: string | null; isActive: boolean }): Prisma.InputJsonValue {
+  return { name: row.name, disease: row.disease, hasAdvice: row.postVaccinationAdvice !== null, isActive: row.isActive, ...('doses' in row ? { doseCount: row.doses.length } : {}) };
 }
 
 /** Tên trùng bắt ở chỉ mục duy nhất (không phân biệt hoa/thường, chỉ dòng chưa xoá) → lỗi nghiệp vụ 409, kể cả khi hai người cùng thêm một lúc. */
@@ -95,7 +96,7 @@ export class VaccineService {
       const existing = await this.requireVaccine(tx, tenantId, id);
       let count: number;
       try {
-        count = await this.repository.update(tx, tenantId, id, dto.version, actorId, { name: dto.name, disease: dto.disease, isActive: dto.isActive });
+        count = await this.repository.update(tx, tenantId, id, dto.version, actorId, { name: dto.name, disease: dto.disease, postVaccinationAdvice: dto.postVaccinationAdvice, isActive: dto.isActive });
       } catch (err) {
         if (isUniqueViolation(err)) throw new VaccineDuplicateNameError();
         throw err;

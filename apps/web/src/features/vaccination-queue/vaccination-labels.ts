@@ -1,4 +1,4 @@
-import type { RoomKind, VaccinationNotGivenReason, VaccinationSite } from '@nexamed/shared';
+import type { RoomKind, VaccinationNextDoseStatus, VaccinationNotGivenReason, VaccinationReaction, VaccinationSite } from '@nexamed/shared';
 
 /** Nhãn tiếng Việt cho các enum của Hàng đợi tiêm / Ghi mũi tiêm (docs/DECISIONS.md #341 lát 4b). Web chỉ import KIỂU từ shared nên nhãn khai ở đây. */
 export const ROOM_KIND_LABELS: Record<RoomKind, string> = { EXAM: 'Phòng khám', VACCINATION: 'Phòng tiêm' };
@@ -20,4 +20,15 @@ export const VACCINATION_NOT_GIVEN_REASON_LABELS: Record<VaccinationNotGivenReas
   REFUSED: 'Người nhà từ chối',
   POSTPONED: 'Hoãn',
   OTHER: 'Khác',
+};
+
+/** Tình trạng sau tiêm (lát 4c, mockup D/M). */
+export const VACCINATION_REACTION_LABELS: Record<VaccinationReaction, string> = { NORMAL: 'Bình thường', MILD: 'Phản ứng nhẹ', SEVERE: 'Phản ứng cần xử lý' };
+
+/** Tình trạng mũi kế tiếp ở sổ tiêm (lát 4c, mockup 1). */
+export const NEXT_DOSE_STATUS_BADGE: Record<VaccinationNextDoseStatus, { label: string; tone: 'warning' | 'danger' | 'info' | 'neutral' }> = {
+  DUE: { label: 'Đến hạn', tone: 'warning' },
+  OVERDUE: { label: 'Quá hạn', tone: 'danger' },
+  SOON: { label: 'Sắp đến', tone: 'info' },
+  LATER: { label: 'Chưa đến', tone: 'neutral' },
 };

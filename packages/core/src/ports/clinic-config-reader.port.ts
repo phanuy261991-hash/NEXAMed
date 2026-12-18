@@ -278,10 +278,11 @@ export interface ClinicConfigReaderPort {
   getPurchaseOrderSettings(tenantId: string): Promise<{ branchPurchasingEnabled: boolean; branchPurchaseNeedsMainApproval: boolean; allowOverReceipt: boolean }>;
 
   /**
-   * Tiêm chủng (#341 mục 6) — số ngày giữ gói/lần đổi chờ thu trước khi tự huỷ và số ngày tính "Sắp đến" (mặc định 7 / 7).
+   * Tiêm chủng (#341 mục 6) — số ngày giữ gói/lần đổi chờ thu trước khi tự huỷ và số ngày tính "Sắp đến" (mặc định 7 / 7); lát 4c thêm số phút theo dõi sau tiêm
+   * (mặc định 30) và đoạn dặn dò sau tiêm chung.
    * KHÔNG gọi hàm này bên TRONG một transaction đang mở (port mở transaction riêng) — đọc trước.
    */
-  getVaccinationSettings(tenantId: string): Promise<{ vaccinePackHoldDays: number; vaccineDoseSoonDays: number; vaccineAutoAppointment: boolean }>;
+  getVaccinationSettings(tenantId: string): Promise<{ vaccinePackHoldDays: number; vaccineDoseSoonDays: number; vaccineAutoAppointment: boolean; vaccineObservationMinutes: number; vaccinePostAdvice: string }>;
 
   /**
    * Công tắc "Tự đặt lịch hẹn thật" (#341 lát lịch hẹn) đọc TRONG transaction của người gọi (Thu ngân thu tiền gói đặt lịch trong cùng transaction) — `tx` mờ, adapter ép về
