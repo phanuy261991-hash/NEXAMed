@@ -2,6 +2,11 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 18/12/2026 (phần 3) — Sửa trình cài đặt: khối "Gói chức năng bổ sung" báo lỗi khi chưa nâng cấp
+
+- **Lỗi**: chép gói 0.10.0-beta.1 đè lên bản cài 0.9.8-beta.2 rồi mở trình cài đặt → khối "Gói chức năng bổ sung" báo "Không đọc/đổi được gói chức năng: Container …-migrate-run-… Created". **Nguyên nhân**: khối chạy `db:set-tenant-modules` bằng ảnh ĐANG CHẠY (bản cũ chưa có script này), và thông báo lấy dòng cuối stderr — là dòng tiến trình Docker nên che lỗi thật (`Missing script`).
+- **Sửa** (`apps/setup`): chờ nâng cấp (bản trong gói khác bản đang chạy) thì không chạy script, khối ghi "Nâng cấp lên NEXAMed X xong thì xem và đổi gói tại đây", đổi gói bị chặn kèm câu tương tự; lệnh hỏng thì bỏ dòng tiến trình Docker, `Missing script` → "bản đang chạy chưa có chức năng này, hãy nâng cấp hệ thống trước". Test chặn tái phạm: 2 ca mới ở `service-modules.spec.ts`. Gói 0.10.0 / 0.10.0-beta.1 đã dựng còn lỗi hiển thị này (bấm Nâng cấp xong thì khối chạy đúng).
+
 ## 18/12/2026 (phần 2) — Phát hành `0.10.0`
 
 - Tag `v0.10.0` (`898d8e00`, bản dựng 539), ghi chú `apps/api/release-notes/0.10.0.json` (Nhi N0–N3, Tiêm chủng N4 lát 1–4c, ví tạm ứng, tương tác thuốc). Gói giao khách nén bằng tar (dấu `/`), kèm SHA-256 + hướng dẫn. Bản demo máy dev `0.10.0-beta.1` (bản dựng 537, không tag).

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DockerClient } from './lib/docker';
-import { readInstalledTenantId } from './lib/modules';
+import { modulesErrorLine, readInstalledTenantId } from './lib/modules';
 import { SetupService } from './service';
 import { FakeShell, type Handler, psJson } from './testing/fake-shell';
 
@@ -61,9 +61,9 @@ describe('readInstalledTenantId', () => {
 describe('SetupService — Cấu hình gói', () => {
   it('chưa cài hệ thống hoặc kiểu SaaS (config.json không có tenantId): không áp dụng, KHÔNG gọi script', async () => {
     const { service, shell } = makeService();
-    expect(await service.modulesView()).toEqual({ available: false, enabled: [], error: null });
+    expect(await service.modulesView()).toEqual({ available: false, enabled: [], error: null, upgradeTo: null });
     await installed({ apiBaseUrl: '' });
-    expect(await service.modulesView()).toEqual({ available: false, enabled: [], error: null });
+    expect(await service.modulesView()).toEqual({ available: false, enabled: [], error: null, upgradeTo: null });
     expect(await service.applyModules(['vaccination'])).toMatchObject({ ok: false });
     expect(scriptCalls(shell)).toHaveLength(0);
   });
@@ -71,7 +71,7 @@ describe('SetupService — Cấu hình gói', () => {
   it('xem: chạy script ở chế độ CHỈ ĐỌC với đúng mã công ty, không ghi gì', async () => {
     await installed();
     const { service, shell, current } = makeService();
-    expect(await service.modulesView()).toEqual({ available: true, enabled: [], error: null });
+    expect(await service.modulesView()).toEqual({ available: true, enabled: [], error: null, upgradeTo: null });
     const [call] = scriptCalls(shell);
     expect(call!.options?.env).toMatchObject({ TENANT_ID: TENANT, TENANT_MODULES_ACTION: 'show' });
     expect(call!.line).toMatch(/-e TENANT_ID -e TENANT_MODULES -e TENANT_MODULES_ACTION migrate pnpm run db:set-tenant-modules/);
@@ -115,6 +115,22 @@ describe('SetupService — Cấu hình gói', () => {
     const view = await service.modulesView();
     expect(view.available).toBe(true);
     expect(view.error).toBeTruthy();
+  });
+
+  it('gói mới đã chép đè nhưng CHƯA nâng cấp: không chạy script bằng ảnh cũ, nhắc nâng cấp trước (lỗi thật 18/12/2026)', async () => {
+    await installed();
+    await writeFile(join(workDir, '.env'), 'NEXAMED_VERSION=0.9.5\n');
+    const { service, shell } = makeService();
+    expect(await service.modulesView()).toEqual({ available: false, enabled: [], error: null, upgradeTo: '0.9.6' });
+    expect(await service.applyModules(['vaccination'])).toEqual({ ok: false, error: 'Nâng cấp lên NEXAMed 0.9.6 xong rồi mới đổi gói chức năng.' });
+    expect(scriptCalls(shell)).toHaveLength(0);
+  });
+
+  it('lệnh hỏng: bỏ dòng tiến trình Docker, lấy đúng dòng lỗi; ảnh cũ thiếu script → nhắc nâng cấp', () => {
+    const progress = 'Container nexamed-onprem-test-migrate-run-5970cc1f3261 Creating\nContainer nexamed-onprem-test-migrate-run-5970cc1f3261 Created\n';
+    expect(modulesErrorLine(`${progress}ERR_PNPM_NO_SCRIPT  Missing script: db:set-tenant-modules\n`, '')).toBe('bản đang chạy chưa có chức năng này, hãy nâng cấp hệ thống trước.');
+    expect(modulesErrorLine(`Lỗi: không kết nối được CSDL\n${progress}`, '')).toBe('Lỗi: không kết nối được CSDL');
+    expect(modulesErrorLine(progress, '')).toBe('lệnh chạy không thành công.');
   });
 
   it('đang có việc chạy dở thì không cho đổi gói', async () => {

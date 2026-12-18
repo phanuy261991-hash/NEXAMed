@@ -85,6 +85,11 @@ const defaultDnsDeps: DnsDepsFactory = () => ({
   },
 });
 
+/** Bản trong gói khi gói mới đã chép đè nhưng chưa nâng cấp (khác bản đang chạy); `null` khi không chờ nâng cấp. */
+function pendingUpgradeVersion(detail: { installedVersion: string | null; packageVersion: string | null }): string | null {
+  return detail.installedVersion && detail.packageVersion && detail.packageVersion !== detail.installedVersion ? detail.packageVersion : null;
+}
+
 export class SetupService {
   private job: Job | null = null;
   private jobKind: 'install' | 'upgrade' | 'rollback' | 'cleanup' | null = null;
@@ -326,14 +331,18 @@ export class SetupService {
   /**
    * "Cấu hình gói" (#341): gói chức năng bổ sung đang bật của công ty đã cài. `available=false` khi không áp dụng (chưa cài xong hoặc SaaS: nhà vận hành bật ở khu quản trị).
    * Lỗi đọc (Docker/CSDL chưa sẵn sàng) trả `error` tiếng Việt để giao diện hiện banner kèm "Thử lại", không ném lỗi thô.
+   * Gói mới đã chép đè nhưng CHƯA nâng cấp (`upgradeTo` = bản trong gói): KHÔNG chạy script bằng ảnh đang chạy (bản cũ có thể chưa có script, 18/12/2026) — giao diện nhắc nâng cấp trước.
    */
-  async modulesView(): Promise<{ available: boolean; enabled: ModulePackId[]; error: string | null }> {
-    const tenantId = (await this.detect()).installedVersion ? await readInstalledTenantId(this.env.workDir) : null;
-    if (!tenantId) return { available: false, enabled: [], error: null };
+  async modulesView(): Promise<{ available: boolean; enabled: ModulePackId[]; error: string | null; upgradeTo: string | null }> {
+    const detail = await this.detect();
+    const tenantId = detail.installedVersion ? await readInstalledTenantId(this.env.workDir) : null;
+    if (!tenantId) return { available: false, enabled: [], error: null, upgradeTo: null };
+    const upgradeTo = pendingUpgradeVersion(detail);
+    if (upgradeTo) return { available: false, enabled: [], error: null, upgradeTo };
     try {
-      return { available: true, enabled: (await runModulesScript(this.docker, tenantId, undefined)).after, error: null };
+      return { available: true, enabled: (await runModulesScript(this.docker, tenantId, undefined)).after, error: null, upgradeTo: null };
     } catch (error) {
-      return { available: true, enabled: [], error: error instanceof Error ? error.message : 'Không đọc được gói chức năng.' };
+      return { available: true, enabled: [], error: error instanceof Error ? error.message : 'Không đọc được gói chức năng.', upgradeTo: null };
     }
   }
 
@@ -342,8 +351,11 @@ export class SetupService {
     if (this.job?.view().state === 'running') return { ok: false, error: 'Đang chạy, vui lòng chờ.' };
     const checked = validateModules(input ?? []);
     if (!checked.ok) return { ok: false, error: checked.error };
-    const tenantId = (await this.detect()).installedVersion ? await readInstalledTenantId(this.env.workDir) : null;
+    const detail = await this.detect();
+    const tenantId = detail.installedVersion ? await readInstalledTenantId(this.env.workDir) : null;
     if (!tenantId) return { ok: false, error: 'Chỉ đổi được gói khi hệ thống đã cài xong (kiểu tại phòng khám hoặc VPS).' };
+    const upgradeTo = pendingUpgradeVersion(detail);
+    if (upgradeTo) return { ok: false, error: `Nâng cấp lên NEXAMed ${upgradeTo} xong rồi mới đổi gói chức năng.` };
     try {
       return { ok: true, enabled: (await runModulesScript(this.docker, tenantId, checked.value)).after };
     } catch (error) {

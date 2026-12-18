@@ -243,7 +243,7 @@
     var head = '<span class="t">Gói chức năng bổ sung</span>';
     if (S.modsError && !S.mods) return '<div class="box col">' + head + '<div class="err"><span>' + esc(S.modsError) + '</span><span class="sub">Kiểm tra Docker đang chạy rồi bấm Thử lại.</span></div><div class="row-actions"><button class="btn" type="button" id="modsReload">Thử lại</button></div></div>';
     if (!S.mods) return '<div class="box col">' + head + '<div class="checks">' + check('run', 'Đang đọc gói đang bật…', '', '') + '</div></div>';
-    if (!S.mods.available) return '';
+    if (!S.mods.available) return S.mods.upgradeTo ? '<div class="box col">' + head + '<span class="sub">Nâng cấp lên NEXAMed ' + esc(S.mods.upgradeTo) + ' xong thì xem và đổi gói tại đây.</span></div>' : '';
     var cards = MODULE_PACKS.map(function (m) {
       var on = S.mods.draft.indexOf(m.id) >= 0;
       return '<button class="card" type="button" role="checkbox" aria-checked="' + on + '" data-mod-pack="' + m.id + '"' + (S.modsSaving ? ' disabled' : '') + '><div style="display:flex;justify-content:space-between;align-items:flex-start"><h3>' + esc(m.name) + '</h3><span class="tick" aria-hidden="true">' + (on ? '✓' : '') + '</span></div><p>' + esc(m.desc) + '</p></button>';
@@ -255,7 +255,7 @@
   function loadModules() {
     S.modsError = null;
     return api('/modules').then(function (m) {
-      if (m.error) { S.mods = null; S.modsError = m.error; } else { S.mods = { available: m.available, enabled: m.enabled.slice(), draft: m.enabled.slice() }; }
+      if (m.error) { S.mods = null; S.modsError = m.error; } else { S.mods = { available: m.available, upgradeTo: m.upgradeTo || null, enabled: m.enabled.slice(), draft: m.enabled.slice() }; }
       render();
     }).catch(function (e) { S.mods = null; S.modsError = e.message; render(); });
   }
