@@ -4,6 +4,6 @@
   "features": [],
   "improvements": [],
   "fixes": [
-    "Trình cài đặt: khi đã chép gói mới nhưng chưa bấm Nâng cấp, khối \"Gói chức năng bổ sung\" không còn báo lỗi \"Container … Created\" mà nhắc nâng cấp trước; lỗi thật hiện đúng câu, không lẫn dòng của Docker."
+    "Trình cài đặt: khi đã chép gói mới nhưng chưa bấm Nâng cấp, khối \"Gói chức năng bổ sung\" không còn báo lỗi khó hiểu mà nhắc nâng cấp trước; khi có lỗi thật thì hiện đúng câu báo lỗi."
   ]
 }
