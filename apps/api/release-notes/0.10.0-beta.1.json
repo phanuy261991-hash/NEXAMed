@@ -1,0 +1,32 @@
+{
+  "version": "0.10.0-beta.1",
+  "releasedAt": "2026-12-18",
+  "features": [
+    "Gói chuyên khoa Nhi khoa: chọn loại phòng khám (Đa khoa / Nhi khoa) cho từng chi nhánh, kể cả lúc cài đặt và lúc tạo công ty mới.",
+    "Nhi khoa: đo vòng đầu, tiền sử sinh của trẻ, tuổi hiện theo ngày/tháng cho trẻ nhỏ; tab \"Tăng trưởng\" ở hồ sơ với biểu đồ chuẩn WHO và in biểu đồ.",
+    "Kiểm soát liều khi kê đơn: quy tắc liều theo tuổi/cân nặng cho từng thuốc, cảnh báo vượt liều, gợi ý liều làm tròn; dải \"Nhập nhanh\" và bước liều 0,1 mL cho thuốc nước; nhập/xuất quy tắc liều bằng Excel.",
+    "Danh mục \"Tương tác thuốc\" và cảnh báo tương tác khi kê đơn, nhập/xuất Excel; nhập Excel danh mục Hoạt chất.",
+    "Thuốc bệnh nhân đang dùng (trong đơn còn ngày dùng và thuốc ngoài phòng khám), được kiểm tương tác cùng đơn đang kê.",
+    "Loại lịch hẹn (Khám bệnh, Tái khám, Dinh dưỡng, Tiêm chủng…) và gợi ý ưu tiên trẻ dưới 2 tháng tuổi ở Tiếp nhận.",
+    "Gói chức năng \"Tiêm chủng\" (bật theo công ty): danh mục vắc-xin + lịch mũi, sản phẩm vắc-xin trong kho, nạp sẵn lịch tiêm chủng mở rộng của Bộ Y tế.",
+    "Gói tiêm: gói mẫu theo độ tuổi, màn \"Bán gói tiêm\", hoá đơn \"Gói tiêm\" ở Thu ngân, đổi ngày/đổi sản phẩm từng mũi, tự huỷ gói chưa thu, lịch hẹn Tiêm chủng cả ngày.",
+    "Chỉ định tiêm ở màn khám, tiền tiêm lẻ vào Thu ngân lúc ký; nhóm doanh thu \"Tiêm lẻ\" trong Tổng quan và báo cáo.",
+    "Phòng tiêm và Hàng đợi tiêm: điều dưỡng chọn bàn trực, gọi bệnh nhân, ghi mũi tiêm chọn lô (gợi ý hạn gần trước), tự trừ kho bằng phiếu \"Xuất tiêm chủng\".",
+    "Theo dõi sau tiêm: đếm ngược số phút theo dõi, hoàn thành ghi tình trạng sau tiêm, in phiếu xác nhận sau tiêm kèm lời dặn dò.",
+    "Sổ tiêm chủng ở hồ sơ bệnh nhân: sổ mũi tiêm, gợi ý mũi kế tiếp + đặt hẹn, ghi mũi đã tiêm nơi khác, đính chính có lý do, in sổ tiêm chủng cá nhân."
+  ],
+  "improvements": [
+    "Ví tạm ứng: nạp lại vào ví đã tất toán, gộp hồ sơ tự chuyển số dư sang hồ sơ giữ lại, thêm khối \"Lịch sử thao tác ví\".",
+    "Gộp hồ sơ chuyển cả tiền sử sinh, gói tiêm, hoá đơn gói tiêm và mũi tiêm ghi ở nơi khác.",
+    "Khoảng tham chiếu xét nghiệm đặt được theo ngày/tháng/năm tuổi; kết quả tự chọn khoảng đúng theo ngày sinh.",
+    "Cảnh báo dị ứng so cả hoạt chất có cấu trúc của thuốc.",
+    "Quyền mới ở Vai trò & Phân quyền: \"Bán gói tiêm\", \"Xem gói tiêm đã mua\", \"Thực hiện tiêm\", \"Ghi sổ tiêm\".",
+    "Bảng kết quả cận lâm sàng có cột STT; chấm số cạnh menu dễ đọc hơn."
+  ],
+  "fixes": [
+    "Thu ngân: mở ca xong không tự thu tiếp hoá đơn đang chọn.",
+    "Kê đơn: thuốc đầu tiên của đơn mất con trỏ khi đang gõ.",
+    "Nút \"In biểu đồ\" không mở hộp in từ lần bấm thứ hai.",
+    "Hộp \"Nạp tạm ứng\" bấm Enter chưa lưu."
+  ]
+}
