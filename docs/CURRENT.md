@@ -6,7 +6,7 @@ Bức tranh HIỆN TẠI của dự án (viết lại bản gọn 09/12/2026). *
 
 ## Bức tranh hiện tại
 
-- **Phiên bản `0.9.9`** (tag `v0.9.9` = `29fa6fe3`, 04/12/2026). Chốt `1.0.0` SAU pilot; đang pilot tại phòng khám thật. Dev dùng công ty mẫu "Phòng khám Đa khoa Hòa Hưng" (nội khoa người lớn), dựng sạch bằng `node scripts/demo-data/rebuild-demo.mjs --yes` (#321); đăng nhập `giamdoc` / `HoaHung@2026`; id công ty ở `apps/web/public/config.json`.
+- **Phiên bản `0.10.0`** (tag `v0.10.0` = `898d8e00`, bản dựng 539, 18/12/2026; gói giao khách `C:\Projects\NEXAMed-demo-package\giao-khach-0.10.0`; bản demo máy dev `0.10.0-beta.1` bản dựng 537). Chốt `1.0.0` SAU pilot; đang pilot tại phòng khám thật. Dev dùng công ty mẫu "Phòng khám Đa khoa Hòa Hưng" (nội khoa người lớn), dựng sạch bằng `node scripts/demo-data/rebuild-demo.mjs --yes` (#321); đăng nhập `giamdoc` / `HoaHung@2026`; id công ty ở `apps/web/public/config.json`.
 - **Phạm vi v1**: danh sách chốt ở `CLAUDE.md` mục "Phạm vi v1", chi tiết `docs/product/scope-v1.md`.
 - **Hạ tầng**: Node 26 (#253), NestJS 11, Vite 6/Vitest 4. Chi nhánh Đợt 1–3 xong (chưa bật chi nhánh 2 ở khách thật). SaaS nền + Khu quản trị xong, còn hạ tầng thật (chờ báo giá). Trình cài đặt `nexamed-setup` xong (kiểm Docker thật + máy ảo Linux; chưa kiểm Let's Encrypt/NAS/Windows sạch). CI GitHub xanh đến `252514a2` (16/12/2026). **Dữ liệu chụp ảnh fanpage** (bài 5 màn khám, bài 6 ký/đính chính, bài 7 kê đơn, bài 8 cận lâm sàng): `scripts/demo-data/seed-demo-photoshoot.mjs`, `seed-demo-signed-record.mjs`, `seed-demo-prescribing.mjs`, `seed-demo-paraclinical-queue.mjs` (README demo-data; #337).
 - **Kho hoạt chất + Tương tác thuốc + Thuốc đang dùng (#338) — XONG, đã push.** Còn: **xác minh giấy phép mã ATC của WHO trước khi giao khách**.

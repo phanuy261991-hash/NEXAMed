@@ -2,6 +2,11 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 18/12/2026 (phần 2) — Phát hành `0.10.0`
+
+- Tag `v0.10.0` (`898d8e00`, bản dựng 539), ghi chú `apps/api/release-notes/0.10.0.json` (Nhi N0–N3, Tiêm chủng N4 lát 1–4c, ví tạm ứng, tương tác thuốc). Gói giao khách nén bằng tar (dấu `/`), kèm SHA-256 + hướng dẫn. Bản demo máy dev `0.10.0-beta.1` (bản dựng 537, không tag).
+- CI `e4d934aa` đỏ ở `auth-concurrency.spec` (30 lượt đăng nhập, bể 3 kết nối, hết giờ chờ trên máy CI quá tải); chạy riêng 3 lượt ở máy dev đều đạt, CI commit phát hành xanh — test chập chờn theo tải, chưa sửa.
+
 ## 18/12/2026 — N4 lát 4c: Theo dõi sau tiêm + sổ tiêm ở hồ sơ (`docs/DECISIONS.md` #341)
 
 - **Menu "Tiêm chủng › Theo dõi sau tiêm"**: mũi vừa tiêm hôm nay của phòng đang trực (chọn được "Tất cả phòng tiêm"), đếm ngược số phút; "Gọi & hoàn thành" khi đủ giờ, "Về trước giờ" bắt buộc lý do. Ghi tình trạng sau tiêm (Bình thường / Phản ứng nhẹ / Phản ứng cần xử lý + mô tả).
