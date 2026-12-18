@@ -1,0 +1,9 @@
+{
+  "version": "0.10.1",
+  "releasedAt": "2026-12-18",
+  "features": [],
+  "improvements": [],
+  "fixes": [
+    "Trình cài đặt: khi đã chép gói mới nhưng chưa bấm Nâng cấp, khối \"Gói chức năng bổ sung\" không còn báo lỗi \"Container … Created\" mà nhắc nâng cấp trước; lỗi thật hiện đúng câu, không lẫn dòng của Docker."
+  ]
+}
