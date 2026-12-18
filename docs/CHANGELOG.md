@@ -2,6 +2,10 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 18/12/2026 (phần 5) — Màn Bán gói tiêm: nới khoảng cách dưới tab, thanh nút dính đáy
+
+- `VaccinePackConsultTab`: nhãn "1 · Người mua gói" không còn dính sát thanh tab (`pt-6`); dàn nút Huỷ/Lưu nháp/In/Chốt gói thành thanh `sticky bottom-0` có viền trên, luôn thấy mà không cần cuộn (nội dung ngắn thì nằm sát đáy nhờ `mt-auto`). Kiểm Chrome LAN 1280/1920/2560: nhãn cách tab 13px, thanh nút ở đáy cả trước và sau khi cuộn. Chưa có trong `0.10.1` — đi theo bản phát hành kế tiếp.
+
 ## 18/12/2026 (phần 4) — Phát hành `0.10.1`
 
 - Tag `v0.10.1` (`7256bfd9`, bản dựng 544): sửa khối "Gói chức năng bổ sung" ở trình cài đặt (phần 3). Gói giao khách `giao-khach-0.10.1` thay `0.10.0`.

@@ -207,7 +207,7 @@ export function VaccinePackConsultTab({
 
   return (
     <form
-      className="space-y-7 pt-3"
+      className="flex min-h-full flex-col gap-7 pt-6"
       aria-label="Tư vấn gói tiêm"
       onSubmit={(e) => {
         e.preventDefault();
@@ -362,7 +362,8 @@ export function VaccinePackConsultTab({
 
       <RecordFormNotice saveError={saveError} onReload={pack ? () => onReloadPack(pack.id) : undefined} />
 
-      <div className="flex flex-wrap items-center gap-2.5 pb-4">
+      {/* Thanh nút dính đáy vùng cuộn (chủ dự án yêu cầu 18/12/2026): luôn thấy nút Lưu/Chốt mà không cuộn; nội dung ngắn thì nằm sát đáy trang (mt-auto). */}
+      <div className="sticky bottom-0 z-10 -mx-1 mt-auto flex flex-wrap items-center gap-2.5 border-t border-slate-200 bg-white px-1 py-3">
         <div className="ml-auto flex flex-wrap gap-2">
           <Button type="button" variant="secondary" disabled={saving} onClick={() => (dirty ? setConfirmReset(true) : resetSession())}>
             {pack ? 'Thôi sửa' : 'Huỷ phiên tư vấn'}
