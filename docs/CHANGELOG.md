@@ -2,6 +2,14 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 18/12/2026 — N4 lát 4b: Hàng đợi tiêm + Ghi mũi tiêm (`docs/DECISIONS.md` #341)
+
+- **Loại phòng "Phòng tiêm"** ở Cấu hình phòng khám › Tầng phòng (khi bật gói Tiêm chủng); bàn tiêm là Bàn/Ghế của phòng. Phòng tiêm không hiện ở chọn phòng khám của bác sĩ.
+- **Menu "Tiêm chủng › Hàng đợi tiêm"** (quyền mới "Thực hiện tiêm", cấp sẵn Điều dưỡng và Quản trị): chọn phòng + bàn trực hôm nay (bàn có người bị khoá), bảng Chờ tiêm (chỉ mũi đã ký + đã thu; đếm số bệnh nhân chưa thu ở chân bảng), Đang tiêm tại phòng, Hoàn thành hôm nay. "Gọi vào"/"Tiêm" nhận ca về bàn mình, "Trả lại hàng đợi".
+- **Hộp "Ghi mũi tiêm"**: lô FEFO chọn sẵn, đổi lô bắt lý do, giờ tiêm trong hôm nay, vị trí tiêm; "Ký & bắt đầu theo dõi" ghi sổ tiêm (khoá) + Phiếu xuất kho "Xuất tiêm chủng" trừ đúng lô. **"Không tiêm được"** (Sốt / Người nhà từ chối / Hoãn / Khác): mũi gói về gói, mũi lẻ đã thu → "Không tiêm · chờ hoàn tiền".
+- Tab "Chỉ định tiêm" ở màn khám hiện "Đã tiêm HH:mm" / "Không tiêm". Gói đã có mũi tiêm không hoàn/đánh dấu chưa thu cả gói được; mũi đã tiêm không đổi ngày. Phiếu "Xuất tiêm chủng" không huỷ ở danh sách phiếu xuất.
+- Kiểm: API `vaccination-queue-http.spec.ts` 6 ca (gồm chi nhánh khác + công ty B → 404, tắt gói → 409), Chrome LAN `scripts/ui-audit/vaccination-queue-check.cjs` 35/35.
+
 ## 17/12/2026 — N4 lát 4a: Chỉ định tiêm ở màn khám (`docs/DECISIONS.md` #341)
 
 - **Tab "Chỉ định tiêm"** ở màn khám (khi bật gói Tiêm chủng): lần đầu mở tự điền mũi gói đến hạn hôm nay, bỏ mũi nào phải ghi lý do (mũi giữ ngày dự kiến). Thêm mũi tiêm lẻ (mũi thứ mấy tự tính theo sổ, sửa được), thêm mũi từ gói đã mua (chưa tới ngày thì chỉ được khi đủ tuổi + khoảng cách), tiêm lẻ khi còn mũi trong gói đã thu phải ghi lý do.

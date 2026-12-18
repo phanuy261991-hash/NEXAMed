@@ -138,6 +138,8 @@ export const PERMISSIONS: readonly PermissionDefinition[] = [
   { module: 'vaccine_pack', action: 'sell', description: 'Bán gói tiêm (tư vấn, chốt gói, sửa và huỷ gói chưa thu tiền)' },
   // "Gói tiêm đã mua" ở hồ sơ bệnh nhân (#341 lát 3b mục 5b, chủ dự án chốt 16/12/2026): XEM gói (mũi, lịch, giá); đổi ngày mũi vẫn cần `vaccine_pack.sell`.
   { module: 'vaccine_pack', action: 'read', description: 'Xem gói tiêm đã mua trong hồ sơ bệnh nhân' },
+  // "Thực hiện tiêm" (#341 lát 4b, chủ dự án chốt 17/12/2026): chọn phòng/bàn tiêm, xem Hàng đợi tiêm, nhận ca, ghi mũi (chọn lô, trừ kho), "Không tiêm được".
+  { module: 'vaccination', action: 'administer', description: 'Thực hiện tiêm (hàng đợi tiêm, ghi mũi tiêm, không tiêm được)' },
   // Danh mục thuốc (Sprint 4, S4-03) — theo tenant (khác allergen_catalog/reference_catalog toàn hệ
   // thống). `drug.read` mở cho mọi vai trò lâm sàng (bác sĩ tìm thuốc lúc kê đơn). `create`/`update`
   // tách riêng (docs/DECISIONS.md #156, chủ dự án yêu cầu — trước gộp `manage`, cột "Thêm"/"Sửa" ở
@@ -467,6 +469,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, D
     'result_template.read': 'global',
   },
   nurse: {
+    // "Thực hiện tiêm" (#341 lát 4b): mặc định Điều dưỡng + Quản trị phòng khám.
+    'vaccination.administer': 'global',
     'patient_external_medication.read': 'global',
     'patient_external_medication.manage': 'global',
     // Hình ảnh & Tài liệu (#299): điều dưỡng xem và tải lên tệp lâm sàng.
@@ -810,6 +814,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, D
     // trò này, cùng tinh thần `invoice.refund`).
     'patient_wallet.topup': 'global',
     'patient_wallet.settle': 'global',
+    'vaccination.administer': 'global',
   },
   system_admin: {
     'system_backup.read': 'global',

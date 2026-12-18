@@ -93,7 +93,7 @@ const EXAMINATION_GROUP_PATH = '/reception/doctor-queue';
 const INTEROP_SUBMISSIONS_PATH = '/prescription-interop/submissions';
 /** Nhóm "Cận lâm sàng" (#215): 2 mục con Xét nghiệm / CĐHA & Thăm dò chức năng, mục nào hiện tuỳ quyền `lab_result.read` / `imaging_result.read`. */
 const PARACLINICAL_GROUP_PATH = '/paraclinical';
-/** Nhóm "Tiêm chủng" (#341 lát 3b mục 5a) ngay sau "Cận lâm sàng": chỉ hiện khi gói "Tiêm chủng" BẬT và có quyền `vaccine_pack.sell`. "Hàng đợi tiêm"/"Theo dõi sau tiêm" thêm ở lát sau. */
+/** Nhóm "Tiêm chủng" (#341 lát 3b mục 5a) ngay sau "Cận lâm sàng": chỉ hiện khi gói "Tiêm chủng" BẬT và có quyền `vaccination.administer` ("Hàng đợi tiêm", lát 4b) hoặc `vaccine_pack.sell` ("Bán gói tiêm"). */
 const VACCINATION_GROUP_PATH = '/vaccination';
 /** Đường dẫn thuộc nhóm "Tiếp nhận và Đặt lịch" — dùng để tự mở nhóm khi route đang active nằm trong
  * đó. Loại trừ `EXAMINATION_GROUP_PATH` vì cùng tiền tố `/reception` nhưng nay thuộc nhóm khác.
@@ -295,7 +295,11 @@ export function Sidebar() {
   // "Tiêm chủng" (#341 mục 5a) — gói "Tiêm chủng" bật VÀ quyền `vaccine_pack.sell` (đúng điều kiện route `/vaccination/packs`).
   const vaccinationPackEnabled = useModulePackEnabled('vaccination').enabled;
   const canSellVaccinePack = useHasPermission('vaccine_pack', 'sell');
-  const canSeeVaccination = vaccinationPackEnabled && canSellVaccinePack;
+  // "Hàng đợi tiêm" (#341 lát 4b) — quyền `vaccination.administer`.
+  const canAdministerVaccine = useHasPermission('vaccination', 'administer');
+  const canSeeVaccineQueue = vaccinationPackEnabled && canAdministerVaccine;
+  const canSeeVaccinePackSale = vaccinationPackEnabled && canSellVaccinePack;
+  const canSeeVaccination = canSeeVaccineQueue || canSeeVaccinePackSale;
   // "Công nợ nhà cung cấp" Phần B (docs/DECISIONS.md #180/#182) — 2 mục "Công nợ nhà cung cấp"/
   // "Phiếu thanh toán NCC" trong nhóm "Quản lý nhà cung cấp", gate RIÊNG khỏi `canSeeCatalogPharmacy`
   // (mặc định CHỈ clinic_admin có `supplier_debt.read`, khác `drug.create`/`drug.update`).
@@ -553,7 +557,7 @@ export function Sidebar() {
             </li>
           )}
 
-          {/* "Tiêm chủng" (#341 lát 3b mục 5a) — nhóm riêng ngay sau "Cận lâm sàng"; hiện chỉ có "Bán gói tiêm". */}
+          {/* "Tiêm chủng" (#341 lát 3b mục 5a, 4b) — nhóm riêng ngay sau "Cận lâm sàng": "Hàng đợi tiêm", "Bán gói tiêm". */}
           {canSeeVaccination && (
             <li>
               <button
@@ -587,7 +591,8 @@ export function Sidebar() {
               </button>
               {vaccinationGroupExpanded && (
                 <ul className="mt-0.5 flex flex-col gap-0.5 border-l border-slate-800 pl-3.5">
-                  <NavItem to="/vaccination/packs" label="Bán gói tiêm" icon={ShoppingCart} collapsed={false} indent />
+                  {canSeeVaccineQueue && <NavItem to="/vaccination/queue" label="Hàng đợi tiêm" icon={ListChecks} collapsed={false} indent />}
+                  {canSeeVaccinePackSale && <NavItem to="/vaccination/packs" label="Bán gói tiêm" icon={ShoppingCart} collapsed={false} indent />}
                 </ul>
               )}
             </li>

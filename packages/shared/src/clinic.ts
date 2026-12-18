@@ -44,6 +44,8 @@ export type ListFloorsResponse = z.infer<typeof listFloorsResponseSchema>;
 export const createRoomRequestSchema = z.object({
   name: z.string().min(1),
   floorId: z.string().uuid().nullable().optional(),
+  /** Loại phòng (#341 lát 4b): "VACCINATION" = phòng tiêm, chỉ nhận khi bật gói Tiêm chủng. Bỏ trống = phòng khám. */
+  roomKind: z.enum(['EXAM', 'VACCINATION']).optional(),
 });
 export type CreateRoomRequest = z.infer<typeof createRoomRequestSchema>;
 
@@ -51,6 +53,7 @@ export const updateRoomRequestSchema = z.object({
   name: z.string().min(1).optional(),
   floorId: z.string().uuid().nullable().optional(),
   isActive: z.boolean().optional(),
+  roomKind: z.enum(['EXAM', 'VACCINATION']).optional(),
   version: z.number().int().positive(),
 });
 export type UpdateRoomRequest = z.infer<typeof updateRoomRequestSchema>;
@@ -61,6 +64,7 @@ export const roomSummarySchema = z.object({
   floorId: z.string().uuid().nullable(),
   floorName: z.string().nullable(),
   examStationCount: z.number().int(),
+  roomKind: z.enum(['EXAM', 'VACCINATION']),
   isActive: z.boolean(),
   version: z.number().int(),
 });

@@ -124,6 +124,8 @@ export async function createTwoTenantFixture(prisma: PrismaClient, namePrefix = 
       await prisma.stockIssueLine.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.stockBalance.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.stockLedger.deleteMany({ where: { tenantId: { in: tenantIds } } });
+      // Sổ tiêm (#341 lát 4b) trỏ tới phiếu xuất / lô / kho / dòng chỉ định tiêm (FK RESTRICT) → xoá trước.
+      await prisma.vaccinationRecord.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.stockIssue.deleteMany({ where: { tenantId: { in: tenantIds } } });
       // Kho Thuốc GĐ4, phần "Kiểm kê" (#170) — `stock_count_line.batch_id` tham chiếu
       // `inventory_batch` (FK RESTRICT) nên phải xoá TRƯỚC dòng `inventoryBatch` ngay dưới đây.
@@ -217,6 +219,8 @@ export async function createTwoTenantFixture(prisma: PrismaClient, namePrefix = 
       // Chỉ định tiêm (#341 lát 4a) tham chiếu encounter + mũi gói + drug — xoá mũi rồi phiếu trước encounter (dòng hoá đơn trỏ tới đã xoá ở trên).
       await prisma.vaccinationOrderItem.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.vaccinationOrder.deleteMany({ where: { tenantId: { in: tenantIds } } });
+      // Phiên trực bàn tiêm (#341 lát 4b): dòng chỉ định trỏ tới (claimed_session_id), trỏ tới phòng/bàn → sau dòng chỉ định, trước phòng/bàn.
+      await prisma.vaccinationStationSession.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.encounter.deleteMany({ where: { tenantId: { in: tenantIds } } });
       // appointment tham chiếu patient/user_account (FK RESTRICT, S2-05) — phải xoá trước cả hai.
       // Mũi gói tiêm trỏ lịch hẹn tự đặt (#341 lát lịch hẹn) — gỡ liên kết trước khi xoá lịch.

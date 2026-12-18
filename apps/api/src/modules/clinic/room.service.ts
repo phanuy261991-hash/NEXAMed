@@ -1,5 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { ConcurrentModificationError } from '@nexamed/core';
+import { ConcurrentModificationError, ModuleNotEnabledError } from '@nexamed/core';
+import type { Prisma } from '@prisma/client';
+import { readEnabledModulePacks } from '../../infrastructure/persistence/tenant-module.helper';
 import type { CreateRoomRequest, ListRoomsResponse, RoomSummary, UpdateRoomRequest } from '@nexamed/shared';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
@@ -22,7 +24,8 @@ export class RoomService {
 
   async createRoom(tenantId: string, branchId: string, actorId: string, dto: CreateRoomRequest, meta: RequestMeta): Promise<RoomSummary> {
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
-      const created = await this.roomRepository.create(tx, tenantId, branchId, actorId, { name: dto.name, floorId: dto.floorId });
+      if (dto.roomKind === 'VACCINATION') await this.assertVaccinationEnabled(tx, tenantId);
+      const created = await this.roomRepository.create(tx, tenantId, branchId, actorId, { name: dto.name, floorId: dto.floorId, roomKind: dto.roomKind });
 
       await writeAuditLog(tx, tenantId, {
         actorId,
@@ -64,6 +67,10 @@ export class RoomService {
       if (dto.name !== undefined) patch.name = dto.name;
       if (dto.floorId !== undefined) patch.floorId = dto.floorId;
       if (dto.isActive !== undefined) patch.isActive = dto.isActive;
+      if (dto.roomKind !== undefined && dto.roomKind !== existing.roomKind) {
+        if (dto.roomKind === 'VACCINATION') await this.assertVaccinationEnabled(tx, tenantId);
+        patch.roomKind = dto.roomKind;
+      }
 
       const count = await this.roomRepository.updateIfVersionMatches(tx, tenantId, branchId, id, dto.version, actorId, patch);
       if (count === 0) {
@@ -88,6 +95,11 @@ export class RoomService {
     });
   }
 
+  /** "Phòng tiêm" chỉ chọn được khi công ty bật gói Tiêm chủng (#341 lát 4b). */
+  private async assertVaccinationEnabled(tx: Prisma.TransactionClient, tenantId: string): Promise<void> {
+    if (!(await readEnabledModulePacks(tx, tenantId)).includes('vaccination')) throw new ModuleNotEnabledError('Tiêm chủng');
+  }
+
   private toSummary(room: RoomWithFloor, examStationCount: number): RoomSummary {
     return {
       id: room.id,
@@ -95,6 +107,7 @@ export class RoomService {
       floorId: room.floorId,
       floorName: room.floor?.name ?? null,
       examStationCount,
+      roomKind: room.roomKind === 'VACCINATION' ? 'VACCINATION' : 'EXAM',
       isActive: room.isActive,
       version: room.version,
     };

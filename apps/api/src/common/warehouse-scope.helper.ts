@@ -45,3 +45,11 @@ export function assertEitherWarehouseInScope(
   const inScope = actorDepartmentId !== null && (warehouseDepartmentIdA === actorDepartmentId || warehouseDepartmentIdB === actorDepartmentId);
   if (!inScope) throw new NotFoundException();
 }
+
+/** Kho được chọn để trừ tiêu hao/tiêm (#297 GĐ4, dùng lại ở Ghi mũi tiêm #341 lát 4b): kho đang hoạt động; kho chính luôn được; scope `department` chỉ kho của Khoa mình. */
+export function isSelectableWarehouse(w: { id: string; isActive: boolean; departmentId: string | null }, mainId: string | null, dataScope: DataScope, actorDepartmentId: string | null): boolean {
+  if (!w.isActive) return false;
+  if (w.id === mainId) return true;
+  if (dataScope !== 'department') return true;
+  return actorDepartmentId !== null && w.departmentId === actorDepartmentId;
+}

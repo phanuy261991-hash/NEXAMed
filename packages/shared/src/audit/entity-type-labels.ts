@@ -27,6 +27,8 @@ const ENTITY_TYPE_LABELS: Record<string, string> = {
   vaccine_pack_template: 'Gói tiêm mẫu',
   vaccine_pack: 'Gói tiêm',
   vaccination_order: 'Phiếu chỉ định tiêm',
+  vaccination_record: 'Sổ tiêm',
+  vaccination_station_session: 'Phiên trực bàn tiêm',
   allergen: 'Dị nguyên',
   allergen_group: 'Nhóm dị nguyên',
   department: 'Khoa/Phòng',

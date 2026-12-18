@@ -184,9 +184,13 @@ export class VaccinePackPatientService {
     if (expiresOn && expiresOn < today) return blocked(`Gói đã hết hạn dùng từ ${vnDate(expiresOn)}, không đổi ngày được.`);
     if (!row.patient) throw new VaccinePackStateError();
 
+    // Mũi đã tiêm (#341 lát 4b) không đổi ngày; mũi sau tính khoảng cách từ ngày tiêm thật.
+    const administered = await this.packs.findAdministeredAt(tx, tenantId, row.items.map((i) => i.id));
+    if (itemIds.some((id) => administered.has(id))) return blocked('Mũi này đã tiêm, không đổi ngày được.');
     const rules = await this.packs.findDoseRules(tx, tenantId, [...new Set(row.items.map((i) => i.vaccineId))]);
     const ruleOf = new Map<string, VaccineDoseRuleRow>(rules.map((r) => [`${r.vaccineId}#${r.doseNo}`, r]));
     let items: VaccinePackRescheduleItem[] = row.items.map((item) => {
+      const givenAt = administered.get(item.id);
       const rule = ruleOf.get(`${item.vaccineId}#${item.doseNo}`);
       return {
         key: item.id,
@@ -194,8 +198,8 @@ export class VaccinePackPatientService {
         doseNo: item.doseNo,
         minAge: rule ? { value: rule.minAgeValue, unit: rule.minAgeUnit as DoseAgeBound['unit'] } : null,
         minInterval: rule?.minIntervalValue != null && rule.minIntervalUnit != null ? { value: rule.minIntervalValue, unit: rule.minIntervalUnit as VaccineIntervalUnit } : null,
-        date: item.plannedDate ? toDateOnly(item.plannedDate) : today,
-        isManual: item.plannedDateIsManual,
+        date: givenAt ? getVietnamDateString(givenAt) : item.plannedDate ? toDateOnly(item.plannedDate) : today,
+        isManual: givenAt ? true : item.plannedDateIsManual,
       };
     });
     const doseCounts = doseCountsOf(rules);

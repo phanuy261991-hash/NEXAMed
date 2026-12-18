@@ -71,6 +71,7 @@ export class VaccinePackPaymentService {
 
   /** Thu nhầm: gói về "Chờ thanh toán". Gói đã có lần đổi sản phẩm (chưa huỷ) thì chặn — huỷ đổi / hoàn cả gói trước. */
   async onPaymentReverted(tx: Prisma.TransactionClient, tenantId: string, packId: string, actorId: string): Promise<void> {
+    if ((await this.repository.countAdministeredItems(tx, tenantId, packId)) > 0) throw new VaccinePackChangeLockedError('HAS_ADMINISTERED');
     if ((await this.repository.countActiveChanges(tx, tenantId, packId)) > 0) throw new VaccinePackChangeLockedError('PACK_HAS_CHANGES');
     if ((await this.repository.revertToPending(tx, tenantId, packId, actorId)) === 0) throw new VaccinePackStateError();
     await this.appointments.releasePack(tx, tenantId, packId, APPOINTMENT_CANCEL_REVERTED, actorId);
@@ -85,10 +86,11 @@ export class VaccinePackPaymentService {
   }
 
   /**
-   * Hoàn tiền: gói "Đã hoàn tiền"; lần đổi đã thu thêm → "Đã hoàn" (Thu ngân hoàn phiếu thu thêm cùng lúc), lần đổi chờ thu → huỷ. Chặn khi đã tiêm mũi nào sẽ thêm
-   * cùng lát ghi nhận mũi tiêm (chưa có dữ liệu mũi đã tiêm).
+   * Hoàn tiền: gói "Đã hoàn tiền"; lần đổi đã thu thêm → "Đã hoàn" (Thu ngân hoàn phiếu thu thêm cùng lúc), lần đổi chờ thu → huỷ. Gói đã tiêm mũi nào thì
+   * chặn (#341 lát 4b) — hoàn phần chưa tiêm làm ở lát hoàn tiền.
    */
   async onRefunded(tx: Prisma.TransactionClient, tenantId: string, packId: string, actorId: string, reason: string): Promise<void> {
+    if ((await this.repository.countAdministeredItems(tx, tenantId, packId)) > 0) throw new VaccinePackChangeLockedError('HAS_ADMINISTERED');
     if ((await this.repository.markRefunded(tx, tenantId, packId, actorId)) === 0) throw new VaccinePackStateError();
     const refundedChanges = await this.repository.markChargedChangesRefunded(tx, tenantId, packId, actorId);
     const cancelledChanges = await this.repository.cancelPendingChanges(tx, tenantId, { packId }, { source: 'PACK_REFUND', by: actorId, reason, at: new Date() }, actorId);

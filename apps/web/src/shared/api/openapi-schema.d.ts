@@ -16827,6 +16827,8 @@ export interface paths {
                                     floorId: string | null;
                                     floorName: string | null;
                                     examStationCount: number;
+                                    /** @enum {string} */
+                                    roomKind: "EXAM" | "VACCINATION";
                                     isActive: boolean;
                                     version: number;
                                 }[];
@@ -16882,6 +16884,8 @@ export interface paths {
                         name: string;
                         /** Format: uuid */
                         floorId?: string | null;
+                        /** @enum {string} */
+                        roomKind?: "EXAM" | "VACCINATION";
                     };
                 };
             };
@@ -16901,6 +16905,8 @@ export interface paths {
                                 floorId: string | null;
                                 floorName: string | null;
                                 examStationCount: number;
+                                /** @enum {string} */
+                                roomKind: "EXAM" | "VACCINATION";
                                 isActive: boolean;
                                 version: number;
                             };
@@ -16976,6 +16982,8 @@ export interface paths {
                         /** Format: uuid */
                         floorId?: string | null;
                         isActive?: boolean;
+                        /** @enum {string} */
+                        roomKind?: "EXAM" | "VACCINATION";
                         version: number;
                     };
                 };
@@ -16996,6 +17004,8 @@ export interface paths {
                                 floorId: string | null;
                                 floorName: string | null;
                                 examStationCount: number;
+                                /** @enum {string} */
+                                roomKind: "EXAM" | "VACCINATION";
                                 isActive: boolean;
                                 version: number;
                             };
@@ -50967,7 +50977,7 @@ export interface paths {
                                     quantityChange: number;
                                     runningBalance: number;
                                     /** @enum {string} */
-                                    reason: "RECEIPT_PURCHASE" | "RECEIPT_OPENING_BALANCE" | "RECEIPT_TRANSFER_IN" | "RECEIPT_TRANSFER_RETURN" | "RECEIPT_RETURN_FROM_USE" | "RECEIPT_COUNT_SURPLUS" | "RECEIPT_VOID" | "ISSUE_RETAIL_SALE" | "ISSUE_SERVICE_CONSUMPTION" | "ISSUE_INTERNAL_ALLOCATION" | "ISSUE_TRANSFER_OUT" | "ISSUE_RETURN_TO_SUPPLIER" | "ISSUE_WRITE_OFF" | "ISSUE_COUNT_SHORTAGE" | "ISSUE_VOID";
+                                    reason: "RECEIPT_PURCHASE" | "RECEIPT_OPENING_BALANCE" | "RECEIPT_TRANSFER_IN" | "RECEIPT_TRANSFER_RETURN" | "RECEIPT_RETURN_FROM_USE" | "RECEIPT_COUNT_SURPLUS" | "RECEIPT_VOID" | "ISSUE_RETAIL_SALE" | "ISSUE_SERVICE_CONSUMPTION" | "ISSUE_INTERNAL_ALLOCATION" | "ISSUE_TRANSFER_OUT" | "ISSUE_RETURN_TO_SUPPLIER" | "ISSUE_WRITE_OFF" | "ISSUE_COUNT_SHORTAGE" | "ISSUE_VOID" | "ISSUE_VACCINATION";
                                     /** Format: uuid */
                                     warehouseId: string;
                                     warehouseName: string;
@@ -51388,7 +51398,7 @@ export interface paths {
                     limit?: number;
                     warehouseId?: string;
                     status?: "DRAFT" | "POSTED" | "REJECTED" | "VOIDED";
-                    issueType?: "RETAIL_SALE" | "INTERNAL_ALLOCATION" | "SERVICE_CONSUMPTION" | "TRANSFER_OUT" | "RETURN_TO_SUPPLIER" | "WRITE_OFF" | "COUNT_SHORTAGE";
+                    issueType?: "RETAIL_SALE" | "INTERNAL_ALLOCATION" | "SERVICE_CONSUMPTION" | "TRANSFER_OUT" | "RETURN_TO_SUPPLIER" | "WRITE_OFF" | "COUNT_SHORTAGE" | "VACCINATION";
                     from?: string;
                     to?: string;
                     q?: string;
@@ -51413,7 +51423,7 @@ export interface paths {
                                     id: string;
                                     issueNo: string;
                                     /** @enum {string} */
-                                    issueType: "RETAIL_SALE" | "INTERNAL_ALLOCATION" | "SERVICE_CONSUMPTION" | "TRANSFER_OUT" | "RETURN_TO_SUPPLIER" | "WRITE_OFF" | "COUNT_SHORTAGE";
+                                    issueType: "RETAIL_SALE" | "INTERNAL_ALLOCATION" | "SERVICE_CONSUMPTION" | "TRANSFER_OUT" | "RETURN_TO_SUPPLIER" | "WRITE_OFF" | "COUNT_SHORTAGE" | "VACCINATION";
                                     /** @enum {string} */
                                     status: "DRAFT" | "POSTED" | "REJECTED" | "VOIDED";
                                     /** Format: uuid */
@@ -51533,7 +51543,7 @@ export interface paths {
                                 id: string;
                                 issueNo: string;
                                 /** @enum {string} */
-                                issueType: "RETAIL_SALE" | "INTERNAL_ALLOCATION" | "SERVICE_CONSUMPTION" | "TRANSFER_OUT" | "RETURN_TO_SUPPLIER" | "WRITE_OFF" | "COUNT_SHORTAGE";
+                                issueType: "RETAIL_SALE" | "INTERNAL_ALLOCATION" | "SERVICE_CONSUMPTION" | "TRANSFER_OUT" | "RETURN_TO_SUPPLIER" | "WRITE_OFF" | "COUNT_SHORTAGE" | "VACCINATION";
                                 /** @enum {string} */
                                 status: "DRAFT" | "POSTED" | "REJECTED" | "VOIDED";
                                 /** Format: uuid */
@@ -51822,7 +51832,7 @@ export interface paths {
                                 id: string;
                                 issueNo: string;
                                 /** @enum {string} */
-                                issueType: "RETAIL_SALE" | "INTERNAL_ALLOCATION" | "SERVICE_CONSUMPTION" | "TRANSFER_OUT" | "RETURN_TO_SUPPLIER" | "WRITE_OFF" | "COUNT_SHORTAGE";
+                                issueType: "RETAIL_SALE" | "INTERNAL_ALLOCATION" | "SERVICE_CONSUMPTION" | "TRANSFER_OUT" | "RETURN_TO_SUPPLIER" | "WRITE_OFF" | "COUNT_SHORTAGE" | "VACCINATION";
                                 /** @enum {string} */
                                 status: "DRAFT" | "POSTED" | "REJECTED" | "VOIDED";
                                 /** Format: uuid */
@@ -51985,7 +51995,7 @@ export interface paths {
                                 id: string;
                                 issueNo: string;
                                 /** @enum {string} */
-                                issueType: "RETAIL_SALE" | "INTERNAL_ALLOCATION" | "SERVICE_CONSUMPTION" | "TRANSFER_OUT" | "RETURN_TO_SUPPLIER" | "WRITE_OFF" | "COUNT_SHORTAGE";
+                                issueType: "RETAIL_SALE" | "INTERNAL_ALLOCATION" | "SERVICE_CONSUMPTION" | "TRANSFER_OUT" | "RETURN_TO_SUPPLIER" | "WRITE_OFF" | "COUNT_SHORTAGE" | "VACCINATION";
                                 /** @enum {string} */
                                 status: "DRAFT" | "POSTED" | "REJECTED" | "VOIDED";
                                 /** Format: uuid */
@@ -52177,7 +52187,7 @@ export interface paths {
                                 id: string;
                                 issueNo: string;
                                 /** @enum {string} */
-                                issueType: "RETAIL_SALE" | "INTERNAL_ALLOCATION" | "SERVICE_CONSUMPTION" | "TRANSFER_OUT" | "RETURN_TO_SUPPLIER" | "WRITE_OFF" | "COUNT_SHORTAGE";
+                                issueType: "RETAIL_SALE" | "INTERNAL_ALLOCATION" | "SERVICE_CONSUMPTION" | "TRANSFER_OUT" | "RETURN_TO_SUPPLIER" | "WRITE_OFF" | "COUNT_SHORTAGE" | "VACCINATION";
                                 /** @enum {string} */
                                 status: "DRAFT" | "POSTED" | "REJECTED" | "VOIDED";
                                 /** Format: uuid */
@@ -52376,7 +52386,7 @@ export interface paths {
                                 id: string;
                                 issueNo: string;
                                 /** @enum {string} */
-                                issueType: "RETAIL_SALE" | "INTERNAL_ALLOCATION" | "SERVICE_CONSUMPTION" | "TRANSFER_OUT" | "RETURN_TO_SUPPLIER" | "WRITE_OFF" | "COUNT_SHORTAGE";
+                                issueType: "RETAIL_SALE" | "INTERNAL_ALLOCATION" | "SERVICE_CONSUMPTION" | "TRANSFER_OUT" | "RETURN_TO_SUPPLIER" | "WRITE_OFF" | "COUNT_SHORTAGE" | "VACCINATION";
                                 /** @enum {string} */
                                 status: "DRAFT" | "POSTED" | "REJECTED" | "VOIDED";
                                 /** Format: uuid */
@@ -52547,7 +52557,7 @@ export interface paths {
                                 id: string;
                                 issueNo: string;
                                 /** @enum {string} */
-                                issueType: "RETAIL_SALE" | "INTERNAL_ALLOCATION" | "SERVICE_CONSUMPTION" | "TRANSFER_OUT" | "RETURN_TO_SUPPLIER" | "WRITE_OFF" | "COUNT_SHORTAGE";
+                                issueType: "RETAIL_SALE" | "INTERNAL_ALLOCATION" | "SERVICE_CONSUMPTION" | "TRANSFER_OUT" | "RETURN_TO_SUPPLIER" | "WRITE_OFF" | "COUNT_SHORTAGE" | "VACCINATION";
                                 /** @enum {string} */
                                 status: "DRAFT" | "POSTED" | "REJECTED" | "VOIDED";
                                 /** Format: uuid */
@@ -52738,7 +52748,7 @@ export interface paths {
                                 id: string;
                                 issueNo: string;
                                 /** @enum {string} */
-                                issueType: "RETAIL_SALE" | "INTERNAL_ALLOCATION" | "SERVICE_CONSUMPTION" | "TRANSFER_OUT" | "RETURN_TO_SUPPLIER" | "WRITE_OFF" | "COUNT_SHORTAGE";
+                                issueType: "RETAIL_SALE" | "INTERNAL_ALLOCATION" | "SERVICE_CONSUMPTION" | "TRANSFER_OUT" | "RETURN_TO_SUPPLIER" | "WRITE_OFF" | "COUNT_SHORTAGE" | "VACCINATION";
                                 /** @enum {string} */
                                 status: "DRAFT" | "POSTED" | "REJECTED" | "VOIDED";
                                 /** Format: uuid */
@@ -68370,7 +68380,7 @@ export interface paths {
                                         /** @enum {string} */
                                         kind: "PACK" | "SINGLE";
                                         /** @enum {string} */
-                                        status: "ORDERED" | "CANCELLED";
+                                        status: "ORDERED" | "CANCELLED" | "ADMINISTERED" | "NOT_GIVEN";
                                         /** Format: uuid */
                                         vaccineId: string;
                                         vaccineName: string;
@@ -68408,6 +68418,10 @@ export interface paths {
                                         invoiceNo: string | null;
                                         cancelledAt: string | null;
                                         cancelReason: string | null;
+                                        administeredAt: string | null;
+                                        /** @enum {string|null} */
+                                        notGivenReason: "FEVER" | "REFUSED" | "POSTPONED" | "OTHER" | null;
+                                        notGivenNote: string | null;
                                     }[];
                                     version: number;
                                 }[];
@@ -68605,7 +68619,7 @@ export interface paths {
                                         /** @enum {string} */
                                         kind: "PACK" | "SINGLE";
                                         /** @enum {string} */
-                                        status: "ORDERED" | "CANCELLED";
+                                        status: "ORDERED" | "CANCELLED" | "ADMINISTERED" | "NOT_GIVEN";
                                         /** Format: uuid */
                                         vaccineId: string;
                                         vaccineName: string;
@@ -68643,6 +68657,10 @@ export interface paths {
                                         invoiceNo: string | null;
                                         cancelledAt: string | null;
                                         cancelReason: string | null;
+                                        administeredAt: string | null;
+                                        /** @enum {string|null} */
+                                        notGivenReason: "FEVER" | "REFUSED" | "POSTPONED" | "OTHER" | null;
+                                        notGivenNote: string | null;
                                     }[];
                                     version: number;
                                 }[];
@@ -68834,7 +68852,7 @@ export interface paths {
                                         /** @enum {string} */
                                         kind: "PACK" | "SINGLE";
                                         /** @enum {string} */
-                                        status: "ORDERED" | "CANCELLED";
+                                        status: "ORDERED" | "CANCELLED" | "ADMINISTERED" | "NOT_GIVEN";
                                         /** Format: uuid */
                                         vaccineId: string;
                                         vaccineName: string;
@@ -68872,6 +68890,10 @@ export interface paths {
                                         invoiceNo: string | null;
                                         cancelledAt: string | null;
                                         cancelReason: string | null;
+                                        administeredAt: string | null;
+                                        /** @enum {string|null} */
+                                        notGivenReason: "FEVER" | "REFUSED" | "POSTPONED" | "OTHER" | null;
+                                        notGivenNote: string | null;
                                     }[];
                                     version: number;
                                 }[];
@@ -69098,7 +69120,7 @@ export interface paths {
                                         /** @enum {string} */
                                         kind: "PACK" | "SINGLE";
                                         /** @enum {string} */
-                                        status: "ORDERED" | "CANCELLED";
+                                        status: "ORDERED" | "CANCELLED" | "ADMINISTERED" | "NOT_GIVEN";
                                         /** Format: uuid */
                                         vaccineId: string;
                                         vaccineName: string;
@@ -69136,6 +69158,10 @@ export interface paths {
                                         invoiceNo: string | null;
                                         cancelledAt: string | null;
                                         cancelReason: string | null;
+                                        administeredAt: string | null;
+                                        /** @enum {string|null} */
+                                        notGivenReason: "FEVER" | "REFUSED" | "POSTPONED" | "OTHER" | null;
+                                        notGivenNote: string | null;
                                     }[];
                                     version: number;
                                 }[];
@@ -69344,7 +69370,7 @@ export interface paths {
                                         /** @enum {string} */
                                         kind: "PACK" | "SINGLE";
                                         /** @enum {string} */
-                                        status: "ORDERED" | "CANCELLED";
+                                        status: "ORDERED" | "CANCELLED" | "ADMINISTERED" | "NOT_GIVEN";
                                         /** Format: uuid */
                                         vaccineId: string;
                                         vaccineName: string;
@@ -69382,6 +69408,10 @@ export interface paths {
                                         invoiceNo: string | null;
                                         cancelledAt: string | null;
                                         cancelReason: string | null;
+                                        administeredAt: string | null;
+                                        /** @enum {string|null} */
+                                        notGivenReason: "FEVER" | "REFUSED" | "POSTPONED" | "OTHER" | null;
+                                        notGivenNote: string | null;
                                     }[];
                                     version: number;
                                 }[];
@@ -69576,6 +69606,1647 @@ export interface paths {
                 };
                 /** @description Không tìm thấy lượt khám/phiếu (không tồn tại, thuộc chi nhánh/công ty khác hoặc ngoài phạm vi bác sĩ) */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vaccination-queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hàng đợi tiêm hôm nay của chi nhánh: chờ tiêm / đang tiêm / hoàn thành (chỉ mũi đã ký + đã thu), số bệnh nhân chờ thu */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                waiting: {
+                                    /** Format: uuid */
+                                    encounterId: string;
+                                    ticketNo: string;
+                                    patient: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        fullName: string;
+                                        patientCode: string;
+                                        dob: string | null;
+                                    };
+                                    waitingSince: string;
+                                    claim: {
+                                        roomName: string;
+                                        stationName: string;
+                                        nurseName: string;
+                                        mine: boolean;
+                                    } | null;
+                                    doses: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        orderNo: string;
+                                        /** @enum {string} */
+                                        kind: "PACK" | "SINGLE";
+                                        /** @enum {string} */
+                                        status: "WAITING_PAYMENT" | "READY" | "ADMINISTERED" | "NOT_GIVEN";
+                                        vaccineName: string;
+                                        doseNo: number;
+                                        doseCount: number;
+                                        product: {
+                                            /** Format: uuid */
+                                            drugId: string;
+                                            name: string;
+                                            manufacturerCode: string | null;
+                                            countryOfOrigin: string | null;
+                                            isActive: boolean;
+                                            unitPrice: number | null;
+                                        };
+                                        note: string | null;
+                                        administeredAt: string | null;
+                                        /** @enum {string|null} */
+                                        notGivenReason: "FEVER" | "REFUSED" | "POSTPONED" | "OTHER" | null;
+                                    }[];
+                                }[];
+                                inProgress: {
+                                    /** Format: uuid */
+                                    encounterId: string;
+                                    ticketNo: string;
+                                    patient: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        fullName: string;
+                                        patientCode: string;
+                                        dob: string | null;
+                                    };
+                                    waitingSince: string;
+                                    claim: {
+                                        roomName: string;
+                                        stationName: string;
+                                        nurseName: string;
+                                        mine: boolean;
+                                    } | null;
+                                    doses: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        orderNo: string;
+                                        /** @enum {string} */
+                                        kind: "PACK" | "SINGLE";
+                                        /** @enum {string} */
+                                        status: "WAITING_PAYMENT" | "READY" | "ADMINISTERED" | "NOT_GIVEN";
+                                        vaccineName: string;
+                                        doseNo: number;
+                                        doseCount: number;
+                                        product: {
+                                            /** Format: uuid */
+                                            drugId: string;
+                                            name: string;
+                                            manufacturerCode: string | null;
+                                            countryOfOrigin: string | null;
+                                            isActive: boolean;
+                                            unitPrice: number | null;
+                                        };
+                                        note: string | null;
+                                        administeredAt: string | null;
+                                        /** @enum {string|null} */
+                                        notGivenReason: "FEVER" | "REFUSED" | "POSTPONED" | "OTHER" | null;
+                                    }[];
+                                }[];
+                                done: {
+                                    /** Format: uuid */
+                                    encounterId: string;
+                                    ticketNo: string;
+                                    patient: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        fullName: string;
+                                        patientCode: string;
+                                        dob: string | null;
+                                    };
+                                    waitingSince: string;
+                                    claim: {
+                                        roomName: string;
+                                        stationName: string;
+                                        nurseName: string;
+                                        mine: boolean;
+                                    } | null;
+                                    doses: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        orderNo: string;
+                                        /** @enum {string} */
+                                        kind: "PACK" | "SINGLE";
+                                        /** @enum {string} */
+                                        status: "WAITING_PAYMENT" | "READY" | "ADMINISTERED" | "NOT_GIVEN";
+                                        vaccineName: string;
+                                        doseNo: number;
+                                        doseCount: number;
+                                        product: {
+                                            /** Format: uuid */
+                                            drugId: string;
+                                            name: string;
+                                            manufacturerCode: string | null;
+                                            countryOfOrigin: string | null;
+                                            isActive: boolean;
+                                            unitPrice: number | null;
+                                        };
+                                        note: string | null;
+                                        administeredAt: string | null;
+                                        /** @enum {string|null} */
+                                        notGivenReason: "FEVER" | "REFUSED" | "POSTPONED" | "OTHER" | null;
+                                    }[];
+                                }[];
+                                pendingPaymentCount: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền vaccination.administer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, thuộc chi nhánh/công ty khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chưa bật gói Tiêm chủng */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vaccination-queue/stations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Phòng tiêm + bàn của chi nhánh (bàn đã có người trực), bàn đang trực hôm nay và lựa chọn lần trước */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                workDate: string;
+                                userName: string;
+                                branchName: string;
+                                session: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    roomId: string;
+                                    roomName: string;
+                                    /** Format: uuid */
+                                    stationId: string;
+                                    stationName: string;
+                                    userName: string;
+                                } | null;
+                                lastChoice: {
+                                    /** Format: uuid */
+                                    roomId: string;
+                                    /** Format: uuid */
+                                    stationId: string;
+                                } | null;
+                                rooms: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    stations: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        name: string;
+                                        occupiedByName: string | null;
+                                    }[];
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền vaccination.administer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, thuộc chi nhánh/công ty khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chưa bật gói Tiêm chủng */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vaccination-queue/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Bắt đầu trực": chọn phòng + bàn tiêm hôm nay (đổi bàn thì ca đang nhận đi theo) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        roomId: string;
+                        /** Format: uuid */
+                        stationId: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Đã nhận bàn */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                workDate: string;
+                                userName: string;
+                                branchName: string;
+                                session: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    roomId: string;
+                                    roomName: string;
+                                    /** Format: uuid */
+                                    stationId: string;
+                                    stationName: string;
+                                    userName: string;
+                                } | null;
+                                lastChoice: {
+                                    /** Format: uuid */
+                                    roomId: string;
+                                    /** Format: uuid */
+                                    stationId: string;
+                                } | null;
+                                rooms: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    stations: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        name: string;
+                                        occupiedByName: string | null;
+                                    }[];
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền vaccination.administer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, thuộc chi nhánh/công ty khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Bàn đã có người trực (VACCINATION_QUEUE_CONFLICT) hoặc chưa bật gói Tiêm chủng */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vaccination-queue/encounters/{encounterId}/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Gọi vào": nhận mọi mũi sẵn sàng của bệnh nhân về bàn mình */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    encounterId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Đã nhận ca */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                waiting: {
+                                    /** Format: uuid */
+                                    encounterId: string;
+                                    ticketNo: string;
+                                    patient: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        fullName: string;
+                                        patientCode: string;
+                                        dob: string | null;
+                                    };
+                                    waitingSince: string;
+                                    claim: {
+                                        roomName: string;
+                                        stationName: string;
+                                        nurseName: string;
+                                        mine: boolean;
+                                    } | null;
+                                    doses: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        orderNo: string;
+                                        /** @enum {string} */
+                                        kind: "PACK" | "SINGLE";
+                                        /** @enum {string} */
+                                        status: "WAITING_PAYMENT" | "READY" | "ADMINISTERED" | "NOT_GIVEN";
+                                        vaccineName: string;
+                                        doseNo: number;
+                                        doseCount: number;
+                                        product: {
+                                            /** Format: uuid */
+                                            drugId: string;
+                                            name: string;
+                                            manufacturerCode: string | null;
+                                            countryOfOrigin: string | null;
+                                            isActive: boolean;
+                                            unitPrice: number | null;
+                                        };
+                                        note: string | null;
+                                        administeredAt: string | null;
+                                        /** @enum {string|null} */
+                                        notGivenReason: "FEVER" | "REFUSED" | "POSTPONED" | "OTHER" | null;
+                                    }[];
+                                }[];
+                                inProgress: {
+                                    /** Format: uuid */
+                                    encounterId: string;
+                                    ticketNo: string;
+                                    patient: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        fullName: string;
+                                        patientCode: string;
+                                        dob: string | null;
+                                    };
+                                    waitingSince: string;
+                                    claim: {
+                                        roomName: string;
+                                        stationName: string;
+                                        nurseName: string;
+                                        mine: boolean;
+                                    } | null;
+                                    doses: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        orderNo: string;
+                                        /** @enum {string} */
+                                        kind: "PACK" | "SINGLE";
+                                        /** @enum {string} */
+                                        status: "WAITING_PAYMENT" | "READY" | "ADMINISTERED" | "NOT_GIVEN";
+                                        vaccineName: string;
+                                        doseNo: number;
+                                        doseCount: number;
+                                        product: {
+                                            /** Format: uuid */
+                                            drugId: string;
+                                            name: string;
+                                            manufacturerCode: string | null;
+                                            countryOfOrigin: string | null;
+                                            isActive: boolean;
+                                            unitPrice: number | null;
+                                        };
+                                        note: string | null;
+                                        administeredAt: string | null;
+                                        /** @enum {string|null} */
+                                        notGivenReason: "FEVER" | "REFUSED" | "POSTPONED" | "OTHER" | null;
+                                    }[];
+                                }[];
+                                done: {
+                                    /** Format: uuid */
+                                    encounterId: string;
+                                    ticketNo: string;
+                                    patient: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        fullName: string;
+                                        patientCode: string;
+                                        dob: string | null;
+                                    };
+                                    waitingSince: string;
+                                    claim: {
+                                        roomName: string;
+                                        stationName: string;
+                                        nurseName: string;
+                                        mine: boolean;
+                                    } | null;
+                                    doses: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        orderNo: string;
+                                        /** @enum {string} */
+                                        kind: "PACK" | "SINGLE";
+                                        /** @enum {string} */
+                                        status: "WAITING_PAYMENT" | "READY" | "ADMINISTERED" | "NOT_GIVEN";
+                                        vaccineName: string;
+                                        doseNo: number;
+                                        doseCount: number;
+                                        product: {
+                                            /** Format: uuid */
+                                            drugId: string;
+                                            name: string;
+                                            manufacturerCode: string | null;
+                                            countryOfOrigin: string | null;
+                                            isActive: boolean;
+                                            unitPrice: number | null;
+                                        };
+                                        note: string | null;
+                                        administeredAt: string | null;
+                                        /** @enum {string|null} */
+                                        notGivenReason: "FEVER" | "REFUSED" | "POSTPONED" | "OTHER" | null;
+                                    }[];
+                                }[];
+                                pendingPaymentCount: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền vaccination.administer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, thuộc chi nhánh/công ty khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chưa chọn bàn, bàn khác đang nhận hoặc không còn mũi chờ tiêm (VACCINATION_QUEUE_CONFLICT) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vaccination-queue/encounters/{encounterId}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Trả lại hàng đợi": bỏ nhận các mũi chưa tiêm khỏi bàn mình */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    encounterId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Đã trả lại */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                waiting: {
+                                    /** Format: uuid */
+                                    encounterId: string;
+                                    ticketNo: string;
+                                    patient: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        fullName: string;
+                                        patientCode: string;
+                                        dob: string | null;
+                                    };
+                                    waitingSince: string;
+                                    claim: {
+                                        roomName: string;
+                                        stationName: string;
+                                        nurseName: string;
+                                        mine: boolean;
+                                    } | null;
+                                    doses: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        orderNo: string;
+                                        /** @enum {string} */
+                                        kind: "PACK" | "SINGLE";
+                                        /** @enum {string} */
+                                        status: "WAITING_PAYMENT" | "READY" | "ADMINISTERED" | "NOT_GIVEN";
+                                        vaccineName: string;
+                                        doseNo: number;
+                                        doseCount: number;
+                                        product: {
+                                            /** Format: uuid */
+                                            drugId: string;
+                                            name: string;
+                                            manufacturerCode: string | null;
+                                            countryOfOrigin: string | null;
+                                            isActive: boolean;
+                                            unitPrice: number | null;
+                                        };
+                                        note: string | null;
+                                        administeredAt: string | null;
+                                        /** @enum {string|null} */
+                                        notGivenReason: "FEVER" | "REFUSED" | "POSTPONED" | "OTHER" | null;
+                                    }[];
+                                }[];
+                                inProgress: {
+                                    /** Format: uuid */
+                                    encounterId: string;
+                                    ticketNo: string;
+                                    patient: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        fullName: string;
+                                        patientCode: string;
+                                        dob: string | null;
+                                    };
+                                    waitingSince: string;
+                                    claim: {
+                                        roomName: string;
+                                        stationName: string;
+                                        nurseName: string;
+                                        mine: boolean;
+                                    } | null;
+                                    doses: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        orderNo: string;
+                                        /** @enum {string} */
+                                        kind: "PACK" | "SINGLE";
+                                        /** @enum {string} */
+                                        status: "WAITING_PAYMENT" | "READY" | "ADMINISTERED" | "NOT_GIVEN";
+                                        vaccineName: string;
+                                        doseNo: number;
+                                        doseCount: number;
+                                        product: {
+                                            /** Format: uuid */
+                                            drugId: string;
+                                            name: string;
+                                            manufacturerCode: string | null;
+                                            countryOfOrigin: string | null;
+                                            isActive: boolean;
+                                            unitPrice: number | null;
+                                        };
+                                        note: string | null;
+                                        administeredAt: string | null;
+                                        /** @enum {string|null} */
+                                        notGivenReason: "FEVER" | "REFUSED" | "POSTPONED" | "OTHER" | null;
+                                    }[];
+                                }[];
+                                done: {
+                                    /** Format: uuid */
+                                    encounterId: string;
+                                    ticketNo: string;
+                                    patient: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        fullName: string;
+                                        patientCode: string;
+                                        dob: string | null;
+                                    };
+                                    waitingSince: string;
+                                    claim: {
+                                        roomName: string;
+                                        stationName: string;
+                                        nurseName: string;
+                                        mine: boolean;
+                                    } | null;
+                                    doses: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        orderNo: string;
+                                        /** @enum {string} */
+                                        kind: "PACK" | "SINGLE";
+                                        /** @enum {string} */
+                                        status: "WAITING_PAYMENT" | "READY" | "ADMINISTERED" | "NOT_GIVEN";
+                                        vaccineName: string;
+                                        doseNo: number;
+                                        doseCount: number;
+                                        product: {
+                                            /** Format: uuid */
+                                            drugId: string;
+                                            name: string;
+                                            manufacturerCode: string | null;
+                                            countryOfOrigin: string | null;
+                                            isActive: boolean;
+                                            unitPrice: number | null;
+                                        };
+                                        note: string | null;
+                                        administeredAt: string | null;
+                                        /** @enum {string|null} */
+                                        notGivenReason: "FEVER" | "REFUSED" | "POSTPONED" | "OTHER" | null;
+                                    }[];
+                                }[];
+                                pendingPaymentCount: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền vaccination.administer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, thuộc chi nhánh/công ty khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chưa chọn bàn (VACCINATION_QUEUE_CONFLICT) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vaccination-queue/items/{itemId}/administer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dữ liệu hộp "Ghi mũi tiêm": bệnh nhân, chỉ định, kho chọn được, lô FEFO của đúng sản phẩm ở kho đang chọn */
+        get: {
+            parameters: {
+                query?: {
+                    warehouseId?: string;
+                };
+                header?: never;
+                path: {
+                    itemId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                itemId: string;
+                                patient: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    fullName: string;
+                                    patientCode: string;
+                                    dob: string | null;
+                                    gender: string | null;
+                                    weightGram: number | null;
+                                    allergies: string[];
+                                };
+                                order: {
+                                    orderNo: string;
+                                    signedAt: string;
+                                    signedByName: string | null;
+                                };
+                                dose: {
+                                    /** @enum {string} */
+                                    kind: "PACK" | "SINGLE";
+                                    vaccineName: string;
+                                    doseNo: number;
+                                    doseCount: number;
+                                    product: {
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        name: string;
+                                        manufacturerCode: string | null;
+                                        countryOfOrigin: string | null;
+                                        isActive: boolean;
+                                        unitPrice: number | null;
+                                    };
+                                    note: string | null;
+                                    pack: {
+                                        /** Format: uuid */
+                                        packId: string;
+                                        packNo: string;
+                                        name: string;
+                                        /** @enum {string} */
+                                        status: "DRAFT" | "PENDING_PAYMENT" | "PAID" | "CANCELLED" | "REFUNDED";
+                                        position: number;
+                                        itemCount: number;
+                                    } | null;
+                                    paidAt: string | null;
+                                };
+                                session: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    roomId: string;
+                                    roomName: string;
+                                    /** Format: uuid */
+                                    stationId: string;
+                                    stationName: string;
+                                    userName: string;
+                                };
+                                warehouses: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    isDefault: boolean;
+                                }[];
+                                /** Format: uuid */
+                                warehouseId: string | null;
+                                lots: {
+                                    /** Format: uuid */
+                                    batchId: string;
+                                    batchNo: string;
+                                    expiryDate: string | null;
+                                    quantityOnHand: number;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền vaccination.administer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, thuộc chi nhánh/công ty khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chưa chọn bàn, mũi chưa thu / đã tiêm / bàn khác đang nhận (VACCINATION_QUEUE_CONFLICT) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** "Ký & bắt đầu theo dõi": phiếu xuất "Xuất tiêm chủng" trừ đúng lô + dòng sổ tiêm đã ký + mũi "Đã tiêm" — một transaction */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    itemId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        warehouseId: string;
+                        /** Format: uuid */
+                        batchId: string;
+                        lotChangeReason?: string;
+                        /** Format: date-time */
+                        administeredAt: string;
+                        /** @enum {string} */
+                        siteCode: "THIGH_LEFT" | "THIGH_RIGHT" | "ARM_LEFT" | "ARM_RIGHT" | "BUTTOCK_LEFT" | "BUTTOCK_RIGHT" | "ORAL" | "NASAL" | "OTHER";
+                        siteNote?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Đã ghi mũi tiêm */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                waiting: {
+                                    /** Format: uuid */
+                                    encounterId: string;
+                                    ticketNo: string;
+                                    patient: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        fullName: string;
+                                        patientCode: string;
+                                        dob: string | null;
+                                    };
+                                    waitingSince: string;
+                                    claim: {
+                                        roomName: string;
+                                        stationName: string;
+                                        nurseName: string;
+                                        mine: boolean;
+                                    } | null;
+                                    doses: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        orderNo: string;
+                                        /** @enum {string} */
+                                        kind: "PACK" | "SINGLE";
+                                        /** @enum {string} */
+                                        status: "WAITING_PAYMENT" | "READY" | "ADMINISTERED" | "NOT_GIVEN";
+                                        vaccineName: string;
+                                        doseNo: number;
+                                        doseCount: number;
+                                        product: {
+                                            /** Format: uuid */
+                                            drugId: string;
+                                            name: string;
+                                            manufacturerCode: string | null;
+                                            countryOfOrigin: string | null;
+                                            isActive: boolean;
+                                            unitPrice: number | null;
+                                        };
+                                        note: string | null;
+                                        administeredAt: string | null;
+                                        /** @enum {string|null} */
+                                        notGivenReason: "FEVER" | "REFUSED" | "POSTPONED" | "OTHER" | null;
+                                    }[];
+                                }[];
+                                inProgress: {
+                                    /** Format: uuid */
+                                    encounterId: string;
+                                    ticketNo: string;
+                                    patient: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        fullName: string;
+                                        patientCode: string;
+                                        dob: string | null;
+                                    };
+                                    waitingSince: string;
+                                    claim: {
+                                        roomName: string;
+                                        stationName: string;
+                                        nurseName: string;
+                                        mine: boolean;
+                                    } | null;
+                                    doses: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        orderNo: string;
+                                        /** @enum {string} */
+                                        kind: "PACK" | "SINGLE";
+                                        /** @enum {string} */
+                                        status: "WAITING_PAYMENT" | "READY" | "ADMINISTERED" | "NOT_GIVEN";
+                                        vaccineName: string;
+                                        doseNo: number;
+                                        doseCount: number;
+                                        product: {
+                                            /** Format: uuid */
+                                            drugId: string;
+                                            name: string;
+                                            manufacturerCode: string | null;
+                                            countryOfOrigin: string | null;
+                                            isActive: boolean;
+                                            unitPrice: number | null;
+                                        };
+                                        note: string | null;
+                                        administeredAt: string | null;
+                                        /** @enum {string|null} */
+                                        notGivenReason: "FEVER" | "REFUSED" | "POSTPONED" | "OTHER" | null;
+                                    }[];
+                                }[];
+                                done: {
+                                    /** Format: uuid */
+                                    encounterId: string;
+                                    ticketNo: string;
+                                    patient: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        fullName: string;
+                                        patientCode: string;
+                                        dob: string | null;
+                                    };
+                                    waitingSince: string;
+                                    claim: {
+                                        roomName: string;
+                                        stationName: string;
+                                        nurseName: string;
+                                        mine: boolean;
+                                    } | null;
+                                    doses: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        orderNo: string;
+                                        /** @enum {string} */
+                                        kind: "PACK" | "SINGLE";
+                                        /** @enum {string} */
+                                        status: "WAITING_PAYMENT" | "READY" | "ADMINISTERED" | "NOT_GIVEN";
+                                        vaccineName: string;
+                                        doseNo: number;
+                                        doseCount: number;
+                                        product: {
+                                            /** Format: uuid */
+                                            drugId: string;
+                                            name: string;
+                                            manufacturerCode: string | null;
+                                            countryOfOrigin: string | null;
+                                            isActive: boolean;
+                                            unitPrice: number | null;
+                                        };
+                                        note: string | null;
+                                        administeredAt: string | null;
+                                        /** @enum {string|null} */
+                                        notGivenReason: "FEVER" | "REFUSED" | "POSTPONED" | "OTHER" | null;
+                                    }[];
+                                }[];
+                                pendingPaymentCount: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền vaccination.administer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, thuộc chi nhánh/công ty khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chưa chọn bàn, mũi chưa thu / đã tiêm / bàn khác đang nhận (VACCINATION_QUEUE_CONFLICT) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Lô không dùng được, thiếu lý do đổi lô, giờ tiêm ngoài hôm nay (VACCINATION_ADMINISTER_INVALID) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vaccination-queue/items/{itemId}/not-given": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Không tiêm được" (lý do bắt buộc): mũi gói trở về gói, mũi lẻ đã thu chờ hoàn tiền */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    itemId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        reason: "FEVER" | "REFUSED" | "POSTPONED" | "OTHER";
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Đã ghi */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                waiting: {
+                                    /** Format: uuid */
+                                    encounterId: string;
+                                    ticketNo: string;
+                                    patient: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        fullName: string;
+                                        patientCode: string;
+                                        dob: string | null;
+                                    };
+                                    waitingSince: string;
+                                    claim: {
+                                        roomName: string;
+                                        stationName: string;
+                                        nurseName: string;
+                                        mine: boolean;
+                                    } | null;
+                                    doses: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        orderNo: string;
+                                        /** @enum {string} */
+                                        kind: "PACK" | "SINGLE";
+                                        /** @enum {string} */
+                                        status: "WAITING_PAYMENT" | "READY" | "ADMINISTERED" | "NOT_GIVEN";
+                                        vaccineName: string;
+                                        doseNo: number;
+                                        doseCount: number;
+                                        product: {
+                                            /** Format: uuid */
+                                            drugId: string;
+                                            name: string;
+                                            manufacturerCode: string | null;
+                                            countryOfOrigin: string | null;
+                                            isActive: boolean;
+                                            unitPrice: number | null;
+                                        };
+                                        note: string | null;
+                                        administeredAt: string | null;
+                                        /** @enum {string|null} */
+                                        notGivenReason: "FEVER" | "REFUSED" | "POSTPONED" | "OTHER" | null;
+                                    }[];
+                                }[];
+                                inProgress: {
+                                    /** Format: uuid */
+                                    encounterId: string;
+                                    ticketNo: string;
+                                    patient: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        fullName: string;
+                                        patientCode: string;
+                                        dob: string | null;
+                                    };
+                                    waitingSince: string;
+                                    claim: {
+                                        roomName: string;
+                                        stationName: string;
+                                        nurseName: string;
+                                        mine: boolean;
+                                    } | null;
+                                    doses: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        orderNo: string;
+                                        /** @enum {string} */
+                                        kind: "PACK" | "SINGLE";
+                                        /** @enum {string} */
+                                        status: "WAITING_PAYMENT" | "READY" | "ADMINISTERED" | "NOT_GIVEN";
+                                        vaccineName: string;
+                                        doseNo: number;
+                                        doseCount: number;
+                                        product: {
+                                            /** Format: uuid */
+                                            drugId: string;
+                                            name: string;
+                                            manufacturerCode: string | null;
+                                            countryOfOrigin: string | null;
+                                            isActive: boolean;
+                                            unitPrice: number | null;
+                                        };
+                                        note: string | null;
+                                        administeredAt: string | null;
+                                        /** @enum {string|null} */
+                                        notGivenReason: "FEVER" | "REFUSED" | "POSTPONED" | "OTHER" | null;
+                                    }[];
+                                }[];
+                                done: {
+                                    /** Format: uuid */
+                                    encounterId: string;
+                                    ticketNo: string;
+                                    patient: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        fullName: string;
+                                        patientCode: string;
+                                        dob: string | null;
+                                    };
+                                    waitingSince: string;
+                                    claim: {
+                                        roomName: string;
+                                        stationName: string;
+                                        nurseName: string;
+                                        mine: boolean;
+                                    } | null;
+                                    doses: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        orderNo: string;
+                                        /** @enum {string} */
+                                        kind: "PACK" | "SINGLE";
+                                        /** @enum {string} */
+                                        status: "WAITING_PAYMENT" | "READY" | "ADMINISTERED" | "NOT_GIVEN";
+                                        vaccineName: string;
+                                        doseNo: number;
+                                        doseCount: number;
+                                        product: {
+                                            /** Format: uuid */
+                                            drugId: string;
+                                            name: string;
+                                            manufacturerCode: string | null;
+                                            countryOfOrigin: string | null;
+                                            isActive: boolean;
+                                            unitPrice: number | null;
+                                        };
+                                        note: string | null;
+                                        administeredAt: string | null;
+                                        /** @enum {string|null} */
+                                        notGivenReason: "FEVER" | "REFUSED" | "POSTPONED" | "OTHER" | null;
+                                    }[];
+                                }[];
+                                pendingPaymentCount: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền vaccination.administer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, thuộc chi nhánh/công ty khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chưa chọn bàn, mũi chưa thu / đã tiêm / bàn khác đang nhận (VACCINATION_QUEUE_CONFLICT) */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };

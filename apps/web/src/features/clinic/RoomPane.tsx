@@ -1,7 +1,9 @@
 import { useMemo, useRef, useState } from 'react';
 import { EMPTY_LIST } from '../../shared/empty-list';
 import { Buildings, ChairIcon, MagnifyingGlass, PencilSimple, Plus } from '@phosphor-icons/react';
-import type { FloorSummary, RoomSummary } from '@nexamed/shared';
+import type { FloorSummary, RoomKind, RoomSummary } from '@nexamed/shared';
+import { ROOM_KIND_LABELS } from '../vaccination-queue/vaccination-labels';
+import { useModulePackEnabled } from '../module-pack/module-pack.queries';
 import { useHasPermission } from '../auth/usePermission';
 import { Button } from '../../shared/ui/Button';
 import { Combobox } from '../../shared/ui/Combobox';
@@ -249,7 +251,14 @@ export function RoomPane() {
                             ariaLabel={`Chọn ${room.name}`}
                           />
                         </td>
-                        <td className="px-4 py-2 text-left font-medium text-slate-900">{room.name}</td>
+                        <td className="px-4 py-2 text-left font-medium text-slate-900">
+                          {room.name}
+                          {room.roomKind === 'VACCINATION' && (
+                            <span className="ml-2">
+                              <StatusBadge tone="teal">{ROOM_KIND_LABELS.VACCINATION}</StatusBadge>
+                            </span>
+                          )}
+                        </td>
                         {hasFloors && <td className="px-4 py-2 text-center text-slate-600">{room.floorName ?? '—'}</td>}
                         <td className="px-4 py-2 text-center">
                           <button
@@ -313,11 +322,11 @@ export function RoomPane() {
           onCancel={() => setRoomModal(null)}
           onSubmit={async (dto) => {
             if (roomModal.mode === 'create') {
-              await createRoomMutation.mutateAsync({ name: dto.name, floorId: dto.floorId });
+              await createRoomMutation.mutateAsync({ name: dto.name, floorId: dto.floorId, roomKind: dto.roomKind });
             } else if (roomModal.room) {
               await updateRoomMutation.mutateAsync({
                 id: roomModal.room.id,
-                body: { name: dto.name, floorId: dto.floorId, isActive: dto.isActive, version: roomModal.room.version },
+                body: { name: dto.name, floorId: dto.floorId, isActive: dto.isActive, roomKind: dto.roomKind, version: roomModal.room.version },
               });
             }
           }}
@@ -437,8 +446,11 @@ function RoomFormModal({
   onCancel: () => void;
   /** Trả `Promise` — `handleSubmit`/`handleSaveAndContinue` await để biết lưu xong mới đóng modal
    * hoặc làm trống form (`.claude/docs/ui-guidelines.md` mục 4.7). */
-  onSubmit: (dto: { name: string; floorId: string | null; isActive: boolean }) => Promise<void>;
+  onSubmit: (dto: { name: string; floorId: string | null; isActive: boolean; roomKind: RoomKind }) => Promise<void>;
 }) {
+  // "Loại phòng" chỉ hiện khi bật gói Tiêm chủng (#341 lát 4b); tắt gói thì phòng giữ nguyên loại đã lưu.
+  const vaccinationEnabled = useModulePackEnabled('vaccination').enabled;
+  const [roomKind, setRoomKind] = useState<RoomKind>(room?.roomKind ?? 'EXAM');
   const nameInputRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(room?.name ?? '');
   const [floorId, setFloorId] = useState(room?.floorId ?? NO_FLOOR_VALUE);
@@ -450,7 +462,7 @@ function RoomFormModal({
   const isInvalid = name.trim() === '' || stale;
 
   function buildDto() {
-    return { name: name.trim(), floorId: floorId === NO_FLOOR_VALUE ? null : floorId, isActive };
+    return { name: name.trim(), floorId: floorId === NO_FLOOR_VALUE ? null : floorId, isActive, roomKind };
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -497,6 +509,20 @@ function RoomFormModal({
                 Tầng
               </label>
               <Combobox id="room-floor" value={floorId} onChange={setFloorId} options={floorOptions} />
+            </div>
+          )}
+
+          {vaccinationEnabled && (
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="room-kind" className="text-sm font-semibold text-slate-800">
+                Loại phòng
+              </label>
+              <Combobox
+                id="room-kind"
+                value={roomKind}
+                onChange={(v) => setRoomKind(v === 'VACCINATION' ? 'VACCINATION' : 'EXAM')}
+                options={(['EXAM', 'VACCINATION'] as const).map((k) => ({ value: k, label: ROOM_KIND_LABELS[k] }))}
+              />
             </div>
           )}
 

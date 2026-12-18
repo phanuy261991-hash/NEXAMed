@@ -7,6 +7,7 @@ const TYPE_LABEL: Record<StockIssueType, string> = {
   RETAIL_SALE: 'Phát thuốc theo đơn',
   INTERNAL_ALLOCATION: 'Cấp phát nội bộ',
   SERVICE_CONSUMPTION: 'Tiêu hao dịch vụ',
+  VACCINATION: 'Xuất tiêm chủng',
   TRANSFER_OUT: 'Chuyển kho',
   RETURN_TO_SUPPLIER: 'Trả nhà cung cấp',
   WRITE_OFF: 'Xuất huỷ (hỏng/hết hạn)',

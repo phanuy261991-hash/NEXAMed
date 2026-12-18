@@ -402,6 +402,7 @@ export const stockLedgerReasonSchema = z.enum([
   'ISSUE_WRITE_OFF',
   'ISSUE_COUNT_SHORTAGE',
   'ISSUE_VOID',
+  'ISSUE_VACCINATION',
 ]);
 export type StockLedgerReason = z.infer<typeof stockLedgerReasonSchema>;
 
@@ -485,6 +486,7 @@ export const stockIssueTypeSchema = z.enum([
   'RETURN_TO_SUPPLIER', // Xuất trả nhà cung cấp — để sẵn GĐ4
   'WRITE_OFF', // Xuất huỷ (hỏng/hết hạn) — để sẵn GĐ3/4
   'COUNT_SHORTAGE', // Xuất cân bằng, thiếu hụt kiểm kê — để sẵn GĐ4
+  'VACCINATION', // Xuất vắc-xin khi ghi mũi tiêm (#341 lát 4b) — sinh tự động, không huỷ tay
 ]);
 export type StockIssueType = z.infer<typeof stockIssueTypeSchema>;
 

@@ -25,7 +25,8 @@ export class DoctorRoomSessionService {
       const rooms = await this.roomRepository.list(tx, tenantId, branchId);
       const othersByRoom = await this.doctorRoomSessionRepository.listOtherDoctorNamesByRoomToday(tx, tenantId, branchId, doctorId);
       return {
-        items: rooms.filter((r) => r.isActive).map((r) => ({ id: r.id, name: r.name, floorName: r.floor?.name ?? null, otherDoctorNames: othersByRoom.get(r.id) ?? [] })),
+        // Phòng tiêm (#341 lát 4b) không phải phòng khám của bác sĩ.
+        items: rooms.filter((r) => r.isActive && r.roomKind !== 'VACCINATION').map((r) => ({ id: r.id, name: r.name, floorName: r.floor?.name ?? null, otherDoctorNames: othersByRoom.get(r.id) ?? [] })),
       };
     });
   }
@@ -37,7 +38,7 @@ export class DoctorRoomSessionService {
   async setMySession(tenantId: string, branchId: string, doctorId: string, roomId: string, meta: RequestMeta): Promise<RoomSession> {
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const room = await this.roomRepository.findById(tx, tenantId, branchId, roomId);
-      if (!room || !room.isActive) {
+      if (!room || !room.isActive || room.roomKind === 'VACCINATION') {
         throw new NotFoundException();
       }
 

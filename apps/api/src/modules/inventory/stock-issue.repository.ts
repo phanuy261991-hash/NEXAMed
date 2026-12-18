@@ -35,6 +35,8 @@ export interface CreateStockIssueData {
   clinicalOrderItemId?: string | null;
   encounterServiceItemId?: string | null;
   performedBy?: string | null;
+  /** "Xuất tiêm chủng" (#341 lát 4b) — CHỈ cho `issueType='VACCINATION'`, cùng `encounterId` + `performedBy`. */
+  vaccinationOrderItemId?: string | null;
   occurredAt: Date;
   note: string | null;
   totalAmount: bigint;
@@ -132,6 +134,7 @@ export class StockIssueRepository {
         clinicalOrderItemId: data.clinicalOrderItemId ?? null,
         encounterServiceItemId: data.encounterServiceItemId ?? null,
         performedBy: data.performedBy ?? null,
+        vaccinationOrderItemId: data.vaccinationOrderItemId ?? null,
         occurredAt: data.occurredAt,
         note: data.note,
         totalAmount: data.totalAmount,

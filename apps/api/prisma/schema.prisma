@@ -169,6 +169,8 @@ model Tenant {
   vaccinePackChanges          VaccinePackChange[]
   vaccinationOrders           VaccinationOrder[]
   vaccinationOrderItems       VaccinationOrderItem[]
+  vaccinationStationSessions  VaccinationStationSession[]
+  vaccinationRecords          VaccinationRecord[]
   patientExternalMedications  PatientExternalMedication[]
   patientDocuments            PatientDocument[]
   patientDocumentFolders      PatientDocumentFolder[]
@@ -274,6 +276,8 @@ model Room {
   floorId  String? @map("floor_id") @db.Uuid
   name     String
   isActive Boolean @default(true) @map("is_active")
+  // Loại phòng (docs/DECISIONS.md #341 lát 4b): EXAM = phòng khám (mặc định), VACCINATION = phòng tiêm (chỉ chọn được khi bật gói Tiêm chủng). CHECK ở migration.
+  roomKind String  @default("EXAM") @map("room_kind")
 
   // Chi nhánh (docs/DECISIONS.md #231) — NOT NULL, composite FK (tenant_id, branch_id) chặn trỏ chéo tenant.
   branchId String @map("branch_id") @db.Uuid
@@ -287,16 +291,17 @@ model Room {
   createdBy     String    @map("created_by") @db.Uuid
   updatedBy     String    @map("updated_by") @db.Uuid
 
-  tenant               Tenant              @relation(fields: [tenantId], references: [id])
-  branch               Branch              @relation(fields: [tenantId, branchId], references: [tenantId, id])
+  tenant               Tenant                      @relation(fields: [tenantId], references: [id])
+  branch               Branch                      @relation(fields: [tenantId, branchId], references: [tenantId, id])
   // floor_id nullable — FK chỉ áp khi có giá trị (Postgres MATCH SIMPLE, cùng mẫu
   // user_account.department ở trên).
-  floor                Floor?              @relation(fields: [tenantId, floorId], references: [tenantId, id])
+  floor                Floor?                      @relation(fields: [tenantId, floorId], references: [tenantId, id])
   appointments         Appointment[]
   doctorRoomSessions   DoctorRoomSession[]
   examStations         ExamStation[]
   // Đích ngược của user_account.default_room_id (redesign 3-tab #082) — "Phòng khám mặc định".
   usersWithDefaultRoom UserAccount[]
+  vaccinationSessions  VaccinationStationSession[]
 
   // Đích của composite FK (tenant_id, id) từ appointment (S2-05), doctor_room_session, exam_station,
   // user_account.default_room_id.
@@ -333,6 +338,9 @@ model ExamStation {
   branch Branch @relation(fields: [tenantId, branchId], references: [tenantId, id])
   room   Room   @relation(fields: [tenantId, roomId], references: [tenantId, id])
 
+  // Đích FK của phiên trực bàn tiêm (3 cột: bàn phải thuộc đúng phòng) và sổ tiêm (#341 lát 4b).
+  @@unique([tenantId, id])
+  @@unique([tenantId, roomId, id])
   @@index([tenantId, branchId])
   @@map("exam_station")
 }
@@ -1437,6 +1445,7 @@ model Patient {
   invoices            Invoice[]
   vaccinePacks        VaccinePack[]
   vaccinationOrders   VaccinationOrder[]
+  vaccinationRecords  VaccinationRecord[]
   // Dị nguyên đã biết (Sprint 4, chốt 2026-08-25) — xem model PatientAllergen.
   allergens           PatientAllergen[]
   // Bệnh lý nền + thói quen/lối sống, tiền sử gia đình có cấu trúc (Sprint 5) — xem model
@@ -2661,6 +2670,7 @@ enum StockLedgerReason {
   ISSUE_WRITE_OFF // để sẵn GĐ3/4
   ISSUE_COUNT_SHORTAGE // để sẵn GĐ4
   ISSUE_VOID // đảo phiếu xuất bị huỷ — xây GĐ3 (migration riêng 20260917120000, ALTER TYPE ADD VALUE)
+  ISSUE_VACCINATION // Xuất tiêm chủng (#341 lát 4b, migration riêng 20261217120000)
 
   @@map("stock_ledger_reason")
 }
@@ -2712,6 +2722,7 @@ enum StockIssueType {
   RETURN_TO_SUPPLIER // Xuất trả nhà cung cấp — để sẵn GĐ4
   WRITE_OFF // Xuất huỷ (hỏng/hết hạn) — để sẵn GĐ3/4
   COUNT_SHORTAGE // Xuất cân bằng, thiếu hụt kiểm kê — để sẵn GĐ4
+  VACCINATION // Xuất tiêm chủng — điều dưỡng ký mũi tiêm (#341 lát 4b), không thu tiền
 
   @@map("stock_issue_type")
 }
@@ -2783,6 +2794,8 @@ model StockIssue {
   clinicalOrderItemId    String?          @map("clinical_order_item_id") @db.Uuid
   encounterServiceItemId String?          @map("encounter_service_item_id") @db.Uuid
   performedBy            String?          @map("performed_by") @db.Uuid
+  // "Xuất tiêm chủng" (#341 lát 4b) — CHỈ có giá trị khi issueType='VACCINATION' (CHECK ở migration), cùng encounterId + performedBy.
+  vaccinationOrderItemId String?          @map("vaccination_order_item_id") @db.Uuid
 
   // 8 cột bắt buộc
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -4625,6 +4638,7 @@ model Vaccine {
   packTemplateItems VaccinePackTemplateItem[]
   packItems         VaccinePackItem[]
   orderItems        VaccinationOrderItem[]
+  records           VaccinationRecord[]
 
   @@unique([tenantId, id])
   @@map("vaccine")
@@ -6022,6 +6036,7 @@ model Branch {
   invoices                   Invoice[]
   vaccinePacks               VaccinePack[]
   vaccinationOrders          VaccinationOrder[]
+  vaccinationStationSessions VaccinationStationSession[]
   userBranches               UserBranch[]
   lastBranchUsers            UserAccount[]               @relation("UserLastBranch")
   sessions                   UserSession[]               @relation("SessionBranch")
@@ -6528,22 +6543,29 @@ model VaccinationOrder {
 
 /// Một mũi trong phiếu chỉ định tiêm: "Trong gói" (trỏ mũi của gói đã mua, 0 đ) hoặc "Tiêm lẻ" (đơn giá chốt lúc ký).
 model VaccinationOrderItem {
-  id           String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  tenantId     String    @map("tenant_id") @db.Uuid
-  orderId      String    @map("order_id") @db.Uuid
-  vaccineId    String    @map("vaccine_id") @db.Uuid
-  drugId       String    @map("drug_id") @db.Uuid
-  doseNo       Int       @map("dose_no") @db.SmallInt
-  kind         String
-  packItemId   String?   @map("pack_item_id") @db.Uuid
-  unitPrice    BigInt?   @map("unit_price")
-  singleReason String?   @map("single_reason")
-  note         String?
-  sortOrder    Int       @default(0) @map("sort_order") @db.SmallInt
-  status       String    @default("ORDERED")
-  cancelledAt  DateTime? @map("cancelled_at") @db.Timestamptz(6)
-  cancelledBy  String?   @map("cancelled_by") @db.Uuid
-  cancelReason String?   @map("cancel_reason")
+  id               String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId         String    @map("tenant_id") @db.Uuid
+  orderId          String    @map("order_id") @db.Uuid
+  vaccineId        String    @map("vaccine_id") @db.Uuid
+  drugId           String    @map("drug_id") @db.Uuid
+  doseNo           Int       @map("dose_no") @db.SmallInt
+  kind             String
+  packItemId       String?   @map("pack_item_id") @db.Uuid
+  unitPrice        BigInt?   @map("unit_price")
+  singleReason     String?   @map("single_reason")
+  note             String?
+  sortOrder        Int       @default(0) @map("sort_order") @db.SmallInt
+  status           String    @default("ORDERED")
+  cancelledAt      DateTime? @map("cancelled_at") @db.Timestamptz(6)
+  cancelledBy      String?   @map("cancelled_by") @db.Uuid
+  cancelReason     String?   @map("cancel_reason")
+  // Hàng đợi tiêm (#341 lát 4b): bàn đang nhận ca ("Gọi vào"/"Tiêm") + "Không tiêm được" (FEVER/REFUSED/POSTPONED/OTHER).
+  claimedSessionId String?   @map("claimed_session_id") @db.Uuid
+  claimedAt        DateTime? @map("claimed_at") @db.Timestamptz(6)
+  notGivenReason   String?   @map("not_given_reason")
+  notGivenNote     String?   @map("not_given_note")
+  notGivenAt       DateTime? @map("not_given_at") @db.Timestamptz(6)
+  notGivenBy       String?   @map("not_given_by") @db.Uuid
 
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -6553,13 +6575,94 @@ model VaccinationOrderItem {
   createdBy     String    @map("created_by") @db.Uuid
   updatedBy     String    @map("updated_by") @db.Uuid
 
-  tenant       Tenant           @relation(fields: [tenantId], references: [id])
-  order        VaccinationOrder @relation(fields: [tenantId, orderId], references: [tenantId, id])
-  vaccine      Vaccine          @relation(fields: [tenantId, vaccineId], references: [tenantId, id])
-  drug         Drug             @relation(fields: [tenantId, drugId], references: [tenantId, id])
-  packItem     VaccinePackItem? @relation(fields: [tenantId, packItemId], references: [tenantId, id])
-  invoiceLines InvoiceLine[]
+  tenant         Tenant                     @relation(fields: [tenantId], references: [id])
+  order          VaccinationOrder           @relation(fields: [tenantId, orderId], references: [tenantId, id])
+  vaccine        Vaccine                    @relation(fields: [tenantId, vaccineId], references: [tenantId, id])
+  drug           Drug                       @relation(fields: [tenantId, drugId], references: [tenantId, id])
+  packItem       VaccinePackItem?           @relation(fields: [tenantId, packItemId], references: [tenantId, id])
+  invoiceLines   InvoiceLine[]
+  claimedSession VaccinationStationSession? @relation(fields: [tenantId, claimedSessionId], references: [tenantId, id])
+  records        VaccinationRecord[]
 
   @@unique([tenantId, id])
   @@map("vaccination_order_item")
+}
+
+/// Điều dưỡng trực một bàn tiêm trong ngày (#341 lát 4b, mockup B). Một bàn một người / một người một bàn mỗi ngày (unique một phần ở migration);
+/// FK 3 cột (tenant_id, room_id, station_id) → exam_station và FK user_account khai raw SQL ở migration.
+model VaccinationStationSession {
+  id        String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  branchId  String   @map("branch_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  roomId    String   @map("room_id") @db.Uuid
+  stationId String   @map("station_id") @db.Uuid
+  workDate  DateTime @map("work_date") @db.Date
+
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant       Tenant                 @relation(fields: [tenantId], references: [id])
+  branch       Branch                 @relation(fields: [tenantId, branchId], references: [tenantId, id])
+  room         Room                   @relation(fields: [tenantId, roomId], references: [tenantId, id])
+  claimedItems VaccinationOrderItem[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, branchId, workDate])
+  @@map("vaccination_station_session")
+}
+
+/// Sổ tiêm: một mũi đã tiêm của bệnh nhân (#341 lát 4b). CLINIC = tiêm tại phòng khám (lô, phiếu xuất kho, chữ ký logic); EXTERNAL (lát 4c) = mũi tiêm nơi khác.
+/// Đã ký thì bất biến, đính chính = bản mới `supersedesId` + `amendmentReason`. Các FK còn lại (chi nhánh, lượt khám 4 cột, mặt hàng, kho, lô, phiếu xuất,
+/// người tiêm/ký, phòng, bàn, bản bị thay) khai raw SQL ở migration — Prisma chỉ dùng các quan hệ cần đọc.
+model VaccinationRecord {
+  id              String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId        String    @map("tenant_id") @db.Uuid
+  patientId       String    @map("patient_id") @db.Uuid
+  source          String
+  branchId        String?   @map("branch_id") @db.Uuid
+  encounterId     String?   @map("encounter_id") @db.Uuid
+  orderItemId     String?   @map("order_item_id") @db.Uuid
+  vaccineId       String    @map("vaccine_id") @db.Uuid
+  drugId          String?   @map("drug_id") @db.Uuid
+  doseNo          Int       @map("dose_no") @db.SmallInt
+  kind            String?
+  warehouseId     String?   @map("warehouse_id") @db.Uuid
+  batchId         String?   @map("batch_id") @db.Uuid
+  batchNo         String?   @map("batch_no")
+  expiryDate      DateTime? @map("expiry_date") @db.Date
+  stockIssueId    String?   @map("stock_issue_id") @db.Uuid
+  lotChangeReason String?   @map("lot_change_reason")
+  administeredAt  DateTime  @map("administered_at") @db.Timestamptz(6)
+  siteCode        String?   @map("site_code")
+  siteNote        String?   @map("site_note")
+  administeredBy  String?   @map("administered_by") @db.Uuid
+  roomId          String?   @map("room_id") @db.Uuid
+  stationId       String?   @map("station_id") @db.Uuid
+  signedAt        DateTime? @map("signed_at") @db.Timestamptz(6)
+  signedBy        String?   @map("signed_by") @db.Uuid
+  supersedesId    String?   @map("supersedes_id") @db.Uuid
+  amendmentReason String?   @map("amendment_reason")
+
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant    Tenant                @relation(fields: [tenantId], references: [id])
+  patient   Patient               @relation(fields: [tenantId, patientId], references: [tenantId, id])
+  vaccine   Vaccine               @relation(fields: [tenantId, vaccineId], references: [tenantId, id])
+  orderItem VaccinationOrderItem? @relation(fields: [tenantId, orderItemId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@index([tenantId, patientId])
+  @@map("vaccination_record")
 }

@@ -214,7 +214,8 @@ export function UserAccountFormDialog({
   }
 
   // "Phòng khám mặc định" (redesign 3-tab #082) — cùng cách xử lý legacy value như Khoa/Phòng ở trên.
-  const allRooms = roomsQuery.data?.items ?? [];
+  // Phòng tiêm (#341 lát 4b) không làm "Phòng khám mặc định".
+  const allRooms = (roomsQuery.data?.items ?? []).filter((r) => r.roomKind !== 'VACCINATION');
   const roomOptions: ComboboxOption[] = allRooms.filter((r) => r.isActive).map((r) => ({ value: r.id, label: r.name }));
   if (values.defaultRoomId !== '' && !roomOptions.some((o) => o.value === values.defaultRoomId)) {
     const legacy = allRooms.find((r) => r.id === values.defaultRoomId);

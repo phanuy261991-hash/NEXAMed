@@ -60,10 +60,10 @@ export function signedOrdersOf(data: GetVaccinationOrderResponse | undefined): V
   return (data?.orders ?? []).filter((o) => o.status === 'SIGNED');
 }
 
-/** Vắc-xin đã có mũi (chưa huỷ) trong phiếu ĐÃ KÝ của lượt khám → số phiếu. Phiếu bổ sung không chỉ định lại vắc-xin này (tránh tiêm trùng trong ngày). */
+/** Vắc-xin đã có mũi (đang chỉ định hoặc đã tiêm) trong phiếu ĐÃ KÝ của lượt khám → số phiếu. Phiếu bổ sung không chỉ định lại vắc-xin này (tránh tiêm trùng trong ngày). */
 export function signedVaccineIds(data: GetVaccinationOrderResponse | undefined): Map<string, string> {
   const out = new Map<string, string>();
-  for (const order of signedOrdersOf(data)) for (const item of order.items) if (item.status === 'ORDERED') out.set(item.vaccineId, order.orderNo);
+  for (const order of signedOrdersOf(data)) for (const item of order.items) if (item.status === 'ORDERED' || item.status === 'ADMINISTERED') out.set(item.vaccineId, order.orderNo);
   return out;
 }
 

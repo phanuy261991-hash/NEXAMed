@@ -52,9 +52,11 @@ export class VaccinePackStateError extends DomainError {
 export class VaccinePackChangeLockedError extends DomainError {
   readonly code = 'VACCINE_PACK_CHANGE_LOCKED';
 
-  constructor(kind: 'PACK_HAS_CHANGES' | 'TOP_UP_REFUND' | 'LATER_CHANGE') {
+  constructor(kind: 'PACK_HAS_CHANGES' | 'TOP_UP_REFUND' | 'LATER_CHANGE' | 'HAS_ADMINISTERED') {
     super(
-      kind === 'PACK_HAS_CHANGES'
+      kind === 'HAS_ADMINISTERED'
+        ? 'Gói đã có mũi tiêm nên không hoàn hoặc đánh dấu chưa thu cả gói được.'
+        : kind === 'PACK_HAS_CHANGES'
         ? 'Gói đã đổi sản phẩm nên không đánh dấu chưa thu được. Muốn trả tiền cho khách, hãy hoàn cả gói.'
         : kind === 'TOP_UP_REFUND'
           ? 'Phiếu thu thêm đổi sản phẩm được hoàn cùng cả gói. Hãy mở phiếu thu gói để hoàn.'
@@ -86,6 +88,27 @@ export class VaccinationOrderLockedError extends DomainError {
           ? 'Mũi tiêm lẻ này đã thu tiền nên không huỷ ở đây được. Hãy hoàn tiền ở Thu ngân.'
           : 'Dòng chỉ định này đã huỷ trước đó.',
     );
+  }
+}
+
+/**
+ * Hàng đợi tiêm (#341 lát 4b) — thao tác không làm được vì trạng thái đã đổi: mũi chưa thu / đã tiêm / đã huỷ, ca đang ở bàn khác, chưa chọn bàn tiêm hôm nay,
+ * bàn đã có người trực. Thông điệp nói rõ lý do. HTTP 409.
+ */
+export class VaccinationQueueConflictError extends DomainError {
+  readonly code = 'VACCINATION_QUEUE_CONFLICT';
+
+  constructor(message: string) {
+    super(message);
+  }
+}
+
+/** Ghi mũi tiêm (#341 lát 4b) — dữ liệu không hợp lệ: lô không đúng sản phẩm/kho, hết tồn, hết hạn, thiếu lý do đổi lô, giờ tiêm ngoài hôm nay. HTTP 422. */
+export class VaccinationAdministerInvalidError extends DomainError {
+  readonly code = 'VACCINATION_ADMINISTER_INVALID';
+
+  constructor(message: string) {
+    super(message);
   }
 }
 

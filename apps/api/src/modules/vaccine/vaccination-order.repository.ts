@@ -22,6 +22,7 @@ const ORDER_INCLUDE = {
       drug: { select: DRUG_SELECT },
       packItem: { select: { id: true, doseNo: true, plannedDate: true, pack: { select: PACK_REF_SELECT } } },
       invoiceLines: { where: { deletedAt: null, invoice: { deletedAt: null } }, select: { invoice: { select: { invoiceNo: true, status: true } } }, take: 1 },
+      records: { where: { deletedAt: null }, select: { administeredAt: true }, take: 1 },
     },
   },
 } satisfies Prisma.VaccinationOrderInclude;
@@ -43,7 +44,8 @@ const PACK_CANDIDATE_SELECT = {
       plannedDateIsManual: true,
       vaccine: { select: { name: true } },
       drug: { select: DRUG_SELECT },
-      orderItems: { where: { deletedAt: null, status: 'ORDERED' }, select: { orderId: true } },
+      // Dòng chỉ định còn hiệu lực của mũi: ĐANG chỉ định (chặn chỉ định ở lượt khám khác) hoặc ĐÃ TIÊM (#341 lát 4b — mũi xong, không chỉ định lại).
+      orderItems: { where: { deletedAt: null, status: { in: ['ORDERED', 'ADMINISTERED'] } }, select: { orderId: true, status: true } },
       // Mũi đang chờ thu tiền "Đổi sản phẩm" (#341 mục 5c) chưa chỉ định được — sản phẩm còn đổi khi thu.
       changes: { where: { deletedAt: null, status: 'PENDING_PAYMENT' }, select: { id: true } },
     },
@@ -182,11 +184,11 @@ export class VaccinationOrderRepository {
     return rows.map((r) => r.id);
   }
 
-  /** Mũi gói còn chỉ định (chưa huỷ) — chặn "Đổi sản phẩm" mũi đã chỉ định (#341 lát 4a). */
+  /** Mũi gói còn chỉ định (chưa huỷ) hoặc đã tiêm — chặn "Đổi sản phẩm" mũi đó (#341 lát 4a, 4b). */
   async findOrderedPackItemIds(tx: Prisma.TransactionClient, tenantId: string, packItemIds: readonly string[]): Promise<Set<string>> {
     if (packItemIds.length === 0) return new Set();
     const rows = await tx.vaccinationOrderItem.findMany({
-      where: { tenantId, packItemId: { in: [...packItemIds] }, status: 'ORDERED', deletedAt: null, order: { deletedAt: null } },
+      where: { tenantId, packItemId: { in: [...packItemIds] }, status: { in: ['ORDERED', 'ADMINISTERED'] }, deletedAt: null, order: { deletedAt: null } },
       select: { packItemId: true },
     });
     return new Set(rows.map((r) => r.packItemId).filter((id): id is string => id !== null));
@@ -194,7 +196,7 @@ export class VaccinationOrderRepository {
 
   /**
    * Số mũi đã có của từng vắc-xin của bệnh nhân (dòng chỉ định ĐÃ KÝ, chưa huỷ) — gợi ý "mũi thứ mấy" cho mũi tiêm lẻ. Hồ sơ dùng chung cả công ty nên không lọc
-   * chi nhánh. Lát 4b/4c đổi sang mũi đã tiêm trong sổ.
+   * chi nhánh. Đếm cả mũi đã tiêm (lát 4b); lát 4c thêm mũi tiêm nơi khác từ sổ tiêm.
    */
   async countPriorDoses(tx: Prisma.TransactionClient, tenantId: string, patientId: string): Promise<Map<string, number>> {
     const rows = await tx.vaccinationOrderItem.groupBy({
@@ -202,7 +204,7 @@ export class VaccinationOrderRepository {
       where: {
         tenantId,
         deletedAt: null,
-        status: 'ORDERED',
+        status: { in: ['ORDERED', 'ADMINISTERED'] },
         order: { patientId, status: 'SIGNED', deletedAt: null },
       },
       _count: { _all: true },

@@ -333,6 +333,10 @@ export class StockIssueService {
       if (existing.issueType === 'SERVICE_CONSUMPTION') {
         throw new ConflictException('Phiếu tiêu hao dịch vụ được đảo ở phần "Vật tư và thuốc đã dùng" của dịch vụ đó, không huỷ ở danh sách phiếu xuất.');
       }
+      // Phiếu xuất tiêm chủng (#341 lát 4b) gắn với bản ghi mũi tiêm đã ký — không huỷ ở danh sách phiếu xuất.
+      if (existing.issueType === 'VACCINATION') {
+        throw new ConflictException('Phiếu xuất tiêm chủng gắn với mũi tiêm đã ghi, không huỷ ở danh sách phiếu xuất.');
+      }
 
       await this.voidPostedCore(tx, tenantId, actorId, existing, dto.version, dto.reason, meta);
     });
@@ -826,6 +830,38 @@ export class StockIssueService {
     });
   }
 
+  /**
+   * "Xuất tiêm chủng" (docs/DECISIONS.md #341 lát 4b): điều dưỡng ký mũi tiêm → trừ ĐÚNG lô đã chọn, POSTED ngay, không thu tiền (tiền đã thu theo chỉ định).
+   * Chạy trong transaction của người gọi.
+   */
+  async createVaccinationIssue(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    actorId: string,
+    params: {
+      warehouseId: string;
+      encounterId: string;
+      vaccinationOrderItemId: string;
+      performedBy: string;
+      occurredAt: Date;
+      note: string;
+      lines: { drugId: string; batchId: string | null; quantity: number; unitCost: bigint }[];
+    },
+  ): Promise<StockIssueWithContext> {
+    return this.createSystemGeneratedIssue(tx, tenantId, actorId, {
+      warehouseId: params.warehouseId,
+      issueType: 'VACCINATION',
+      countId: null,
+      transferId: null,
+      occurredAt: params.occurredAt,
+      note: params.note,
+      ledgerReason: 'ISSUE_VACCINATION',
+      lines: params.lines,
+      consumption: { encounterId: params.encounterId, clinicalOrderItemId: null, encounterServiceItemId: null, performedBy: params.performedBy },
+      vaccinationOrderItemId: params.vaccinationOrderItemId,
+    });
+  }
+
   /** Khuôn dùng chung cho MỌI phiếu xuất TỰ SINH bởi hệ thống (không gắn đơn thuốc/hoá đơn nào,
    * `sellPrice`/`lineAmount` luôn 0) — `POSTED` NGAY, trừ tồn + ghi thẻ kho. Dùng bởi
    * `createCountShortageIssue()`/`createTransferOutIssue()` ở trên. */
@@ -835,15 +871,17 @@ export class StockIssueService {
     actorId: string,
     params: {
       warehouseId: string;
-      issueType: 'COUNT_SHORTAGE' | 'TRANSFER_OUT' | 'SERVICE_CONSUMPTION';
+      issueType: 'COUNT_SHORTAGE' | 'TRANSFER_OUT' | 'SERVICE_CONSUMPTION' | 'VACCINATION';
       countId: string | null;
       transferId: string | null;
       occurredAt: Date;
       note: string;
-      ledgerReason: 'ISSUE_COUNT_SHORTAGE' | 'ISSUE_TRANSFER_OUT' | 'ISSUE_SERVICE_CONSUMPTION';
+      ledgerReason: 'ISSUE_COUNT_SHORTAGE' | 'ISSUE_TRANSFER_OUT' | 'ISSUE_SERVICE_CONSUMPTION' | 'ISSUE_VACCINATION';
       lines: { drugId: string; batchId: string | null; quantity: number; unitCost: bigint }[];
       /** Chỉ cho `SERVICE_CONSUMPTION` (#297 GĐ4). */
       consumption?: { encounterId: string; clinicalOrderItemId: string | null; encounterServiceItemId: string | null; performedBy: string };
+      /** Chỉ cho `VACCINATION` (#341 lát 4b). */
+      vaccinationOrderItemId?: string;
     },
   ): Promise<StockIssueWithContext> {
     const lineData: StockIssueLineData[] = params.lines.map((l) => ({
@@ -873,6 +911,7 @@ export class StockIssueService {
       clinicalOrderItemId: params.consumption?.clinicalOrderItemId ?? null,
       encounterServiceItemId: params.consumption?.encounterServiceItemId ?? null,
       performedBy: params.consumption?.performedBy ?? null,
+      vaccinationOrderItemId: params.vaccinationOrderItemId ?? null,
       occurredAt: params.occurredAt,
       note: params.note,
       totalAmount: 0n,

@@ -199,7 +199,7 @@ export class VaccinationOrderService {
     // Vắc-xin đã có mũi (chưa huỷ) trong phiếu ĐÃ KÝ của lượt khám → phiếu bổ sung không chỉ định lại (tránh tiêm trùng trong ngày).
     const signedVaccines = new Map<string, string>();
     for (const signed of (await this.repository.listByEncounter(tx, ctx.tenantId, encounter.id)).filter((o) => o.status === 'SIGNED')) {
-      for (const item of signed.items) if (item.status === 'ORDERED') signedVaccines.set(item.vaccineId, signed.orderNo);
+      for (const item of signed.items) if (item.status === 'ORDERED' || item.status === 'ADMINISTERED') signedVaccines.set(item.vaccineId, signed.orderNo);
     }
     const rows: VaccinationOrderItemData[] = [];
     const seenVaccines = new Set<string>();
@@ -286,6 +286,8 @@ export class VaccinationOrderService {
       if (!pack.patient) continue;
       const eligibility = packDoseEligibility({ patientDob: pack.patient.dob, expiresOn: pack.expiresOn, items: pack.items }, rules, today);
       pack.items.forEach((item, index) => {
+        // Mũi đã tiêm (#341 lát 4b) không còn chỉ định được.
+        if (item.orderItems.some((o) => o.status === 'ADMINISTERED')) return;
         out.push({
           pack,
           item,
@@ -381,7 +383,7 @@ export class VaccinationOrderService {
     return {
       id: item.id,
       kind: item.kind as 'PACK' | 'SINGLE',
-      status: item.status as 'ORDERED' | 'CANCELLED',
+      status: item.status as VaccinationOrderItem['status'],
       vaccineId: item.vaccineId,
       vaccineName: item.vaccine.name,
       doseNo: item.doseNo,
@@ -398,6 +400,9 @@ export class VaccinationOrderService {
       invoiceNo: invoice?.invoiceNo ?? null,
       cancelledAt: item.cancelledAt?.toISOString() ?? null,
       cancelReason: item.cancelReason,
+      administeredAt: item.records[0]?.administeredAt.toISOString() ?? null,
+      notGivenReason: (item.notGivenReason as VaccinationOrderItem['notGivenReason']) ?? null,
+      notGivenNote: item.notGivenNote,
     };
   }
 }

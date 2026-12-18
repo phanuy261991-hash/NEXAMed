@@ -34,6 +34,7 @@ import { VaccineAppointmentSyncModule } from './modules/vaccine/vaccine-appointm
 import { VaccineAppointmentBookingModule } from './modules/appointment/vaccine-appointment-booking.module';
 import { VaccinePackSaleModule } from './modules/vaccine/vaccine-pack-sale.module';
 import { VaccinationOrderEncounterModule, VaccinationOrderModule } from './modules/vaccine/vaccination-order.module';
+import { VaccinationQueueModule } from './modules/vaccine/vaccination-queue.module';
 import { ParaclinicalProgressReaderModule } from './modules/clinical-order/paraclinical-progress-reader.module';
 import { ServiceConsumptionDeclineModule } from './modules/inventory/service-consumption-decline.module';
 import { EncounterBillingReaderModule } from './modules/billing/encounter-billing-reader.module';
@@ -129,6 +130,8 @@ import { TenantContextMiddleware } from './common/tenant-context.middleware';
     // Bán gói tiêm (#341 mục 5a) — module điều phối, đặt SAU `BillingModule`/`PatientModule`/`VaccineModule` mà nó import.
     VaccinePackSaleModule,
     VaccinationOrderModule,
+    // Hàng đợi tiêm + Ghi mũi tiêm (#341 lát 4b) — module lá, SAU `InventoryModule`/`DrugModule`/`PatientModule`/`VaccineModule` mà nó import.
+    VaccinationQueueModule,
     ClinicalOrderModule,
     ParaclinicalResultModule,
     LabPartnerModule,

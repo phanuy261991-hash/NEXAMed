@@ -102,6 +102,8 @@ const DOMAIN_ERROR_STATUS: Record<string, number> = {
   VACCINE_PACK_STATE: HttpStatus.CONFLICT,
   VACCINE_PACK_CHANGE_LOCKED: HttpStatus.CONFLICT,
   VACCINATION_ORDER_LOCKED: HttpStatus.CONFLICT,
+  VACCINATION_QUEUE_CONFLICT: HttpStatus.CONFLICT,
+  VACCINATION_ADMINISTER_INVALID: HttpStatus.UNPROCESSABLE_ENTITY,
   VACCINATION_ORDER_DRAFT_PENDING: HttpStatus.CONFLICT,
   ROLE_IN_USE: HttpStatus.CONFLICT,
   // Mở rộng ADM-01 — xung đột giữa Trạng thái làm việc tự-vô-hiệu-hoá và isActive:true yêu cầu.

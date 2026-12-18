@@ -426,6 +426,21 @@ export class VaccinePackRepository {
     return tx.vaccinePackChange.count({ where: { tenantId, packId, deletedAt: null, status: { not: 'CANCELLED' } } });
   }
 
+  /** Mũi gói đã tiêm (#341 lát 4b) → giờ tiêm: mũi đó không đổi ngày; mũi sau tính khoảng cách từ ngày tiêm thật. */
+  async findAdministeredAt(tx: Prisma.TransactionClient, tenantId: string, packItemIds: readonly string[]): Promise<Map<string, Date>> {
+    if (packItemIds.length === 0) return new Map();
+    const rows = await tx.vaccinationRecord.findMany({
+      where: { tenantId, deletedAt: null, orderItem: { packItemId: { in: [...packItemIds] } } },
+      select: { administeredAt: true, orderItem: { select: { packItemId: true } } },
+    });
+    return new Map(rows.filter((r) => r.orderItem?.packItemId).map((r) => [r.orderItem!.packItemId as string, r.administeredAt]));
+  }
+
+  /** Số mũi của gói đã tiêm (#341 lát 4b) — có thì không hoàn / đánh dấu chưa thu cả gói. */
+  countAdministeredItems(tx: Prisma.TransactionClient, tenantId: string, packId: string): Promise<number> {
+    return tx.vaccinationOrderItem.count({ where: { tenantId, deletedAt: null, status: 'ADMINISTERED', packItem: { packId, deletedAt: null } } });
+  }
+
   /** Hoàn cả gói: lần đổi đã thu thêm → "Đã hoàn" (phiếu thu thêm hoàn cùng lúc). */
   async markChargedChangesRefunded(tx: Prisma.TransactionClient, tenantId: string, packId: string, actorId: string): Promise<number> {
     const r = await tx.vaccinePackChange.updateMany({

@@ -22,8 +22,13 @@ export type VaccinationOrderItemKind = z.infer<typeof vaccinationOrderItemKindSc
 export const vaccinationOrderStatusSchema = z.enum(['DRAFT', 'SIGNED']);
 export type VaccinationOrderStatus = z.infer<typeof vaccinationOrderStatusSchema>;
 
-export const vaccinationOrderItemStatusSchema = z.enum(['ORDERED', 'CANCELLED']);
+/** ORDERED → ADMINISTERED (đã tiêm, lát 4b) | NOT_GIVEN (không tiêm được) | CANCELLED (bác sĩ huỷ chỉ định). */
+export const vaccinationOrderItemStatusSchema = z.enum(['ORDERED', 'CANCELLED', 'ADMINISTERED', 'NOT_GIVEN']);
 export type VaccinationOrderItemStatus = z.infer<typeof vaccinationOrderItemStatusSchema>;
+
+/** "Không tiêm được" — lý do (chủ dự án chốt 17/12/2026). `OTHER` bắt buộc ghi chú. Nhãn ở apps/web (`vaccination-labels.ts`). */
+export const vaccinationNotGivenReasonSchema = z.enum(['FEVER', 'REFUSED', 'POSTPONED', 'OTHER']);
+export type VaccinationNotGivenReason = z.infer<typeof vaccinationNotGivenReasonSchema>;
 
 /** Cột "Theo lịch": mũi gói đến hạn hôm nay / đã quá ngày dự kiến / tiêm sớm hơn ngày dự kiến; mũi lẻ = tư vấn thêm. */
 export const vaccinationScheduleTagSchema = z.enum(['DUE', 'OVERDUE', 'EARLY', 'EXTRA']);
@@ -134,6 +139,11 @@ export const vaccinationOrderItemSchema = z.object({
   invoiceNo: z.string().nullable(),
   cancelledAt: z.string().nullable(),
   cancelReason: z.string().nullable(),
+  /** Đã tiêm (lát 4b): giờ tiêm ghi ở sổ tiêm. */
+  administeredAt: z.string().nullable(),
+  /** Không tiêm được (lát 4b). */
+  notGivenReason: vaccinationNotGivenReasonSchema.nullable(),
+  notGivenNote: z.string().nullable(),
 });
 export type VaccinationOrderItem = z.infer<typeof vaccinationOrderItemSchema>;
 

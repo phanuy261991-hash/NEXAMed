@@ -17,7 +17,7 @@ import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
 import { findScopesForUserPermission } from '../../infrastructure/persistence/permission-lookup.helper';
 import type { RequestMeta } from '../../common/request-meta';
-import { resolveActorDepartmentId } from '../../common/warehouse-scope.helper';
+import { isSelectableWarehouse, resolveActorDepartmentId } from '../../common/warehouse-scope.helper';
 import { WarehouseRepository } from '../drug/warehouse.repository';
 import { InventoryBatchRepository } from './inventory-batch.repository';
 import { StockBalanceRepository } from './stock-balance.repository';
@@ -42,17 +42,6 @@ export class ServiceConsumptionService {
     private readonly warehouseRepository: WarehouseRepository,
     @Inject(DOCTOR_DIRECTORY_PORT) private readonly doctorDirectory: DoctorDirectoryPort,
   ) {}
-
-  /**
-   * Kho này người ghi có được chọn làm kho trừ không: kho CHÍNH luôn được; kho phụ phải đang hoạt động và (khi quyền ở mức Khoa/Phòng) thuộc đúng Khoa/Phòng của người ghi.
-   * Quyền `global` thì mọi kho đang hoạt động của chi nhánh. Cùng quy tắc `assertWarehouseInScope` của các nghiệp vụ kho khác, nhưng trả đúng/sai để lập danh sách chọn.
-   */
-  private isSelectableWarehouse(w: { id: string; isActive: boolean; departmentId: string | null }, mainId: string | null, dataScope: DataScope, actorDepartmentId: string | null): boolean {
-    if (!w.isActive) return false;
-    if (w.id === mainId) return true;
-    if (dataScope !== 'department') return true;
-    return actorDepartmentId !== null && w.departmentId === actorDepartmentId;
-  }
 
   // ============ Định mức ============
 
@@ -105,7 +94,7 @@ export class ServiceConsumptionService {
       const canSeeCost = await this.canSeeCost(tx, tenantId, actorId);
       const mainWarehouse = await this.warehouseRepository.findDefault(tx, tenantId, branchId);
       const warehouses = (await this.warehouseRepository.list(tx, tenantId, [branchId]))
-        .filter((w) => this.isSelectableWarehouse(w, mainWarehouse?.id ?? null, dataScope, actorDepartmentId))
+        .filter((w) => isSelectableWarehouse(w, mainWarehouse?.id ?? null, dataScope, actorDepartmentId))
         // Kho chính đứng đầu, các kho phụ theo tên.
         .sort((a, b) => Number(b.id === mainWarehouse?.id) - Number(a.id === mainWarehouse?.id) || a.name.localeCompare(b.name, 'vi'))
         .map((w) => ({ id: w.id, name: w.name, isDefault: w.id === mainWarehouse?.id, departmentName: w.department?.name ?? null }));
@@ -211,7 +200,7 @@ export class ServiceConsumptionService {
         if (dto.warehouseId && dto.warehouseId !== main?.id) {
           // `findById` có `branchId`: kho của chi nhánh khác hoặc công ty khác → null. Kho ngừng hoạt động / ngoài quyền Khoa/Phòng → cũng 404 (không lộ), KHÔNG tự đổi sang kho chính.
           const chosen = await this.warehouseRepository.findById(tx, tenantId, branchId, dto.warehouseId);
-          if (!chosen || !this.isSelectableWarehouse(chosen, main?.id ?? null, dataScope, actorDepartmentId)) throw new NotFoundException();
+          if (!chosen || !isSelectableWarehouse(chosen, main?.id ?? null, dataScope, actorDepartmentId)) throw new NotFoundException();
           warehouse = chosen;
         }
         if (!warehouse) throw new UnprocessableEntityException('Chi nhánh chưa có kho để trừ vật tư.');

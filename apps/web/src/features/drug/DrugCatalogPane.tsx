@@ -801,6 +801,7 @@ const LEDGER_REASON_LABEL: Record<string, string> = {
   RECEIPT_VOID: 'Đảo phiếu nhập (huỷ)',
   ISSUE_RETAIL_SALE: 'Xuất bán lẻ',
   ISSUE_SERVICE_CONSUMPTION: 'Xuất tiêu hao dịch vụ',
+  ISSUE_VACCINATION: 'Xuất tiêm chủng',
   ISSUE_INTERNAL_ALLOCATION: 'Xuất cấp phát nội bộ',
   ISSUE_TRANSFER_OUT: 'Xuất chuyển kho',
   ISSUE_RETURN_TO_SUPPLIER: 'Xuất trả nhà cung cấp',

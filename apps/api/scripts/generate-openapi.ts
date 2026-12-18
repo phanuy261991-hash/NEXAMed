@@ -615,6 +615,12 @@ import {
   updateServicePackageRequestSchema,
   getClinicalOrderResponseSchema,
   getVaccinationOrderResponseSchema,
+  getVaccinationQueueResponseSchema,
+  getVaccinationStationsResponseSchema,
+  getVaccinationAdministerResponseSchema,
+  startVaccinationSessionRequestSchema,
+  administerVaccinationRequestSchema,
+  notGivenVaccinationRequestSchema,
   saveVaccinationOrderRequestSchema,
   signVaccinationOrderRequestSchema,
   cancelVaccinationOrderItemRequestSchema,
@@ -8624,6 +8630,98 @@ registry.registerPath({
   security: [{ bearerAuth: [] }],
   request: { params: vaccinationOrderRefParams },
   responses: { 200: jsonResponse('Đã ghi audit', envelope(z.object({ ok: z.boolean() }))), 403: errorResponse('Không có quyền clinical_order.read'), ...vaccinationOrderCommon },
+});
+
+// ---- Hàng đợi tiêm + Ghi mũi tiêm (#341 lát 4b) ----
+const vaccinationQueueCommon = {
+  401: errorResponse('Thiếu hoặc sai access token'),
+  403: errorResponse('Không có quyền vaccination.administer'),
+  404: errorResponse('Không tìm thấy (không tồn tại, thuộc chi nhánh/công ty khác)'),
+};
+const vaccinationQueueItemParams = z.object({ itemId: z.string().uuid() });
+const vaccinationQueueEncounterParams = z.object({ encounterId: z.string().uuid() });
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/vaccination-queue',
+  tags: ['vaccination-queue'],
+  summary: 'Hàng đợi tiêm hôm nay của chi nhánh: chờ tiêm / đang tiêm / hoàn thành (chỉ mũi đã ký + đã thu), số bệnh nhân chờ thu',
+  security: [{ bearerAuth: [] }],
+  responses: { 200: jsonResponse('Thành công', envelope(getVaccinationQueueResponseSchema)), 409: errorResponse('Chưa bật gói Tiêm chủng'), ...vaccinationQueueCommon },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/vaccination-queue/stations',
+  tags: ['vaccination-queue'],
+  summary: 'Phòng tiêm + bàn của chi nhánh (bàn đã có người trực), bàn đang trực hôm nay và lựa chọn lần trước',
+  security: [{ bearerAuth: [] }],
+  responses: { 200: jsonResponse('Thành công', envelope(getVaccinationStationsResponseSchema)), 409: errorResponse('Chưa bật gói Tiêm chủng'), ...vaccinationQueueCommon },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/vaccination-queue/session',
+  tags: ['vaccination-queue'],
+  summary: '"Bắt đầu trực": chọn phòng + bàn tiêm hôm nay (đổi bàn thì ca đang nhận đi theo)',
+  security: [{ bearerAuth: [] }],
+  request: { body: { content: { 'application/json': { schema: startVaccinationSessionRequestSchema } } } },
+  responses: { 200: jsonResponse('Đã nhận bàn', envelope(getVaccinationStationsResponseSchema)), 409: errorResponse('Bàn đã có người trực (VACCINATION_QUEUE_CONFLICT) hoặc chưa bật gói Tiêm chủng'), ...vaccinationQueueCommon },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/vaccination-queue/encounters/{encounterId}/claim',
+  tags: ['vaccination-queue'],
+  summary: '"Gọi vào": nhận mọi mũi sẵn sàng của bệnh nhân về bàn mình',
+  security: [{ bearerAuth: [] }],
+  request: { params: vaccinationQueueEncounterParams },
+  responses: { 200: jsonResponse('Đã nhận ca', envelope(getVaccinationQueueResponseSchema)), 409: errorResponse('Chưa chọn bàn, bàn khác đang nhận hoặc không còn mũi chờ tiêm (VACCINATION_QUEUE_CONFLICT)'), ...vaccinationQueueCommon },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/vaccination-queue/encounters/{encounterId}/release',
+  tags: ['vaccination-queue'],
+  summary: '"Trả lại hàng đợi": bỏ nhận các mũi chưa tiêm khỏi bàn mình',
+  security: [{ bearerAuth: [] }],
+  request: { params: vaccinationQueueEncounterParams },
+  responses: { 200: jsonResponse('Đã trả lại', envelope(getVaccinationQueueResponseSchema)), 409: errorResponse('Chưa chọn bàn (VACCINATION_QUEUE_CONFLICT)'), ...vaccinationQueueCommon },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/vaccination-queue/items/{itemId}/administer',
+  tags: ['vaccination-queue'],
+  summary: 'Dữ liệu hộp "Ghi mũi tiêm": bệnh nhân, chỉ định, kho chọn được, lô FEFO của đúng sản phẩm ở kho đang chọn',
+  security: [{ bearerAuth: [] }],
+  request: { params: vaccinationQueueItemParams, query: z.object({ warehouseId: z.string().uuid().optional() }) },
+  responses: { 200: jsonResponse('Thành công', envelope(getVaccinationAdministerResponseSchema)), 409: errorResponse('Chưa chọn bàn, mũi chưa thu / đã tiêm / bàn khác đang nhận (VACCINATION_QUEUE_CONFLICT)'), ...vaccinationQueueCommon },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/vaccination-queue/items/{itemId}/administer',
+  tags: ['vaccination-queue'],
+  summary: '"Ký & bắt đầu theo dõi": phiếu xuất "Xuất tiêm chủng" trừ đúng lô + dòng sổ tiêm đã ký + mũi "Đã tiêm" — một transaction',
+  security: [{ bearerAuth: [] }],
+  request: { params: vaccinationQueueItemParams, body: { content: { 'application/json': { schema: administerVaccinationRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Đã ghi mũi tiêm', envelope(getVaccinationQueueResponseSchema)),
+    409: errorResponse('Chưa chọn bàn, mũi chưa thu / đã tiêm / bàn khác đang nhận (VACCINATION_QUEUE_CONFLICT)'),
+    422: errorResponse('Lô không dùng được, thiếu lý do đổi lô, giờ tiêm ngoài hôm nay (VACCINATION_ADMINISTER_INVALID)'),
+    ...vaccinationQueueCommon,
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/vaccination-queue/items/{itemId}/not-given',
+  tags: ['vaccination-queue'],
+  summary: '"Không tiêm được" (lý do bắt buộc): mũi gói trở về gói, mũi lẻ đã thu chờ hoàn tiền',
+  security: [{ bearerAuth: [] }],
+  request: { params: vaccinationQueueItemParams, body: { content: { 'application/json': { schema: notGivenVaccinationRequestSchema } } } },
+  responses: { 200: jsonResponse('Đã ghi', envelope(getVaccinationQueueResponseSchema)), 409: errorResponse('Chưa chọn bàn, mũi chưa thu / đã tiêm / bàn khác đang nhận (VACCINATION_QUEUE_CONFLICT)'), ...vaccinationQueueCommon },
 });
 
 registry.registerPath({

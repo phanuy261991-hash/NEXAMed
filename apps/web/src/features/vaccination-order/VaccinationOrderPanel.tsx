@@ -1,9 +1,10 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { CaretDown, CheckCircle, Lock, Plus, Prohibit, Syringe } from '@phosphor-icons/react';
 import type { GetVaccinationOrderResponse, PatientGender, VaccinationOrder, VaccinationOrderItem } from '@nexamed/shared';
+import { VACCINATION_NOT_GIVEN_REASON_LABELS } from '../vaccination-queue/vaccination-labels';
 import { formatVnd } from '../../shared/format/currency';
 import { formatDobDisplay } from '../../shared/format/date';
-import { formatShortDateTimeVn } from '../../shared/format/time';
+import { formatClockTime, formatShortDateTimeVn } from '../../shared/format/time';
 import { useSaveAttempt } from '../../shared/hooks/useSaveAttempt';
 import { PrintButton } from '../../shared/print/PrintButton';
 import { BoxedSection } from '../../shared/ui/BoxedSection';
@@ -18,6 +19,7 @@ import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { useHasPermission } from '../auth/usePermission';
 import { useProductNameLookup, type ProductNameLookup } from '../vaccine/useProductNameLookup';
 import { productLabel } from '../vaccine/vaccine-pack-form';
+import { VaccinationKindBadge } from './VaccinationKindBadge';
 import { QuickPackDialog } from './QuickPackDialog';
 import {
   SCHEDULE_TAG_BADGE,
@@ -45,10 +47,6 @@ import { VaccinationOrderPrintView, type VaccinationPrintPatient } from './Vacci
 const TH = 'px-2 py-2.5 text-center';
 const TD = 'px-2 py-2 text-center align-middle';
 const HEAD_ROW = 'border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800';
-function KindBadge({ kind }: { kind: 'PACK' | 'SINGLE' }) {
-  return kind === 'PACK' ? <StatusBadge tone="teal">Trong gói</StatusBadge> : <StatusBadge tone="dark">Tiêm lẻ</StatusBadge>;
-}
-
 const INPUT = 'w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-50';
 
 export interface VaccinationOrderPatient extends VaccinationPrintPatient {
@@ -423,7 +421,7 @@ function OrderEditor({
     <BoxedSection badge={supplementary ? 'Phiếu bổ sung · vắc-xin chỉ định thêm hôm nay' : 'Vắc-xin chỉ định hôm nay'} className="bg-white !p-4 !pt-7">
       {packs.map((p) => (
         <div key={p.name} className="mb-3 flex flex-wrap items-center gap-2.5 rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-[13px] text-teal-900">
-          <KindBadge kind="PACK" />
+          <VaccinationKindBadge kind="PACK" />
           <span>
             <span className="font-semibold">{p.name}</span> · {p.paid ? 'đã thanh toán khi mua' : 'chờ thanh toán'} · {p.remaining} mũi chưa tiêm · {p.today} mũi hôm nay gắn vào gói
           </span>
@@ -603,12 +601,12 @@ function DraftRowView({
       <td className={TD}>
         {row.kind === 'PACK' && row.pack ? (
           <>
-            <KindBadge kind="PACK" />
+            <VaccinationKindBadge kind="PACK" />
             <div className="mt-0.5 text-xs text-slate-600">{row.pack.status === 'PAID' ? `${row.pack.name} · mũi ${row.pack.position}/${row.pack.itemCount}` : 'Trong gói · chờ thanh toán'}</div>
           </>
         ) : (
           <>
-            <KindBadge kind="SINGLE" />
+            <VaccinationKindBadge kind="SINGLE" />
             <div className="mt-0.5 text-xs text-slate-600">Thu riêng ở Thu ngân</div>
           </>
         )}
@@ -715,6 +713,8 @@ function OrderFooter({
 
 const ITEM_STATUS = (item: VaccinationOrderItem): { label: string; tone: 'success' | 'warning' | 'neutral' | 'info' } => {
   if (item.status === 'CANCELLED') return { label: 'Đã huỷ', tone: 'neutral' };
+  if (item.status === 'ADMINISTERED') return { label: item.administeredAt ? `Đã tiêm ${formatClockTime(item.administeredAt)}` : 'Đã tiêm', tone: 'success' };
+  if (item.status === 'NOT_GIVEN') return { label: item.kind === 'SINGLE' && item.invoiceStatus === 'PAID' ? 'Không tiêm · chờ hoàn tiền' : 'Không tiêm', tone: 'warning' };
   if (item.kind === 'PACK') return item.pack?.status === 'PAID' ? { label: 'Đã trả trong gói', tone: 'success' } : { label: 'Chờ thu gói', tone: 'warning' };
   if (item.invoiceStatus === 'PAID') return { label: 'Đã thu', tone: 'success' };
   return { label: 'Chờ thu', tone: 'warning' };
@@ -776,7 +776,7 @@ function SignedOrderBlock({
                 </td>
                 <td className={`${TD} tabular-nums`}>{`${item.doseNo}/${item.doseCount}`}</td>
                 <td className={TD}>
-                  <KindBadge kind={item.kind} />
+                  <VaccinationKindBadge kind={item.kind} />
                   {item.pack && <div className="mt-0.5 text-xs">{`${item.pack.name} · mũi ${item.pack.position}/${item.pack.itemCount}`}</div>}
                 </td>
                 <td className={`${TD} tabular-nums`}>{item.kind === 'PACK' ? formatVnd(0) : item.unitPrice === null ? '—' : formatVnd(item.unitPrice)}</td>
@@ -784,6 +784,9 @@ function SignedOrderBlock({
                 <td className={TD}>
                   <StatusBadge tone={st.tone}>{st.label}</StatusBadge>
                   {item.status === 'CANCELLED' && item.cancelReason && <div className="mt-0.5 text-xs">{item.cancelReason}</div>}
+                  {item.status === 'NOT_GIVEN' && item.notGivenReason && (
+                    <div className="mt-0.5 text-xs text-slate-600">{[VACCINATION_NOT_GIVEN_REASON_LABELS[item.notGivenReason], item.notGivenNote].filter(Boolean).join(' · ')}</div>
+                  )}
                 </td>
                 <td className={TD}>
                   {item.status === 'ORDERED' && canCancel && !paidSingle && (

@@ -4,12 +4,14 @@ import type { Prisma, Room } from '@prisma/client';
 export interface CreateRoomData {
   name: string;
   floorId?: string | null;
+  roomKind?: 'EXAM' | 'VACCINATION';
 }
 
 export interface UpdateRoomData {
   name?: string;
   floorId?: string | null;
   isActive?: boolean;
+  roomKind?: 'EXAM' | 'VACCINATION';
 }
 
 /** Kèm tên tầng (docs/DECISIONS.md #055) — `RoomService` map sang `RoomSummary.floorName`. */
@@ -20,7 +22,7 @@ export type RoomWithFloor = Room & { floor: { name: string } | null };
 export class RoomRepository {
   create(tx: Prisma.TransactionClient, tenantId: string, branchId: string, actorId: string, data: CreateRoomData): Promise<Room> {
     return tx.room.create({
-      data: { tenantId, branchId, name: data.name, floorId: data.floorId ?? null, createdBy: actorId, updatedBy: actorId },
+      data: { tenantId, branchId, name: data.name, floorId: data.floorId ?? null, roomKind: data.roomKind ?? 'EXAM', createdBy: actorId, updatedBy: actorId },
     });
   }
 
