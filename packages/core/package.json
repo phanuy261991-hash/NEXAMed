@@ -1,7 +1,7 @@
 {
   "name": "@nexamed/core",
   "private": true,
-  "version": "0.10.0",
+  "version": "0.10.1",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "files": ["dist"],
