@@ -11,6 +11,7 @@
 - **Cấu hình › Tiêm chủng** thêm "Thời gian theo dõi sau tiêm" (15–120 phút, mặc định 30) và "Dặn dò chung sau tiêm"; danh mục vắc-xin thêm ô "Dặn dò sau tiêm".
 - Gộp hồ sơ chuyển cả mũi nơi khác. Nâng cấp: chạy `db:seed` để cấp quyền mới cho vai trò mặc định.
 - Kiểm: API `vaccination-record-http.spec.ts` 8 ca (gồm chi nhánh khác + công ty B → 404, tắt gói → 409), core `vaccination-book.spec.ts` 6 ca, Chrome LAN `scripts/ui-audit/vaccination-watch-check.cjs` 50/50.
+- Sửa CI đỏ sau push: `packages/shared/src/vaccine.spec.ts` chưa tính trường mới `postVaccinationAdvice` (trống → null). Nguyên nhân: trước push chỉ chạy test core/web/API, sót shared; test nay kiểm cả dặn dò trống và có chữ. Trước push chạy `pnpm test` ở gốc (như CI), không chạy riêng từng gói.
 
 ## 18/12/2026 — N4 lát 4b: Hàng đợi tiêm + Ghi mũi tiêm (`docs/DECISIONS.md` #341)
 

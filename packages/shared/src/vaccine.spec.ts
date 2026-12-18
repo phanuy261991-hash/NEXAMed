@@ -72,8 +72,9 @@ describe('replaceVaccineDosesRequestSchema', () => {
 });
 
 describe('createVaccineRequestSchema', () => {
-  it('cắt khoảng trắng, phòng bệnh trống → null, tên trống bị từ chối', () => {
-    expect(createVaccineRequestSchema.parse({ name: '  Viêm gan B ', disease: ' ' })).toEqual({ name: 'Viêm gan B', disease: null });
+  it('cắt khoảng trắng, phòng bệnh và dặn dò trống → null, tên trống bị từ chối', () => {
+    expect(createVaccineRequestSchema.parse({ name: '  Viêm gan B ', disease: ' ', postVaccinationAdvice: ' ' })).toEqual({ name: 'Viêm gan B', disease: null, postVaccinationAdvice: null });
+    expect(createVaccineRequestSchema.parse({ name: 'Viêm gan B', postVaccinationAdvice: ' Theo dõi sốt ' }).postVaccinationAdvice).toBe('Theo dõi sốt');
     expect(createVaccineRequestSchema.safeParse({ name: '   ' }).success).toBe(false);
   });
 });
