@@ -2,6 +2,11 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 18/12/2026 (phần 4) — Phát hành `0.10.1`
+
+- Tag `v0.10.1` (`7256bfd9`, bản dựng 544): sửa khối "Gói chức năng bổ sung" ở trình cài đặt (phần 3). Gói giao khách `giao-khach-0.10.1` thay `0.10.0`.
+- Kiểm ca thật: bản demo `0.10.1-beta.1` (bản dựng 542) chép đè lên bản cài dev đang chạy `0.10.0-beta.1` → trước nâng cấp khối gói hiện câu nhắc nâng cấp (Chrome thật), bấm Nâng cấp xong 33 giây, sau nâng cấp `/api/modules` đọc được (không lỗi), app LAN báo `0.10.1-beta.1`, migration 4c đã áp.
+
 ## 18/12/2026 (phần 3) — Sửa trình cài đặt: khối "Gói chức năng bổ sung" báo lỗi khi chưa nâng cấp
 
 - **Lỗi**: chép gói 0.10.0-beta.1 đè lên bản cài 0.9.8-beta.2 rồi mở trình cài đặt → khối "Gói chức năng bổ sung" báo "Không đọc/đổi được gói chức năng: Container …-migrate-run-… Created". **Nguyên nhân**: khối chạy `db:set-tenant-modules` bằng ảnh ĐANG CHẠY (bản cũ chưa có script này), và thông báo lấy dòng cuối stderr — là dòng tiến trình Docker nên che lỗi thật (`Missing script`).
