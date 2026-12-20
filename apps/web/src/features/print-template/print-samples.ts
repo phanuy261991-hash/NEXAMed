@@ -187,6 +187,7 @@ function invoiceLine(n: number, name: string, unitPrice: number, quantity: numbe
     lineSource: source,
     clinicalOrderNo: null,
     vaccinationOrderNo: null,
+    vaccinationItemStatus: null,
     stockIssueNo: null,
     netAmount: unitPrice * quantity,
     refundedQuantity: 0,

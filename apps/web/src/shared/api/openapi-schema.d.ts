@@ -9667,6 +9667,7 @@ export interface paths {
                                     paymentMethod: string | null;
                                     paidAt: string | null;
                                     needsRefund: boolean;
+                                    vaccinationRefundPending: boolean;
                                     refundedAmount: number;
                                 }[];
                                 paidCount: number;
@@ -9785,6 +9786,8 @@ export interface paths {
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
+                                    /** @enum {string|null} */
+                                    vaccinationItemStatus: "ORDERED" | "CANCELLED" | "ADMINISTERED" | "NOT_GIVEN" | null;
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
@@ -9971,6 +9974,8 @@ export interface paths {
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
+                                    /** @enum {string|null} */
+                                    vaccinationItemStatus: "ORDERED" | "CANCELLED" | "ADMINISTERED" | "NOT_GIVEN" | null;
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
@@ -10185,6 +10190,8 @@ export interface paths {
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
+                                    /** @enum {string|null} */
+                                    vaccinationItemStatus: "ORDERED" | "CANCELLED" | "ADMINISTERED" | "NOT_GIVEN" | null;
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
@@ -10414,6 +10421,8 @@ export interface paths {
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
+                                    /** @enum {string|null} */
+                                    vaccinationItemStatus: "ORDERED" | "CANCELLED" | "ADMINISTERED" | "NOT_GIVEN" | null;
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
@@ -10649,6 +10658,8 @@ export interface paths {
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
+                                    /** @enum {string|null} */
+                                    vaccinationItemStatus: "ORDERED" | "CANCELLED" | "ADMINISTERED" | "NOT_GIVEN" | null;
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
@@ -11009,6 +11020,8 @@ export interface paths {
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
+                                    /** @enum {string|null} */
+                                    vaccinationItemStatus: "ORDERED" | "CANCELLED" | "ADMINISTERED" | "NOT_GIVEN" | null;
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
@@ -11321,6 +11334,353 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/billing/invoices/{encounterId}/vaccination-refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** #341 lát 4d Xem trước hộp thoại "Hoàn tiền tiêm chủng": mũi tiêm lẻ của hoá đơn + dòng nào hoàn được / vì sao không + các phương thức "Hoàn về" (quyền invoice.cancel_service) */
+        get: {
+            parameters: {
+                query: {
+                    invoiceId: string;
+                };
+                header?: never;
+                path: {
+                    encounterId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                invoiceId: string;
+                                invoiceNo: string;
+                                /** @enum {string} */
+                                invoiceStatus: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
+                                invoiceVersion: number;
+                                patientName: string;
+                                encounterDate: string | null;
+                                paidAmount: number;
+                                lines: {
+                                    /** Format: uuid */
+                                    orderItemId: string;
+                                    name: string;
+                                    amount: number;
+                                    /** @enum {string} */
+                                    itemStatus: "ORDERED" | "CANCELLED" | "ADMINISTERED" | "NOT_GIVEN";
+                                    /** @enum {string|null} */
+                                    notGivenReason: "FEVER" | "REFUSED" | "POSTPONED" | "OTHER" | null;
+                                    refundable: boolean;
+                                    /** @enum {string|null} */
+                                    blockedReason: "INVOICE_UNPAID" | "INVOICE_CLOSED" | "ADMINISTERED" | "NOT_RECORDED" | "CANCELLED" | "ALREADY_REFUNDED" | "NO_MONEY" | null;
+                                    blockedLabel: string | null;
+                                }[];
+                                methods: {
+                                    method: string;
+                                    remaining: number;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền invoice.cancel_service hoặc công ty chưa bật gói Tiêm chủng */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Phiếu không thuộc lượt khám / chi nhánh này */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** #341 lát 4d Hoàn tiền mũi tiêm lẻ "Không tiêm" đã thu: số tiền máy chủ tự tính từ phần tiền thật của dòng; "Hoàn về" = phương thức đã thu còn đủ tiền hoặc AUTO (tự chia, ví trước). Ghi sổ quỹ + nhật ký, quyền invoice.cancel_service */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    encounterId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        invoiceId: string;
+                        invoiceVersion: number;
+                        orderItemIds: string[];
+                        method: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                encounterId: string | null;
+                                invoiceNo: string;
+                                /** @enum {string} */
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                /** @enum {string} */
+                                status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
+                                totalAmount: number;
+                                lines: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    examTypeCode: string;
+                                    examTypeName: string;
+                                    priceTypeCode: string | null;
+                                    unitCode: string | null;
+                                    unitPrice: number;
+                                    quantity: number;
+                                    lineTotal: number;
+                                    /** @enum {string|null} */
+                                    discountType: "PERCENT" | "AMOUNT" | null;
+                                    discountValue: number | null;
+                                    discountAmount: number;
+                                    /** @enum {string} */
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    stockIssueNo: string | null;
+                                    clinicalOrderNo: string | null;
+                                    vaccinationOrderNo: string | null;
+                                    /** @enum {string|null} */
+                                    vaccinationItemStatus: "ORDERED" | "CANCELLED" | "ADMINISTERED" | "NOT_GIVEN" | null;
+                                    netAmount: number;
+                                    refundedQuantity: number;
+                                    refundedAmount: number;
+                                    vaccinePackChange: {
+                                        fromUnitPrice: number;
+                                        toUnitPrice: number;
+                                    } | null;
+                                }[];
+                                /** @enum {string} */
+                                discountMode: "NONE" | "TOTAL" | "PER_LINE";
+                                /** @enum {string|null} */
+                                discountType: "PERCENT" | "AMOUNT" | null;
+                                discountValue: number | null;
+                                discountReason: string | null;
+                                discountAmount: number;
+                                dueAmount: number;
+                                encounterNo: string | null;
+                                checkedInAt: string | null;
+                                /** Format: uuid */
+                                patientId: string;
+                                patientCode: string;
+                                fullName: string;
+                                departmentName: string | null;
+                                encounterVersion: number | null;
+                                vaccinePack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                } | null;
+                                packTopUp: boolean;
+                                createdAt: string;
+                                printedAt: string | null;
+                                pendingPaymentMethod: string | null;
+                                pendingCashReceivedAmount: number | null;
+                                paymentMethod: string | null;
+                                paidAt: string | null;
+                                payments: {
+                                    method: string;
+                                    amount: number;
+                                }[];
+                                encounterCancelled: boolean;
+                                needsRefund: boolean;
+                                refundedAt: string | null;
+                                refundReason: string | null;
+                                otherInvoices: {
+                                    /** Format: uuid */
+                                    invoiceId: string;
+                                    invoiceNo: string;
+                                    /** @enum {string} */
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    /** @enum {string} */
+                                    status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
+                                    dueAmount: number;
+                                    packTopUp: boolean;
+                                }[];
+                                refundedAmount: number;
+                                refunds: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    refundNo: string;
+                                    refundedAt: string;
+                                    reason: string;
+                                    totalAmount: number;
+                                    lines: {
+                                        /** Format: uuid */
+                                        invoiceLineId: string;
+                                        itemName: string;
+                                        quantity: number;
+                                        amount: number;
+                                        restocked: boolean;
+                                    }[];
+                                }[];
+                                version: number;
+                            } | null;
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Không chọn dòng nào / mũi không thuộc hoá đơn này */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền invoice.cancel_service hoặc công ty chưa bật gói Tiêm chủng */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Phiếu không thuộc lượt khám / chi nhánh này */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description invoiceVersion không khớp (CONCURRENT_MODIFICATION), dòng không hoàn được (VACCINATION_REFUND_BLOCKED) hoặc phiếu đã đóng (INVOICE_CLOSED) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Phương thức "Hoàn về" không đủ tiền (INVOICE_REFUND_METHOD_INSUFFICIENT) hoặc số tiền hoàn bằng 0 */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/billing/invoices/{encounterId}/save-draft": {
         parameters: {
             query?: never;
@@ -11389,6 +11749,8 @@ export interface paths {
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
+                                    /** @enum {string|null} */
+                                    vaccinationItemStatus: "ORDERED" | "CANCELLED" | "ADMINISTERED" | "NOT_GIVEN" | null;
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
@@ -11601,6 +11963,8 @@ export interface paths {
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
+                                    /** @enum {string|null} */
+                                    vaccinationItemStatus: "ORDERED" | "CANCELLED" | "ADMINISTERED" | "NOT_GIVEN" | null;
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
@@ -11792,6 +12156,8 @@ export interface paths {
                                         stockIssueNo: string | null;
                                         clinicalOrderNo: string | null;
                                         vaccinationOrderNo: string | null;
+                                        /** @enum {string|null} */
+                                        vaccinationItemStatus: "ORDERED" | "CANCELLED" | "ADMINISTERED" | "NOT_GIVEN" | null;
                                         netAmount: number;
                                         refundedQuantity: number;
                                         refundedAmount: number;
@@ -12000,6 +12366,8 @@ export interface paths {
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
+                                    /** @enum {string|null} */
+                                    vaccinationItemStatus: "ORDERED" | "CANCELLED" | "ADMINISTERED" | "NOT_GIVEN" | null;
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
@@ -12233,6 +12601,8 @@ export interface paths {
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
+                                    /** @enum {string|null} */
+                                    vaccinationItemStatus: "ORDERED" | "CANCELLED" | "ADMINISTERED" | "NOT_GIVEN" | null;
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
@@ -12488,6 +12858,8 @@ export interface paths {
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
+                                    /** @enum {string|null} */
+                                    vaccinationItemStatus: "ORDERED" | "CANCELLED" | "ADMINISTERED" | "NOT_GIVEN" | null;
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
@@ -12706,6 +13078,8 @@ export interface paths {
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
+                                    /** @enum {string|null} */
+                                    vaccinationItemStatus: "ORDERED" | "CANCELLED" | "ADMINISTERED" | "NOT_GIVEN" | null;
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
@@ -12907,6 +13281,8 @@ export interface paths {
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
+                                    /** @enum {string|null} */
+                                    vaccinationItemStatus: "ORDERED" | "CANCELLED" | "ADMINISTERED" | "NOT_GIVEN" | null;
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
@@ -13121,6 +13497,8 @@ export interface paths {
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
+                                    /** @enum {string|null} */
+                                    vaccinationItemStatus: "ORDERED" | "CANCELLED" | "ADMINISTERED" | "NOT_GIVEN" | null;
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
@@ -13339,6 +13717,8 @@ export interface paths {
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
+                                    /** @enum {string|null} */
+                                    vaccinationItemStatus: "ORDERED" | "CANCELLED" | "ADMINISTERED" | "NOT_GIVEN" | null;
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
@@ -13553,6 +13933,8 @@ export interface paths {
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
+                                    /** @enum {string|null} */
+                                    vaccinationItemStatus: "ORDERED" | "CANCELLED" | "ADMINISTERED" | "NOT_GIVEN" | null;
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
@@ -13767,6 +14149,8 @@ export interface paths {
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
+                                    /** @enum {string|null} */
+                                    vaccinationItemStatus: "ORDERED" | "CANCELLED" | "ADMINISTERED" | "NOT_GIVEN" | null;
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
@@ -13982,6 +14366,8 @@ export interface paths {
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
+                                    /** @enum {string|null} */
+                                    vaccinationItemStatus: "ORDERED" | "CANCELLED" | "ADMINISTERED" | "NOT_GIVEN" | null;
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
@@ -14194,6 +14580,8 @@ export interface paths {
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
+                                    /** @enum {string|null} */
+                                    vaccinationItemStatus: "ORDERED" | "CANCELLED" | "ADMINISTERED" | "NOT_GIVEN" | null;
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;

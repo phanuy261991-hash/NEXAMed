@@ -61,7 +61,7 @@ interface InvoiceLineWithIssue extends InvoiceLine {
   /** Phiếu "thu thêm đổi sản phẩm" (#341 mục 5c) — lần đổi nguồn của dòng, kèm gói được đổi. */
   sourceVaccinePackChange: { id: string; fromUnitPrice: bigint; toUnitPrice: bigint; pack: { id: string; packNo: string; name: string } } | null;
   /** Mũi tiêm lẻ (#341 lát 4a) — mã phiếu chỉ định tiêm nguồn, cho nhãn nhóm "Tiêm chủng — Phiếu CĐT...". */
-  sourceVaccinationOrderItem: { order: { orderNo: string } } | null;
+  sourceVaccinationOrderItem: { status: string; notGivenReason: string | null; order: { orderNo: string } } | null;
 }
 
 /** Dòng hoá đơn để TẠO MỚI — đúng-1-trong-3 nguồn (phiếu xuất kho / dòng chỉ định lẻ / dòng gói); dịch vụ khám đi đường `createFromServiceItems`. */
@@ -127,6 +127,8 @@ export interface BillingListRow extends PaymentSides {
   vaccinePackNo: string | null;
   /** Phiếu "thu thêm đổi sản phẩm" của gói tiêm (#341 mục 5c). */
   packTopUp: boolean;
+  /** #341 lát 4d — phiếu ĐÃ THU còn mũi tiêm lẻ "Không tiêm" chưa hoàn (badge "Chờ hoàn tiền"). */
+  vaccinationRefundPending: boolean;
 }
 
 /**
@@ -160,7 +162,7 @@ const LINE_WITH_ISSUE_INCLUDE = {
       sourceOrderPackage: { select: { order: { select: { orderNo: true } } } },
       sourceVaccinePack: { select: { id: true, packNo: true, name: true } },
       sourceVaccinePackChange: { select: { id: true, fromUnitPrice: true, toUnitPrice: true, pack: { select: { id: true, packNo: true, name: true } } } },
-      sourceVaccinationOrderItem: { select: { order: { select: { orderNo: true } } } },
+      sourceVaccinationOrderItem: { select: { status: true, notGivenReason: true, order: { select: { orderNo: true } } } },
     },
   },
 } satisfies Prisma.InvoiceInclude;
@@ -784,6 +786,7 @@ export class InvoiceRepository {
           full_name: string;
           vaccine_pack_no: string | null;
           pack_top_up: boolean;
+          vaccination_refund_pending: boolean;
         }>
       >`
         WITH day_invoice AS (${dayInvoices})
@@ -801,7 +804,18 @@ export class InvoiceRepository {
                EXISTS (
                  SELECT 1 FROM invoice_line l
                   WHERE l.tenant_id = i.tenant_id AND l.invoice_id = i.id AND l.deleted_at IS NULL AND l.source_vaccine_pack_change_id IS NOT NULL
-               ) AS pack_top_up
+               ) AS pack_top_up,
+               -- #341 lát 4d: phiếu đã thu còn dòng tiêm lẻ "Không tiêm" chưa có dòng hoàn nào (mỗi dòng tiêm lẻ hoàn trọn một lần).
+               (i.status = 'PAID' AND EXISTS (
+                 SELECT 1 FROM invoice_line l
+                   JOIN vaccination_order_item oi ON oi.tenant_id = l.tenant_id AND oi.id = l.source_vaccination_order_item_id
+                  WHERE l.tenant_id = i.tenant_id AND l.invoice_id = i.id AND l.deleted_at IS NULL AND l.line_total > 0
+                    AND oi.status = 'NOT_GIVEN' AND oi.deleted_at IS NULL
+                    AND NOT EXISTS (
+                      SELECT 1 FROM invoice_refund_line rl
+                       WHERE rl.tenant_id = l.tenant_id AND rl.invoice_line_id = l.id AND rl.deleted_at IS NULL
+                    )
+               )) AS vaccination_refund_pending
           FROM day_invoice di
           JOIN invoice i ON i.tenant_id = ${tenantId}::uuid AND i.id = di.id
           LEFT JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = i.encounter_id
@@ -868,6 +882,7 @@ export class InvoiceRepository {
       listedAt: r.checked_in_at ?? r.created_at,
       vaccinePackNo: r.vaccine_pack_no,
       packTopUp: r.pack_top_up,
+      vaccinationRefundPending: r.vaccination_refund_pending,
       ...toPaymentSides(paymentsByInvoice.get(r.id) ?? []),
     }));
   }

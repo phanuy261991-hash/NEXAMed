@@ -26167,6 +26167,9 @@
                               "needsRefund": {
                                 "type": "boolean"
                               },
+                              "vaccinationRefundPending": {
+                                "type": "boolean"
+                              },
                               "refundedAmount": {
                                 "type": "integer"
                               }
@@ -26193,6 +26196,7 @@
                               "paymentMethod",
                               "paidAt",
                               "needsRefund",
+                              "vaccinationRefundPending",
                               "refundedAmount"
                             ]
                           }
@@ -26503,6 +26507,19 @@
                                   "null"
                                 ]
                               },
+                              "vaccinationItemStatus": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "ORDERED",
+                                  "CANCELLED",
+                                  "ADMINISTERED",
+                                  "NOT_GIVEN",
+                                  null
+                                ]
+                              },
                               "netAmount": {
                                 "type": "integer"
                               },
@@ -26547,6 +26564,7 @@
                               "stockIssueNo",
                               "clinicalOrderNo",
                               "vaccinationOrderNo",
+                              "vaccinationItemStatus",
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
@@ -27141,6 +27159,19 @@
                                   "null"
                                 ]
                               },
+                              "vaccinationItemStatus": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "ORDERED",
+                                  "CANCELLED",
+                                  "ADMINISTERED",
+                                  "NOT_GIVEN",
+                                  null
+                                ]
+                              },
                               "netAmount": {
                                 "type": "integer"
                               },
@@ -27185,6 +27216,7 @@
                               "stockIssueNo",
                               "clinicalOrderNo",
                               "vaccinationOrderNo",
+                              "vaccinationItemStatus",
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
@@ -27841,6 +27873,19 @@
                                   "null"
                                 ]
                               },
+                              "vaccinationItemStatus": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "ORDERED",
+                                  "CANCELLED",
+                                  "ADMINISTERED",
+                                  "NOT_GIVEN",
+                                  null
+                                ]
+                              },
                               "netAmount": {
                                 "type": "integer"
                               },
@@ -27885,6 +27930,7 @@
                               "stockIssueNo",
                               "clinicalOrderNo",
                               "vaccinationOrderNo",
+                              "vaccinationItemStatus",
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
@@ -28572,6 +28618,19 @@
                                   "null"
                                 ]
                               },
+                              "vaccinationItemStatus": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "ORDERED",
+                                  "CANCELLED",
+                                  "ADMINISTERED",
+                                  "NOT_GIVEN",
+                                  null
+                                ]
+                              },
                               "netAmount": {
                                 "type": "integer"
                               },
@@ -28616,6 +28675,7 @@
                               "stockIssueNo",
                               "clinicalOrderNo",
                               "vaccinationOrderNo",
+                              "vaccinationItemStatus",
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
@@ -29330,6 +29390,19 @@
                                   "null"
                                 ]
                               },
+                              "vaccinationItemStatus": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "ORDERED",
+                                  "CANCELLED",
+                                  "ADMINISTERED",
+                                  "NOT_GIVEN",
+                                  null
+                                ]
+                              },
                               "netAmount": {
                                 "type": "integer"
                               },
@@ -29374,6 +29447,7 @@
                               "stockIssueNo",
                               "clinicalOrderNo",
                               "vaccinationOrderNo",
+                              "vaccinationItemStatus",
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
@@ -30457,6 +30531,19 @@
                                   "null"
                                 ]
                               },
+                              "vaccinationItemStatus": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "ORDERED",
+                                  "CANCELLED",
+                                  "ADMINISTERED",
+                                  "NOT_GIVEN",
+                                  null
+                                ]
+                              },
                               "netAmount": {
                                 "type": "integer"
                               },
@@ -30501,6 +30588,7 @@
                               "stockIssueNo",
                               "clinicalOrderNo",
                               "vaccinationOrderNo",
+                              "vaccinationItemStatus",
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
@@ -31319,6 +31407,1081 @@
         }
       }
     },
+    "/api/v1/billing/invoices/{encounterId}/vaccination-refund": {
+      "get": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "#341 lát 4d Xem trước hộp thoại \"Hoàn tiền tiêm chủng\": mũi tiêm lẻ của hoá đơn + dòng nào hoàn được / vì sao không + các phương thức \"Hoàn về\" (quyền invoice.cancel_service)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "encounterId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "invoiceId",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "invoiceId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "invoiceNo": {
+                          "type": "string"
+                        },
+                        "invoiceStatus": {
+                          "type": "string",
+                          "enum": [
+                            "UNPAID",
+                            "PAID",
+                            "CANCELLED",
+                            "REFUNDED"
+                          ]
+                        },
+                        "invoiceVersion": {
+                          "type": "integer"
+                        },
+                        "patientName": {
+                          "type": "string"
+                        },
+                        "encounterDate": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "paidAmount": {
+                          "type": "integer"
+                        },
+                        "lines": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "orderItemId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "amount": {
+                                "type": "integer"
+                              },
+                              "itemStatus": {
+                                "type": "string",
+                                "enum": [
+                                  "ORDERED",
+                                  "CANCELLED",
+                                  "ADMINISTERED",
+                                  "NOT_GIVEN"
+                                ]
+                              },
+                              "notGivenReason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "FEVER",
+                                  "REFUSED",
+                                  "POSTPONED",
+                                  "OTHER",
+                                  null
+                                ]
+                              },
+                              "refundable": {
+                                "type": "boolean"
+                              },
+                              "blockedReason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "INVOICE_UNPAID",
+                                  "INVOICE_CLOSED",
+                                  "ADMINISTERED",
+                                  "NOT_RECORDED",
+                                  "CANCELLED",
+                                  "ALREADY_REFUNDED",
+                                  "NO_MONEY",
+                                  null
+                                ]
+                              },
+                              "blockedLabel": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "orderItemId",
+                              "name",
+                              "amount",
+                              "itemStatus",
+                              "notGivenReason",
+                              "refundable",
+                              "blockedReason",
+                              "blockedLabel"
+                            ]
+                          }
+                        },
+                        "methods": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "method": {
+                                "type": "string"
+                              },
+                              "remaining": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "method",
+                              "remaining"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "invoiceId",
+                        "invoiceNo",
+                        "invoiceStatus",
+                        "invoiceVersion",
+                        "patientName",
+                        "encounterDate",
+                        "paidAmount",
+                        "lines",
+                        "methods"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền invoice.cancel_service hoặc công ty chưa bật gói Tiêm chủng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Phiếu không thuộc lượt khám / chi nhánh này",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "#341 lát 4d Hoàn tiền mũi tiêm lẻ \"Không tiêm\" đã thu: số tiền máy chủ tự tính từ phần tiền thật của dòng; \"Hoàn về\" = phương thức đã thu còn đủ tiền hoặc AUTO (tự chia, ví trước). Ghi sổ quỹ + nhật ký, quyền invoice.cancel_service",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "encounterId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "invoiceId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "invoiceVersion": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "orderItemIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "minItems": 1,
+                    "maxItems": 50
+                  },
+                  "method": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 30
+                  }
+                },
+                "required": [
+                  "invoiceId",
+                  "invoiceVersion",
+                  "orderItemIds",
+                  "method"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "encounterId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
+                        },
+                        "invoiceNo": {
+                          "type": "string"
+                        },
+                        "invoiceType": {
+                          "type": "string",
+                          "enum": [
+                            "SERVICE",
+                            "DRUG",
+                            "PARACLINICAL",
+                            "VACCINE_PACK",
+                            "VACCINATION"
+                          ]
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "UNPAID",
+                            "PAID",
+                            "CANCELLED",
+                            "REFUNDED"
+                          ]
+                        },
+                        "totalAmount": {
+                          "type": "integer"
+                        },
+                        "lines": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "examTypeCode": {
+                                "type": "string"
+                              },
+                              "examTypeName": {
+                                "type": "string"
+                              },
+                              "priceTypeCode": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "unitCode": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "unitPrice": {
+                                "type": "integer"
+                              },
+                              "quantity": {
+                                "type": "integer"
+                              },
+                              "lineTotal": {
+                                "type": "integer"
+                              },
+                              "discountType": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "PERCENT",
+                                  "AMOUNT",
+                                  null
+                                ]
+                              },
+                              "discountValue": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "discountAmount": {
+                                "type": "integer"
+                              },
+                              "lineSource": {
+                                "type": "string",
+                                "enum": [
+                                  "SERVICE",
+                                  "DRUG",
+                                  "PARACLINICAL",
+                                  "VACCINE_PACK",
+                                  "VACCINATION"
+                                ]
+                              },
+                              "stockIssueNo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "clinicalOrderNo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "vaccinationOrderNo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "vaccinationItemStatus": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "ORDERED",
+                                  "CANCELLED",
+                                  "ADMINISTERED",
+                                  "NOT_GIVEN",
+                                  null
+                                ]
+                              },
+                              "netAmount": {
+                                "type": "integer"
+                              },
+                              "refundedQuantity": {
+                                "type": "integer"
+                              },
+                              "refundedAmount": {
+                                "type": "integer"
+                              },
+                              "vaccinePackChange": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "fromUnitPrice": {
+                                    "type": "integer"
+                                  },
+                                  "toUnitPrice": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "fromUnitPrice",
+                                  "toUnitPrice"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "examTypeCode",
+                              "examTypeName",
+                              "priceTypeCode",
+                              "unitCode",
+                              "unitPrice",
+                              "quantity",
+                              "lineTotal",
+                              "discountType",
+                              "discountValue",
+                              "discountAmount",
+                              "lineSource",
+                              "stockIssueNo",
+                              "clinicalOrderNo",
+                              "vaccinationOrderNo",
+                              "vaccinationItemStatus",
+                              "netAmount",
+                              "refundedQuantity",
+                              "refundedAmount",
+                              "vaccinePackChange"
+                            ]
+                          }
+                        },
+                        "discountMode": {
+                          "type": "string",
+                          "enum": [
+                            "NONE",
+                            "TOTAL",
+                            "PER_LINE"
+                          ]
+                        },
+                        "discountType": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "PERCENT",
+                            "AMOUNT",
+                            null
+                          ]
+                        },
+                        "discountValue": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "discountReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "discountAmount": {
+                          "type": "integer"
+                        },
+                        "dueAmount": {
+                          "type": "integer"
+                        },
+                        "encounterNo": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "checkedInAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "patientId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "patientCode": {
+                          "type": "string"
+                        },
+                        "fullName": {
+                          "type": "string"
+                        },
+                        "departmentName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "encounterVersion": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "vaccinePack": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "packNo": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "packNo",
+                            "name"
+                          ]
+                        },
+                        "packTopUp": {
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "printedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "pendingPaymentMethod": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "minLength": 1
+                        },
+                        "pendingCashReceivedAmount": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "paymentMethod": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "minLength": 1
+                        },
+                        "paidAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "payments": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "method": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "amount": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "method",
+                              "amount"
+                            ]
+                          }
+                        },
+                        "encounterCancelled": {
+                          "type": "boolean"
+                        },
+                        "needsRefund": {
+                          "type": "boolean"
+                        },
+                        "refundedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "refundReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "otherInvoices": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "invoiceId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "invoiceNo": {
+                                "type": "string"
+                              },
+                              "invoiceType": {
+                                "type": "string",
+                                "enum": [
+                                  "SERVICE",
+                                  "DRUG",
+                                  "PARACLINICAL",
+                                  "VACCINE_PACK",
+                                  "VACCINATION"
+                                ]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "UNPAID",
+                                  "PAID",
+                                  "CANCELLED",
+                                  "REFUNDED"
+                                ]
+                              },
+                              "dueAmount": {
+                                "type": "integer"
+                              },
+                              "packTopUp": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "invoiceId",
+                              "invoiceNo",
+                              "invoiceType",
+                              "status",
+                              "dueAmount",
+                              "packTopUp"
+                            ]
+                          }
+                        },
+                        "refundedAmount": {
+                          "type": "integer"
+                        },
+                        "refunds": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "refundNo": {
+                                "type": "string"
+                              },
+                              "refundedAt": {
+                                "type": "string"
+                              },
+                              "reason": {
+                                "type": "string"
+                              },
+                              "totalAmount": {
+                                "type": "integer"
+                              },
+                              "lines": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "invoiceLineId": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "itemName": {
+                                      "type": "string"
+                                    },
+                                    "quantity": {
+                                      "type": "integer"
+                                    },
+                                    "amount": {
+                                      "type": "integer"
+                                    },
+                                    "restocked": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "invoiceLineId",
+                                    "itemName",
+                                    "quantity",
+                                    "amount",
+                                    "restocked"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "refundNo",
+                              "refundedAt",
+                              "reason",
+                              "totalAmount",
+                              "lines"
+                            ]
+                          }
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "encounterId",
+                        "invoiceNo",
+                        "invoiceType",
+                        "status",
+                        "totalAmount",
+                        "lines",
+                        "discountMode",
+                        "discountType",
+                        "discountValue",
+                        "discountReason",
+                        "discountAmount",
+                        "dueAmount",
+                        "encounterNo",
+                        "checkedInAt",
+                        "patientId",
+                        "patientCode",
+                        "fullName",
+                        "departmentName",
+                        "encounterVersion",
+                        "vaccinePack",
+                        "packTopUp",
+                        "createdAt",
+                        "printedAt",
+                        "pendingPaymentMethod",
+                        "pendingCashReceivedAmount",
+                        "paymentMethod",
+                        "paidAt",
+                        "payments",
+                        "encounterCancelled",
+                        "needsRefund",
+                        "refundedAt",
+                        "refundReason",
+                        "otherInvoices",
+                        "refundedAmount",
+                        "refunds",
+                        "version"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Không chọn dòng nào / mũi không thuộc hoá đơn này",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền invoice.cancel_service hoặc công ty chưa bật gói Tiêm chủng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Phiếu không thuộc lượt khám / chi nhánh này",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "invoiceVersion không khớp (CONCURRENT_MODIFICATION), dòng không hoàn được (VACCINATION_REFUND_BLOCKED) hoặc phiếu đã đóng (INVOICE_CLOSED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Phương thức \"Hoàn về\" không đủ tiền (INVOICE_REFUND_METHOD_INSUFFICIENT) hoặc số tiền hoàn bằng 0",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/billing/invoices/{encounterId}/save-draft": {
       "post": {
         "tags": [
@@ -31512,6 +32675,19 @@
                                   "null"
                                 ]
                               },
+                              "vaccinationItemStatus": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "ORDERED",
+                                  "CANCELLED",
+                                  "ADMINISTERED",
+                                  "NOT_GIVEN",
+                                  null
+                                ]
+                              },
                               "netAmount": {
                                 "type": "integer"
                               },
@@ -31556,6 +32732,7 @@
                               "stockIssueNo",
                               "clinicalOrderNo",
                               "vaccinationOrderNo",
+                              "vaccinationItemStatus",
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
@@ -32202,6 +33379,19 @@
                                   "null"
                                 ]
                               },
+                              "vaccinationItemStatus": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "ORDERED",
+                                  "CANCELLED",
+                                  "ADMINISTERED",
+                                  "NOT_GIVEN",
+                                  null
+                                ]
+                              },
                               "netAmount": {
                                 "type": "integer"
                               },
@@ -32246,6 +33436,7 @@
                               "stockIssueNo",
                               "clinicalOrderNo",
                               "vaccinationOrderNo",
+                              "vaccinationItemStatus",
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
@@ -32847,6 +34038,19 @@
                                         "null"
                                       ]
                                     },
+                                    "vaccinationItemStatus": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "enum": [
+                                        "ORDERED",
+                                        "CANCELLED",
+                                        "ADMINISTERED",
+                                        "NOT_GIVEN",
+                                        null
+                                      ]
+                                    },
                                     "netAmount": {
                                       "type": "integer"
                                     },
@@ -32891,6 +34095,7 @@
                                     "stockIssueNo",
                                     "clinicalOrderNo",
                                     "vaccinationOrderNo",
+                                    "vaccinationItemStatus",
                                     "netAmount",
                                     "refundedQuantity",
                                     "refundedAmount",
@@ -33553,6 +34758,19 @@
                                   "null"
                                 ]
                               },
+                              "vaccinationItemStatus": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "ORDERED",
+                                  "CANCELLED",
+                                  "ADMINISTERED",
+                                  "NOT_GIVEN",
+                                  null
+                                ]
+                              },
                               "netAmount": {
                                 "type": "integer"
                               },
@@ -33597,6 +34815,7 @@
                               "stockIssueNo",
                               "clinicalOrderNo",
                               "vaccinationOrderNo",
+                              "vaccinationItemStatus",
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
@@ -34297,6 +35516,19 @@
                                   "null"
                                 ]
                               },
+                              "vaccinationItemStatus": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "ORDERED",
+                                  "CANCELLED",
+                                  "ADMINISTERED",
+                                  "NOT_GIVEN",
+                                  null
+                                ]
+                              },
                               "netAmount": {
                                 "type": "integer"
                               },
@@ -34341,6 +35573,7 @@
                               "stockIssueNo",
                               "clinicalOrderNo",
                               "vaccinationOrderNo",
+                              "vaccinationItemStatus",
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
@@ -35143,6 +36376,19 @@
                                   "null"
                                 ]
                               },
+                              "vaccinationItemStatus": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "ORDERED",
+                                  "CANCELLED",
+                                  "ADMINISTERED",
+                                  "NOT_GIVEN",
+                                  null
+                                ]
+                              },
                               "netAmount": {
                                 "type": "integer"
                               },
@@ -35187,6 +36433,7 @@
                               "stockIssueNo",
                               "clinicalOrderNo",
                               "vaccinationOrderNo",
+                              "vaccinationItemStatus",
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
@@ -35848,6 +37095,19 @@
                                   "null"
                                 ]
                               },
+                              "vaccinationItemStatus": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "ORDERED",
+                                  "CANCELLED",
+                                  "ADMINISTERED",
+                                  "NOT_GIVEN",
+                                  null
+                                ]
+                              },
                               "netAmount": {
                                 "type": "integer"
                               },
@@ -35892,6 +37152,7 @@
                               "stockIssueNo",
                               "clinicalOrderNo",
                               "vaccinationOrderNo",
+                              "vaccinationItemStatus",
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
@@ -36517,6 +37778,19 @@
                                   "null"
                                 ]
                               },
+                              "vaccinationItemStatus": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "ORDERED",
+                                  "CANCELLED",
+                                  "ADMINISTERED",
+                                  "NOT_GIVEN",
+                                  null
+                                ]
+                              },
                               "netAmount": {
                                 "type": "integer"
                               },
@@ -36561,6 +37835,7 @@
                               "stockIssueNo",
                               "clinicalOrderNo",
                               "vaccinationOrderNo",
+                              "vaccinationItemStatus",
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
@@ -37216,6 +38491,19 @@
                                   "null"
                                 ]
                               },
+                              "vaccinationItemStatus": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "ORDERED",
+                                  "CANCELLED",
+                                  "ADMINISTERED",
+                                  "NOT_GIVEN",
+                                  null
+                                ]
+                              },
                               "netAmount": {
                                 "type": "integer"
                               },
@@ -37260,6 +38548,7 @@
                               "stockIssueNo",
                               "clinicalOrderNo",
                               "vaccinationOrderNo",
+                              "vaccinationItemStatus",
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
@@ -37929,6 +39218,19 @@
                                   "null"
                                 ]
                               },
+                              "vaccinationItemStatus": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "ORDERED",
+                                  "CANCELLED",
+                                  "ADMINISTERED",
+                                  "NOT_GIVEN",
+                                  null
+                                ]
+                              },
                               "netAmount": {
                                 "type": "integer"
                               },
@@ -37973,6 +39275,7 @@
                               "stockIssueNo",
                               "clinicalOrderNo",
                               "vaccinationOrderNo",
+                              "vaccinationItemStatus",
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
@@ -38629,6 +39932,19 @@
                                   "null"
                                 ]
                               },
+                              "vaccinationItemStatus": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "ORDERED",
+                                  "CANCELLED",
+                                  "ADMINISTERED",
+                                  "NOT_GIVEN",
+                                  null
+                                ]
+                              },
                               "netAmount": {
                                 "type": "integer"
                               },
@@ -38673,6 +39989,7 @@
                               "stockIssueNo",
                               "clinicalOrderNo",
                               "vaccinationOrderNo",
+                              "vaccinationItemStatus",
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
@@ -39329,6 +40646,19 @@
                                   "null"
                                 ]
                               },
+                              "vaccinationItemStatus": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "ORDERED",
+                                  "CANCELLED",
+                                  "ADMINISTERED",
+                                  "NOT_GIVEN",
+                                  null
+                                ]
+                              },
                               "netAmount": {
                                 "type": "integer"
                               },
@@ -39373,6 +40703,7 @@
                               "stockIssueNo",
                               "clinicalOrderNo",
                               "vaccinationOrderNo",
+                              "vaccinationItemStatus",
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
@@ -40040,6 +41371,19 @@
                                   "null"
                                 ]
                               },
+                              "vaccinationItemStatus": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "ORDERED",
+                                  "CANCELLED",
+                                  "ADMINISTERED",
+                                  "NOT_GIVEN",
+                                  null
+                                ]
+                              },
                               "netAmount": {
                                 "type": "integer"
                               },
@@ -40084,6 +41428,7 @@
                               "stockIssueNo",
                               "clinicalOrderNo",
                               "vaccinationOrderNo",
+                              "vaccinationItemStatus",
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
@@ -40729,6 +42074,19 @@
                                   "null"
                                 ]
                               },
+                              "vaccinationItemStatus": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "ORDERED",
+                                  "CANCELLED",
+                                  "ADMINISTERED",
+                                  "NOT_GIVEN",
+                                  null
+                                ]
+                              },
                               "netAmount": {
                                 "type": "integer"
                               },
@@ -40773,6 +42131,7 @@
                               "stockIssueNo",
                               "clinicalOrderNo",
                               "vaccinationOrderNo",
+                              "vaccinationItemStatus",
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",

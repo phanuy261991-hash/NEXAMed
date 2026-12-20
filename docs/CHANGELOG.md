@@ -2,6 +2,11 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 19/12/2026 — Lát 4d: hoàn tiền mũi tiêm lẻ "Không tiêm được" (N4, #341)
+
+- Thu ngân hoàn tiền từng mũi tiêm lẻ đã thu mà điều dưỡng ghi "Không tiêm được": nút "Hoàn tiền tiêm chủng" ở chi tiết hoá đơn → hộp chọn mũi + "Hoàn về" (phương thức đã thu hoặc tự chia). Hoàn một phần giữ hoá đơn "Đã thu". Nhãn "Chờ hoàn tiền" ở danh sách Thu ngân và trên dòng hoá đơn. Dùng quyền "Khách không làm dịch vụ", không đổi schema.
+- API `GET/POST /billing/invoices/:encounterId/vaccination-refund`; lỗi mới `VACCINATION_REFUND_BLOCKED` (409), `INVOICE_REFUND_METHOD_INSUFFICIENT` (422). Test: core 10, API HTTP 7 (luồng đủ, một phần, "Hoàn về", mũi đã tiêm bị chặn, quyền, cô lập chi nhánh/công ty, gói tắt). Kiểm Chrome LAN `vaccination-refund-check.cjs` 25/25 (3 cỡ màn hình, lỗi 500/503/409 tiếng Việt). Chưa có trong bản phát hành — đi cùng `0.10.2`.
+
 ## 18/12/2026 (phần 5) — Màn Bán gói tiêm: nới khoảng cách dưới tab, thanh nút dính đáy
 
 - `VaccinePackConsultTab`: nhãn "1 · Người mua gói" không còn dính sát thanh tab (`pt-6`); dàn nút Huỷ/Lưu nháp/In/Chốt gói thành thanh `sticky bottom-0` có viền trên, luôn thấy mà không cần cuộn (nội dung ngắn thì nằm sát đáy nhờ `mt-auto`). Kiểm Chrome LAN 1280/1920/2560: nhãn cách tab 13px, thanh nút ở đáy cả trước và sau khi cuộn. Chưa có trong `0.10.1` — đi theo bản phát hành kế tiếp.

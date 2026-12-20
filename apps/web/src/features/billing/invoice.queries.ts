@@ -10,6 +10,7 @@ import type {
   RevertInvoicePaymentRequest,
   SaveInvoiceDraftRequest,
   TopUpAndPayInvoiceWithWalletRequest,
+  VaccinationRefundRequest,
 } from '@nexamed/shared';
 import { useAppConfig } from '../../app/AppConfigProvider';
 import { queryKey } from '../../shared/api/query-keys';
@@ -19,6 +20,7 @@ import {
   getBillingInvoice,
   getBillingInvoiceList,
   getServiceDeclinePreview,
+  getVaccinationRefundPreview,
   markInvoicePaid,
   payInvoiceWithWallet,
   printCombinedInvoices,
@@ -26,6 +28,7 @@ import {
   quoteServiceDecline,
   refundInvoice,
   refundInvoiceItems,
+  refundVaccination,
   revertInvoicePayment,
   saveInvoiceDraft,
   topUpAndPayInvoiceWithWallet,
@@ -211,6 +214,32 @@ export function useDeclineServicesMutation(encounterId: string) {
       void invalidate();
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'clinical-order') });
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'wallet') });
+    },
+  });
+}
+
+/** #341 lát 4d — mũi tiêm lẻ của hoá đơn + dòng nào hoàn được. Không dùng cache cũ: trạng thái mũi (vừa ghi "Không tiêm được") và phiên bản hoá đơn đổi liên tục. */
+export function useVaccinationRefundPreviewQuery(encounterId: string, invoiceId: string) {
+  const { tenantId } = useAppConfig();
+  return useQuery({
+    queryKey: queryKey(tenantId, 'invoice', 'vaccination-refund', 'preview', encounterId, invoiceId),
+    queryFn: () => getVaccinationRefundPreview(encounterId, invoiceId),
+    staleTime: 0,
+    gcTime: 0,
+  });
+}
+
+/** #341 lát 4d — xác nhận hoàn tiền tiêm lẻ. Làm mới: phiếu thu + danh sách/tổng kết ngày ('invoice'), ví (tiền có thể về ví), hàng đợi tiêm + sổ tiêm của bệnh nhân. */
+export function useRefundVaccinationMutation(encounterId: string) {
+  const { tenantId } = useAppConfig();
+  const queryClient = useQueryClient();
+  const invalidate = useInvalidateInvoice();
+  return useMutation({
+    mutationFn: (body: VaccinationRefundRequest) => refundVaccination(encounterId, body),
+    onSuccess: () => {
+      void invalidate();
+      void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'wallet') });
+      void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'vaccination-queue') });
     },
   });
 }

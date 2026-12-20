@@ -85,7 +85,7 @@ export class VaccinationOrderLockedError extends DomainError {
       kind === 'SIGNED'
         ? 'Phiếu chỉ định tiêm đã ký, không sửa được nữa. Muốn bỏ mũi nào thì dùng "Huỷ chỉ định".'
         : kind === 'PAID'
-          ? 'Mũi tiêm lẻ này đã thu tiền nên không huỷ ở đây được. Hãy hoàn tiền ở Thu ngân.'
+          ? 'Mũi tiêm lẻ này đã thu tiền nên không huỷ ở đây được. Nếu không tiêm nữa, điều dưỡng ghi "Không tiêm được" ở Hàng đợi tiêm, rồi Thu ngân hoàn tiền.'
           : 'Dòng chỉ định này đã huỷ trước đó.',
     );
   }
@@ -130,6 +130,24 @@ export class VaccinationRecordInvalidError extends DomainError {
 
   constructor(message: string) {
     super(message);
+  }
+}
+
+/** Hoàn tiền mũi tiêm lẻ ở Thu ngân (#341 lát 4d) — dòng không hoàn được: đã tiêm, còn chờ tiêm, đã huỷ, đã hoàn, hoặc phiếu chưa thu/đã đóng. Nói rõ dòng nào và vì sao. HTTP 409. */
+export class VaccinationRefundBlockedError extends DomainError {
+  readonly code = 'VACCINATION_REFUND_BLOCKED';
+
+  constructor(message: string) {
+    super(message);
+  }
+}
+
+/** Hoàn tiền (#341 lát 4d) — phương thức "Hoàn về" đã chọn không đủ tiền để hoàn (đã thu qua phương thức đó ít hơn số cần hoàn, hoặc chưa thu bằng phương thức đó). HTTP 422. */
+export class InvoiceRefundMethodInsufficientError extends DomainError {
+  readonly code = 'INVOICE_REFUND_METHOD_INSUFFICIENT';
+
+  constructor() {
+    super('Phiếu này chưa thu đủ tiền bằng phương thức đã chọn để hoàn. Chọn phương thức khác hoặc "Theo các phương thức đã thu".');
   }
 }
 

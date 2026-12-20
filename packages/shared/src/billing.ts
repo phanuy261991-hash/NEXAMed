@@ -76,6 +76,8 @@ export const invoiceLineSchema = z.object({
   clinicalOrderNo: z.string().nullable(),
   /** Mã phiếu chỉ định tiêm nguồn — chỉ có khi `lineSource==='VACCINATION'` (nhãn nhóm "Tiêm chủng — Phiếu CĐT..."). */
   vaccinationOrderNo: z.string().nullable(),
+  /** Trạng thái mũi tiêm lẻ nguồn (lát 4d) — `NOT_GIVEN` + còn tiền = chờ hoàn. `null` với dòng không phải tiêm lẻ. Nhúng thẳng enum (không import `vaccination-order` vì vòng import). */
+  vaccinationItemStatus: z.enum(['ORDERED', 'CANCELLED', 'ADMINISTERED', 'NOT_GIVEN']).nullable(),
   /**
    * Hoàn tiền MỘT PHẦN theo dòng thuốc (#203) — số tiền THẬT của dòng sau khi chia chiết khấu (tổng
    * các dòng luôn khớp `dueAmount` từng đồng, `allocateInvoiceDueToLines()` ở `@nexamed/core`), số
@@ -475,6 +477,8 @@ export const billingListItemSchema = z.object({
   paidAt: z.string().nullable(),
   /** #085 — nguồn cho badge "Cần hoàn tiền" ở danh sách Thu ngân (xem `needsRefund()` ở `@nexamed/core`). */
   needsRefund: z.boolean(),
+  /** #341 lát 4d — phiếu ĐÃ THU còn mũi tiêm lẻ "Không tiêm" chờ hoàn tiền (badge "Chờ hoàn tiền" ở danh sách Thu ngân). */
+  vaccinationRefundPending: z.boolean(),
   /** #203 — tổng đã hoàn (tổng dòng payment REFUND); 0 khi chưa hoàn. Cột "Đã hoàn" đọc field này. */
   refundedAmount: z.number().int(),
 });

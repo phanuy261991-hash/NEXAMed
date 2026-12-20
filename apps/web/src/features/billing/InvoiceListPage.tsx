@@ -350,6 +350,8 @@ export function InvoiceListPage() {
                           <Warning size={10} weight="fill" aria-hidden="true" /> Cần hoàn tiền
                         </StatusBadge>
                       )}
+                      {/* #341 lát 4d — phiếu đã thu còn mũi tiêm lẻ "Không tiêm" chờ hoàn tiền. */}
+                      {item.vaccinationRefundPending && <StatusBadge tone="warning">Chờ hoàn tiền</StatusBadge>}
                     </div>
                     <div role="cell" className="text-center">
                       <button

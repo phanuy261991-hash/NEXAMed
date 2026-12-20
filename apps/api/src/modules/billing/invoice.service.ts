@@ -185,6 +185,7 @@ export function toInvoiceResponse(row: InvoiceWithLines, otherInvoices: OtherInv
       stockIssueNo: line.sourceStockIssueLine?.issue.issueNo ?? null,
       clinicalOrderNo: line.sourceOrderItem?.order.orderNo ?? line.sourceOrderPackage?.order.orderNo ?? null,
       vaccinationOrderNo: line.sourceVaccinationOrderItem?.order.orderNo ?? null,
+      vaccinationItemStatus: (line.sourceVaccinationOrderItem?.status as InvoiceDto['lines'][number]['vaccinationItemStatus']) ?? null,
       netAmount: lineNets[index] ?? 0,
       refundedQuantity: refundedByLine.get(line.id)?.quantity ?? 0,
       refundedAmount: refundedByLine.get(line.id)?.amount ?? 0,
@@ -431,6 +432,7 @@ export class InvoiceService {
       paymentMethod: row.activePayment?.method ?? null,
       paidAt: row.activePayment?.paidAt.toISOString() ?? null,
       needsRefund: computeNeedsRefund({ invoiceStatus: row.status, encounterCancelled }),
+      vaccinationRefundPending: row.vaccinationRefundPending,
       refundedAmount: Number(row.refundedTotal),
     };
   }

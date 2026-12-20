@@ -2,6 +2,7 @@ export * from './rbac/permissions';
 export * from './vaccine/byt-schedule';
 export * from './vaccine/vaccine-pack';
 export * from './vaccine/vaccination-book';
+export * from './vaccine/vaccination-refund';
 export * from './reference-catalog/data';
 export * from './reference-catalog/unit-seed-data';
 export * from './reference-catalog/starter-seed-data';

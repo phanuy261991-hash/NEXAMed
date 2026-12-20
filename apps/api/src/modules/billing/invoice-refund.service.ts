@@ -10,9 +10,11 @@ import {
   InvoiceClosedError,
   InvoiceLineNotRefundableError,
   InvoiceNotRefundableError,
+  InvoiceRefundMethodInsufficientError,
   InvoiceRefundQuantityExceededError,
   InvoiceRefundZeroAmountError,
   isInvoiceClosed,
+  REFUND_METHOD_AUTO,
   type CashierShiftReaderPort,
 } from '@nexamed/core';
 import type { Invoice as InvoiceDto, RefundInvoiceItemsRequest } from '@nexamed/shared';
@@ -35,6 +37,16 @@ export interface RefundContext {
   cashierShiftId: string | null;
   drawerAccountId: string | null;
   paymentMethods: Awaited<ReturnType<InvoiceService['listPaymentMethods']>>;
+}
+
+/** Tuỳ chọn của `refundServiceLinesInTx` — mặc định giữ đúng hành vi "Khách không làm dịch vụ" (#280). */
+export interface RefundServiceLinesOptions {
+  /** Phương thức "Hoàn về" thu ngân chọn (`AUTO` = tự chia theo các phương thức đã thu). Bỏ trống = tự chia. */
+  method?: string;
+  /** Câu ghi chú bút toán ví khi hoàn về ví (đứng trước số phiếu hoàn). */
+  walletNote?: string;
+  /** Mã hành động nhật ký (mặc định `invoice.service_declined_refunded`). */
+  auditAction?: string;
 }
 
 /**
@@ -234,12 +246,14 @@ export class InvoiceRefundService {
     lines: { invoiceLineId: string; quantity: number; amount: number }[],
     reason: string,
     meta: RequestMeta,
+    options: RefundServiceLinesOptions = {},
   ): Promise<{ refundId: string; refundNo: string; totalRefund: number; fullyRefunded: boolean }> {
     const totalRefund = lines.reduce((sum, l) => sum + l.amount, 0);
     if (totalRefund <= 0) {
       throw new InvoiceRefundZeroAmountError();
     }
-    const allocations = this.allocateAcrossPayments(invoice, totalRefund);
+    // Mặc định chia về phương thức đã thu (ví trước); nơi gọi có thể truyền sẵn `allocations` khi thu ngân chọn "Hoàn về" (hoàn tiền tiêm lẻ, #341 lát 4d).
+    const allocations = options.method ? this.allocateToMethod(invoice, totalRefund, options.method) : this.allocateAcrossPayments(invoice, totalRefund);
     const fullyRefunded = this.isFullyRefunded(invoice, totalRefund);
     const versionCount = fullyRefunded
       ? await this.invoiceRepository.markRefunded(tx, ctx.tenantId, invoice.id, invoice.version, ctx.actorId)
@@ -267,11 +281,11 @@ export class InvoiceRefundService {
         stockReceiptId: null,
       });
     }
-    await this.writeRefundPayments(tx, ctx, invoice, allocations, refundRow.id, refundedAt, reason, `Hoàn tiền dịch vụ khách không làm ${refundNo}`, meta);
+    await this.writeRefundPayments(tx, ctx, invoice, allocations, refundRow.id, refundedAt, reason, `${options.walletNote ?? 'Hoàn tiền dịch vụ khách không làm'} ${refundNo}`, meta);
 
     await writeAuditLog(tx, ctx.tenantId, {
       actorId: ctx.actorId,
-      action: 'invoice.service_declined_refunded',
+      action: options.auditAction ?? 'invoice.service_declined_refunded',
       entityType: 'invoice_refund',
       entityId: refundRow.id,
       beforeJson: { status: invoice.status },
@@ -294,6 +308,15 @@ export class InvoiceRefundService {
    * (hoàn nhiều hơn số đã thu). Dùng chung cho hoàn thuốc (#203) và hoàn dịch vụ khách không làm (#280).
    */
   allocateAcrossPayments(invoice: InvoiceWithLines, totalRefund: number): { method: string; amount: number }[] {
+    const { allocations, shortfall } = allocateRefundAcrossPayments(totalRefund, this.refundableByMethod(invoice));
+    if (shortfall > 0) {
+      throw new InvoiceRefundQuantityExceededError();
+    }
+    return allocations;
+  }
+
+  /** Mỗi phương thức đã thu còn hoàn được bao nhiêu (đã thu − đã hoàn qua nó); không âm. Nguồn chung của việc tự chia và của ô "Hoàn về". */
+  refundableByMethod(invoice: InvoiceWithLines): { method: string; remaining: number }[] {
     const remainingByMethod = new Map<string, bigint>();
     for (const p of invoice.activePayments) {
       remainingByMethod.set(p.method, (remainingByMethod.get(p.method) ?? 0n) + p.amount);
@@ -301,14 +324,18 @@ export class InvoiceRefundService {
     for (const r of invoice.refundRows) {
       remainingByMethod.set(r.method, (remainingByMethod.get(r.method) ?? 0n) - r.amount);
     }
-    const { allocations, shortfall } = allocateRefundAcrossPayments(
-      totalRefund,
-      [...remainingByMethod.entries()].map(([method, remaining]) => ({ method, remaining: Number(remaining) })),
-    );
-    if (shortfall > 0) {
-      throw new InvoiceRefundQuantityExceededError();
-    }
-    return allocations;
+    return [...remainingByMethod.entries()].map(([method, remaining]) => ({ method, remaining: remaining > 0n ? Number(remaining) : 0 }));
+  }
+
+  /**
+   * Hoàn TOÀN BỘ về MỘT phương thức do thu ngân chọn ("Hoàn về", mockup E lát 4d). Phương thức `AUTO` = tự chia như `allocateAcrossPayments`.
+   * Phương thức chưa thu hoặc còn ít hơn số hoàn → 422 `INVOICE_REFUND_METHOD_INSUFFICIENT`, không âm thầm chia sang phương thức khác.
+   */
+  allocateToMethod(invoice: InvoiceWithLines, totalRefund: number, method: string): { method: string; amount: number }[] {
+    if (method === REFUND_METHOD_AUTO) return this.allocateAcrossPayments(invoice, totalRefund);
+    const remaining = this.refundableByMethod(invoice).find((m) => m.method === method)?.remaining ?? 0;
+    if (remaining < totalRefund) throw new InvoiceRefundMethodInsufficientError();
+    return [{ method, amount: totalRefund }];
   }
 
   /** Hoàn đủ toàn bộ số đã thu (sau chiết khấu) → phiếu chuyển REFUNDED; chưa đủ → vẫn PAID. */

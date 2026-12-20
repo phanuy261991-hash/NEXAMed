@@ -223,7 +223,7 @@ export const PERMISSIONS: readonly PermissionDefinition[] = [
   // CỐ Ý KHÔNG cấp `clinical_order.create` cho lễ tân thay vì tạo quyền này — quyền đó còn cho phép
   // THÊM chỉ định, là hành vi lâm sàng, không phải việc của quầy. Máy chủ tự chọn nhánh theo trạng
   // thái phiếu (chưa thu → gỡ dòng; đã thu → hoàn tiền) nên một quyền phủ cả hai nhánh là đủ.
-  { module: 'invoice', action: 'cancel_service', description: 'Bỏ dịch vụ kỹ thuật khách không làm (gỡ khỏi phiếu hoặc hoàn tiền)' },
+  { module: 'invoice', action: 'cancel_service', description: 'Bỏ dịch vụ kỹ thuật khách không làm (gỡ khỏi phiếu hoặc hoàn tiền) và hoàn tiền mũi tiêm lẻ không tiêm được' },
   // "Tạm nghỉ / Đóng ca" của bác sĩ — RBAC chỉ gác "ai được PHÉP THỬ" (giống mọi permission khác);
   // bác sĩ tự thao tác cho chính mình luôn qua được (scope personal). Lễ tân/clinic_admin thao tác
   // hộ CÒN CẦN THÊM 2 công tắc `ClinicSettings.allowEmergencyEndShift`/`allowReceptionistEndShift`

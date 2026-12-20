@@ -31,6 +31,8 @@ import { useInvoiceInsuranceQuery } from '../insurance-card/insurance-card.queri
 import { InvoicePrintView } from './InvoicePrintView';
 import { RefundDrugItemsDialog } from './RefundDrugItemsDialog';
 import { ServiceDeclineDialog } from './ServiceDeclineDialog';
+import { VaccinationRefundDialog } from './VaccinationRefundDialog';
+import { useModulePackEnabled } from '../module-pack/module-pack.queries';
 import {
   useApplyInvoiceDiscountMutation,
   useBillingInvoiceQuery,
@@ -103,6 +105,8 @@ export function InvoiceDetailPage() {
   const canRefundDrug = useHasPermission('invoice', 'refund_drug');
   // #280 — quyền HẸP của quầy (lễ tân + quản lý): bỏ dịch vụ kỹ thuật khách không làm. KHÁC `clinical_order.create` (thêm chỉ định — việc lâm sàng của bác sĩ).
   const canDeclineService = useHasPermission('invoice', 'cancel_service');
+  // #341 lát 4d — hoàn tiền mũi tiêm lẻ "Không tiêm": dùng chung quyền hẹp ở trên (chủ dự án chốt 19/12/2026), chỉ khi công ty bật gói Tiêm chủng.
+  const vaccinationEnabled = useModulePackEnabled('vaccination').enabled;
   const canPrint = useHasPermission('invoice', 'print');
   // Phiếu thu tổng hợp — dữ liệu bản in gộp; có giá trị thì `InvoiceCombinedPrintView` được render
   // THAY `InvoicePrintView` (CSS in chỉ chịu 1 `.print-area` tại 1 thời điểm), in xong tự xoá.
@@ -125,9 +129,10 @@ export function InvoiceDetailPage() {
   const shiftFeatureUnavailable = currentShiftQuery.isError && currentShiftQuery.error instanceof ApiError && currentShiftQuery.error.code === 'PERMISSION_DENIED';
   const [openShiftDialogVisible, setOpenShiftDialogVisible] = useState(false);
   // Hành động đang chờ mở ca xong: thu tiền (mặc định), thu bằng ví (giữ số nạp thêm nếu có), mở dialog hoàn tiền thuốc (#203) hoặc bỏ dịch vụ (#280).
-  const [afterOpenShift, setAfterOpenShift] = useState<{ kind: 'pay' } | { kind: 'pay-wallet'; topUpAmount?: number } | { kind: 'refund-drug' } | { kind: 'decline' }>({ kind: 'pay' });
+  const [afterOpenShift, setAfterOpenShift] = useState<{ kind: 'pay' } | { kind: 'pay-wallet'; topUpAmount?: number } | { kind: 'refund-drug' } | { kind: 'decline' } | { kind: 'refund-vaccination' }>({ kind: 'pay' });
   const [refundDrugOpen, setRefundDrugOpen] = useState(false);
   const [declineOpen, setDeclineOpen] = useState(false);
+  const [refundVaccinationOpen, setRefundVaccinationOpen] = useState(false);
   const invoice = invoiceQuery.data ?? null;
   const paymentMethods = useMemo(() => paymentMethodQuery.data?.items.filter((i) => i.isActive) ?? [], [paymentMethodQuery.data]);
   const paymentMethodName = (code: PaymentMethod | null) => paymentMethods.find((i) => i.code === code)?.name ?? code ?? '—';
@@ -362,6 +367,16 @@ export function InvoiceDetailPage() {
       return;
     }
     setDeclineOpen(true);
+  }
+
+  /** #341 lát 4d — hoàn tiền tiêm lẻ chi tiền ra khỏi két nên cùng cổng "phải có ca đang mở" như hoàn tiền thuốc. */
+  function handleOpenRefundVaccination() {
+    if (shiftRequired && !shiftFeatureUnavailable && !openShift) {
+      setAfterOpenShift({ kind: 'refund-vaccination' });
+      setOpenShiftDialogVisible(true);
+      return;
+    }
+    setRefundVaccinationOpen(true);
   }
 
   async function handleSaveDraft() {
@@ -703,6 +718,18 @@ export function InvoiceDetailPage() {
                           <tr key={line.id} className="border-b border-slate-100 last:border-0">
                             <td className="px-3 py-3 text-left">
                               <div className="font-semibold text-slate-900">{line.examTypeName}</div>
+                              {/* #341 lát 4d — mũi tiêm lẻ điều dưỡng ghi "Không tiêm được": chờ hoàn tiền, hoặc đã hoàn hết phần tiền của dòng. */}
+                              {line.lineSource === 'VACCINATION' && line.vaccinationItemStatus === 'NOT_GIVEN' && (
+                                <div className="mt-1">
+                                  {line.netAmount > 0 && line.refundedAmount >= line.netAmount ? (
+                                    <StatusBadge tone="accent">Không tiêm · đã hoàn</StatusBadge>
+                                  ) : line.netAmount > 0 ? (
+                                    <StatusBadge tone="warning">Không tiêm · chờ hoàn tiền</StatusBadge>
+                                  ) : (
+                                    <StatusBadge tone="dark">Không tiêm</StatusBadge>
+                                  )}
+                                </div>
+                              )}
                               <div className="text-xs text-slate-500">
                                 {line.vaccinePackChange
                                   ? `Giá lúc bán ${formatVnd(line.vaccinePackChange.fromUnitPrice)} · giá hiện tại ${formatVnd(line.vaccinePackChange.toUnitPrice)}`
@@ -1089,6 +1116,13 @@ export function InvoiceDetailPage() {
                       Hoàn tiền thuốc
                     </Button>
                   )}
+                  {/* #341 lát 4d — "Hoàn tiền tiêm chủng": mũi tiêm lẻ đã thu mà điều dưỡng ghi "Không tiêm được" còn tiền chưa hoàn. */}
+                  {invoice.status === 'PAID' && canDeclineService && vaccinationEnabled && invoice.encounterId !== null && invoice.lines.some((l) => l.lineSource === 'VACCINATION' && l.vaccinationItemStatus === 'NOT_GIVEN' && l.netAmount - l.refundedAmount > 0) && (
+                    <Button type="button" variant="dangerGhost" onClick={handleOpenRefundVaccination}>
+                      <ArrowCounterClockwise size={16} weight="bold" aria-hidden="true" />
+                      Hoàn tiền tiêm chủng
+                    </Button>
+                  )}
                   {/* Đã hoàn một phần thì KHÔNG "đánh dấu chưa thu" được (server cũng chặn — INVOICE_HAS_REFUNDS). */}
                   {invoice.status === 'PAID' && !invoice.encounterCancelled && invoice.refundedAmount === 0 && (
                     <button type="button" onClick={() => setRevertOpen(true)} className="text-xs font-semibold text-slate-500 underline hover:text-rose-600">
@@ -1239,6 +1273,8 @@ export function InvoiceDetailPage() {
               setRefundDrugOpen(true);
             } else if (afterOpenShift.kind === 'decline') {
               setDeclineOpen(true);
+            } else if (afterOpenShift.kind === 'refund-vaccination') {
+              setRefundVaccinationOpen(true);
             } else if (afterOpenShift.kind === 'pay-wallet') {
               void handlePayWithWallet(afterOpenShift.topUpAmount, true).then((ok) => {
                 if (ok) closeTopUpDialogs();
@@ -1252,6 +1288,7 @@ export function InvoiceDetailPage() {
 
       {refundDrugOpen && invoice && <RefundDrugItemsDialog invoice={invoice} onClose={() => setRefundDrugOpen(false)} />}
       {declineOpen && invoice && <ServiceDeclineDialog invoice={invoice} onClose={() => setDeclineOpen(false)} />}
+      {refundVaccinationOpen && invoice && <VaccinationRefundDialog invoice={invoice} onClose={() => setRefundVaccinationOpen(false)} />}
     </div>
   );
 }

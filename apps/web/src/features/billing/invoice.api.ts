@@ -16,6 +16,8 @@ import type {
   RevertInvoicePaymentRequest,
   SaveInvoiceDraftRequest,
   TopUpAndPayInvoiceWithWalletRequest,
+  VaccinationRefundPreview,
+  VaccinationRefundRequest,
 } from '@nexamed/shared';
 import { getApiClient, unwrap } from '../../shared/api/client';
 
@@ -121,6 +123,20 @@ export async function quoteServiceDecline(encounterId: string, body: DeclineQuot
 export async function declineServices(encounterId: string, body: DeclineServicesRequest): Promise<Invoice> {
   return unwrap(
     await getApiClient().POST('/api/v1/billing/invoices/{encounterId}/service-decline', { params: { path: { encounterId } }, body }),
+  ) as Invoice;
+}
+
+/** #341 lát 4d — mở hộp thoại "Hoàn tiền tiêm chủng": mũi tiêm lẻ của hoá đơn + dòng nào hoàn được + phương thức "Hoàn về". Quyền `invoice.cancel_service`. */
+export async function getVaccinationRefundPreview(encounterId: string, invoiceId: string): Promise<VaccinationRefundPreview> {
+  return unwrap(
+    await getApiClient().GET('/api/v1/billing/invoices/{encounterId}/vaccination-refund', { params: { path: { encounterId }, query: { invoiceId } } }),
+  ) as VaccinationRefundPreview;
+}
+
+/** #341 lát 4d — hoàn tiền các mũi tiêm lẻ "Không tiêm" đã chọn. Số tiền do máy chủ tính; web chỉ gửi dòng + nơi hoàn về. */
+export async function refundVaccination(encounterId: string, body: VaccinationRefundRequest): Promise<Invoice> {
+  return unwrap(
+    await getApiClient().POST('/api/v1/billing/invoices/{encounterId}/vaccination-refund', { params: { path: { encounterId } }, body }),
   ) as Invoice;
 }
 

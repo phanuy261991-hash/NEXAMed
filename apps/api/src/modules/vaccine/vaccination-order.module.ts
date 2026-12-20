@@ -7,6 +7,8 @@ import { PricingModule } from '../pricing/pricing.module';
 import { VaccinationOrderController } from './vaccination-order.controller';
 import { VaccinationOrderRepository } from './vaccination-order.repository';
 import { VaccinationOrderService } from './vaccination-order.service';
+import { VaccinationRefundController } from './vaccination-refund.controller';
+import { VaccinationRefundService } from './vaccination-refund.service';
 import { VaccinationOrderSignerService } from './vaccination-order-signer.service';
 import { VaccinePackSaleModule } from './vaccine-pack-sale.module';
 import { VaccineModule } from './vaccine.module';
@@ -23,10 +25,10 @@ import { VaccineModule } from './vaccine.module';
 })
 export class VaccinationOrderEncounterModule {}
 
-/** Chỉ định tiêm ở màn khám (docs/DECISIONS.md #341 lát 4a): tab "Chỉ định tiêm", ký phiếu, tạo gói nhanh, huỷ chỉ định. */
+/** Chỉ định tiêm ở màn khám (docs/DECISIONS.md #341 lát 4a): tab "Chỉ định tiêm", ký phiếu, tạo gói nhanh, huỷ chỉ định. Lát 4d: hoàn tiền mũi tiêm lẻ "Không tiêm" ở Thu ngân (`BillingModule` cho `InvoiceRefundService`). */
 @Module({
   imports: [VaccinationOrderEncounterModule, VaccineModule, VaccinePackSaleModule, BillingModule, ClinicModule, EncounterModule, PricingModule],
-  controllers: [VaccinationOrderController],
-  providers: [VaccinationOrderService],
+  controllers: [VaccinationOrderController, VaccinationRefundController],
+  providers: [VaccinationOrderService, VaccinationRefundService],
 })
 export class VaccinationOrderModule {}

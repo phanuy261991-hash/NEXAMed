@@ -108,6 +108,9 @@ import {
   declinePreviewQuerySchema,
   serviceDeclinePreviewSchema,
   serviceDeclineQuoteSchema,
+  vaccinationRefundPreviewQuerySchema,
+  vaccinationRefundPreviewSchema,
+  vaccinationRefundRequestSchema,
   refundInvoiceRequestSchema,
   revertInvoicePaymentRequestSchema,
   saveInvoiceDraftRequestSchema,
@@ -2086,6 +2089,41 @@ registry.registerPath({
     403: errorResponse('Không có quyền invoice.cancel_service'),
     404: errorResponse('Phiếu không thuộc lượt khám / chi nhánh này'),
     409: errorResponse('Có dòng không bỏ được (SERVICE_DECLINE_BLOCKED) hoặc phiếu đã đóng (INVOICE_CLOSED)'),
+  },
+});
+
+// Hoàn tiền mũi tiêm lẻ "Không tiêm" ở quầy thu ngân (#341 lát 4d) — module vaccine, tiền tố billing/invoices; chỉ khi công ty bật gói Tiêm chủng.
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/billing/invoices/{encounterId}/vaccination-refund',
+  tags: ['billing'],
+  summary: '#341 lát 4d Xem trước hộp thoại "Hoàn tiền tiêm chủng": mũi tiêm lẻ của hoá đơn + dòng nào hoàn được / vì sao không + các phương thức "Hoàn về" (quyền invoice.cancel_service)',
+  security: [{ bearerAuth: [] }],
+  request: { params: billingEncounterIdParams, query: vaccinationRefundPreviewQuerySchema },
+  responses: {
+    200: jsonResponse('Thành công', envelope(vaccinationRefundPreviewSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền invoice.cancel_service hoặc công ty chưa bật gói Tiêm chủng'),
+    404: errorResponse('Phiếu không thuộc lượt khám / chi nhánh này'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/billing/invoices/{encounterId}/vaccination-refund',
+  tags: ['billing'],
+  summary:
+    '#341 lát 4d Hoàn tiền mũi tiêm lẻ "Không tiêm" đã thu: số tiền máy chủ tự tính từ phần tiền thật của dòng; "Hoàn về" = phương thức đã thu còn đủ tiền hoặc AUTO (tự chia, ví trước). Ghi sổ quỹ + nhật ký, quyền invoice.cancel_service',
+  security: [{ bearerAuth: [] }],
+  request: { params: billingEncounterIdParams, body: { content: { 'application/json': { schema: vaccinationRefundRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Thành công', envelope(invoiceResponseSchema)),
+    400: errorResponse('Không chọn dòng nào / mũi không thuộc hoá đơn này'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền invoice.cancel_service hoặc công ty chưa bật gói Tiêm chủng'),
+    404: errorResponse('Phiếu không thuộc lượt khám / chi nhánh này'),
+    409: errorResponse('invoiceVersion không khớp (CONCURRENT_MODIFICATION), dòng không hoàn được (VACCINATION_REFUND_BLOCKED) hoặc phiếu đã đóng (INVOICE_CLOSED)'),
+    422: errorResponse('Phương thức "Hoàn về" không đủ tiền (INVOICE_REFUND_METHOD_INSUFFICIENT) hoặc số tiền hoàn bằng 0'),
   },
 });
 
