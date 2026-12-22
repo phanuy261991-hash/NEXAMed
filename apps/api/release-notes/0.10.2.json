@@ -1,0 +1,12 @@
+{
+  "version": "0.10.2",
+  "releasedAt": "2026-12-22",
+  "features": [
+    "Tiêm chủng — hoàn tiền mũi tiêm lẻ không tiêm được: khi điều dưỡng ghi \"Không tiêm được\", hoá đơn hiện nhãn \"Chờ hoàn tiền\"; Thu ngân bấm \"Hoàn tiền tiêm chủng\", chọn mũi và phương thức hoàn rồi xác nhận. Hoàn một phần thì hoá đơn vẫn \"Đã thu\"."
+  ],
+  "improvements": [
+    "Màn Bán gói tiêm: nhãn \"Người mua gói\" không còn dính sát thanh tab; các nút Huỷ / Lưu nháp / In / Chốt gói luôn nằm ở đáy màn hình, không cần cuộn.",
+    "Khi huỷ mũi tiêm lẻ đã thu tiền, thông báo hướng dẫn rõ: điều dưỡng ghi \"Không tiêm được\" rồi Thu ngân hoàn tiền."
+  ],
+  "fixes": []
+}
