@@ -54,16 +54,16 @@ function Body({ report }: { report: VaccinationPackReport }) {
       <ReportCard title="Mũi cần gọi nhắc" hint={`${formatCount(s.overdue)} quá hạn, ${formatCount(s.upcoming)} đến hạn trong 30 ngày`}>
         <ReportGridTable
           ariaLabel="Mũi cần gọi nhắc"
-          minWidth={1120}
+          minWidth={972}
           columns={[
-            { header: 'Bệnh nhân', width: 'minmax(150px, 1.3fr)' },
-            { header: 'Ngày sinh', width: '96px' },
-            { header: 'Người nhà', width: 'minmax(130px, 1fr)' },
-            { header: 'Vắc-xin và mũi', width: 'minmax(170px, 1.4fr)' },
-            { header: 'Gói', width: 'minmax(120px, 1fr)' },
-            { header: 'Ngày dự kiến', width: '100px' },
-            { header: 'Tình trạng', width: '136px' },
-            { header: 'Lịch hẹn', width: '92px' },
+            { header: 'Bệnh nhân', width: 'minmax(130px, 1.3fr)' },
+            { header: 'Ngày sinh', width: '84px' },
+            { header: 'Người nhà', width: 'minmax(108px, 1fr)' },
+            { header: 'Vắc-xin và mũi', width: 'minmax(140px, 1.4fr)' },
+            { header: 'Gói', width: 'minmax(100px, 1fr)' },
+            { header: 'Ngày dự kiến', width: '84px' },
+            { header: 'Tình trạng', width: '126px' },
+            { header: 'Lịch hẹn', width: '84px' },
           ]}
           rows={report.dueItems.map((d) => [
             <TwoLineCell key="p" main={d.patientName} sub={d.patientCode} />,

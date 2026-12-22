@@ -29,7 +29,7 @@ import { useExportVaccinationRegisterMutation, useVaccinationRegisterQuery } fro
 import { BadgeCell, TwoLineCell, VaccineFilterField, vaccineChips, type VaccineFilterState } from './VaccinationReportParts';
 
 const HEADERS = ['Ngày giờ', 'Bệnh nhân', 'Vắc-xin và mũi', 'Số lô, hạn dùng', 'Hình thức', 'Điều dưỡng, chi\u00a0nhánh', 'Sau tiêm'];
-const TEMPLATE = 'minmax(100px, 0.8fr) minmax(190px, 1.4fr) minmax(190px, 1.5fr) minmax(140px, 1fr) 104px minmax(150px, 1fr) 128px';
+const TEMPLATE = 'minmax(84px, 0.8fr) minmax(164px, 1.4fr) minmax(156px, 1.5fr) minmax(122px, 1fr) minmax(90px, 0.7fr) minmax(124px, 1fr) minmax(122px, 0.8fr)';
 const KIND_OPTIONS = [{ value: '', label: 'Tất cả' }, ...(['PACK', 'SINGLE'] as const).map((k) => ({ value: k, label: KIND_BADGE[k].label }))];
 
 function Row({ row }: { row: VaccinationRegisterRow }) {
@@ -145,8 +145,8 @@ export function VaccinationRegisterTab({ period, scope, vaccine, onReset }: { pe
             <span className="text-[13px] text-slate-600">{formatCount(total)} mũi</span>
           </div>
           <div className="scroll-hover min-h-0 flex-1 overflow-auto">
-            <div role="table" aria-label="Sổ tiêm chủng" style={{ minWidth: 1080 }}>
-              <div role="row" style={{ gridTemplateColumns: TEMPLATE }} className="sticky top-0 z-10 grid items-end gap-x-3 border-b border-slate-100 bg-white px-4 py-2.5 text-[13px] font-semibold uppercase tracking-wide text-slate-800">
+            <div role="table" aria-label="Sổ tiêm chủng" style={{ minWidth: 966 }}>
+              <div role="row" style={{ gridTemplateColumns: TEMPLATE }} className="sticky top-0 z-10 grid items-end gap-x-3 border-b border-slate-100 bg-white px-4 py-2.5 text-[13px] font-semibold text-slate-800">
                 {HEADERS.map((h) => (
                   <div key={h} role="columnheader">{h}</div>
                 ))}

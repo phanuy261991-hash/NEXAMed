@@ -9,6 +9,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
+const { sweepScreens } = require('./lib-screen-sweep.cjs');
 
 const TENANT = process.env.UI_AUDIT_TENANT;
 const OUT = process.env.UI_AUDIT_OUT || path.join(os.tmpdir(), 'pack-sale-check');
@@ -79,6 +80,7 @@ async function pick(page, locator, text) {
     // ── Menu ──
     const nav = page.locator('nav').first();
     const group = nav.getByRole('button', { name: /Tiêm chủng/ }).first();
+    await group.waitFor({ timeout: 15000 }).catch(() => {});
     check('menu có nhóm "Tiêm chủng"', (await group.count()) > 0);
     if ((await nav.getByRole('link', { name: 'Bán gói tiêm' }).count()) === 0) await group.click();
     await nav.getByRole('link', { name: 'Bán gói tiêm' }).click();
@@ -99,7 +101,7 @@ async function pick(page, locator, text) {
       stockAsked++;
       const res = await r.fetch();
       const body = await res.json();
-      body.data.items = body.data.items.map((i) => ({ ...i, stock: 0, sellable: 0 }));
+      body.data.items = body.data.items.map((i) => ({ ...i, stock: 0, sellable: 0, freeLots: [] }));
       await r.fulfill({ response: res, json: body });
     });
 
@@ -166,6 +168,8 @@ async function pick(page, locator, text) {
     check('hết hàng → "Có thể thiếu n vắc-xin trong … ngày tới" + bảng "Sẽ thiếu"', (await stockTable.count()) === 1 && /Có thể thiếu \d+ vắc-xin trong \d+ ngày tới\. Vẫn bán được gói/.test(stockText) && flat(await stockTable.innerText()).includes('Sẽ thiếu'), `gọi ${stockAsked} lần`);
     await stockTable.scrollIntoViewIfNeeded().catch(() => {});
     await page.screenshot({ path: path.join(OUT, 'canh-bao-ton.png') });
+    const salePr = await sweepScreens(page, { shotDir: OUT, name: 'canh-bao-ton' });
+    check('10 cỡ màn hình · Bán gói tiêm có cảnh báo thiếu hàng', salePr.length === 0, salePr.slice(0, 12).join(' | '));
     check('còn cảnh báo vẫn bấm được "Chốt gói & chuyển Thu ngân"', await page.getByRole('button', { name: 'Chốt gói & chuyển Thu ngân' }).isEnabled());
     // Hạ thêm quá mức
     await page.fill('#sale-extra', '4');

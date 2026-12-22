@@ -17,9 +17,9 @@ export function buildVaccinePlanExcel(plan: VaccinePlan, ctx: ReportExportContex
       header: excelHeader(ctx, 'Nhu cầu vắc-xin', plan.from, plan.to),
       sections: [
         {
-          columns: [text('Vắc-xin', 28), text('Sản phẩm', 28), num('Tồn dùng được'), num('Đang đặt'), text('Ngày về', 12), num('Cần cho gói'), num('Tiêm lẻ dự kiến'), num('Dự phòng'), num('Cần đặt thêm'), text('Hết hàng từ', 12), num('Đơn giá'), num('Thành tiền', 16)],
-          rows: plan.rows.map((r) => [r.vaccineName, r.drugName, r.stock, r.incoming, date(r.incomingDate), r.pack, r.single, r.reserve, r.order, date(r.runOutDate), r.unitCost, r.order * (r.unitCost ?? 0)]),
-          totalRows: plan.rows.length > 0 ? [['Tổng cộng', null, s.stock, s.incoming, null, s.pack, s.single, s.reserve, s.order, null, null, s.amount]] : undefined,
+          columns: [text('Vắc-xin', 28), text('Sản phẩm', 28), num('Tồn dùng được'), num('Hết hạn trước khi dùng', 16), num('Đang đặt'), text('Ngày về', 12), num('Cần cho gói'), num('Tiêm lẻ dự kiến'), num('Dự phòng'), num('Cần đặt thêm'), text('Hết hàng từ', 12), num('Đơn giá'), num('Thành tiền', 16)],
+          rows: plan.rows.map((r) => [r.vaccineName, r.drugName, r.stock, r.expiring, r.incoming, date(r.incomingDate), r.pack, r.single, r.reserve, r.order, date(r.runOutDate), r.unitCost, r.order * (r.unitCost ?? 0)]),
+          totalRows: plan.rows.length > 0 ? [['Tổng cộng', null, s.stock, s.expiring, s.incoming, null, s.pack, s.single, s.reserve, s.order, null, null, s.amount]] : undefined,
           emptyText: 'Chưa có vắc-xin nào có tồn hoặc nhu cầu trong kỳ.',
         },
       ],

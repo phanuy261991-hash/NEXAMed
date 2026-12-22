@@ -41,7 +41,7 @@ function kpis(plan: VaccinePlan) {
   ];
 }
 
-const num = (header: string, width = 'minmax(84px, 1fr)'): ReportGridColumn => ({ header, align: 'right', width });
+const num = (header: string, width = 'minmax(72px, 1fr)'): ReportGridColumn => ({ header, align: 'right', width });
 
 /** Tab "Nhu cầu và đặt hàng": tính nhu cầu theo kỳ, chọn vắc-xin rồi lập bảng dự toán hoặc tạo đơn đặt hàng. */
 export function PlanNeedTab({ branch, controls, onControlsChange }: { branch: PlanBranchState; controls: PlanControls; onControlsChange: (next: PlanControls) => void }) {
@@ -91,23 +91,23 @@ export function PlanNeedTab({ branch, controls, onControlsChange }: { branch: Pl
     ...(canAct
       ? [{ header: 'Chọn', width: '28px', headerNode: <SelectionCheckbox checked={allSelected} indeterminate={selectedRows.length > 0 && !allSelected} onChange={() => select(allSelected ? [] : rows.map((r) => r.drugId))} ariaLabel="Chọn tất cả vắc-xin" /> }]
       : []),
-    { header: 'Vắc-xin', width: 'minmax(170px, 2fr)' },
-    num('Tồn dùng được'),
-    num('Đang đặt nhà cung cấp', 'minmax(120px, 1.2fr)'),
+    { header: 'Vắc-xin', width: 'minmax(140px, 2fr)' },
+    num('Tồn dùng được', 'minmax(88px, 1fr)'),
+    num('Đang đặt nhà cung cấp', 'minmax(100px, 1.2fr)'),
     num('Cần cho gói'),
     num('Tiêm lẻ dự kiến'),
     num('Dự phòng'),
     num('Cần đặt thêm'),
-    { header: 'Hết hàng từ', width: 'minmax(130px, 1.2fr)', indent: true },
-    { header: 'Tình trạng', width: '110px' },
+    { header: 'Hết hàng từ', width: 'minmax(104px, 1.2fr)', indent: true },
+    { header: 'Tình trạng', width: 'minmax(84px, 0.9fr)' },
   ];
   const s = plan?.summary;
   const detailRow = rows.find((r) => r.drugId === detailId);
 
   return (
     <>
-      <div className="flex flex-shrink-0 flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5">
+      <div className="flex flex-shrink-0 flex-col gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <FilterPopover
             activeCount={(status === 'ALL' ? 0 : 1) + (branch.branchId ? 1 : 0)}
             onReset={() => {
@@ -124,17 +124,17 @@ export function PlanNeedTab({ branch, controls, onControlsChange }: { branch: Pl
               <Combobox id="vaccine-plan-status" value={status} options={NEED_STATUS_OPTIONS} onChange={(v) => setStatus((v || 'ALL') as NeedStatus)} placeholder="Tất cả" floating />
             </FilterField>
           </FilterPopover>
-          <FilterChips chips={chips} />
+          <ReportActionBar
+            generatedAt={plan?.generatedAt}
+            onRefresh={() => void query.refetch()}
+            refreshing={query.isFetching && !query.isPending}
+            onExport={() => plan && params && exportMutation.mutate({ params, from: plan.from, to: plan.to })}
+            exporting={exportMutation.isPending}
+            exportDisabled={!plan}
+            print={<ReportPrintAction spec={printSpec} disabled={!plan} />}
+          />
         </div>
-        <ReportActionBar
-          generatedAt={plan?.generatedAt}
-          onRefresh={() => void query.refetch()}
-          refreshing={query.isFetching && !query.isPending}
-          onExport={() => plan && params && exportMutation.mutate({ params, from: plan.from, to: plan.to })}
-          exporting={exportMutation.isPending}
-          exportDisabled={!plan}
-          print={<ReportPrintAction spec={printSpec} disabled={!plan} />}
-        />
+        <FilterChips chips={chips} />
       </div>
 
       <div className="flex-shrink-0 rounded-lg border border-slate-200 bg-white px-4 py-3.5 shadow-sm">
@@ -160,7 +160,7 @@ export function PlanNeedTab({ branch, controls, onControlsChange }: { branch: Pl
             <SectionCard title="Nhu cầu theo vắc-xin" hint="Liều">
               <ReportGridTable
                 ariaLabel="Nhu cầu theo vắc-xin"
-                minWidth={1040}
+                minWidth={972}
                 columns={columns}
                 rows={rows.map((r) => [
                   ...(canAct
@@ -177,7 +177,14 @@ export function PlanNeedTab({ branch, controls, onControlsChange }: { branch: Pl
                     <span className="block font-semibold text-slate-900 group-hover:text-blue-700 group-hover:underline">{r.vaccineName}</span>
                     <span className="block text-[13px] text-slate-600">{r.drugName}</span>
                   </button>,
-                  formatCount(r.stock),
+                  r.expiring > 0 ? (
+                    <div key="t">
+                      {formatCount(r.stock)}
+                      <div className="text-[13px] text-amber-800">{formatCount(r.expiring)} sẽ hết hạn</div>
+                    </div>
+                  ) : (
+                    formatCount(r.stock)
+                  ),
                   r.incoming > 0 ? (
                     <div key="i">
                       {formatCount(r.incoming)}

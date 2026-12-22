@@ -23,7 +23,7 @@ export function buildVaccinePlanPrintSpec(plan: VaccinePlan, branch: string | nu
         columns: [text('Vắc-xin'), right('Tồn dùng được'), right('Đang đặt'), right('Cần cho gói'), right('Tiêm lẻ dự kiến'), right('Dự phòng'), right('Cần đặt thêm'), text('Hết hàng từ'), text('Tình trạng')],
         rows: plan.rows.map((r) => [
           `${r.vaccineName}\n${r.drugName}`,
-          n(r.stock),
+          r.expiring > 0 ? `${n(r.stock)}\n${n(r.expiring)} sẽ hết hạn` : n(r.stock),
           r.incoming > 0 ? `${n(r.incoming)}${r.incomingDate ? `\nvề ${formatDobDisplay(r.incomingDate)}` : ''}` : '–',
           n(r.pack),
           n(r.single),

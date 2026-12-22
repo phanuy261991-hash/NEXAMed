@@ -35,7 +35,7 @@ function Heatmap({ report }: { report: PeakHoursReport }) {
   return (
     <div className="scroll-hover overflow-x-auto p-4">
       <div role="table" aria-label="Lượt khám theo thứ và giờ tiếp nhận" style={{ minWidth: 880 }}>
-        <div role="row" style={{ gridTemplateColumns: template }} className="mb-1 grid gap-[3px] text-xs font-semibold uppercase tracking-wide text-slate-600">
+        <div role="row" style={{ gridTemplateColumns: template }} className="mb-1 grid gap-[3px] text-[13px] font-semibold text-slate-600">
           <div role="columnheader" />
           {report.hours.map((h) => (
             <div key={h} role="columnheader" className="text-center">

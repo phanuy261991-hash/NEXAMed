@@ -2,6 +2,13 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 22/12/2026 (phần 6) — Kế hoạch vắc-xin tính theo lô, đồng bộ bảng báo cáo (#345)
+
+- Liều hết hạn trước khi dùng tới không còn được tính là dùng được: áp cho số cần đặt, bảng dự toán, "Còn bán được" và hai cảnh báo thiếu hàng. Màn, hộp chi tiết và Excel báo số liều sẽ hết hạn. Không migration.
+- Tiêu đề bảng ở mọi báo cáo và Trung tâm báo cáo bỏ viết hoa; chip bộ lọc ở Kế hoạch vắc-xin chuyển xuống dưới nút "Bộ lọc". Các bảng Kế hoạch và Báo cáo Tiêm chủng vừa khung ở màn 1280.
+- Kịch bản kiểm: thêm `lib-screen-sweep.cjs` (10 cỡ 768–3840) và `report-table-header-check.cjs`; sửa hai chỗ kịch bản chờ sai mốc nên có lúc báo lỗi giả (huỷ chỉ định, menu Tiêm chủng).
+- Test: core 1117, shared 173, web 1144, API 2921 đạt trong lượt đầy đủ, 1 ca quá giờ (`seed-tenant-catalogs.spec.ts`, máy thiếu RAM) chạy riêng đạt 6/6; Chrome LAN: kế hoạch 55/55, báo cáo tiêm chủng 61/61, bán gói 57/57, chỉ định 33/33, cấu hình 22/22, tiêu đề bảng báo cáo 0 lỗi ở hai công ty. Chưa có trong `0.10.3`.
+
 ## 22/12/2026 (phần 5) — Kế hoạch vắc-xin (#345)
 
 - Màn Tiêm chủng › Kế hoạch vắc-xin: nhu cầu theo kỳ, chi tiết từng vắc-xin, tạo đơn đặt hàng theo nhà cung cấp, bảng dự toán (mã `DT`, Excel, in A4 ngang có ô ký). Cảnh báo thiếu hàng ở Bán gói tiêm và lúc ký chỉ định tiêm lẻ, không chặn. Cấu hình › Tiêm chủng thêm "Giữ hàng cho gói đã bán".

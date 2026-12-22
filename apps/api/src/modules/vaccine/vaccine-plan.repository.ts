@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { VaccineStockLot } from '@nexamed/core';
 import { Prisma, type VaccineEstimate } from '@prisma/client';
 
 export interface PlanProductRow {
@@ -78,10 +79,13 @@ export class VaccinePlanRepository {
        WHERE sb.tenant_id = ${tenantId}::uuid AND sb.deleted_at IS NULL AND sb.quantity_on_hand > 0`;
   }
 
-  async usableStock(tx: Prisma.TransactionClient, tenantId: string, branchId: string, today: string, drugIds: readonly string[] | null = null): Promise<Map<string, number>> {
-    const rows = await tx.$queryRaw<Array<{ drug_id: string; n: number }>>`
-      SELECT sb.drug_id, SUM(sb.quantity_on_hand)::int AS n ${this.stockFrom(tenantId, branchId, today)} ${this.drugFilter('sb.drug_id', drugIds)} GROUP BY sb.drug_id`;
-    return new Map(rows.map((r) => [r.drug_id, r.n]));
+  /** Tồn dùng được của từng mặt hàng, gộp theo hạn dùng. */
+  async usableLots(tx: Prisma.TransactionClient, tenantId: string, branchId: string, today: string, drugIds: readonly string[] | null = null): Promise<Map<string, VaccineStockLot[]>> {
+    const rows = await tx.$queryRaw<Array<{ drug_id: string; expiry: string | null; n: number }>>`
+      SELECT sb.drug_id, to_char(b.expiry_date, 'YYYY-MM-DD') AS expiry, SUM(sb.quantity_on_hand)::int AS n ${this.stockFrom(tenantId, branchId, today)} ${this.drugFilter('sb.drug_id', drugIds)} GROUP BY 1, 2`;
+    const result = new Map<string, VaccineStockLot[]>();
+    for (const r of rows) result.set(r.drug_id, [...(result.get(r.drug_id) ?? []), { expiryDate: r.expiry, quantity: r.n }]);
+    return result;
   }
 
   async listLots(tx: Prisma.TransactionClient, tenantId: string, branchId: string, today: string, drugId: string) {

@@ -173,7 +173,7 @@ export function VisitBookTab({ scope }: { scope: ReportScopeState }) {
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
           <div className="scroll-hover min-h-0 flex-1 overflow-auto">
             <div role="table" aria-label="Sổ khám bệnh" style={{ minWidth }}>
-              <div role="row" style={{ gridTemplateColumns: template }} className="sticky top-0 z-10 grid gap-x-3 border-b border-slate-100 bg-white px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-slate-600">
+              <div role="row" style={{ gridTemplateColumns: template }} className="sticky top-0 z-10 grid gap-x-3 border-b border-slate-100 bg-white px-4 py-2.5 text-[13px] font-semibold text-slate-600">
                 {headers.map((h, i) => (
                   <div key={`${h}-${i}`} role="columnheader" className={h === 'Thành tiền' ? 'text-right' : CENTER_COLUMNS.has(h) ? 'text-center' : undefined}>
                     {h}

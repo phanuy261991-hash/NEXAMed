@@ -78,8 +78,8 @@ export function EstimateListTab({ branch }: { branch: PlanBranchState }) {
   const data = query.data;
   return (
     <>
-      <div className="flex flex-shrink-0 flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5">
+      <div className="flex flex-shrink-0 flex-col gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <FilterPopover
             activeCount={(status ? 1 : 0) + (branch.branchId ? 1 : 0)}
             onReset={() => {
@@ -96,13 +96,13 @@ export function EstimateListTab({ branch }: { branch: PlanBranchState }) {
               <Combobox id="vaccine-estimate-status" value={status} options={STATUS_OPTIONS} onChange={(v) => setStatus(v as VaccineEstimateStatus | '')} placeholder="Tất cả" floating />
             </FilterField>
           </FilterPopover>
-          <FilterChips chips={[...branch.chips(data?.branchName), ...(status ? [{ key: 'status', label: 'Tình trạng', value: ESTIMATE_STATUS[status].label, onRemove: () => setStatus('') }] : [])]} />
+          {canEstimate && !branch.branchId && (
+            <Button type="button" onClick={() => setCreating(true)}>
+              Lập bảng dự toán
+            </Button>
+          )}
         </div>
-        {canEstimate && !branch.branchId && (
-          <Button type="button" onClick={() => setCreating(true)}>
-            Lập bảng dự toán
-          </Button>
-        )}
+        <FilterChips chips={[...branch.chips(data?.branchName), ...(status ? [{ key: 'status', label: 'Tình trạng', value: ESTIMATE_STATUS[status].label, onRemove: () => setStatus('') }] : [])]} />
       </div>
       {query.isPending ? (
         <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-4 shadow-sm" aria-busy="true">
@@ -117,15 +117,15 @@ export function EstimateListTab({ branch }: { branch: PlanBranchState }) {
           <SectionCard title="Bảng dự toán đã lập" hint={data.items.length < data.total ? `${formatCount(data.items.length)} bảng mới nhất trên ${formatCount(data.total)}` : `${formatCount(data.total)} bảng`}>
             <ReportGridTable
               ariaLabel="Bảng dự toán đã lập"
-              minWidth={980}
+              minWidth={972}
               columns={[
-                { header: 'Số', width: '110px' },
-                { header: 'Tên', width: 'minmax(220px, 2fr)' },
-                { header: 'Kỳ', width: '190px' },
-                { header: 'Liều cần đặt', align: 'right', width: '110px' },
-                { header: 'Tiền dự kiến', align: 'right', width: '130px' },
-                { header: 'Người lập', width: 'minmax(170px, 1.2fr)', indent: true },
-                { header: 'Tình trạng', width: '120px' },
+                { header: 'Số', width: 'minmax(80px, 0.6fr)' },
+                { header: 'Tên', width: 'minmax(170px, 2fr)' },
+                { header: 'Kỳ', width: 'minmax(188px, 1.2fr)' },
+                { header: 'Liều cần đặt', align: 'right', width: 'minmax(84px, 0.8fr)' },
+                { header: 'Tiền dự kiến', align: 'right', width: 'minmax(104px, 0.9fr)' },
+                { header: 'Người lập', width: 'minmax(140px, 1.2fr)', indent: true },
+                { header: 'Tình trạng', width: 'minmax(100px, 0.8fr)' },
               ]}
               rows={data.items.map((e) => [
                 <Link key="n" to={`${VACCINE_PLAN_PATH}/estimates/${e.id}`} className="font-semibold text-blue-700 hover:underline">

@@ -5,7 +5,7 @@ import { buildVaccineEstimatePrintSpec, buildVaccinePlanPrintSpec } from './vacc
 import { DEFAULT_CONTROLS, branchLabel, groupOrders, lineAmount, orderAmount, runOutLabel, sliceLabel, toPlanParams, validateOrders, type OrderSourceLine } from './vaccine-plan-model';
 
 const TODAY = '2026-12-22';
-const availability = (items: Array<Partial<VaccineAvailability['items'][number]> & { drugId: string }>): VaccineAvailability => ({ holdDays: 60, until: '2027-02-20', items: items.map((i) => ({ stock: 0, held: 0, sellable: 0, arrivalDate: null, ...i })) });
+const availability = (items: Array<Partial<VaccineAvailability['items'][number]> & { drugId: string }>): VaccineAvailability => ({ holdDays: 60, until: '2027-02-20', items: items.map((i) => ({ stock: 0, held: 0, sellable: 0, freeLots: i.sellable ? [{ expiryDate: null, quantity: i.sellable }] : [], arrivalDate: null, ...i })) });
 
 describe('toPlanParams', () => {
   it('kỳ có sẵn không gửi ngày; kỳ tuỳ chọn cần ngày hợp lệ trong 366 ngày', () => {
@@ -49,6 +49,10 @@ describe('gom đơn đặt hàng', () => {
 
 describe('cảnh báo thiếu hàng', () => {
   const dose = (key: string, drugId: string, plannedDate: string, doseNo = 1) => ({ key, drugId, vaccineName: drugId, doseNo, plannedDate });
+  it('bán gói: lô hết hạn trước ngày của mũi thì không tính cho mũi đó', () => {
+    const rows = packStockRows([dose('1', 'a', '2026-12-22'), dose('2', 'a', '2027-01-22', 2), dose('3', 'a', '2027-02-10', 3)], availability([{ drugId: 'a', sellable: 6, freeLots: [{ expiryDate: '2027-01-10', quantity: 5 }, { expiryDate: null, quantity: 1 }] }]));
+    expect(rows.map((r) => [r.sellable, r.short])).toEqual([[6, false], [1, false], [1, true]]);
+  });
   it('bán gói: mũi thứ k theo ngày là đủ khi k ≤ số còn bán được; bỏ mũi sau hạn giữ hàng', () => {
     const rows = packStockRows([dose('3', 'a', '2027-02-10', 3), dose('1', 'a', '2026-12-22'), dose('2', 'b', '2027-01-05'), dose('4', 'a', '2027-03-10', 4)], availability([{ drugId: 'a', sellable: 1 }, { drugId: 'b', sellable: 0 }]));
     expect(rows.map((r) => [r.key, r.short])).toEqual([['1', false], ['2', true], ['3', true]]);
@@ -66,11 +70,11 @@ describe('cảnh báo thiếu hàng', () => {
 describe('bản in', () => {
   const now = new Date('2026-12-22T02:14:00Z');
   it('nhu cầu: mỗi dòng và dòng tổng đủ cột; ẩn chi nhánh khi công ty chỉ có một', () => {
-    const plan = { from: TODAY, to: '2027-03-21', summary: { stock: 3, incoming: 10, pack: 14, single: 12, reserve: 3, order: 16 }, rows: [{ drugId: 'a', drugName: 'Prevenar 13', vaccineName: 'Phế cầu', stock: 3, incoming: 10, incomingDate: '2027-01-05', pack: 14, single: 12, reserve: 3, order: 16, runOutDate: '2026-12-31' }] } as unknown as VaccinePlan;
+    const plan = { from: TODAY, to: '2027-03-21', summary: { stock: 3, incoming: 10, pack: 14, single: 12, reserve: 3, order: 16 }, rows: [{ drugId: 'a', drugName: 'Prevenar 13', vaccineName: 'Phế cầu', stock: 3, expiring: 2, incoming: 10, incomingDate: '2027-01-05', pack: 14, single: 12, reserve: 3, order: 16, runOutDate: '2026-12-31' }] } as unknown as VaccinePlan;
     const spec = buildVaccinePlanPrintSpec(plan, null, now);
     expect(spec.subtitleLines).toEqual(['Từ 22/12/2026 đến 21/03/2027']);
     const [s] = spec.sections;
-    expect(s!.rows[0]).toEqual(['Phế cầu\nPrevenar 13', '3', '10\nvề 05/01/2027', '14', '12', '3', '16', '31/12/2026', 'Cần đặt']);
+    expect(s!.rows[0]).toEqual(['Phế cầu\nPrevenar 13', '3\n2 sẽ hết hạn', '10\nvề 05/01/2027', '14', '12', '3', '16', '31/12/2026', 'Cần đặt']);
     expect(s!.totalRows![0]).toHaveLength(s!.columns.length);
   });
   it('dự toán: cột theo từng khoảng, số dự toán và chi nhánh ở đầu, ô ký người lập và người duyệt', () => {

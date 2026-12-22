@@ -9,21 +9,23 @@ export interface PackStockDose {
   plannedDate: string;
 }
 export interface PackStockRow extends PackStockDose {
+  /** Số liều còn dùng được vào ngày của mũi, trước khi trừ gói đang bán. */
   sellable: number;
   short: boolean;
 }
 
-/** Các mũi của gói đang bán đến hạn trong số ngày giữ hàng: mũi thứ k (theo ngày) của một sản phẩm là đủ khi k không vượt số còn bán được. */
+/** Các mũi của gói đang bán đến hạn trong số ngày giữ hàng: theo thứ tự ngày, mỗi mũi lấy một liều ở lô hết hạn sớm nhất mà còn hạn vào ngày đó; không còn liều nào thì thiếu. */
 export function packStockRows(doses: readonly PackStockDose[], availability: VaccineAvailability): PackStockRow[] {
-  const sellable = new Map(availability.items.map((i) => [i.drugId, i.sellable]));
-  const used = new Map<string, number>();
+  const items = new Map(availability.items.map((i) => [i.drugId, { freeLots: i.freeLots, left: i.freeLots.map((l) => ({ ...l })) }]));
+  const usable = (expiryDate: string | null, date: string) => expiryDate === null || expiryDate >= date;
   return doses
-    .filter((d) => d.plannedDate <= availability.until && sellable.has(d.drugId))
+    .filter((d) => d.plannedDate <= availability.until && items.has(d.drugId))
     .sort((a, b) => a.plannedDate.localeCompare(b.plannedDate) || a.vaccineName.localeCompare(b.vaccineName, 'vi') || a.doseNo - b.doseNo)
     .map((d) => {
-      const nth = (used.get(d.drugId) ?? 0) + 1;
-      used.set(d.drugId, nth);
-      return { ...d, sellable: sellable.get(d.drugId)!, short: nth > sellable.get(d.drugId)! };
+      const { freeLots, left } = items.get(d.drugId)!;
+      const lot = left.find((l) => l.quantity > 0 && usable(l.expiryDate, d.plannedDate));
+      if (lot) lot.quantity -= 1;
+      return { ...d, sellable: freeLots.reduce((s, l) => (usable(l.expiryDate, d.plannedDate) ? s + l.quantity : s), 0), short: !lot };
     });
 }
 

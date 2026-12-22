@@ -8,6 +8,7 @@ import { formatCount } from '../report/operations/operations-model';
 import { ReportGridTable } from '../report/ReportGridTable';
 import { TwoLineCell } from '../report/vaccination/VaccinationReportParts';
 import { PlanDialogShell } from './PlanDialogShell';
+import { StockWarningBox } from './StockWarningBox';
 import type { PlanQueryParams } from './vaccine-plan.api';
 import { useVaccinePlanDetailQuery } from './vaccine-plan.queries';
 import { sliceLabel } from './vaccine-plan-model';
@@ -42,18 +43,24 @@ export function PlanDetailDialog({ row, params, onClose }: { row: VaccinePlanRow
             <ReportGridTable
               ariaLabel="Nhu cầu theo tháng"
               minWidth={640}
-              columns={[{ header: 'Tháng', width: 'minmax(130px, 1.4fr)' }, num('Tồn đầu'), num('Hàng về'), num('Mũi của gói'), num('Tiêm lẻ'), num('Cuối tháng')]}
+              columns={[{ header: 'Tháng', width: 'minmax(130px, 1.4fr)' }, num('Tồn đầu'), num('Hàng về'), num('Mũi của gói'), num('Tiêm lẻ'), ...(d.expiring > 0 ? [num('Hết hạn')] : []), num('Cuối tháng')]}
               rows={d.slices.map((s) => [
                 sliceLabel(s),
                 formatCount(s.opening),
                 formatCount(s.arriving),
                 formatCount(s.pack),
                 formatCount(s.single),
+                ...(d.expiring > 0 ? [formatCount(s.expiring)] : []),
                 s.shortage > 0 ? <span key="c" className="font-semibold text-rose-700">Thiếu {formatCount(s.shortage)}</span> : formatCount(s.closing),
               ])}
             />
           </SectionCard>
           <SectionCard title="Lô đang có" hint={`${formatCount(d.lots.reduce((s, l) => s + l.quantity, 0))} liều`}>
+            {d.expiring > 0 && (
+              <div className="px-4 pt-3">
+                <StockWarningBox strong={`${formatCount(d.expiring)} liều sẽ hết hạn trước khi dùng tới.`} text="Nên ưu tiên dùng hoặc đổi trả." />
+              </div>
+            )}
             <ReportGridTable
               ariaLabel="Lô đang có"
               minWidth={520}

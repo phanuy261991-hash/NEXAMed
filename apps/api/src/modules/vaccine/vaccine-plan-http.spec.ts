@@ -57,9 +57,9 @@ describe('HTTP e2e — Kế hoạch vắc-xin (/api/v1/vaccine-plan)', () => {
   const rowOf = async (drugId: string, query: object = {}, token = admin) => (await plan(query, token)).rows.find((r) => r.drugId === drugId);
   const available = async (drugId: string, token = admin) => (ok(await get('/availability/pack-sale', { drugIds: drugId }, token)).body.data as VaccineAvailability).items[0]!;
 
-  async function receive(drugId: string, quantity: number): Promise<string> {
+  async function receive(drugId: string, quantity: number, expiryDate = '2099-01-31'): Promise<string> {
     const lot = `LO-${randomUUID().slice(0, 6)}`;
-    const receipt = await post('inventory/receipts', admin, { warehouseId, receiptType: 'PURCHASE', supplierId, lines: [{ drugId, unitCode: 'LIEU', quantity, unitCost: 100_000, batchNo: lot, expiryDate: '2099-01-31' }] });
+    const receipt = await post('inventory/receipts', admin, { warehouseId, receiptType: 'PURCHASE', supplierId, lines: [{ drugId, unitCode: 'LIEU', quantity, unitCost: 100_000, batchNo: lot, expiryDate }] });
     await post(`inventory/receipts/${receipt.id}/approve`, admin, { version: receipt.version });
     return lot;
   }
@@ -193,7 +193,7 @@ describe('HTTP e2e — Kế hoạch vắc-xin (/api/v1/vaccine-plan)', () => {
     expect(p).toMatchObject({ from: vnDay(), to: vnDay(89), branchId: branchA, isCurrentBranch: true });
     expect(p.rows[0]).toMatchObject({ drugId: pcv.drugId, vaccineName: pcv.name, stock: 3, incoming: 0, incomingDate: null, pack: 5, single: 0, reserve: 1, order: 3, runOutDate: vnDay(40), unitCost: 100_000, supplierId });
     expect(p.rows[1]).toMatchObject({ drugId: flu.drugId, stock: 20, pack: 0, order: 0, runOutDate: null });
-    expect(p.summary).toEqual({ pack: 5, stock: 23, incoming: 0, single: 0, reserve: 1, order: 3, orderVaccines: 1, amount: 300_000, unpricedVaccines: 0 });
+    expect(p.summary).toEqual({ pack: 5, stock: 23, expiring: 0, incoming: 0, single: 0, reserve: 1, order: 3, orderVaccines: 1, amount: 300_000, unpricedVaccines: 0 });
     expect((await plan({ status: 'NEED' })).rows.map((r) => r.drugId)).toEqual([pcv.drugId]);
     expect(await plan({ status: 'ENOUGH' })).toMatchObject({ summary: { stock: 20, order: 0 }, rows: [{ drugId: flu.drugId }] });
     expect(await rowOf(pcv.drugId, { period: '1M', reserve: 0 })).toMatchObject({ pack: 2, reserve: 0, order: 0, runOutDate: null });
@@ -213,8 +213,8 @@ describe('HTTP e2e — Kế hoạch vắc-xin (/api/v1/vaccine-plan)', () => {
     const res = ok(await get('/availability/pack-sale', { drugIds: `${pcv.drugId},${flu.drugId}` }, receptionist)).body.data as VaccineAvailability;
     expect(res).toMatchObject({ holdDays: 60, until: vnDay(60) });
     expect(res.items).toEqual([
-      { drugId: pcv.drugId, stock: 3, held: 4, sellable: 0, arrivalDate: null },
-      { drugId: flu.drugId, stock: 20, held: 0, sellable: 20, arrivalDate: null },
+      { drugId: pcv.drugId, stock: 3, held: 4, sellable: 0, freeLots: [], arrivalDate: null },
+      { drugId: flu.drugId, stock: 20, held: 0, sellable: 20, freeLots: [{ expiryDate: '2099-01-31', quantity: 20 }], arrivalDate: null },
     ]);
     const setting = (days: number) => http().patch('/api/v1/clinic-settings').set(authed(admin)).send({ vaccineStockHoldDays: days });
     ok(await setting(20));
@@ -373,7 +373,7 @@ describe('HTTP e2e — Kế hoạch vắc-xin (/api/v1/vaccine-plan)', () => {
     };
     const findRow = (ws: ExcelJS.Worksheet, name: string) => ws.getSheetValues().find((v) => Array.isArray(v) && v.includes(name)) as unknown[];
     const row = (await rowOf(pcv.drugId))!;
-    expect(findRow(await load('/export'), pcv.name).slice(3, 5)).toEqual([row.stock, row.incoming]);
+    expect(findRow(await load('/export'), pcv.name).slice(3, 6)).toEqual([row.stock, row.expiring, row.incoming]);
     const ws = await load(`/estimates/${estimate.id}/export`);
     expect(ws.name).toBe(estimate.estimateNo);
     expect(findRow(ws, pcv.name).slice(1)).toEqual([1, pcv.name, 'Phế cầu SP', 1, 2, 1, 1, 5, 2, 8, 100_000, 800_000]);
@@ -381,6 +381,19 @@ describe('HTTP e2e — Kế hoạch vắc-xin (/api/v1/vaccine-plan)', () => {
     const audits = await privileged.auditLog.findMany({ where: { tenantId: fixture.tenantA.id, OR: [{ action: { startsWith: 'vaccine_plan.' } }, { action: { startsWith: 'vaccine_estimate.' } }] } });
     expect(new Set(audits.map((a) => a.action))).toEqual(new Set(['vaccine_plan.exported', 'vaccine_estimate.created', 'vaccine_estimate.updated', 'vaccine_estimate.ordered', 'vaccine_estimate.exported']));
     expect(JSON.stringify(audits.map((a) => a.afterJson))).not.toContain('Trần');
+  });
+
+  it('lô hết hạn giữa kỳ: chỉ tính phần dùng kịp ở số cần đặt, chi tiết, dự toán và số còn bán được', async () => {
+    const lateVaccine = await createVaccine('Sởi', 1, 1);
+    await receive(lateVaccine.drugId, 9, vnDay(20));
+    const row = (await rowOf(lateVaccine.drugId))!;
+    expect(row).toMatchObject({ stock: 10, expiring: 9, pack: 0, order: 0 });
+    const d = ok(await get(`/products/${lateVaccine.drugId}`)).body.data as VaccinePlanDetail;
+    expect(d.expiring).toBe(9);
+    expect(d.slices.map((s) => [s.opening, s.expiring, s.closing])).toEqual([[10, 9, 1], [1, 0, 1], [1, 0, 1]]);
+    expect(await available(lateVaccine.drugId)).toMatchObject({ stock: 10, sellable: 10, freeLots: [{ expiryDate: vnDay(20), quantity: 9 }, { expiryDate: '2099-01-31', quantity: 1 }] });
+    const e = ok(await http().post(`${BASE}/estimates`).set(authed(admin)).send({ period: '3M', single: 'NONE', reserve: 0, drugIds: [lateVaccine.drugId] })).body.data as VaccineEstimateDetail;
+    expect(e.lines[0]).toMatchObject({ supply: 1, need: 0, orderQuantity: 0 });
   });
 
   it('gói Tiêm chủng tắt → 409 MODULE_NOT_ENABLED', async () => {

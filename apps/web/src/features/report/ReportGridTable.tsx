@@ -10,7 +10,7 @@ const WINDOW_DEFAULT_HEIGHT_CLASS = 'max-h-[65vh]';
 const ROW_ESTIMATE_PX = 44;
 
 /**
- * Bảng lưới của báo cáo điều hành (mockup đã duyệt): đầu bảng chữ HOA nhỏ nền trắng, dòng cách nhau bằng đường kẻ rất mảnh, dòng cộng nền xám nhạt. Đầu bảng và mọi dòng dùng CÙNG
+ * Bảng lưới của báo cáo điều hành (mockup đã duyệt): đầu bảng chữ 13px đậm vừa, KHÔNG viết hoa (ui-guidelines mục 9f), nền trắng, dòng cách nhau bằng đường kẻ rất mảnh, dòng cộng nền xám nhạt. Đầu bảng và mọi dòng dùng CÙNG
  * `gridTemplateColumns` và CÙNG khoảng cách cột nên luôn thẳng hàng (ui-guidelines mục 9). Hẹp hơn `minWidth` thì cuộn ngang trong khung. Nhận ô dạng `ReactNode` để nơi gọi tự tô màu/thanh tỉ lệ.
  */
 export interface ReportGridColumn {
@@ -45,7 +45,7 @@ export function ReportGridTable({
   emptyText,
   maxBodyHeightClass,
 }: {
-  /** Hàng nhóm cột trên đầu bảng (ví dụ "GHI NHẬN" gộp 5 cột); tổng `span` phải bằng số cột. */
+  /** Hàng nhóm cột trên đầu bảng (ví dụ "Ghi nhận" gộp 5 cột); tổng `span` phải bằng số cột. */
   groupHeaders?: readonly ReportGridGroupHeader[];
   columns: readonly ReportGridColumn[];
   rows: readonly ReactNode[][];
@@ -76,7 +76,7 @@ export function ReportGridTable({
     <div className="scroll-hover overflow-x-auto">
       <div role="table" aria-label={ariaLabel} style={minWidth > 0 ? { minWidth } : undefined}>
         {groupHeaders && (
-          <div role="presentation" style={{ gridTemplateColumns: template }} className="grid gap-x-3 px-4 pb-0.5 pt-3 text-[13px] font-semibold uppercase tracking-wide">
+          <div role="presentation" style={{ gridTemplateColumns: template }} className="grid gap-x-3 px-4 pb-0.5 pt-3 text-[13px] font-semibold">
             {groupHeaders.map((g, i) => (
               <div key={i} style={{ gridColumn: `span ${g.span}` }} className={g.label ? `border-b-2 pb-1 ${GROUP_TONE_CLASS[g.tone ?? 'slate']}` : undefined}>
                 {g.label}
@@ -84,7 +84,7 @@ export function ReportGridTable({
             ))}
           </div>
         )}
-        <div role="row" style={{ gridTemplateColumns: template }} className="grid gap-x-3 border-b border-slate-100 px-4 py-2.5 text-[13px] font-semibold uppercase tracking-wide text-slate-800">
+        <div role="row" style={{ gridTemplateColumns: template }} className="grid gap-x-3 border-b border-slate-100 px-4 py-2.5 text-[13px] font-semibold text-slate-800">
           {columns.map((c) => (
             <div key={c.header} role="columnheader" className={cell(c)}>
               {c.headerNode ?? c.header}

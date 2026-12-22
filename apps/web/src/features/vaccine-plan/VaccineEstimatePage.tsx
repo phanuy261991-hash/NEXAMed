@@ -177,16 +177,16 @@ function EstimateView({ estimate: e, onReload }: { estimate: VaccineEstimateDeta
         <SectionCard title="Vắc-xin cần trong kỳ" hint="Liều, đồng">
           <ReportGridTable
             ariaLabel="Vắc-xin cần trong kỳ"
-            minWidth={820 + e.slices.length * 96}
+            minWidth={710 + e.slices.length * 76}
             columns={[
-              { header: 'Vắc-xin', width: 'minmax(170px, 2fr)' },
-              ...e.slices.map((s) => num(sliceLabel(s), 'minmax(84px, 1fr)')),
-              num('Dự phòng', 'minmax(72px, 0.8fr)'),
-              num('Tổng cần', 'minmax(72px, 0.8fr)'),
-              num('Tồn và đang đặt', 'minmax(90px, 1fr)'),
-              num('Cần đặt', '92px'),
-              num('Đơn giá', 'minmax(90px, 1fr)'),
-              num('Thành tiền', 'minmax(110px, 1.1fr)'),
+              { header: 'Vắc-xin', width: 'minmax(140px, 2fr)' },
+              ...e.slices.map((s) => ({ ...num(sliceLabel(s), 'minmax(64px, 1fr)'), headerNode: <SliceHeader label={sliceLabel(s)} oneLine={e.slices.length <= 3} /> })),
+              num('Dự phòng', 'minmax(64px, 0.8fr)'),
+              num('Tổng cần', 'minmax(64px, 0.8fr)'),
+              num('Tồn và đang đặt', 'minmax(78px, 1fr)'),
+              num('Cần đặt', '76px'),
+              num('Đơn giá', 'minmax(84px, 1fr)'),
+              num('Thành tiền', 'minmax(100px, 1.1fr)'),
             ]}
             rows={current.lines.map((l) => [
               <TwoLineCell key="v" main={l.vaccineName} sub={l.drugName} />,
@@ -235,6 +235,17 @@ function EstimateView({ estimate: e, onReload }: { estimate: VaccineEstimateDeta
           }}
         />
       )}
+    </>
+  );
+}
+
+/** Đầu cột một khoảng ngày: ít khoảng thì một dòng ở màn từ 1440, còn lại luôn hai dòng để các cột xuống dòng giống nhau. */
+function SliceHeader({ label, oneLine }: { label: string; oneLine: boolean }) {
+  const [from, to] = label.split(' – ');
+  const line = `block whitespace-nowrap ${oneLine ? 'min-[1440px]:inline' : ''}`;
+  return (
+    <>
+      <span className={line}>{from} –</span> <span className={line}>{to}</span>
     </>
   );
 }

@@ -11,10 +11,10 @@ import {
   computeVaccinePlan,
   convertToBaseUnitQuantity,
   diffDateStrings,
+  freeVaccineLots,
   getVietnamDateString,
   isValidDateString,
   vaccinePlanSliceDays,
-  vaccineSellable,
   vietnamDayStartUtc,
   type ClinicConfigReaderPort,
   type DoctorDirectoryPort,
@@ -68,6 +68,7 @@ const ESTIMATE_LIST_LIMIT = 200;
 const viDate = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
 const toDate = (d: string) => new Date(`${d}T00:00:00Z`);
 const toDateOnly = (d: Date) => d.toISOString().slice(0, 10);
+const stockOf = (lots: readonly { quantity: number }[]) => lots.reduce((s, l) => s + l.quantity, 0);
 const lineAmount = (quantity: number, unitCost: number | null) => (unitCost === null ? 0 : quantity * unitCost);
 
 /**
@@ -119,7 +120,7 @@ export class VaccinePlanService {
   /** Dữ liệu vào của công thức cho mọi mặt hàng vắc-xin (hoặc chỉ `drugIds`). */
   private async loadInputs(tx: Prisma.TransactionClient, tenantId: string, branchId: string, period: Period, params: PlanParams, drugIds: readonly string[] | null) {
     const products = (await this.repository.listProducts(tx, tenantId)).filter((p) => drugIds === null || drugIds.includes(p.drugId));
-    const stock = await this.repository.usableStock(tx, tenantId, branchId, period.from, drugIds);
+    const lots = await this.repository.usableLots(tx, tenantId, branchId, period.from, drugIds);
     const demand = await this.repository.packDemand(tx, tenantId, branchId, period.from, period.to, drugIds);
     const since = vietnamDayStartUtc(addDaysToDateString(period.from, 1 - VACCINE_PLAN_SINGLE_LOOKBACK_DAYS)!);
     const singles = params.single === 'AVERAGE' ? await this.repository.singleCounts(tx, tenantId, branchId, since, drugIds) : new Map<string, number>();
@@ -129,13 +130,13 @@ export class VaccinePlanService {
     return products.map((product) => {
       const input: VaccinePlanInput = {
         ...period,
-        stock: stock.get(product.drugId) ?? 0,
+        lots: lots.get(product.drugId) ?? [],
         incoming: incoming.get(product.drugId) ?? [],
         packDates: packDates.get(product.drugId) ?? [],
         singleLast90Days: singles.get(product.drugId) ?? 0,
         reservePercent: params.reserve,
       };
-      return { product, input, result: computeVaccinePlan(input) };
+      return { product, stock: stockOf(input.lots), result: computeVaccinePlan(input) };
     });
   }
 
@@ -143,7 +144,7 @@ export class VaccinePlanService {
 
   private toRow(product: PlanProductRow, stock: number, r: ReturnType<typeof computeVaccinePlan>, supplierId: string | null): VaccinePlanRow {
     const { drugId, drugName, unitCost, vaccineId, vaccineName } = product;
-    return { drugId, drugName, unitCost, vaccineId, vaccineName, stock, incoming: r.incoming, incomingDate: r.incomingDate, pack: r.pack, single: r.single, reserve: r.reserve, order: r.order, runOutDate: r.runOutDate, supplierId };
+    return { drugId, drugName, unitCost, vaccineId, vaccineName, stock, expiring: r.expiring, incoming: r.incoming, incomingDate: r.incomingDate, pack: r.pack, single: r.single, reserve: r.reserve, order: r.order, runOutDate: r.runOutDate, supplierId };
   }
 
   async getPlan(actor: Actor, query: VaccinePlanQuery, now: Date = new Date()): Promise<{ plan: VaccinePlan; scope: ReportBranchScope }> {
@@ -155,7 +156,7 @@ export class VaccinePlanService {
       return { items: loaded, suppliers: await this.repository.lastSuppliers(tx, actor.tenantId, loaded.filter((i) => i.result.need > 0).map((i) => i.product.drugId)) };
     });
     const rows = items
-      .map((i) => this.toRow(i.product, i.input.stock, i.result, suppliers.get(i.product.drugId) ?? null))
+      .map((i) => this.toRow(i.product, i.stock, i.result, suppliers.get(i.product.drugId) ?? null))
       .filter((r) => r.stock + r.incoming + r.pack + r.single > 0 && (query.status === 'ALL' || (query.status === 'NEED') === r.order > 0))
       // Cần đặt trước, hết hàng sớm trước; còn lại theo tên.
       .sort((a, b) => Number(b.order > 0) - Number(a.order > 0) || (a.runOutDate ?? '9999').localeCompare(b.runOutDate ?? '9999') || a.vaccineName.localeCompare(b.vaccineName, 'vi') || a.drugName.localeCompare(b.drugName, 'vi'));
@@ -170,6 +171,7 @@ export class VaccinePlanService {
       summary: {
         pack: sum((r) => r.pack),
         stock: sum((r) => r.stock),
+        expiring: sum((r) => r.expiring),
         incoming: sum((r) => r.incoming),
         single: sum((r) => r.single),
         reserve: sum((r) => r.reserve),
@@ -194,6 +196,7 @@ export class VaccinePlanService {
         drugName: item.product.drugName,
         vaccineName: item.product.vaccineName,
         slices: item.result.slices,
+        expiring: item.result.expiring,
         lots: await this.repository.listLots(tx, actor.tenantId, branchId, period.from, drugId),
         heldTotal: item.result.pack,
         held: await this.repository.listHeld(tx, actor.tenantId, branchId, period.from, period.to, drugId, HELD_LIST_LIMIT),
@@ -228,12 +231,13 @@ export class VaccinePlanService {
           includeSingle: dto.single === 'AVERAGE',
           reservePercent: dto.reserve,
         },
-        items.map(({ product, input, result }) => ({
+        items.map(({ product, stock, result }) => ({
           vaccineId: product.vaccineId,
           drugId: product.drugId,
           sliceNeeds: result.slices.map((s) => s.pack + s.single),
           reserveQuantity: result.reserve,
-          stockQuantity: input.stock,
+          // Chỉ phần dùng kịp trước hạn, để Tổng cần − Tồn và đang đặt = Cần đặt.
+          stockQuantity: stock - result.expiring,
           incomingQuantity: result.incoming,
           orderQuantity: result.order,
           unitCost: product.unitCost === null ? null : BigInt(product.unitCost),
@@ -366,7 +370,7 @@ export class VaccinePlanService {
     const today = getVietnamDateString(now);
     const until = addDaysToDateString(today, holdDays)!;
     return this.unitOfWork.runInTenantScope(actor.tenantId, async (tx) => {
-      const stock = await this.repository.usableStock(tx, actor.tenantId, branchId, today, drugIds);
+      const lots = await this.repository.usableLots(tx, actor.tenantId, branchId, today, drugIds);
       const demand = await this.repository.packDemand(tx, actor.tenantId, branchId, today, until, drugIds);
       const singles = await this.repository.openSingleOrders(tx, actor.tenantId, branchId, drugIds);
       const incoming = await this.repository.listIncoming(tx, actor.tenantId, branchId, drugIds);
@@ -374,11 +378,12 @@ export class VaccinePlanService {
         holdDays,
         until,
         items: drugIds.map((drugId) => {
-          const onHand = stock.get(drugId) ?? 0;
-          const held = demand.reduce((s, d) => (d.drugId === drugId ? s + d.count : s), singles.get(drugId) ?? 0);
+          const onHand = lots.get(drugId) ?? [];
+          const heldDates = [...new Array<string>(singles.get(drugId) ?? 0).fill(today), ...demand.flatMap((d) => (d.drugId === drugId ? new Array<string>(d.count).fill(d.date) : []))];
+          const freeLots = freeVaccineLots(onHand, heldDates);
           // Hẹn giao đã qua thì không báo ngày (không chắc khi nào về).
           const dates = incoming.flatMap((i) => (i.drugId === drugId && i.date !== null && i.date >= today ? [i.date] : [])).sort();
-          return { drugId, stock: onHand, held, sellable: vaccineSellable(onHand, held), arrivalDate: dates[0] ?? null };
+          return { drugId, stock: stockOf(onHand), held: heldDates.length, sellable: stockOf(freeLots), freeLots, arrivalDate: dates[0] ?? null };
         }),
       };
     });

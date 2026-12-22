@@ -166,7 +166,7 @@ async function overflowX(page) {
     check('mức giảm tô đỏ (T2: ▼ 11,1%)', downCell === 'rgb(199, 0, 54)', downCell);
     const footer = (await table.locator('[role="row"]').last().innerText()).replace(/\s+/g, ' ');
     check('dòng cộng ghi "Cộng 10 tháng"', footer.includes('Cộng 10 tháng'), footer.slice(0, 80));
-    check('có hai nhãn nhóm cột "GHI NHẬN · theo ngày khám" và "THỰC THU · theo ngày thu"', (await page.locator('text=/GHI NHẬN · theo ngày khám, đã trừ chiết khấu/').count()) === 1 && (await page.locator('text=/THỰC THU · theo ngày thu/').count()) === 1);
+    check('có hai nhãn nhóm cột "Ghi nhận · theo ngày khám" và "Thực thu · theo ngày thu"', (await page.locator('text=/Ghi nhận · theo ngày khám, đã trừ chiết khấu/').count()) === 1 && (await page.locator('text=/Thực thu · theo ngày thu/').count()) === 1);
     check('không có chú thích duyệt mockup trong giao diện', (await page.locator('text=/TRƯỜNG MỚI|mockup|hint-placeholder/i').count()) === 0);
     await page.screenshot({ path: path.join(OUT, 'theo-ky.png'), fullPage: true });
     await page.unroute('**/api/v1/reports/revenue/by-period?*');

@@ -7,6 +7,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
+const { sweepScreens } = require('./lib-screen-sweep.cjs');
 
 const WEB = process.env.UI_AUDIT_WEB || 'http://localhost:5174';
 const TENANT = process.env.UI_AUDIT_TENANT || '01a269a1-afaa-725a-af13-567938a5b813';
@@ -94,6 +95,11 @@ const PACKS = {
   await page.route(/\/config\.json/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ apiBaseUrl: '', tenantId: TENANT }) }));
   const main = async () => flat(await page.locator('main').last().innerText());
   const shot = (name) => page.screenshot({ path: path.join(OUT, `${name}.png`) });
+  /** Giữ nguyên trạng thái đang mở, đo ở 10 cỡ màn hình. */
+  const sweep = async (name, label) => {
+    const problems = await sweepScreens(page, { shotDir: OUT, name });
+    check(`10 cỡ màn hình · ${label}`, problems.length === 0, problems.slice(0, 12).join(' | '));
+  };
   const tab = async (name) => {
     await page.getByRole('tab', { name, exact: true }).click();
     await page.waitForTimeout(100);
@@ -177,6 +183,7 @@ const PACKS = {
     check('Mũi đã tiêm: KPI đúng mockup', ['121 ▲ 8,0% so với kỳ trước', '74 Trung bình 1,6 mũi mỗi người', '80 66,1% tổng số mũi', '41 33,9% tổng số mũi'].every((s) => t.includes(s)), t.slice(0, 400));
     check('Mũi đã tiêm: 3 bảng, dòng tổng, dấu –', ['Theo vắc-xin và mũi', 'Theo nhóm tuổi', 'Theo chi nhánh', 'Tổng cộng 60 39 17 5 80 41 121', 'Tổng cộng 74 121 100%', 'Dưới 2 tháng 5 6 5,0%', 'Quận 7 24 15 39', 'Cúm 14 6 – – 4 16 20'].every((s) => t.includes(s)), t.slice(400, 1500));
     await shot('mock-1');
+    await sweep('mock-1', 'Mũi đã tiêm');
     let p = await print('in-1');
     check('In Mũi đã tiêm: A4 dọc, đúng tiêu đề và dòng tóm tắt', p.landscape === false && ['Báo cáo mũi đã tiêm', 'Mũi đã tiêm: 121 · Người tiêm: 74 · Trong gói: 80 · Tiêm lẻ: 41', 'In lúc'].every((s) => p.text.includes(s)), `${p.landscape} ${p.text.slice(0, 200)}`);
 
@@ -185,6 +192,7 @@ const PACKS = {
     t = await main();
     check('Sổ tiêm: dòng đủ cột và badge', ['121 mũi', '22/12/2026 08:42', 'BN000412 · 14/06/2026', 'Phế cầu, mũi 1 Prevenar 13', 'PC26-0400 HSD 31/08/2027', 'Trong gói', 'Tiêm lẻ', 'Trần Thu Hà Quận 1', 'Đang theo dõi', 'Bình thường', 'Phản ứng nhẹ', 'Cần xử lý'].every((s) => t.includes(s)), t.slice(0, 600));
     await shot('mock-2');
+    await sweep('mock-2', 'Sổ tiêm');
     const scroller = page.locator('[role="table"][aria-label="Sổ tiêm chủng"]').locator('..');
     failMore = true;
     await scroller.evaluate((e) => e.scrollTo(0, e.scrollHeight));
@@ -233,6 +241,7 @@ const PACKS = {
     check('Không tiêm: KPI', ['Không tiêm 5 5,5% số mũi chỉ định', '500.000 2 mũi tiêm lẻ đã thu tiền', '4 3,3% số mũi đã tiêm', '1 0,8% số mũi đã tiêm'].every((s) => t.includes(s)), t.slice(0, 500));
     check('Không tiêm: bảng, thứ tự lý do, badge tiền', ['3 người về sớm hơn giờ theo dõi', 'Sốt 1 2 3 Hoãn 1 – 1 Người nhà từ chối – 1 1 Khác – – –', 'Đang theo dõi 2 1,7%', 'Sốt Đo 38,2°C Chờ hoàn 320.000', 'Trả về gói –', 'Đã hoàn 320.000', 'Chưa thu tiền', 'Cần xử lý Nổi mề đay'].every((s) => t.includes(s)), t.slice(500, 1800));
     await shot('mock-3');
+    await sweep('mock-3', 'Không tiêm và phản ứng');
     p = await print('in-3');
     check('In Không tiêm: đúng tiêu đề, có danh sách', ['Không tiêm và phản ứng sau tiêm', 'Ngô Hải Đăng', 'Nổi mề đay'].every((s) => p.text.includes(s)));
 
@@ -242,6 +251,7 @@ const PACKS = {
     check('Gói: KPI', ['12 Đã thu tiền', '221.600.000 Không tính gói đã hoàn', 'Tính đến hôm nay', 'Đến 21/01/2027'].every((s) => t.includes(s)), t.slice(0, 500));
     check('Gói: bảng gói + mũi cần gọi + badge', ['Theo ngày thu tiền', 'Tổng cộng 12 221.600.000 184 32 152', '2 quá hạn, 2 đến hạn trong 30 ngày', 'Chị Hồng 0900000214', 'Quá hạn 14 ngày Chưa có', 'Hôm nay', 'Còn 3 ngày', 'Đang hiện 4 trên 4 mũi'].every((s) => t.includes(s)), t.slice(500, 1800));
     await shot('mock-4');
+    await sweep('mock-4', 'Gói tiêm');
     p = await print('in-4');
     check('In Gói: có người nhà + số điện thoại', ['Mũi cần gọi nhắc', 'Chị Hồng', '0900000214', 'Quá hạn 14 ngày'].every((s) => p.text.includes(s)));
 

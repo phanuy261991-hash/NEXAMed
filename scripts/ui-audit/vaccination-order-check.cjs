@@ -10,6 +10,7 @@ const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
+const { sweepScreens } = require('./lib-screen-sweep.cjs');
 
 const TENANT = process.env.UI_AUDIT_TENANT || '01a269a1-afaa-725a-af13-567938a5b813';
 const OUT = process.env.UI_AUDIT_OUT || path.join(os.tmpdir(), 'vaccination-order-check');
@@ -203,6 +204,8 @@ async function setup() {
     const stockText = flat(await stockDialog.innerText());
     check('ký mũi lẻ hết hàng → hộp "Có thể thiếu vắc-xin", có tên sản phẩm, 2 nút', /đã hết hàng\.|đang giữ cho gói đã bán\./.test(stockText) && stockText.includes('Quay lại') && stockText.includes('Vẫn chỉ định') && !RAW.test(stockText), stockText);
     await shot('stock-warning.png');
+    const stockPr = await sweepScreens(page, { shotDir: OUT, name: 'stock-warning' });
+    check('10 cỡ màn hình · hộp "Có thể thiếu vắc-xin"', stockPr.length === 0, stockPr.slice(0, 12).join(' | '));
     await stockDialog.getByRole('button', { name: 'Quay lại' }).click();
     check('"Quay lại" → đóng hộp, chưa ký', (await stockDialog.count()) === 0 && (await signButton.isEnabled()));
 
@@ -235,6 +238,8 @@ async function setup() {
     const dlg = page.locator('form').filter({ hasText: 'Huỷ chỉ định tiêm' });
     await dlg.locator('#reason-confirm-text').fill('KIEM phụ huynh đổi ý');
     await dlg.getByRole('button', { name: 'Huỷ chỉ định' }).click();
+    // Chờ hộp thoại đóng (đã lưu xong): `getByText` khớp ngay với chính ô nhập lý do nên không dùng làm mốc chờ được.
+    await dlg.waitFor({ state: 'detached', timeout: 15000 });
     await page.getByText('KIEM phụ huynh đổi ý').waitFor({ timeout: 10000 });
     await page.waitForTimeout(300);
     const cancelText = flat(await page.locator('section[aria-label^="Phiếu chỉ định tiêm"]').first().innerText());

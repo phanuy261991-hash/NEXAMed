@@ -37427,6 +37427,7 @@ export interface paths {
                                 summary: {
                                     pack: number;
                                     stock: number;
+                                    expiring: number;
                                     incoming: number;
                                     single: number;
                                     reserve: number;
@@ -37443,6 +37444,7 @@ export interface paths {
                                     vaccineId: string;
                                     vaccineName: string;
                                     stock: number;
+                                    expiring: number;
                                     incoming: number;
                                     incomingDate: string | null;
                                     pack: number;
@@ -37692,9 +37694,11 @@ export interface paths {
                                     arriving: number;
                                     pack: number;
                                     single: number;
+                                    expiring: number;
                                     closing: number;
                                     shortage: number;
                                 }[];
+                                expiring: number;
                                 lots: {
                                     /** Format: uuid */
                                     batchId: string;
@@ -37997,6 +38001,10 @@ export interface paths {
                                     stock: number;
                                     held: number;
                                     sellable: number;
+                                    freeLots: {
+                                        expiryDate: string | null;
+                                        quantity: number;
+                                    }[];
                                     arrivalDate: string | null;
                                 }[];
                             };
@@ -38110,6 +38118,10 @@ export interface paths {
                                     stock: number;
                                     held: number;
                                     sellable: number;
+                                    freeLots: {
+                                        expiryDate: string | null;
+                                        quantity: number;
+                                    }[];
                                     arrivalDate: string | null;
                                 }[];
                             };

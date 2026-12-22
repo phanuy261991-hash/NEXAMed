@@ -99569,6 +99569,10 @@
                               "type": "integer",
                               "minimum": 0
                             },
+                            "expiring": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
                             "incoming": {
                               "type": "integer",
                               "minimum": 0
@@ -99601,6 +99605,7 @@
                           "required": [
                             "pack",
                             "stock",
+                            "expiring",
                             "incoming",
                             "single",
                             "reserve",
@@ -99630,6 +99635,10 @@
                                 "type": "string"
                               },
                               "stock": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "expiring": {
                                 "type": "integer",
                                 "minimum": 0
                               },
@@ -99688,6 +99697,7 @@
                               "vaccineId",
                               "vaccineName",
                               "stock",
+                              "expiring",
                               "incoming",
                               "incomingDate",
                               "pack",
@@ -100255,6 +100265,10 @@
                                 "type": "integer",
                                 "minimum": 0
                               },
+                              "expiring": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
                               "closing": {
                                 "type": "integer",
                                 "minimum": 0
@@ -100271,10 +100285,15 @@
                               "arriving",
                               "pack",
                               "single",
+                              "expiring",
                               "closing",
                               "shortage"
                             ]
                           }
+                        },
+                        "expiring": {
+                          "type": "integer",
+                          "minimum": 0
                         },
                         "lots": {
                           "type": "array",
@@ -100366,6 +100385,7 @@
                         "drugName",
                         "vaccineName",
                         "slices",
+                        "expiring",
                         "lots",
                         "heldTotal",
                         "held"
@@ -100939,6 +100959,29 @@
                                 "type": "integer",
                                 "minimum": 0
                               },
+                              "freeLots": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "expiryDate": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                    },
+                                    "quantity": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    }
+                                  },
+                                  "required": [
+                                    "expiryDate",
+                                    "quantity"
+                                  ]
+                                }
+                              },
                               "arrivalDate": {
                                 "type": [
                                   "string",
@@ -100952,6 +100995,7 @@
                               "stock",
                               "held",
                               "sellable",
+                              "freeLots",
                               "arrivalDate"
                             ]
                           }
@@ -101165,6 +101209,29 @@
                                 "type": "integer",
                                 "minimum": 0
                               },
+                              "freeLots": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "expiryDate": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                    },
+                                    "quantity": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    }
+                                  },
+                                  "required": [
+                                    "expiryDate",
+                                    "quantity"
+                                  ]
+                                }
+                              },
                               "arrivalDate": {
                                 "type": [
                                   "string",
@@ -101178,6 +101245,7 @@
                               "stock",
                               "held",
                               "sellable",
+                              "freeLots",
                               "arrivalDate"
                             ]
                           }

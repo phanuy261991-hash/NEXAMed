@@ -264,5 +264,5 @@ Migration `20261218100000_vaccination_observation`:
 Migration `20261222100000_vaccine_estimate` (viết tay, forward-only). Câu 1 chi nhánh: THEO CHI NHÁNH (`branch_id` NOT NULL, FK 2 cột); dòng kế thừa qua bảng cha.
 
 - **`vaccine_estimate`** — `estimate_no` (loại mã `VACCINE_ESTIMATE`, unique theo công ty), `name` 1–200, `note` ≤ 1000, `status` `DRAFT`/`ORDERED` (`ORDERED` khi và chỉ khi có `ordered_at` + `ordered_by`), `period_from`/`period_to`, `slice_days`, `include_single`, `reserve_percent` 0–100.
-- **`vaccine_estimate_line`** — một dòng một sản phẩm (unique một phần theo `drug_id`): chụp lúc lập `slice_needs integer[]`, `reserve_quantity`, `stock_quantity`, `incoming_quantity`, `unit_cost` (bigint, NULL = chưa có giá nhập); chỉ `order_quantity` sửa được khi còn `DRAFT`. Số lượng là liều.
+- **`vaccine_estimate_line`** — một dòng một sản phẩm (unique một phần theo `drug_id`): chụp lúc lập `slice_needs integer[]`, `reserve_quantity`, `stock_quantity` (tồn dùng kịp trước hạn = tồn − liều sẽ hết hạn trong kỳ), `incoming_quantity`, `unit_cost` (bigint, NULL = chưa có giá nhập); chỉ `order_quantity` sửa được khi còn `DRAFT`. Số lượng là liều.
 - Cả hai bảng đủ 8 cột bắt buộc, RLS `tenant_isolation`. Nhu cầu ở tab "Nhu cầu và đặt hàng" tính lúc đọc, không lưu.

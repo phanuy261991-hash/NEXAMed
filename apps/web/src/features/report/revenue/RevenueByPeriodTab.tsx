@@ -52,9 +52,9 @@ function Body({ report, from, to }: { report: RevenueByPeriodReport; from: strin
           minWidth={1180 + (groups.length - 4) * 104}
           groupHeaders={[
             { span: 1 },
-            { span: groups.length + 1, label: 'GHI NHẬN · theo ngày khám, đã trừ chiết khấu', tone: 'slate' },
+            { span: groups.length + 1, label: 'Ghi nhận · theo ngày khám, đã trừ chiết khấu', tone: 'slate' },
             { span: 1 },
-            { span: 2, label: 'THỰC THU · theo ngày thu', tone: 'green' },
+            { span: 2, label: 'Thực thu · theo ngày thu', tone: 'green' },
             { span: 1 },
           ]}
           columns={[

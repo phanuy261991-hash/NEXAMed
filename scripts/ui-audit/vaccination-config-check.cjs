@@ -10,6 +10,7 @@ const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
+const { sweepScreens } = require('./lib-screen-sweep.cjs');
 
 const TENANT = process.env.UI_AUDIT_TENANT;
 const OUT = process.env.UI_AUDIT_OUT || path.join(os.tmpdir(), 'vaccination-config-check');
@@ -140,6 +141,8 @@ async function setup() {
     check('giữ hàng 181 ngày → báo từ 1 đến 180 + Lưu khoá', flat(await main().innerText()).includes('Nhập số ngày giữ hàng từ 1 đến 180.') && (await main().getByRole('button', { name: 'Lưu' }).isDisabled()));
     await stockHold.fill('45');
     await page.screenshot({ path: path.join(OUT, 'cau-hinh-sua.png') });
+    const cfgPr = await sweepScreens(page, { shotDir: OUT, name: 'cau-hinh' });
+    check('10 cỡ màn hình · Cấu hình › Tiêm chủng', cfgPr.length === 0, cfgPr.slice(0, 12).join(' | '));
     // Lưu lỗi 503 (regex chỉ PATCH, KHÔNG ghi thật) → thông báo tiếng Việt, giữ số đang nhập.
     let blocked = 0;
     await page.route(SETTINGS, (r) => {

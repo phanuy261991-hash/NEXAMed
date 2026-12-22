@@ -30,9 +30,9 @@ function kpis({ summary: s }: VaccinationNotGivenReport): ReportKpiItem[] {
 const listHint = (shown: number, total: number): string => (shown < total ? `${formatCount(shown)} trên ${formatCount(total)} mũi` : `${formatCount(total)} mũi`);
 
 const right = (header: string, width = 'minmax(0, 1fr)') => ({ header, align: 'right' as const, width });
-const DATE_COLUMN = { header: 'Ngày', width: '92px' };
-const PATIENT_COLUMN = { header: 'Bệnh nhân', width: 'minmax(150px, 1.2fr)' };
-const VACCINE_COLUMN = { header: 'Vắc-xin và mũi', width: 'minmax(170px, 1.3fr)' };
+const DATE_COLUMN = { header: 'Ngày', width: '84px' };
+const PATIENT_COLUMN = { header: 'Bệnh nhân', width: 'minmax(140px, 1.2fr)' };
+const VACCINE_COLUMN = { header: 'Vắc-xin và mũi', width: 'minmax(150px, 1.3fr)' };
 
 function Body({ report }: { report: VaccinationNotGivenReport }) {
   const { summary: s, reasons } = report;
@@ -61,8 +61,8 @@ function Body({ report }: { report: VaccinationNotGivenReport }) {
       <ReportCard title="Danh sách không tiêm" hint={listHint(report.notGivenItems.length, s.notGiven)}>
         <ReportGridTable
           ariaLabel="Danh sách không tiêm"
-          minWidth={980}
-          columns={[DATE_COLUMN, PATIENT_COLUMN, VACCINE_COLUMN, { header: 'Hình thức', width: '104px' }, { header: 'Lý do', width: 'minmax(170px, 1.6fr)' }, { header: 'Tiền', width: '116px' }, right('Số tiền', '110px')]}
+          minWidth={960}
+          columns={[DATE_COLUMN, PATIENT_COLUMN, VACCINE_COLUMN, { header: 'Hình thức', width: '104px' }, { header: 'Lý do', width: 'minmax(150px, 1.6fr)' }, { header: 'Tiền', width: '116px' }, right('Số tiền', '110px')]}
           rows={report.notGivenItems.map((i) => [
             formatDobDisplay(i.date),
             <TwoLineCell key="p" main={i.patientName} sub={i.patientCode} />,
@@ -78,7 +78,7 @@ function Body({ report }: { report: VaccinationNotGivenReport }) {
       <ReportCard title="Danh sách phản ứng sau tiêm" hint={listHint(report.reactionItems.length, s.mild + s.severe)}>
         <ReportGridTable
           ariaLabel="Danh sách phản ứng sau tiêm"
-          minWidth={980}
+          minWidth={960}
           columns={[DATE_COLUMN, PATIENT_COLUMN, VACCINE_COLUMN, { header: 'Số lô', width: '120px' }, { header: 'Mức độ', width: '130px' }, { header: 'Mô tả', width: 'minmax(200px, 2fr)' }]}
           rows={report.reactionItems.map((i) => [
             formatDobDisplay(i.date),

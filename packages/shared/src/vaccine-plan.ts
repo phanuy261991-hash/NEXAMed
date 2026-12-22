@@ -37,6 +37,8 @@ export const vaccinePlanRowSchema = z.object({
   vaccineId: z.string().uuid(),
   vaccineName: z.string(),
   stock: count,
+  /** Trong `stock`, số liều sẽ hết hạn trong kỳ trước khi dùng tới (không trừ được nhu cầu). */
+  expiring: count,
   incoming: count,
   incomingDate: isoDate.nullable(),
   pack: count,
@@ -59,7 +61,7 @@ export const vaccinePlanSchema = z.object({
   branchName: z.string(),
   /** Chỉ lập dự toán và tạo đơn được cho chi nhánh đang làm. */
   isCurrentBranch: z.boolean(),
-  summary: z.object({ pack: count, stock: count, incoming: count, single: count, reserve: count, order: count, orderVaccines: count, amount: count, unpricedVaccines: count }),
+  summary: z.object({ pack: count, stock: count, expiring: count, incoming: count, single: count, reserve: count, order: count, orderVaccines: count, amount: count, unpricedVaccines: count }),
   rows: z.array(vaccinePlanRowSchema),
 });
 export type VaccinePlan = z.infer<typeof vaccinePlanSchema>;
@@ -68,7 +70,9 @@ export const vaccinePlanDetailSchema = z.object({
   drugId: z.string().uuid(),
   drugName: z.string(),
   vaccineName: z.string(),
-  slices: z.array(vaccinePlanSliceSchema.extend({ opening: count, arriving: count, pack: count, single: count, closing: count, shortage: count })),
+  slices: z.array(vaccinePlanSliceSchema.extend({ opening: count, arriving: count, pack: count, single: count, expiring: count, closing: count, shortage: count })),
+  /** Liều sẽ hết hạn trong kỳ trước khi dùng tới. */
+  expiring: count,
   lots: z.array(z.object({ batchId: z.string().uuid(), batchNo: z.string(), warehouseName: z.string(), expiryDate: isoDate.nullable(), quantity: count })),
   heldTotal: count,
   held: z.array(
@@ -128,7 +132,7 @@ export const vaccineEstimateLineSchema = z.object({
   sliceNeeds: z.array(count),
   reserve: count,
   need: count,
-  /** Tồn dùng được + đang đặt lúc lập bảng. */
+  /** Tồn dùng được (đã bỏ phần hết hạn trước khi dùng tới) + đang đặt, lúc lập bảng. */
   supply: count,
   orderQuantity: count,
   unitCost: count.nullable(),
@@ -195,6 +199,17 @@ export const vaccineAvailabilitySchema = z.object({
   /** Giữ hàng cho mũi gói đến hạn trong số ngày này (Cấu hình › Tiêm chủng). */
   holdDays: z.number().int(),
   until: isoDate,
-  items: z.array(z.object({ drugId: z.string().uuid(), stock: count, held: count, sellable: count, arrivalDate: isoDate.nullable() })),
+  items: z.array(
+    z.object({
+      drugId: z.string().uuid(),
+      stock: count,
+      held: count,
+      /** Tổng `freeLots`: số liều dùng được hôm nay ngoài phần đang giữ. */
+      sellable: count,
+      /** Phần còn bán được theo hạn dùng, hết hạn trước đứng trước: mũi hẹn sau hạn không dùng được lô đó. */
+      freeLots: z.array(z.object({ expiryDate: isoDate.nullable(), quantity: count })),
+      arrivalDate: isoDate.nullable(),
+    }),
+  ),
 });
 export type VaccineAvailability = z.infer<typeof vaccineAvailabilitySchema>;
