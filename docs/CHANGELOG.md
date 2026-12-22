@@ -2,6 +2,11 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 22/12/2026 — Phát hành `0.10.2`
+
+- Tag `v0.10.2` (`ac43806c`, bản dựng 550): lát 4d hoàn tiền mũi tiêm lẻ + sửa bố cục màn Bán gói tiêm. Gói giao khách `giao-khach-0.10.2` thay `0.10.1`.
+- Đã cài thử bản beta `0.10.2-beta.1` (bản dựng 548) nâng cấp từ `0.10.1` trên bản cài dev: có sao lưu, dịch vụ khoẻ. Gói chính thức chưa cài thử; luồng hoàn tiền chưa thao tác tay trên bản cài đóng gói.
+
 ## 19/12/2026 — Lát 4d: hoàn tiền mũi tiêm lẻ "Không tiêm được" (N4, #341)
 
 - Thu ngân hoàn tiền từng mũi tiêm lẻ đã thu mà điều dưỡng ghi "Không tiêm được": nút "Hoàn tiền tiêm chủng" ở chi tiết hoá đơn → hộp chọn mũi + "Hoàn về" (phương thức đã thu hoặc tự chia). Hoàn một phần giữ hoá đơn "Đã thu". Nhãn "Chờ hoàn tiền" ở danh sách Thu ngân và trên dòng hoá đơn. Dùng quyền "Khách không làm dịch vụ", không đổi schema.
