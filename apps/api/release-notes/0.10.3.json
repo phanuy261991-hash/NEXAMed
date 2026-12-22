@@ -1,0 +1,12 @@
+{
+  "version": "0.10.3",
+  "releasedAt": "2026-12-22",
+  "features": [],
+  "improvements": [
+    "Hoá đơn tiêm chủng: tiêu đề bảng ghi đúng \"Mũi tiêm lẻ bác sĩ chỉ định\"."
+  ],
+  "fixes": [
+    "Báo cáo ngày và báo cáo Doanh thu theo kỳ: hiện đủ nhóm \"Tiêm lẻ\", các nhóm cộng đúng bằng Tổng ghi nhận.",
+    "Trình cài đặt: máy không có ổ D vẫn cài được, thư mục sao lưu được gợi ý trên ổ có thật; khi không ghi được thư mục, thông báo bằng tiếng Việt dễ hiểu."
+  ]
+}
