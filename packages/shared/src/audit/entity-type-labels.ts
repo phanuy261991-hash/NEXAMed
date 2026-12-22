@@ -29,6 +29,8 @@ const ENTITY_TYPE_LABELS: Record<string, string> = {
   vaccination_order: 'Phiếu chỉ định tiêm',
   vaccination_record: 'Sổ tiêm',
   vaccination_observation: 'Theo dõi sau tiêm',
+  vaccine_estimate: 'Bảng dự toán vắc-xin',
+  vaccine_plan_export: 'Kế hoạch vắc-xin',
   vaccination_station_session: 'Phiên trực bàn tiêm',
   allergen: 'Dị nguyên',
   allergen_group: 'Nhóm dị nguyên',

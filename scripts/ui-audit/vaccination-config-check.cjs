@@ -84,7 +84,7 @@ async function setup() {
 (async () => {
   if (!TENANT) throw new Error('Đặt UI_AUDIT_TENANT=<uuid công ty thử>');
   const { token, settings, patient, pending } = await setup();
-  const original = { vaccinePackHoldDays: settings.vaccinePackHoldDays, vaccineDoseSoonDays: settings.vaccineDoseSoonDays };
+  const original = { vaccinePackHoldDays: settings.vaccinePackHoldDays, vaccineDoseSoonDays: settings.vaccineDoseSoonDays, vaccineStockHoldDays: settings.vaccineStockHoldDays };
   console.log(`dựng xong: BN ${patient.patientCode}, gói chờ thu ${pending.packNo}, cấu hình hiện tại ${JSON.stringify(original)}`);
 
   const browser = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
@@ -135,6 +135,11 @@ async function setup() {
     check('nhập 31 → báo "Nhập số ngày từ 1 đến 30." + Lưu khoá', t.includes('Nhập số ngày từ 1 đến 30.') && (await main().getByRole('button', { name: 'Lưu' }).isDisabled()));
     await hold.fill('5');
     await soon.fill('10');
+    const stockHold = main().locator('#vaccine-stock-hold-days');
+    await stockHold.fill('181');
+    check('giữ hàng 181 ngày → báo từ 1 đến 180 + Lưu khoá', flat(await main().innerText()).includes('Nhập số ngày giữ hàng từ 1 đến 180.') && (await main().getByRole('button', { name: 'Lưu' }).isDisabled()));
+    await stockHold.fill('45');
+    await page.screenshot({ path: path.join(OUT, 'cau-hinh-sua.png') });
     // Lưu lỗi 503 (regex chỉ PATCH, KHÔNG ghi thật) → thông báo tiếng Việt, giữ số đang nhập.
     let blocked = 0;
     await page.route(SETTINGS, (r) => {
@@ -154,12 +159,12 @@ async function setup() {
     t = flat(await main().innerText());
     check('Enter lưu thật → "Đã lưu cấu hình tiêm chủng.", hiện 5 ngày / 10 ngày', t.includes('Đã lưu cấu hình tiêm chủng.') && t.includes('5 ngày') && t.includes('10 ngày'), t.slice(t.indexOf('TỰ HUỶ')));
     const saved = await api('GET', '/clinic-settings', token);
-    check('máy chủ đã lưu 5 / 10', saved.vaccinePackHoldDays === 5 && saved.vaccineDoseSoonDays === 10);
+    check('máy chủ đã lưu 5 / 10 / 45', saved.vaccinePackHoldDays === 5 && saved.vaccineDoseSoonDays === 10 && saved.vaccineStockHoldDays === 45);
 
     // Hồ sơ: gói chờ thu + lần đổi chờ thu thêm ghi ngày tự huỷ theo số ngày mới.
     const holdUntil = dmy(addDays(vnToday(), 5));
     await page.goto(`${WEB}/patients/${patient.id}?tab=vaccination`);
-    await page.getByText(/Gói tiêm đã mua/).first().waitFor({ timeout: 15000 });
+    await page.getByText(/Gói tiêm đã mua/).first().click({ timeout: 15000 });
     await page.waitForLoadState('networkidle');
     t = flat(await main().innerText());
     check(`hồ sơ: gói chờ thu "Tự huỷ ${holdUntil}"`, t.includes(`Tự huỷ ${holdUntil}`), t.slice(0, 200));
@@ -198,7 +203,7 @@ async function setup() {
   } finally {
     await api('PATCH', '/clinic-settings', token, original).catch((e) => console.log('KHÔNG trả lại được cấu hình: ' + e.message));
     const back = await api('GET', '/clinic-settings', token);
-    check('trả cấu hình về như cũ', back.vaccinePackHoldDays === original.vaccinePackHoldDays && back.vaccineDoseSoonDays === original.vaccineDoseSoonDays, JSON.stringify(back).slice(0, 0));
+    check('trả cấu hình về như cũ', back.vaccinePackHoldDays === original.vaccinePackHoldDays && back.vaccineDoseSoonDays === original.vaccineDoseSoonDays && back.vaccineStockHoldDays === original.vaccineStockHoldDays, JSON.stringify(back).slice(0, 0));
     await browser.close();
     console.log(`\n${total - failed}/${total} ĐẠT${failed ? `, ${failed} LỖI` : ''}`);
     process.exit(failed ? 1 : 0);

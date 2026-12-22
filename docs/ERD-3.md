@@ -258,3 +258,11 @@ Migration `20261218100000_vaccination_observation`:
 - `vaccination_record` thêm: `observation_minutes` (CÓ khi và chỉ khi `source = 'CLINIC'`, chụp từ cấu hình lúc tiêm), `external_place` (chỉ mũi `EXTERNAL`, 1–200 ký tự), `note` (≤ 500). CHECK `external_check`: mũi nơi khác không có lượt khám, dòng chỉ định, sản phẩm, lô, phiếu xuất; `branch_id` NULL. CHECK `signed_check` (mọi dòng sổ đã ký), `amendment_reason_check`. Index `(tenant_id, branch_id, source)` cho màn Theo dõi.
 - `vaccination_observation` — hoàn thành theo dõi một mũi tại phòng khám, THEO CHI NHÁNH nơi tiêm (FK 2 cột). `confirm_no` (mã nghiệp vụ `VACCINATION_CONFIRM`, `XN-000001`), `observed_at`/`observed_by`, `reaction` `NORMAL`/`MILD`/`SEVERE` (khác `NORMAL` thì bắt buộc `reaction_note`), `early_leave_reason` (bắt buộc khi chưa đủ số phút — kiểm ở service). Đã ký là bất biến; đính chính = bản mới `supersedes_id` + `amendment_reason` (giữ `confirm_no`), bản cũ soft-delete. Unique một phần `(tenant_id, record_id)` và `(tenant_id, confirm_no)` khi `deleted_at IS NULL`. RLS `tenant_isolation`.
 - Đính chính sổ: mũi nơi khác sửa mọi ô; mũi tại phòng khám chỉ giờ tiêm (cùng ngày), vị trí, tình trạng sau tiêm và chỉ ở chi nhánh đã tiêm — bản ghi mới trỏ `supersedes_id`, bản theo dõi đi theo. Gộp hồ sơ chuyển cả mũi nơi khác.
+
+## Bảng dự toán vắc-xin — `vaccine_estimate`, `vaccine_estimate_line` (v2.24, `docs/DECISIONS.md` #345, 22/12/2026)
+
+Migration `20261222100000_vaccine_estimate` (viết tay, forward-only). Câu 1 chi nhánh: THEO CHI NHÁNH (`branch_id` NOT NULL, FK 2 cột); dòng kế thừa qua bảng cha.
+
+- **`vaccine_estimate`** — `estimate_no` (loại mã `VACCINE_ESTIMATE`, unique theo công ty), `name` 1–200, `note` ≤ 1000, `status` `DRAFT`/`ORDERED` (`ORDERED` khi và chỉ khi có `ordered_at` + `ordered_by`), `period_from`/`period_to`, `slice_days`, `include_single`, `reserve_percent` 0–100.
+- **`vaccine_estimate_line`** — một dòng một sản phẩm (unique một phần theo `drug_id`): chụp lúc lập `slice_needs integer[]`, `reserve_quantity`, `stock_quantity`, `incoming_quantity`, `unit_cost` (bigint, NULL = chưa có giá nhập); chỉ `order_quantity` sửa được khi còn `DRAFT`. Số lượng là liều.
+- Cả hai bảng đủ 8 cột bắt buộc, RLS `tenant_isolation`. Nhu cầu ở tab "Nhu cầu và đặt hàng" tính lúc đọc, không lưu.

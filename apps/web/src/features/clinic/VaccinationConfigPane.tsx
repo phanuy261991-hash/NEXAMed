@@ -12,9 +12,10 @@ import { ToggleSwitch } from '../../shared/ui/ToggleSwitch';
 import { useClinicSettingsQuery, useUpdateClinicSettingsMutation } from './clinic.queries';
 import { CONFIG_SECTION_BADGE, CONFIG_SECTION_BOX } from './config-pane-styles';
 
-/** Khớp `vaccineSettingDaysSchema`, `vaccineObservationMinutesSchema`, `vaccinePostAdviceSchema` ở `@nexamed/shared` (web không import giá trị từ shared). */
+/** Khớp `vaccineSettingDaysSchema`, `vaccineStockHoldDaysSchema`, `vaccineObservationMinutesSchema`, `vaccinePostAdviceSchema` ở `@nexamed/shared` (web không import giá trị từ shared). */
 const MIN_DAYS = 1;
 const MAX_DAYS = 30;
+const MAX_STOCK_HOLD_DAYS = 180;
 const MIN_WATCH_MINUTES = 15;
 const MAX_WATCH_MINUTES = 120;
 const ADVICE_MAX = 2000;
@@ -24,6 +25,7 @@ const inRange = (value: string, min: number, max: number) => {
   return value.trim() !== '' && Number.isInteger(n) && n >= min && n <= max;
 };
 const validDays = (value: string) => inRange(value, MIN_DAYS, MAX_DAYS);
+const validStockHold = (value: string) => inRange(value, MIN_DAYS, MAX_STOCK_HOLD_DAYS);
 const validMinutes = (value: string) => inRange(value, MIN_WATCH_MINUTES, MAX_WATCH_MINUTES);
 
 interface DaysRowProps {
@@ -97,6 +99,7 @@ export function VaccinationConfigPane() {
   const [editing, setEditing] = useState(false);
   const [holdDays, setHoldDays] = useState('');
   const [soonDays, setSoonDays] = useState('');
+  const [stockHoldDays, setStockHoldDays] = useState('');
   const [watchMinutes, setWatchMinutes] = useState('');
   const [advice, setAdvice] = useState('');
   const [savedNotice, setSavedNotice] = useState(false);
@@ -106,6 +109,7 @@ export function VaccinationConfigPane() {
     if (!query.data) return;
     setHoldDays(String(query.data.vaccinePackHoldDays));
     setSoonDays(String(query.data.vaccineDoseSoonDays));
+    setStockHoldDays(String(query.data.vaccineStockHoldDays));
     setWatchMinutes(String(query.data.vaccineObservationMinutes));
     setAdvice(query.data.vaccinePostAdvice);
   };
@@ -119,11 +123,12 @@ export function VaccinationConfigPane() {
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!validDays(holdDays) || !validDays(soonDays) || !validMinutes(watchMinutes) || advice.trim().length > ADVICE_MAX) return;
+    if (!validDays(holdDays) || !validDays(soonDays) || !validStockHold(stockHoldDays) || !validMinutes(watchMinutes) || advice.trim().length > ADVICE_MAX) return;
     mutation.mutate(
       {
         vaccinePackHoldDays: Number(holdDays),
         vaccineDoseSoonDays: Number(soonDays),
+        vaccineStockHoldDays: Number(stockHoldDays),
         vaccineObservationMinutes: Number(watchMinutes),
         vaccinePostAdvice: advice.trim(),
       },
@@ -134,6 +139,7 @@ export function VaccinationConfigPane() {
           void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'vaccine-pack') });
           void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'vaccine-pack-patient') });
           void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'vaccination-watch') });
+          void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'vaccine-plan') });
           setEditing(false);
           setSavedNotice(true);
           setTimeout(() => setSavedNotice(false), 3000);
@@ -161,7 +167,8 @@ export function VaccinationConfigPane() {
 
   const daysInvalid = editing && (!validDays(holdDays) || !validDays(soonDays));
   const minutesInvalid = editing && !validMinutes(watchMinutes);
-  const invalid = daysInvalid || minutesInvalid;
+  const stockHoldInvalid = editing && !validStockHold(stockHoldDays);
+  const invalid = daysInvalid || stockHoldInvalid || minutesInvalid;
   const startEdit = () => {
     setSavedNotice(false);
     setEditing(true);
@@ -196,6 +203,22 @@ export function VaccinationConfigPane() {
           disabled={mutation.isPending}
           onDraftChange={setSoonDays}
           onEdit={startEdit}
+        />
+      </div>
+
+      <div className={CONFIG_SECTION_BOX}>
+        <span className={CONFIG_SECTION_BADGE}>Tồn kho vắc-xin</span>
+        <DaysRow
+          id="vaccine-stock-hold-days"
+          title="Giữ hàng cho gói đã bán"
+          description="Mũi của gói đến hạn trong số ngày này được giữ hàng; bán gói hoặc chỉ định tiêm lẻ vượt phần còn lại thì báo thiếu."
+          value={query.data.vaccineStockHoldDays}
+          draft={stockHoldDays}
+          editing={editing}
+          disabled={mutation.isPending}
+          onDraftChange={setStockHoldDays}
+          onEdit={startEdit}
+          max={MAX_STOCK_HOLD_DAYS}
         />
       </div>
 
@@ -276,6 +299,7 @@ export function VaccinationConfigPane() {
       </div>
 
       {daysInvalid && <p className="text-sm text-red-600">Nhập số ngày từ {MIN_DAYS} đến {MAX_DAYS}.</p>}
+      {stockHoldInvalid && <p className="text-sm text-red-600">Nhập số ngày giữ hàng từ {MIN_DAYS} đến {MAX_STOCK_HOLD_DAYS}.</p>}
       {minutesInvalid && (
         <p className="text-sm text-red-600">
           Nhập số phút theo dõi từ {MIN_WATCH_MINUTES} đến {MAX_WATCH_MINUTES}.

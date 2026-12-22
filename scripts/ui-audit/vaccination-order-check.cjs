@@ -195,8 +195,21 @@ async function setup() {
     await page.getByText('Đã lưu nháp').waitFor({ timeout: 10000 });
     check('lưu nháp thật → "Đã lưu nháp"', true);
 
+    // ── Cảnh báo thiếu hàng (#345): chỉ báo, không chặn ──
+    const signButton = page.getByRole('button', { name: /In & ký phiếu chỉ định tiêm/ });
+    const stockDialog = page.getByRole('dialog', { name: 'Có thể thiếu vắc-xin' });
+    await signButton.click();
+    await stockDialog.waitFor({ timeout: 10000 });
+    const stockText = flat(await stockDialog.innerText());
+    check('ký mũi lẻ hết hàng → hộp "Có thể thiếu vắc-xin", có tên sản phẩm, 2 nút', /đã hết hàng\.|đang giữ cho gói đã bán\./.test(stockText) && stockText.includes('Quay lại') && stockText.includes('Vẫn chỉ định') && !RAW.test(stockText), stockText);
+    await shot('stock-warning.png');
+    await stockDialog.getByRole('button', { name: 'Quay lại' }).click();
+    check('"Quay lại" → đóng hộp, chưa ký', (await stockDialog.count()) === 0 && (await signButton.isEnabled()));
+
     // ── In & ký ──
-    await page.getByRole('button', { name: /In & ký phiếu chỉ định tiêm/ }).click();
+    await signButton.click();
+    await stockDialog.getByRole('button', { name: 'Vẫn chỉ định' }).click();
+    await stockDialog.waitFor({ state: 'detached', timeout: 10000 });
     const paper = page.getByRole('dialog');
     if (await paper.count()) {
       const go = paper.getByRole('button', { name: /^In/ }).last();

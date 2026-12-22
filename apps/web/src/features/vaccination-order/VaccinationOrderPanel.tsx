@@ -19,6 +19,9 @@ import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { useHasPermission } from '../auth/usePermission';
 import { useProductNameLookup, type ProductNameLookup } from '../vaccine/useProductNameLookup';
 import { productLabel } from '../vaccine/vaccine-pack-form';
+import { SingleStockDialog } from '../vaccine-plan/SingleStockDialog';
+import { singleShortages, type SingleShortage } from '../vaccine-plan/stock-warning';
+import { useCheckOrderAvailability } from '../vaccine-plan/vaccine-plan.queries';
 import { VaccinationKindBadge } from './VaccinationKindBadge';
 import { QuickPackDialog } from './QuickPackDialog';
 import {
@@ -113,6 +116,8 @@ export function VaccinationOrderPanel({
   const [issues, setIssues] = useState<string[]>([]);
   const [savedFlash, setSavedFlash] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
+  const [shortages, setShortages] = useState<SingleShortage[]>([]);
+  const availabilityCheck = useCheckOrderAvailability();
   const [notice, setNotice] = useState<string | null>(null);
   const [printJob, setPrintJob] = useState<{ order: VaccinationOrder; at: string } | null>(null);
   const printMutation = usePrintVaccinationOrderMutation(encounterId);
@@ -153,12 +158,19 @@ export function VaccinationOrderPanel({
     }
   }
 
-  async function handleSign() {
+  /** `confirmed` = bác sĩ đã xem cảnh báo thiếu hàng và chọn "Vẫn chỉ định" (docs/DECISIONS.md #345: chỉ báo, không chặn). */
+  async function handleSign(confirmed = false) {
     if (!data || !check()) return;
     if (draft.rows.length === 0) {
       setIssues(['Chưa có mũi nào để ký.']);
       return;
     }
+    if (!confirmed) {
+      const singles = draft.rows.flatMap((r) => (r.kind === 'SINGLE' && r.drugId ? [{ drugId: r.drugId, name: productOfRow(r, data)?.name ?? '' }] : []));
+      const found = singleShortages(singles, await availabilityCheck.check(singles.map((s) => s.drugId)));
+      if (found.length > 0) return setShortages(found);
+    }
+    setShortages([]);
     const before = new Set(signedOrdersOf(data).map((o) => o.id));
     let signed: VaccinationOrder | undefined;
     const ok = await run(async () => {
@@ -189,7 +201,7 @@ export function VaccinationOrderPanel({
   }
   if (query.isError || !data) return <ErrorBanner message="Không tải được chỉ định tiêm của lượt khám." onRetry={() => void query.refetch()} />;
 
-  const saving = saveMutation.isPending || signMutation.isPending;
+  const saving = saveMutation.isPending || signMutation.isPending || availabilityCheck.checking;
   const due = dueDoses(data);
   const showJ = view === 'J' && canEdit && signedOrders.length === 0;
 
@@ -250,6 +262,8 @@ export function VaccinationOrderPanel({
           />
         </>
       )}
+
+      {shortages.length > 0 && <SingleStockDialog shortages={shortages} onBack={() => setShortages([])} onContinue={() => void handleSign(true)} />}
 
       {quickOpen && (
         <QuickPackDialog

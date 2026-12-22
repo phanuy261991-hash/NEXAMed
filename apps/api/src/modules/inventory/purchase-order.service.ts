@@ -56,6 +56,16 @@ interface Settings {
   allowOverReceipt: boolean;
 }
 
+/** Phần đọc trước transaction của việc lập đơn. */
+export interface PurchaseOrderCreateContext {
+  tenantId: string;
+  branchId: string;
+  actorId: string;
+  dataScope: DataScope;
+  settings: Settings;
+  actorDepartmentId: string | null;
+}
+
 interface ViewerBranch {
   id: string;
   name: string;
@@ -303,19 +313,35 @@ export class PurchaseOrderService {
   }
 
   async create(tenantId: string, branchId: string, actorId: string, dataScope: DataScope, dto: CreatePurchaseOrderRequest, meta: RequestMeta): Promise<PurchaseOrderDetail> {
+    const ctx = await this.prepareCreate(tenantId, branchId, actorId, dataScope);
+    const { id } = await this.unitOfWork.runInTenantScope(tenantId, (tx) => this.createInTx(tx, ctx, dto, false, meta));
+    return this.getById(tenantId, branchId, actorId, dataScope, id);
+  }
+
+  /** Đọc cấu hình và Khoa/Phòng người lập TRƯỚC khi mở transaction (#264) — dùng cùng `createInTx`. */
+  async prepareCreate(tenantId: string, branchId: string, actorId: string, dataScope: DataScope): Promise<PurchaseOrderCreateContext> {
     const settings = await this.clinicConfigReader.getPurchaseOrderSettings(tenantId);
     const actorDepartmentId = await resolveActorDepartmentId(this.doctorDirectory, tenantId, actorId, dataScope);
+    return { tenantId, branchId, actorId, dataScope, settings, actorDepartmentId };
+  }
 
-    const id = await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
-      const branch = await this.requireViewerBranch(tx, tenantId, branchId);
-      const { header, lines } = await this.resolveHeader(tx, tenantId, branch, settings, dataScope, actorDepartmentId, dto);
-      const orderNo = await this.businessCodeService.generate(tx, tenantId, actorId, 'PURCHASE_ORDER', new Date());
-      const row = await this.purchaseOrderRepository.create(tx, tenantId, actorId, orderNo, header, lines);
-      await this.linkSources(tx, tenantId, actorId, row.id, header.warehouseId, dto);
-      await this.audit(tx, tenantId, actorId, row.id, 'purchase_order.created', { orderNo, supplierId: header.supplierId, warehouseId: header.warehouseId, lineCount: lines.length, totalAmount: header.totalAmount.toString() }, meta);
-      return row.id;
-    });
-    return this.getById(tenantId, branchId, actorId, dataScope, id);
+  /** Lập một đơn TRONG transaction của người gọi (Kế hoạch vắc-xin lập nhiều đơn một lần, #345); `submit` = gửi duyệt luôn. */
+  async createInTx(tx: Prisma.TransactionClient, ctx: PurchaseOrderCreateContext, dto: CreatePurchaseOrderRequest, submit: boolean, meta: RequestMeta): Promise<{ id: string; orderNo: string }> {
+    const { tenantId, actorId } = ctx;
+    const branch = await this.requireViewerBranch(tx, tenantId, ctx.branchId);
+    const { header, lines } = await this.resolveHeader(tx, tenantId, branch, ctx.settings, ctx.dataScope, ctx.actorDepartmentId, dto);
+    const orderNo = await this.businessCodeService.generate(tx, tenantId, actorId, 'PURCHASE_ORDER', new Date());
+    const row = await this.purchaseOrderRepository.create(tx, tenantId, actorId, orderNo, header, lines);
+    await this.linkSources(tx, tenantId, actorId, row.id, header.warehouseId, dto);
+    await this.audit(tx, tenantId, actorId, row.id, 'purchase_order.created', { orderNo, supplierId: header.supplierId, warehouseId: header.warehouseId, lineCount: lines.length, totalAmount: header.totalAmount.toString() }, meta);
+    if (submit) await this.markSubmitted(tx, tenantId, actorId, row, row.version, meta);
+    return { id: row.id, orderNo };
+  }
+
+  private async markSubmitted(tx: Prisma.TransactionClient, tenantId: string, actorId: string, row: { id: string; orderNo: string }, version: number, meta: RequestMeta): Promise<void> {
+    const count = await this.purchaseOrderRepository.transition(tx, tenantId, row.id, version, ['DRAFT'], actorId, { status: 'PENDING_APPROVAL', submittedAt: new Date(), submittedBy: actorId });
+    if (count === 0) throw new ConcurrentModificationError();
+    await this.audit(tx, tenantId, actorId, row.id, 'purchase_order.submitted', { orderNo: row.orderNo }, meta, { status: 'DRAFT' });
   }
 
   /** Sửa Nháp hoặc đơn đã bị Từ chối (sửa xong quay về Nháp) — thay toàn bộ dòng. */
@@ -356,9 +382,7 @@ export class PurchaseOrderService {
       this.assertCanOrder(branch, settings);
       const { row } = await this.ownOrder(tx, tenantId, branch, settings, dataScope, actorDepartmentId, id);
       if (!canPerformPurchaseOrderAction(row.status, 'submit')) throw new PurchaseOrderInvalidStateError('Chỉ gửi duyệt được đơn còn ở trạng thái Nháp.');
-      const count = await this.purchaseOrderRepository.transition(tx, tenantId, id, dto.version, ['DRAFT'], actorId, { status: 'PENDING_APPROVAL', submittedAt: new Date(), submittedBy: actorId });
-      if (count === 0) throw new ConcurrentModificationError();
-      await this.audit(tx, tenantId, actorId, id, 'purchase_order.submitted', { orderNo: row.orderNo }, meta, { status: 'DRAFT' });
+      await this.markSubmitted(tx, tenantId, actorId, row, dto.version, meta);
     });
     return this.getById(tenantId, branchId, actorId, dataScope, id);
   }

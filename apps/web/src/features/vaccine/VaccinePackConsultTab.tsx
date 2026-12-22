@@ -21,6 +21,7 @@ import { useAuthStore } from '../auth/auth.store';
 import { useBranchCapabilities } from '../branch/specialty-capabilities';
 import { GENDER_LABEL } from '../patient/patient-form.utils';
 import { usePatientSearchQuery } from '../patient/patient.queries';
+import { PackStockNotice } from '../vaccine-plan/PackStockNotice';
 import type { ProductNameLookup } from './useProductNameLookup';
 import { productLabel } from './vaccine-pack-form';
 import { quoteFromForm } from './vaccine-pack-quote';
@@ -326,6 +327,7 @@ export function VaccinePackConsultTab({
             </table>
           </div>
           <FieldIssue message={issueOf('items')} />
+          <PackStockNotice rows={rowsInPack} plannedDates={plannedDates} vaccineById={vaccineById} />
 
           <div className="flex lg:justify-end">
             <div className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 leading-7 lg:w-80">

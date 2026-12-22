@@ -2,6 +2,12 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 22/12/2026 (phần 5) — Kế hoạch vắc-xin (#345)
+
+- Màn Tiêm chủng › Kế hoạch vắc-xin: nhu cầu theo kỳ, chi tiết từng vắc-xin, tạo đơn đặt hàng theo nhà cung cấp, bảng dự toán (mã `DT`, Excel, in A4 ngang có ô ký). Cảnh báo thiếu hàng ở Bán gói tiêm và lúc ký chỉ định tiêm lẻ, không chặn. Cấu hình › Tiêm chủng thêm "Giữ hàng cho gói đã bán".
+- Migration `20261222100000_vaccine_estimate` (2 bảng, ERD v2.24); quyền mới `vaccine_plan.read`, `vaccine_plan.estimate`; API `/api/v1/vaccine-plan/*`. Bảng báo cáo chung có thêm `headerNode`, `indent`.
+- Test: API HTTP 12; Chrome LAN `vaccine-plan-check.cjs` 46/46, `vaccine-pack-sale-check.cjs` 56/56, `vaccination-order-check.cjs` 32/32, `vaccination-config-check.cjs` 21/21 (hai script cũ được sửa theo menu và hồ sơ hiện tại). Chưa có trong `0.10.3`.
+
 ## 22/12/2026 (phần 4) — Báo cáo Tiêm chủng (#344)
 
 - Trang Báo cáo › Tiêm chủng 4 tab, có Excel và In; 4 mục ở Trung tâm báo cáo; quyền mới `vaccination_report.read` (tự cấp cho quản lý phòng khám khi API khởi động sau nâng cấp). API `/api/v1/reports/vaccination/*`. Không migration.
@@ -492,122 +498,11 @@
 
 - `seed-demo-clinic.mjs`: dựng công ty "Phòng khám Đa khoa Hòa Hưng" bằng API (170 bệnh nhân, 5 bác sĩ, ca làm việc, hơn 100 lịch hẹn mỗi ngày với đủ trạng thái, danh sách tiếp nhận và hàng chờ khám của hôm nay theo giờ chạy). `seed-demo-pharmacy.mjs`: thêm ~60 thuốc, 12 vật tư, 4 nhà cung cấp và nhập kho nhiều lô (có lô sắp hết hạn, mặt hàng tồn thấp). Chạy lại được, chỉ gọi API; hướng dẫn ở `scripts/demo-data/README.md`. Tài khoản toàn quyền `giamdoc` (vai trò "Quản trị toàn quyền" + `clinic_admin`: "Hàng đợi khám" khoá theo TÊN vai trò, không theo quyền).
 
-## 18/11/2026 (phần 4) — Phát hành `0.9.7`
-
-- Tag `v0.9.7` (`f2d42cf8`), ghi chú `apps/api/release-notes/0.9.7.json`; gói giao khách dựng từ tag (bản dựng 425). Gồm các thay đổi hiệu năng #303/#304 (gzip, `staleTime`, cuộn ảo, tải trước chunk, ép kế hoạch truy vấn theo giá trị thật), khung nhật ký trình cài đặt giãn sát chân trang và logo dự phòng ở đầu menu cao 32px.
-
-## 18/11/2026 (phần 3) — Tải trước chunk JS của trang khi rảnh/rê chuột menu (`docs/DECISIONS.md` #304, mục D)
-
-- Sidebar tải trước mã của từng trang: ngay khi rê chuột/focus/chạm vào mục menu, và dần từng trang lúc trình duyệt rảnh (mỗi lúc một trang, bỏ qua mạng 2G/tiết kiệm dữ liệu/tab ẩn). Lần đầu vào trang sau đó không còn phải tải thêm tệp JS: Chrome thật, CPU ×4, 167 tệp JS rải 43/45 trang → 0.
-- Đo thật: lợi ích về thời gian nhỏ (mạng trễ 60 ms: trung vị nhanh hơn 43 ms; localhost không khác biệt), đổi lại tải nền khoảng 1,1 MB gzip trong phiên đầu. Không tệp nào bị tải hai lần; không thêm lỗi Console.
-- Bộ đo `scripts/ui-audit/nav-perf-audit.cjs` thêm `WARMUP_MS`, `NET_LATENCY_MS`, `NET_KBPS`. Không migration, không `db:seed`.
-- Logo NEXAMed dự phòng ở đầu menu (phòng khám chưa tải logo) cao 32px thay vì 24px, bằng cỡ logo phòng khám (`SidebarBrand.tsx`).
-
-## 18/11/2026 (phần 2) — Sửa gốc API chậm: Postgres "kế hoạch chung" (`docs/DECISIONS.md` #304)
-
-- Báo cáo doanh thu theo kỳ/theo dịch vụ và tổng quan toàn hệ thống chậm 1–1,7 giây vì Postgres chuyển sang "kế hoạch chung" sau 5 lần chạy cùng một câu lệnh có tham số và quét lại cả bảng hoá đơn cho từng lượt khám (tăng theo bình phương dữ liệu). Migration mới ép role ứng dụng luôn lập kế hoạch theo giá trị thật: 1.069 → 61 ms, 1.015 → 58 ms, 1.702 → 132 ms. Áp cho mọi truy vấn có tham số của API.
-- **Cần khởi động lại API sau `db:deploy`** (kết nối đang mở chưa nhận cấu hình mới); bản cài tự áp migration khi nâng cấp.
-
-## 18/11/2026 — Chuyển trang nhanh hơn: nén gzip, staleTime an toàn, cuộn ảo bảng nặng (`docs/DECISIONS.md` #303)
-
-- Đo thật bằng Chrome (45 trang, CPU chậm ×4): máy chủ không chậm; phần chậm là dựng giao diện ở máy khách với danh sách lớn và gọi lại dữ liệu mỗi lần vào trang.
-- Nginx bản cài bật gzip (JS 620 KB → ~146 KB, JSON API nén). Công tắc, cấu hình, bộ đếm Sidebar và danh mục ít đổi không còn bị gọi lại thừa mỗi lần vào trang (`staleTime` theo quy ước cũ, chỉ áp chỗ chắc chắn có làm mới cache).
-- Phát thuốc, Tồn kho, Sổ kho Nhập-Xuất-Tồn và mọi báo cáo dùng `ReportGridTable` chỉ dựng các dòng đang nhìn thấy: Phát thuốc từ 1.773 ms còn 101 ms trên máy chậm, DOM 8.821 → 400. Giao diện giữ nguyên.
-- Bộ đo mới `scripts/ui-audit/nav-perf-audit.cjs`, `windowed-tables-check.cjs`.
-
-## 17/11/2026 (phần 5) — Trình cài đặt: "Dọn gói cũ", so sánh phiên bản theo SemVer (`docs/DECISIONS.md` #301)
-
-- Bước "Bản đang chạy" của trình cài đặt có mục **Dọn gói cũ**: xoá tệp nạp ảnh `.tar.gz` và gỡ ảnh Docker của các bản cũ để lấy lại ổ đĩa. Luôn giữ bản đang chạy, bản trước theo lần nâng cấp gần nhất (đúng với nút Quay lui) và bản mới trong gói; hộp xác nhận có ô tích "không quay lui được nữa"; bản sao lưu nâng cấp chỉ hiện dung lượng, không có nút xoá. Dọn một phần (ảnh đang dùng, Docker không trả lời) báo rõ và có "Dọn lại".
-- Bản chỉ còn bị container cũ (kể cả đã dừng) giữ ảnh hiện "Giữ · có container cũ đang dùng ảnh" kèm tên container và cách gỡ, không còn nút "Dọn lại" vô ích; khung kết quả vàng thay vì đỏ khi chỉ vì lý do này.
-- `compareVersions` theo SemVer: `0.9.6-beta.1` nhỏ hơn `0.9.6`, nên bản dev đồng hành nâng lên bản chính thức hiện đúng ghi chú cập nhật. Có ghi chú phát hành `0.9.6` (`apps/api/release-notes/0.9.6.json`).
-- Khung nhật ký ở bước "Đang cài/Đang nâng cấp" giãn xuống sát chân trang (tự cuộn khi dài) thay vì cao cố định 160px.
-- Quyết định giữ nguyên màu chữ xám toàn app sau khi xem mockup so sánh (#302), không đổi mã.
-- Kiểm: setup 132 test, Chrome thật 32/32, Docker thật 6/6. Lưu trữ `DECISIONS` #291–#295 sang `docs/archive/DECISIONS-291-295.md` (file gốc vượt 150 KB).
-
-## 17/11/2026 (phần 4) — Chế độ DICOM tuỳ chọn (`docs/DECISIONS.md` #299 bổ sung 6, đợt 3)
-
-- Hộp "Xem" kết quả ở màn khám có thêm dải "Tệp DICOM gốc" dưới tờ phiếu (Xem + Tải về) khi công tắc bật; Esc trong trình xem chỉ đóng lớp trên cùng.
-- Công tắc "Dùng tệp DICOM" ở Cấu hình chung (mặc định TẮT = như cũ). Bật: kết quả chẩn đoán hình ảnh đính được tệp DICOM gốc (khối "Tệp DICOM gốc", ≤ 4 tệp, 50 MB) và có trình xem DICOM trong trình duyệt (kéo, phóng, sáng/tương phản, đảo màu, xoay, lật, nhiều khung, tên khác hồ sơ thì cảnh báo, kiểu nén chưa đọc được thì Tải về). Không có migration; nginx on-prem thêm khối 52m cho đường dẫn đính DICOM (bản cài cần dựng lại ảnh web).
-
-## 17/11/2026 (phần 3) — Đính ảnh ở màn khám (`docs/DECISIONS.md` #299 bổ sung 6)
-
-- Màn khám có tab "Hình ảnh" (ảnh của đúng lượt khám, lọc theo loại, số trên tab, xem lớn) và hộp "Đính ảnh" (gắn sẵn lượt khám, ô Loại chung, dán Ctrl+V, nút Chụp ảnh trên điện thoại/máy tính bảng). Ảnh nằm luôn ở tab Hình ảnh & Tài liệu của hồ sơ; lượt khám đã hoàn tất vẫn đính thêm được, ảnh mới có thẻ "Bổ sung". API danh sách nhận `encounterId`.
-
-## 17/11/2026 (phần 2) — Thanh tab màn khám không cuộn ngang (`docs/DECISIONS.md` #300)
-
-- Thanh tab màn khám đổi sang `OverflowTabs` (Cách 2 đã chốt): nhãn rút ngắn, hết chỗ thì tab ưu tiên thấp vào nút "Thêm ▾", tab đang chọn luôn hiện, hết thanh cuộn. Quyết định chốt mockup "Đính ảnh ở màn khám" và "Chế độ DICOM tuỳ chọn" ghi ở #299 bổ sung 6.
-
-## 17/11/2026 — Tab "Hình ảnh & Tài liệu": hoàn thiện (`docs/DECISIONS.md` #299 bổ sung 5)
-
-- **Ảnh thu nhỏ bù**: tệp tải trước GĐ3 và dòng tự gộp (ảnh cận lâm sàng, thẻ BHYT, ảnh đại diện) được trình duyệt tự tạo ảnh nhỏ từ ảnh vừa tải rồi gửi lên một lần (`POST …/documents/:documentId/thumbnail`, người có quyền tải lên đúng loại tệp, người gửi trước thắng, không đổi version tệp); các lần xem sau và người khác tải nhẹ. Không thêm thư viện ảnh vào máy chủ.
-- **Thanh dung lượng** ở Cấu hình chung theo phương án B: phần trăm ổ chứa kho đã đầy; dòng chữ vẫn là dung lượng tệp.
-- **Khung PDF** ở hộp xem lớn: tên tệp nằm trên vùng xem (không đè thanh công cụ), khung PDF rộng hết chiều ngang, ẩn cột hình xem trước, vừa chiều ngang trang; đường dẫn ký nhận thêm đoạn tên tệp để thanh công cụ hiện đúng tên; màn hẹp vẫn thấy nút đóng.
-- Quét quyền theo vai trò đạt (7 vai trò mặc định + 4 vai trò tuỳ biến, route bệnh nhân); đã kiểm PDF bằng Chrome có giao diện ở 1440/768/390 px; `CLAUDE.md` ghi phạm vi tab, quy tắc "mọi hình ảnh/tài liệu gắn bệnh nhân về tab" và quy tắc kiểm tệp lớn qua nginx.
-
-## 16/11/2026 — Tab "Hình ảnh & Tài liệu", giai đoạn 3: công tắc, dung lượng đã dùng, ảnh thu nhỏ; sửa lỗi nginx chặn tải tệp lớn (`docs/DECISIONS.md` #299 bổ sung 4)
-
-- **Công tắc "Dùng Hình ảnh & Tài liệu"** ở Cấu hình chung (mặc định bật): tắt thì ẩn tab ở hồ sơ bệnh nhân và máy chủ từ chối mọi API của tab (409); tệp đã tải giữ nguyên, bật lại là thấy đủ.
-- **Dung lượng đã dùng** ở Cấu hình chung: tổng dung lượng và số tệp gắn bệnh nhân của cả công ty (tệp tải tay, kết quả cận lâm sàng, thẻ BHYT, ảnh đại diện; mỗi tệp gốc một lần, tệp xoá mềm vẫn tính) kèm thanh phần trăm so với ổ chứa kho. `StoragePort` thêm `sizeOf` và `volumeUsage`.
-- **Ảnh thu nhỏ**: trình duyệt tạo ảnh JPEG ≤ 320 px lúc tải lên và gửi kèm; lưới và bảng dùng ảnh thu nhỏ (đo thật: 23,6 KB so với 1,89 MB), xem lớn dùng ảnh gốc. Máy chủ chỉ nhận JPEG ≤ 200 KB cho tệp ảnh, không đạt thì bỏ qua.
-- **Sửa lỗi**: `nginx.conf` của bản cài on-prem chặn mọi thân yêu cầu > 8 MB nên tải tệp 9–15 MB lên tab tài liệu bị 413 ở khách (kiểm qua Vite proxy không thấy). Thêm khối riêng 17 MB cho đường dẫn tải lên, kiểm bằng nginx thật, có test chặn tái phạm. Cần dựng lại ảnh web để nhận. Sửa cả script kiểm khoá tài khoản thử sai đường dẫn.
-- Cần `db:deploy` (migration `20261114150000_patient_document_thumbnail`) rồi khởi động lại API.
-
-## 14/11/2026 (phần 3) — Dọn nguồn, giảm khối lượng thư mục làm việc
-
-- Rà soát toàn bộ tệp được git theo dõi (46 MB): không có tệp trùng nội dung, không có phụ thuộc npm thừa. Gỡ **95 tệp bàn giao cũ** ở `docs/handoffs/` (chỉ giữ bản GĐ2 mới nhất; tra lịch sử bằng git) và 2 component không ai dùng (`PatientPicker.tsx`, `ComingSoonPage.tsx`); sửa các tham chiếu tới chúng ở `CURRENT.md`, `TASK.md`, `DECISIONS.md`, `ERD-2.md`, `coding-standards.md`, `router.tsx`.
-- Ngoài git: xoá `deploy/on-prem/package/` (4,4 GB ảnh Docker các bản cũ, dựng lại bằng `build-and-export.ps1`) và log ở gốc dự án.
-- Giữ nguyên có chủ đích: `docs/data/` (bản gốc dữ liệu y tế), `docs/archive/`, hai tệp OpenAPI sinh tự động (CI typecheck cần), `scripts/ui-audit/`.
-
-## 14/11/2026 (phần 2) — Tab "Hình ảnh & Tài liệu", giai đoạn 2: tự gộp kết quả cận lâm sàng, thẻ BHYT, ảnh đại diện (`docs/DECISIONS.md` #299 bổ sung 3)
-
-- **Máy chủ**: ảnh/PDF của kết quả cận lâm sàng ĐÃ DUYỆT (kể cả PDF của đối tác), ảnh thẻ BHYT (khi bật "Áp dụng BHYT") và ảnh đại diện tự hiện ở tab dạng dòng THAM CHIẾU chỉ đọc, dùng đúng khoá lưu của tệp gốc (không nhân đôi tệp). Tab tự đối chiếu với nguồn mỗi lần mở trang đầu (thêm dòng thiếu, cập nhật dòng đổi, gỡ mềm dòng mất nguồn) nên dữ liệu cũ tự xuất hiện, không cần nạp bù. Một PDF gắn nhiều dịch vụ của cùng bệnh nhân chỉ một dòng. Gộp hồ sơ không chuyển dòng tham chiếu (hồ sơ đích tự dựng lại). Dòng trả thêm `sourceLabel` (tên dịch vụ) và `sourceRef` (để mở đúng phiếu kết quả).
-- **Web**: cột Nguồn "Kết quả CLS · tên dịch vụ" / "Từ thẻ BHYT" / "Từ hồ sơ", nút "Mở kết quả" ở bảng và hộp xem lớn (mở phiếu kết quả của tab "Kết quả cận lâm sàng", chỉ người xem được kết quả cận lâm sàng mới có nút), dòng chỉ đọc không có Sửa/Xoá; ảnh thẻ/ảnh đại diện không hiện chi nhánh.
-- **Kiểm**: core +7, API 14 ca mới (kèm cô lập công ty khác/chi nhánh khác, lễ tân, đồng thời) + đột biến 9/9 bị bắt, web +2, Chrome thật qua IP LAN `scripts/ui-audit/patient-document-reference-check.cjs` 31/31. Cần `db:deploy` (migration `20261114120000_patient_document_reference_unique`) rồi khởi động lại API.
-- **Chưa làm** (giai đoạn 3): ảnh thu nhỏ riêng, lọc/tìm nâng cao, công tắc + dung lượng đã dùng ở Cấu hình chung.
-
-## 14/11/2026 — Tab "Hình ảnh & Tài liệu" ở hồ sơ bệnh nhân, giai đoạn 1 (`docs/DECISIONS.md` #299, mockup đã chốt)
-
-- **Máy chủ**: module `patient-document` — tải lên MỘT tệp mỗi lần (JPG, PNG, PDF, DICOM; kiểm magic byte, tối đa 15 MB), danh sách mới nhất trước phân trang bằng con trỏ kèm tổng quan/thư mục/quyền của người xem, sửa tên/loại/thư mục/lượt khám/ghi chú (khoá lạc quan), xoá mềm bắt buộc lý do, thư mục tự tạo (tên không trùng, chỉ xoá được thư mục trống). Tệp lưu ở `patient/<id>/documents/`, thư mục "ngày" tính theo giờ Việt Nam. Hai nhóm quyền độc lập: `patient_document.*` (tệp lâm sàng) và `patient_contract.*` (hợp đồng và giấy tờ — lễ tân tải/xem được, không thấy ảnh lâm sàng). Gộp hồ sơ bệnh nhân chuyển cả tệp và thư mục. Nhật ký có nhãn tiếng Việt, không ghi tên tệp.
-- **Web**: tab "Hình ảnh & Tài liệu" ở hồ sơ bệnh nhân — hai kiểu xem Theo ngày/Theo loại, thư mục tự tạo, bảng tệp (cột Chi nhánh khi công ty nhiều chi nhánh), hộp tải lên (nhiều tệp, kéo thả, Chụp ảnh, tiến độ và lỗi riêng từng tệp), xem lớn + chi tiết tệp, sửa, xoá có lý do, đổi tên/xoá thư mục, trạng thái rỗng/đang tải/lỗi.
-- **Kiểm**: API 19 ca (cô lập công ty khác và chi nhánh khác, hai nhóm quyền, magic byte, phân trang, khoá lạc quan, gộp hồ sơ), core +5, shared +3, web +8; Chrome thật qua IP LAN `scripts/ui-audit/patient-document-check.cjs` 28/28. Cần `db:deploy` (migration `20261113120000_patient_document`) + `db:seed` rồi khởi động lại API.
-- **Bổ sung cùng ngày**: ảnh JPG/PNG quá 15 MB tự thu nhỏ ở trình duyệt; tải tệp có khoá chống ghi trùng (gửi lại sau mất mạng không tạo tệp thứ hai); không cho trùng tên tệp trong cùng bệnh nhân (migration `20261114100000_patient_document_name_unique`, gộp hồ sơ tự thêm hậu tố "(từ hồ sơ gộp)"). Chrome IP LAN 32/32. Cần `db:deploy`.
-- **Chưa làm** (giai đoạn sau): tự gộp ảnh/PDF cận lâm sàng + thẻ BHYT + ảnh đại diện, ảnh thu nhỏ, công tắc + dung lượng đã dùng ở Cấu hình chung.
-
-## 13/11/2026 (phần 3) — Rà soát và làm cho đúng 16 màn mockup Yêu cầu cấp hàng / Đơn đặt hàng NCC (`docs/DECISIONS.md` #298 bổ sung 4)
-
-- **Danh sách Yêu cầu cấp hàng**: cột "Tiến độ cấp", cột "Người xin" và "Việc cần làm" (Tiếp nhận/Cấp tiếp/Xử lý ngay ở hàng), dải đếm kiểu mockup, dải vàng nói rõ việc cần làm, tìm theo mặt hàng, lọc theo kho xin, màu trạng thái theo mockup.
-- **Kho cấp xử lý**: hộp "Chờ hàng về" liên kết được cả phiếu xin phần thiếu lên chi nhánh chính; xác nhận "Chuyển thành phiếu điều chuyển" nói rõ phiếu sẽ tạo; sau khi tạo hiện hộp kết quả với lô gợi ý để Sửa lô/Duyệt xuất; "Thông tin phiếu" ở cột phải; dải "Bên xin vừa cập nhật" nói rõ thêm/rút gì.
-- **"Hàng đã về" giữ chỗ tồn theo thứ tự phiếu**: tồn chỉ đủ cho phiếu cũ thì chỉ phiếu cũ nổi nhãn. Chấm số menu đếm phiếu khác nhau cần làm.
-- **Đơn đặt hàng NCC**: dải đếm, cột "Nhận đợt này" đúng chỗ, dải lưu ý nhận vượt ở phiếu nhập theo đơn; bản in thêm chữ ký "Trưởng phòng", đổi nhãn cột; khung có nhãn ở form lập phiếu/đơn.
-- Còn một số chỗ khác mockup chờ chủ dự án quyết (ghi ở `docs/TASK.md`). Không migration; khởi động lại API.
-
-## 13/11/2026 (phần 2) — Thêm nhanh mặt hàng + làm bù mockup Đơn đặt hàng NCC (`docs/DECISIONS.md` #298 bổ sung 2)
-
-- **Thêm nhanh mặt hàng**: ở ô tìm hàng của Đơn đặt hàng NCC và Phiếu nhập kho, gõ tên chưa có thì hiện dòng "Thêm mặt hàng mới" (bấm hoặc Enter) mở hộp điền các mục bắt buộc của Thuốc hoặc Vật tư y tế; lưu xong dòng mới tự vào đơn/phiếu. Mã mặt hàng tự sinh (`MH…`). Cần quyền thêm thuốc/vật tư sẵn có; người không có quyền thấy gợi ý nhờ quản lý. Phiếu nhận theo đơn không mở hộp.
-- **Làm bù mockup Đơn đặt hàng**: tab "Hàng cần bổ sung", chip "Chờ chi nhánh chính duyệt", dải 5 ô + ô lọc Trạng thái, cột "Nhận đợt này", cột "Còn thiếu theo đơn" + "(đợt nhận N)", diễn giải đơn/đợt ở sổ công nợ NCC; dòng quy đổi "= N viên" dưới ô số lượng.
-- **Sổ công nợ NCC**: thêm cột "Diễn giải" (đúng mockup màn 12) có chữ cho mọi dòng, thay dòng phụ "Nhập từ đơn…" dưới mã chứng từ (#298 bổ sung 3).
-- **Sửa lỗi**: hộp báo lỗi hệ thống (lỗi máy chủ/mất mạng) bị hộp thêm nhanh đè nên không đóng được — nay luôn nằm trên cùng.
-- **Kiểm**: Chrome thật qua IP LAN 25/25; typecheck + lint toàn workspace sạch. Không migration, không `db:seed`; khởi động lại API.
-
-## 13/11/2026 — Đơn đặt hàng NCC, giai đoạn 2 (`docs/DECISIONS.md` #298 bổ sung 1, chủ dự án duyệt mockup)
-
-- **Máy chủ**: bảng `purchase_order`/`purchase_order_line`; luồng Nháp → Chờ duyệt → Đã duyệt → Đã đặt NCC → Nhận một phần → Đã nhận đủ (và Từ chối/Đã đóng/Đã huỷ); duyệt theo chi nhánh (chi nhánh chính duyệt đơn chi nhánh phụ khi bật công tắc); nhận hàng nhiều đợt bằng Phiếu nhập kho liên kết (kiểm khớp NCC/kho/mặt hàng/đơn vị, chặn nhận vượt, trạng thái đơn tự tính lại khi phiếu nhập được Duyệt/Huỷ); chặn Phiếu nhập mua hàng ở chi nhánh phụ khi tắt "đặt hàng NCC riêng"; dòng yêu cầu cấp hàng chờ hàng gắn được với đơn; "Yêu cầu rút" cho dòng chờ đơn đã đặt; Excel danh sách.
-- **Dùng chung**: hàm trạng thái thuần ở `packages/core` (`purchase-order-state`, 13 test), schema `packages/shared/src/purchase-order.ts`, mã DDH, mẫu in `PURCHASE_ORDER`, quyền `purchase_order.*`, 3 công tắc ở Cấu hình chung (chi nhánh đặt riêng bật, cần chi nhánh chính duyệt tắt, nhận vượt tắt).
-- **Web**: danh sách (tab Đơn của chi nhánh / Cần tôi duyệt, dải đếm, lọc, Xuất Excel, In danh sách, Nhận hàng/Xem/In/Sửa/Huỷ), lập/sửa đơn, chi tiết (dải bước, bảng đã đặt/đã nhận/còn thiếu, phiếu nhập liên kết, Duyệt/Từ chối/Đã gửi NCC/Đóng/Huỷ), bản in, Phiếu nhập kho điền sẵn từ đơn (`?fromOrder=`) + cột/bộ lọc "Từ đơn", hộp "Chờ hàng về" chọn đơn, nút "Đặt NCC cho phần thiếu", khối "Yêu cầu rút" cho kho cấp, menu + chấm số.
-- **Kiểm**: API `purchase-order-http.spec` 18 ca (cô lập tenant B + chi nhánh C, đột biến 2/2); typecheck + lint sạch. Cần `db:deploy` (migration `20261113090000_purchase_order`) + `db:seed` rồi khởi động lại API.
-
-## 12/11/2026 (phần 3) — Yêu cầu cấp hàng theo cấp, GĐ1 (`docs/DECISIONS.md` #298, chủ dự án duyệt mockup)
-
-- **Máy chủ**: module trong `inventory` — phiếu yêu cầu cấp hàng (Nháp → Đã gửi → Đã tiếp nhận → Đang xử lý → Hoàn thành; Từ chối/Huỷ/Đã rút), kho cấp suy ra theo cấp (kho phụ → kho chính chi nhánh → kho chính chi nhánh chính), "Chuyển thành phiếu điều chuyển" cấp từng phần (phần thiếu: Chờ hàng về hoặc Từ chối, lý do bắt buộc), "Cấp tiếp", "Xin phần thiếu" lên cấp trên, bên xin nhắn/đổi khẩn/thêm/rút dòng theo ma trận trạng thái, nhãn "Có cập nhật mới", gợi ý hàng dưới mức tồn tối thiểu, Excel danh sách. Phiếu điều chuyển liên kết báo ngược trạng thái trong cùng transaction (nhận thiếu giữ phiếu "Đang xử lý" tới khi kho cấp xử lý chênh lệch).
-- **Dùng chung**: hàm trạng thái thuần ở `packages/core` (`stock-request-state`, 28 test), schema `packages/shared/src/stock-request.ts`, mã phiếu YCCH, mẫu in `STOCK_REQUEST`, quyền `stock_request.*` (bác sĩ/điều dưỡng: lập + xem; clinic_admin đủ), công tắc "Dùng yêu cầu cấp hàng" (mặc định bật).
-- **Web**: danh sách (tab Của tôi/Cần duyệt, dải đếm, lọc, Xuất Excel, In danh sách, In từng phiếu), lập/sửa phiếu, chi tiết theo mockup (dải bước, bảng dòng, Diễn biến, Phiếu điều chuyển liên kết, thanh nút cố định ở đáy), menu + công tắc ở Cấu hình chung.
-- **Kiểm**: API `stock-request-http.spec` 24 ca (kể cả cô lập công ty khác và chi nhánh khác, ca nhận thiếu, từ chối phiếu điều chuyển nháp); Chrome thật qua IP LAN `scripts/ui-audit/stock-request-check.cjs` 26/26 (kể cả lỗi mạng, lỗi 500, công tắc tắt). Cần chạy `pnpm db:seed` rồi khởi động lại API để quyền mới vào vai trò.
-- **Chưa làm**: GĐ2 (Đơn đặt hàng NCC, Phiếu nhập liên kết, "Yêu cầu rút" khi đã đặt NCC, cột chi nhánh ở công nợ NCC).
-
 ## Các phần cũ (lưu trữ)
 
-File này chỉ giữ thay đổi MỚI NHẤT (từ 12/11/2026). Phần cũ ở `docs/archive/` — **chỉ mở khi cần tra một mục cụ thể**:
+File này chỉ giữ thay đổi MỚI NHẤT (từ 23/11/2026). Phần cũ ở `docs/archive/` — **chỉ mở khi cần tra một mục cụ thể**:
 
+- `docs/archive/CHANGELOG-2026-11-12-den-11-18.md` — 12/11 (phần 3) → 18/11/2026
 - `docs/archive/CHANGELOG-2026-11-03-den-11-12.md` — 03/11 → 12/11/2026
 - `docs/archive/CHANGELOG-2026-10-28-den-10-31.md` — 28/10 → 31/10/2026
 - `docs/archive/CHANGELOG-2026-10-13-den-10-27.md` — 13/10 → 27/10/2026

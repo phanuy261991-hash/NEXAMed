@@ -1,6 +1,6 @@
 # ERD: NEXAMed v1
 
-**Version**: v2.23 — 18/12/2026 (xem mục 9 để biết 5 phiên bản mới nhất; lịch sử cũ ở `docs/archive/ERD-lich-su-phien-ban-v1.0-v1.77.md`, `docs/archive/ERD-lich-su-phien-ban-v1.75-v1.92.md` và `docs/archive/ERD-lich-su-phien-ban-v1.93-v2.13.md`)
+**Version**: v2.24 — 22/12/2026 (xem mục 9 để biết 5 phiên bản mới nhất; lịch sử cũ ở `docs/archive/ERD-lich-su-phien-ban-v1.0-v1.77.md`, `docs/archive/ERD-lich-su-phien-ban-v1.75-v1.92.md` và `docs/archive/ERD-lich-su-phien-ban-v1.93-v2.13.md`)
 **Cách đọc (chốt 20/10/2026)**: file này giữ sơ đồ tổng thể, nhóm bảng nền (3.1–3.5), ràng buộc, index, thứ tự tạo bảng. Nhóm bảng 3.6 trở đi (Thu ngân, Kho Thuốc & Vật tư, Công nợ NCC, và MỌI nhóm bảng mới) ở **`docs/ERD-2.md`** — mở khi làm việc với các bảng đó.
 **Phạm vi**: các bảng thuộc v1 (Đặt lịch, Tiếp nhận, Khám bệnh, Kê đơn) cộng các mở rộng phạm vi đã chốt (Thu ngân cơ bản, Sổ quỹ & Thu chi, Ví tạm ứng, Kho Thuốc & Vật tư y tế GĐ1→4, Công nợ nhà cung cấp Phần A→D — xem `CLAUDE.md`). Bảng của v2+ (viện phí đầy đủ, BHYT), Kho Thuốc GĐ5, và Công nợ NCC Phần E (chưa có mockup, chưa code) **không** tạo ở giai đoạn này.
 **Căn cứ**: `docs/product/prd.md` v1.0, `docs/product/plan.md` v1.0, `.claude/docs/data-model.md`
@@ -794,12 +794,12 @@ Khi thêm, các bảng này vẫn phải đủ 8 cột bắt buộc và tuân th
 
 ## 9. Lịch sử phiên bản
 
-> Chỉ giữ 5 phiên bản mới nhất. Lịch sử cũ ở `docs/archive/ERD-lich-su-phien-ban-v1.0-v1.77.md` (v1.0 → v1.77), `docs/archive/ERD-lich-su-phien-ban-v1.75-v1.92.md` (v1.75 → v1.92) và `docs/archive/ERD-lich-su-phien-ban-v1.93-v2.13.md` (v1.93 → v2.17), chỉ mở khi cần tra. Khi thêm phiên bản mới, thêm dòng vào bảng này; khi quá 5 dòng thì chuyển dòng cũ nhất sang file lịch sử.
+> Chỉ giữ 5 phiên bản mới nhất. Lịch sử cũ ở `docs/archive/ERD-lich-su-phien-ban-v1.0-v1.77.md` (v1.0 → v1.77), `docs/archive/ERD-lich-su-phien-ban-v1.75-v1.92.md` (v1.75 → v1.92) và `docs/archive/ERD-lich-su-phien-ban-v1.93-v2.13.md` (v1.93 → v2.19), chỉ mở khi cần tra. Khi thêm phiên bản mới, thêm dòng vào bảng này; khi quá 5 dòng thì chuyển dòng cũ nhất sang file lịch sử.
 
 | Version | Ngày | Thay đổi |
 |---|---|---|
+| v2.24 | 22/12/2026 | Kế hoạch vắc-xin (`docs/DECISIONS.md` #345). Migration `20261222100000_vaccine_estimate`: bảng `vaccine_estimate`, `vaccine_estimate_line`; loại mã `VACCINE_ESTIMATE`; cấu hình `vaccine_stock_hold_days`; chi tiết ở `docs/ERD-3.md`. |
 | v2.23 | 18/12/2026 | Theo dõi sau tiêm, phiếu xác nhận, sổ tiêm ở hồ sơ (`docs/DECISIONS.md` #341 lát 4c). Migration `20261218100000_vaccination_observation`: `vaccine.post_vaccination_advice`; `vaccination_record` thêm `observation_minutes` (mũi tại phòng khám, 15–120), `external_place`, `note` + CHECK mũi nơi khác/đã ký/lý do đính chính; bảng `vaccination_observation` (hoàn thành theo dõi, số phiếu xác nhận); chi tiết ở `docs/ERD-3.md`. |
 | v2.22 | 18/12/2026 | Phòng/bàn tiêm, Hàng đợi tiêm, sổ tiêm (`docs/DECISIONS.md` #341 lát 4b). Migration `20261217120000_stock_issue_type_vaccination` (enum `stock_issue_type` thêm `VACCINATION`, `stock_ledger_reason` thêm `ISSUE_VACCINATION`) và `20261217121000_vaccination_administration`: `room.room_kind`, bảng `vaccination_station_session` (trực bàn tiêm theo ngày) và `vaccination_record` (sổ tiêm), `vaccination_order_item` thêm nhận ca + "không tiêm được", `stock_issue.vaccination_order_item_id`; chi tiết ở `docs/ERD-3.md`. |
 | v2.21 | 17/12/2026 | Chỉ định tiêm ở màn khám (`docs/DECISIONS.md` #341 lát 4a). Migration `20261217110000_invoice_type_vaccination` (enum `invoice_type` thêm `VACCINATION`), `20261217111000_vaccination_order` (bảng `vaccination_order`, `vaccination_order_item`; `invoice_line.source_vaccination_order_item_id` — nguồn thứ 7) và `20261217112000_vaccination_order_multi` (một lượt khám nhiều phiếu, tối đa một nháp); chi tiết ở `docs/ERD-3.md`. |
 | v2.20 | 17/12/2026 | Lịch hẹn Tiêm chủng cả ngày (`docs/DECISIONS.md` #341 lát 3b mục 7). Migration `20261217100000_appointment_source_vaccine_pack` (enum `appointment_source` thêm `vaccine_pack`) và `20261217101000_vaccine_appointment`: `appointment.doctor_id` cho NULL, `appointment.is_all_day` + 2 CHECK, `vaccine_pack_item.appointment_id`; chi tiết ở `docs/ERD-3.md`. |
-| v2.19 | 17/12/2026 | Đổi sản phẩm mũi trong gói tiêm (`docs/DECISIONS.md` #341, lát 3b mục 5c). Migration `20261216120000_vaccine_pack_change`: bảng `vaccine_pack_change` (lần đổi từng mũi: chờ thu thêm / đã áp / huỷ / đã hoàn), `invoice_line.source_vaccine_pack_change_id` (nguồn thứ 6, dòng phiếu thu thêm); chi tiết ở `docs/ERD-3.md`. |

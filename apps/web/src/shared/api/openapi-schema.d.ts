@@ -3875,6 +3875,7 @@ export interface paths {
                                 vaccineAutoAppointment: boolean;
                                 vaccineObservationMinutes: number;
                                 vaccinePostAdvice: string;
+                                vaccineStockHoldDays: number;
                             };
                             meta: Record<string, never>;
                         };
@@ -28072,6 +28073,7 @@ export interface paths {
                                 vaccineAutoAppointment: boolean;
                                 vaccineObservationMinutes: number;
                                 vaccinePostAdvice: string;
+                                vaccineStockHoldDays: number;
                             };
                             meta: Record<string, never>;
                         };
@@ -28211,6 +28213,7 @@ export interface paths {
                         vaccineAutoAppointment?: boolean;
                         vaccineObservationMinutes?: number;
                         vaccinePostAdvice?: string;
+                        vaccineStockHoldDays?: number;
                     };
                 };
             };
@@ -28309,6 +28312,7 @@ export interface paths {
                                 vaccineAutoAppointment: boolean;
                                 vaccineObservationMinutes: number;
                                 vaccinePostAdvice: string;
+                                vaccineStockHoldDays: number;
                             };
                             meta: Record<string, never>;
                         };
@@ -31397,7 +31401,7 @@ export interface paths {
                             data: {
                                 items: {
                                     /** @enum {string} */
-                                    codeType: "PATIENT" | "DEPARTMENT" | "EMPLOYEE" | "APPOINTMENT_BOOKING" | "ENCOUNTER" | "INVOICE" | "CASHIER_SHIFT" | "CASH_RECEIPT" | "CASH_PAYMENT" | "CASH_TRANSFER" | "WALLET_TOPUP" | "WALLET_SETTLEMENT" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "PRESCRIPTION" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "DRUG" | "SUPPLIER_DEBT_ADJUSTMENT" | "SUPPLIER_DEBT_RECONCILIATION" | "INVOICE_REFUND" | "TECH_SERVICE_LAB" | "TECH_SERVICE_IMAGING" | "TECH_SERVICE_FUNCTIONAL" | "LAB_INDICATOR" | "SERVICE_PACKAGE" | "PRICE_LIST" | "CLINICAL_ORDER" | "SPECIMEN_TUBE" | "ARCHIVE_NO" | "LAB_PARTNER_DISPATCH" | "VACCINE_PACK" | "VACCINATION_ORDER" | "VACCINATION_CONFIRM";
+                                    codeType: "PATIENT" | "DEPARTMENT" | "EMPLOYEE" | "APPOINTMENT_BOOKING" | "ENCOUNTER" | "INVOICE" | "CASHIER_SHIFT" | "CASH_RECEIPT" | "CASH_PAYMENT" | "CASH_TRANSFER" | "WALLET_TOPUP" | "WALLET_SETTLEMENT" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "PRESCRIPTION" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "DRUG" | "SUPPLIER_DEBT_ADJUSTMENT" | "SUPPLIER_DEBT_RECONCILIATION" | "INVOICE_REFUND" | "TECH_SERVICE_LAB" | "TECH_SERVICE_IMAGING" | "TECH_SERVICE_FUNCTIONAL" | "LAB_INDICATOR" | "SERVICE_PACKAGE" | "PRICE_LIST" | "CLINICAL_ORDER" | "SPECIMEN_TUBE" | "ARCHIVE_NO" | "LAB_PARTNER_DISPATCH" | "VACCINE_PACK" | "VACCINATION_ORDER" | "VACCINATION_CONFIRM" | "VACCINE_ESTIMATE";
                                     label: string;
                                     prefix: string;
                                     template: string;
@@ -31770,7 +31774,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    codeType: "PATIENT" | "DEPARTMENT" | "EMPLOYEE" | "APPOINTMENT_BOOKING" | "ENCOUNTER" | "INVOICE" | "CASHIER_SHIFT" | "CASH_RECEIPT" | "CASH_PAYMENT" | "CASH_TRANSFER" | "WALLET_TOPUP" | "WALLET_SETTLEMENT" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "PRESCRIPTION" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "DRUG" | "SUPPLIER_DEBT_ADJUSTMENT" | "SUPPLIER_DEBT_RECONCILIATION" | "INVOICE_REFUND" | "TECH_SERVICE_LAB" | "TECH_SERVICE_IMAGING" | "TECH_SERVICE_FUNCTIONAL" | "LAB_INDICATOR" | "SERVICE_PACKAGE" | "PRICE_LIST" | "CLINICAL_ORDER" | "SPECIMEN_TUBE" | "ARCHIVE_NO" | "LAB_PARTNER_DISPATCH" | "VACCINE_PACK" | "VACCINATION_ORDER" | "VACCINATION_CONFIRM";
+                    codeType: "PATIENT" | "DEPARTMENT" | "EMPLOYEE" | "APPOINTMENT_BOOKING" | "ENCOUNTER" | "INVOICE" | "CASHIER_SHIFT" | "CASH_RECEIPT" | "CASH_PAYMENT" | "CASH_TRANSFER" | "WALLET_TOPUP" | "WALLET_SETTLEMENT" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "PRESCRIPTION" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "DRUG" | "SUPPLIER_DEBT_ADJUSTMENT" | "SUPPLIER_DEBT_RECONCILIATION" | "INVOICE_REFUND" | "TECH_SERVICE_LAB" | "TECH_SERVICE_IMAGING" | "TECH_SERVICE_FUNCTIONAL" | "LAB_INDICATOR" | "SERVICE_PACKAGE" | "PRICE_LIST" | "CLINICAL_ORDER" | "SPECIMEN_TUBE" | "ARCHIVE_NO" | "LAB_PARTNER_DISPATCH" | "VACCINE_PACK" | "VACCINATION_ORDER" | "VACCINATION_CONFIRM" | "VACCINE_ESTIMATE";
                 };
                 cookie?: never;
             };
@@ -31795,7 +31799,7 @@ export interface paths {
                         "application/json": {
                             data: {
                                 /** @enum {string} */
-                                codeType: "PATIENT" | "DEPARTMENT" | "EMPLOYEE" | "APPOINTMENT_BOOKING" | "ENCOUNTER" | "INVOICE" | "CASHIER_SHIFT" | "CASH_RECEIPT" | "CASH_PAYMENT" | "CASH_TRANSFER" | "WALLET_TOPUP" | "WALLET_SETTLEMENT" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "PRESCRIPTION" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "DRUG" | "SUPPLIER_DEBT_ADJUSTMENT" | "SUPPLIER_DEBT_RECONCILIATION" | "INVOICE_REFUND" | "TECH_SERVICE_LAB" | "TECH_SERVICE_IMAGING" | "TECH_SERVICE_FUNCTIONAL" | "LAB_INDICATOR" | "SERVICE_PACKAGE" | "PRICE_LIST" | "CLINICAL_ORDER" | "SPECIMEN_TUBE" | "ARCHIVE_NO" | "LAB_PARTNER_DISPATCH" | "VACCINE_PACK" | "VACCINATION_ORDER" | "VACCINATION_CONFIRM";
+                                codeType: "PATIENT" | "DEPARTMENT" | "EMPLOYEE" | "APPOINTMENT_BOOKING" | "ENCOUNTER" | "INVOICE" | "CASHIER_SHIFT" | "CASH_RECEIPT" | "CASH_PAYMENT" | "CASH_TRANSFER" | "WALLET_TOPUP" | "WALLET_SETTLEMENT" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "PRESCRIPTION" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "DRUG" | "SUPPLIER_DEBT_ADJUSTMENT" | "SUPPLIER_DEBT_RECONCILIATION" | "INVOICE_REFUND" | "TECH_SERVICE_LAB" | "TECH_SERVICE_IMAGING" | "TECH_SERVICE_FUNCTIONAL" | "LAB_INDICATOR" | "SERVICE_PACKAGE" | "PRICE_LIST" | "CLINICAL_ORDER" | "SPECIMEN_TUBE" | "ARCHIVE_NO" | "LAB_PARTNER_DISPATCH" | "VACCINE_PACK" | "VACCINATION_ORDER" | "VACCINATION_CONFIRM" | "VACCINE_ESTIMATE";
                                 label: string;
                                 prefix: string;
                                 template: string;
@@ -37358,6 +37362,1514 @@ export interface paths {
                 };
                 /** @description Không có quyền clinical_report.read hoặc company_report.read */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vaccine-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Nhu cầu vắc-xin của một chi nhánh trong kỳ tính từ hôm nay (quyền vaccine_plan.read, #345; chi nhánh khác cần thêm company_report.read) */
+        get: {
+            parameters: {
+                query?: {
+                    period?: "1M" | "3M" | "6M" | "CUSTOM";
+                    to?: string;
+                    single?: "AVERAGE" | "NONE";
+                    reserve?: number | null;
+                    branchId?: string;
+                    status?: "ALL" | "NEED" | "ENOUGH";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                generatedAt: string;
+                                from: string;
+                                to: string;
+                                /** Format: uuid */
+                                branchId: string;
+                                branchName: string;
+                                isCurrentBranch: boolean;
+                                summary: {
+                                    pack: number;
+                                    stock: number;
+                                    incoming: number;
+                                    single: number;
+                                    reserve: number;
+                                    order: number;
+                                    orderVaccines: number;
+                                    amount: number;
+                                    unpricedVaccines: number;
+                                };
+                                rows: {
+                                    /** Format: uuid */
+                                    drugId: string;
+                                    drugName: string;
+                                    /** Format: uuid */
+                                    vaccineId: string;
+                                    vaccineName: string;
+                                    stock: number;
+                                    incoming: number;
+                                    incomingDate: string | null;
+                                    pack: number;
+                                    single: number;
+                                    reserve: number;
+                                    order: number;
+                                    runOutDate: string | null;
+                                    unitCost: number | null;
+                                    /** Format: uuid */
+                                    supplierId: string | null;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Tham số không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền vaccine_plan.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chi nhánh không thuộc công ty */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Công ty chưa bật gói "Tiêm chủng & vắc-xin" (MODULE_NOT_ENABLED) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vaccine-plan/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Xuất Excel nhu cầu vắc-xin (cùng tham số với màn hình; ghi nhật ký) */
+        get: {
+            parameters: {
+                query?: {
+                    period?: "1M" | "3M" | "6M" | "CUSTOM";
+                    to?: string;
+                    single?: "AVERAGE" | "NONE";
+                    reserve?: number | null;
+                    branchId?: string;
+                    status?: "ALL" | "NEED" | "ENOUGH";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tệp .xlsx */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Tham số không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền vaccine_plan.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Công ty chưa bật gói "Tiêm chủng & vắc-xin" (MODULE_NOT_ENABLED) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vaccine-plan/products/{drugId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chi tiết một vắc-xin: nhu cầu theo từng khoảng, lô đang có, mũi gói đang được giữ (tối đa 100 dòng) */
+        get: {
+            parameters: {
+                query?: {
+                    period?: "1M" | "3M" | "6M" | "CUSTOM";
+                    to?: string;
+                    single?: "AVERAGE" | "NONE";
+                    reserve?: number | null;
+                    branchId?: string;
+                    status?: "ALL" | "NEED" | "ENOUGH";
+                };
+                header?: never;
+                path: {
+                    drugId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                drugId: string;
+                                drugName: string;
+                                vaccineName: string;
+                                slices: {
+                                    from: string;
+                                    to: string;
+                                    opening: number;
+                                    arriving: number;
+                                    pack: number;
+                                    single: number;
+                                    closing: number;
+                                    shortage: number;
+                                }[];
+                                lots: {
+                                    /** Format: uuid */
+                                    batchId: string;
+                                    batchNo: string;
+                                    warehouseName: string;
+                                    expiryDate: string | null;
+                                    quantity: number;
+                                }[];
+                                heldTotal: number;
+                                held: {
+                                    /** Format: uuid */
+                                    packItemId: string;
+                                    patientName: string;
+                                    patientCode: string;
+                                    doseNo: number;
+                                    packName: string;
+                                    plannedDate: string;
+                                    appointmentDate: string | null;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Tham số không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền vaccine_plan.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không phải vắc-xin của công ty */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Công ty chưa bật gói "Tiêm chủng & vắc-xin" (MODULE_NOT_ENABLED) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vaccine-plan/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tạo các đơn đặt hàng nhà cung cấp trong một lần (một đơn lỗi thì không đơn nào được tạo); gửi duyệt từ bảng dự toán thì bảng chuyển "Đã đặt hàng" */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        estimateId?: string;
+                        submit: boolean;
+                        orders: {
+                            /** Format: uuid */
+                            supplierId: string;
+                            /** Format: uuid */
+                            warehouseId: string;
+                            expectedDate: string | null;
+                            lines: {
+                                /** Format: uuid */
+                                drugId: string;
+                                quantity: number;
+                                unitCost: number | null;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Đã tạo đơn */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                orders: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    orderNo: string;
+                                }[];
+                                submitted: boolean;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Tham số không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền purchase_order.create */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Kho, nhà cung cấp hoặc bảng dự toán không thuộc chi nhánh đang làm */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Công ty chưa bật gói "Tiêm chủng & vắc-xin" (MODULE_NOT_ENABLED) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Mặt hàng không phải vắc-xin trong danh mục */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vaccine-plan/availability/pack-sale": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Số liều còn bán được tại chi nhánh đang làm, để màn Bán gói tiêm cảnh báo thiếu hàng (không chặn) */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Các id mặt hàng, cách nhau bằng dấu phẩy */
+                    drugIds: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                holdDays: number;
+                                until: string;
+                                items: {
+                                    /** Format: uuid */
+                                    drugId: string;
+                                    stock: number;
+                                    held: number;
+                                    sellable: number;
+                                    arrivalDate: string | null;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Tham số không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền vaccine_pack.sell */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Công ty chưa bật gói "Tiêm chủng & vắc-xin" (MODULE_NOT_ENABLED) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vaccine-plan/availability/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Số liều còn bán được tại chi nhánh đang làm, để màn Chỉ định tiêm cảnh báo thiếu hàng (không chặn) */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Các id mặt hàng, cách nhau bằng dấu phẩy */
+                    drugIds: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                holdDays: number;
+                                until: string;
+                                items: {
+                                    /** Format: uuid */
+                                    drugId: string;
+                                    stock: number;
+                                    held: number;
+                                    sellable: number;
+                                    arrivalDate: string | null;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Tham số không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền clinical_order.create */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Công ty chưa bật gói "Tiêm chủng & vắc-xin" (MODULE_NOT_ENABLED) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vaccine-plan/estimates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách bảng dự toán của một chi nhánh, mới nhất trước (tối đa 200) */
+        get: {
+            parameters: {
+                query?: {
+                    branchId?: string;
+                    status?: "DRAFT" | "ORDERED";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                branchId: string;
+                                branchName: string;
+                                total: number;
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    estimateNo: string;
+                                    name: string;
+                                    from: string;
+                                    to: string;
+                                    /** @enum {string} */
+                                    status: "DRAFT" | "ORDERED";
+                                    orderQuantity: number;
+                                    amount: number;
+                                    createdByName: string;
+                                    createdAt: string;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Tham số không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền vaccine_plan.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Công ty chưa bật gói "Tiêm chủng & vắc-xin" (MODULE_NOT_ENABLED) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Lập bảng dự toán cho chi nhánh đang làm; bỏ trống drugIds = mọi vắc-xin có nhu cầu trong kỳ */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @default 3M
+                         * @enum {string}
+                         */
+                        period?: "1M" | "3M" | "6M" | "CUSTOM";
+                        to?: string;
+                        /**
+                         * @default AVERAGE
+                         * @enum {string}
+                         */
+                        single?: "AVERAGE" | "NONE";
+                        /** @default 10 */
+                        reserve?: number;
+                        drugIds?: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Đã lập */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                estimateNo: string;
+                                name: string;
+                                from: string;
+                                to: string;
+                                /** @enum {string} */
+                                status: "DRAFT" | "ORDERED";
+                                orderQuantity: number;
+                                amount: number;
+                                createdByName: string;
+                                createdAt: string;
+                                note: string | null;
+                                /** Format: uuid */
+                                branchId: string;
+                                branchName: string;
+                                isCurrentBranch: boolean;
+                                slices: {
+                                    from: string;
+                                    to: string;
+                                }[];
+                                lines: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    drugId: string;
+                                    drugName: string;
+                                    /** Format: uuid */
+                                    vaccineId: string;
+                                    vaccineName: string;
+                                    sliceNeeds: number[];
+                                    reserve: number;
+                                    need: number;
+                                    supply: number;
+                                    orderQuantity: number;
+                                    unitCost: number | null;
+                                    amount: number;
+                                    /** Format: uuid */
+                                    supplierId: string | null;
+                                }[];
+                                version: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Tham số không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền vaccine_plan.estimate */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Công ty chưa bật gói "Tiêm chủng & vắc-xin" (MODULE_NOT_ENABLED) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có vắc-xin nào cần trong kỳ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vaccine-plan/estimates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chi tiết bảng dự toán */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                estimateNo: string;
+                                name: string;
+                                from: string;
+                                to: string;
+                                /** @enum {string} */
+                                status: "DRAFT" | "ORDERED";
+                                orderQuantity: number;
+                                amount: number;
+                                createdByName: string;
+                                createdAt: string;
+                                note: string | null;
+                                /** Format: uuid */
+                                branchId: string;
+                                branchName: string;
+                                isCurrentBranch: boolean;
+                                slices: {
+                                    from: string;
+                                    to: string;
+                                }[];
+                                lines: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    drugId: string;
+                                    drugName: string;
+                                    /** Format: uuid */
+                                    vaccineId: string;
+                                    vaccineName: string;
+                                    sliceNeeds: number[];
+                                    reserve: number;
+                                    need: number;
+                                    supply: number;
+                                    orderQuantity: number;
+                                    unitCost: number | null;
+                                    amount: number;
+                                    /** Format: uuid */
+                                    supplierId: string | null;
+                                }[];
+                                version: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Tham số không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền vaccine_plan.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Công ty chưa bật gói "Tiêm chủng & vắc-xin" (MODULE_NOT_ENABLED) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        /** Sửa tên, ghi chú, số cần đặt của bảng dự toán còn Nháp */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        version: number;
+                        name: string;
+                        note: string | null;
+                        lines: {
+                            /** Format: uuid */
+                            id: string;
+                            orderQuantity: number;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Đã lưu */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                estimateNo: string;
+                                name: string;
+                                from: string;
+                                to: string;
+                                /** @enum {string} */
+                                status: "DRAFT" | "ORDERED";
+                                orderQuantity: number;
+                                amount: number;
+                                createdByName: string;
+                                createdAt: string;
+                                note: string | null;
+                                /** Format: uuid */
+                                branchId: string;
+                                branchName: string;
+                                isCurrentBranch: boolean;
+                                slices: {
+                                    from: string;
+                                    to: string;
+                                }[];
+                                lines: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    drugId: string;
+                                    drugName: string;
+                                    /** Format: uuid */
+                                    vaccineId: string;
+                                    vaccineName: string;
+                                    sliceNeeds: number[];
+                                    reserve: number;
+                                    need: number;
+                                    supply: number;
+                                    orderQuantity: number;
+                                    unitCost: number | null;
+                                    amount: number;
+                                    /** Format: uuid */
+                                    supplierId: string | null;
+                                }[];
+                                version: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Tham số không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền vaccine_plan.estimate */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy hoặc của chi nhánh khác */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Bảng vừa đổi ở nơi khác, đã đặt hàng (VACCINE_ESTIMATE_LOCKED) hoặc chưa bật gói Tiêm chủng */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vaccine-plan/estimates/{id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Xuất Excel bảng dự toán (ghi nhật ký) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tệp .xlsx */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Tham số không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền vaccine_plan.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Công ty chưa bật gói "Tiêm chủng & vắc-xin" (MODULE_NOT_ENABLED) */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };

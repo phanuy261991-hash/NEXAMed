@@ -142,6 +142,9 @@ export const PERMISSIONS: readonly PermissionDefinition[] = [
   // "Thực hiện tiêm" (#341 lát 4b, chủ dự án chốt 17/12/2026): chọn phòng/bàn tiêm, xem Hàng đợi tiêm, nhận ca, ghi mũi (chọn lô, trừ kho), "Không tiêm được".
   { module: 'vaccination', action: 'administer', description: 'Thực hiện tiêm (hàng đợi tiêm, ghi mũi tiêm, không tiêm được)' },
   // "Ghi sổ tiêm" (#341 lát 4c, chủ dự án chốt 18/12/2026): ghi mũi đã tiêm nơi khác và đính chính sổ tiêm (có lý do). Xem sổ chỉ cần `patient.read`.
+  // "Kế hoạch vắc-xin" (#345, chủ dự án chốt 22/12/2026): hai quyền riêng, mặc định CHỈ clinic_admin. Tạo đơn đặt hàng vẫn theo `purchase_order.create`.
+  { module: 'vaccine_plan', action: 'read', description: 'Xem kế hoạch vắc-xin (nhu cầu, tồn kho, bảng dự toán đã lập)' },
+  { module: 'vaccine_plan', action: 'estimate', description: 'Lập dự toán vắc-xin (lập, sửa bảng dự toán)' },
   { module: 'vaccination', action: 'record', description: 'Ghi sổ tiêm (mũi tiêm nơi khác, đính chính sổ tiêm)' },
   // Danh mục thuốc (Sprint 4, S4-03) — theo tenant (khác allergen_catalog/reference_catalog toàn hệ
   // thống). `drug.read` mở cho mọi vai trò lâm sàng (bác sĩ tìm thuốc lúc kê đơn). `create`/`update`
@@ -672,6 +675,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, D
     'doctor_report.read': 'global',
     'clinical_report.read': 'global',
     'vaccination_report.read': 'global',
+    'vaccine_plan.read': 'global',
+    'vaccine_plan.estimate': 'global',
     'quality_report.read': 'global',
     'patient_report.read': 'global',
     'pharmacy_report.read': 'global',

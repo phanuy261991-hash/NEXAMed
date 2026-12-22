@@ -300,7 +300,10 @@ export function Sidebar() {
   const canAdministerVaccine = useHasPermission('vaccination', 'administer');
   const canSeeVaccineQueue = vaccinationPackEnabled && canAdministerVaccine;
   const canSeeVaccinePackSale = vaccinationPackEnabled && canSellVaccinePack;
-  const canSeeVaccination = canSeeVaccineQueue || canSeeVaccinePackSale;
+  // "Kế hoạch vắc-xin" (#345) — quyền `vaccine_plan.read`.
+  const canReadVaccinePlan = useHasPermission('vaccine_plan', 'read');
+  const canSeeVaccinePlan = vaccinationPackEnabled && canReadVaccinePlan;
+  const canSeeVaccination = canSeeVaccineQueue || canSeeVaccinePackSale || canSeeVaccinePlan;
   // "Công nợ nhà cung cấp" Phần B (docs/DECISIONS.md #180/#182) — 2 mục "Công nợ nhà cung cấp"/
   // "Phiếu thanh toán NCC" trong nhóm "Quản lý nhà cung cấp", gate RIÊNG khỏi `canSeeCatalogPharmacy`
   // (mặc định CHỈ clinic_admin có `supplier_debt.read`, khác `drug.create`/`drug.update`).
@@ -596,6 +599,7 @@ export function Sidebar() {
                   {canSeeVaccineQueue && <NavItem to="/vaccination/queue" label="Hàng đợi tiêm" icon={ListChecks} collapsed={false} indent />}
                   {canSeeVaccinePackSale && <NavItem to="/vaccination/packs" label="Bán gói tiêm" icon={ShoppingCart} collapsed={false} indent />}
                   {canSeeVaccineQueue && <NavItem to="/vaccination/watch" label="Theo dõi sau tiêm" icon={Timer} collapsed={false} indent />}
+                  {canSeeVaccinePlan && <NavItem to="/vaccination/plan" label="Kế hoạch vắc-xin" icon={ClipboardText} collapsed={false} indent />}
                 </ul>
               )}
             </li>

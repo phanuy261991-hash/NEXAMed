@@ -41,6 +41,17 @@ import {
   patientReportQuerySchema,
   clinicalReportQuerySchema,
   vaccinationReportQuerySchema,
+  createVaccineEstimateRequestSchema,
+  createVaccinePlanOrdersRequestSchema,
+  createVaccinePlanOrdersResponseSchema,
+  listVaccineEstimatesQuerySchema,
+  listVaccineEstimatesResponseSchema,
+  updateVaccineEstimateRequestSchema,
+  vaccineAvailabilitySchema,
+  vaccineEstimateDetailSchema,
+  vaccinePlanDetailSchema,
+  vaccinePlanQuerySchema,
+  vaccinePlanSchema,
   vaccinationRegisterQuerySchema,
   vaccinationRegisterExportQuerySchema,
   vaccinationPacksQuerySchema,
@@ -5179,6 +5190,121 @@ for (const r of clinicalReports) {
     },
   });
 }
+
+// "Kế hoạch vắc-xin" (#345): nhu cầu, bảng dự toán, tạo đơn đặt hàng, số còn bán được để cảnh báo thiếu hàng.
+const vaccinePlanXlsx = { description: 'Tệp .xlsx', content: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': { schema: { type: 'string' as const, format: 'binary' } } } };
+const vaccinePlanErrors = (permission: string) => ({
+  400: errorResponse('Tham số không hợp lệ'),
+  401: errorResponse('Thiếu hoặc sai access token'),
+  403: errorResponse(`Không có quyền ${permission}`),
+  409: vaccinePackOffError,
+});
+const vaccinePlanEstimateParams = z.object({ id: z.string().uuid() });
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/vaccine-plan',
+  tags: ['vaccine-plan'],
+  summary: 'Nhu cầu vắc-xin của một chi nhánh trong kỳ tính từ hôm nay (quyền vaccine_plan.read, #345; chi nhánh khác cần thêm company_report.read)',
+  security: [{ bearerAuth: [] }],
+  request: { query: vaccinePlanQuerySchema },
+  responses: { 200: jsonResponse('Thành công', envelope(vaccinePlanSchema)), 404: errorResponse('Chi nhánh không thuộc công ty'), ...vaccinePlanErrors('vaccine_plan.read') },
+});
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/vaccine-plan/export',
+  tags: ['vaccine-plan'],
+  summary: 'Xuất Excel nhu cầu vắc-xin (cùng tham số với màn hình; ghi nhật ký)',
+  security: [{ bearerAuth: [] }],
+  request: { query: vaccinePlanQuerySchema },
+  responses: { 200: vaccinePlanXlsx, ...vaccinePlanErrors('vaccine_plan.read') },
+});
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/vaccine-plan/products/{drugId}',
+  tags: ['vaccine-plan'],
+  summary: 'Chi tiết một vắc-xin: nhu cầu theo từng khoảng, lô đang có, mũi gói đang được giữ (tối đa 100 dòng)',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ drugId: z.string().uuid() }), query: vaccinePlanQuerySchema },
+  responses: { 200: jsonResponse('Thành công', envelope(vaccinePlanDetailSchema)), 404: errorResponse('Không phải vắc-xin của công ty'), ...vaccinePlanErrors('vaccine_plan.read') },
+});
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/vaccine-plan/orders',
+  tags: ['vaccine-plan'],
+  summary: 'Tạo các đơn đặt hàng nhà cung cấp trong một lần (một đơn lỗi thì không đơn nào được tạo); gửi duyệt từ bảng dự toán thì bảng chuyển "Đã đặt hàng"',
+  security: [{ bearerAuth: [] }],
+  request: { body: { content: { 'application/json': { schema: createVaccinePlanOrdersRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Đã tạo đơn', envelope(createVaccinePlanOrdersResponseSchema)),
+    404: errorResponse('Kho, nhà cung cấp hoặc bảng dự toán không thuộc chi nhánh đang làm'),
+    422: errorResponse('Mặt hàng không phải vắc-xin trong danh mục'),
+    ...vaccinePlanErrors('purchase_order.create'),
+  },
+});
+for (const a of [
+  { path: 'pack-sale', permission: 'vaccine_pack.sell', label: 'Bán gói tiêm' },
+  { path: 'order', permission: 'clinical_order.create', label: 'Chỉ định tiêm' },
+]) {
+  registry.registerPath({
+    method: 'get',
+    path: `/api/v1/vaccine-plan/availability/${a.path}`,
+    tags: ['vaccine-plan'],
+    summary: `Số liều còn bán được tại chi nhánh đang làm, để màn ${a.label} cảnh báo thiếu hàng (không chặn)`,
+    security: [{ bearerAuth: [] }],
+    request: { query: z.object({ drugIds: z.string().openapi({ description: 'Các id mặt hàng, cách nhau bằng dấu phẩy' }) }) },
+    responses: { 200: jsonResponse('Thành công', envelope(vaccineAvailabilitySchema)), ...vaccinePlanErrors(a.permission) },
+  });
+}
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/vaccine-plan/estimates',
+  tags: ['vaccine-plan'],
+  summary: 'Danh sách bảng dự toán của một chi nhánh, mới nhất trước (tối đa 200)',
+  security: [{ bearerAuth: [] }],
+  request: { query: listVaccineEstimatesQuerySchema },
+  responses: { 200: jsonResponse('Thành công', envelope(listVaccineEstimatesResponseSchema)), ...vaccinePlanErrors('vaccine_plan.read') },
+});
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/vaccine-plan/estimates',
+  tags: ['vaccine-plan'],
+  summary: 'Lập bảng dự toán cho chi nhánh đang làm; bỏ trống drugIds = mọi vắc-xin có nhu cầu trong kỳ',
+  security: [{ bearerAuth: [] }],
+  request: { body: { content: { 'application/json': { schema: createVaccineEstimateRequestSchema } } } },
+  responses: { 200: jsonResponse('Đã lập', envelope(vaccineEstimateDetailSchema)), 422: errorResponse('Không có vắc-xin nào cần trong kỳ'), ...vaccinePlanErrors('vaccine_plan.estimate') },
+});
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/vaccine-plan/estimates/{id}',
+  tags: ['vaccine-plan'],
+  summary: 'Chi tiết bảng dự toán',
+  security: [{ bearerAuth: [] }],
+  request: { params: vaccinePlanEstimateParams },
+  responses: { 200: jsonResponse('Thành công', envelope(vaccineEstimateDetailSchema)), 404: errorResponse('Không tìm thấy'), ...vaccinePlanErrors('vaccine_plan.read') },
+});
+registry.registerPath({
+  method: 'put',
+  path: '/api/v1/vaccine-plan/estimates/{id}',
+  tags: ['vaccine-plan'],
+  summary: 'Sửa tên, ghi chú, số cần đặt của bảng dự toán còn Nháp',
+  security: [{ bearerAuth: [] }],
+  request: { params: vaccinePlanEstimateParams, body: { content: { 'application/json': { schema: updateVaccineEstimateRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Đã lưu', envelope(vaccineEstimateDetailSchema)),
+    404: errorResponse('Không tìm thấy hoặc của chi nhánh khác'),
+    ...vaccinePlanErrors('vaccine_plan.estimate'),
+    409: errorResponse('Bảng vừa đổi ở nơi khác, đã đặt hàng (VACCINE_ESTIMATE_LOCKED) hoặc chưa bật gói Tiêm chủng'),
+  },
+});
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/vaccine-plan/estimates/{id}/export',
+  tags: ['vaccine-plan'],
+  summary: 'Xuất Excel bảng dự toán (ghi nhật ký)',
+  security: [{ bearerAuth: [] }],
+  request: { params: vaccinePlanEstimateParams },
+  responses: { 200: vaccinePlanXlsx, 404: errorResponse('Không tìm thấy'), ...vaccinePlanErrors('vaccine_plan.read') },
+});
 
 // Trang báo cáo "Tiêm chủng" (#344): 4 báo cáo, mỗi báo cáo một route xem và một route xuất Excel, thêm danh sách vắc-xin cho ô lọc.
 const VACCINATION_REPORT_FORBIDDEN = 'Không có quyền vaccination_report.read hoặc company_report.read';

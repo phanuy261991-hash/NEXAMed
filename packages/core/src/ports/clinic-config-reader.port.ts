@@ -282,7 +282,7 @@ export interface ClinicConfigReaderPort {
    * (mặc định 30) và đoạn dặn dò sau tiêm chung.
    * KHÔNG gọi hàm này bên TRONG một transaction đang mở (port mở transaction riêng) — đọc trước.
    */
-  getVaccinationSettings(tenantId: string): Promise<{ vaccinePackHoldDays: number; vaccineDoseSoonDays: number; vaccineAutoAppointment: boolean; vaccineObservationMinutes: number; vaccinePostAdvice: string }>;
+  getVaccinationSettings(tenantId: string): Promise<{ vaccinePackHoldDays: number; vaccineDoseSoonDays: number; vaccineAutoAppointment: boolean; vaccineObservationMinutes: number; vaccinePostAdvice: string; vaccineStockHoldDays: number }>;
 
   /**
    * Công tắc "Tự đặt lịch hẹn thật" (#341 lát lịch hẹn) đọc TRONG transaction của người gọi (Thu ngân thu tiền gói đặt lịch trong cùng transaction) — `tx` mờ, adapter ép về

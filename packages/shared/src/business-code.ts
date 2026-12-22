@@ -94,6 +94,7 @@ export const businessCodeTypeSchema = z.enum([
   'VACCINE_PACK',
   'VACCINATION_ORDER',
   'VACCINATION_CONFIRM',
+  'VACCINE_ESTIMATE',
 ]);
 export type BusinessCodeType = z.infer<typeof businessCodeTypeSchema>;
 
@@ -205,6 +206,12 @@ export const BUSINESS_CODE_TYPE_REGISTRY: Record<BusinessCodeType, BusinessCodeT
     label: 'Mã phiếu xác nhận sau tiêm',
     internalPrefix: 'XNT',
     defaults: { template: 'XN-[Số đếm]', counterDigits: 6, resetsByDefault: false },
+  },
+  // Bảng dự toán vắc-xin (docs/DECISIONS.md #345) — số bảng DT000004, không đặt lại theo chu kỳ.
+  VACCINE_ESTIMATE: {
+    label: 'Mã bảng dự toán vắc-xin',
+    internalPrefix: 'DTVX',
+    defaults: { template: 'DT[Số đếm]', counterDigits: 6, resetsByDefault: false },
   },
 };
 

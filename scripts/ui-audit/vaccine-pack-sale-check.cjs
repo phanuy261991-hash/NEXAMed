@@ -86,11 +86,22 @@ async function pick(page, locator, text) {
     await page.waitForLoadState('networkidle');
     check('bấm "Bán gói tiêm" → /vaccination/packs', true);
     const navText = flat(await nav.innerText());
-    check('nhóm Tiêm chủng chưa hiện "Hàng đợi tiêm"/"Theo dõi sau tiêm" (chưa làm)', !navText.includes('Hàng đợi tiêm') && !navText.includes('Theo dõi sau tiêm'));
+    check('nhóm Tiêm chủng đủ mục', ['Hàng đợi tiêm', 'Theo dõi sau tiêm', 'Kế hoạch vắc-xin'].every((m) => navText.includes(m)), navText);
     await page.getByRole('tab', { name: /Gói chờ thanh toán \(\d+\)/ }).waitFor({ timeout: 10000 }).catch(() => {});
     const tabsText = flat(await page.getByRole('tablist').first().innerText());
     check('3 tab: Tư vấn gói mới · Gói chờ thanh toán (n) · Gói đã bán hôm nay (n)', /Tư vấn gói mới/.test(tabsText) && /Gói chờ thanh toán \(\d+\)/.test(tabsText) && /Gói đã bán hôm nay \(\d+\)/.test(tabsText), tabsText);
     const pendingBefore = Number(/Gói chờ thanh toán \((\d+)\)/.exec(tabsText)?.[1] ?? -1);
+
+    // Cảnh báo thiếu hàng (#345): ép tồn = 0 cho mọi sản phẩm đang chọn → dải báo + bảng; vẫn chốt được ở bước sau.
+    const STOCK = /\/api\/v1\/vaccine-plan\/availability/;
+    let stockAsked = 0;
+    await page.route(STOCK, async (r) => {
+      stockAsked++;
+      const res = await r.fetch();
+      const body = await res.json();
+      body.data.items = body.data.items.map((i) => ({ ...i, stock: 0, sellable: 0 }));
+      await r.fulfill({ response: res, json: body });
+    });
 
     // ── Tư vấn: khách mới ──
     await page.getByRole('button', { name: 'Khách mới (tạo hồ sơ)' }).click();
@@ -149,6 +160,13 @@ async function pick(page, locator, text) {
     // Đổi sản phẩm cố định ở mũi viêm gan B 1 → "(đổi từ mẫu)"
     await pick(page, bodyRows().nth(0).getByRole('combobox'), /KIEM Engerix 31353/);
     check('đổi sản phẩm cố định của mẫu → "(đổi từ mẫu)" + nền vàng', flat(await bodyRows().nth(0).innerText()).includes('(đổi từ mẫu)') && /bg-yellow-50/.test((await bodyRows().nth(0).getAttribute('class')) ?? ''));
+    const stockTable = page.getByRole('table', { name: 'Tồn vắc-xin cho gói đang bán' });
+    await stockTable.waitFor({ timeout: 10000 }).catch(() => {});
+    const stockText = flat(await main().innerText());
+    check('hết hàng → "Có thể thiếu n vắc-xin trong … ngày tới" + bảng "Sẽ thiếu"', (await stockTable.count()) === 1 && /Có thể thiếu \d+ vắc-xin trong \d+ ngày tới\. Vẫn bán được gói/.test(stockText) && flat(await stockTable.innerText()).includes('Sẽ thiếu'), `gọi ${stockAsked} lần`);
+    await stockTable.scrollIntoViewIfNeeded().catch(() => {});
+    await page.screenshot({ path: path.join(OUT, 'canh-bao-ton.png') });
+    check('còn cảnh báo vẫn bấm được "Chốt gói & chuyển Thu ngân"', await page.getByRole('button', { name: 'Chốt gói & chuyển Thu ngân' }).isEnabled());
     // Hạ thêm quá mức
     await page.fill('#sale-extra', '4');
     await page.getByRole('button', { name: 'Chốt gói & chuyển Thu ngân' }).click();

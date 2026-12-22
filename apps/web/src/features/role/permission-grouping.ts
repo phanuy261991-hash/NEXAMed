@@ -68,6 +68,8 @@ export const MODULE_LABELS: Record<string, string> = {
   doctor_report: 'Báo cáo Bác sĩ',
   clinical_report: 'Báo cáo Chuyên môn',
   vaccination_report: 'Báo cáo Tiêm chủng',
+  // Kế hoạch vắc-xin (#345) — nhãn thêm NGAY lúc tạo quyền.
+  vaccine_plan: 'Kế hoạch vắc-xin',
   quality_report: 'Báo cáo Chất lượng và tuân thủ',
   patient_report: 'Báo cáo Bệnh nhân',
   pharmacy_report: 'Báo cáo Thuốc và vật tư',
@@ -133,7 +135,7 @@ const SECTIONS: { label: string; modules: string[] }[] = [
   { label: 'Khám bệnh & Kê đơn', modules: ['clinical_note', 'prescription', 'prescription_template', 'advice_template'] },
   { label: 'Cấu hình & Quản trị', modules: ['clinic_config', 'user_account', 'role_permission', 'audit_log', 'system_backup', 'software_update'] },
   { label: 'Danh mục dùng chung', modules: ['reference_catalog'] },
-  { label: 'Tiêm chủng', modules: ['vaccine_catalog', 'vaccine_pack', 'vaccination', 'vaccination_report'] },
+  { label: 'Tiêm chủng', modules: ['vaccine_catalog', 'vaccine_pack', 'vaccination', 'vaccine_plan', 'vaccination_report'] },
   {
     label: 'Cận lâm sàng',
     modules: ['technical_service', 'result_template', 'service_package', 'price_list', 'clinical_order', 'paraclinical_result', 'lab_result', 'imaging_result'],

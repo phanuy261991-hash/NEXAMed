@@ -13,6 +13,7 @@ export const UNSAVED_GUARD_ROUTES: readonly string[] = [
   '/inventory/issues/manual/:id',
   '/inventory/counts/:id',
   '/inventory/transfers/:id',
+  '/vaccination/plan/estimates/:id',
 ];
 
 export function isGuardedPath(pathname: string): boolean {

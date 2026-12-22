@@ -511,6 +511,9 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
       if (dto.vaccineObservationMinutes !== undefined) {
         await this.clinicSettingsRepository.upsertVaccineObservationMinutes(tx, tenantId, actorId, dto.vaccineObservationMinutes);
       }
+      if (dto.vaccineStockHoldDays !== undefined) {
+        await this.clinicSettingsRepository.upsertVaccineStockHoldDays(tx, tenantId, actorId, dto.vaccineStockHoldDays);
+      }
       if (dto.vaccinePostAdvice !== undefined) {
         await this.clinicSettingsRepository.upsertVaccinePostAdvice(tx, tenantId, actorId, dto.vaccinePostAdvice);
       }
@@ -571,6 +574,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         dto.vaccineDoseSoonDays !== undefined ||
         dto.vaccineAutoAppointment !== undefined ||
         dto.vaccineObservationMinutes !== undefined ||
+        dto.vaccineStockHoldDays !== undefined ||
         dto.vaccinePostAdvice !== undefined;
       if (hasChanges) {
         await writeAuditLog(tx, tenantId, {

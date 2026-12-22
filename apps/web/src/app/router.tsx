@@ -101,6 +101,8 @@ const RevenueReportPage = lazyRoute(() => import('../features/report/revenue/Rev
 const SystemReportPage = lazyRoute(() => import('../features/report/system/SystemReportPage').then((m) => ({ default: m.SystemReportPage })));
 const QualityReportPage = lazyRoute(() => import('../features/report/quality/QualityReportPage').then((m) => ({ default: m.QualityReportPage })));
 const VaccinationReportPage = lazyRoute(() => import('../features/report/vaccination/VaccinationReportPage').then((m) => ({ default: m.VaccinationReportPage })));
+const VaccineEstimatePage = lazyRoute(() => import('../features/vaccine-plan/VaccineEstimatePage').then((m) => ({ default: m.VaccineEstimatePage })));
+const VaccinePlanPage = lazyRoute(() => import('../features/vaccine-plan/VaccinePlanPage').then((m) => ({ default: m.VaccinePlanPage })));
 const ClinicalReportPage = lazyRoute(() => import('../features/report/clinical/ClinicalReportPage').then((m) => ({ default: m.ClinicalReportPage })));
 const PatientReportPage = lazyRoute(() => import('../features/report/patients/PatientReportPage').then((m) => ({ default: m.PatientReportPage })));
 const PharmacyReportPage = lazyRoute(() => import('../features/report/pharmacy/PharmacyReportPage').then((m) => ({ default: m.PharmacyReportPage })));
@@ -220,6 +222,8 @@ export const router = createBrowserRouter([
       { path: 'paraclinical/imaging', element: <RequirePermissionRoute module="imaging_result" action="read"><ParaclinicalQueuePage key="imaging" group="imaging" /></RequirePermissionRoute> },
       { path: 'vaccination/queue', element: <RequirePermissionRoute module="vaccination" action="administer"><VaccinationQueuePage /></RequirePermissionRoute> },
       { path: 'vaccination/watch', element: <RequirePermissionRoute module="vaccination" action="administer"><VaccinationWatchPage /></RequirePermissionRoute> },
+      { path: 'vaccination/plan', element: <RequirePermissionRoute module="vaccine_plan" action="read"><ModulePackGate packId="vaccination"><VaccinePlanPage /></ModulePackGate></RequirePermissionRoute> },
+      { path: 'vaccination/plan/estimates/:id', element: <RequirePermissionRoute module="vaccine_plan" action="read"><ModulePackGate packId="vaccination"><VaccineEstimatePage /></ModulePackGate></RequirePermissionRoute> },
       { path: 'vaccination/packs', element: <RequirePermissionRoute module="vaccine_pack" action="sell"><VaccinePackSalePage /></RequirePermissionRoute> },
       { path: 'paraclinical/partner', element: <RequirePermissionRoute module="lab_partner" action="read"><LabPartnerQueuePage /></RequirePermissionRoute> },
       { path: 'paraclinical/orders', element: <RequirePermissionRoute module="clinical_order" action="read"><ClinicalOrderBookPage /></RequirePermissionRoute> },

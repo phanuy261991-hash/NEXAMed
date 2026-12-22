@@ -138,7 +138,9 @@ export const vaccineSettingDaysSchema = z.number().int().min(1).max(30);
 /** Thời gian theo dõi sau tiêm (#341 lát 4c): 15–120 phút. Dặn dò chung in trên phiếu xác nhận sau tiêm: tối đa 2000 ký tự, trống = không in. */
 export const vaccineObservationMinutesSchema = z.number().int().min(15).max(120);
 export const vaccinePostAdviceSchema = z.string().trim().max(2000);
-export const DEFAULT_VACCINATION_SETTINGS = { vaccinePackHoldDays: 7, vaccineDoseSoonDays: 7, vaccineAutoAppointment: false, vaccineObservationMinutes: 30, vaccinePostAdvice: '' } as const;
+/** Kế hoạch vắc-xin (#345): giữ hàng cho mũi gói đến hạn trong số ngày này khi tính "còn bán được" (1–180, mặc định 60). */
+export const vaccineStockHoldDaysSchema = z.number().int().min(1).max(180);
+export const DEFAULT_VACCINATION_SETTINGS = { vaccinePackHoldDays: 7, vaccineDoseSoonDays: 7, vaccineAutoAppointment: false, vaccineObservationMinutes: 30, vaccinePostAdvice: '', vaccineStockHoldDays: 60 } as const;
 
 /**
  * `businessHours: null` = chưa cấu hình (chưa từng lưu vào `tenant_setting`).
@@ -446,6 +448,8 @@ export const clinicSettingsSchema = z.object({
   /** Theo dõi sau tiêm (#341 lát 4c): số phút phải theo dõi (chụp vào mũi lúc ghi) + đoạn dặn dò chung in trên phiếu xác nhận. */
   vaccineObservationMinutes: vaccineObservationMinutesSchema,
   vaccinePostAdvice: z.string(),
+  /** Giữ hàng cho gói đã bán (#345): số ngày tính mũi sắp đến hạn vào phần không bán thêm được. */
+  vaccineStockHoldDays: vaccineStockHoldDaysSchema,
 });
 export type ClinicSettings = z.infer<typeof clinicSettingsSchema>;
 
@@ -512,6 +516,7 @@ export const updateClinicSettingsRequestSchema = z.object({
   vaccineAutoAppointment: z.boolean().optional(),
   vaccineObservationMinutes: vaccineObservationMinutesSchema.optional(),
   vaccinePostAdvice: vaccinePostAdviceSchema.optional(),
+  vaccineStockHoldDays: vaccineStockHoldDaysSchema.optional(),
 });
 export type UpdateClinicSettingsRequest = z.infer<typeof updateClinicSettingsRequestSchema>;
 

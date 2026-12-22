@@ -159,3 +159,12 @@ export class VaccinationRecordConflictError extends DomainError {
     super(message);
   }
 }
+
+/** Bảng dự toán vắc-xin đã gửi đặt hàng nên không sửa / đặt lại được — docs/DECISIONS.md #345. HTTP 409. */
+export class VaccineEstimateLockedError extends DomainError {
+  readonly code = 'VACCINE_ESTIMATE_LOCKED';
+
+  constructor() {
+    super('Bảng dự toán này đã đặt hàng nên không sửa được nữa. Hãy lập bảng mới nếu cần thay đổi.');
+  }
+}
