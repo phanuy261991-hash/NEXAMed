@@ -2,6 +2,11 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 22/12/2026 (phần 3) — Phát hành `0.10.3`
+
+- Tag `v0.10.3` (`9f3f18ad`, bản dựng 554): 3 lỗi ở phần 2. Gói giao khách `giao-khach-0.10.3` thay `0.10.2`.
+- Kiểm: luồng hoàn tiền mũi tiêm lẻ đã thao tác trọn trên bản cài mới từ zip `0.10.2`; bước Sao lưu của trình cài đặt kiểm trên gói `0.10.3-beta.1`. Gói `0.10.3` chính thức chưa cài thử.
+
 ## 22/12/2026 (phần 2) — Sửa 3 lỗi tìm ra khi thao tác tay trên bản cài đóng gói
 
 - Báo cáo ngày và Doanh thu theo kỳ: thiếu dòng/cột "Tiêm lẻ" nên các nhóm không cộng ra "Tổng ghi nhận". Thứ tự nhóm nay suy ra từ bảng nhãn (`Record` đủ khoá), có test chặn.
