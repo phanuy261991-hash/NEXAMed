@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { useFilterByPermission } from '../auth/usePermission';
-import { exportLabel, filterReportCatalog, groupReportCatalog, REPORT_CATALOG } from './report-catalog';
+import { useModulePackEnabled } from '../module-pack/module-pack.queries';
+import { exportLabel, filterReportCatalog, groupReportCatalog, reportsOfEnabledPacks } from './report-catalog';
 
 const COLUMNS = 'minmax(0,1fr) 190px 120px 56px';
 
@@ -13,7 +14,8 @@ const COLUMNS = 'minmax(0,1fr) 190px 120px 56px';
 export function ReportCenterPage() {
   useBreadcrumb([{ label: 'Báo cáo' }, { label: 'Trung tâm báo cáo' }]);
   const [keyword, setKeyword] = useState('');
-  const visible = useFilterByPermission(REPORT_CATALOG.map((r) => ({ ...r, permission: r.permission })));
+  const vaccinationEnabled = useModulePackEnabled('vaccination').enabled;
+  const visible = useFilterByPermission(reportsOfEnabledPacks(vaccinationEnabled ? ['vaccination'] : []));
   const groups = groupReportCatalog(filterReportCatalog(visible, keyword));
 
   return (

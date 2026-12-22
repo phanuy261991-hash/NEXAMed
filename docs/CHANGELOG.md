@@ -2,6 +2,12 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 22/12/2026 (phần 4) — Báo cáo Tiêm chủng (#344)
+
+- Trang Báo cáo › Tiêm chủng 4 tab, có Excel và In; 4 mục ở Trung tâm báo cáo; quyền mới `vaccination_report.read` (tự cấp cho quản lý phòng khám khi API khởi động sau nâng cấp). API `/api/v1/reports/vaccination/*`. Không migration.
+- Dùng chung: `common/report-cursor.ts` (tách từ Sổ khám bệnh), bản in báo cáo có `landscape` (A4 ngang) và ô nhiều dòng, danh mục báo cáo có `modulePack`.
+- Test: core 6, API HTTP 12 (số liệu, ranh giới tuổi, đính chính, chi nhánh, công ty khác, quyền, Excel, gói tắt), web 8; Chrome LAN `vaccination-report-check.cjs` 57/57 (4 cỡ màn hình). Chưa có trong `0.10.3`.
+
 ## 22/12/2026 (phần 3) — Phát hành `0.10.3`
 
 - Tag `v0.10.3` (`9f3f18ad`, bản dựng 554): 3 lỗi ở phần 2. Gói giao khách `giao-khach-0.10.3` thay `0.10.2`.

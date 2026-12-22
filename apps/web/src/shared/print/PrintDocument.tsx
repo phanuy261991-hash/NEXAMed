@@ -66,6 +66,7 @@ export function PrintDocument({
   display = 'print',
   branchId,
   headerExtra,
+  landscape = false,
   children,
 }: {
   documentType: PrintDocumentType;
@@ -86,6 +87,8 @@ export function PrintDocument({
   branchId?: string | null;
   /** Dòng phụ in ở ĐẦU PHIẾU, ngay dưới các dòng thông tin phòng khám (vd. "Mã cơ sở KCB: 79001" của đơn thuốc, #242). Luôn in, không phụ thuộc công tắc đầu trang của bản mẫu. */
   headerExtra?: ReactNode;
+  /** Xoay ngang khổ A4 cho bảng nhiều cột (báo cáo); khổ khác giữ nguyên. */
+  landscape?: boolean;
   children: ReactNode | ((context: PrintRenderContext) => ReactNode);
 }) {
   const preview = useContext(PrintPreviewContext);
@@ -104,12 +107,15 @@ export function PrintDocument({
   const compact = paperSize === 'K80';
   const visibleOnScreen = preview !== null || display === 'screen';
 
-  usePrintPageStyle(buildPageRule(template.widthMm, template.heightMm, config.margins));
+  const rotated = landscape && paperSize === 'A4' && template.heightMm !== null;
+  const widthMm = rotated ? template.heightMm! : template.widthMm;
+  const heightMm = rotated ? template.widthMm : template.heightMm;
+  usePrintPageStyle(buildPageRule(widthMm, heightMm, config.margins));
 
   const copyCount = config.copies.count;
   const sheetStyle = {
-    '--sheet-width': `${template.widthMm}mm`,
-    '--sheet-min-height': template.heightMm ? `${template.heightMm}mm` : 'auto',
+    '--sheet-width': `${widthMm}mm`,
+    '--sheet-min-height': heightMm ? `${heightMm}mm` : 'auto',
     '--sheet-pad': `${config.margins.topMm}mm ${config.margins.rightMm}mm ${config.margins.bottomMm}mm ${config.margins.leftMm}mm`,
   } as CSSProperties;
 

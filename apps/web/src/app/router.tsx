@@ -5,6 +5,7 @@ import { ChangePasswordPage } from '../features/auth/ChangePasswordPage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { RequireAuth } from '../features/auth/RequireAuth';
 import { RequireAnyPermissionRoute, RequireDoctorQueueRoute, RequirePermissionRoute } from '../features/auth/RequirePermissionRoute';
+import { ModulePackGate } from '../features/module-pack/ModulePackGate';
 import { ADMIN_ANY_PERMISSIONS, ADMIN_ORG_PERMISSIONS, CLINICAL_CATALOG_PILL_PERMISSIONS, PARACLINICAL_LOOKUP_PERMISSIONS, DRUG_MANAGE_PERMISSIONS, PARACLINICAL_CATALOG_PERMISSIONS, PRICE_LIST_ADMIN_PERMISSIONS, SYSTEM_CONFIG_PERMISSIONS } from '../features/auth/admin-permissions';
 import { ChooseBranchPage } from '../features/branch/ChooseBranchPage';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
@@ -99,6 +100,7 @@ const DoctorReportPage = lazyRoute(() => import('../features/report/doctors/Doct
 const RevenueReportPage = lazyRoute(() => import('../features/report/revenue/RevenueReportPage').then((m) => ({ default: m.RevenueReportPage })));
 const SystemReportPage = lazyRoute(() => import('../features/report/system/SystemReportPage').then((m) => ({ default: m.SystemReportPage })));
 const QualityReportPage = lazyRoute(() => import('../features/report/quality/QualityReportPage').then((m) => ({ default: m.QualityReportPage })));
+const VaccinationReportPage = lazyRoute(() => import('../features/report/vaccination/VaccinationReportPage').then((m) => ({ default: m.VaccinationReportPage })));
 const ClinicalReportPage = lazyRoute(() => import('../features/report/clinical/ClinicalReportPage').then((m) => ({ default: m.ClinicalReportPage })));
 const PatientReportPage = lazyRoute(() => import('../features/report/patients/PatientReportPage').then((m) => ({ default: m.PatientReportPage })));
 const PharmacyReportPage = lazyRoute(() => import('../features/report/pharmacy/PharmacyReportPage').then((m) => ({ default: m.PharmacyReportPage })));
@@ -248,6 +250,8 @@ export const router = createBrowserRouter([
       { path: 'reports/quality', element: <RequirePermissionRoute module="quality_report" action="read"><QualityReportPage /></RequirePermissionRoute> },
       // Trang báo cáo "Chuyên môn" (#287): 3 tab (Cơ cấu chẩn đoán ICD-10, Dịch vụ đã dùng dẫn sang Doanh thu, Cận lâm sàng), quyền clinical_report.read.
       { path: 'reports/clinical', element: <RequirePermissionRoute module="clinical_report" action="read"><ClinicalReportPage /></RequirePermissionRoute> },
+      // Trang báo cáo "Tiêm chủng" (#344): 4 tab (Mũi đã tiêm, Sổ tiêm chi tiết, Không tiêm và phản ứng, Gói và mũi đến hạn), quyền vaccination_report.read, cần gói Tiêm chủng.
+      { path: 'reports/vaccination', element: <RequirePermissionRoute module="vaccination_report" action="read"><ModulePackGate packId="vaccination"><VaccinationReportPage /></ModulePackGate></RequirePermissionRoute> },
       // Trang báo cáo "Bệnh nhân" (#287): 3 tab (Bệnh nhân mới và cũ, Tuổi giới và địa bàn, Bệnh nhân không quay lại), quyền patient_report.read.
       { path: 'reports/patients', element: <RequirePermissionRoute module="patient_report" action="read"><PatientReportPage /></RequirePermissionRoute> },
       // Trang báo cáo "Thuốc và vật tư" (#287): 3 tab (Đã phát, Lãi gộp, Kiểm soát đặc biệt) + 4 tab dẫn sang báo cáo kho cũ, quyền pharmacy_report.read.

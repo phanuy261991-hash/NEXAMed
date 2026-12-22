@@ -25,7 +25,7 @@ function Section({ section }: { section: ReportPrintSection }) {
             {rows.map((row, r) => (
               <tr key={r} className="break-inside-avoid border-b border-slate-200">
                 {row.map((cell, i) => (
-                  <td key={i} className={`px-1.5 py-[3px] align-top ${ALIGN[columns[i]?.align ?? 'left']}`}>
+                  <td key={i} className={`whitespace-pre-line px-1.5 py-[3px] align-top ${ALIGN[columns[i]?.align ?? 'left']}`}>
                     {cell}
                   </td>
                 ))}
@@ -58,6 +58,7 @@ export function ReportTablePrintView({ spec }: { spec: ReportPrintSpec }) {
       documentType="REPORT"
       title={spec.title}
       fixedTitle
+      landscape={spec.landscape}
       subtitle={spec.subtitleLines && spec.subtitleLines.length > 0 ? spec.subtitleLines.map((line, i) => <p key={i} className="text-xs text-slate-700">{line}</p>) : undefined}
       signatures={signatures.length > 0 ? signatures : undefined}
     >

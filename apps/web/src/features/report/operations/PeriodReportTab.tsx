@@ -46,6 +46,7 @@ export function PeriodReportTab<T extends { generatedAt: string; branchCount: nu
   extraChips = [],
   periodControl,
   extraParams,
+  onResetFilters,
   useReport,
   buildPrint,
   errorMessage,
@@ -66,6 +67,8 @@ export function PeriodReportTab<T extends { generatedAt: string; branchCount: nu
   periodControl?: ReactNode;
   /** Tham số riêng thêm vào yêu cầu (ví dụ `groupBy`); đổi giá trị là tải lại. */
   extraParams?: Omit<P, keyof OperationsPeriodParams>;
+  /** Có thì hộp "Bộ lọc" hiện nút "Đặt lại". */
+  onResetFilters?: () => void;
   useReport: (params: P, enabled: boolean) => UseQueryResult<T>;
   buildPrint: (report: T, ctx: PrintContext) => ReportPrintSpec;
   errorMessage: string;
@@ -96,7 +99,7 @@ export function PeriodReportTab<T extends { generatedAt: string; branchCount: nu
       <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* Bộ lọc ẩn vào nút (docs/DECISIONS.md #314): Phạm vi, Kỳ và bộ lọc riêng của báo cáo nằm trong hộp xổ; chip bên dưới luôn cho biết số liệu thuộc kỳ nào. */}
-        <FilterPopover activeCount={(scope.canChoose && scope.selection.scope !== 'current' ? 1 : 0) + extraChips.length}>
+        <FilterPopover activeCount={(scope.canChoose && scope.selection.scope !== 'current' ? 1 : 0) + extraChips.length} onReset={onResetFilters}>
           <ReportScopeControl scope={scope} />
           {periodControl ?? <ReportPeriodControl period={period} kinds={kinds} />}
           {controls}

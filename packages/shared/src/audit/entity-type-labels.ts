@@ -101,6 +101,7 @@ const ENTITY_TYPE_LABELS: Record<string, string> = {
   revenue_report_export: 'Báo cáo Doanh thu',
   doctor_report_export: 'Báo cáo Bác sĩ',
   clinical_report_export: 'Báo cáo Chuyên môn',
+  vaccination_report_export: 'Báo cáo Tiêm chủng',
   quality_report_export: 'Báo cáo Chất lượng và tuân thủ',
   patient_report_export: 'Báo cáo Bệnh nhân',
   pharmacy_report_export: 'Báo cáo Thuốc và vật tư',

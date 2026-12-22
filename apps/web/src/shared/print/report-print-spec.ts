@@ -27,6 +27,8 @@ export interface ReportPrintSpec {
   /** Các dòng số liệu tóm tắt đặt NGAY TRÊN bảng (ví dụ "Số dư đầu kỳ: ..."). */
   infoLines?: string[];
   sections: ReportPrintSection[];
+  /** In giấy NGANG cho bảng nhiều cột; chỉ áp dụng khi bản mẫu báo cáo dùng khổ A4. */
+  landscape?: boolean;
   /** Ghi chú cuối báo cáo (ví dụ "Chỉ in 5.000 dòng đầu"). */
   note?: string;
   /** Nhãn các ô ký; mặc định "Người lập" và "Quản lý". Mảng rỗng = không có ô ký. */

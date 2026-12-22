@@ -32,6 +32,9 @@ import { ServiceConsumptionReportService } from './service-consumption-report.se
 import { SystemReportController } from './system-report.controller';
 import { SystemReportRepository } from './system-report.repository';
 import { SystemReportService } from './system-report.service';
+import { VaccinationReportController } from './vaccination-report.controller';
+import { VaccinationReportRepository } from './vaccination-report.repository';
+import { VaccinationReportService } from './vaccination-report.service';
 import { RevenueReportController } from './revenue-report.controller';
 import { RevenueReportRepository } from './revenue-report.repository';
 import { RevenueReportService } from './revenue-report.service';
@@ -44,7 +47,7 @@ import { RevenueReportService } from './revenue-report.service';
  */
 @Module({
   imports: [ReferenceCatalogModule, ClinicModule, IamModule],
-  controllers: [DashboardController, DailyReportController, OperationsReportController, RevenueReportController, DoctorReportController, PharmacyReportController, ServiceConsumptionReportController, SystemReportController, PatientReportController, ClinicalReportController, QualityReportController],
-  providers: [DashboardService, DashboardRepository, DailyReportService, DailyReportRepository, OperationsReportService, OperationsReportRepository, RevenueReportService, RevenueReportRepository, DoctorReportService, DoctorReportRepository, PharmacyReportService, PharmacyReportRepository, ServiceConsumptionReportService, ServiceConsumptionReportRepository, SystemReportService, SystemReportRepository, PatientReportService, PatientReportRepository, ClinicalReportService, ClinicalReportRepository, QualityReportService, QualityReportRepository],
+  controllers: [DashboardController, DailyReportController, OperationsReportController, RevenueReportController, DoctorReportController, PharmacyReportController, ServiceConsumptionReportController, SystemReportController, PatientReportController, ClinicalReportController, QualityReportController, VaccinationReportController],
+  providers: [DashboardService, DashboardRepository, DailyReportService, DailyReportRepository, OperationsReportService, OperationsReportRepository, RevenueReportService, RevenueReportRepository, DoctorReportService, DoctorReportRepository, PharmacyReportService, PharmacyReportRepository, ServiceConsumptionReportService, ServiceConsumptionReportRepository, SystemReportService, SystemReportRepository, PatientReportService, PatientReportRepository, ClinicalReportService, ClinicalReportRepository, QualityReportService, QualityReportRepository, VaccinationReportService, VaccinationReportRepository],
 })
 export class ReportModule {}

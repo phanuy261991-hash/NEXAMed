@@ -1,3 +1,4 @@
+import type { ModulePackId } from '@nexamed/shared';
 import { stripDiacritics } from '../../shared/format/strip-diacritics';
 
 /**
@@ -17,6 +18,8 @@ export interface ReportCatalogItem {
   print: boolean;
   to: string;
   permission: readonly [string, string];
+  /** Báo cáo của gói chức năng bổ sung: gói tắt thì không hiện (docs/DECISIONS.md #341). */
+  modulePack?: ModulePackId;
 }
 
 export const REPORT_CATALOG: readonly ReportCatalogItem[] = [
@@ -329,6 +332,54 @@ export const REPORT_CATALOG: readonly ReportCatalogItem[] = [
     permission: ['patient_wallet', 'settle'],
   },
   {
+    id: 'vaccination-doses',
+    group: 'Tiêm chủng',
+    name: 'Mũi đã tiêm',
+    description: 'Số mũi theo vắc-xin, thứ tự mũi, hình thức, nhóm tuổi',
+    scope: 'Chi nhánh · Toàn công ty',
+    excel: true,
+    print: true,
+    to: '/reports/vaccination',
+    permission: ['vaccination_report', 'read'],
+    modulePack: 'vaccination',
+  },
+  {
+    id: 'vaccination-register',
+    group: 'Tiêm chủng',
+    name: 'Sổ tiêm chi tiết',
+    description: 'Từng mũi kèm số lô, hạn dùng, điều dưỡng, tình trạng sau tiêm',
+    scope: 'Chi nhánh · Toàn công ty',
+    excel: true,
+    print: true,
+    to: '/reports/vaccination?tab=register',
+    permission: ['vaccination_report', 'read'],
+    modulePack: 'vaccination',
+  },
+  {
+    id: 'vaccination-not-given',
+    group: 'Tiêm chủng',
+    name: 'Không tiêm và phản ứng',
+    description: 'Lý do không tiêm, tiền chờ hoàn, phản ứng sau tiêm',
+    scope: 'Chi nhánh · Toàn công ty',
+    excel: true,
+    print: true,
+    to: '/reports/vaccination?tab=not-given',
+    permission: ['vaccination_report', 'read'],
+    modulePack: 'vaccination',
+  },
+  {
+    id: 'vaccination-packs',
+    group: 'Tiêm chủng',
+    name: 'Gói và mũi đến hạn',
+    description: 'Gói bán trong kỳ, mũi quá hạn và sắp đến hạn để gọi nhắc',
+    scope: 'Chi nhánh · Toàn công ty',
+    excel: true,
+    print: true,
+    to: '/reports/vaccination?tab=packs',
+    permission: ['vaccination_report', 'read'],
+    modulePack: 'vaccination',
+  },
+  {
     id: 'pharmacy-dispensed',
     group: 'Thuốc và vật tư',
     name: 'Thuốc và vật tư đã phát',
@@ -472,6 +523,11 @@ export const REPORT_CATALOG: readonly ReportCatalogItem[] = [
     permission: ['audit_log', 'read'],
   },
 ];
+
+/** Bỏ báo cáo thuộc gói chức năng chưa bật cho công ty. */
+export function reportsOfEnabledPacks(enabledPacks: readonly ModulePackId[], catalog: readonly ReportCatalogItem[] = REPORT_CATALOG): ReportCatalogItem[] {
+  return catalog.filter((r) => !r.modulePack || enabledPacks.includes(r.modulePack));
+}
 
 /** Chữ hiện ở cột "Xuất": "Excel · In", "Excel", "In" hoặc "—" (báo cáo chưa có cả hai). */
 export function exportLabel(item: Pick<ReportCatalogItem, 'excel' | 'print'>): string {

@@ -421,6 +421,7 @@ const ACTION_LABELS: Record<string, string> = {
   'revenue_report.exported': 'Xuất Excel báo cáo Doanh thu',
   'doctor_report.exported': 'Xuất Excel báo cáo Bác sĩ',
   'clinical_report.exported': 'Xuất Excel báo cáo Chuyên môn',
+  'vaccination_report.exported': 'Xuất Excel báo cáo Tiêm chủng',
   'quality_report.exported': 'Xuất Excel báo cáo Chất lượng và tuân thủ',
   'patient_report.exported': 'Xuất Excel báo cáo Bệnh nhân',
   'pharmacy_report.exported': 'Xuất Excel báo cáo Thuốc và vật tư',

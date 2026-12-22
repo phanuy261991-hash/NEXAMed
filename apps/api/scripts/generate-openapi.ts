@@ -40,6 +40,15 @@ import {
   doctorReportQuerySchema,
   patientReportQuerySchema,
   clinicalReportQuerySchema,
+  vaccinationReportQuerySchema,
+  vaccinationRegisterQuerySchema,
+  vaccinationRegisterExportQuerySchema,
+  vaccinationPacksQuerySchema,
+  vaccinationReportVaccinesSchema,
+  vaccinationDoseReportSchema,
+  vaccinationRegisterResponseSchema,
+  vaccinationNotGivenReportSchema,
+  vaccinationPackReportSchema,
   qualityIncompleteQuerySchema,
   qualityInteropQuerySchema,
   qualityIncompleteReportSchema,
@@ -5167,6 +5176,56 @@ for (const r of clinicalReports) {
       200: { description: 'Tệp .xlsx', content: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': { schema: { type: 'string', format: 'binary' } } } },
       401: errorResponse('Thiếu hoặc sai access token'),
       403: errorResponse(CLINICAL_FORBIDDEN),
+    },
+  });
+}
+
+// Trang báo cáo "Tiêm chủng" (#344): 4 báo cáo, mỗi báo cáo một route xem và một route xuất Excel, thêm danh sách vắc-xin cho ô lọc.
+const VACCINATION_REPORT_FORBIDDEN = 'Không có quyền vaccination_report.read hoặc company_report.read';
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/reports/vaccination/vaccines',
+  tags: ['report'],
+  summary: 'Danh sách vắc-xin cho ô lọc của báo cáo Tiêm chủng (quyền vaccination_report.read, #344)',
+  security: [{ bearerAuth: [] }],
+  responses: { 200: jsonResponse('Thành công', envelope(vaccinationReportVaccinesSchema)), 401: errorResponse('Thiếu hoặc sai access token'), 403: errorResponse(VACCINATION_REPORT_FORBIDDEN), 409: vaccinePackOffError },
+});
+type ReportQuerySchema = typeof vaccinationReportQuerySchema | typeof vaccinationRegisterQuerySchema | typeof vaccinationRegisterExportQuerySchema | typeof vaccinationPacksQuerySchema;
+const vaccinationReports: Array<{ path: string; label: string; schema: Parameters<typeof envelope>[0]; query: ReportQuerySchema; exportQuery: ReportQuerySchema }> = [
+  { path: 'doses', label: 'Mũi đã tiêm', schema: vaccinationDoseReportSchema, query: vaccinationReportQuerySchema, exportQuery: vaccinationReportQuerySchema },
+  { path: 'register', label: 'Sổ tiêm chi tiết', schema: vaccinationRegisterResponseSchema, query: vaccinationRegisterQuerySchema, exportQuery: vaccinationRegisterExportQuerySchema },
+  { path: 'not-given', label: 'Không tiêm và phản ứng', schema: vaccinationNotGivenReportSchema, query: vaccinationReportQuerySchema, exportQuery: vaccinationReportQuerySchema },
+  { path: 'packs', label: 'Gói và mũi đến hạn', schema: vaccinationPackReportSchema, query: vaccinationPacksQuerySchema, exportQuery: vaccinationPacksQuerySchema },
+];
+for (const r of vaccinationReports) {
+  registry.registerPath({
+    method: 'get',
+    path: `/api/v1/reports/vaccination/${r.path}`,
+    tags: ['report'],
+    summary: `Báo cáo Tiêm chủng — ${r.label} (quyền vaccination_report.read, #344; scope=all|pick cần thêm company_report.read)`,
+    security: [{ bearerAuth: [] }],
+    request: { query: r.query },
+    responses: {
+      200: jsonResponse('Thành công', envelope(r.schema)),
+      400: errorResponse('Tham số không hợp lệ'),
+      401: errorResponse('Thiếu hoặc sai access token'),
+      403: errorResponse(VACCINATION_REPORT_FORBIDDEN),
+      404: errorResponse('Chi nhánh không thuộc công ty'),
+      409: vaccinePackOffError,
+    },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: `/api/v1/reports/vaccination/${r.path}/export`,
+    tags: ['report'],
+    summary: `Xuất Excel ${r.label} (cùng tham số và số liệu với màn hình; ghi nhật ký kiểm toán)`,
+    security: [{ bearerAuth: [] }],
+    request: { query: r.exportQuery },
+    responses: {
+      200: { description: 'Tệp .xlsx', content: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': { schema: { type: 'string', format: 'binary' } } } },
+      401: errorResponse('Thiếu hoặc sai access token'),
+      403: errorResponse(VACCINATION_REPORT_FORBIDDEN),
+      409: vaccinePackOffError,
     },
   });
 }

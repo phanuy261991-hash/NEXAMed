@@ -93,4 +93,5 @@ export * from './medicine-label';
 export * from './report-patients';
 export * from './report-clinical';
 export * from './report-quality';
+export * from './report-vaccination';
 export * from './growth';

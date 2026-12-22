@@ -29,6 +29,7 @@ import type {
 } from '@nexamed/shared';
 import { VISIT_BOOK_MAX_RANGE_DAYS, formatPatientAge } from '@nexamed/shared';
 import { ReportBranchScopeService, type ReportBranchScope } from '../../common/report-branch-scope.service';
+import { decodeReportCursor, encodeReportCursor } from '../../common/report-cursor';
 import { REPORT_EXPORT_ROW_LIMIT } from '../../common/report-table-excel';
 import type { RequestMeta } from '../../common/request-meta';
 import { buildReportExportContext, writeReportExportAudit } from '../../common/report-export-support';
@@ -43,20 +44,6 @@ interface Actor {
 }
 
 const NO_DOCTOR_NAME = 'Chưa gán bác sĩ';
-
-function encodeCursor(row: { atText: string; encounterId: string }): string {
-  return Buffer.from(JSON.stringify({ a: row.atText, i: row.encounterId }), 'utf8').toString('base64url');
-}
-
-function decodeCursor(raw: string): VisitBookCursor {
-  try {
-    const parsed = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8')) as { a?: unknown; i?: unknown };
-    if (typeof parsed.a === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{1,6}$/.test(parsed.a) && typeof parsed.i === 'string' && /^[0-9a-f-]{36}$/i.test(parsed.i)) return { at: parsed.a, id: parsed.i };
-  } catch {
-    // rơi xuống lỗi chung bên dưới
-  }
-  throw new BadRequestException('Con trỏ phân trang không hợp lệ.');
-}
 
 /** Gộp lý do huỷ viết khác hoa/thường hoặc dấu cách thừa; lý do rỗng được xếp riêng. Giữ cách viết của lần xuất hiện đầu tiên. */
 function mergeReasons(encounters: Array<{ reason: string; count: number }>, appointments: Array<{ reason: string; count: number }>): CancellationReport['reasons'] {
@@ -301,13 +288,13 @@ export class OperationsReportService {
           amount: sumVisitAmount(inv),
         };
       });
-      return { rows, total, nextCursor: hasMore ? encodeCursor(page[page.length - 1]!) : null };
+      return { rows, total, nextCursor: hasMore ? encodeReportCursor({ at: page[page.length - 1]!.atText, id: page[page.length - 1]!.encounterId }) : null };
     });
   }
 
   async listVisitBook(actor: Actor, query: VisitBookQuery, now: Date = new Date()): Promise<VisitBookResponse> {
     const { period, scope } = await this.resolvePeriod(actor, query);
-    const cursor = query.cursor ? decodeCursor(query.cursor) : null;
+    const cursor = query.cursor ? decodeReportCursor(query.cursor) : null;
     const { rows, total, nextCursor } = await this.loadVisitBookRows(actor, this.visitBookFilter(period, query), scope, cursor, query.limit, true);
     return { items: rows, nextCursor, total, generatedAt: now.toISOString(), branchCount: scope.branchIds.length };
   }
