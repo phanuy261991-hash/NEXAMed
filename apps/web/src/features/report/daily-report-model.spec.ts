@@ -1,3 +1,4 @@
+import { presentRevenueGroups as presentGroupsAll } from './daily-report-model';
 import { describe, expect, it } from 'vitest';
 import { branchShiftDiscrepancy, formatReportDate, formatReportDayMonth, formatShiftClock, formatSignedVnd, weekdayLabel } from './daily-report-model';
 
@@ -47,5 +48,12 @@ describe('branchShiftDiscrepancy', () => {
 
   it('không có ca nào thì bằng 0', () => {
     expect(branchShiftDiscrepancy({ shifts: [] })).toBe(0);
+  });
+});
+
+describe('nhóm doanh thu — không sót nhóm (#341)', () => {
+  it('hiện đủ cả "Gói tiêm" và "Tiêm lẻ" khi máy chủ trả về', () => {
+    const byGroup = { EXAM: 0, PARACLINICAL: 0, DRUG: 0, PACKAGE: 0, VACCINE_PACK: 0, VACCINATION: 600000 };
+    expect(presentGroupsAll(byGroup)).toEqual(['EXAM', 'PARACLINICAL', 'DRUG', 'PACKAGE', 'VACCINE_PACK', 'VACCINATION']);
   });
 });

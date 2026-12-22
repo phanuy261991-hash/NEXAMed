@@ -89,6 +89,9 @@ Write-Host "OK - $image"
 # Docker Desktop chỉ nhận đường dẫn dạng /c/Users/... khi Compose chạy từ trong container.
 $drive = $here.Substring(0, 1).ToLower()
 $hostDir = "/$drive" + ($here.Substring(2) -replace '\\', '/')
+# Thư mục sao lưu gợi ý: ổ cứng NTFS khác ổ hệ điều hành nếu có (ổ ảo như Google Drive là FAT32 nên bỏ qua), không thì ngay trên ổ hệ điều hành — không bao giờ gợi ý ổ không tồn tại.
+$backupDrive = @([System.IO.DriveInfo]::GetDrives() | Where-Object { $_.DriveType -eq 'Fixed' -and $_.IsReady -and $_.DriveFormat -eq 'NTFS' -and $_.Name -ne "$env:SystemDrive\" -and $_.AvailableFreeSpace -gt 5GB })[0]
+$backupDefault = if ($backupDrive) { "$($backupDrive.Name)NEXAMed-backup" } else { "$env:SystemDrive\NEXAMed-backup" }
 $ips = @()
 try {
     $ips = @(Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway -ne $null -and $_.IPv4Address } | ForEach-Object { $_.IPv4Address.IPAddress })
@@ -109,6 +112,7 @@ $runArgs = @(
     '-v', "${here}:/work",
     '-e', "HOST_INSTALL_DIR=$hostDir",
     '-e', "HOST_INSTALL_DIR_DISPLAY=$here",
+    '-e', "HOST_BACKUP_DEFAULT=$backupDefault",
     '-e', "HOST_IPS=$($ips -join ',')",
     '-e', "SETUP_VERSION=$Version",
     '-e', "SETUP_IMAGE=$image",

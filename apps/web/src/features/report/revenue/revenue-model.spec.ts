@@ -1,3 +1,4 @@
+import { presentRevenueGroups as presentGroupsAll } from './revenue-model';
 import { describe, expect, it } from 'vitest';
 import { ageToneClass, deltaToneClass, formatAgeDays, formatAxisTick, formatDeltaPercent, formatSigned, niceAxis, recognizedMinusNet } from './revenue-model';
 
@@ -66,5 +67,12 @@ describe('tuổi phiếu và chênh lệch', () => {
     expect(ageToneClass(10)).toContain('amber');
     expect(ageToneClass(40)).toContain('rose');
     expect(recognizedMinusNet(1_360_000, 760_000)).toBe(600_000);
+  });
+});
+
+describe('nhóm doanh thu — không sót nhóm (#341)', () => {
+  it('hiện đủ cả "Gói tiêm" và "Tiêm lẻ" khi máy chủ trả về', () => {
+    const byGroup = { EXAM: 0, PARACLINICAL: 0, DRUG: 0, PACKAGE: 0, VACCINE_PACK: 0, VACCINATION: 600000 };
+    expect(presentGroupsAll(byGroup)).toEqual(['EXAM', 'PARACLINICAL', 'DRUG', 'PACKAGE', 'VACCINE_PACK', 'VACCINATION']);
   });
 });

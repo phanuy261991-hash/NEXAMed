@@ -642,7 +642,7 @@
   api('/state').then(function (st) {
     S.detect = st.detect;
     S.scene = st.detect.mode;
-    S.a.backupDir = defaultBackupDir(st.detect.hostInstallDir);
+    S.a.backupDir = st.detect.backupDirDefault;
     S.a.lanAddress = (st.detect.hostIps && st.detect.hostIps[0]) || 'localhost';
     if (st.job && st.job.kind === 'cleanup') {
       // Việc dọn gói cũ không phải một bước của luồng cài/nâng cấp: đang chạy thì nối lại màn tiến độ ngay trong bước "Bản đang chạy", đã xong thì bỏ qua.
@@ -665,10 +665,4 @@
   }).catch(function (e) {
     $('body').innerHTML = '<div class="err"><span>' + esc(e.message) + '</span></div>';
   });
-
-  function defaultBackupDir(installDir) {
-    var win = /^([A-Za-z]):\\/.exec(installDir || '');
-    if (win) return (win[1].toUpperCase() === 'C' ? 'D' : win[1].toUpperCase()) + ':\\NEXAMed-backup';
-    return '/srv/nexamed-backup';
-  }
 })();

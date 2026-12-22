@@ -680,7 +680,7 @@ export function InvoiceDetailPage() {
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_340px]">
             <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
               <div className="border-b border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-slate-700">
-                {lineGroups.length > 1 ? 'Chi tiết hoá đơn' : invoice.packTopUp ? 'Đổi sản phẩm trong gói' : isPackInvoice ? 'Gói tiêm đã chốt' : 'Dịch vụ đã chỉ định (Tiếp nhận)'}
+                {lineGroups.length > 1 ? 'Chi tiết hoá đơn' : invoice.packTopUp ? 'Đổi sản phẩm trong gói' : isPackInvoice ? 'Gói tiêm đã chốt' : invoice.invoiceType === 'VACCINATION' ? 'Mũi tiêm lẻ bác sĩ chỉ định' : 'Dịch vụ đã chỉ định (Tiếp nhận)'}
               </div>
               <table className="w-full border-collapse text-sm">
                 <thead>

@@ -34,6 +34,8 @@ export interface SetupEnv {
   setupVersion: string;
   /** Đường dẫn thư mục cài đặt như người dùng thấy (Windows: `C:\NEXAMed`) — chỉ để hiển thị. */
   hostInstallDirDisplay: string;
+  /** Thư mục sao lưu gợi ý do script khởi động chọn theo ổ đĩa CÓ THẬT trên máy (Windows). */
+  hostBackupDefault?: string;
 }
 
 export type CheckStatus = 'ok' | 'warn' | 'bad';
@@ -66,6 +68,18 @@ export interface DetectView {
   lastUpgrade: UpgradeRecord | null;
   hostInstallDir: string;
   hostIps: string[];
+  /** Thư mục sao lưu điền sẵn ở bước "Sao lưu" — luôn trỏ tới ổ có thật. */
+  backupDirDefault: string;
+}
+
+/**
+ * Gợi ý của script khởi động (ổ đĩa có thật) được ưu tiên; không có thì dùng chính ổ đang chứa thư mục cài đặt (Windows) hoặc `/srv` (Linux/NAS). KHÔNG đoán ổ `D:`
+ * — máy chỉ có ổ C từng bị chặn ngay ở bước sao lưu.
+ */
+export function defaultBackupDir(installDirDisplay: string, suggested?: string): string {
+  if (suggested) return suggested;
+  const windows = /^([A-Za-z]):/.exec(installDirDisplay);
+  return windows ? `${windows[1]!.toUpperCase()}:\\NEXAMed-backup` : '/srv/nexamed-backup';
 }
 
 export interface DnsDepsFactory {
@@ -134,6 +148,7 @@ export class SetupService {
       lastUpgrade: state.lastUpgrade && !state.lastUpgrade.rolledBack ? state.lastUpgrade : null,
       hostInstallDir: this.env.hostInstallDirDisplay,
       hostIps: this.env.hostIps,
+      backupDirDefault: defaultBackupDir(this.env.hostInstallDirDisplay, this.env.hostBackupDefault),
     };
   }
 
@@ -188,7 +203,7 @@ export class SetupService {
         value: `${Math.round(free)} GB`,
       });
     } else {
-      rows.push({ id: 'disk', title: 'Dung lượng ổ đĩa', detail: 'Không ghi được vào thư mục cài đặt', status: 'bad', value: 'lỗi', fix: [disk.error ?? 'Kiểm tra quyền ghi của thư mục cài đặt.'] });
+      rows.push({ id: 'disk', title: 'Dung lượng ổ đĩa', detail: 'Không ghi được vào thư mục cài đặt', status: 'bad', value: 'lỗi', fix: ['Kiểm tra quyền ghi của thư mục cài đặt, hoặc giải nén gói sang thư mục khác rồi chạy lại.'] });
     }
 
     const mem = await this.docker.memoryGb();
@@ -206,7 +221,7 @@ export class SetupService {
   /** Thư mục sao lưu: ghi được không, ổ còn bao nhiêu. Đường dẫn đã đổi sang dạng Compose hiểu. */
   async checkBackupDir(hostPath: string): Promise<CheckRow> {
     const probe = await this.docker.probeDir(hostPath);
-    if (!probe.ok) return { id: 'backup', title: 'Thư mục sao lưu', detail: `Không ghi được: ${probe.error ?? 'không rõ lý do'}`, status: 'bad', value: 'lỗi' };
+    if (!probe.ok) return { id: 'backup', title: 'Thư mục sao lưu', detail: 'Không ghi được vào thư mục này. Kiểm tra ổ đĩa có thật trên máy và bạn có quyền ghi, hoặc chọn thư mục khác.', status: 'bad', value: 'lỗi' };
     return { id: 'backup', title: 'Thư mục sao lưu', detail: 'Ghi được', status: 'ok', value: probe.freeGb !== undefined ? `${Math.round(probe.freeGb)} GB trống` : 'ghi được' };
   }
 

@@ -29,6 +29,7 @@ const service = new SetupService(
     workDir,
     hostInstallDir,
     hostInstallDirDisplay: process.env.HOST_INSTALL_DIR_DISPLAY ?? hostInstallDir,
+    hostBackupDefault: process.env.HOST_BACKUP_DEFAULT || undefined,
     hostIps: parseHostIps(process.env.HOST_IPS),
     setupVersion: process.env.SETUP_VERSION ?? '0.0.0',
   },

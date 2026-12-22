@@ -2,6 +2,12 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 22/12/2026 (phần 2) — Sửa 3 lỗi tìm ra khi thao tác tay trên bản cài đóng gói
+
+- Báo cáo ngày và Doanh thu theo kỳ: thiếu dòng/cột "Tiêm lẻ" nên các nhóm không cộng ra "Tổng ghi nhận". Thứ tự nhóm nay suy ra từ bảng nhãn (`Record` đủ khoá), có test chặn.
+- Trình cài đặt: máy không có ổ `D:` bị chặn ở bước Sao lưu (mặc định đoán `D:\NEXAMed-backup`). Script khởi động chọn ổ NTFS có thật (không có thì ổ hệ điều hành); thông báo không ghi được thư mục không còn lộ dòng thô của Docker.
+- Hoá đơn tiêm chủng: tiêu đề bảng là "Mũi tiêm lẻ bác sĩ chỉ định" thay cho "Dịch vụ đã chỉ định (Tiếp nhận)".
+
 ## 22/12/2026 — Phát hành `0.10.2`
 
 - Tag `v0.10.2` (`ac43806c`, bản dựng 550): lát 4d hoàn tiền mũi tiêm lẻ + sửa bố cục màn Bán gói tiêm. Gói giao khách `giao-khach-0.10.2` thay `0.10.1`.

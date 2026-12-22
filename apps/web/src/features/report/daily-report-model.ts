@@ -6,8 +6,6 @@ import type { DailyBranchReportDto, DailyReport } from '@nexamed/shared';
 
 export type RevenueGroupKey = keyof DailyReport['totals']['recognized']['byGroup'];
 
-export const REVENUE_GROUP_ORDER: readonly RevenueGroupKey[] = ['EXAM', 'PARACLINICAL', 'DRUG', 'PACKAGE', 'VACCINE_PACK'];
-
 export const REVENUE_GROUP_LABEL: Record<RevenueGroupKey, string> = {
   EXAM: 'Khám bệnh',
   PARACLINICAL: 'Cận lâm sàng',
@@ -17,7 +15,10 @@ export const REVENUE_GROUP_LABEL: Record<RevenueGroupKey, string> = {
   VACCINATION: 'Tiêm lẻ',
 };
 
-/** Các nhóm máy chủ trả về cho báo cáo này — "Gói tiêm" (#341) chỉ có khi công ty bật gói Tiêm chủng hoặc có tiền gói tiêm. */
+/** Thứ tự nhóm = thứ tự khai báo nhãn — `Record` bắt đủ mọi nhóm nên không sót được nhóm nào. */
+export const REVENUE_GROUP_ORDER = Object.keys(REVENUE_GROUP_LABEL) as readonly RevenueGroupKey[];
+
+/** Các nhóm máy chủ trả về cho báo cáo này — "Gói tiêm"/"Tiêm lẻ" (#341) chỉ có khi công ty bật gói Tiêm chủng hoặc có tiền gói tiêm. */
 export function presentRevenueGroups(byGroup: DailyReport['totals']['recognized']['byGroup']): RevenueGroupKey[] {
   return REVENUE_GROUP_ORDER.filter((g) => byGroup[g] !== undefined);
 }

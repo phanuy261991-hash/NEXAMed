@@ -13,9 +13,10 @@ export const REVENUE_GROUP_LABEL: Record<RevenueGroupCode, string> = {
   VACCINATION: 'Tiêm lẻ',
 };
 
-export const REVENUE_GROUP_ORDER: readonly RevenueGroupCode[] = ['EXAM', 'PARACLINICAL', 'DRUG', 'PACKAGE', 'VACCINE_PACK'];
+/** Thứ tự nhóm = thứ tự khai báo nhãn — `Record` bắt đủ mọi nhóm nên không sót được nhóm nào. */
+export const REVENUE_GROUP_ORDER = Object.keys(REVENUE_GROUP_LABEL) as readonly RevenueGroupCode[];
 
-/** Các nhóm có trong bộ số máy chủ trả về — "Gói tiêm" (#341) chỉ có khi công ty bật gói Tiêm chủng hoặc có tiền gói tiêm. */
+/** Các nhóm có trong bộ số máy chủ trả về — "Gói tiêm"/"Tiêm lẻ" (#341) chỉ có khi công ty bật gói Tiêm chủng hoặc có tiền gói tiêm. */
 export function presentRevenueGroups(byGroup: Partial<Record<RevenueGroupCode, number>>): RevenueGroupCode[] {
   return REVENUE_GROUP_ORDER.filter((g) => byGroup[g] !== undefined);
 }
