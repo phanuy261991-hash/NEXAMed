@@ -10,7 +10,7 @@ type CommitResult = ImportWorkShiftAssignmentsCommitResponse & { duplicateCount:
 
 const ROW_COLUMNS: ImportRowColumn<ImportWorkShiftAssignmentValidRow>[] = [
   { header: 'Nhân viên', render: (r) => <span className="font-semibold">{r.employeeName}</span> },
-  { header: 'Ngày', className: 'w-32 text-left', render: (r) => `${r.workDate.slice(8, 10)}/${r.workDate.slice(5, 7)}/${r.workDate.slice(0, 4)}` },
+  { header: 'Ngày', className: 'w-32 text-center', render: (r) => `${r.workDate.slice(8, 10)}/${r.workDate.slice(5, 7)}/${r.workDate.slice(0, 4)}` },
   { header: 'Ca', className: 'w-40 text-left', render: (r) => r.workShiftName },
 ];
 

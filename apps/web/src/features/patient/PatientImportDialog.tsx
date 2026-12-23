@@ -17,7 +17,7 @@ type PatientRow = PatientImportPreviewResponse['validRows'][number];
 
 const ROW_COLUMNS: ImportRowColumn<PatientRow>[] = [
   { header: 'Họ và tên', render: (r) => <span className="font-semibold">{r.fullName}</span> },
-  { header: 'Ngày sinh', className: 'w-28 text-left', render: (r) => formatDobDisplay(r.dob) },
+  { header: 'Ngày sinh', className: 'w-32 text-center', render: (r) => formatDobDisplay(r.dob) },
   { header: 'Giới tính', className: 'w-24 text-left', render: (r) => GENDER_LABEL[r.gender] ?? r.gender },
   { header: 'Số điện thoại', className: 'w-32 text-left', render: (r) => r.phone },
   { header: 'Mã hồ sơ cũ', className: 'w-32 text-left', render: (r) => r.legacyCode ?? '—' },

@@ -7,6 +7,7 @@ import { Combobox } from '../../shared/ui/Combobox';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { PrescriptionKindChip, PRESCRIPTION_KIND_TEXT, type PrescriptionKindLetter } from '../../shared/ui/PrescriptionKindChip';
 import { Skeleton } from '../../shared/ui/Skeleton';
+import { TABLE_FRAME_CLASS, TABLE_HEAD_ROW_CLASS, bodyCellClass, bodyRowClass, headCellClass } from '../../shared/ui/table-style';
 import { ApiError } from '../../shared/api/client';
 import { usePrescriptionKindMappingQuery, useUpdatePrescriptionKindMappingMutation } from './clinic.queries';
 
@@ -83,27 +84,27 @@ export function PrescriptionKindPane() {
 
       {draft && defaults && (
         <>
-          <div className="min-h-0 overflow-hidden rounded-lg border border-slate-200 bg-white">
+          <div className={`min-h-0 ${TABLE_FRAME_CLASS}`}>
             <div className="scroll-hover max-h-full overflow-y-auto">
-              <table className="w-full border-collapse text-sm">
+              <table className="w-full border-collapse text-sm" aria-label="Loại đơn thuốc">
                 <thead className="sticky top-0 z-10">
-                  <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                    <th className="px-4 py-2.5 text-left">Phân loại thuốc</th>
-                    <th className="px-4 py-2.5 text-left">Căn cứ</th>
-                    <th className="w-28 px-4 py-2.5 text-center">Mặc định</th>
-                    <th className="w-64 px-4 py-2.5 text-center">Loại đơn đang dùng</th>
+                  <tr className={TABLE_HEAD_ROW_CLASS}>
+                    <th className={headCellClass('left')}>Phân loại thuốc</th>
+                    <th className={headCellClass('left')}>Căn cứ</th>
+                    <th className={headCellClass('center', 'w-28')}>Mặc định</th>
+                    <th className={headCellClass('left', 'w-64')}>Loại đơn đang dùng</th>
                   </tr>
                 </thead>
                 <tbody>
                   {ROWS.map((r) => (
-                    <tr key={r.key} className="border-b border-slate-200">
-                      <td className="px-4 py-2 text-left font-medium text-slate-900">{r.label}</td>
-                      <td className="px-4 py-2 text-left text-xs text-slate-500">{r.basis}</td>
-                      <td className="px-4 py-2 text-center">
+                    <tr key={r.key} className={bodyRowClass({})}>
+                      <td className={bodyCellClass('left', 'font-medium text-slate-900')}>{r.label}</td>
+                      <td className={bodyCellClass('left', 'text-slate-600')}>{r.basis}</td>
+                      <td className={bodyCellClass('center')}>
                         <PrescriptionKindChip kind={defaults[r.key]} />
                       </td>
-                      <td className="px-4 py-2 text-center">
-                        <div className="mx-auto w-48 text-left">
+                      <td className={bodyCellClass('left')}>
+                        <div className="w-48">
                           <Combobox
                             id={`kind-${r.key}`}
                             value={draft[r.key]}
@@ -115,13 +116,13 @@ export function PrescriptionKindPane() {
                       </td>
                     </tr>
                   ))}
-                  <tr>
-                    <td className="px-4 py-2 text-left font-medium text-slate-900">Kê thuốc tự do</td>
-                    <td className="px-4 py-2 text-left text-xs text-slate-500">Không có trong danh mục</td>
-                    <td className="px-4 py-2 text-center">
+                  <tr className={bodyRowClass({})}>
+                    <td className={bodyCellClass('left', 'font-medium text-slate-900')}>Kê thuốc tự do</td>
+                    <td className={bodyCellClass('left', 'text-slate-600')}>Không có trong danh mục</td>
+                    <td className={bodyCellClass('center')}>
                       <PrescriptionKindChip kind="C" />
                     </td>
-                    <td className="px-4 py-2 text-center">
+                    <td className={bodyCellClass('left')}>
                       <span className="inline-flex items-center gap-2 text-xs text-slate-500">
                         <PrescriptionKindChip kind="C" /> cố định
                       </span>

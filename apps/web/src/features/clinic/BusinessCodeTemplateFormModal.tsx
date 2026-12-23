@@ -4,10 +4,12 @@ import type { BusinessCodeTemplateItem, PrescriptionStandardReadinessBranch } fr
 import { Button } from '../../shared/ui/Button';
 import { BoxedSection } from '../../shared/ui/BoxedSection';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { ModalHeader } from '../../shared/ui/ModalHeader';
 import { PrescriptionNationalCode } from '../../shared/ui/PrescriptionNationalCode';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { TwoOptionToggle } from '../../shared/ui/TwoOptionToggle';
 import { usePrescriptionStandardReadinessQuery } from './clinic.queries';
 import {
@@ -53,43 +55,26 @@ export interface BusinessCodeTemplateSubmitDto {
 }
 
 function ReadinessTable({ branches, multiBranch }: { branches: PrescriptionStandardReadinessBranch[]; multiBranch: boolean }) {
+  const columns: DataTableColumn<PrescriptionStandardReadinessBranch>[] = [
+    { key: 'name', header: multiBranch ? 'Chi nhánh' : 'Cơ sở', cell: (b) => <TwoLineCell truncate={false} main={b.name} sub={b.isDefault && multiBranch ? 'Mặc định' : undefined} /> },
+    {
+      key: 'facility',
+      header: 'Mã cơ sở KCB',
+      align: 'center',
+      nowrap: true,
+      cell: (b) =>
+        b.effectiveFacilityCode ? (
+          <TwoLineCell main={<span className="tabular-nums text-blue-700">{b.effectiveFacilityCode}</span>} sub={b.source === 'COMPANY' ? 'mã công ty' : undefined} />
+        ) : (
+          <StatusBadge tone="danger">Chưa có</StatusBadge>
+        ),
+    },
+    { key: 'next', header: 'Mã kế tiếp (đơn thường)', align: 'center', cell: (b) => (b.exampleNextCode ? <PrescriptionNationalCode code={b.exampleNextCode} /> : '—') },
+    { key: 'status', header: 'Trạng thái', align: 'center', nowrap: true, cell: (b) => <StatusBadge tone={b.ready ? 'success' : 'danger'}>{b.ready ? 'Sẵn sàng' : 'Thiếu mã'}</StatusBadge> },
+  ];
+
   return (
-    <div className="overflow-hidden rounded-lg border border-slate-200">
-      <table className="w-full border-collapse text-sm">
-        <thead>
-          <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-            <th className="px-3 py-2 text-left">{multiBranch ? 'Chi nhánh' : 'Cơ sở'}</th>
-            <th className="px-3 py-2 text-center">Mã cơ sở KCB</th>
-            <th className="px-3 py-2 text-center">Mã kế tiếp (đơn thường)</th>
-            <th className="px-3 py-2 text-center">Trạng thái</th>
-          </tr>
-        </thead>
-        <tbody>
-          {branches.map((b) => (
-            <tr key={b.branchId} className="border-b border-slate-200 last:border-b-0">
-              <td className="px-3 py-2 text-left font-semibold text-slate-900">
-                <span className="block max-w-[220px] truncate" title={b.name}>{b.name}</span>
-                {b.isDefault && multiBranch && <span className="text-xs font-normal text-slate-500">Mặc định</span>}
-              </td>
-              <td className="px-3 py-2 text-center">
-                {b.effectiveFacilityCode ? (
-                  <>
-                    <span className="font-semibold tabular-nums text-blue-700">{b.effectiveFacilityCode}</span>
-                    {b.source === 'COMPANY' && <span className="block text-xs text-slate-500">mã công ty</span>}
-                  </>
-                ) : (
-                  <StatusBadge tone="danger">Chưa có</StatusBadge>
-                )}
-              </td>
-              <td className="px-3 py-2 text-center">{b.exampleNextCode ? <PrescriptionNationalCode code={b.exampleNextCode} /> : <span className="text-slate-400">—</span>}</td>
-              <td className="px-3 py-2 text-center">
-                <StatusBadge tone={b.ready ? 'success' : 'danger'}>{b.ready ? 'Sẵn sàng' : 'Thiếu mã'}</StatusBadge>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable ariaLabel="Kiểm tra mã cơ sở KCB" columns={columns} rows={branches} getRowKey={(b) => b.branchId} />
   );
 }
 

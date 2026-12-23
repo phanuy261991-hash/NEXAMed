@@ -2,9 +2,11 @@ import { useMemo, useState } from 'react';
 import { EMPTY_LIST } from '../../shared/empty-list';
 import { BookOpenText, ListMagnifyingGlass, MagnifyingGlass } from '@phosphor-icons/react';
 import type { Icd10CodeItem } from '@nexamed/shared';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { Skeleton } from '../../shared/ui/Skeleton';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
 import { useIcd10ChaptersQuery, useIcd10CodesQuery, useIcd10GroupsQuery, useIcd10SearchQuery } from './icd10.queries';
 
@@ -225,46 +227,29 @@ function SearchResults({
   return <Icd10Table items={query ?? []} emptyLabel="Không tìm thấy mã ICD-10 nào khớp" />;
 }
 
+const ICD10_COLUMNS: DataTableColumn<Icd10CodeItem>[] = [
+  { key: 'code', header: 'Mã', align: 'center', nowrap: true, widthClassName: 'w-28', cell: (i) => <span className="font-semibold">{i.code}</span> },
+  { key: 'name', header: 'Tên bệnh', cell: (i) => <TwoLineCell truncate={false} main={i.nameVi} sub={i.nameEn} /> },
+  {
+    key: 'note',
+    header: 'Ghi chú',
+    align: 'center',
+    widthClassName: 'w-64',
+    cell: (i) => (
+      <div className="flex flex-wrap items-center justify-center gap-1">
+        {i.genderRestriction && <span className="whitespace-nowrap rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">{GENDER_LABEL[i.genderRestriction]}</span>}
+        {i.usageRestriction && <span className="whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">{USAGE_LABEL[i.usageRestriction]}</span>}
+        {!i.genderRestriction && !i.usageRestriction && '—'}
+      </div>
+    ),
+  },
+];
+
 function Icd10Table({ items, emptyLabel }: { items: Icd10CodeItem[]; emptyLabel: string }) {
   if (items.length === 0) {
     return <EmptyState icon={BookOpenText} title={emptyLabel} description="Thử từ khoá khác hoặc chọn lại Chương/Nhóm bệnh." />;
   }
   return (
-    <div className="scroll-hover flex-1 overflow-auto rounded-lg border border-slate-200 bg-white">
-      <table className="w-full border-collapse text-sm">
-        <thead className="sticky top-0 z-10">
-          <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-            <th className="w-28 px-4 py-2.5 text-center">Mã</th>
-            <th className="px-4 py-2.5 text-left">Tên bệnh</th>
-            <th className="px-4 py-2.5 text-left">Tên tiếng Anh</th>
-            <th className="w-56 px-4 py-2.5 text-center">Ghi chú</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((item) => (
-            <tr key={item.code} className="border-b border-slate-200 last:border-0 align-top">
-              <td className="px-4 py-2 text-center font-semibold text-slate-800">{item.code}</td>
-              <td className="px-4 py-2 text-left font-medium text-slate-900">{item.nameVi}</td>
-              <td className="px-4 py-2 text-left font-medium text-slate-600">{item.nameEn ?? '—'}</td>
-              <td className="px-4 py-2 text-center">
-                <div className="flex flex-wrap items-center justify-center gap-1">
-                  {item.genderRestriction && (
-                    <span className="whitespace-nowrap rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">
-                      {GENDER_LABEL[item.genderRestriction]}
-                    </span>
-                  )}
-                  {item.usageRestriction && (
-                    <span className="whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
-                      {USAGE_LABEL[item.usageRestriction]}
-                    </span>
-                  )}
-                  {!item.genderRestriction && !item.usageRestriction && <span className="text-slate-300">—</span>}
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable ariaLabel="Mã ICD-10" fill columns={ICD10_COLUMNS} rows={items} getRowKey={(i) => i.code} />
   );
 }

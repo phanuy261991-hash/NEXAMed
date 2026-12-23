@@ -1,9 +1,7 @@
 import type { LoginHistoryItem } from '@nexamed/shared';
 import { splitDateTimeVn } from '../../shared/format/time';
+import { TABLE_FRAME_CLASS, TABLE_HEAD_ROW_CLASS, bodyCellClass, bodyRowClass, headCellClass } from '../../shared/ui/table-style';
 import { describeIp, LOGIN_RESULT_LABELS, LOGIN_RESULT_TONE, LOGIN_TONE_CLASSES } from './login-history-model';
-
-const TH = 'px-3 py-2.5 text-left';
-const TD = 'px-3 py-2 align-middle';
 
 function IpText({ ip }: { ip: string | null }) {
   const { text, known } = describeIp(ip);
@@ -17,14 +15,15 @@ function IpText({ ip }: { ip: string | null }) {
 export function LoginHistoryList({ items, label }: { items: LoginHistoryItem[]; label: string }) {
   return (
     <>
-      <div className="scroll-hover hidden overflow-x-auto rounded-md border border-slate-200 sm:block">
+      <div className={`hidden sm:block ${TABLE_FRAME_CLASS}`}>
+        <div className="scroll-hover overflow-x-auto">
         <table className="w-full min-w-[520px] border-collapse text-sm" aria-label={label}>
           <thead>
-            <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-              <th className={`${TH} w-40`}>Thời điểm</th>
-              <th className={`${TH} w-52`}>Kết quả</th>
-              <th className={`${TH} w-44`}>Địa chỉ máy</th>
-              <th className={TH}>Trình duyệt</th>
+            <tr className={TABLE_HEAD_ROW_CLASS}>
+              <th className={headCellClass('center', 'w-36')}>Thời điểm</th>
+              <th className={headCellClass('left', 'w-52')}>Kết quả</th>
+              <th className={headCellClass('left', 'w-44')}>Địa chỉ máy</th>
+              <th className={headCellClass('left')}>Trình duyệt</th>
             </tr>
           </thead>
           <tbody>
@@ -32,21 +31,22 @@ export function LoginHistoryList({ items, label }: { items: LoginHistoryItem[]; 
               const tone = LOGIN_TONE_CLASSES[LOGIN_RESULT_TONE[item.result]];
               const when = splitDateTimeVn(item.occurredAt);
               return (
-                <tr key={item.id} className="border-b border-slate-200 last:border-0">
-                  <td className={`${TD} border-l-4 ${tone.border}`}>
+                <tr key={item.id} className={bodyRowClass({})}>
+                  <td className={bodyCellClass('center', `border-l-4 ${tone.border}`)}>
                     <span className="block font-semibold tabular-nums text-slate-900">{when.time}</span>
-                    <span className="block text-xs tabular-nums text-slate-500">{when.date}</span>
+                    <span className="block text-[13px] tabular-nums text-slate-600">{when.date}</span>
                   </td>
-                  <td className={`${TD} font-semibold ${tone.text}`}>{LOGIN_RESULT_LABELS[item.result]}</td>
-                  <td className={TD}>
+                  <td className={bodyCellClass('left', `font-semibold ${tone.text}`)}>{LOGIN_RESULT_LABELS[item.result]}</td>
+                  <td className={bodyCellClass('left')}>
                     <IpText ip={item.ip} />
                   </td>
-                  <td className={`${TD} text-slate-700`}>{item.browser ?? '—'}</td>
+                  <td className={bodyCellClass('left', 'font-medium text-slate-900')}>{item.browser ?? '—'}</td>
                 </tr>
               );
             })}
           </tbody>
         </table>
+        </div>
       </div>
 
       <ul className="rounded-md border border-slate-200 sm:hidden" aria-label={label}>

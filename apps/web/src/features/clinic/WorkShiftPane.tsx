@@ -4,12 +4,13 @@ import type { WorkShiftItem } from '@nexamed/shared';
 import { useHasPermission } from '../auth/usePermission';
 import { Button } from '../../shared/ui/Button';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
-import { SelectionCheckbox } from '../../shared/ui/SelectionCheckbox';
+import { selectionColumn } from '../../shared/ui/selection-column';
 import { SelectionToolbar } from '../../shared/ui/SelectionToolbar';
 import { useRowSelection } from '../../shared/hooks/useRowSelection';
 import { ACTION_CONFLICT_MESSAGE, describeSaveError, isConflictError } from '../../shared/api/save-error';
@@ -83,6 +84,56 @@ export function WorkShiftPane() {
     }
   }
 
+  const columns: DataTableColumn<WorkShiftItem>[] = [
+    selectionColumn(rowSelection, (i) => i.id, (i) => i.name),
+    { key: 'code', header: 'Mã', align: 'center', nowrap: true, widthClassName: 'w-28', cell: (i) => <span className="font-semibold">{i.code}</span> },
+    {
+      key: 'name',
+      header: 'Tên hiển thị',
+      cell: (i) => (
+        <span className="flex items-center gap-2">
+          <span className="h-2.5 w-2.5 flex-shrink-0 rounded-full" style={{ background: WORK_SHIFT_COLOR_HEX[i.color] }} />
+          {i.name}
+          {!i.isActive && <StatusBadge tone="neutral">Đã ẩn</StatusBadge>}
+        </span>
+      ),
+    },
+    { key: 'start', header: 'Giờ bắt đầu', align: 'center', nowrap: true, widthClassName: 'w-32', cell: (i) => <span className="font-semibold tabular-nums text-blue-600">{i.startTime}</span> },
+    { key: 'end', header: 'Giờ kết thúc', align: 'center', nowrap: true, widthClassName: 'w-32', cell: (i) => <span className="font-semibold tabular-nums text-blue-600">{i.endTime}</span> },
+    { key: 'order', header: 'Thứ tự', align: 'right', nowrap: true, widthClassName: 'w-24', cell: (i) => i.sortOrder },
+    ...(canManage
+      ? [
+          {
+            key: 'actions',
+            header: 'Thao tác',
+            align: 'right' as const,
+            nowrap: true,
+            widthClassName: 'w-32',
+            cell: (i: WorkShiftItem) => (
+              <div className="flex justify-end gap-1.5">
+                {i.isActive ? (
+                  <>
+                    <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => setModal({ mode: 'edit', item: i })} />
+                    <RowActionButton icon={Trash} label="Xoá" tone="danger" onClick={() => setDeactivateTarget(i)} />
+                  </>
+                ) : (
+                  <RowActionButton
+                    icon={ArrowCounterClockwise}
+                    label="Khôi phục"
+                    tone="primary"
+                    onClick={() => {
+                      setActionError(null);
+                      updateMutation.mutate({ id: i.id, body: { isActive: true, version: i.version } }, { onError: handleActionError });
+                    }}
+                  />
+                )}
+              </div>
+            ),
+          },
+        ]
+      : []),
+  ];
+
   return (
     <div className="flex h-full flex-col">
       <p className="mb-4 text-xs text-slate-500">
@@ -125,72 +176,7 @@ export function WorkShiftPane() {
       )}
 
       {query.isSuccess && items.length > 0 && (
-        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white">
-          <div className="scroll-hover h-full overflow-y-auto">
-            <table className="w-full border-collapse text-sm">
-              <thead className="sticky top-0 z-10">
-                <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                  <th className="w-10 px-4 py-2.5 text-center">
-                    <SelectionCheckbox
-                      checked={rowSelection.allLoadedSelected}
-                      indeterminate={rowSelection.someLoadedSelected}
-                      onChange={rowSelection.toggleAll}
-                      ariaLabel="Chọn tất cả"
-                    />
-                  </th>
-                  <th className="w-24 px-4 py-2.5 text-center">Mã</th>
-                  <th className="px-4 py-2.5 text-left">Tên hiển thị</th>
-                  <th className="w-28 px-4 py-2.5 text-center">Giờ bắt đầu</th>
-                  <th className="w-28 px-4 py-2.5 text-center">Giờ kết thúc</th>
-                  <th className="w-20 px-4 py-2.5 text-center">Thứ tự</th>
-                  {canManage && <th className="w-24 px-4 py-2.5 text-center">Thao tác</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item) => (
-                  <tr key={item.id} className={`border-b border-slate-200 last:border-0 ${item.isActive ? '' : 'opacity-50'}`}>
-                    <td className="px-4 py-2 text-center">
-                      <SelectionCheckbox checked={rowSelection.isSelected(item.id)} onChange={() => rowSelection.toggle(item.id)} ariaLabel={`Chọn ${item.name}`} />
-                    </td>
-                    <td className="px-4 py-2 text-center text-sm font-semibold text-slate-800">{item.code}</td>
-                    <td className="px-4 py-2 text-left">
-                      <span className="flex items-center gap-2 font-medium text-slate-900">
-                        <span className="h-2.5 w-2.5 flex-shrink-0 rounded-full" style={{ background: WORK_SHIFT_COLOR_HEX[item.color] }} />
-                        {item.name}
-                        {!item.isActive && <StatusBadge tone="neutral">Đã ẩn</StatusBadge>}
-                      </span>
-                    </td>
-                    <td className="px-4 py-2 text-center font-semibold text-blue-600">{item.startTime}</td>
-                    <td className="px-4 py-2 text-center font-semibold text-blue-600">{item.endTime}</td>
-                    <td className="px-4 py-2 text-center text-slate-500">{item.sortOrder}</td>
-                    {canManage && (
-                      <td className="px-4 py-2 text-center">
-                        {item.isActive ? (
-                          <div className="flex items-center justify-center gap-1.5">
-                            <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => setModal({ mode: 'edit', item })} />
-                            <RowActionButton icon={Trash} label="Xoá" tone="danger" onClick={() => setDeactivateTarget(item)} />
-                          </div>
-                        ) : (
-                          <div className="flex items-center justify-center">
-                            <RowActionButton
-                              icon={ArrowCounterClockwise}
-                              label="Khôi phục"
-                              tone="primary"
-                              onClick={() => {
-                                setActionError(null);
-                                updateMutation.mutate({ id: item.id, body: { isActive: true, version: item.version } }, { onError: handleActionError });
-                              }}
-                            />
-                          </div>
-                        )}
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <DataTable ariaLabel="Ca làm việc" fill columns={columns} rows={items} getRowKey={(i) => i.id} rowClassName={(i) => (i.isActive ? undefined : 'opacity-50')} />
       )}
 
       <SelectionToolbar count={rowSelection.selectedCount} onClear={rowSelection.clear} />

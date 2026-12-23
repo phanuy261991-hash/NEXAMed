@@ -4,11 +4,13 @@ import type { BranchSummary } from '@nexamed/shared';
 import { useHasPermission } from '../auth/usePermission';
 import { Button } from '../../shared/ui/Button';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { ACTION_CONFLICT_MESSAGE, describeSaveError, isConflictError } from '../../shared/api/save-error';
 import { fetchOneFromList } from '../../shared/api/fetch-one-from-list';
 import { useEditedRecordGuard } from '../../shared/hooks/useStaleRecordWatch';
@@ -74,6 +76,60 @@ export function BranchPane() {
     }
   }
 
+  const columns: DataTableColumn<BranchSummary>[] = [
+    { key: 'name', header: 'Tên chi nhánh', widthClassName: 'w-[28%]', cell: (b) => <TwoLineCell truncate={false} main={b.name} sub={b.isDefault ? `${b.code} · Mặc định` : b.code} /> },
+    { key: 'address', header: 'Địa chỉ / Điện thoại', cell: (b) => <TwoLineCell truncate={false} strong={false} main={b.address ?? '—'} sub={b.phone} /> },
+    {
+      key: 'specialty',
+      header: 'Loại / Mã KCB',
+      align: 'center',
+      nowrap: true,
+      cell: (b) => (
+        <>
+          <span
+            className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+              selectedSpecialty(b.enabledSpecialties) === 'general' ? 'border-slate-300 bg-slate-100 text-slate-700' : 'border-brand-teal bg-brand-teal-tint text-brand-teal-active'
+            }`}
+          >
+            {specialtyLabel(selectedSpecialty(b.enabledSpecialties))}
+          </span>
+          <span className="block text-[13px] tabular-nums text-slate-600" title={b.facilityCode ? 'Mã cơ sở khám chữa bệnh của chi nhánh' : 'Chưa nhập, dùng mã của công ty (Thông tin phòng khám)'}>
+            {b.facilityCode ?? '—'}
+          </span>
+        </>
+      ),
+    },
+    { key: 'staff', header: 'Nhân viên', align: 'right', nowrap: true, cell: (b) => b.staffCount },
+    { key: 'status', header: 'Trạng thái', align: 'center', nowrap: true, cell: (b) => <StatusBadge tone={b.isActive ? 'success' : 'neutral'}>{b.isActive ? 'Đang hoạt động' : 'Ngưng dùng'}</StatusBadge> },
+    ...(canManage
+      ? [
+          {
+            key: 'actions',
+            header: 'Thao tác',
+            align: 'right' as const,
+            nowrap: true,
+            cell: (b: BranchSummary) => (
+              <div className="flex justify-end gap-1.5">
+                <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => setModal({ mode: 'edit', branch: b })} />
+                {b.isActive && !b.isDefault && <RowActionButton icon={Trash} label="Ngưng dùng" tone="danger" onClick={() => setDeactivateTarget(b)} />}
+                {!b.isActive && (
+                  <RowActionButton
+                    icon={ArrowCounterClockwise}
+                    label="Khôi phục"
+                    tone="primary"
+                    onClick={() => {
+                      setActionError(null);
+                      updateMutation.mutate({ id: b.id, body: { isActive: true, version: b.version } }, { onError: handleActionError });
+                    }}
+                  />
+                )}
+              </div>
+            ),
+          },
+        ]
+      : []),
+  ];
+
   return (
     <div className="flex h-full flex-col">
       <p className="mb-4 text-xs text-slate-500">
@@ -122,78 +178,15 @@ export function BranchPane() {
       )}
 
       {query.isSuccess && items.length > 0 && (
-        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white">
-          <div className="scroll-hover h-full overflow-auto">
-            <table className="w-full min-w-[900px] border-collapse text-sm">
-              <thead className="sticky top-0 z-10">
-                <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                  <th className="w-24 px-4 py-2.5 text-left">Mã</th>
-                  <th className="px-4 py-2.5 text-left">Tên chi nhánh</th>
-                  <th className="px-4 py-2.5 text-left">Địa chỉ</th>
-                  <th className="w-32 px-4 py-2.5 text-center">Điện thoại</th>
-                  <th className="w-28 px-3 py-2.5 text-center whitespace-nowrap">Loại</th>
-                  <th className="w-20 px-3 py-2.5 text-center">Mã KCB</th>
-                  <th className="w-20 px-3 py-2.5 text-center">Nhân viên</th>
-                  <th className="w-32 px-3 py-2.5 text-center">Trạng thái</th>
-                  {canManage && <th className="sticky right-0 z-10 w-20 bg-slate-100 px-3 py-2.5 text-center">Thao tác</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((b) => (
-                  <tr
-                    key={b.id}
-                    className={`h-[60px] border-b border-l-4 border-slate-200 last:border-b-0 ${b.isDefault ? 'border-l-blue-600' : 'border-l-transparent'} ${b.isActive ? '' : 'opacity-60'}`}
-                  >
-                    <td className="px-4 py-2 text-left text-sm font-semibold text-slate-800">{b.code}</td>
-                    <td className="px-4 py-2 text-left">
-                      <div className="max-w-[320px] truncate font-semibold text-slate-900" title={b.name}>{b.name}</div>
-                      {b.isDefault && <div className="text-xs font-medium text-slate-500">Mặc định</div>}
-                    </td>
-                    <td className="max-w-[360px] truncate px-4 py-2 text-left text-slate-600" title={b.address ?? undefined}>{b.address ?? '—'}</td>
-                    <td className="px-4 py-2 text-center text-slate-600">{b.phone ?? '—'}</td>
-                    <td className="px-4 py-2 text-center">
-                      <span
-                        className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
-                          selectedSpecialty(b.enabledSpecialties) === 'general'
-                            ? 'border-slate-300 bg-slate-100 text-slate-700'
-                            : 'border-brand-teal bg-brand-teal-tint text-brand-teal-active'
-                        }`}
-                      >
-                        {specialtyLabel(selectedSpecialty(b.enabledSpecialties))}
-                      </span>
-                    </td>
-                    <td className="px-4 py-2 text-center" title={b.facilityCode ? 'Mã cơ sở khám chữa bệnh của chi nhánh' : 'Chưa nhập — dùng mã của công ty (Thông tin phòng khám)'}>
-                      {b.facilityCode ? <span className="font-semibold tabular-nums text-slate-800">{b.facilityCode}</span> : <span className="text-slate-400">—</span>}
-                    </td>
-                    <td className="px-4 py-2 text-center font-semibold text-slate-800">{b.staffCount}</td>
-                    <td className="px-4 py-2 text-center">
-                      <StatusBadge tone={b.isActive ? 'success' : 'neutral'}>{b.isActive ? 'Đang hoạt động' : 'Ngưng dùng'}</StatusBadge>
-                    </td>
-                    {canManage && (
-                      <td className="sticky right-0 z-10 bg-white px-3 py-2 text-center">
-                        <div className="flex items-center justify-center gap-1.5">
-                          <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => setModal({ mode: 'edit', branch: b })} />
-                          {b.isActive && !b.isDefault && <RowActionButton icon={Trash} label="Ngưng dùng" tone="danger" onClick={() => setDeactivateTarget(b)} />}
-                          {!b.isActive && (
-                            <RowActionButton
-                              icon={ArrowCounterClockwise}
-                              label="Khôi phục"
-                              tone="primary"
-                              onClick={() => {
-                                setActionError(null);
-                                updateMutation.mutate({ id: b.id, body: { isActive: true, version: b.version } }, { onError: handleActionError });
-                              }}
-                            />
-                          )}
-                        </div>
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <DataTable
+          ariaLabel="Chi nhánh"
+          fill
+          minWidth={740}
+          columns={columns}
+          rows={items}
+          getRowKey={(b) => b.id}
+          rowClassName={(b) => `${b.isDefault ? 'shadow-[inset_4px_0_0_var(--color-blue-600)]' : ''} ${b.isActive ? '' : 'opacity-60'}`}
+        />
       )}
 
       {query.isSuccess && items.length > 0 && (

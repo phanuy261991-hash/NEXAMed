@@ -9,13 +9,14 @@ import { useSaveFlash } from '../../shared/hooks/useSaveFlash';
 import { useEditedRecordGuard } from '../../shared/hooks/useStaleRecordWatch';
 import { Button } from '../../shared/ui/Button';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { ModalHeader } from '../../shared/ui/ModalHeader';
 import { RecordFormNotice } from '../../shared/ui/RecordFormNotice';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { SaveFlashBanner } from '../../shared/ui/SaveFlashBanner';
-import { SelectionCheckbox } from '../../shared/ui/SelectionCheckbox';
+import { selectionColumn } from '../../shared/ui/selection-column';
 import { SelectionToolbar } from '../../shared/ui/SelectionToolbar';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
@@ -91,6 +92,34 @@ export function AdviceTemplatePane() {
     updateMutation.mutate({ id: item.id, body: { isActive: true, version: item.version } }, { onError: handleActionError });
   }
 
+  const columns: DataTableColumn<AdviceTemplate>[] = [
+    selectionColumn(rowSelection, (i) => i.id, (i) => i.name),
+    { key: 'name', header: 'Tên mẫu', widthClassName: 'w-64', cell: (i) => <span className="font-semibold">{i.name}</span> },
+    { key: 'content', header: 'Nội dung lời dặn', cell: (i) => <span className="line-clamp-3 whitespace-pre-line text-slate-700" title={i.content}>{i.content}</span> },
+    { key: 'status', header: 'Trạng thái', align: 'center', nowrap: true, widthClassName: 'w-36', cell: (i) => <StatusBadge tone={i.isActive ? 'success' : 'neutral'}>{i.isActive ? 'Đang dùng' : 'Đã ẩn'}</StatusBadge> },
+    ...(canManage
+      ? [
+          {
+            key: 'actions',
+            header: 'Thao tác',
+            align: 'right' as const,
+            nowrap: true,
+            widthClassName: 'w-32',
+            cell: (i: AdviceTemplate) => (
+              <div className="flex justify-end gap-1.5">
+                <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => setModal({ mode: 'edit', item: i })} />
+                {i.isActive ? (
+                  <RowActionButton icon={Prohibit} label="Ẩn mẫu" tone="danger" onClick={() => setHideTarget(i)} />
+                ) : (
+                  <RowActionButton icon={ArrowCounterClockwise} label="Kích hoạt lại" tone="primary" onClick={() => handleReactivate(i)} />
+                )}
+              </div>
+            ),
+          },
+        ]
+      : []),
+  ];
+
   return (
     <div className="flex h-full flex-col">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -142,51 +171,14 @@ export function AdviceTemplatePane() {
       {query.isSuccess && items.length > 0 && visible.length === 0 && <p className="py-10 text-center text-sm text-slate-500">Không có mẫu nào khớp.</p>}
 
       {query.isSuccess && visible.length > 0 && (
-        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white">
-          <div className="scroll-hover h-full overflow-y-auto">
-            <table className="w-full border-collapse text-sm">
-              <thead className="sticky top-0 z-10">
-                <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                  <th className="w-10 px-4 py-2.5 text-center">
-                    <SelectionCheckbox checked={rowSelection.allLoadedSelected} indeterminate={rowSelection.someLoadedSelected} onChange={rowSelection.toggleAll} ariaLabel="Chọn tất cả" />
-                  </th>
-                  <th className="w-64 px-4 py-2.5 text-center">Tên mẫu</th>
-                  <th className="px-4 py-2.5 text-center">Nội dung lời dặn</th>
-                  <th className="w-32 px-4 py-2.5 text-center">Trạng thái</th>
-                  {canManage && <th className="w-24 px-4 py-2.5 text-center">Thao tác</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {visible.map((t) => (
-                  <tr key={t.id} className={`border-b border-slate-200 align-top last:border-0 ${t.isActive ? '' : 'opacity-60'}`}>
-                    <td className="px-4 py-2.5 text-center">
-                      <SelectionCheckbox checked={rowSelection.isSelected(t.id)} onChange={() => rowSelection.toggle(t.id)} ariaLabel={`Chọn ${t.name}`} />
-                    </td>
-                    <td className="px-4 py-2.5 text-left font-semibold text-slate-800">{t.name}</td>
-                    <td className="px-4 py-2.5 text-left font-medium text-slate-700" title={t.content}>
-                      <span className="line-clamp-3 whitespace-pre-line">{t.content}</span>
-                    </td>
-                    <td className="px-4 py-2.5 text-center">
-                      <StatusBadge tone={t.isActive ? 'success' : 'neutral'}>{t.isActive ? 'Đang dùng' : 'Đã ẩn'}</StatusBadge>
-                    </td>
-                    {canManage && (
-                      <td className="px-4 py-2.5 text-center">
-                        <div className="flex flex-nowrap items-center justify-center gap-1.5">
-                          <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => setModal({ mode: 'edit', item: t })} />
-                          {t.isActive ? (
-                            <RowActionButton icon={Prohibit} label="Ẩn mẫu" tone="danger" onClick={() => setHideTarget(t)} />
-                          ) : (
-                            <RowActionButton icon={ArrowCounterClockwise} label="Kích hoạt lại" tone="primary" onClick={() => handleReactivate(t)} />
-                          )}
-                        </div>
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <DataTable
+          ariaLabel="Mẫu lời dặn"
+          fill
+          columns={columns}
+          rows={visible}
+          getRowKey={(i) => i.id}
+          rowClassName={(i) => (i.isActive ? undefined : 'opacity-60')}
+        />
       )}
 
       <SelectionToolbar count={rowSelection.selectedCount} onClear={rowSelection.clear} />

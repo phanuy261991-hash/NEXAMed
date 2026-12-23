@@ -1,9 +1,8 @@
 import type { ImportMappingChoice, ImportMappingView, ImportMappings } from '@nexamed/shared';
 import { Combobox, type ComboboxOption } from './Combobox';
 import { CREATE_VALUE, decodeChoice, encodeChoice, groupByCategory, mappingChip, SKIP_VALUE, type MappingChipTone } from './import-mapping';
+import { TABLE_FRAME_CLASS, TABLE_HEAD_ROW_CLASS, bodyCellClass, bodyRowClass, headCellClass } from './table-style';
 
-const TH = 'px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-800';
-const TD = 'px-3 py-2 align-middle text-slate-900';
 const CHIP_CLASS: Record<MappingChipTone, string> = { ok: 'bg-emerald-50 text-emerald-700', new: 'bg-amber-50 text-amber-700', bad: 'bg-rose-50 text-rose-700' };
 
 /**
@@ -21,14 +20,15 @@ export function ImportMappingStep({ view, choices, onChange }: { view: ImportMap
             <h4 className="mb-1.5 mt-4 text-[13px] font-semibold text-slate-900">
               {group.label} <span className="font-normal text-slate-500">— {group.items.length} tên</span>
             </h4>
-            <div className="scroll-hover overflow-x-auto rounded-md border border-slate-200">
-              <table className="w-full min-w-[560px] border-collapse text-sm">
+            <div className={TABLE_FRAME_CLASS}>
+              <div className="scroll-hover overflow-x-auto">
+              <table className="w-full min-w-[560px] border-collapse text-sm" aria-label={`Ghép tên: ${group.label}`}>
                 <thead>
-                  <tr className="border-b-2 border-blue-600 bg-slate-100">
-                    <th className={TH}>Tên trong file</th>
-                    <th className={`${TH} w-20`}>{view.rowLabel ?? 'Số dòng'}</th>
-                    <th className={`${TH} w-[260px]`}>Ghép với</th>
-                    <th className={`${TH} w-28`} />
+                  <tr className={TABLE_HEAD_ROW_CLASS}>
+                    <th className={headCellClass('left')}>Tên trong file</th>
+                    <th className={headCellClass('right', 'w-24')}>{view.rowLabel ?? 'Số dòng'}</th>
+                    <th className={headCellClass('left', 'w-[260px]')}>Ghép với</th>
+                    <th className={headCellClass('center', 'w-28')} />
                   </tr>
                 </thead>
                 <tbody>
@@ -43,10 +43,10 @@ export function ImportMappingStep({ view, choices, onChange }: { view: ImportMap
                     // Chưa chọn thì ô đóng ghi "Chưa chọn" (viền đỏ); chọn xong thì dòng này biến mất khỏi danh sách.
                     const rowOptions = choice ? base : [...base, { value: '', label: 'Chưa chọn' }];
                     return (
-                      <tr key={item.key} className="border-b border-slate-200 last:border-0">
-                        <td className={`${TD} font-semibold`}>{item.name}</td>
-                        <td className={`${TD} tabular-nums`}>{item.rowCount.toLocaleString('vi-VN')}</td>
-                        <td className={TD}>
+                      <tr key={item.key} className={bodyRowClass({})}>
+                        <td className={bodyCellClass('left', 'font-semibold text-slate-900')}>{item.name}</td>
+                        <td className={bodyCellClass('right', 'font-medium text-slate-900')}>{item.rowCount.toLocaleString('vi-VN')}</td>
+                        <td className={bodyCellClass('left')}>
                           <Combobox
                             id={`import-map-${item.key.replace(/[^a-zA-Z0-9]+/g, '-')}`}
                             dense
@@ -58,7 +58,7 @@ export function ImportMappingStep({ view, choices, onChange }: { view: ImportMap
                             onChange={(value) => onChange(item.key, decodeChoice(value))}
                           />
                         </td>
-                        <td className={TD}>
+                        <td className={bodyCellClass('center')}>
                           <span className={`inline-block whitespace-nowrap rounded-full px-2 py-px text-[11.5px] font-semibold ${CHIP_CLASS[chip.tone]}`}>{chip.label}</span>
                         </td>
                       </tr>
@@ -66,6 +66,7 @@ export function ImportMappingStep({ view, choices, onChange }: { view: ImportMap
                   })}
                 </tbody>
               </table>
+              </div>
             </div>
           </section>
         );

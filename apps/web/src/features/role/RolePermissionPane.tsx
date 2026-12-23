@@ -152,7 +152,7 @@ export function RolePermissionPane() {
             không có loại quyền này trong hệ thống (không phải ô có thể chọn).
           </p>
         </div>
-        <Button type="button" onClick={() => setCreateOpen(true)}>
+        <Button type="button" className="flex-shrink-0 whitespace-nowrap" onClick={() => setCreateOpen(true)}>
           <Plus size={16} weight="bold" aria-hidden="true" />
           Vai trò mới
         </Button>
@@ -191,8 +191,8 @@ export function RolePermissionPane() {
                   {roleInitials(roleLabel(role.name))}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-semibold text-slate-900">{roleLabel(role.name)}</div>
-                  <div className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">
+                  <div className="truncate text-sm font-semibold text-slate-900" title={roleLabel(role.name)}>{roleLabel(role.name)}</div>
+                  <div className="text-xs font-medium text-slate-500">
                     {role.isSystemDefault ? 'Mặc định' : 'Tuỳ biến'}
                   </div>
                 </div>

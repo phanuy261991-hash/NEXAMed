@@ -22,9 +22,9 @@ const ROW_COLUMNS: ImportRowColumn<DrugImportRow>[] = [
   { header: 'Mã', render: (r) => <span className="font-semibold">{r.code}</span> },
   { header: 'Tên', render: (r) => r.name },
   { header: 'Loại', className: 'w-24 text-left', render: (r) => (r.itemType === 'MEDICINE' ? 'Thuốc' : 'Vật tư') },
-  { header: 'Hoạt chất', className: 'w-24 text-center', render: (r) => r.ingredientCount },
-  { header: 'Quy đổi', className: 'w-24 text-center', render: (r) => r.unitCount },
-  { header: 'Quy tắc liều', className: 'w-28 text-center', render: (r) => r.doseRuleCount },
+  { header: 'Hoạt chất', className: 'w-28 text-right', render: (r) => r.ingredientCount },
+  { header: 'Quy đổi', className: 'w-28 text-right', render: (r) => r.unitCount },
+  { header: 'Quy tắc liều', className: 'w-32 text-right', render: (r) => r.doseRuleCount },
 ];
 
 /** Tab "Đã có sẵn": CHỈ khi file có thuốc được cập nhật phần kiểm soát liều (#336) mới thêm cột nói rõ thuốc nào được cập nhật; không thì giữ nguyên như trước. */

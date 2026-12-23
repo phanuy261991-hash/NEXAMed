@@ -5,14 +5,15 @@ import type { DepartmentSummary, DepartmentTypeSummary } from '@nexamed/shared';
 import { useHasPermission } from '../auth/usePermission';
 import { Button } from '../../shared/ui/Button';
 import { Combobox } from '../../shared/ui/Combobox';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { SaveFlashBanner } from '../../shared/ui/SaveFlashBanner';
+import { selectionColumn } from '../../shared/ui/selection-column';
 import { ModalHeader } from '../../shared/ui/ModalHeader';
-import { SelectionCheckbox } from '../../shared/ui/SelectionCheckbox';
 import { SelectionToolbar } from '../../shared/ui/SelectionToolbar';
 import { useRowSelection } from '../../shared/hooks/useRowSelection';
 import { useSaveFlash } from '../../shared/hooks/useSaveFlash';
@@ -84,6 +85,18 @@ export function DepartmentPane() {
 
   const itemIds = useMemo(() => items.map((d) => d.id), [items]);
   const rowSelection = useRowSelection(itemIds);
+
+  const columns: DataTableColumn<DepartmentSummary>[] = [
+    selectionColumn(rowSelection, (i) => i.id, (i) => i.name),
+    { key: 'code', header: 'Mã', align: 'center', nowrap: true, widthClassName: 'w-28', cell: (i) => <span className="font-semibold">{i.code ?? '—'}</span> },
+    { key: 'name', header: 'Tên Khoa/Phòng', cell: (i) => i.name },
+    ...(hasTypes ? [{ key: 'type', header: 'Phân loại', widthClassName: 'w-44', cell: (i: DepartmentSummary) => i.departmentTypeName ?? '—' }] : []),
+    { key: 'queue', header: 'Hàng đợi khám', align: 'center', nowrap: true, widthClassName: 'w-36', cell: (i) => <StatusBadge tone={i.participatesInQueue ? 'info' : 'neutral'}>{i.participatesInQueue ? 'Có' : 'Không'}</StatusBadge> },
+    { key: 'status', header: 'Trạng thái', align: 'center', nowrap: true, widthClassName: 'w-40', cell: (i) => <StatusBadge tone={i.isActive ? 'success' : 'neutral'}>{i.isActive ? 'Đang hoạt động' : 'Ngưng dùng'}</StatusBadge> },
+    ...(canManage
+      ? [{ key: 'actions', header: 'Thao tác', align: 'right' as const, nowrap: true, widthClassName: 'w-28', cell: (i: DepartmentSummary) => <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => setModal({ mode: 'edit', department: i })} /> }]
+      : []),
+  ];
 
   return (
     <div className="flex h-full flex-col gap-3">
@@ -195,66 +208,8 @@ export function DepartmentPane() {
             <EmptyState icon={Buildings} title="Chưa có Khoa/Phòng nào" description="Thêm mới nếu cần phân nhóm nhân sự theo khoa/phòng." />
           )}
 
-          {/* Danh sách có thể dài — bọc riêng vùng cuộn dọc (min-h-0 + overflow-y-auto), tiêu đề
-              cột dính (sticky) để vẫn thấy khi cuộn sâu — cùng mẫu `AllergenPane.tsx`
-              (.claude/docs/ui-guidelines.md mục 9g). */}
           {query.isSuccess && items.length > 0 && (
-            <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white">
-              <div className="scroll-hover h-full overflow-y-auto">
-                <table className="w-full border-collapse text-sm">
-                  <thead className="sticky top-0 z-10">
-                    <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                      <th className="w-10 px-4 py-2.5 text-center">
-                        <SelectionCheckbox
-                          checked={rowSelection.allLoadedSelected}
-                          indeterminate={rowSelection.someLoadedSelected}
-                          onChange={rowSelection.toggleAll}
-                          ariaLabel="Chọn tất cả"
-                        />
-                      </th>
-                      <th className="w-28 px-4 py-2.5 text-center">Mã</th>
-                      <th className="px-4 py-2.5 text-left">Tên Khoa/Phòng</th>
-                      {hasTypes && <th className="w-40 px-4 py-2.5 text-center">Phân loại</th>}
-                      <th className="w-32 px-4 py-2.5 text-center">Hàng đợi khám</th>
-                      <th className="w-36 px-4 py-2.5 text-center">Trạng thái</th>
-                      {canManage && <th className="w-20 px-4 py-2.5 text-center">Sửa</th>}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {items.map((department) => (
-                      <tr key={department.id} className={`border-b border-slate-200 last:border-0 ${department.isActive ? '' : 'opacity-50'}`}>
-                        <td className="px-4 py-2 text-center">
-                          <SelectionCheckbox
-                            checked={rowSelection.isSelected(department.id)}
-                            onChange={() => rowSelection.toggle(department.id)}
-                            ariaLabel={`Chọn ${department.name}`}
-                          />
-                        </td>
-                        {/* Mã không bấm được → đen, không xanh (.claude/docs/ui-guidelines.md mục 9 nhóm 2) — tự sinh, không sửa qua UI này. */}
-                        <td className="px-4 py-2 text-center font-semibold text-slate-800">{department.code ?? '—'}</td>
-                        <td className="px-4 py-2 text-left font-medium text-slate-900">{department.name}</td>
-                        {hasTypes && <td className="px-4 py-2 text-center font-medium text-slate-600">{department.departmentTypeName ?? '—'}</td>}
-                        <td className="px-4 py-2 text-center">
-                          <StatusBadge tone={department.participatesInQueue ? 'info' : 'neutral'}>
-                            {department.participatesInQueue ? 'Có' : 'Không'}
-                          </StatusBadge>
-                        </td>
-                        <td className="px-4 py-2 text-center">
-                          <StatusBadge tone={department.isActive ? 'success' : 'neutral'}>
-                            {department.isActive ? 'Đang hoạt động' : 'Ngưng dùng'}
-                          </StatusBadge>
-                        </td>
-                        {canManage && (
-                          <td className="px-4 py-2 text-center">
-                            <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => setModal({ mode: 'edit', department })} />
-                          </td>
-                        )}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <DataTable ariaLabel="Khoa/Phòng" fill columns={columns} rows={items} getRowKey={(i) => i.id} rowClassName={(i) => (i.isActive ? undefined : 'opacity-50')} />
           )}
         </div>
       </div>

@@ -5,14 +5,15 @@ import type { AllergenGroupSummary, AllergenItem } from '@nexamed/shared';
 import { useHasPermission } from '../auth/usePermission';
 import { Button } from '../../shared/ui/Button';
 import { Combobox } from '../../shared/ui/Combobox';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { SaveFlashBanner } from '../../shared/ui/SaveFlashBanner';
+import { selectionColumn } from '../../shared/ui/selection-column';
 import { ModalHeader } from '../../shared/ui/ModalHeader';
-import { SelectionCheckbox } from '../../shared/ui/SelectionCheckbox';
 import { SelectionToolbar } from '../../shared/ui/SelectionToolbar';
 import { useRowSelection } from '../../shared/hooks/useRowSelection';
 import { useSaveFlash } from '../../shared/hooks/useSaveFlash';
@@ -85,6 +86,17 @@ export function AllergenPane() {
     if (allergen.isActive) deactivateMutation.mutate(allergen.id);
     else reactivateMutation.mutate(allergen.id);
   }
+
+  const columns: DataTableColumn<AllergenItem>[] = [
+    selectionColumn(rowSelection, (i) => i.id, (i) => i.name),
+    { key: 'code', header: 'Mã', align: 'center', nowrap: true, widthClassName: 'w-32', cell: (i) => <span className="font-semibold">{i.code}</span> },
+    { key: 'name', header: 'Tên Dị nguyên', cell: (i) => i.name },
+    { key: 'group', header: 'Nhóm dị nguyên', widthClassName: 'w-52', cell: (i) => i.allergenGroupName },
+    { key: 'status', header: 'Trạng thái', align: 'center', nowrap: true, widthClassName: 'w-40', cell: (i) => <StatusBadge tone={i.isActive ? 'success' : 'neutral'}>{i.isActive ? 'Đang hoạt động' : 'Ngưng dùng'}</StatusBadge> },
+    ...(canManage
+      ? [{ key: 'actions', header: 'Thao tác', align: 'right' as const, nowrap: true, widthClassName: 'w-28', cell: (i: AllergenItem) => <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => setModal({ mode: 'edit', allergen: i })} /> }]
+      : []),
+  ];
 
   return (
     <div className="flex h-full flex-col gap-3">
@@ -198,61 +210,8 @@ export function AllergenPane() {
             />
           )}
 
-          {/* Danh sách có thể dài (150+ dòng "Tất cả") — bọc riêng 1 vùng cuộn dọc (min-h-0 +
-              overflow-y-auto) thay vì để bảng tự giãn theo nội dung rồi bị `overflow-hidden` của
-              khung ngoài cắt cứng, không cuộn được (lỗi thật chủ dự án báo cáo). Tiêu đề cột dính
-              (sticky) để vẫn thấy khi cuộn sâu. */}
           {query.isSuccess && items.length > 0 && (
-            <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white">
-              <div className="scroll-hover h-full overflow-y-auto">
-                <table className="w-full border-collapse text-sm">
-                  <thead className="sticky top-0 z-10">
-                    <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                      <th className="w-10 px-4 py-2.5 text-center">
-                        <SelectionCheckbox
-                          checked={rowSelection.allLoadedSelected}
-                          indeterminate={rowSelection.someLoadedSelected}
-                          onChange={rowSelection.toggleAll}
-                          ariaLabel="Chọn tất cả"
-                        />
-                      </th>
-                      <th className="w-32 px-4 py-2.5 text-center">Mã</th>
-                      <th className="px-4 py-2.5 text-left">Tên Dị nguyên</th>
-                      <th className="w-40 px-4 py-2.5 text-center">Nhóm dị nguyên</th>
-                      <th className="w-36 px-4 py-2.5 text-center">Trạng thái</th>
-                      {canManage && <th className="w-20 px-4 py-2.5 text-center">Sửa</th>}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {items.map((allergen) => (
-                      <tr key={allergen.id} className={`border-b border-slate-200 last:border-0 ${allergen.isActive ? '' : 'opacity-50'}`}>
-                        <td className="px-4 py-2 text-center">
-                          <SelectionCheckbox
-                            checked={rowSelection.isSelected(allergen.id)}
-                            onChange={() => rowSelection.toggle(allergen.id)}
-                            ariaLabel={`Chọn ${allergen.name}`}
-                          />
-                        </td>
-                        {/* Mã không bấm được → đen, không xanh (.claude/docs/ui-guidelines.md mục 9 nhóm 2) — tự sinh, không sửa qua UI này. */}
-                        <td className="px-4 py-2 text-center font-semibold text-slate-800">{allergen.code}</td>
-                        <td className="px-4 py-2 text-left font-medium text-slate-900">{allergen.name}</td>
-                        <td className="px-4 py-2 text-center font-medium text-slate-600">{allergen.allergenGroupName}</td>
-                        <td className="px-4 py-2 text-center">
-                          <StatusBadge tone={allergen.isActive ? 'success' : 'neutral'}>
-                            {allergen.isActive ? 'Đang hoạt động' : 'Ngưng dùng'}
-                          </StatusBadge>
-                        </td>
-                        {canManage && (
-                          <td className="px-4 py-2 text-center">
-                            <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => setModal({ mode: 'edit', allergen })} />
-                          </td>
-                        )}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <DataTable ariaLabel="Dị nguyên" fill columns={columns} rows={items} getRowKey={(i) => i.id} rowClassName={(i) => (i.isActive ? undefined : 'opacity-50')} />
           )}
         </div>
       </div>

@@ -7,14 +7,15 @@ import { useModulePackEnabled } from '../module-pack/module-pack.queries';
 import { useHasPermission } from '../auth/usePermission';
 import { Button } from '../../shared/ui/Button';
 import { Combobox } from '../../shared/ui/Combobox';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { SaveFlashBanner } from '../../shared/ui/SaveFlashBanner';
+import { selectionColumn } from '../../shared/ui/selection-column';
 import { ModalHeader } from '../../shared/ui/ModalHeader';
-import { SelectionCheckbox } from '../../shared/ui/SelectionCheckbox';
 import { SelectionToolbar } from '../../shared/ui/SelectionToolbar';
 import { useRowSelection } from '../../shared/hooks/useRowSelection';
 import { useSaveFlash } from '../../shared/hooks/useSaveFlash';
@@ -99,6 +100,42 @@ export function RoomPane() {
 
   const roomIds = useMemo(() => rooms.map((r) => r.id), [rooms]);
   const rowSelection = useRowSelection(roomIds);
+
+  const columns: DataTableColumn<RoomSummary>[] = [
+    selectionColumn(rowSelection, (i) => i.id, (i) => i.name),
+    {
+      key: 'name',
+      header: 'Tên phòng',
+      cell: (i) => (
+        <span className="flex flex-wrap items-center gap-2">
+          {i.name}
+          {i.roomKind === 'VACCINATION' && <StatusBadge tone="teal">{ROOM_KIND_LABELS.VACCINATION}</StatusBadge>}
+        </span>
+      ),
+    },
+    ...(hasFloors ? [{ key: 'floor', header: 'Tầng', widthClassName: 'w-40', cell: (i: RoomSummary) => i.floorName ?? '—' }] : []),
+    {
+      key: 'stations',
+      header: 'Bàn khám',
+      align: 'center',
+      nowrap: true,
+      widthClassName: 'w-32',
+      cell: (i) => (
+        <button
+          type="button"
+          onClick={() => setStationsRoom(i)}
+          aria-label={`Bàn khám của ${i.name}: ${i.examStationCount}`}
+          className="rounded-full border border-slate-200 px-2.5 py-0.5 text-xs font-semibold text-slate-600 hover:border-blue-400 hover:text-blue-600"
+        >
+          {i.examStationCount}
+        </button>
+      ),
+    },
+    { key: 'status', header: 'Trạng thái', align: 'center', nowrap: true, widthClassName: 'w-40', cell: (i) => <StatusBadge tone={i.isActive ? 'success' : 'neutral'}>{i.isActive ? 'Đang hoạt động' : 'Ngưng dùng'}</StatusBadge> },
+    ...(canManage
+      ? [{ key: 'actions', header: 'Thao tác', align: 'right' as const, nowrap: true, widthClassName: 'w-28', cell: (i: RoomSummary) => <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => setRoomModal({ mode: 'edit', room: i })} /> }]
+      : []),
+  ];
 
   return (
     <div className="flex h-full flex-col gap-3">
@@ -217,72 +254,8 @@ export function RoomPane() {
             />
           )}
 
-          {/* Danh sách có thể dài — bọc riêng vùng cuộn dọc (min-h-0 + overflow-y-auto), tiêu đề
-              cột dính (sticky) để vẫn thấy khi cuộn sâu — cùng mẫu `AllergenPane.tsx`
-              (.claude/docs/ui-guidelines.md mục 9g). */}
           {roomsQuery.isSuccess && rooms.length > 0 && (
-            <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white">
-              <div className="scroll-hover h-full overflow-y-auto">
-                <table className="w-full border-collapse text-sm">
-                  <thead className="sticky top-0 z-10">
-                    <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                      <th className="w-10 px-4 py-2.5 text-center">
-                        <SelectionCheckbox
-                          checked={rowSelection.allLoadedSelected}
-                          indeterminate={rowSelection.someLoadedSelected}
-                          onChange={rowSelection.toggleAll}
-                          ariaLabel="Chọn tất cả"
-                        />
-                      </th>
-                      <th className="px-4 py-2.5 text-left">Tên phòng</th>
-                      {hasFloors && <th className="w-36 px-4 py-2.5 text-center">Tầng</th>}
-                      <th className="w-32 px-4 py-2.5 text-center">Bàn khám</th>
-                      <th className="w-36 px-4 py-2.5 text-center">Trạng thái</th>
-                      {canManage && <th className="w-20 px-4 py-2.5 text-center">Sửa</th>}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rooms.map((room) => (
-                      <tr key={room.id} className={`border-b border-slate-200 last:border-0 ${room.isActive ? '' : 'opacity-50'}`}>
-                        <td className="px-4 py-2 text-center">
-                          <SelectionCheckbox
-                            checked={rowSelection.isSelected(room.id)}
-                            onChange={() => rowSelection.toggle(room.id)}
-                            ariaLabel={`Chọn ${room.name}`}
-                          />
-                        </td>
-                        <td className="px-4 py-2 text-left font-medium text-slate-900">
-                          {room.name}
-                          {room.roomKind === 'VACCINATION' && (
-                            <span className="ml-2">
-                              <StatusBadge tone="teal">{ROOM_KIND_LABELS.VACCINATION}</StatusBadge>
-                            </span>
-                          )}
-                        </td>
-                        {hasFloors && <td className="px-4 py-2 text-center text-slate-600">{room.floorName ?? '—'}</td>}
-                        <td className="px-4 py-2 text-center">
-                          <button
-                            type="button"
-                            onClick={() => setStationsRoom(room)}
-                            className="rounded-full border border-slate-200 px-2.5 py-0.5 text-xs font-semibold text-slate-600 hover:border-blue-400 hover:text-blue-600"
-                          >
-                            {room.examStationCount}
-                          </button>
-                        </td>
-                        <td className="px-4 py-2 text-center">
-                          <StatusBadge tone={room.isActive ? 'success' : 'neutral'}>{room.isActive ? 'Đang hoạt động' : 'Ngưng dùng'}</StatusBadge>
-                        </td>
-                        {canManage && (
-                          <td className="px-4 py-2 text-center">
-                            <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => setRoomModal({ mode: 'edit', room })} />
-                          </td>
-                        )}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <DataTable ariaLabel="Phòng khám" fill columns={columns} rows={rooms} getRowKey={(i) => i.id} rowClassName={(i) => (i.isActive ? undefined : 'opacity-50')} />
           )}
         </div>
       </div>

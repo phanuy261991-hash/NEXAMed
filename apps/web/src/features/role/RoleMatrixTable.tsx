@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import type { DataScope, RolePermissionEntry } from '@nexamed/shared';
 import { Combobox } from '../../shared/ui/Combobox';
+import { TABLE_FRAME_CLASS, TABLE_HEAD_ROW_CLASS, bodyRowClass } from '../../shared/ui/table-style';
 import { groupPermissionsBySection, type ModuleGroup } from './permission-grouping';
 import { scopeOptionsFor } from './scope-options';
 
@@ -9,13 +10,11 @@ function ScopeCell({
   disabled,
   onChange,
   creatorScopeEnabled,
-  width = 'w-32',
 }: {
   entry: RolePermissionEntry | undefined;
   disabled: boolean;
   onChange: (permissionId: string, scope: DataScope) => void;
   creatorScopeEnabled: boolean;
-  width?: string;
 }) {
   if (!entry) {
     return (
@@ -25,8 +24,9 @@ function ScopeCell({
     );
   }
   return (
-    <div className={`${width} flex-shrink-0`}>
+    <div className="w-[116px] flex-shrink-0">
       <Combobox
+        dense
         id={`scope-${entry.permissionId}`}
         value={entry.dataScope}
         options={scopeOptionsFor(entry, creatorScopeEnabled)}
@@ -49,24 +49,24 @@ function ModuleRow({
   creatorScopeEnabled: boolean;
 }) {
   return (
-    <tr className="border-b border-slate-100 last:border-0 hover:bg-slate-50/70">
-      <td className="px-4 py-3 align-middle font-medium text-slate-900">{group.label}</td>
-      <td className="px-2 py-3 text-center align-middle">
+    <tr className={bodyRowClass({})}>
+      <td className="px-4 py-2.5 align-middle font-medium text-slate-900">{group.label}</td>
+      <td className="px-1 py-2.5 text-center align-middle">
         <ScopeCell entry={group.read} disabled={disabled} onChange={onScopeChange} creatorScopeEnabled={creatorScopeEnabled} />
       </td>
-      <td className="px-2 py-3 text-center align-middle">
+      <td className="px-1 py-2.5 text-center align-middle">
         <ScopeCell entry={group.create} disabled={disabled} onChange={onScopeChange} creatorScopeEnabled={creatorScopeEnabled} />
       </td>
-      <td className="px-2 py-3 text-center align-middle">
+      <td className="px-1 py-2.5 text-center align-middle">
         <ScopeCell entry={group.update} disabled={disabled} onChange={onScopeChange} creatorScopeEnabled={creatorScopeEnabled} />
       </td>
       <td
-        className="px-2 py-3 text-center align-middle text-slate-300"
+        className="px-1 py-2.5 text-center align-middle text-slate-300"
         title="Hệ thống không xoá cứng dữ liệu nghiệp vụ — thao tác gần nghĩa &quot;xoá&quot; (huỷ, gộp, ẩn...) nằm ở cột Đặc quyền mở rộng."
       >
         —
       </td>
-      <td className="px-4 py-3 align-middle">
+      <td className="px-4 py-2.5 align-middle">
         {group.special.length === 0 ? (
           <span className="text-sm text-slate-300" title="Tính năng này không có đặc quyền mở rộng nào.">
             —
@@ -74,11 +74,11 @@ function ModuleRow({
         ) : (
           <div className="flex flex-col gap-1.5">
             {group.special.map((entry) => (
-              <div key={entry.permissionId} className="flex items-center gap-2">
-                <span className="w-32 flex-shrink-0 truncate text-xs font-medium text-slate-600" title={entry.description}>
+              <div key={entry.permissionId} className="flex flex-col gap-1 2xl:flex-row 2xl:items-center 2xl:gap-2">
+                <span className="text-xs font-medium text-slate-600 2xl:w-52">
                   {entry.description}
                 </span>
-                <ScopeCell entry={entry} disabled={disabled} onChange={onScopeChange} creatorScopeEnabled={creatorScopeEnabled} width="w-28" />
+                <ScopeCell entry={entry} disabled={disabled} onChange={onScopeChange} creatorScopeEnabled={creatorScopeEnabled} />
               </div>
             ))}
           </div>
@@ -117,23 +117,24 @@ export function RoleMatrixTable({
   const sections = groupPermissionsBySection(permissions);
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200 scroll-hover">
-      <table className="w-full table-fixed border-collapse text-sm">
+    <div className={TABLE_FRAME_CLASS}>
+      <div className="scroll-hover overflow-x-auto">
+      <table className="w-full table-fixed border-collapse text-sm" aria-label="Ma trận quyền">
         <colgroup>
-          <col className="w-44" />
-          <col className="w-32" />
-          <col className="w-32" />
-          <col className="w-32" />
+          <col className="w-[18%]" />
+          <col className="w-[124px]" />
+          <col className="w-[124px]" />
+          <col className="w-[124px]" />
           <col className="w-12" />
-          <col className="w-64" />
+          <col />
         </colgroup>
         <thead className="sticky top-0 z-10">
-          <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
+          <tr className={TABLE_HEAD_ROW_CLASS}>
             <th className="px-4 py-2.5 text-left">Tính năng</th>
-            <th className="px-2 py-2.5 text-center">Xem</th>
-            <th className="px-2 py-2.5 text-center">Thêm</th>
-            <th className="px-2 py-2.5 text-center">Sửa</th>
-            <th className="px-2 py-2.5 text-center">Xoá</th>
+            <th className="px-1 py-2.5 text-center">Xem</th>
+            <th className="px-1 py-2.5 text-center">Thêm</th>
+            <th className="px-1 py-2.5 text-center">Sửa</th>
+            <th className="px-1 py-2.5 text-center">Xoá</th>
             <th className="px-4 py-2.5 text-left">Đặc quyền mở rộng</th>
           </tr>
         </thead>
@@ -141,8 +142,8 @@ export function RoleMatrixTable({
           {sections.map((section, sectionIndex) => (
             <Fragment key={section.sectionLabel ?? `section-${sectionIndex}`}>
               {section.sectionLabel && (
-                <tr className="bg-slate-50">
-                  <td colSpan={6} className="px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                <tr className="border-b border-slate-200 bg-slate-50">
+                  <td colSpan={6} className="px-4 py-1.5 text-[13px] font-semibold text-slate-600">
                     {section.sectionLabel}
                   </td>
                 </tr>
@@ -154,6 +155,7 @@ export function RoleMatrixTable({
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }

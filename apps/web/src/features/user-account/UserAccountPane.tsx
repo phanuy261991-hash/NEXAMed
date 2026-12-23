@@ -9,12 +9,14 @@ import { InfiniteScrollTail } from '../../shared/ui/InfiniteListFooter';
 import { Button } from '../../shared/ui/Button';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
+import { selectionColumn } from '../../shared/ui/selection-column';
 import { TemporaryPasswordDialog } from '../../shared/ui/TemporaryPasswordDialog';
-import { SelectionCheckbox } from '../../shared/ui/SelectionCheckbox';
 import { SelectionToolbar } from '../../shared/ui/SelectionToolbar';
 import { useRowSelection } from '../../shared/hooks/useRowSelection';
 import { useHasPermission } from '../auth/usePermission';
@@ -219,6 +221,56 @@ export function UserAccountPane() {
     updateMutation.mutate({ id: item.id, body: { isActive: true, version: item.version } }, { onError: (err) => setActionError(errorMessage(err)) });
   }
 
+  const columns: DataTableColumn<UserAccountSummary>[] = [
+    selectionColumn(rowSelection, (i) => i.id, (i) => i.fullName),
+    {
+      key: 'code',
+      header: 'Mã NV',
+      align: 'center',
+      nowrap: true,
+      cell: (i) => (
+        <span className="cursor-pointer text-blue-600 hover:text-blue-700" onDoubleClick={() => setModal({ mode: 'edit', item: i })}>
+          {i.employeeCode ?? '—'}
+        </span>
+      ),
+    },
+    { key: 'name', header: 'Họ tên / Tên đăng nhập', widthClassName: 'w-[22%]', cell: (i) => <TwoLineCell truncate={false} main={i.fullName} sub={i.username} /> },
+    { key: 'roles', header: 'Vai trò', cell: (i) => (i.roleNames.length > 0 ? i.roleNames.map((name) => roleLabel(name)).join(', ') : '—') },
+    { key: 'department', header: 'Khoa/Phòng', cell: (i) => (i.departmentId ? (departmentNameById.get(i.departmentId) ?? '—') : '—') },
+    { key: 'employment', header: 'Làm việc', align: 'center', cell: (i) => (i.employmentStatusCode ? (employmentStatusNameByCode.get(i.employmentStatusCode) ?? '—') : '—') },
+    {
+      key: 'status',
+      header: 'Tài khoản',
+      align: 'center',
+      cell: (i) => {
+        const lock = lockBadge(i);
+        return (
+          <div className="flex flex-wrap items-center justify-center gap-1">
+            <StatusBadge tone={i.isActive ? 'success' : 'neutral'}>{i.isActive ? 'Đang hoạt động' : 'Vô hiệu hoá'}</StatusBadge>
+            {lock && <StatusBadge tone={lock.tone}>{lock.text}</StatusBadge>}
+          </div>
+        );
+      },
+    },
+    {
+      key: 'actions',
+      header: 'Thao tác',
+      align: 'right',
+      nowrap: true,
+      cell: (i) => (
+        <div className="flex justify-end gap-1.5">
+          <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => setModal({ mode: 'edit', item: i })} />
+          {canUnlock && lockBadge(i) && <RowActionButton icon={LockKeyOpen} label="Mở khoá" tone="amber" onClick={() => setUnlockTarget(i)} />}
+          {i.isActive ? (
+            <RowActionButton icon={Prohibit} label="Vô hiệu hoá" tone="danger" onClick={() => setDeactivateTarget(i)} />
+          ) : (
+            <RowActionButton icon={ArrowCounterClockwise} label="Kích hoạt lại" tone="primary" onClick={() => handleReactivate(i)} />
+          )}
+        </div>
+      ),
+    },
+  ];
+
   return (
     <div className="flex h-full flex-col">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -259,77 +311,15 @@ export function UserAccountPane() {
       )}
 
       {hasData && items.length > 0 && (
-        <div className="min-h-0 flex-1 overflow-y-auto rounded-lg border border-slate-200 bg-white scroll-hover">
-          <table className="w-full border-collapse text-sm">
-            <thead className="sticky top-0 z-10">
-              <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                <th className="w-10 px-4 py-2.5 text-center">
-                  <SelectionCheckbox
-                    checked={rowSelection.allLoadedSelected}
-                    indeterminate={rowSelection.someLoadedSelected}
-                    onChange={rowSelection.toggleAll}
-                    ariaLabel="Chọn tất cả"
-                  />
-                </th>
-                <th className="w-32 px-4 py-2.5 text-center">Mã NV</th>
-                <th className="px-4 py-2.5 text-left">Họ tên</th>
-                <th className="px-4 py-2.5 text-center">Tên đăng nhập</th>
-                <th className="px-4 py-2.5 text-left">Vai trò</th>
-                <th className="px-4 py-2.5 text-center">Khoa/Phòng</th>
-                <th className="px-4 py-2.5 text-center">Trạng thái làm việc</th>
-                <th className="px-4 py-2.5 text-center">Trạng thái tài khoản</th>
-                <th className="w-24 px-4 py-2.5 text-center">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((item) => (
-                <tr key={item.id} className="border-b border-slate-200 last:border-0">
-                  <td className="px-4 py-2 text-center">
-                    <SelectionCheckbox checked={rowSelection.isSelected(item.id)} onChange={() => rowSelection.toggle(item.id)} ariaLabel={`Chọn ${item.fullName}`} />
-                  </td>
-                  <td
-                    className="cursor-pointer px-4 py-2 text-center font-medium text-blue-600 hover:text-blue-700"
-                    onDoubleClick={() => setModal({ mode: 'edit', item })}
-                  >
-                    {item.employeeCode ?? '—'}
-                  </td>
-                  <td className="px-4 py-2 text-left font-medium text-slate-900">{item.fullName}</td>
-                  <td className="px-4 py-2 text-center font-medium text-slate-600">{item.username}</td>
-                  <td className="px-4 py-2 text-left font-medium text-slate-600">
-                    {item.roleNames.length > 0 ? item.roleNames.map((name) => roleLabel(name)).join(', ') : '—'}
-                  </td>
-                  <td className="px-4 py-2 text-center font-medium text-slate-600">
-                    {item.departmentId ? (departmentNameById.get(item.departmentId) ?? '—') : '—'}
-                  </td>
-                  <td className="px-4 py-2 text-center font-medium text-slate-600">
-                    {item.employmentStatusCode ? (employmentStatusNameByCode.get(item.employmentStatusCode) ?? '—') : '—'}
-                  </td>
-                  <td className="px-4 py-2 text-center">
-                    <div className="flex flex-wrap items-center justify-center gap-1">
-                      <StatusBadge tone={item.isActive ? 'success' : 'neutral'}>{item.isActive ? 'Đang hoạt động' : 'Vô hiệu hoá'}</StatusBadge>
-                      {lockBadge(item) && <StatusBadge tone={lockBadge(item)!.tone}>{lockBadge(item)!.text}</StatusBadge>}
-                    </div>
-                  </td>
-                  <td className="px-2 py-2">
-                    {/* ≤3 nút thao tác → xếp ngang 1 hàng (không cho wrap xuống dòng, tránh chồng
-                        lên nhau khi cột hẹp); >3 nút thì gộp vào 1 nút "..." mở menu thay vì thêm
-                        icon rời — chưa tới ngưỡng đó ở đây (2 nút). */}
-                    <div className="flex flex-nowrap items-center justify-center gap-1.5">
-                      <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => setModal({ mode: 'edit', item })} />
-                      {canUnlock && lockBadge(item) && <RowActionButton icon={LockKeyOpen} label="Mở khoá" tone="amber" onClick={() => setUnlockTarget(item)} />}
-                      {item.isActive ? (
-                        <RowActionButton icon={Prohibit} label="Vô hiệu hoá" tone="danger" onClick={() => setDeactivateTarget(item)} />
-                      ) : (
-                        <RowActionButton icon={ArrowCounterClockwise} label="Kích hoạt lại" tone="primary" onClick={() => handleReactivate(item)} />
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <InfiniteScrollTail sentinelRef={sentinelRef} hasNextPage={hasNextPage} isFetchingNextPage={accountsQuery.isFetchingNextPage} />
-        </div>
+        <DataTable
+          ariaLabel="Tài khoản"
+          fill
+          minWidth={940}
+          columns={columns}
+          rows={items}
+          getRowKey={(i) => i.id}
+          tail={<InfiniteScrollTail sentinelRef={sentinelRef} hasNextPage={hasNextPage} isFetchingNextPage={accountsQuery.isFetchingNextPage} />}
+        />
       )}
       {/* Ngoài vùng cuộn của bảng (ui-guidelines mục 9: chân bảng không đặt trong vùng cuộn) nên luôn thấy ngay khi lô kế tiếp lỗi. */}
       {hasData && isLoadMoreError && (

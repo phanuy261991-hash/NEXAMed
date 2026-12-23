@@ -9,6 +9,7 @@ import { ImportMappingStep } from './ImportMappingStep';
 import { countPending, initialChoices } from './import-mapping';
 import { ModalHeader } from './ModalHeader';
 import { TabBar } from './TabBar';
+import { TABLE_HEAD_ROW_CLASS, bodyCellClass, bodyRowClass, headCellClass, type CellAlign } from './table-style';
 
 type Step = 1 | 2 | 3 | 4;
 export type ImportTabId = 'existing' | 'suspect' | 'errors' | 'valid' | 'newCatalog';
@@ -20,8 +21,14 @@ const DEFAULT_TABS: Record<TabId, string> = { existing: 'Đã có sẵn', suspec
 /** Số nhóm nghi trùng hiện sẵn trước khi bấm "Xem tất cả" (đúng mockup). */
 const SUSPECT_PREVIEW_GROUPS = 2;
 const DEFAULT_TILES: [string, string, string] = ['Dòng hợp lệ', 'Đã có sẵn, bỏ qua', 'Dòng lỗi, không nhập'];
-const TH = 'px-3 py-2.5 text-left';
-const TD = 'px-3 py-2 text-slate-900';
+/** Ô dữ liệu canh trái của các bảng trong hộp. */
+const TD = bodyCellClass('left', 'font-medium text-slate-900');
+
+/** `className` của cột xem trước ("w-28 text-center") tách thành canh lề và phần còn lại, để tiêu đề và ô dùng cùng một canh lề. */
+function splitColumnClass(className = ''): { align: CellAlign; extra: string } {
+  const align = className.includes('text-center') ? 'center' : className.includes('text-right') ? 'right' : 'left';
+  return { align, extra: className.replace(/\btext-(left|center|right)\b/g, '').trim() };
+}
 const CHIP = 'inline-block rounded-full px-2 py-px text-[11.5px] font-semibold';
 
 const FILE_TOO_LARGE_MESSAGE = 'File quá lớn — tối đa 5 MB. Hãy chia nhỏ file (xoá bớt dòng, xoá ảnh/định dạng thừa) rồi chọn lại.';
@@ -390,7 +397,7 @@ export function ExcelImportDialog<Row extends { rowNumber: number }, ErrorRow ex
                     {preview.exampleRowCount > 0 && <span className="text-xs text-slate-500">Đã bỏ qua {preview.exampleRowCount} dòng ví dụ ({exampleHint})</span>}
                   </div>
 
-                  <div className="scroll-hover mt-2 max-h-[38vh] overflow-auto rounded-md border border-slate-200">
+                  <div className="scroll-hover mt-2 max-h-[38vh] overflow-auto rounded-lg border border-slate-300 bg-white">
                     {tab === 'valid' && <RowTable rows={preview.validRows} columns={rowColumns} accent="border-l-emerald-500" empty={`Không có ${itemNoun} hợp lệ nào để nhập.`} />}
                     {tab === 'existing' && <RowTable rows={preview.duplicateRows} columns={existingColumnList} accent="border-l-slate-300" empty={`Không có ${itemNoun} nào đã tồn tại.`} />}
                     {tab === 'suspect' && <SuspectList groups={suspectGroups} decisions={decisions} onChange={(key, id) => setDecisions((prev) => ({ ...prev, [key]: id }))} />}
@@ -569,21 +576,21 @@ function ColumnTable({ columns, note }: { columns: ImportColumnInfo[]; note?: st
       <h3 className="mb-1.5 mt-4 text-[13px] font-semibold text-slate-900">
         Cột đã nhận diện {note && <span className="font-normal text-slate-500">— {note}</span>}
       </h3>
-      <div className="scroll-hover max-h-[30vh] overflow-auto rounded-md border border-slate-200">
+      <div className="scroll-hover max-h-[30vh] overflow-auto rounded-lg border border-slate-300 bg-white">
         <table className="w-full border-collapse text-sm">
           <thead className="sticky top-0 z-10">
-            <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-              <th className={TH}>Cột trong file</th>
-              <th className={TH}>Nhập vào</th>
-              <th className={`${TH} w-28`}>Tình trạng</th>
+            <tr className={TABLE_HEAD_ROW_CLASS}>
+              <th className={headCellClass('left')}>Cột trong file</th>
+              <th className={headCellClass('left')}>Nhập vào</th>
+              <th className={headCellClass('center', 'w-32')}>Tình trạng</th>
             </tr>
           </thead>
           <tbody>
             {columns.map((c, i) => (
-              <tr key={`${c.header}-${i}`} className="border-b border-slate-200 last:border-0">
+              <tr key={`${c.header}-${i}`} className={bodyRowClass({})}>
                 <td className={TD}>{c.header}</td>
-                <td className={c.target ? TD : `${TD} text-slate-500`}>{c.target ?? c.note ?? 'Không có cột tương ứng'}</td>
-                <td className={TD}>{c.target ? <span className={`${CHIP} bg-emerald-50 text-emerald-700`}>Nhận diện</span> : <span className={`${CHIP} bg-slate-100 text-slate-500`}>Bỏ qua</span>}</td>
+                <td className={bodyCellClass('left', `font-medium ${c.target ? 'text-slate-900' : 'text-slate-500'}`)}>{c.target ?? c.note ?? 'Không có cột tương ứng'}</td>
+                <td className={bodyCellClass('center', 'whitespace-nowrap')}>{c.target ? <span className={`${CHIP} bg-emerald-50 text-emerald-700`}>Nhận diện</span> : <span className={`${CHIP} bg-slate-100 text-slate-500`}>Bỏ qua</span>}</td>
               </tr>
             ))}
           </tbody>
@@ -614,10 +621,10 @@ function RowTable<Row extends { rowNumber: number }>({ rows, columns, accent, em
   return (
     <table className="w-full border-collapse text-sm">
       <thead className="sticky top-0 z-10">
-        <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-          <th className={`${TH} w-16`}>Dòng</th>
+        <tr className={TABLE_HEAD_ROW_CLASS}>
+          <th className={headCellClass('right', 'w-20')}>Dòng</th>
           {columns.map((c) => (
-            <th key={c.header} className={`px-3 py-2.5 ${c.className ?? 'text-left'}`}>
+            <th key={c.header} className={headCellClass(splitColumnClass(c.className).align, splitColumnClass(c.className).extra)}>
               {c.header}
             </th>
           ))}
@@ -625,10 +632,10 @@ function RowTable<Row extends { rowNumber: number }>({ rows, columns, accent, em
       </thead>
       <tbody>
         {rows.map((r, i) => (
-          <tr key={`${r.rowNumber}-${i}`} className="border-b border-slate-200 last:border-0">
-            <td className={`${TD} border-l-4 tabular-nums ${accent}`}>{r.rowNumber}</td>
+          <tr key={`${r.rowNumber}-${i}`} className={bodyRowClass({})}>
+            <td className={bodyCellClass('right', `border-l-4 font-medium text-slate-900 ${accent}`)}>{r.rowNumber}</td>
             {columns.map((c) => (
-              <td key={c.header} className={`${TD} ${c.className?.includes('text-center') ? 'text-center' : ''}`}>
+              <td key={c.header} className={bodyCellClass(splitColumnClass(c.className).align, 'font-medium text-slate-900')}>
                 {c.render(r)}
               </td>
             ))}
@@ -644,22 +651,22 @@ function ErrorTable({ rows, showSheet }: { rows: ImportErrorRowLike[]; showSheet
   return (
     <table className="w-full min-w-[560px] border-collapse text-sm">
       <thead className="sticky top-0 z-10">
-        <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-          <th className={`${TH} w-20`}>Dòng</th>
-          <th className={TH}>Cột</th>
-          <th className={TH}>Giá trị</th>
-          <th className={TH}>Lý do và cách sửa</th>
+        <tr className={TABLE_HEAD_ROW_CLASS}>
+          <th className={headCellClass('right', 'w-24')}>Dòng</th>
+          <th className={headCellClass('left')}>Cột</th>
+          <th className={headCellClass('left')}>Giá trị</th>
+          <th className={headCellClass('left')}>Lý do và cách sửa</th>
         </tr>
       </thead>
       <tbody>
         {rows.map((r, i) => (
-          <tr key={`${r.sheet}-${r.rowNumber}-${i}`} className="border-b border-slate-200 last:border-0">
-            <td className={`${TD} border-l-4 border-l-rose-500 align-top tabular-nums`}>
+          <tr key={`${r.sheet}-${r.rowNumber}-${i}`} className={bodyRowClass({})}>
+            <td className={bodyCellClass('right', 'border-l-4 border-l-rose-500 align-top font-medium text-slate-900')}>
               {r.rowNumber}
               {showSheet && <span className="block text-xs text-slate-500">{r.sheet}</span>}
             </td>
             <td className={`${TD} align-top`}>{r.column ?? '—'}</td>
-            <td className={`${TD} align-top tabular-nums text-rose-700`}>{r.value === undefined ? '—' : r.value === '' ? '(trống)' : r.value}</td>
+            <td className={bodyCellClass('left', 'align-top font-medium tabular-nums text-rose-700')}>{r.value === undefined ? '—' : r.value === '' ? '(trống)' : r.value}</td>
             <td className={`${TD} align-top`}>{r.reason}</td>
           </tr>
         ))}
@@ -675,16 +682,16 @@ function NewCatalogTable({ items, labels }: { items: { category: string; name: s
       <p className="border-b border-slate-200 bg-amber-50 px-4 py-2 text-[12.5px] font-semibold text-amber-800">Các mục dưới đây chưa có trong danh mục dùng chung — sẽ được TẠO MỚI khi bạn xác nhận nhập.</p>
       <table className="w-full border-collapse text-sm">
         <thead className="sticky top-0 z-10">
-          <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-            <th className={TH}>Danh mục</th>
-            <th className={TH}>Tên sẽ tạo</th>
+          <tr className={TABLE_HEAD_ROW_CLASS}>
+            <th className={headCellClass('left')}>Danh mục</th>
+            <th className={headCellClass('left')}>Tên sẽ tạo</th>
           </tr>
         </thead>
         <tbody>
           {items.map((c, i) => (
-            <tr key={i} className="border-b border-slate-200 last:border-0">
+            <tr key={i} className={bodyRowClass({})}>
               <td className={`${TD} border-l-4 border-l-amber-500`}>{labels[c.category] ?? c.category}</td>
-              <td className={`${TD} font-semibold`}>{c.name}</td>
+              <td className={bodyCellClass('left', 'font-semibold text-slate-900')}>{c.name}</td>
             </tr>
           ))}
         </tbody>
@@ -773,9 +780,9 @@ function ResultView({ view, sheet, fileName }: { view: ImportResultView; sheet: 
         <table className="w-full border-collapse text-sm" aria-label="Kết quả nhập">
           <tbody>
             {view.rows.map(([label, value, bad]) => (
-              <tr key={label} className="border-b border-slate-200 last:border-0">
-                <td className={`${TD} text-left`}>{label}</td>
-                <td className={`${TD} text-right font-semibold tabular-nums ${bad && value > 0 ? 'text-rose-700' : ''}`}>{value.toLocaleString('vi-VN')}</td>
+              <tr key={label} className={bodyRowClass({})}>
+                <td className={TD}>{label}</td>
+                <td className={bodyCellClass('right', `font-semibold ${bad && value > 0 ? 'text-rose-700' : 'text-slate-900'}`)}>{value.toLocaleString('vi-VN')}</td>
               </tr>
             ))}
           </tbody>

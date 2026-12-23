@@ -2,6 +2,14 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 23/12/2026 (phần 7) — Bảng kiểu mới, đợt 4 nhóm Quản trị (#340)
+
+- Nhật ký kiểm toán, Tài khoản, Lịch sử đăng nhập, Vai trò & Phân quyền, Chi nhánh, Khoa, Phòng, Ca làm việc, Mã nghiệp vụ, Loại đơn thuốc, Mẫu lời dặn, Dị nguyên, ICD-10, Địa danh, Cập nhật phần mềm và bảng trong mọi hộp Nhập Excel sang kiểu mới.
+- Ma trận quyền vừa màn 1280 mà không phải cuộn ngang; bảng Chi nhánh gộp mã, địa chỉ và điện thoại thành ô hai dòng, không bỏ thông tin.
+- Đã đo với danh mục 2.164 mặt hàng (nạp lại 2.100 `KIEMBULK` vào công ty thử): danh sách thuốc 25/26, ô tìm thuốc 9/9, ô chọn trong sáu form kho 31/31. Mục chưa đạt: CPU chậm 4 lần, dòng đầu hiện sau 3,4 giây (ngưỡng 2,5). So 7 lượt với bản trước khi đổi bảng thì trung vị 2,57 và 2,46 giây, tức gần như không đổi.
+- Kịch bản kiểm: mới `app-table-check.cjs`; `drug-form-pickers-check.cjs` chờ đúng kết quả của từ khoá và tự điền hộp thông tin Phiếu xuất kho.
+- Chưa đo bằng Chrome vì công ty thử không có dữ liệu: Mẫu lời dặn, Ca làm việc, Cập nhật phần mềm. Chỉ đổi web, không migration, chưa có trong `0.10.3`.
+
 ## 23/12/2026 (phần 6) — Bảng kiểu mới, đợt 3 nhóm Danh mục thuốc (#340)
 
 - Thuốc & Vật tư (danh sách, tồn theo lô, thẻ kho, lịch sử giao dịch, bảng liều mẫu và quy tắc liều), Kho, Nhà cung cấp, Đơn thuốc mẫu, Tương tác thuốc sang kiểu bảng mới. Danh sách thuốc từ 10 cột còn 7 (gộp ô hai dòng, không bỏ thông tin) và có nút "Xem". Tên thuốc không cắt bớt.

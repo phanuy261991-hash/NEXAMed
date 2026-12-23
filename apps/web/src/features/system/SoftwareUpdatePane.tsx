@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Warning } from '@phosphor-icons/react';
 import type { ReleaseNotes as ReleaseNotesData, SoftwareUpdateStatus, SystemVersion } from '@nexamed/shared';
 import { Button } from '../../shared/ui/Button';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { SectionCard } from '../../shared/ui/SectionCard';
 import { Skeleton } from '../../shared/ui/Skeleton';
@@ -201,30 +202,19 @@ function ResultBlock({ status, checking, onCheck }: { status: SoftwareUpdateStat
   );
 }
 
+const HISTORY_COLUMNS: DataTableColumn<SoftwareUpdateStatus['history'][number]>[] = [
+  { key: 'at', header: 'Thời gian', align: 'center', nowrap: true, widthClassName: 'w-44', cell: (i) => <span className="tabular-nums">{formatDateTimeVn(i.at)}</span> },
+  { key: 'by', header: 'Người thực hiện', cell: (i) => i.byName ?? '—' },
+  { key: 'result', header: 'Kết quả', cell: (i) => formatHistoryResult(i) },
+];
+
 function HistoryTable({ history }: { history: SoftwareUpdateStatus['history'] }) {
   return (
     <SectionCard title="Lịch sử kiểm tra gần đây">
       {history.length === 0 ? (
         <p className="px-5 py-4 text-sm text-slate-600">Chưa có lần kiểm tra nào.</p>
       ) : (
-        <table className="w-full text-sm">
-          <thead className="border-b-2 border-blue-600 bg-slate-100">
-            <tr>
-              <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-700">Thời gian</th>
-              <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-700">Người thực hiện</th>
-              <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-700">Kết quả</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {history.map((item) => (
-              <tr key={item.at}>
-                <td className="px-4 py-2.5 font-medium tabular-nums text-slate-900">{formatDateTimeVn(item.at)}</td>
-                <td className="px-4 py-2.5 font-medium text-slate-900">{item.byName ?? '—'}</td>
-                <td className="px-4 py-2.5 font-medium text-slate-900">{formatHistoryResult(item)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <DataTable ariaLabel="Lịch sử kiểm tra gần đây" bare columns={HISTORY_COLUMNS} rows={history} getRowKey={(i) => i.at} />
       )}
     </SectionCard>
   );

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Info, MagnifyingGlass, MapPinLine } from '@phosphor-icons/react';
 import { Combobox } from '../../shared/ui/Combobox';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { EmptyState } from '../../shared/ui/EmptyState';
@@ -122,28 +123,16 @@ export function GeoPane({ mode }: { mode: 'province' | 'ward' }) {
   );
 }
 
+const GEO_COLUMNS: DataTableColumn<{ code: string; name: string }>[] = [
+  { key: 'code', header: 'Mã', align: 'center', nowrap: true, widthClassName: 'w-28', cell: (r) => <span className="font-semibold">{r.code}</span> },
+  { key: 'name', header: 'Tên', cell: (r) => r.name },
+];
+
 function GeoTable({ rows, emptyLabel }: { rows: { code: string; name: string }[]; emptyLabel: string }) {
   if (rows.length === 0) {
     return <EmptyState icon={MagnifyingGlass} title={emptyLabel} description="Thử từ khoá khác hoặc bỏ bộ lọc tìm kiếm." />;
   }
   return (
-    <div className="scroll-hover flex-1 overflow-auto rounded-lg border border-slate-200 bg-white">
-      <table className="w-full border-collapse text-sm">
-        <thead className="sticky top-0 z-10">
-          <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-            <th className="w-28 px-4 py-2.5 text-center">Mã</th>
-            <th className="px-4 py-2.5 text-left">Tên</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.code} className="border-b border-slate-200 last:border-0">
-              <td className="px-4 py-2 text-center text-sm font-semibold text-slate-800">{r.code}</td>
-              <td className="px-4 py-2 text-left font-medium text-slate-900">{r.name}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable ariaLabel="Danh mục hành chính" fill columns={GEO_COLUMNS} rows={rows} getRowKey={(r) => r.code} />
   );
 }

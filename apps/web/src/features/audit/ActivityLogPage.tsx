@@ -9,8 +9,11 @@ import { Combobox } from '../../shared/ui/Combobox';
 import { dateRangeChip, DateRangeFilter, FilterChips, FilterField, FilterPopover } from '../../shared/ui/FilterPopover';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
+import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { Skeleton } from '../../shared/ui/Skeleton';
+import { TABLE_FRAME_CLASS, TABLE_HEAD_ROW_CLASS, bodyCellClass, bodyRowClass, headCellClass } from '../../shared/ui/table-style';
 import { formatDobDisplay } from '../../shared/format/date';
+import { formatDateTimeVn } from '../../shared/format/time';
 import { loadAllByCursor, PRINT_LOAD_PAGE_SIZE } from '../../shared/print/load-all-pages';
 import { ReportPrintAction } from '../../shared/print/ReportPrintAction';
 import { REPORT_PRINT_ROW_CAP } from '../../shared/print/report-print-spec';
@@ -21,19 +24,6 @@ import { useExportAuditLogMutation } from '../report/report-exports';
 import { buildAuditLogPrintSpec } from '../report/report-print-builders';
 import { listAuditLog } from './audit.api';
 import { useAuditLogQuery } from './audit.queries';
-
-const GRID_COLUMNS = '170px 200px 260px 1fr 40px';
-const TABLE_MIN_WIDTH_PX = 1150;
-
-function formatDateTime(iso: string): string {
-  const d = new Date(iso);
-  const vn = new Date(d.getTime() + 7 * 60 * 60_000);
-  const dd = String(vn.getUTCDate()).padStart(2, '0');
-  const mm = String(vn.getUTCMonth() + 1).padStart(2, '0');
-  const hh = String(vn.getUTCHours()).padStart(2, '0');
-  const min = String(vn.getUTCMinutes()).padStart(2, '0');
-  return `${dd}/${mm}/${vn.getUTCFullYear()} ${hh}:${min}`;
-}
 
 /** Tìm + chọn 1 bệnh nhân để lọc — KHÔNG có lối tắt "Tạo mới" (khác `PatientPicker.tsx`, đây là bộ lọc chỉ đọc). */
 function PatientFilterPicker({ value, onChange }: { value: { id: string; fullName: string } | null; onChange: (v: { id: string; fullName: string } | null) => void }) {
@@ -140,48 +130,47 @@ function EntryRow({ entry }: { entry: AuditLogEntry }) {
   const hasDetail = entry.beforeJson !== null || entry.afterJson !== null;
 
   return (
-    <div role="row" className={`border-b border-slate-100 ${entry.isBreakGlass ? 'bg-rose-50' : ''}`}>
-      <div style={{ gridTemplateColumns: GRID_COLUMNS, minHeight: 52 }} className="grid items-center px-4 text-sm">
-        <div role="cell" className="text-center font-medium tabular-nums text-slate-600">{formatDateTime(entry.occurredAt)}</div>
-        <div role="cell" className="truncate text-center font-medium text-slate-800">{entry.actorName ?? '—'}</div>
-        <div role="cell" className="flex min-w-0 items-center gap-1.5 font-semibold text-slate-900">
-          {entry.isBreakGlass && (
-            <span
-              title="Thao tác phá kính (break-glass) — vượt qua kiểm tra quyền thông thường"
-              className="inline-flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-rose-600 text-white"
-            >
-              <Warning size={12} weight="fill" aria-hidden="true" />
-            </span>
-          )}
-          <span className="truncate">{entry.actionLabel}</span>
-        </div>
-        <div role="cell" className="truncate text-slate-600">{entry.entityLabel}</div>
-        <div role="cell" className="flex items-center justify-center">
+    <>
+      <tr className={bodyRowClass({ extra: entry.isBreakGlass ? 'bg-rose-50' : undefined })}>
+        <td className={bodyCellClass('center', 'whitespace-nowrap font-medium tabular-nums text-slate-900')}>{formatDateTimeVn(entry.occurredAt)}</td>
+        <td className={bodyCellClass('left', 'font-medium text-slate-900')}>{entry.actorName ?? '—'}</td>
+        <td className={bodyCellClass('left', 'font-semibold text-slate-900')}>
+          <span className="flex items-center gap-1.5">
+            {entry.isBreakGlass && (
+              <span
+                title="Thao tác phá kính (break-glass) — vượt qua kiểm tra quyền thông thường"
+                className="inline-flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-rose-600 text-white"
+              >
+                <Warning size={12} weight="fill" aria-hidden="true" />
+              </span>
+            )}
+            {entry.actionLabel}
+          </span>
+        </td>
+        <td className={bodyCellClass('left', 'max-w-0 truncate font-medium text-slate-900')} title={entry.entityLabel}>{entry.entityLabel}</td>
+        <td className={bodyCellClass('right')}>
           {hasDetail && (
-            <button
-              type="button"
-              onClick={() => setExpanded((v) => !v)}
-              aria-label={expanded ? 'Thu gọn chi tiết' : 'Xem chi tiết'}
-              className="text-slate-400 hover:text-slate-700"
-            >
-              {expanded ? <CaretUp size={15} weight="bold" /> : <CaretDown size={15} weight="bold" />}
-            </button>
+            <RowActionButton icon={expanded ? CaretUp : CaretDown} label={expanded ? 'Thu gọn chi tiết' : 'Xem chi tiết'} tone="primary" onClick={() => setExpanded((v) => !v)} />
           )}
-        </div>
-      </div>
+        </td>
+      </tr>
       {expanded && hasDetail && (
-        <div className="grid grid-cols-2 gap-3 border-t border-slate-100 bg-slate-50 px-4 py-3">
-          <div>
-            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">Trước khi sửa</p>
-            <FieldTable json={entry.beforeJson} />
-          </div>
-          <div>
-            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">Sau khi sửa</p>
-            <FieldTable json={entry.afterJson} />
-          </div>
-        </div>
+        <tr className="border-b border-slate-200 bg-slate-50">
+          <td colSpan={5} className="px-4 py-3">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <p className="mb-1.5 text-[13px] font-semibold text-slate-700">Trước khi sửa</p>
+                <FieldTable json={entry.beforeJson} />
+              </div>
+              <div>
+                <p className="mb-1.5 text-[13px] font-semibold text-slate-700">Sau khi sửa</p>
+                <FieldTable json={entry.afterJson} />
+              </div>
+            </div>
+          </td>
+        </tr>
       )}
-    </div>
+    </>
   );
 }
 
@@ -289,39 +278,31 @@ export function ActivityLogPage() {
       )}
 
       {listQuery.isSuccess && items.length > 0 && (
-        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-          <div role="table" aria-label="Nhật ký hoạt động" className="scroll-hover h-full overflow-x-auto">
-            <div className="flex h-full flex-col" style={{ minWidth: TABLE_MIN_WIDTH_PX }}>
-              <div
-                role="row"
-                style={{ gridTemplateColumns: GRID_COLUMNS }}
-                className="grid flex-shrink-0 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800"
-              >
-                <div role="columnheader" className="py-2.5 text-center">Thời gian</div>
-                <div role="columnheader" className="py-2.5 text-center">Người thực hiện</div>
-                <div role="columnheader" className="py-2.5 text-center">Hành động</div>
-                <div role="columnheader" className="py-2.5 text-center">Đối tượng</div>
-                <div role="columnheader" className="py-2.5" />
-              </div>
-
-              <div className="scroll-hover flex-1 overflow-y-auto overflow-x-hidden">
+        <div className={`flex min-h-0 flex-1 flex-col ${TABLE_FRAME_CLASS}`}>
+          <div className="scroll-hover min-h-0 flex-1 overflow-auto">
+            <table className="w-full min-w-[900px] border-collapse text-sm" aria-label="Nhật ký hoạt động">
+              <thead className="sticky top-0 z-10">
+                <tr className={TABLE_HEAD_ROW_CLASS}>
+                  <th scope="col" className={headCellClass('center', 'w-44')}>Thời gian</th>
+                  <th scope="col" className={headCellClass('left', 'w-52')}>Người thực hiện</th>
+                  <th scope="col" className={headCellClass('left', 'w-72')}>Hành động</th>
+                  <th scope="col" className={headCellClass('left')}>Đối tượng</th>
+                  <th scope="col" className={headCellClass('right', 'w-28')}>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
                 {items.map((entry) => (
                   <EntryRow key={entry.id} entry={entry} />
                 ))}
-                {listQuery.hasNextPage && (
-                  <div className="flex justify-center py-3">
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      loading={listQuery.isFetchingNextPage}
-                      onClick={() => void listQuery.fetchNextPage()}
-                    >
-                      Tải thêm
-                    </Button>
-                  </div>
-                )}
+              </tbody>
+            </table>
+            {listQuery.hasNextPage && (
+              <div className="flex justify-center py-3">
+                <Button type="button" variant="secondary" loading={listQuery.isFetchingNextPage} onClick={() => void listQuery.fetchNextPage()}>
+                  Tải thêm
+                </Button>
               </div>
-            </div>
+            )}
           </div>
         </div>
       )}

@@ -60,10 +60,19 @@ function check(name, ok, detail) {
           await page.waitForTimeout(600);
         }
       }
+      // Phiếu xuất: hộp "Thông tin phiếu" phải điền lý do rồi bấm Lưu (chỉ đóng hộp, chưa ghi máy chủ) thì ô tìm mới mở.
+      const reason = page.getByPlaceholder(/^Vd: cấp phát/);
+      if ((await input.isDisabled()) && (await reason.count())) {
+        await reason.first().fill('KIEM ô chọn');
+        await page.getByRole('button', { name: 'Lưu', exact: true }).first().click();
+        await page.waitForTimeout(600);
+      }
       if (await input.isDisabled()) { console.log(`BỎ QUA ${label}: ô tìm vẫn khoá (cần chọn kho/phiếu), chưa kiểm phần gõ`); continue; }
       calls = [];
       await input.fill('kiểm tải');
       await page.getByText(/Đang hiện 50 \/ [\d.]+ kết quả đầu tiên/).first().waitFor({ timeout: 15000 }).catch(() => {});
+      // Ngay sau khi gõ, danh sách cũ (chưa lọc) còn hiện ~0,3 giây: chờ đúng kết quả của từ khoá rồi mới đếm.
+      await page.locator('button:has-text("(KIEMBULK")').first().waitFor({ timeout: 15000 }).catch(() => {});
       const body = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
       check(`${label}: gõ từ khoá rộng → có dòng "Đang hiện 50 / N kết quả đầu tiên"`, /Đang hiện 50 \/ [\d.]+ kết quả đầu tiên\. Gõ thêm để thu hẹp\./.test(body), (body.match(/Đang hiện[^.]*\./) || [''])[0]);
       check(`${label}: yêu cầu tìm có limit=50`, calls.length >= 1 && calls.every((u) => /limit=50/.test(u)), calls.slice(0, 2).join(' | '));
