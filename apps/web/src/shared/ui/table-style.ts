@@ -53,7 +53,7 @@ export function bodyCellClass(align: CellAlign, extra?: string): string {
 export function bodyRowClass(opts: { selected?: boolean; clickable?: boolean; extra?: string }): string {
   return [
     TABLE_BODY_ROW_CLASS,
-    opts.selected ? TABLE_ROW_SELECTED_CLASS : opts.clickable ? TABLE_BODY_ROW_HOVER_CLASS : '',
+    opts.selected ? TABLE_ROW_SELECTED_CLASS : TABLE_BODY_ROW_HOVER_CLASS,
     opts.clickable ? 'cursor-pointer' : '',
     opts.extra,
   ]

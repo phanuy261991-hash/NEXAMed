@@ -8,9 +8,11 @@ import { dateRangeChip, DateRangeFilter, FilterChips, FilterField, FilterPopover
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { EmptyState } from '../../shared/ui/EmptyState';
+import { DataTable } from '../../shared/ui/DataTable';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { BranchChip, useIsOtherBranch, useShowBranchInfo } from '../branch/BranchChip';
 import { StatusBadge, type StatusBadgeTone } from '../../shared/ui/StatusBadge';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { formatVnd } from '../../shared/format/currency';
 import { getVietnamTodayDateString } from '../appointment/schedule-grid.utils';
 import { useSuppliersQuery } from '../drug/supplier.queries';
@@ -125,52 +127,34 @@ export function SupplierPaymentListPage() {
       )}
 
       {listQuery.isSuccess && items.length > 0 && (
-        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-          <div className="scroll-hover h-full overflow-y-auto">
-            <table className="w-full border-collapse text-sm">
-              <thead className="sticky top-0 z-10">
-                <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                  <th className="px-4 py-2.5 text-center">Mã phiếu</th>
-                  <th className="px-4 py-2.5 text-left">Nhà cung cấp</th>
-                  {showBranch && <th className="px-4 py-2.5 text-center">Chi nhánh</th>}
-                  <th className="px-4 py-2.5 text-center">Ngày</th>
-                  <th className="px-4 py-2.5 text-left">Diễn giải</th>
-                  <th className="px-4 py-2.5 text-center">Số tiền</th>
-                  <th className="px-4 py-2.5 text-center">Trạng thái</th>
-                  <th className="w-24 px-4 py-2.5 text-center">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((p) => (
-                  <tr key={p.id} className={`border-b border-slate-200 last:border-0 ${p.voided ? 'opacity-50' : ''}`}>
-                    <td className="px-4 py-2 text-center font-semibold text-slate-800">
-                      {p.voucherNo}
-                      {p.voided && <span className="ml-1.5 text-[11px] font-semibold text-slate-400">(đã huỷ)</span>}
-                    </td>
-                    <td className="px-4 py-2 text-left font-medium text-slate-900">{p.supplierName}</td>
-                    {showBranch && (
-                      <td className="px-4 py-2 text-center">
-                        <PaymentRowBranchChip branchId={p.branchId} branchName={p.branchName} />
-                      </td>
-                    )}
-                    <td className="px-4 py-2 text-center text-slate-600">{formatDateShort(p.occurredAt)}</td>
-                    <td className="px-4 py-2 text-left text-slate-700">{p.description}</td>
-                    <td className={`px-4 py-2 text-center font-semibold tabular-nums ${p.direction === 'INCOME' ? 'text-emerald-700' : 'text-rose-700'}`}>
-                      {p.direction === 'INCOME' ? '+' : '−'}
-                      {formatVnd(p.amount)}
-                    </td>
-                    <td className="px-4 py-2 text-center">
-                      <StatusBadge tone={STATUS_META[p.status].tone}>{STATUS_META[p.status].label}</StatusBadge>
-                    </td>
-                    <td className="px-4 py-2 text-center">
-                      <RowActionButton icon={Eye} label="Xem NCC" tone="neutral" onClick={() => navigate(`/suppliers/${p.supplierId}`)} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <DataTable
+          fill
+          minWidth={showBranch ? 960 : 900}
+          ariaLabel="Thanh toán nhà cung cấp"
+          rows={items}
+          getRowKey={(p) => p.id}
+          rowClassName={(p) => (p.voided ? 'opacity-50' : undefined)}
+          columns={[
+            { key: 'voucher', header: 'Phiếu', nowrap: true, cell: (p) => <TwoLineCell main={p.voided ? `${p.voucherNo} (đã huỷ)` : p.voucherNo} sub={formatDateShort(p.occurredAt)} /> },
+            { key: 'supplier', header: 'Nhà cung cấp', widthClassName: 'w-[22%]', truncate: true, cell: (p) => <span title={p.supplierName}>{p.supplierName}</span> },
+            ...(showBranch ? [{ key: 'branch', header: 'Chi nhánh', cell: (p: (typeof items)[number]) => <PaymentRowBranchChip branchId={p.branchId} branchName={p.branchName} /> }] : []),
+            { key: 'description', header: 'Diễn giải', widthClassName: 'w-[26%]', truncate: true, cell: (p) => <span title={p.description}>{p.description}</span> },
+            {
+              key: 'amount',
+              header: 'Số tiền',
+              align: 'right',
+              nowrap: true,
+              cell: (p) => (
+                <span className={`font-semibold ${p.direction === 'INCOME' ? 'text-emerald-700' : 'text-rose-700'}`}>
+                  {p.direction === 'INCOME' ? '+' : '−'}
+                  {formatVnd(p.amount)}
+                </span>
+              ),
+            },
+            { key: 'status', header: 'Trạng thái', align: 'center', nowrap: true, cell: (p) => <StatusBadge tone={STATUS_META[p.status].tone}>{STATUS_META[p.status].label}</StatusBadge> },
+            { key: 'actions', header: 'Thao tác', align: 'right', nowrap: true, cell: (p) => <RowActionButton icon={Eye} label="Xem NCC" tone="neutral" onClick={() => navigate(`/suppliers/${p.supplierId}`)} /> },
+          ]}
+        />
       )}
     </div>
   );

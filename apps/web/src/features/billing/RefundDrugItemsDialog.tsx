@@ -5,6 +5,7 @@ import { ApiError } from '../../shared/api/client';
 import { Button } from '../../shared/ui/Button';
 import { ModalHeader } from '../../shared/ui/ModalHeader';
 import { SelectionCheckbox } from '../../shared/ui/SelectionCheckbox';
+import { TABLE_FRAME_CLASS, TABLE_HEAD_ROW_CLASS, bodyCellClass, bodyRowClass, headCellClass } from '../../shared/ui/table-style';
 import { Textarea } from '../../shared/ui/Textarea';
 import { formatVnd } from '../../shared/format/currency';
 import { useRefundInvoiceItemsMutation } from './invoice.queries';
@@ -112,17 +113,17 @@ export function RefundDrugItemsDialog({ invoice, onClose }: { invoice: Invoice; 
           {refundableLines.length === 0 ? (
             <p className="text-sm text-slate-600">Không còn dòng thuốc nào hoàn được.</p>
           ) : (
-            <div className="overflow-hidden rounded-lg border border-slate-200">
+            <div className={TABLE_FRAME_CLASS}>
               <table className="w-full border-collapse text-sm">
                 <thead>
-                  <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                    <th className="w-10 py-2.5 pl-3 text-left">
+                  <tr className={TABLE_HEAD_ROW_CLASS}>
+                    <th className={headCellClass('center', 'w-12')}>
                       <SelectionCheckbox checked={allSelected} indeterminate={!allSelected && someSelected} onChange={toggleAll} ariaLabel="Chọn tất cả dòng thuốc" />
                     </th>
-                    <th className="px-2 py-2.5 text-left">Thuốc</th>
-                    <th className="w-32 px-2 py-2.5 text-center">Số lượng hoàn</th>
-                    <th className="w-32 whitespace-nowrap px-2 py-2.5 text-center">Nhập lại kho</th>
-                    <th className="w-28 py-2.5 pl-2 pr-3 text-right">Tiền hoàn</th>
+                    <th className={headCellClass('left')}>Thuốc</th>
+                    <th className={headCellClass('right', 'w-40')}>Số lượng hoàn</th>
+                    <th className={headCellClass('center', 'w-32 whitespace-nowrap')}>Nhập lại kho</th>
+                    <th className={headCellClass('right', 'w-32')}>Tiền hoàn</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -130,18 +131,18 @@ export function RefundDrugItemsDialog({ invoice, onClose }: { invoice: Invoice; 
                     const remaining = line.quantity - line.refundedQuantity;
                     const sel = selected[line.id];
                     return (
-                      <tr key={line.id} className={`border-b border-slate-100 last:border-0 ${sel ? 'bg-blue-50/50' : ''}`}>
-                        <td className="py-3 pl-3">
+                      <tr key={line.id} className={bodyRowClass({ selected: !!sel })}>
+                        <td className={bodyCellClass('center')}>
                           <SelectionCheckbox checked={!!sel} onChange={() => toggleLine(line)} ariaLabel={`Chọn hoàn ${line.examTypeName}`} />
                         </td>
-                        <td className="px-2 py-3">
+                        <td className={bodyCellClass('left')}>
                           <div className="font-semibold text-slate-900">{line.examTypeName}</div>
-                          <div className="text-xs text-slate-500">
+                          <div className="text-[13px] text-slate-600">
                             Đã bán {line.quantity}
                             {line.refundedQuantity > 0 && <> · đã hoàn {line.refundedQuantity}</>}
                           </div>
                         </td>
-                        <td className="px-2 py-3 text-center">
+                        <td className={bodyCellClass('right')}>
                           {sel ? (
                             <span className="inline-flex items-center gap-1.5">
                               <input
@@ -163,7 +164,7 @@ export function RefundDrugItemsDialog({ invoice, onClose }: { invoice: Invoice; 
                             <span className="text-xs tabular-nums text-slate-400">tối đa {remaining}</span>
                           )}
                         </td>
-                        <td className="px-2 py-3 text-center">
+                        <td className={bodyCellClass('center')}>
                           {sel ? (
                             <span className="inline-flex justify-center">
                               <SelectionCheckbox checked={sel.restock} onChange={() => updateLine(line.id, { restock: !sel.restock })} ariaLabel={`Nhập lại kho ${line.examTypeName}`} />
@@ -172,7 +173,7 @@ export function RefundDrugItemsDialog({ invoice, onClose }: { invoice: Invoice; 
                             <span className="text-slate-300">—</span>
                           )}
                         </td>
-                        <td className="py-3 pl-2 pr-3 text-right font-semibold tabular-nums text-slate-900">
+                        <td className={bodyCellClass('right', 'whitespace-nowrap font-semibold text-slate-900')}>
                           {sel ? formatVnd(previewLineRefundAmount(line.netAmount, line.quantity, line.refundedQuantity, sel.quantity)) : <span className="text-slate-300">—</span>}
                         </td>
                       </tr>

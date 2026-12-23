@@ -15,7 +15,8 @@ import { buildVaccinationNotGivenPrintSpec } from './vaccination-print-builders'
 import { countOrDash, KIND_BADGE, MONEY_BADGE, percentFixed, reactionBadge, reactionRowLabel, reasonLabel, sumBy, vaccineDose } from './vaccination-report-model';
 import { exportVaccinationNotGiven, type VaccinationDoseParams } from './vaccination-report.api';
 import { useVaccinationNotGivenQuery } from './vaccination-report.queries';
-import { BadgeCell, TwoLineCell, VaccineFilterField, vaccineChips, type VaccineFilterState } from './VaccinationReportParts';
+import { TwoLineCell } from '../../../shared/ui/TwoLineCell';
+import { BadgeCell, VaccineFilterField, vaccineChips, type VaccineFilterState } from './VaccinationReportParts';
 
 function kpis({ summary: s }: VaccinationNotGivenReport): ReportKpiItem[] {
   return [
@@ -65,10 +66,10 @@ function Body({ report }: { report: VaccinationNotGivenReport }) {
           columns={[DATE_COLUMN, PATIENT_COLUMN, VACCINE_COLUMN, { header: 'Hình thức', width: '104px' }, { header: 'Lý do', width: 'minmax(150px, 1.6fr)' }, { header: 'Tiền', width: '116px' }, right('Số tiền', '110px')]}
           rows={report.notGivenItems.map((i) => [
             formatDobDisplay(i.date),
-            <TwoLineCell key="p" main={i.patientName} sub={i.patientCode} />,
+            <TwoLineCell truncate={false} key="p" main={i.patientName} sub={i.patientCode} />,
             vaccineDose(i.vaccineName, i.doseNo),
             <BadgeCell key="k" badge={KIND_BADGE[i.kind]} />,
-            <TwoLineCell key="r" main={reasonLabel(i.reason)} sub={i.note} />,
+            <TwoLineCell truncate={false} key="r" main={reasonLabel(i.reason)} sub={i.note} />,
             <BadgeCell key="m" badge={MONEY_BADGE[i.money]} />,
             i.amount === null ? '–' : formatVndPlain(i.amount),
           ])}
@@ -82,7 +83,7 @@ function Body({ report }: { report: VaccinationNotGivenReport }) {
           columns={[DATE_COLUMN, PATIENT_COLUMN, VACCINE_COLUMN, { header: 'Số lô', width: '120px' }, { header: 'Mức độ', width: '130px' }, { header: 'Mô tả', width: 'minmax(200px, 2fr)' }]}
           rows={report.reactionItems.map((i) => [
             formatDobDisplay(i.date),
-            <TwoLineCell key="p" main={i.patientName} sub={i.patientCode} />,
+            <TwoLineCell truncate={false} key="p" main={i.patientName} sub={i.patientCode} />,
             vaccineDose(i.vaccineName, i.doseNo),
             i.batchNo ?? '–',
             <BadgeCell key="r" badge={reactionBadge(i.reaction)} />,

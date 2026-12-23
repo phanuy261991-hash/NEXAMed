@@ -4,6 +4,7 @@ import type { CashierShiftListItem } from '@nexamed/shared';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { Combobox } from '../../shared/ui/Combobox';
 import { CollapsibleSearch } from '../../shared/ui/CollapsibleSearch';
+import { DataTable } from '../../shared/ui/DataTable';
 import { dateRangeChip, DateRangeFilter, FilterChips, FilterField, FilterPopover } from '../../shared/ui/FilterPopover';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ListLoadError } from '../../shared/ui/ListLoadError';
@@ -11,6 +12,7 @@ import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { TabBar } from '../../shared/ui/TabBar';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { formatVnd } from '../../shared/format/currency';
 import { getVietnamTodayDateString } from '../appointment/schedule-grid.utils';
 import { useUserAccountsQuery } from '../user-account/user-account.queries';
@@ -20,7 +22,6 @@ import { CashierShiftDetailDialog } from './CashierShiftDetailDialog';
 /** Chỉ 2 vai trò có `cashier_shift.create` (xem `packages/core/src/rbac/permissions.ts`) mới thực sự mở/chốt ca được. */
 const CASHIER_ROLES = ['receptionist', 'clinic_admin'];
 
-const ROW_HEIGHT_PX = 60;
 type StatusTab = 'all' | 'ok' | 'bad';
 
 function monthStartDateString(): string {
@@ -129,49 +130,39 @@ export function CashierShiftListPage() {
       )}
 
       {listQuery.isSuccess && items.length > 0 && (
-        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-          <div role="table" aria-label="Danh sách phiếu chốt ca" className="scroll-hover h-full overflow-y-auto">
-            <div
-              role="row"
-              className="grid grid-cols-[140px_130px_1fr_120px_140px_140px_130px_130px_100px] border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800"
-            >
-              <div className="py-2.5 text-center">Mã phiếu</div>
-              <div className="py-2.5 text-center">Ngày / Giờ chốt</div>
-              <div className="py-2.5 text-left">Thu ngân</div>
-              <div className="py-2.5 text-center">Ca</div>
-              <div className="py-2.5 text-center">Tiền hệ thống</div>
-              <div className="py-2.5 text-center">Tiền thực tế</div>
-              <div className="py-2.5 text-center">Chênh lệch</div>
-              <div className="py-2.5 text-center">Trạng thái</div>
-              <div className="py-2.5 text-center">Hành động</div>
-            </div>
-            {items.map((item) => (
-              <div
-                key={item.id}
-                role="row"
-                style={{ minHeight: ROW_HEIGHT_PX }}
-                className="grid w-full grid-cols-[140px_130px_1fr_120px_140px_140px_130px_130px_100px] items-center border-b border-slate-100 px-4 text-left text-sm hover:bg-slate-50"
-              >
-                <div role="cell" className="text-center font-semibold text-slate-800">{item.shiftNo}</div>
-                <div role="cell" className="text-center font-medium text-slate-700">{item.closedAt ? formatDateTime(item.closedAt) : '—'}</div>
-                <div role="cell" className="truncate font-medium text-slate-900">{item.cashierName}</div>
-                <div role="cell" className="text-center font-medium text-slate-600">{item.shiftLabel}</div>
-                <div role="cell" className="text-center font-medium text-slate-700">{item.expectedCashAmount !== null ? formatVnd(item.expectedCashAmount) : '—'}</div>
-                <div role="cell" className="text-center font-semibold text-slate-900">{item.countedCashAmount !== null ? formatVnd(item.countedCashAmount) : '—'}</div>
-                <div role="cell" className={`text-center font-semibold ${item.cashDiscrepancyAmount === 0 ? 'text-slate-300' : 'text-rose-600'}`}>
-                  {item.cashDiscrepancyAmount === 0 ? '—' : formatVnd(item.cashDiscrepancyAmount)}
-                </div>
-                <div role="cell" className="text-center">
+        <DataTable
+          fill
+          minWidth={960}
+          ariaLabel="Danh sách phiếu chốt ca"
+          rows={items}
+          getRowKey={(item) => item.id}
+          columns={[
+            { key: 'shift', header: 'Phiếu · giờ chốt', nowrap: true, cell: (item) => <TwoLineCell main={item.shiftNo} sub={item.closedAt ? formatDateTime(item.closedAt) : '—'} /> },
+            { key: 'cashier', header: 'Thu ngân · ca', widthClassName: 'w-[24%]', truncate: true, cell: (item) => <TwoLineCell main={item.cashierName} sub={item.shiftLabel} /> },
+            { key: 'expected', header: 'Tiền hệ thống', align: 'right', nowrap: true, cell: (item) => (item.expectedCashAmount !== null ? formatVnd(item.expectedCashAmount) : '—') },
+            { key: 'counted', header: 'Tiền thực tế', align: 'right', nowrap: true, cell: (item) => <span className="font-semibold">{item.countedCashAmount !== null ? formatVnd(item.countedCashAmount) : '—'}</span> },
+            {
+              key: 'discrepancy',
+              header: 'Chênh lệch',
+              align: 'right',
+              nowrap: true,
+              cell: (item) => (item.cashDiscrepancyAmount === 0 ? <span className="text-slate-400">—</span> : <span className="font-semibold text-rose-600">{formatVnd(item.cashDiscrepancyAmount)}</span>),
+            },
+            {
+              key: 'status',
+              header: 'Trạng thái',
+              align: 'center',
+              nowrap: true,
+              cell: (item) => (
+                <span className="inline-flex flex-col items-center gap-1">
                   <StatusBadge tone={item.status === 'APPROVED' ? 'success' : 'warning'}>{item.status === 'APPROVED' ? 'Đã duyệt' : 'Đã chốt'}</StatusBadge>
                   {item.editedAt && <StatusBadge tone="info">Đã chỉnh sửa</StatusBadge>}
-                </div>
-                <div role="cell" className="flex items-center justify-center">
-                  <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => setSelectedId(item.id)} />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+                </span>
+              ),
+            },
+            { key: 'actions', header: 'Thao tác', align: 'right', nowrap: true, cell: (item) => <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => setSelectedId(item.id)} /> },
+          ]}
+        />
       )}
 
       {listQuery.isSuccess && (

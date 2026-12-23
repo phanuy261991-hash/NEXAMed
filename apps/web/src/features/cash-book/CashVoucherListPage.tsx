@@ -5,15 +5,17 @@ import { ApiError } from '../../shared/api/client';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { Button } from '../../shared/ui/Button';
 import { Combobox } from '../../shared/ui/Combobox';
+import { DataTable } from '../../shared/ui/DataTable';
 import { DateInput } from '../../shared/ui/DateInput';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
-import { SelectionCheckbox } from '../../shared/ui/SelectionCheckbox';
+import { selectionColumn } from '../../shared/ui/selection-column';
 import { SelectionToolbar } from '../../shared/ui/SelectionToolbar';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatCardRow } from '../../shared/ui/StatCard';
 import { StatusBadge, type StatusBadgeTone } from '../../shared/ui/StatusBadge';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { formatVnd } from '../../shared/format/currency';
 import { useRowSelection } from '../../shared/hooks/useRowSelection';
 import { useHasPermission } from '../auth/usePermission';
@@ -24,12 +26,6 @@ import { CashVoucherFormDialog, type CashVoucherSubmitDto } from './CashVoucherF
 import { useCashVouchersQuery, useCreateCashVoucherMutation, useExportCashVouchersMutation } from './cash-voucher.queries';
 import { useCashAccountsQuery } from './cash-account.queries';
 import { TransferVoucherFormDialog } from './TransferVoucherFormDialog';
-
-/** Cột đầu (chọn dòng) để sẵn cho hành động hàng loạt sau này, chưa có hành động nào dùng tới —
- * đúng khuôn `InvoiceListPage.tsx` (`.claude/docs/ui-guidelines.md` mục 4.6). */
-const GRID_COLUMNS = '40px 150px 110px 1.4fr 1.4fr 150px 140px 130px';
-const TABLE_MIN_WIDTH_PX = 1200;
-const ROW_HEIGHT_PX = 56;
 
 type DirectionTab = 'ALL' | ReferenceCatalogDirection;
 
@@ -215,89 +211,67 @@ export function CashVoucherListPage() {
       )}
 
       {listQuery.isSuccess && items.length > 0 && (
-        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-          <div role="table" aria-label="Danh sách phiếu thu/chi" className="scroll-hover h-full overflow-x-auto">
-            <div className="flex h-full flex-col" style={{ minWidth: TABLE_MIN_WIDTH_PX }}>
-              <div
-                role="row"
-                style={{ gridTemplateColumns: GRID_COLUMNS }}
-                className="grid flex-shrink-0 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800"
-              >
-                <div role="columnheader" className="flex items-center justify-center py-2.5">
-                  <SelectionCheckbox
-                    checked={rowSelection.allLoadedSelected}
-                    indeterminate={rowSelection.someLoadedSelected}
-                    onChange={rowSelection.toggleAll}
-                    ariaLabel="Chọn tất cả"
-                  />
-                </div>
-                <div role="columnheader" className="py-2.5 text-center">Mã phiếu</div>
-                <div role="columnheader" className="py-2.5 text-center">Ngày</div>
-                <div role="columnheader" className="py-2.5 text-center">Loại thu chi</div>
-                <div role="columnheader" className="py-2.5 text-left">Diễn giải</div>
-                <div role="columnheader" className="py-2.5 text-center">Số tiền</div>
-                <div role="columnheader" className="py-2.5 text-center">Trạng thái</div>
-                <div role="columnheader" className="py-2.5 text-center">Thao tác</div>
-              </div>
-
-              <div className="scroll-hover flex-1 overflow-y-auto overflow-x-hidden">
-                {items.map((item) => (
-                  <div
-                    key={item.id}
-                    role="row"
-                    style={{ gridTemplateColumns: GRID_COLUMNS, minHeight: ROW_HEIGHT_PX }}
-                    className="grid items-center border-b border-slate-100 px-4 text-sm hover:bg-slate-50"
-                  >
-                    <div role="cell" className="flex items-center justify-center">
-                      <SelectionCheckbox
-                        checked={rowSelection.isSelected(item.id)}
-                        onChange={() => rowSelection.toggle(item.id)}
-                        ariaLabel={`Chọn ${item.voucherNo}`}
-                      />
-                    </div>
-                    <div role="cell" className="truncate text-center font-semibold text-slate-800">{item.voucherNo}</div>
-                    <div role="cell" className="text-center text-slate-600">{formatDateShort(item.occurredAt)}</div>
-                    <div role="cell" className="min-w-0 text-center" title={item.counterAccountId ? undefined : incomeExpenseTypeName(item.incomeExpenseTypeCode)}>
-                      {item.counterAccountId ? (
-                        <span className="flex w-full min-w-0 items-center justify-center gap-1 text-slate-700">
-                          <ArrowsLeftRight size={13} weight="fill" className="flex-shrink-0 text-blue-600" aria-hidden="true" />
-                          <span className="min-w-0 truncate">
-                            {cashAccountName(item.cashAccountId)} → {cashAccountName(item.counterAccountId)}
-                          </span>
-                        </span>
-                      ) : (
-                        <span className="flex w-full min-w-0 items-center justify-center gap-1">
-                          {item.direction === 'INCOME' ? (
-                            <ArrowCircleDown size={13} weight="fill" className="flex-shrink-0 text-emerald-600" aria-hidden="true" />
-                          ) : (
-                            <ArrowCircleUp size={13} weight="fill" className="flex-shrink-0 text-rose-600" aria-hidden="true" />
-                          )}
-                          <span className="min-w-0 truncate text-slate-700">{incomeExpenseTypeName(item.incomeExpenseTypeCode)}</span>
-                        </span>
-                      )}
-                    </div>
-                    <div role="cell" className="min-w-0 truncate text-left font-medium text-slate-900" title={item.description}>
-                      {item.description}
-                      {item.partnerName && <span className="ml-1.5 text-xs text-slate-400">· {item.partnerName}</span>}
-                      {item.isAutoGenerated && <span className="ml-1.5 text-xs font-semibold text-blue-500">(tự động)</span>}
-                    </div>
-                    <div role="cell" className={`text-center font-semibold tabular-nums ${item.direction === 'INCOME' ? 'text-emerald-700' : 'text-rose-700'}`}>
-                      {item.direction === 'INCOME' ? '+' : '−'}
-                      {formatVnd(item.amount)}
-                    </div>
-                    <div role="cell" className="flex flex-col items-center gap-1 text-center">
-                      <StatusBadge tone={STATUS_META[item.status].tone}>{STATUS_META[item.status].label}</StatusBadge>
-                      {item.voided && <StatusBadge tone="neutral">Đã huỷ</StatusBadge>}
-                    </div>
-                    <div role="cell" className="flex items-center justify-center">
-                      <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => setDetailId(item.id)} />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
+        <DataTable
+          fill
+          minWidth={960}
+          ariaLabel="Danh sách phiếu thu/chi"
+          rows={items}
+          getRowKey={(item) => item.id}
+          rowClassName={(item) => (rowSelection.isSelected(item.id) ? 'bg-blue-50' : undefined)}
+          columns={[
+            selectionColumn<(typeof items)[number]>(rowSelection, (item) => item.id, (item) => item.voucherNo),
+            { key: 'voucher', header: 'Phiếu', nowrap: true, cell: (item) => <TwoLineCell main={item.voucherNo} sub={formatDateShort(item.occurredAt)} /> },
+            {
+              key: 'type',
+              header: 'Loại thu chi',
+              widthClassName: 'w-[22%]',
+              truncate: true,
+              cell: (item) => {
+                const Icon = item.counterAccountId ? ArrowsLeftRight : item.direction === 'INCOME' ? ArrowCircleDown : ArrowCircleUp;
+                const tone = item.counterAccountId ? 'text-blue-600' : item.direction === 'INCOME' ? 'text-emerald-600' : 'text-rose-600';
+                const label = item.counterAccountId ? `${cashAccountName(item.cashAccountId)} → ${cashAccountName(item.counterAccountId)}` : incomeExpenseTypeName(item.incomeExpenseTypeCode);
+                return (
+                  <span className="flex min-w-0 items-center gap-1.5" title={label}>
+                    <Icon size={14} weight="fill" className={`flex-shrink-0 ${tone}`} aria-hidden="true" />
+                    <span className="min-w-0 truncate">{label}</span>
+                  </span>
+                );
+              },
+            },
+            {
+              key: 'description',
+              header: 'Diễn giải',
+              widthClassName: 'w-[28%]',
+              truncate: true,
+              cell: (item) => <TwoLineCell main={item.description} sub={[item.partnerName, item.isAutoGenerated ? 'Tự động' : null].filter(Boolean).join(' · ')} />,
+            },
+            {
+              key: 'amount',
+              header: 'Số tiền',
+              align: 'right',
+              nowrap: true,
+              cell: (item) => (
+                <span className={`font-semibold ${item.direction === 'INCOME' ? 'text-emerald-700' : 'text-rose-700'}`}>
+                  {item.direction === 'INCOME' ? '+' : '−'}
+                  {formatVnd(item.amount)}
+                </span>
+              ),
+            },
+            {
+              key: 'status',
+              header: 'Trạng thái',
+              align: 'center',
+              nowrap: true,
+              cell: (item) => (
+                <span className="inline-flex flex-col items-center gap-1">
+                  <StatusBadge tone={STATUS_META[item.status].tone}>{STATUS_META[item.status].label}</StatusBadge>
+                  {item.voided && <StatusBadge tone="neutral">Đã huỷ</StatusBadge>}
+                </span>
+              ),
+            },
+            { key: 'actions', header: 'Thao tác', align: 'right', nowrap: true, cell: (item) => <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => setDetailId(item.id)} /> },
+          ]}
+        />
       )}
 
       <SelectionToolbar count={rowSelection.selectedCount} onClear={rowSelection.clear} />

@@ -5,7 +5,9 @@ import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { Button } from '../../shared/ui/Button';
+import { DataTable } from '../../shared/ui/DataTable';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { StatCardRow, type StatCardItem } from '../../shared/ui/StatCard';
 import { formatVnd } from '../../shared/format/currency';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
@@ -109,63 +111,41 @@ export function WalletListPage() {
 
       {query.isError && <ErrorBanner message="Không tải được danh sách ví." onRetry={() => void query.refetch()} />}
 
-      <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-        {query.isPending ? (
-          <div className="space-y-2 p-4">
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-          </div>
-        ) : items.length === 0 ? (
-          <p className="px-5 py-10 text-center text-sm text-slate-500">Chưa có bệnh nhân nào đang có ví tạm ứng.</p>
-        ) : (
-          <div className="scroll-hover h-full overflow-y-auto">
-            <table className="w-full border-collapse text-sm">
-              <thead className="sticky top-0 z-10">
-                <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                  <th className="px-3 py-2.5 text-center">Mã bệnh nhân</th>
-                  <th className="px-3 py-2.5 text-left">Họ tên</th>
-                  <th className="px-3 py-2.5 text-center">Số điện thoại</th>
-                  <th className="px-3 py-2.5 text-right">Số dư</th>
-                  <th className="px-3 py-2.5 text-right">Đã nạp</th>
-                  <th className="px-3 py-2.5 text-right">Đã dùng</th>
-                  <th className="px-3 py-2.5 text-center">Giao dịch gần nhất</th>
-                  <th className="px-3 py-2.5 text-center">Trạng thái</th>
-                  <th className="px-3 py-2.5 text-center">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item) => (
-                  <tr key={item.walletId} className="border-b border-slate-100 font-medium last:border-0 hover:bg-slate-50">
-                    <td className="whitespace-nowrap px-3 py-3 text-center">
-                      <span className="font-semibold text-slate-800">{item.patientCode}</span>
-                    </td>
-                    <td className="px-3 py-3 text-left text-slate-900">{item.fullName}</td>
-                    <td className="whitespace-nowrap px-3 py-3 text-center text-slate-700">{item.phone ?? '—'}</td>
-                    <td className="whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums text-slate-900">{formatVnd(item.balance)}</td>
-                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-slate-700">{formatVnd(item.totalToppedUp)}</td>
-                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-slate-700">{formatVnd(item.totalUsed)}</td>
-                    <td className="whitespace-nowrap px-3 py-3 text-center text-slate-600">{item.lastTransactionAt ? formatWalletDate(item.lastTransactionAt) : '—'}</td>
-                    <td className="whitespace-nowrap px-3 py-3 text-center">
-                      <StatusBadge tone={item.status === 'ACTIVE' ? 'success' : 'neutral'}>{item.status === 'ACTIVE' ? 'Hoạt động' : 'Đã tất toán'}</StatusBadge>
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-3 text-center">
-                      <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => navigate(`/patients/${item.patientId}`)} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {query.hasNextPage && (
+      {query.isPending ? (
+        <div className="min-h-0 flex-1 space-y-2 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full" />
+        </div>
+      ) : query.isError && items.length === 0 ? null : items.length === 0 ? (
+        <p className="rounded-lg border border-slate-200 bg-white px-5 py-10 text-center text-sm text-slate-500 shadow-sm">Chưa có bệnh nhân nào đang có ví tạm ứng.</p>
+      ) : (
+        <DataTable
+          fill
+          minWidth={940}
+          ariaLabel="Danh sách ví tạm ứng"
+          rows={items}
+          getRowKey={(item) => item.walletId}
+          columns={[
+            { key: 'patient', header: 'Bệnh nhân', widthClassName: 'w-[26%]', truncate: true, cell: (item) => <TwoLineCell main={item.fullName} sub={[item.patientCode, item.phone].filter(Boolean).join(' · ')} /> },
+            { key: 'balance', header: 'Số dư', align: 'right', nowrap: true, cell: (item) => <span className="font-semibold">{formatVnd(item.balance)}</span> },
+            { key: 'topped', header: 'Đã nạp', align: 'right', nowrap: true, cell: (item) => formatVnd(item.totalToppedUp) },
+            { key: 'used', header: 'Đã dùng', align: 'right', nowrap: true, cell: (item) => formatVnd(item.totalUsed) },
+            { key: 'last', header: 'Giao dịch gần nhất', align: 'center', nowrap: true, cell: (item) => (item.lastTransactionAt ? formatWalletDate(item.lastTransactionAt) : '—') },
+            { key: 'status', header: 'Trạng thái', align: 'center', nowrap: true, cell: (item) => <StatusBadge tone={item.status === 'ACTIVE' ? 'success' : 'neutral'}>{item.status === 'ACTIVE' ? 'Hoạt động' : 'Đã tất toán'}</StatusBadge> },
+            { key: 'actions', header: 'Thao tác', align: 'right', nowrap: true, cell: (item) => <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => navigate(`/patients/${item.patientId}`)} /> },
+          ]}
+          tail={
+            query.hasNextPage && (
               <div className="px-5 py-3 text-center">
                 <Button type="button" variant="secondary" loading={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
                   Tải thêm
                 </Button>
               </div>
-            )}
-          </div>
-        )}
-      </div>
+            )
+          }
+        />
+      )}
     </div>
   );
 }

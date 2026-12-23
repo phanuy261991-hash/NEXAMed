@@ -17,7 +17,7 @@ import { useAuthStore } from '../auth/auth.store';
 import { useHasPermission } from '../auth/usePermission';
 import { formatCount } from '../report/operations/operations-model';
 import { ReportGridTable, type ReportGridColumn } from '../report/ReportGridTable';
-import { TwoLineCell } from '../report/vaccination/VaccinationReportParts';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { CreateOrdersDialog, type CreatedOrders } from './CreateOrdersDialog';
 import { OrdersCreatedNotice } from './OrdersCreatedNotice';
 import { useExportVaccineEstimateMutation, useUpdateVaccineEstimateMutation, useVaccineEstimateQuery } from './vaccine-plan.queries';
@@ -189,7 +189,7 @@ function EstimateView({ estimate: e, onReload }: { estimate: VaccineEstimateDeta
               num('Thành tiền', 'minmax(100px, 1.1fr)'),
             ]}
             rows={current.lines.map((l) => [
-              <TwoLineCell key="v" main={l.vaccineName} sub={l.drugName} />,
+              <TwoLineCell truncate={false} key="v" main={l.vaccineName} sub={l.drugName} />,
               ...e.slices.map((_, k) => formatCount(l.sliceNeeds[k] ?? 0)),
               formatCount(l.reserve),
               formatCount(l.need),

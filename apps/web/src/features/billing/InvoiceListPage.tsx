@@ -6,14 +6,16 @@ import { ApiError } from '../../shared/api/client';
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
 import { useInfiniteScrollSentinel } from '../../shared/hooks/useInfiniteScrollSentinel';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
+import { DataTable } from '../../shared/ui/DataTable';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { InfiniteListFooter, InfiniteScrollTail } from '../../shared/ui/InfiniteListFooter';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
-import { SelectionCheckbox } from '../../shared/ui/SelectionCheckbox';
+import { selectionColumn } from '../../shared/ui/selection-column';
 import { SelectionToolbar } from '../../shared/ui/SelectionToolbar';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { TabBar } from '../../shared/ui/TabBar';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { formatVnd } from '../../shared/format/currency';
 import { useRowSelection } from '../../shared/hooks/useRowSelection';
 import { addDays, formatDateLabel, getVietnamTodayDateString, isoToVietnamDateString } from '../appointment/schedule-grid.utils';
@@ -32,9 +34,6 @@ import { INVOICE_STATUS_META } from './invoice-status';
 /** Cùng khuôn `ReceptionListPage.tsx` (List Screen Pattern, .claude/docs/ui-guidelines.md mục 9).
  * Cột đầu (chọn dòng) để sẵn cho hành động hàng loạt sau này, chưa có hành động nào dùng tới. */
 // Vừa khung 1280 khi menu trái mở (bảng còn ~1014px): cột cố định thu theo nội dung thật, Bệnh nhân giãn trước, Khoa giãn ít.
-const GRID_COLUMNS = '36px 125px minmax(140px,1fr) 125px minmax(110px,0.3fr) 110px 110px 115px 90px';
-const TABLE_MIN_WIDTH_PX = 1000;
-const ROW_HEIGHT_PX = 60;
 
 type StatusTab = 'UNPAID' | 'PAID' | 'ALL';
 
@@ -280,107 +279,94 @@ export function InvoiceListPage() {
       )}
 
       {listQuery.isSuccess && items.length > 0 && (
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-          <div role="table" aria-label="Danh sách thu ngân" className="scroll-hover min-h-0 flex-1 overflow-x-auto">
-            <div className="flex h-full flex-col" style={{ minWidth: TABLE_MIN_WIDTH_PX }}>
-              <div
-                role="row"
-                style={{ gridTemplateColumns: GRID_COLUMNS }}
-                className="grid flex-shrink-0 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800"
-              >
-                <div role="columnheader" className="flex items-center justify-center py-2.5">
-                  <SelectionCheckbox
-                    checked={rowSelection.allLoadedSelected}
-                    indeterminate={rowSelection.someLoadedSelected}
-                    onChange={rowSelection.toggleAll}
-                    ariaLabel="Chọn tất cả"
-                  />
-                </div>
-                <div role="columnheader" className="py-2.5 text-center">Mã phiếu thu</div>
-                <div role="columnheader" className="py-2.5 text-center">Bệnh nhân</div>
-                <div role="columnheader" className="py-2.5 text-center">Lượt khám</div>
-                <div role="columnheader" className="py-2.5 text-center">Khoa</div>
-                <div role="columnheader" className="py-2.5 text-center">Tổng tiền</div>
-                <div role="columnheader" className="py-2.5 text-center">Đã hoàn</div>
-                <div role="columnheader" className="py-2.5 text-center">Trạng thái</div>
-                <div role="columnheader" className="py-2.5 text-center">Thao tác</div>
-              </div>
-
-              <div className="scroll-hover flex-1 overflow-y-auto overflow-x-hidden">
-                {items.map((item) => (
-                  <div
-                    key={item.invoiceId}
-                    role="row"
-                    style={{ gridTemplateColumns: GRID_COLUMNS, minHeight: ROW_HEIGHT_PX }}
-                    className="grid items-center border-b border-slate-100 px-4 text-sm hover:bg-slate-50"
-                  >
-                    <div role="cell" className="flex items-center justify-center">
-                      <SelectionCheckbox
-                        checked={rowSelection.isSelected(item.invoiceId)}
-                        onChange={() => rowSelection.toggle(item.invoiceId)}
-                        ariaLabel={`Chọn ${item.fullName}`}
-                      />
-                    </div>
-                    <div role="cell" className="truncate text-center font-semibold text-slate-800">{item.invoiceNo}</div>
-                    <div role="cell" className="min-w-0 text-left">
-                      <div className="truncate font-semibold text-slate-900">{item.fullName}</div>
-                      <div className="truncate text-xs text-slate-500">{item.patientCode}</div>
-                    </div>
-                    <div role="cell" className="min-w-0 text-center">
-                      {/* Hoá đơn "Gói tiêm" (#341) không có lượt khám: hiện số phiếu gói + giờ chốt gói. */}
-                      <div className="truncate font-medium text-slate-800">{item.encounterNo ?? item.vaccinePackNo}</div>
-                      <div className="truncate text-xs text-slate-500">{formatDateTime(item.listedAt)}</div>
-                    </div>
-                    <div role="cell" className="truncate text-center font-medium text-slate-600">
-                      {item.invoiceType === 'VACCINE_PACK' ? <StatusBadge tone={item.packTopUp ? 'info' : 'accent'}>{item.packTopUp ? 'Thu thêm' : 'Gói tiêm'}</StatusBadge> : item.departmentName}
-                    </div>
-                    {/* Chiết khấu — hiện đúng số tiền THẬT thu/hoàn (`dueAmount`, sau chiết khấu),
-                        KHÔNG phải `totalAmount` (gross, trước chiết khấu). */}
-                    <div role="cell" className="text-center font-semibold tabular-nums text-slate-900">{formatVnd(item.dueAmount)}</div>
-                    {/* #203 — `refundedAmount` (tổng dòng payment REFUND) đúng cho cả hoàn TOÀN PHẦN
-                        (#085, REFUNDED) lẫn hoàn MỘT PHẦN theo dòng thuốc (phiếu vẫn PAID). */}
-                    <div role="cell" className="text-center font-semibold tabular-nums text-violet-700">
-                      {item.refundedAmount > 0 ? `-${formatVnd(item.refundedAmount)}` : <span className="text-slate-300">—</span>}
-                    </div>
-                    <div role="cell" className="flex flex-col items-center gap-1 text-center">
-                      <StatusBadge tone={INVOICE_STATUS_META[item.status].tone}>{INVOICE_STATUS_META[item.status].label}</StatusBadge>
-                      {/* #085 — phiếu PAID của lượt khám đã huỷ nhưng chưa hoàn tiền. */}
-                      {item.needsRefund && (
-                        <StatusBadge tone="danger">
-                          <Warning size={10} weight="fill" aria-hidden="true" /> Cần hoàn tiền
-                        </StatusBadge>
-                      )}
-                      {/* #341 lát 4d — phiếu đã thu còn mũi tiêm lẻ "Không tiêm" chờ hoàn tiền. */}
-                      {item.vaccinationRefundPending && <StatusBadge tone="warning">Chờ hoàn tiền</StatusBadge>}
-                    </div>
-                    <div role="cell" className="text-center">
-                      <button
-                        type="button"
-                        onClick={() => navigate(item.encounterId ? `/billing/${item.encounterId}?invoiceId=${item.invoiceId}` : `/billing/pack/${item.invoiceId}`)}
-                        className={
-                          item.status === 'UNPAID'
-                            ? 'rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700'
-                            : 'rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50'
-                        }
-                      >
-                        {item.status === 'UNPAID' ? 'Thu tiền' : 'Xem'}
-                      </button>
-                    </div>
-                  </div>
-                ))}
-                <InfiniteScrollTail sentinelRef={sentinelRef} hasNextPage={hasNextPage} isFetchingNextPage={listQuery.isFetchingNextPage} />
-              </div>
-            </div>
-          </div>
-          <InfiniteListFooter
-            loaded={items.length}
-            total={currentTabTotal}
-            hasNextPage={hasNextPage}
-            isFetchingNextPage={listQuery.isFetchingNextPage}
-            isLoadMoreError={isLoadMoreError}
-            onRetry={() => void listQuery.fetchNextPage()}
-          />
-        </div>
+        <DataTable
+          fill
+          minWidth={960}
+          ariaLabel="Danh sách thu ngân"
+          rows={items}
+          getRowKey={(item) => item.invoiceId}
+          rowClassName={(item) => (rowSelection.isSelected(item.invoiceId) ? 'bg-blue-50' : undefined)}
+          columns={[
+            selectionColumn<(typeof items)[number]>(rowSelection, (item) => item.invoiceId, (item) => item.fullName),
+            { key: 'invoice', header: 'Phiếu thu', nowrap: true, cell: (item) => <TwoLineCell main={item.invoiceNo} sub={formatDateTime(item.listedAt)} /> },
+            { key: 'patient', header: 'Bệnh nhân', widthClassName: 'w-[24%]', truncate: true, cell: (item) => <TwoLineCell main={item.fullName} sub={item.patientCode} /> },
+            {
+              key: 'encounter',
+              header: 'Lượt khám · khoa',
+              widthClassName: 'w-[20%]',
+              truncate: true,
+              // Hoá đơn "Gói tiêm" (#341) không có lượt khám: hiện số phiếu gói + nhãn loại.
+              cell: (item) =>
+                item.invoiceType === 'VACCINE_PACK' ? (
+                  <span className="flex min-w-0 flex-col items-start gap-1">
+                    <span className="max-w-full truncate font-semibold">{item.vaccinePackNo}</span>
+                    <StatusBadge tone={item.packTopUp ? 'info' : 'accent'}>{item.packTopUp ? 'Thu thêm' : 'Gói tiêm'}</StatusBadge>
+                  </span>
+                ) : (
+                  <TwoLineCell main={item.encounterNo} sub={item.departmentName} />
+                ),
+            },
+            // Số tiền THẬT thu/hoàn (`dueAmount`, sau chiết khấu), không phải `totalAmount`.
+            { key: 'due', header: 'Tổng tiền', align: 'right', nowrap: true, cell: (item) => <span className="font-semibold">{formatVnd(item.dueAmount)}</span> },
+            // #203: `refundedAmount` đúng cho cả hoàn toàn phần (#085) lẫn hoàn một phần theo dòng thuốc.
+            {
+              key: 'refunded',
+              header: 'Đã hoàn',
+              align: 'right',
+              nowrap: true,
+              cell: (item) => (item.refundedAmount > 0 ? <span className="font-semibold text-violet-700">-{formatVnd(item.refundedAmount)}</span> : <span className="text-slate-400">—</span>),
+            },
+            {
+              key: 'status',
+              header: 'Trạng thái',
+              align: 'center',
+              nowrap: true,
+              cell: (item) => (
+                <span className="inline-flex flex-col items-center gap-1">
+                  <StatusBadge tone={INVOICE_STATUS_META[item.status].tone}>{INVOICE_STATUS_META[item.status].label}</StatusBadge>
+                  {/* #085: phiếu PAID của lượt khám đã huỷ nhưng chưa hoàn tiền. */}
+                  {item.needsRefund && (
+                    <StatusBadge tone="danger">
+                      <Warning size={10} weight="fill" aria-hidden="true" /> Cần hoàn tiền
+                    </StatusBadge>
+                  )}
+                  {/* #341 lát 4d: phiếu đã thu còn mũi tiêm lẻ "Không tiêm" chờ hoàn tiền. */}
+                  {item.vaccinationRefundPending && <StatusBadge tone="warning">Chờ hoàn tiền</StatusBadge>}
+                </span>
+              ),
+            },
+            {
+              key: 'actions',
+              header: 'Thao tác',
+              align: 'right',
+              nowrap: true,
+              cell: (item) => (
+                <button
+                  type="button"
+                  onClick={() => navigate(item.encounterId ? `/billing/${item.encounterId}?invoiceId=${item.invoiceId}` : `/billing/pack/${item.invoiceId}`)}
+                  className={
+                    item.status === 'UNPAID'
+                      ? 'rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700'
+                      : 'rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50'
+                  }
+                >
+                  {item.status === 'UNPAID' ? 'Thu tiền' : 'Xem'}
+                </button>
+              ),
+            },
+          ]}
+          tail={<InfiniteScrollTail sentinelRef={sentinelRef} hasNextPage={hasNextPage} isFetchingNextPage={listQuery.isFetchingNextPage} />}
+          bottomBar={
+            <InfiniteListFooter
+              loaded={items.length}
+              total={currentTabTotal}
+              hasNextPage={hasNextPage}
+              isFetchingNextPage={listQuery.isFetchingNextPage}
+              isLoadMoreError={isLoadMoreError}
+              onRetry={() => void listQuery.fetchNextPage()}
+            />
+          }
+        />
       )}
 
       {listQuery.isSuccess && totals && (

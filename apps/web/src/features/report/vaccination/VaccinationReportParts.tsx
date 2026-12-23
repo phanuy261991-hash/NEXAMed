@@ -5,16 +5,6 @@ import { StatusBadge } from '../../../shared/ui/StatusBadge';
 import type { BadgeSpec } from './vaccination-report-model';
 import { useVaccinationReportVaccinesQuery } from './vaccination-report.queries';
 
-/** Ô hai dòng của bảng: dòng chính đậm, dòng phụ nhỏ hơn. */
-export function TwoLineCell({ main, sub, strong = true }: { main: string; sub?: string | null; strong?: boolean }) {
-  return (
-    <div className="min-w-0">
-      <div className={strong ? 'font-semibold text-slate-900' : 'text-slate-800'}>{main}</div>
-      {sub && <div className="text-[13px] text-slate-600">{sub}</div>}
-    </div>
-  );
-}
-
 export function BadgeCell({ badge }: { badge: BadgeSpec }) {
   return <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>;
 }

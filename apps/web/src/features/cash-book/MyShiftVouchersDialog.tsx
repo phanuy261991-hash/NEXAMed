@@ -2,11 +2,13 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowCircleDown, ArrowCircleUp, ClockCounterClockwise, Eye, Receipt, Stethoscope } from '@phosphor-icons/react';
 import type { CashierShiftDetail } from '@nexamed/shared';
+import { DataTable } from '../../shared/ui/DataTable';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ModalHeader } from '../../shared/ui/ModalHeader';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge, type StatusBadgeTone } from '../../shared/ui/StatusBadge';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { formatVnd } from '../../shared/format/currency';
 import { useCashierShiftInvoicePaymentsQuery } from '../cashier-shift/cashier-shift.queries';
 import { CashVoucherDetailDialog } from './CashVoucherDetailDialog';
@@ -27,8 +29,6 @@ interface ActivityRow {
   statusLabel: string;
   statusTone: StatusBadgeTone;
 }
-
-const GRID_COLUMNS = '70px 160px 2fr 140px 130px 70px';
 
 function formatTime(iso: string): string {
   const d = new Date(iso);
@@ -126,66 +126,50 @@ export function MyShiftVouchersDialog({ shift, onClose }: { shift: CashierShiftD
           <EmptyState icon={Receipt} title="Chưa có phiếu nào trong ca này" description="Phiếu thu tiền khám và phiếu thu/chi ngoài khám sẽ hiện ở đây ngay khi lập." />
         )}
 
-        {/* `min-h-0 flex-1` cho CHÍNH div cuộn (không lồng thêm `h-full` ở div con bên trong) —
-            cha chỉ có `max-h-[85vh]` (không phải `height` cố định), `h-full` (height:100%) trên
-            div lồng bên trong không resolve được thành chiều cao cố định trong trường hợp này,
-            khiến div tự giãn theo TOÀN BỘ nội dung thay vì bị giới hạn — bug thật phát hiện lúc
-            chủ dự án tự xem: nhìn tưởng bị cắt đúng (viền ngoài `overflow-hidden` che phần thừa)
-            nhưng `overflow-y-auto` bên trong không còn gì để cuộn, chuột lăn không nhúc nhích. Để
-            chính flex item này vừa là flex-1 vừa là scroll container — flexbox tự tính chiều cao
-            cố định cho flex item, không cần qua `height:100%`. */}
+        {/* `fill`: bảng co theo `max-h-[85vh]` của hộp thoại và tự cuộn bên trong. */}
         {!isLoading && rows.length > 0 && (
-          <div className="scroll-hover min-h-0 flex-1 overflow-y-auto rounded-lg border border-slate-200">
-              <div style={{ minWidth: 900 }}>
-                <div
-                  role="row"
-                  style={{ gridTemplateColumns: GRID_COLUMNS }}
-                  className="sticky top-0 z-10 grid gap-x-4 border-b-2 border-blue-600 bg-slate-100 px-5 text-xs font-semibold uppercase tracking-wide text-slate-800"
-                >
-                  <div role="columnheader" className="py-3 text-center">Giờ</div>
-                  <div role="columnheader" className="py-3 text-left">Loại</div>
-                  <div role="columnheader" className="py-3 text-left">Diễn giải</div>
-                  <div role="columnheader" className="py-3 text-right">Số tiền</div>
-                  <div role="columnheader" className="py-3 text-center">Trạng thái</div>
-                  <div role="columnheader" className="py-3 text-center">Thao tác</div>
-                </div>
-
-                {rows.map((row) => (
-                  <div
-                    key={row.id}
-                    role="row"
-                    style={{ gridTemplateColumns: GRID_COLUMNS }}
-                    className="grid w-full items-center gap-x-4 border-b border-slate-100 px-5 py-3 text-left last:border-0 hover:bg-slate-50"
-                  >
-                    <div role="cell" className="text-center text-sm font-medium text-slate-600">{formatTime(row.timeIso)}</div>
-                    <div role="cell" className="flex items-center gap-1.5 text-sm font-medium text-slate-700">
-                      {row.kind === 'invoice' ? (
-                        <Stethoscope size={14} weight="bold" className="flex-shrink-0 text-blue-600" aria-hidden="true" />
-                      ) : row.positive ? (
-                        <ArrowCircleDown size={14} weight="fill" className="flex-shrink-0 text-emerald-600" aria-hidden="true" />
-                      ) : (
-                        <ArrowCircleUp size={14} weight="fill" className="flex-shrink-0 text-rose-600" aria-hidden="true" />
-                      )}
-                      <span className="truncate">{row.kindLabel}</span>
-                    </div>
-                    <div role="cell" className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-slate-900">{row.label}</p>
-                      {row.subLabel && <p className="truncate text-xs text-slate-500">{row.subLabel}</p>}
-                    </div>
-                    <div role="cell" className={`text-right text-sm font-semibold tabular-nums ${row.positive ? 'text-emerald-700' : 'text-rose-700'}`}>
-                      {row.positive ? '+' : '−'}
-                      {formatVnd(row.amount)}
-                    </div>
-                    <div role="cell" className="text-center">
-                      <StatusBadge tone={row.statusTone}>{row.statusLabel}</StatusBadge>
-                    </div>
-                    <div role="cell" className="flex items-center justify-center">
-                      <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => handleRowClick(row)} />
-                    </div>
-                  </div>
-                ))}
-              </div>
-          </div>
+          <DataTable
+            fill
+            minWidth={860}
+            ariaLabel="Phiếu trong ca của tôi"
+            rows={rows}
+            getRowKey={(row) => row.id}
+            columns={[
+              { key: 'time', header: 'Giờ', align: 'center', nowrap: true, cell: (row) => formatTime(row.timeIso) },
+              {
+                key: 'kind',
+                header: 'Loại',
+                nowrap: true,
+                cell: (row) => (
+                  <span className="inline-flex items-center gap-1.5">
+                    {row.kind === 'invoice' ? (
+                      <Stethoscope size={14} weight="bold" className="flex-shrink-0 text-blue-600" aria-hidden="true" />
+                    ) : row.positive ? (
+                      <ArrowCircleDown size={14} weight="fill" className="flex-shrink-0 text-emerald-600" aria-hidden="true" />
+                    ) : (
+                      <ArrowCircleUp size={14} weight="fill" className="flex-shrink-0 text-rose-600" aria-hidden="true" />
+                    )}
+                    {row.kindLabel}
+                  </span>
+                ),
+              },
+              { key: 'label', header: 'Diễn giải', widthClassName: 'w-[45%]', truncate: true, cell: (row) => <TwoLineCell main={row.label} sub={row.subLabel} /> },
+              {
+                key: 'amount',
+                header: 'Số tiền',
+                align: 'right',
+                nowrap: true,
+                cell: (row) => (
+                  <span className={`font-semibold ${row.positive ? 'text-emerald-700' : 'text-rose-700'}`}>
+                    {row.positive ? '+' : '−'}
+                    {formatVnd(row.amount)}
+                  </span>
+                ),
+              },
+              { key: 'status', header: 'Trạng thái', align: 'center', nowrap: true, cell: (row) => <StatusBadge tone={row.statusTone}>{row.statusLabel}</StatusBadge> },
+              { key: 'actions', header: 'Thao tác', align: 'right', nowrap: true, cell: (row) => <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => handleRowClick(row)} /> },
+            ]}
+          />
         )}
       </div>
 

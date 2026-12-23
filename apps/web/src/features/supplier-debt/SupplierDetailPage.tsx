@@ -8,10 +8,12 @@ import { Button } from '../../shared/ui/Button';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { RecordLoadError } from '../../shared/ui/RecordLoadError';
 import { Skeleton } from '../../shared/ui/Skeleton';
+import { DataTable } from '../../shared/ui/DataTable';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { StatusBadge, type StatusBadgeTone } from '../../shared/ui/StatusBadge';
 import { StatCardRow } from '../../shared/ui/StatCard';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { ReportPrintAction } from '../../shared/print/ReportPrintAction';
 import { buildSupplierDebtLedgerPrintSpec } from '../report/report-print-builders';
 import { useExportSupplierDebtLedgerMutation } from '../report/report-exports';
@@ -143,7 +145,7 @@ export function SupplierDetailPage() {
             </span>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="truncate text-xl font-semibold text-slate-900">{supplier.name}</h1>
+                <h1 className="truncate text-xl font-semibold text-slate-900" title={supplier.name}>{supplier.name}</h1>
                 <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">{supplier.code}</span>
                 {supplier.isLabPartner && <span className="shrink-0 rounded-full bg-brand-teal-tint px-2.5 py-0.5 text-xs font-semibold text-brand-teal">Đối tác XN</span>}
                 <StatusBadge tone={supplier.isActive ? 'success' : 'neutral'}>{supplier.isActive ? 'Đang dùng' : 'Ngưng'}</StatusBadge>
@@ -152,7 +154,7 @@ export function SupplierDetailPage() {
                 {supplier.phone && <span>{supplier.phone}</span>}
                 {supplier.taxCode && <span>MST: {supplier.taxCode}</span>}
                 {supplier.contactName && <span>{supplier.contactName}</span>}
-                {supplier.address && <span className="truncate">{supplier.address}</span>}
+                {supplier.address && <span className="truncate" title={supplier.address}>{supplier.address}</span>}
               </div>
             </div>
           </div>
@@ -299,47 +301,32 @@ function ReceiptsTab({ supplierId }: { supplierId: string }) {
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200">
-      <table className="w-full border-collapse text-sm">
-        <thead>
-          <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-            <th className="px-3 py-2.5 text-center">Mã phiếu</th>
-            {showBranch && <th className="px-3 py-2.5 text-center">Chi nhánh</th>}
-            <th className="px-3 py-2.5 text-center">Ngày nhập</th>
-            <th className="px-3 py-2.5 text-center">Tiền hàng (sau CK)</th>
-            <th className="px-3 py-2.5 text-center">Đã trả</th>
-            <th className="px-3 py-2.5 text-center">Còn nợ</th>
-            <th className="px-3 py-2.5 text-center">Tình trạng</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(({ item, receipt }) => {
-            const statusInfo = RECEIPT_STATUS_LABEL[item.status];
-            const key = item.stockReceiptId ?? 'opening-balance';
-            return (
-              <tr key={key} className={`border-b border-slate-200 last:border-0 ${receipt?.voided ? 'opacity-50' : ''}`}>
-                <td className="px-3 py-2 text-center font-semibold text-slate-800">
-                  {item.isOpeningBalance ? 'Nợ đầu kỳ' : (receipt?.receiptNo ?? item.stockReceiptNo ?? '—')}
-                  {receipt?.voided && <span className="ml-1.5 text-[11px] font-semibold text-slate-400">(đã huỷ)</span>}
-                </td>
-                {showBranch && (
-                  <td className="px-3 py-2 text-center">
-                    <ReceiptBranchChip item={item} />
-                  </td>
-                )}
-                <td className="px-3 py-2 text-center text-slate-600">{receipt ? formatDateShort(receipt.occurredAt) : '—'}</td>
-                <td className="px-3 py-2 text-center font-semibold text-slate-900">{formatVnd(item.originalAmount)}</td>
-                <td className="px-3 py-2 text-center text-slate-700">{item.paidAmount > 0 ? formatVnd(item.paidAmount) : '—'}</td>
-                <td className={`px-3 py-2 text-center font-semibold ${item.dueAmount > 0 ? 'text-slate-900' : 'text-emerald-600'}`}>{formatVnd(item.dueAmount)}</td>
-                <td className="px-3 py-2 text-center">
-                  <StatusBadge tone={statusInfo.tone}>{statusInfo.label}</StatusBadge>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      minWidth={showBranch ? 940 : 820}
+      ariaLabel="Phiếu nhập của nhà cung cấp"
+      rows={rows}
+      getRowKey={({ item }) => item.stockReceiptId ?? 'opening-balance'}
+      rowClassName={({ receipt }) => (receipt?.voided ? 'opacity-50' : undefined)}
+      columns={[
+        {
+          key: 'receipt',
+          header: 'Phiếu nhập',
+          nowrap: true,
+          cell: ({ item, receipt }) => (
+            <span className="font-semibold">
+              {item.isOpeningBalance ? 'Nợ đầu kỳ' : (receipt?.receiptNo ?? item.stockReceiptNo ?? '—')}
+              {receipt?.voided && ' (đã huỷ)'}
+            </span>
+          ),
+        },
+        ...(showBranch ? [{ key: 'branch', header: 'Chi nhánh', cell: ({ item }: (typeof rows)[number]) => <ReceiptBranchChip item={item} /> }] : []),
+        { key: 'date', header: 'Ngày nhập', align: 'center', nowrap: true, cell: ({ receipt }) => (receipt ? formatDateShort(receipt.occurredAt) : '—') },
+        { key: 'original', header: 'Tiền hàng (sau CK)', align: 'right', nowrap: true, cell: ({ item }) => <span className="font-semibold">{formatVnd(item.originalAmount)}</span> },
+        { key: 'paid', header: 'Đã trả', align: 'right', nowrap: true, cell: ({ item }) => (item.paidAmount > 0 ? formatVnd(item.paidAmount) : '—') },
+        { key: 'due', header: 'Còn nợ', align: 'right', nowrap: true, cell: ({ item }) => <span className={`font-semibold ${item.dueAmount > 0 ? '' : 'text-emerald-600'}`}>{formatVnd(item.dueAmount)}</span> },
+        { key: 'status', header: 'Tình trạng', align: 'center', nowrap: true, cell: ({ item }) => <StatusBadge tone={RECEIPT_STATUS_LABEL[item.status].tone}>{RECEIPT_STATUS_LABEL[item.status].label}</StatusBadge> },
+      ]}
+    />
   );
 }
 
@@ -378,39 +365,24 @@ function ReturnsTab({ supplierId }: { supplierId: string }) {
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200">
-      <table className="w-full border-collapse text-sm">
-        <thead>
-          <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-            <th className="px-3 py-2.5 text-center">Mã phiếu</th>
-            <th className="px-3 py-2.5 text-center">Ngày</th>
-            <th className="px-3 py-2.5 text-center">Phiếu nhập gốc</th>
-            <th className="px-3 py-2.5 text-left">Lý do</th>
-            <th className="px-3 py-2.5 text-center">Giá trị trả</th>
-            <th className="px-3 py-2.5 text-center">Trạng thái</th>
-            <th className="px-3 py-2.5 text-center">Thao tác</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((it) => (
-            <tr key={it.id} className="border-b border-slate-200 last:border-0">
-              <td className="px-3 py-2 text-center font-semibold text-slate-800">{it.issueNo}</td>
-              <td className="px-3 py-2 text-center text-slate-600">{formatDateShort(it.occurredAt)}</td>
-              <td className="px-3 py-2 text-center text-slate-600">{it.sourceReceiptNo ?? '—'}</td>
-              <td className="px-3 py-2 text-left font-medium text-slate-700">{it.note ?? '—'}</td>
-              <td className="px-3 py-2 text-center font-semibold text-slate-900">{formatVnd(it.totalAmount)}</td>
-              <td className="px-3 py-2 text-center">
-                <StatusBadge tone={ISSUE_STATUS_LABEL[it.status].tone}>{ISSUE_STATUS_LABEL[it.status].label}</StatusBadge>
-              </td>
-              <td className="px-3 py-2 text-center">
-                <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => setViewIssueId(it.id)} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <>
+      <DataTable
+        minWidth={900}
+        ariaLabel="Phiếu trả hàng"
+        rows={items}
+        getRowKey={(it) => it.id}
+        columns={[
+          { key: 'issue', header: 'Mã phiếu', nowrap: true, cell: (it) => <span className="font-semibold">{it.issueNo}</span> },
+          { key: 'date', header: 'Ngày', align: 'center', nowrap: true, cell: (it) => formatDateShort(it.occurredAt) },
+          { key: 'source', header: 'Phiếu nhập gốc', align: 'center', nowrap: true, cell: (it) => it.sourceReceiptNo ?? '—' },
+          { key: 'note', header: 'Lý do', cell: (it) => it.note ?? '—' },
+          { key: 'amount', header: 'Giá trị trả', align: 'right', nowrap: true, cell: (it) => <span className="font-semibold">{formatVnd(it.totalAmount)}</span> },
+          { key: 'status', header: 'Trạng thái', align: 'center', nowrap: true, cell: (it) => <StatusBadge tone={ISSUE_STATUS_LABEL[it.status].tone}>{ISSUE_STATUS_LABEL[it.status].label}</StatusBadge> },
+          { key: 'actions', header: 'Thao tác', align: 'right', nowrap: true, cell: (it) => <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => setViewIssueId(it.id)} /> },
+        ]}
+      />
       {viewIssueId && <StockIssueDetailDialog issueId={viewIssueId} onClose={() => setViewIssueId(null)} />}
-    </div>
+    </>
   );
 }
 
@@ -506,52 +478,27 @@ function LedgerTab({ supplierId, supplierCode, supplierName }: { supplierId: str
 
 function LedgerTable({ items, showBranch }: { items: SupplierDebtLedgerEntry[]; showBranch: boolean }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200">
-      <table className="w-full border-collapse text-sm">
-        <thead>
-          <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-            <th className="px-3 py-2.5 text-center">Ngày chứng từ</th>
-            <th className="px-3 py-2.5 text-center">Ghi sổ lúc</th>
-            <th className="px-3 py-2.5 text-center">Loại</th>
-            <th className="px-3 py-2.5 text-center">Chứng từ</th>
-            {showBranch && <th className="px-3 py-2.5 text-center">Chi nhánh nhập</th>}
-            <th className="px-3 py-2.5 text-left">Diễn giải</th>
-            <th className="px-3 py-2.5 text-center">Tăng nợ</th>
-            <th className="px-3 py-2.5 text-center">Giảm nợ</th>
-            <th className="px-3 py-2.5 text-center">Số dư sau</th>
-            <th className="px-3 py-2.5 text-left">Người thực hiện</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((e) => (
-            <tr key={e.id} className={`border-b border-slate-200 last:border-0 ${e.reversed ? 'text-slate-400 line-through' : ''}`}>
-              <td className="px-3 py-2 text-center font-medium text-slate-700">{formatDateShort(e.occurredAt)}</td>
-              <td className="px-3 py-2 text-center text-xs font-medium text-slate-500">{formatDateTime(e.createdAt)}</td>
-              <td className="px-3 py-2 text-center">
-                <span className="inline-flex items-center whitespace-nowrap rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">{ENTRY_TYPE_LABEL[e.entryType]}</span>
-                {e.reversed && <div className="mt-0.5 text-[11px] font-semibold text-slate-400">đã bị đảo</div>}
-              </td>
-              <td className="px-3 py-2 text-center text-xs font-semibold text-slate-700">
-                {e.stockReceiptNo ?? e.stockIssueNo ?? e.cashVoucherNo ?? '—'}
-              </td>
-              {showBranch && (
-                <td className="px-3 py-2 text-center">
-                  <LedgerBranchChip entry={e} />
-                </td>
-              )}
-              <td className="min-w-44 px-3 py-2 text-left font-medium text-slate-800">
-                {describeLedgerEntry(e)}
-                {e.note && <span className="block text-xs font-medium text-slate-500">{e.note}</span>}
-              </td>
-              <td className="whitespace-nowrap px-3 py-2 text-center font-semibold text-amber-700">{e.amountChange > 0 ? `+${formatVnd(e.amountChange)}` : ''}</td>
-              <td className="whitespace-nowrap px-3 py-2 text-center font-semibold text-emerald-700">{e.amountChange < 0 ? `−${formatVnd(Math.abs(e.amountChange))}` : ''}</td>
-              <td className="whitespace-nowrap px-3 py-2 text-center font-semibold text-slate-900">{formatVnd(e.balanceAfter)}</td>
-              <td className="max-w-32 px-3 py-2 text-left font-medium text-slate-600">{e.createdByName}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      minWidth={showBranch ? 960 : 860}
+      ariaLabel="Sổ công nợ"
+      rows={items}
+      getRowKey={(e) => e.id}
+      rowClassName={(e) => (e.reversed ? 'line-through opacity-60' : undefined)}
+      columns={[
+        { key: 'date', header: 'Ngày chứng từ', nowrap: true, cell: (e) => <TwoLineCell main={formatDateShort(e.occurredAt)} sub={`Ghi sổ ${formatDateTime(e.createdAt)}`} /> },
+        {
+          key: 'document',
+          header: 'Chứng từ',
+          nowrap: true,
+          cell: (e) => <TwoLineCell main={e.stockReceiptNo ?? e.stockIssueNo ?? e.cashVoucherNo ?? '—'} sub={`${ENTRY_TYPE_LABEL[e.entryType]}${e.reversed ? ' · đã bị đảo' : ''}`} />,
+        },
+        ...(showBranch ? [{ key: 'branch', header: 'Chi nhánh nhập', cell: (e: SupplierDebtLedgerEntry) => <LedgerBranchChip entry={e} /> }] : []),
+        { key: 'description', header: 'Diễn giải · người thực hiện', widthClassName: 'min-w-52', cell: (e) => <TwoLineCell truncate={false} main={describeLedgerEntry(e)} sub={[e.note, e.createdByName].filter(Boolean).join(' · ')} /> },
+        { key: 'increase', header: 'Tăng nợ', align: 'right', nowrap: true, cell: (e) => e.amountChange > 0 && <span className="font-semibold text-amber-700">+{formatVnd(e.amountChange)}</span> },
+        { key: 'decrease', header: 'Giảm nợ', align: 'right', nowrap: true, cell: (e) => e.amountChange < 0 && <span className="font-semibold text-emerald-700">−{formatVnd(Math.abs(e.amountChange))}</span> },
+        { key: 'balance', header: 'Số dư sau', align: 'right', nowrap: true, cell: (e) => <span className="font-semibold">{formatVnd(e.balanceAfter)}</span> },
+      ]}
+    />
   );
 }
 
@@ -596,46 +543,25 @@ function PaymentsTab({ supplierId }: { supplierId: string }) {
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200">
-      <table className="w-full border-collapse text-sm">
-        <thead>
-          <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-            <th className="px-3 py-2.5 text-center">Mã phiếu</th>
-            {showBranch && <th className="px-3 py-2.5 text-center">Chi nhánh</th>}
-            <th className="px-3 py-2.5 text-center">Ngày</th>
-            <th className="px-3 py-2.5 text-left">Diễn giải</th>
-            <th className="px-3 py-2.5 text-center">Số tiền</th>
-            <th className="px-3 py-2.5 text-center">Trạng thái</th>
-            <th className="px-3 py-2.5 text-center">Thao tác</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((p) => (
-            <tr key={p.id} className={`border-b border-slate-200 last:border-0 ${p.voided ? 'opacity-50' : ''}`}>
-              <td className="px-3 py-2 text-center font-semibold text-slate-800">
-                {p.voucherNo}
-                {p.voided && <span className="ml-1.5 text-[11px] font-semibold text-slate-400">(đã huỷ)</span>}
-              </td>
-              {showBranch && (
-                <td className="px-3 py-2 text-center">
-                  <PaymentBranchChip payment={p} />
-                </td>
-              )}
-              <td className="px-3 py-2 text-center text-slate-600">{formatDateShort(p.occurredAt)}</td>
-              <td className="px-3 py-2 text-left font-medium text-slate-900">{p.description}</td>
-              <td className="px-3 py-2 text-center font-semibold text-emerald-700">−{formatVnd(p.amount)}</td>
-              <td className="px-3 py-2 text-center">
-                <StatusBadge tone={PAYMENT_STATUS_LABEL[p.status].tone}>{PAYMENT_STATUS_LABEL[p.status].label}</StatusBadge>
-              </td>
-              <td className="px-3 py-2 text-center">
-                <PaymentViewButton payment={p} onView={() => setViewVoucherId(p.id)} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <>
+      <DataTable
+        minWidth={showBranch ? 960 : 820}
+        ariaLabel="Thanh toán"
+        rows={items}
+        getRowKey={(p) => p.id}
+        rowClassName={(p) => (p.voided ? 'opacity-50' : undefined)}
+        columns={[
+          { key: 'voucher', header: 'Mã phiếu', nowrap: true, cell: (p) => <span className="font-semibold">{p.voucherNo}{p.voided && ' (đã huỷ)'}</span> },
+          ...(showBranch ? [{ key: 'branch', header: 'Chi nhánh', cell: (p: SupplierDebtPayment) => <PaymentBranchChip payment={p} /> }] : []),
+          { key: 'date', header: 'Ngày', align: 'center', nowrap: true, cell: (p) => formatDateShort(p.occurredAt) },
+          { key: 'description', header: 'Diễn giải', cell: (p) => p.description },
+          { key: 'amount', header: 'Số tiền', align: 'right', nowrap: true, cell: (p) => <span className="font-semibold text-emerald-700">−{formatVnd(p.amount)}</span> },
+          { key: 'status', header: 'Trạng thái', align: 'center', nowrap: true, cell: (p) => <StatusBadge tone={PAYMENT_STATUS_LABEL[p.status].tone}>{PAYMENT_STATUS_LABEL[p.status].label}</StatusBadge> },
+          { key: 'actions', header: 'Thao tác', align: 'right', nowrap: true, cell: (p) => <PaymentViewButton payment={p} onView={() => setViewVoucherId(p.id)} /> },
+        ]}
+      />
       {viewVoucherId && <CashVoucherDetailDialog voucherId={viewVoucherId} onClose={() => setViewVoucherId(null)} />}
-    </div>
+    </>
   );
 }
 
@@ -672,44 +598,33 @@ function AdjustmentsTab({ supplierId }: { supplierId: string }) {
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200">
-      <table className="w-full border-collapse text-sm">
-        <thead>
-          <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-            <th className="px-3 py-2.5 text-center">Mã phiếu</th>
-            <th className="px-3 py-2.5 text-center">Loại</th>
-            <th className="px-3 py-2.5 text-center">Số tiền</th>
-            <th className="px-3 py-2.5 text-left">Người đề nghị</th>
-            <th className="px-3 py-2.5 text-left">Người duyệt</th>
-            <th className="px-3 py-2.5 text-center">Trạng thái</th>
-            <th className="px-3 py-2.5 text-center">Thao tác</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((a) => (
-            <tr key={a.id} className="border-b border-slate-200 last:border-0">
-              <td className="px-3 py-2 text-center font-semibold text-slate-800">{a.adjustmentNo}</td>
-              <td className="px-3 py-2 text-center">
-                <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">{ADJUSTMENT_KIND_LABEL[a.kind]}</span>
-              </td>
-              <td className="px-3 py-2 text-center font-semibold text-slate-900">{a.amount !== null ? formatVnd(a.amount) : '—'}</td>
-              <td className="px-3 py-2 text-left font-medium text-slate-600">{a.createdByName}</td>
-              <td className="px-3 py-2 text-left font-medium text-slate-600">
+    <>
+      <DataTable
+        minWidth={900}
+        ariaLabel="Nhật ký điều chỉnh"
+        rows={items}
+        getRowKey={(a) => a.id}
+        columns={[
+          { key: 'no', header: 'Mã phiếu', nowrap: true, cell: (a) => <span className="font-semibold">{a.adjustmentNo}</span> },
+          { key: 'kind', header: 'Loại', nowrap: true, cell: (a) => ADJUSTMENT_KIND_LABEL[a.kind] },
+          { key: 'amount', header: 'Số tiền', align: 'right', nowrap: true, cell: (a) => <span className="font-semibold">{a.amount !== null ? formatVnd(a.amount) : '—'}</span> },
+          { key: 'requester', header: 'Người đề nghị', cell: (a) => a.createdByName },
+          {
+            key: 'approver',
+            header: 'Người duyệt',
+            cell: (a) => (
+              <>
                 {a.approvedByName ?? '—'}
-                {a.selfApproved && a.status === 'APPROVED' && <span className="ml-1.5 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">Tự duyệt</span>}
-              </td>
-              <td className="px-3 py-2 text-center">
-                <StatusBadge tone={ADJUSTMENT_STATUS_LABEL[a.status].tone}>{ADJUSTMENT_STATUS_LABEL[a.status].label}</StatusBadge>
-              </td>
-              <td className="px-3 py-2 text-center">
-                <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => setViewingId(a.id)} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+                {a.selfApproved && a.status === 'APPROVED' && <span className="ml-1.5 whitespace-nowrap rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">Tự duyệt</span>}
+              </>
+            ),
+          },
+          { key: 'status', header: 'Trạng thái', align: 'center', nowrap: true, cell: (a) => <StatusBadge tone={ADJUSTMENT_STATUS_LABEL[a.status].tone}>{ADJUSTMENT_STATUS_LABEL[a.status].label}</StatusBadge> },
+          { key: 'actions', header: 'Thao tác', align: 'right', nowrap: true, cell: (a) => <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => setViewingId(a.id)} /> },
+        ]}
+      />
       {viewing && <SupplierDebtAdjustmentDetailDialog adjustment={viewing} onClose={() => setViewingId(null)} />}
-    </div>
+    </>
   );
 }
 
@@ -768,46 +683,39 @@ function ReconciliationsTab({ supplierId }: { supplierId: string }) {
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200">
-      <table className="w-full border-collapse text-sm">
-        <thead>
-          <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-            <th className="px-3 py-2.5 text-center">Mã biên bản</th>
-            <th className="px-3 py-2.5 text-center">Ngày đối chiếu</th>
-            <th className="px-3 py-2.5 text-center">Số hệ thống</th>
-            <th className="px-3 py-2.5 text-center">NCC xác nhận</th>
-            <th className="px-3 py-2.5 text-center">Chênh lệch</th>
-            <th className="px-3 py-2.5 text-center">Trạng thái</th>
-            <th className="px-3 py-2.5 text-center">Thao tác</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((r) => (
-            <tr key={r.id} className="border-b border-slate-200 last:border-0">
-              <td className="px-3 py-2 text-center font-semibold text-slate-800">{r.reconciliationNo}</td>
-              <td className="px-3 py-2 text-center text-slate-600">{formatDateShort(r.asOfDate)}</td>
-              <td className="px-3 py-2 text-center font-medium text-slate-700">{formatVnd(r.systemBalance)}</td>
-              <td className="px-3 py-2 text-center font-medium text-slate-700">{formatVnd(r.confirmedBalance)}</td>
-              <td className={`px-3 py-2 text-center font-semibold ${r.differenceAmount === 0 ? 'text-emerald-600' : 'text-amber-700'}`}>
-                {r.differenceAmount === 0 ? 'Khớp' : formatVnd(r.differenceAmount)}
-              </td>
-              <td className="px-3 py-2 text-center">
+    <>
+      <DataTable
+        minWidth={940}
+        ariaLabel="Biên bản đối chiếu"
+        rows={items}
+        getRowKey={(r) => r.id}
+        columns={[
+          { key: 'no', header: 'Mã biên bản', nowrap: true, cell: (r) => <span className="font-semibold">{r.reconciliationNo}</span> },
+          { key: 'date', header: 'Ngày đối chiếu', align: 'center', nowrap: true, cell: (r) => formatDateShort(r.asOfDate) },
+          { key: 'system', header: 'Số hệ thống', align: 'right', nowrap: true, cell: (r) => formatVnd(r.systemBalance) },
+          { key: 'confirmed', header: 'NCC xác nhận', align: 'right', nowrap: true, cell: (r) => formatVnd(r.confirmedBalance) },
+          { key: 'difference', header: 'Chênh lệch', align: 'right', nowrap: true, cell: (r) => <span className={`font-semibold ${r.differenceAmount === 0 ? 'text-emerald-600' : 'text-amber-700'}`}>{r.differenceAmount === 0 ? 'Khớp' : formatVnd(r.differenceAmount)}</span> },
+          {
+            key: 'status',
+            header: 'Trạng thái',
+            align: 'center',
+            nowrap: true,
+            cell: (r) => (
+              <span className="inline-flex flex-col items-center gap-1">
                 <StatusBadge tone={RECONCILIATION_STATUS_LABEL[r.status].tone}>{RECONCILIATION_STATUS_LABEL[r.status].label}</StatusBadge>
                 {r.resultingAdjustmentId && (
-                  <button type="button" onClick={() => setViewingAdjustmentId(r.resultingAdjustmentId)} className="ml-1.5 text-[11px] font-semibold text-blue-600 underline">
+                  <button type="button" onClick={() => setViewingAdjustmentId(r.resultingAdjustmentId)} className="text-[13px] font-semibold text-blue-600 underline">
                     Xem điều chỉnh
                   </button>
                 )}
-              </td>
-              <td className="px-3 py-2 text-center">
-                {r.status === 'DRAFT' ? <FinalizeReconciliationButton supplierId={supplierId} reconciliation={r} /> : <span className="text-slate-300">—</span>}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+              </span>
+            ),
+          },
+          { key: 'actions', header: 'Thao tác', align: 'right', nowrap: true, cell: (r) => (r.status === 'DRAFT' ? <FinalizeReconciliationButton supplierId={supplierId} reconciliation={r} /> : <span className="text-slate-400">—</span>) },
+        ]}
+      />
       {viewingAdjustment && <SupplierDebtAdjustmentDetailDialog adjustment={viewingAdjustment} onClose={() => setViewingAdjustmentId(null)} />}
-    </div>
+    </>
   );
 }
 

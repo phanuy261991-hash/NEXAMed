@@ -7,8 +7,10 @@ import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { ReportPrintAction } from '../../shared/print/ReportPrintAction';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { EmptyState } from '../../shared/ui/EmptyState';
+import { DataTable } from '../../shared/ui/DataTable';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { StatCardRow } from '../../shared/ui/StatCard';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { formatVnd } from '../../shared/format/currency';
 import { useSuppliersQuery } from '../drug/supplier.queries';
 import { useExportSupplierDebtMutation } from '../report/report-exports';
@@ -140,50 +142,43 @@ export function SupplierDebtListPage() {
       )}
 
       {!isLoading && !isError && rows.length > 0 && (
-        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white">
-          <div className="scroll-hover h-full overflow-y-auto">
-            <table className="w-full border-collapse text-sm">
-              <thead className="sticky top-0 z-10">
-                <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                  <th className="w-28 px-4 py-2.5 text-center">Mã</th>
-                  <th className="px-4 py-2.5 text-left">Nhà cung cấp</th>
-                  <th className="w-36 px-4 py-2.5 text-center">Tổng tiền hàng</th>
-                  <th className="w-36 px-4 py-2.5 text-center">Đã thanh toán</th>
-                  <th className="w-40 px-4 py-2.5 text-center">Còn nợ</th>
-                  <th className="w-36 px-4 py-2.5 text-center">Chờ duyệt</th>
-                  <th className="w-24 px-4 py-2.5 text-center">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map(({ supplier, debt }) => (
-                  <tr key={supplier.id} className={`border-b border-slate-200 last:border-0 ${supplier.isActive ? '' : 'opacity-50'}`}>
-                    <td className="px-4 py-2 text-center font-semibold text-slate-800">{supplier.code}</td>
-                    <td className="px-4 py-2 text-left font-medium text-slate-900">{supplier.name}</td>
-                    <td className="px-4 py-2 text-center text-slate-700">{debt ? formatVnd(debt.totalPurchase) : '—'}</td>
-                    <td className="px-4 py-2 text-center text-slate-700">{debt ? formatVnd(debt.totalPaid) : '—'}</td>
-                    <td className="px-4 py-2 text-center">
-                      {!debt || debt.balance === 0 ? (
-                        <span className="font-semibold text-emerald-600">{debt ? 'Đã tất toán' : '—'}</span>
-                      ) : debt.balance < 0 ? (
-                        <span className="font-semibold text-blue-700">
-                          {formatVnd(Math.abs(debt.balance))} <span className="block text-[11px] font-semibold">NCC nợ lại</span>
-                        </span>
-                      ) : (
-                        <span className="font-semibold text-slate-900">{formatVnd(debt.balance)}</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-2 text-center">
-                      {debt && debt.pendingApprovalAmount > 0 ? <span className="font-semibold text-amber-700">{formatVnd(debt.pendingApprovalAmount)}</span> : <span className="text-slate-400">—</span>}
-                    </td>
-                    <td className="px-4 py-2 text-center">
-                      <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => navigate(`/suppliers/${supplier.id}`)} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <DataTable
+          fill
+          minWidth={900}
+          ariaLabel="Công nợ nhà cung cấp"
+          rows={rows}
+          getRowKey={({ supplier }) => supplier.id}
+          rowClassName={({ supplier }) => (supplier.isActive ? undefined : 'opacity-50')}
+          columns={[
+            { key: 'supplier', header: 'Nhà cung cấp', widthClassName: 'w-[32%]', truncate: true, cell: ({ supplier }) => <TwoLineCell main={supplier.name} sub={supplier.code} /> },
+            { key: 'purchase', header: 'Tổng tiền hàng', align: 'right', nowrap: true, cell: ({ debt }) => (debt ? formatVnd(debt.totalPurchase) : '—') },
+            { key: 'paid', header: 'Đã thanh toán', align: 'right', nowrap: true, cell: ({ debt }) => (debt ? formatVnd(debt.totalPaid) : '—') },
+            {
+              key: 'balance',
+              header: 'Còn nợ',
+              align: 'right',
+              nowrap: true,
+              cell: ({ debt }) =>
+                !debt || debt.balance === 0 ? (
+                  <span className="font-semibold text-emerald-600">{debt ? 'Đã tất toán' : '—'}</span>
+                ) : debt.balance < 0 ? (
+                  <span className="font-semibold text-blue-700">
+                    {formatVnd(Math.abs(debt.balance))} <span className="block text-[13px]">NCC nợ lại</span>
+                  </span>
+                ) : (
+                  <span className="font-semibold">{formatVnd(debt.balance)}</span>
+                ),
+            },
+            {
+              key: 'pending',
+              header: 'Chờ duyệt',
+              align: 'right',
+              nowrap: true,
+              cell: ({ debt }) => (debt && debt.pendingApprovalAmount > 0 ? <span className="font-semibold text-amber-700">{formatVnd(debt.pendingApprovalAmount)}</span> : <span className="text-slate-400">—</span>),
+            },
+            { key: 'actions', header: 'Thao tác', align: 'right', nowrap: true, cell: ({ supplier }) => <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => navigate(`/suppliers/${supplier.id}`)} /> },
+          ]}
+        />
       )}
     </div>
   );

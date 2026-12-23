@@ -10,6 +10,7 @@ import { ModalHeader } from '../../shared/ui/ModalHeader';
 import { SelectionCheckbox } from '../../shared/ui/SelectionCheckbox';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge, type StatusBadgeTone } from '../../shared/ui/StatusBadge';
+import { TABLE_FRAME_CLASS, TABLE_HEAD_ROW_CLASS, bodyCellClass, bodyRowClass, headCellClass } from '../../shared/ui/table-style';
 import { formatVnd } from '../../shared/format/currency';
 import { formatPrintDate } from '../../shared/format/print-date';
 import { useReferenceCatalogQuery } from '../reference-catalog/reference-catalog.queries';
@@ -115,14 +116,14 @@ export function VaccinationRefundDialog({ invoice, onClose }: { invoice: Invoice
 
           {preview && lines.length > 0 && (
             <>
-              <div className="overflow-hidden rounded-lg border border-slate-200">
+              <div className={TABLE_FRAME_CLASS}>
                 <table className="w-full border-collapse text-sm">
                   <thead>
-                    <tr className="border-b-2 border-blue-600 bg-slate-100 text-[13px] font-semibold text-slate-700">
-                      <th className="px-3 py-2.5 text-left">Dòng</th>
-                      <th className="w-32 px-3 py-2.5 text-right">Thành tiền</th>
-                      <th className="w-36 px-3 py-2.5 text-left">Tình trạng</th>
-                      <th className="w-44 px-3 py-2.5 text-left">Thao tác</th>
+                    <tr className={TABLE_HEAD_ROW_CLASS}>
+                      <th className={headCellClass('left')}>Dòng</th>
+                      <th className={headCellClass('right', 'w-32')}>Thành tiền</th>
+                      <th className={headCellClass('center', 'w-36')}>Tình trạng</th>
+                      <th className={headCellClass('right', 'w-44')}>Thao tác</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -130,16 +131,16 @@ export function VaccinationRefundDialog({ invoice, onClose }: { invoice: Invoice
                       const badge = STATUS_BADGE[line.itemStatus];
                       const isOn = line.refundable && selected.has(line.orderItemId);
                       return (
-                        <tr key={line.orderItemId} className={`border-b border-slate-100 last:border-0 ${isOn ? 'bg-blue-50/50' : ''}`}>
-                          <td className="px-3 py-3">
+                        <tr key={line.orderItemId} className={bodyRowClass({ selected: isOn })}>
+                          <td className={bodyCellClass('left')}>
                             <div className={line.refundable ? 'font-semibold text-slate-900' : 'text-slate-500'}>{line.name}</div>
-                            {line.notGivenReason && <div className="text-xs text-slate-500">{VACCINATION_NOT_GIVEN_REASON_LABELS[line.notGivenReason]}</div>}
+                            {line.notGivenReason && <div className="text-[13px] text-slate-600">{VACCINATION_NOT_GIVEN_REASON_LABELS[line.notGivenReason]}</div>}
                           </td>
-                          <td className={`px-3 py-3 text-right tabular-nums ${line.refundable ? 'font-semibold text-slate-900' : 'text-slate-400'}`}>{formatVnd(line.amount)}</td>
-                          <td className="px-3 py-3">
+                          <td className={bodyCellClass('right', line.refundable ? 'whitespace-nowrap font-semibold text-slate-900' : 'whitespace-nowrap text-slate-400')}>{formatVnd(line.amount)}</td>
+                          <td className={bodyCellClass('center')}>
                             <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>
                           </td>
-                          <td className="px-3 py-3">
+                          <td className={bodyCellClass('right')}>
                             {line.refundable ? (
                               <label className="inline-flex cursor-pointer items-center gap-2 font-semibold text-blue-600">
                                 <SelectionCheckbox checked={isOn} onChange={() => toggle(line)} ariaLabel={`Hoàn tiền ${line.name}`} />

@@ -1,5 +1,6 @@
 import { ClockCounterClockwise } from '@phosphor-icons/react';
 import { Button } from '../../shared/ui/Button';
+import { DataTable } from '../../shared/ui/DataTable';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { useWalletActivityQuery } from './patient-wallet.queries';
@@ -33,28 +34,18 @@ export function WalletActivitySection({ patientId }: { patientId: string }) {
       ) : items.length === 0 ? (
         <p className="px-5 py-8 text-center text-sm text-slate-500">Chưa có thao tác nào.</p>
       ) : (
-        <div className="scroll-hover overflow-x-auto">
-          <table className="w-full border-collapse text-sm">
-            <thead>
-              <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                <th className="px-3 py-2.5 text-center">Thời gian</th>
-                <th className="px-3 py-2.5 text-left">Thao tác</th>
-                <th className="px-3 py-2.5 text-left">Chi tiết</th>
-                <th className="px-3 py-2.5 text-left">Người thực hiện</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((a) => (
-                <tr key={a.id} className="border-b border-slate-100 font-medium last:border-0">
-                  <td className="whitespace-nowrap px-3 py-3 text-center text-slate-700">{formatWalletDateTime(a.occurredAt)}</td>
-                  <td className="whitespace-nowrap px-3 py-3 text-left font-semibold text-slate-900">{walletActivityLabel(a.action)}</td>
-                  <td className="px-3 py-3 text-left tabular-nums text-slate-700">{walletActivityDetail(a)}</td>
-                  <td className="whitespace-nowrap px-3 py-3 text-left text-slate-700">{a.actorName}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          bare
+          ariaLabel="Lịch sử thao tác ví"
+          rows={items}
+          getRowKey={(a) => a.id}
+          columns={[
+            { key: 'time', header: 'Thời gian', align: 'center', nowrap: true, cell: (a) => formatWalletDateTime(a.occurredAt) },
+            { key: 'action', header: 'Thao tác', nowrap: true, cell: (a) => <span className="font-semibold">{walletActivityLabel(a.action)}</span> },
+            { key: 'detail', header: 'Chi tiết', cell: (a) => <span className="tabular-nums">{walletActivityDetail(a)}</span> },
+            { key: 'actor', header: 'Người thực hiện', nowrap: true, cell: (a) => a.actorName },
+          ]}
+        />
       )}
 
       {activityQuery.hasNextPage && (

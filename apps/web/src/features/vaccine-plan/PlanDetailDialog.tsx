@@ -6,7 +6,7 @@ import { SectionCard } from '../../shared/ui/SectionCard';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { formatCount } from '../report/operations/operations-model';
 import { ReportGridTable } from '../report/ReportGridTable';
-import { TwoLineCell } from '../report/vaccination/VaccinationReportParts';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { PlanDialogShell } from './PlanDialogShell';
 import { StockWarningBox } from './StockWarningBox';
 import type { PlanQueryParams } from './vaccine-plan.api';
@@ -76,7 +76,7 @@ export function PlanDetailDialog({ row, params, onClose }: { row: VaccinePlanRow
               maxBodyHeightClass="max-h-[320px]"
               columns={[{ header: 'Bệnh nhân', width: 'minmax(170px, 1.5fr)' }, { header: 'Mũi', width: '70px' }, { header: 'Gói', width: 'minmax(140px, 1.2fr)' }, { header: 'Ngày dự kiến', width: '120px' }, { header: 'Lịch hẹn', width: '110px' }]}
               rows={d.held.map((h) => [
-                <TwoLineCell key="p" main={h.patientName} sub={h.patientCode} />,
+                <TwoLineCell truncate={false} key="p" main={h.patientName} sub={h.patientCode} />,
                 `Mũi ${h.doseNo}`,
                 h.packName,
                 formatDobDisplay(h.plannedDate),

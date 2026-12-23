@@ -26,7 +26,8 @@ import { buildVaccinationRegisterPrintSpec } from './vaccination-print-builders'
 import { KIND_BADGE, reactionBadge, vaccineDose } from './vaccination-report-model';
 import { getVaccinationRegister, type VaccinationRegisterParams } from './vaccination-report.api';
 import { useExportVaccinationRegisterMutation, useVaccinationRegisterQuery } from './vaccination-report.queries';
-import { BadgeCell, TwoLineCell, VaccineFilterField, vaccineChips, type VaccineFilterState } from './VaccinationReportParts';
+import { TwoLineCell } from '../../../shared/ui/TwoLineCell';
+import { BadgeCell, VaccineFilterField, vaccineChips, type VaccineFilterState } from './VaccinationReportParts';
 
 const HEADERS = ['Ngày giờ', 'Bệnh nhân', 'Vắc-xin và mũi', 'Số lô, hạn dùng', 'Hình thức', 'Điều dưỡng, chi\u00a0nhánh', 'Sau tiêm'];
 const TEMPLATE = 'minmax(84px, 0.8fr) minmax(164px, 1.4fr) minmax(156px, 1.5fr) minmax(122px, 1fr) minmax(90px, 0.7fr) minmax(124px, 1fr) minmax(122px, 0.8fr)';
@@ -36,12 +37,12 @@ function Row({ row }: { row: VaccinationRegisterRow }) {
   const at = toVnDateAndTime(row.administeredAt);
   return (
     <div role="row" style={{ gridTemplateColumns: TEMPLATE }} className="grid items-center gap-x-3 border-b border-slate-50 px-4 py-2.5 text-sm text-slate-800">
-      <div role="cell"><TwoLineCell main={formatDobDisplay(at.date)} sub={at.time} /></div>
-      <div role="cell" className="min-w-0"><TwoLineCell main={row.patientName} sub={`${row.patientCode} · ${formatDobDisplay(row.patientDob)}`} /></div>
-      <div role="cell" className="min-w-0"><TwoLineCell main={vaccineDose(row.vaccineName, row.doseNo)} sub={row.productName} /></div>
-      <div role="cell" className="min-w-0"><TwoLineCell main={row.batchNo ?? '–'} sub={row.expiryDate ? `HSD ${formatDobDisplay(row.expiryDate)}` : null} /></div>
+      <div role="cell"><TwoLineCell truncate={false} main={formatDobDisplay(at.date)} sub={at.time} /></div>
+      <div role="cell" className="min-w-0"><TwoLineCell truncate={false} main={row.patientName} sub={`${row.patientCode} · ${formatDobDisplay(row.patientDob)}`} /></div>
+      <div role="cell" className="min-w-0"><TwoLineCell truncate={false} main={vaccineDose(row.vaccineName, row.doseNo)} sub={row.productName} /></div>
+      <div role="cell" className="min-w-0"><TwoLineCell truncate={false} main={row.batchNo ?? '–'} sub={row.expiryDate ? `HSD ${formatDobDisplay(row.expiryDate)}` : null} /></div>
       <div role="cell"><BadgeCell badge={KIND_BADGE[row.kind]} /></div>
-      <div role="cell" className="min-w-0"><TwoLineCell main={row.nurseName ?? '–'} sub={row.branchName} strong={false} /></div>
+      <div role="cell" className="min-w-0"><TwoLineCell truncate={false} main={row.nurseName ?? '–'} sub={row.branchName} strong={false} /></div>
       <div role="cell"><BadgeCell badge={reactionBadge(row.reaction)} /></div>
     </div>
   );

@@ -16,13 +16,15 @@ import { SaveFlashBanner } from '../../shared/ui/SaveFlashBanner';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { EmptyState } from '../../shared/ui/EmptyState';
-import { SelectionCheckbox } from '../../shared/ui/SelectionCheckbox';
+import { DataTable } from '../../shared/ui/DataTable';
+import { selectionColumn } from '../../shared/ui/selection-column';
 import { SelectionToolbar } from '../../shared/ui/SelectionToolbar';
 import { useRowSelection } from '../../shared/hooks/useRowSelection';
 import { useSaveFlash } from '../../shared/hooks/useSaveFlash';
 import { useSaveAttempt } from '../../shared/hooks/useSaveAttempt';
 import { useEditedRecordGuard } from '../../shared/hooks/useStaleRecordWatch';
 import { RecordFormNotice } from '../../shared/ui/RecordFormNotice';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { fetchOneFromList } from '../../shared/api/fetch-one-from-list';
 import { formatVnd } from '../../shared/format/currency';
 import { getCashAccounts } from './cash-account.api';
@@ -351,74 +353,49 @@ export function CashAccountPane() {
       )}
 
       {query.isSuccess && items.length > 0 && (
-        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white">
-          <div className="scroll-hover h-full overflow-y-auto">
-            <table className="w-full border-collapse text-sm">
-              <thead className="sticky top-0 z-10">
-                <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                  <th className="w-10 px-4 py-2.5 text-center">
-                    <SelectionCheckbox
-                      checked={rowSelection.allLoadedSelected}
-                      indeterminate={rowSelection.someLoadedSelected}
-                      onChange={rowSelection.toggleAll}
-                      ariaLabel="Chọn tất cả"
-                    />
-                  </th>
-                  <th className="w-24 px-4 py-2.5 text-center">Mã</th>
-                  <th className="px-4 py-2.5 text-left">Tên quỹ</th>
-                  {multiBranch && <th className="w-52 px-4 py-2.5 text-left">Chi nhánh</th>}
-                  <th className="w-32 px-4 py-2.5 text-center">Loại</th>
-                  <th className="px-4 py-2.5 text-left">Số tài khoản</th>
-                  <th className="w-28 px-4 py-2.5 text-center">Số dư đầu kỳ</th>
-                  <th className="w-24 px-4 py-2.5 text-center">Mặc định</th>
-                  <th className="w-32 px-4 py-2.5 text-center">Trạng thái</th>
-                  {canManage && <th className="w-20 px-4 py-2.5 text-center">Sửa</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item) => (
-                  <tr key={item.id} className={`border-b border-slate-200 last:border-0 ${item.isActive ? '' : 'opacity-50'}`}>
-                    <td className="px-4 py-2 text-center">
-                      <SelectionCheckbox
-                        checked={rowSelection.isSelected(item.id)}
-                        onChange={() => rowSelection.toggle(item.id)}
-                        ariaLabel={`Chọn ${item.name}`}
-                      />
-                    </td>
-                    <td className="px-4 py-2 text-center text-sm font-semibold text-slate-800">{item.code}</td>
-                    <td className="max-w-[320px] truncate px-4 py-2 text-left font-medium text-slate-900" title={item.name}>{item.name}</td>
-                    {multiBranch && (
-                      <td className="max-w-[208px] px-4 py-2 text-left">
-                        <BranchChip name={item.branchName} />
-                      </td>
-                    )}
-                    <td className="px-4 py-2 text-center">
-                      <span className="inline-flex items-center gap-1 text-slate-600">
-                        {item.type === 'BANK' && <Bank size={13} weight="bold" aria-hidden="true" />}
-                        {TYPE_LABEL[item.type]}
-                      </span>
-                    </td>
-                    <td className="px-4 py-2 text-left text-slate-600">
-                      {item.type === 'BANK' && `${item.bankName ?? ''} · ${item.bankAccountNo ?? '—'}`}
-                      {item.type === 'DRAWER' && (item.ownerUserName ? `Két riêng của ${item.ownerUserName}` : '—')}
-                      {item.type === 'CASH' && '—'}
-                    </td>
-                    <td className="px-4 py-2 text-center font-medium tabular-nums text-slate-700">{formatVnd(item.openingBalance)}</td>
-                    <td className="px-4 py-2 text-center">{item.isDefault ? <StatusBadge tone="accent">Mặc định</StatusBadge> : '—'}</td>
-                    <td className="px-4 py-2 text-center">
-                      <StatusBadge tone={item.isActive ? 'success' : 'neutral'}>{item.isActive ? 'Đang hoạt động' : 'Ngưng dùng'}</StatusBadge>
-                    </td>
-                    {canManage && (
-                      <td className="px-4 py-2 text-center">
-                        <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => setModal({ mode: 'edit', item })} />
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <DataTable
+          fill
+          minWidth={multiBranch ? 740 : 700}
+          ariaLabel="Danh sách quỹ"
+          rows={items}
+          getRowKey={(item) => item.id}
+          rowClassName={(item) => [item.isActive ? '' : 'opacity-50', rowSelection.isSelected(item.id) ? 'bg-blue-50' : ''].join(' ').trim()}
+          columns={[
+            selectionColumn<(typeof items)[number]>(rowSelection, (item) => item.id, (item) => item.name),
+            { key: 'name', header: 'Quỹ', widthClassName: 'w-[26%]', truncate: true, cell: (item) => <TwoLineCell main={item.name} sub={item.code} /> },
+            ...(multiBranch ? [{ key: 'branch', header: 'Chi nhánh', cell: (item: (typeof items)[number]) => <BranchChip name={item.branchName} /> }] : []),
+            {
+              key: 'type',
+              header: 'Loại · tài khoản',
+              widthClassName: 'w-[24%]',
+              truncate: true,
+              cell: (item) => (
+                <TwoLineCell
+                  main={item.type === 'BANK' ? <><Bank size={14} weight="bold" className="mr-1 inline align-[-2px]" aria-hidden="true" />{TYPE_LABEL[item.type]}</> : TYPE_LABEL[item.type]}
+                  sub={
+                    item.type === 'BANK' ? `${item.bankName ?? ''} · ${item.bankAccountNo ?? '—'}` : item.type === 'DRAWER' && item.ownerUserName ? `Két riêng của ${item.ownerUserName}` : undefined
+                  }
+                />
+              ),
+            },
+            { key: 'opening', header: 'Số dư đầu kỳ', align: 'right', nowrap: true, cell: (item) => formatVnd(item.openingBalance) },
+            {
+              key: 'status',
+              header: 'Trạng thái',
+              align: 'center',
+              nowrap: true,
+              cell: (item) => (
+                <span className="inline-flex flex-col items-center gap-1">
+                  <StatusBadge tone={item.isActive ? 'success' : 'neutral'}>{item.isActive ? 'Đang hoạt động' : 'Ngưng dùng'}</StatusBadge>
+                  {item.isDefault && <StatusBadge tone="accent">Mặc định</StatusBadge>}
+                </span>
+              ),
+            },
+            ...(canManage
+              ? [{ key: 'actions', header: 'Thao tác', align: 'right' as const, nowrap: true, cell: (item: (typeof items)[number]) => <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => setModal({ mode: 'edit', item })} /> }]
+              : []),
+          ]}
+        />
       )}
 
       <SelectionToolbar count={rowSelection.selectedCount} onClear={rowSelection.clear} />

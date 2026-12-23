@@ -15,6 +15,7 @@ import { RecordLoadError } from '../../shared/ui/RecordLoadError';
 import { MoneyInput } from '../../shared/ui/MoneyInput';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { TABLE_FOOT_ROW_CLASS, TABLE_FRAME_CLASS, TABLE_HEAD_ROW_CLASS, bodyCellClass, bodyRowClass, headCellClass } from '../../shared/ui/table-style';
 import { formatVnd } from '../../shared/format/currency';
 import { splitDateTimeVn } from '../../shared/format/time';
 import { useAuthStore } from '../auth/auth.store';
@@ -678,19 +679,19 @@ export function InvoiceDetailPage() {
           )}
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_340px]">
-            <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-              <div className="border-b border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-slate-700">
+            <div className={`self-start ${TABLE_FRAME_CLASS}`}>
+              <div className="border-b border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800">
                 {lineGroups.length > 1 ? 'Chi tiết hoá đơn' : invoice.packTopUp ? 'Đổi sản phẩm trong gói' : isPackInvoice ? 'Gói tiêm đã chốt' : invoice.invoiceType === 'VACCINATION' ? 'Mũi tiêm lẻ bác sĩ chỉ định' : 'Dịch vụ đã chỉ định (Tiếp nhận)'}
               </div>
               <table className="w-full border-collapse text-sm">
                 <thead>
-                  <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                    <th className="px-3 py-2.5 text-left">Dịch vụ</th>
-                    <th className="px-3 py-2.5 text-center">SL</th>
-                    <th className="px-3 py-2.5 text-right">Đơn giá</th>
-                    <th className="px-3 py-2.5 text-right">Thành tiền</th>
+                  <tr className={TABLE_HEAD_ROW_CLASS}>
+                    <th scope="col" className={headCellClass('left')}>Dịch vụ</th>
+                    <th scope="col" className={headCellClass('right')}>Số lượng</th>
+                    <th scope="col" className={headCellClass('right')}>Đơn giá</th>
+                    <th scope="col" className={headCellClass('right')}>Thành tiền</th>
                     {/* Cột "Chiết khấu" chỉ hiện khi đã chọn cách "Từng dịch vụ" ở khung bên phải. */}
-                    {discountEditMode === 'PER_LINE' && <th className="px-3 py-2.5 text-right">Chiết khấu</th>}
+                    {discountEditMode === 'PER_LINE' && <th scope="col" className={headCellClass('right')}>Chiết khấu</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -700,14 +701,14 @@ export function InvoiceDetailPage() {
                   {lineGroups.map((group) => (
                     <Fragment key={group.key}>
                       {lineGroups.length > 1 && (
-                        <tr key={`group-${group.key}`} className="bg-slate-100">
-                          <td colSpan={discountEditMode === 'PER_LINE' ? 5 : 4} className="px-3 py-2">
+                        <tr key={`group-${group.key}`} className="border-b border-slate-200 bg-slate-50">
+                          <td colSpan={discountEditMode === 'PER_LINE' ? 5 : 4} className="px-4 py-2">
                             <div className="flex items-center justify-between">
-                              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                              <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-700">
                                 <span className={`h-2 w-2 rounded-full ${group.dotClassName}`} aria-hidden="true" />
                                 {group.label}
                               </span>
-                              <span className="text-[13px] font-semibold tabular-nums text-slate-500">{formatVnd(group.subtotal)}</span>
+                              <span className="text-[13px] font-semibold tabular-nums text-slate-700">{formatVnd(group.subtotal)}</span>
                             </div>
                           </td>
                         </tr>
@@ -715,8 +716,8 @@ export function InvoiceDetailPage() {
                       {group.lines.map((line) => {
                         const draft = lineDiscounts[line.id];
                         return (
-                          <tr key={line.id} className="border-b border-slate-100 last:border-0">
-                            <td className="px-3 py-3 text-left">
+                          <tr key={line.id} className={bodyRowClass({})}>
+                            <td className={bodyCellClass('left')}>
                               <div className="font-semibold text-slate-900">{line.examTypeName}</div>
                               {/* #341 lát 4d — mũi tiêm lẻ điều dưỡng ghi "Không tiêm được": chờ hoàn tiền, hoặc đã hoàn hết phần tiền của dòng. */}
                               {line.lineSource === 'VACCINATION' && line.vaccinationItemStatus === 'NOT_GIVEN' && (
@@ -730,17 +731,17 @@ export function InvoiceDetailPage() {
                                   )}
                                 </div>
                               )}
-                              <div className="text-xs text-slate-500">
+                              <div className="text-[13px] text-slate-600">
                                 {line.vaccinePackChange
                                   ? `Giá lúc bán ${formatVnd(line.vaccinePackChange.fromUnitPrice)} · giá hiện tại ${formatVnd(line.vaccinePackChange.toUnitPrice)}`
                                   : line.examTypeCode}
                               </div>
                             </td>
-                            <td className="px-3 py-3 text-center font-medium text-slate-700">{line.quantity}</td>
-                            <td className="px-3 py-3 text-right font-medium tabular-nums text-slate-700">{formatVnd(line.unitPrice)}</td>
-                            <td className="px-3 py-3 text-right font-semibold tabular-nums text-slate-900">{formatVnd(line.lineTotal)}</td>
+                            <td className={bodyCellClass('right', 'font-medium text-slate-900')}>{line.quantity}</td>
+                            <td className={bodyCellClass('right', 'whitespace-nowrap font-medium text-slate-900')}>{formatVnd(line.unitPrice)}</td>
+                            <td className={bodyCellClass('right', 'whitespace-nowrap font-semibold text-slate-900')}>{formatVnd(line.lineTotal)}</td>
                             {discountEditMode === 'PER_LINE' && (
-                              <td className="px-3 py-3">
+                              <td className={bodyCellClass('right')}>
                                 <div className="flex items-center justify-end gap-1.5">
                                   <input
                                     type="number"
@@ -772,6 +773,13 @@ export function InvoiceDetailPage() {
                     </Fragment>
                   ))}
                 </tbody>
+                <tfoot>
+                  <tr className={TABLE_FOOT_ROW_CLASS}>
+                    <td colSpan={3} className={bodyCellClass('left')}>Cộng</td>
+                    <td className={bodyCellClass('right', 'whitespace-nowrap')}>{formatVnd(lineGroups.reduce((sum, group) => sum + group.lines.reduce((s, line) => s + line.lineTotal, 0), 0))}</td>
+                    {discountEditMode === 'PER_LINE' && <td />}
+                  </tr>
+                </tfoot>
               </table>
             </div>
 

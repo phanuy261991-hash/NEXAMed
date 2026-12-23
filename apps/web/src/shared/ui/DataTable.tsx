@@ -26,6 +26,8 @@ export interface DataTableColumn<T> {
   widthClassName?: string;
   /** Chữ dài cắt bằng dấu ba chấm (cần `widthClassName` hoặc `max-w-*` để có giới hạn). */
   truncate?: boolean;
+  /** Mã, ngày, tiền, trạng thái: không xuống dòng. */
+  nowrap?: boolean;
   cell: (row: T) => ReactNode;
 }
 
@@ -47,6 +49,16 @@ export interface DataTableProps<T> {
   empty?: ReactNode;
   /** Đặt chiều cao giới hạn để bảng tự cuộn bên trong (ví dụ `max-h-[60vh]`) — tiêu đề dính trên cùng. */
   scrollClassName?: string;
+  /** Bảng chiếm hết phần cao còn lại của trang (cha là flex dọc có `min-h-0`) và tự cuộn bên trong. */
+  fill?: boolean;
+  /** Không vẽ khung ngoài: dùng khi bảng nằm trong thẻ đã có viền. */
+  bare?: boolean;
+  /** Bề rộng tối thiểu (px); khung hẹp hơn thì cuộn ngang trong khung. */
+  minWidth?: number;
+  /** Nội dung nằm dưới bảng, trong vùng cuộn (mốc cuộn tải thêm, nút "Tải thêm"). */
+  tail?: ReactNode;
+  /** Dải cố định dưới vùng cuộn, trong khung (ví dụ `InfiniteListFooter`). */
+  bottomBar?: ReactNode;
 }
 
 export function DataTable<T>({
@@ -60,6 +72,11 @@ export function DataTable<T>({
   footer,
   empty,
   scrollClassName,
+  fill,
+  bare,
+  minWidth,
+  tail,
+  bottomBar,
 }: DataTableProps<T>) {
   const clickable = onRowClick !== undefined;
   const onKeyDown = (event: KeyboardEvent<HTMLTableRowElement>, row: T) => {
@@ -70,13 +87,13 @@ export function DataTable<T>({
     }
   };
   return (
-    <div className={TABLE_FRAME_CLASS}>
-      <div className={`scroll-hover overflow-auto ${scrollClassName ?? ''}`}>
-        <table className="w-full border-collapse text-sm" aria-label={ariaLabel}>
+    <div className={[bare ? '' : TABLE_FRAME_CLASS, fill ? 'flex min-h-0 flex-1 flex-col' : ''].join(' ').trim() || undefined}>
+      <div className={`scroll-hover overflow-auto ${fill ? 'min-h-0 flex-1' : ''} ${scrollClassName ?? ''}`}>
+        <table className="w-full border-collapse text-sm" aria-label={ariaLabel} style={minWidth ? { minWidth } : undefined}>
           <thead className="sticky top-0 z-10">
             <tr className={TABLE_HEAD_ROW_CLASS}>
               {columns.map((column) => (
-                <th key={column.key} scope="col" className={headCellClass(column.align ?? 'left', column.widthClassName)}>
+                <th key={column.key} scope="col" className={headCellClass(column.align ?? 'left', [column.nowrap ? 'whitespace-nowrap' : '', column.widthClassName].filter(Boolean).join(' '))}>
                   {column.header}
                 </th>
               ))}
@@ -103,7 +120,7 @@ export function DataTable<T>({
                   {columns.map((column) => (
                     <td
                       key={column.key}
-                      className={bodyCellClass(column.align ?? 'left', `font-medium text-slate-900 ${column.truncate ? 'max-w-0 truncate' : ''}`)}
+                      className={bodyCellClass(column.align ?? 'left', `font-medium text-slate-900 ${column.truncate ? 'max-w-0 truncate' : ''} ${column.nowrap ? 'whitespace-nowrap' : ''}`)}
                     >
                       {column.cell(row)}
                     </td>
@@ -116,7 +133,7 @@ export function DataTable<T>({
             <tfoot>
               <tr className={TABLE_FOOT_ROW_CLASS}>
                 {columns.map((column) => (
-                  <td key={column.key} className={bodyCellClass(column.align ?? 'left')}>
+                  <td key={column.key} className={bodyCellClass(column.align ?? 'left', column.nowrap ? 'whitespace-nowrap' : undefined)}>
                     {footer[column.key]}
                   </td>
                 ))}
@@ -124,7 +141,9 @@ export function DataTable<T>({
             </tfoot>
           )}
         </table>
+        {tail}
       </div>
+      {bottomBar}
     </div>
   );
 }

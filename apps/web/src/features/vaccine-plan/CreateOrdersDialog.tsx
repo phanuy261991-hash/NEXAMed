@@ -15,7 +15,7 @@ import { useWarehousesQuery } from '../drug/warehouse.queries';
 import { usePurchaseOrderOptionsQuery } from '../inventory/purchase-order.queries';
 import { formatCount } from '../report/operations/operations-model';
 import { ReportGridTable } from '../report/ReportGridTable';
-import { TwoLineCell } from '../report/vaccination/VaccinationReportParts';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { PlanDialogShell } from './PlanDialogShell';
 import { useCreateVaccinePlanOrdersMutation } from './vaccine-plan.queries';
 import { groupOrders, lineAmount, orderAmount, orderDoses, sumBy, validateOrders, type OrderDraft, type OrderDraftLine, type OrderSourceLine } from './vaccine-plan-model';
@@ -168,7 +168,7 @@ function OrdersForm({ lines, estimateId, onClose, onCreated, suppliers, warehous
               minWidth={680}
               columns={[{ header: 'Vắc-xin', width: 'minmax(180px, 2fr)' }, { header: 'Số cần', align: 'right', width: '80px' }, { header: 'Số đặt', align: 'right', width: '120px' }, { header: 'Đơn giá dự kiến', align: 'right', width: '160px' }, { header: 'Thành tiền', align: 'right', width: '150px' }]}
               rows={o.lines.map((l) => [
-                <TwoLineCell key="v" main={l.vaccineName} sub={l.drugName} />,
+                <TwoLineCell truncate={false} key="v" main={l.vaccineName} sub={l.drugName} />,
                 formatCount(l.need),
                 <input
                   key="q"

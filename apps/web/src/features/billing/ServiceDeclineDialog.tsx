@@ -8,6 +8,7 @@ import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { ModalHeader } from '../../shared/ui/ModalHeader';
 import { SelectionCheckbox } from '../../shared/ui/SelectionCheckbox';
 import { Skeleton } from '../../shared/ui/Skeleton';
+import { TABLE_FRAME_CLASS, TABLE_HEAD_ROW_CLASS, bodyCellClass, bodyRowClass, headCellClass } from '../../shared/ui/table-style';
 import { Textarea } from '../../shared/ui/Textarea';
 import { formatVnd } from '../../shared/format/currency';
 import { unitLabel, useUnitNameByCode } from '../drug/useUnitNameByCode';
@@ -132,36 +133,36 @@ export function ServiceDeclineDialog({ invoice, onClose }: { invoice: Invoice; o
           {preview && preview.action !== null && items.length > 0 && (
             <>
               <p className="mb-2 text-sm font-semibold text-slate-800">Chọn dịch vụ khách không làm</p>
-              <div className="overflow-hidden rounded-lg border border-slate-200">
+              <div className={TABLE_FRAME_CLASS}>
                 <table className="w-full border-collapse text-sm">
                   <thead>
-                    <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                      <th className="w-10 py-2.5 pl-3 text-left">
+                    <tr className={TABLE_HEAD_ROW_CLASS}>
+                      <th className={headCellClass('center', 'w-12')}>
                         <SelectionCheckbox checked={allSelected} indeterminate={!allSelected && someSelected} onChange={toggleAll} ariaLabel="Chọn tất cả dịch vụ bỏ được" />
                       </th>
-                      <th className="px-2 py-2.5 text-left">Dịch vụ</th>
-                      <th className="w-52 px-2 py-2.5 text-left">Trạng thái</th>
-                      <th className="w-14 px-2 py-2.5 text-right">SL</th>
-                      <th className="w-32 py-2.5 pl-2 pr-3 text-right">{isRefund ? 'Đã thu' : 'Thành tiền'}</th>
+                      <th className={headCellClass('left')}>Dịch vụ</th>
+                      <th className={headCellClass('left', 'w-52')}>Trạng thái</th>
+                      <th className={headCellClass('right', 'whitespace-nowrap')}>Số lượng</th>
+                      <th className={headCellClass('right', 'w-32')}>{isRefund ? 'Đã thu' : 'Thành tiền'}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {items.map((item) => {
                       const isOn = selected.has(item.orderItemId);
                       return (
-                        <tr key={item.orderItemId} className={`border-b border-slate-100 last:border-0 ${isOn ? 'bg-blue-50/50' : ''}`}>
-                          <td className="py-3 pl-3">
+                        <tr key={item.orderItemId} className={bodyRowClass({ selected: isOn })}>
+                          <td className={bodyCellClass('center')}>
                             {item.declinable ? (
                               <SelectionCheckbox checked={isOn} onChange={() => toggle(item)} ariaLabel={`Chọn bỏ ${item.name}`} />
                             ) : (
                               <input type="checkbox" disabled aria-label={`${item.name} không bỏ được`} className="h-4 w-4 cursor-not-allowed rounded border-slate-300" />
                             )}
                           </td>
-                          <td className="px-2 py-3">
+                          <td className={bodyCellClass('left')}>
                             <div className={item.declinable ? 'font-semibold text-slate-900' : 'text-slate-400'}>{item.name}</div>
-                            {item.packageName && <div className="text-xs text-slate-500">trong gói {item.packageName}</div>}
+                            {item.packageName && <div className="text-[13px] text-slate-600">trong gói {item.packageName}</div>}
                           </td>
-                          <td className="px-2 py-3">
+                          <td className={bodyCellClass('left')}>
                             {item.declinable ? (
                               <span className="text-[13px] text-slate-600">{WAITING_LABEL}</span>
                             ) : (
@@ -171,8 +172,8 @@ export function ServiceDeclineDialog({ invoice, onClose }: { invoice: Invoice; o
                               </span>
                             )}
                           </td>
-                          <td className={`px-2 py-3 text-right tabular-nums ${item.declinable ? 'text-slate-700' : 'text-slate-400'}`}>{item.quantity}</td>
-                          <td className={`py-3 pl-2 pr-3 text-right tabular-nums ${item.declinable ? 'font-semibold text-slate-900' : 'text-slate-400'}`}>
+                          <td className={bodyCellClass('right', item.declinable ? 'text-slate-900' : 'text-slate-400')}>{item.quantity}</td>
+                          <td className={bodyCellClass('right', item.declinable ? 'whitespace-nowrap font-semibold text-slate-900' : 'whitespace-nowrap text-slate-400')}>
                             {item.amount === null ? <span className="text-slate-300">—</span> : formatVnd(item.amount)}
                           </td>
                         </tr>

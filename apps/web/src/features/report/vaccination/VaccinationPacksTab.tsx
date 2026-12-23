@@ -15,7 +15,8 @@ import { buildVaccinationPacksPrintSpec } from './vaccination-print-builders';
 import { DUE_FILTER_OPTIONS, dueBadge, vaccineDose } from './vaccination-report-model';
 import { exportVaccinationPacks, type VaccinationPackParams } from './vaccination-report.api';
 import { useVaccinationPacksQuery } from './vaccination-report.queries';
-import { BadgeCell, TwoLineCell } from './VaccinationReportParts';
+import { TwoLineCell } from '../../../shared/ui/TwoLineCell';
+import { BadgeCell } from './VaccinationReportParts';
 
 function kpis(report: VaccinationPackReport): ReportKpiItem[] {
   const s = report.summary;
@@ -66,9 +67,9 @@ function Body({ report }: { report: VaccinationPackReport }) {
             { header: 'Lịch hẹn', width: '84px' },
           ]}
           rows={report.dueItems.map((d) => [
-            <TwoLineCell key="p" main={d.patientName} sub={d.patientCode} />,
+            <TwoLineCell truncate={false} key="p" main={d.patientName} sub={d.patientCode} />,
             formatDobDisplay(d.patientDob),
-            d.guardianName ? <TwoLineCell key="g" main={d.guardianName} sub={d.phone} strong={false} /> : d.phone,
+            d.guardianName ? <TwoLineCell truncate={false} key="g" main={d.guardianName} sub={d.phone} strong={false} /> : d.phone,
             vaccineDose(d.vaccineName, d.doseNo),
             d.packName,
             formatDobDisplay(d.plannedDate),

@@ -3,6 +3,7 @@ import { ArrowCircleDown, ArrowCircleUp, ArrowsLeftRight, BookOpen, DownloadSimp
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { Button } from '../../shared/ui/Button';
 import { Combobox } from '../../shared/ui/Combobox';
+import { DataTable } from '../../shared/ui/DataTable';
 import { DateInput } from '../../shared/ui/DateInput';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { EmptyState } from '../../shared/ui/EmptyState';
@@ -10,6 +11,7 @@ import { Skeleton } from '../../shared/ui/Skeleton';
 import { ReportPrintAction } from '../../shared/print/ReportPrintAction';
 import { buildCashBookLedgerPrintSpec } from '../report/report-print-builders';
 import { StatCardRow } from '../../shared/ui/StatCard';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { ApiError } from '../../shared/api/client';
 import { formatVnd } from '../../shared/format/currency';
 import { getVietnamTodayDateString } from '../appointment/schedule-grid.utils';
@@ -17,10 +19,6 @@ import { BranchChip, useIsOtherBranch } from '../branch/BranchChip';
 import { useReportScope } from '../branch/useReportScope';
 import { useAuthStore } from '../auth/auth.store';
 import { useCashBookLedgerAccountsQuery, useCashBookLedgerQuery, useExportCashBookLedgerMutation } from './cash-book-ledger.queries';
-
-const GRID_COLUMNS = '130px 1.4fr 2fr 160px 160px';
-const TABLE_MIN_WIDTH_PX = 900;
-const ROW_HEIGHT_PX = 52;
 
 function formatDateShort(iso: string): string {
   const d = new Date(iso);
@@ -163,6 +161,8 @@ export function CashBookPage() {
         </div>
       )}
 
+      {cashAccountsQuery.isError && <ErrorBanner message="Không tải được danh sách quỹ." onRetry={() => void cashAccountsQuery.refetch()} />}
+
       {ledgerQuery.isError && (
         <ErrorBanner message={ledgerQuery.error instanceof ApiError ? ledgerQuery.error.message : 'Không tải được Sổ quỹ.'} onRetry={() => void ledgerQuery.refetch()} />
       )}
@@ -180,53 +180,45 @@ export function CashBookPage() {
       )}
 
       {ledgerQuery.isSuccess && ledgerQuery.data.entries.length > 0 && (
-        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-          <div role="table" aria-label="Sổ quỹ" className="scroll-hover h-full overflow-x-auto">
-            <div className="flex h-full flex-col" style={{ minWidth: TABLE_MIN_WIDTH_PX }}>
-              <div
-                role="row"
-                style={{ gridTemplateColumns: GRID_COLUMNS }}
-                className="grid flex-shrink-0 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800"
-              >
-                <div role="columnheader" className="flex items-center justify-center py-2.5">Ngày</div>
-                <div role="columnheader" className="flex items-center justify-center py-2.5">Loại chứng từ</div>
-                <div role="columnheader" className="flex items-center py-2.5">Diễn giải</div>
-                <div role="columnheader" className="flex items-center justify-center py-2.5">Số tiền</div>
-                <div role="columnheader" className="flex items-center justify-center py-2.5">Số dư luỹ kế</div>
-              </div>
-
-              <div className="scroll-hover flex-1 overflow-y-auto overflow-x-hidden">
-                {[...ledgerQuery.data.entries].reverse().map((entry) => {
-                  const meta = ENTRY_TYPE_META[entry.entryType];
-                  const Icon = meta?.icon ?? ArrowCircleDown;
-                  const isPositive = entry.amountSigned >= 0;
-                  return (
-                    <div
-                      key={entry.id}
-                      role="row"
-                      style={{ gridTemplateColumns: GRID_COLUMNS, minHeight: ROW_HEIGHT_PX }}
-                      className="grid items-center border-b border-slate-100 px-4 text-sm hover:bg-slate-50"
-                    >
-                      <div role="cell" className="text-center text-slate-600">{formatDateShort(entry.occurredAt)}</div>
-                      <div role="cell" className="flex items-center justify-center gap-1.5 truncate">
-                        <Icon size={13} weight="fill" className={`flex-shrink-0 ${isPositive ? 'text-emerald-600' : 'text-rose-600'}`} aria-hidden="true" />
-                        <span className="truncate text-slate-700">{meta?.label ?? entry.entryType}</span>
-                      </div>
-                      <div role="cell" className="min-w-0 truncate font-medium text-slate-900" title={entry.description}>
-                        {entry.description} <span className="text-xs text-slate-400">· {entry.referenceNo}</span>
-                      </div>
-                      <div role="cell" className={`text-center font-semibold tabular-nums ${isPositive ? 'text-emerald-700' : 'text-rose-700'}`}>
-                        {isPositive ? '+' : '−'}
-                        {formatVnd(Math.abs(entry.amountSigned))}
-                      </div>
-                      <div role="cell" className="text-center font-semibold tabular-nums text-slate-900">{formatVnd(entry.runningBalance)}</div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </div>
+        <DataTable
+          fill
+          minWidth={900}
+          ariaLabel="Sổ quỹ"
+          rows={[...ledgerQuery.data.entries].reverse()}
+          getRowKey={(entry) => entry.id}
+          columns={[
+            { key: 'date', header: 'Ngày', align: 'center', nowrap: true, cell: (entry) => formatDateShort(entry.occurredAt) },
+            {
+              key: 'type',
+              header: 'Loại chứng từ',
+              nowrap: true,
+              cell: (entry) => {
+                const meta = ENTRY_TYPE_META[entry.entryType];
+                const Icon = meta?.icon ?? ArrowCircleDown;
+                return (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Icon size={14} weight="fill" className={`flex-shrink-0 ${entry.amountSigned >= 0 ? 'text-emerald-600' : 'text-rose-600'}`} aria-hidden="true" />
+                    {meta?.label ?? entry.entryType}
+                  </span>
+                );
+              },
+            },
+            { key: 'description', header: 'Diễn giải', widthClassName: 'w-[42%]', truncate: true, cell: (entry) => <TwoLineCell main={entry.description} sub={entry.referenceNo} /> },
+            {
+              key: 'amount',
+              header: 'Số tiền',
+              align: 'right',
+              nowrap: true,
+              cell: (entry) => (
+                <span className={`font-semibold ${entry.amountSigned >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                  {entry.amountSigned >= 0 ? '+' : '−'}
+                  {formatVnd(Math.abs(entry.amountSigned))}
+                </span>
+              ),
+            },
+            { key: 'balance', header: 'Số dư luỹ kế', align: 'right', nowrap: true, cell: (entry) => <span className="font-semibold">{formatVnd(entry.runningBalance)}</span> },
+          ]}
+        />
       )}
     </div>
   );

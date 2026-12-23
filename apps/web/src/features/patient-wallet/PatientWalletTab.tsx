@@ -6,6 +6,7 @@ import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { Button } from '../../shared/ui/Button';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
+import { DataTable } from '../../shared/ui/DataTable';
 import { StatusBadge, type StatusBadgeTone } from '../../shared/ui/StatusBadge';
 import { formatVnd } from '../../shared/format/currency';
 import { useHasPermission } from '../auth/usePermission';
@@ -141,7 +142,7 @@ export function PatientWalletTab({ patientId }: { patientId: string }) {
         <div className="flex flex-col justify-center gap-1.5 rounded-[10px] border border-slate-200 bg-white p-3.5 shadow-sm">
           <span className="text-[13px] font-semibold uppercase tracking-wide text-slate-500">Giao dịch gần nhất</span>
           <span className="text-[19px] font-semibold text-slate-900">{wallet?.lastTransactionAt ? formatWalletDate(wallet.lastTransactionAt) : '—'}</span>
-          <span className="truncate text-sm font-medium text-slate-600">{transactions[0] ? walletTransactionDescription(transactions[0]) : 'Chưa có giao dịch'}</span>
+          <span className="truncate text-sm font-medium text-slate-600" title={transactions[0] ? walletTransactionDescription(transactions[0]) : undefined}>{transactions[0] ? walletTransactionDescription(transactions[0]) : 'Chưa có giao dịch'}</span>
         </div>
       </div>
 
@@ -160,45 +161,41 @@ export function PatientWalletTab({ patientId }: { patientId: string }) {
         ) : transactions.length === 0 ? (
           <p className="px-5 py-8 text-center text-sm text-slate-500">Chưa có giao dịch nào.</p>
         ) : (
-          <div className="scroll-hover overflow-x-auto">
-            <table className="w-full border-collapse text-sm">
-              <thead>
-                <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                  <th className="px-3 py-2.5 text-center">Thời gian</th>
-                  <th className="px-3 py-2.5 text-center">Chứng từ</th>
-                  <th className="px-3 py-2.5 text-center">Loại</th>
-                  <th className="px-3 py-2.5 text-left">Nội dung</th>
-                  <th className="px-3 py-2.5 text-right">Biến động</th>
-                  <th className="px-3 py-2.5 text-right">Số dư sau</th>
-                  <th className="px-3 py-2.5 text-left">Người thực hiện</th>
-                </tr>
-              </thead>
-              <tbody>
-                {transactions.map((tx) => {
+          <DataTable
+            bare
+            ariaLabel="Lịch sử giao dịch ví"
+            rows={transactions}
+            getRowKey={(tx) => tx.id}
+            columns={[
+              { key: 'time', header: 'Thời gian', align: 'center', nowrap: true, cell: (tx) => formatWalletDateTime(tx.createdAt) },
+              { key: 'document', header: 'Chứng từ', align: 'center', nowrap: true, cell: (tx) => <WalletTxDocument tx={tx} /> },
+              {
+                key: 'type',
+                header: 'Loại',
+                align: 'center',
+                nowrap: true,
+                cell: (tx) => {
                   const meta = walletTransactionMeta(tx);
-                  const isCredit = isWalletCredit(tx.type);
-                  return (
-                    <tr key={tx.id} className="border-b border-slate-100 font-medium last:border-0">
-                      <td className="whitespace-nowrap px-3 py-3 text-center text-slate-700">{formatWalletDateTime(tx.createdAt)}</td>
-                      <td className="whitespace-nowrap px-3 py-3 text-center">
-                        <WalletTxDocument tx={tx} />
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-3 text-center">
-                        <StatusBadge tone={BADGE_TONE_MAP[meta.badgeTone]}>{meta.label}</StatusBadge>
-                      </td>
-                      <td className="px-3 py-3 text-left text-slate-700">{walletTransactionDescription(tx)}</td>
-                      <td className={`whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums ${isCredit ? 'text-emerald-700' : 'text-rose-600'}`}>
-                        {isCredit ? '+' : '−'}
-                        {formatVnd(tx.amount)}
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums text-slate-900">{formatVnd(tx.balanceAfter)}</td>
-                      <td className="whitespace-nowrap px-3 py-3 text-left text-slate-700">{tx.createdByName}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                  return <StatusBadge tone={BADGE_TONE_MAP[meta.badgeTone]}>{meta.label}</StatusBadge>;
+                },
+              },
+              { key: 'description', header: 'Nội dung', cell: (tx) => walletTransactionDescription(tx) },
+              {
+                key: 'amount',
+                header: 'Biến động',
+                align: 'right',
+                nowrap: true,
+                cell: (tx) => (
+                  <span className={`font-semibold ${isWalletCredit(tx.type) ? 'text-emerald-700' : 'text-rose-600'}`}>
+                    {isWalletCredit(tx.type) ? '+' : '−'}
+                    {formatVnd(tx.amount)}
+                  </span>
+                ),
+              },
+              { key: 'balance', header: 'Số dư sau', align: 'right', nowrap: true, cell: (tx) => <span className="font-semibold">{formatVnd(tx.balanceAfter)}</span> },
+              { key: 'actor', header: 'Người thực hiện', nowrap: true, cell: (tx) => tx.createdByName },
+            ]}
+          />
         )}
 
         {txQuery.hasNextPage && (

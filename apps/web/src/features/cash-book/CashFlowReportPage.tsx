@@ -4,6 +4,7 @@ import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { Button } from '../../shared/ui/Button';
 import { DateInput } from '../../shared/ui/DateInput';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
+import { DataTable } from '../../shared/ui/DataTable';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { ReportPrintAction } from '../../shared/print/ReportPrintAction';
 import { buildCashFlowPrintSpec } from '../report/report-print-builders';
@@ -107,88 +108,58 @@ export function CashFlowReportPage() {
           {multiBranch && (
             <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
               <div className="border-b border-slate-100 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-800">Theo chi nhánh</div>
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-600">
-                    <th className="px-4 py-2 text-left">Chi nhánh</th>
-                    <th className="px-4 py-2 text-right">Tổng thu</th>
-                    <th className="px-4 py-2 text-right">Tổng chi</th>
-                    <th className="px-4 py-2 text-right">Chênh lệch</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {reportQuery.data.byBranch.map((g) => (
-                    <tr key={g.branchId} className="border-b border-slate-50">
-                      <td className="px-4 py-2 text-left">
-                        <BranchChip name={g.branchName} />
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-2 text-right font-medium tabular-nums text-emerald-700">{formatVnd(g.totalIncome)}</td>
-                      <td className="whitespace-nowrap px-4 py-2 text-right font-medium tabular-nums text-rose-700">{formatVnd(g.totalExpense)}</td>
-                      <td className="whitespace-nowrap px-4 py-2 text-right font-semibold tabular-nums text-slate-900">{formatVnd(g.totalIncome - g.totalExpense)}</td>
-                    </tr>
-                  ))}
-                  <tr className="bg-slate-50 font-semibold">
-                    <td className="px-4 py-2 text-left text-slate-800">Cộng {reportQuery.data.byBranch.length} chi nhánh</td>
-                    <td className="px-4 py-2 text-right tabular-nums text-slate-900">{formatVnd(reportQuery.data.totalIncome)}</td>
-                    <td className="px-4 py-2 text-right tabular-nums text-slate-900">{formatVnd(reportQuery.data.totalExpense)}</td>
-                    <td className="px-4 py-2 text-right tabular-nums text-slate-900">{formatVnd(reportQuery.data.totalIncome - reportQuery.data.totalExpense)}</td>
-                  </tr>
-                </tbody>
-              </table>
+              <DataTable
+                bare
+                ariaLabel="Theo chi nhánh"
+                rows={reportQuery.data.byBranch}
+                getRowKey={(g) => g.branchId}
+                columns={[
+                  { key: 'branch', header: 'Chi nhánh', cell: (g) => <BranchChip name={g.branchName} /> },
+                  { key: 'income', header: 'Tổng thu', align: 'right', nowrap: true, cell: (g) => <span className="text-emerald-700">{formatVnd(g.totalIncome)}</span> },
+                  { key: 'expense', header: 'Tổng chi', align: 'right', nowrap: true, cell: (g) => <span className="text-rose-700">{formatVnd(g.totalExpense)}</span> },
+                  { key: 'net', header: 'Chênh lệch', align: 'right', nowrap: true, cell: (g) => <span className="font-semibold">{formatVnd(g.totalIncome - g.totalExpense)}</span> },
+                ]}
+                footer={{
+                  branch: `Cộng ${reportQuery.data.byBranch.length} chi nhánh`,
+                  income: formatVnd(reportQuery.data.totalIncome),
+                  expense: formatVnd(reportQuery.data.totalExpense),
+                  net: formatVnd(reportQuery.data.totalIncome - reportQuery.data.totalExpense),
+                }}
+              />
             </div>
           )}
 
           <div className={`grid grid-cols-1 gap-4 ${multiBranch ? '' : 'xl:grid-cols-2'}`}>
             <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
               <div className="border-b border-slate-100 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-800">Theo Loại thu chi</div>
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-600">
-                    <th className="px-4 py-2 text-left">Loại thu chi</th>
-                    <th className="px-4 py-2 text-right">Tổng thu</th>
-                    <th className="px-4 py-2 text-right">Tổng chi</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {reportQuery.data.byType.map((g) => (
-                    <tr key={g.key} className="border-b border-slate-50 last:border-0">
-                      <td className="px-4 py-2 font-medium text-slate-800">{g.label}</td>
-                      <td className="whitespace-nowrap px-4 py-2 text-right font-medium tabular-nums text-emerald-700">{g.totalIncome > 0 ? formatVnd(g.totalIncome) : '—'}</td>
-                      <td className="whitespace-nowrap px-4 py-2 text-right font-medium tabular-nums text-rose-700">{g.totalExpense > 0 ? formatVnd(g.totalExpense) : '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <DataTable
+                bare
+                ariaLabel="Theo loại thu chi"
+                rows={reportQuery.data.byType}
+                getRowKey={(g) => g.key}
+                columns={[
+                  { key: 'label', header: 'Loại thu chi', cell: (g) => g.label },
+                  { key: 'income', header: 'Tổng thu', align: 'right', nowrap: true, cell: (g) => <span className="text-emerald-700">{g.totalIncome > 0 ? formatVnd(g.totalIncome) : '—'}</span> },
+                  { key: 'expense', header: 'Tổng chi', align: 'right', nowrap: true, cell: (g) => <span className="text-rose-700">{g.totalExpense > 0 ? formatVnd(g.totalExpense) : '—'}</span> },
+                ]}
+              />
             </div>
 
             <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
               <div className="border-b border-slate-100 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-800">Theo Quỹ</div>
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-600">
-                    <th className="px-4 py-2 text-left">Quỹ</th>
-                    {multiBranch && <th className="px-4 py-2 text-left">Chi nhánh</th>}
-                    <th className="px-4 py-2 text-right">Tổng thu</th>
-                    <th className="px-4 py-2 text-right">Tổng chi</th>
-                    <th className="px-4 py-2 text-right">Tồn quỹ</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {reportQuery.data.byAccount.map((g) => (
-                    <tr key={g.key} className="border-b border-slate-50 last:border-0">
-                      <td className="px-4 py-2 font-medium text-slate-800">{g.label}</td>
-                      {multiBranch && (
-                        <td className="px-4 py-2 text-left">
-                          <BranchChip name={g.branchName} />
-                        </td>
-                      )}
-                      <td className="whitespace-nowrap px-4 py-2 text-right font-medium tabular-nums text-emerald-700">{g.totalIncome > 0 ? formatVnd(g.totalIncome) : '—'}</td>
-                      <td className="whitespace-nowrap px-4 py-2 text-right font-medium tabular-nums text-rose-700">{g.totalExpense > 0 ? formatVnd(g.totalExpense) : '—'}</td>
-                      <td className="whitespace-nowrap px-4 py-2 text-right font-semibold tabular-nums text-slate-900">{formatVnd(g.closingBalance)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <DataTable
+                bare
+                ariaLabel="Theo quỹ"
+                rows={reportQuery.data.byAccount}
+                getRowKey={(g) => g.key}
+                columns={[
+                  { key: 'label', header: 'Quỹ', cell: (g) => g.label },
+                  ...(multiBranch ? [{ key: 'branch', header: 'Chi nhánh', cell: (g: { branchName: string }) => <BranchChip name={g.branchName} /> }] : []),
+                  { key: 'income', header: 'Tổng thu', align: 'right', nowrap: true, cell: (g) => <span className="text-emerald-700">{g.totalIncome > 0 ? formatVnd(g.totalIncome) : '—'}</span> },
+                  { key: 'expense', header: 'Tổng chi', align: 'right', nowrap: true, cell: (g) => <span className="text-rose-700">{g.totalExpense > 0 ? formatVnd(g.totalExpense) : '—'}</span> },
+                  { key: 'closing', header: 'Tồn quỹ', align: 'right', nowrap: true, cell: (g) => <span className="font-semibold">{formatVnd(g.closingBalance)}</span> },
+                ]}
+              />
             </div>
           </div>
         </>

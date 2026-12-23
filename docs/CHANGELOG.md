@@ -2,6 +2,13 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 23/12/2026 — Bảng danh sách kiểu mới, đợt 1 nhóm tiền (#340)
+
+- 24 bảng ở Thu ngân, Ca thu ngân, Sổ quỹ & Thu chi, Ví, Công nợ NCC và Quỹ chuyển sang `DataTable`/`table-style.ts`. Bảng quá 7 cột được gộp thành ô hai dòng, không bỏ thông tin. Chi tiết hoá đơn có dòng "Cộng".
+- Dùng chung: `DataTable` thêm `fill`, `bare`, `minWidth`, `tail`, `bottomBar`, cột `nowrap`; mới `TwoLineCell`, `selectionColumn`.
+- Sửa lỗi có sẵn: Sổ quỹ không báo gì khi không tải được danh sách quỹ; danh sách Ví hiện "Chưa có bệnh nhân nào" cùng lúc với thông báo lỗi.
+- Kịch bản kiểm mới `money-table-check.cjs` (chỉ đọc). Chỉ đổi web, không migration, chưa có trong `0.10.3`.
+
 ## 22/12/2026 (phần 6) — Kế hoạch vắc-xin tính theo lô, đồng bộ bảng báo cáo (#345)
 
 - Liều hết hạn trước khi dùng tới không còn được tính là dùng được: áp cho số cần đặt, bảng dự toán, "Còn bán được" và hai cảnh báo thiếu hàng. Màn, hộp chi tiết và Excel báo số liều sẽ hết hạn. Không migration.
