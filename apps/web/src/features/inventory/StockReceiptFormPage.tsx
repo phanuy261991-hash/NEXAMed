@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { makeDraftId as makeKey } from '../../shared/make-draft-id';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { CaretDown, CaretRight, Copy, MagnifyingGlass, PencilSimple, Plus, Trash, Warning } from '@phosphor-icons/react';
+import { Copy, MagnifyingGlass, PencilSimple, Plus, Warning } from '@phosphor-icons/react';
 import type { CreateStockReceiptRequest, DiscountType, DrugSummary, StockReceiptDetail, StockReceiptLine, StockReceiptType } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
@@ -11,6 +11,8 @@ import { PrintButton } from '../../shared/print/PrintButton';
 import { Combobox } from '../../shared/ui/Combobox';
 import { DateInput } from '../../shared/ui/DateInput';
 import { EmptyState } from '../../shared/ui/EmptyState';
+import { ENTRY_TABLE_HEAD_ROW_CLASS, TABLE_BODY_ROW_CLASS, entryCellClass } from '../../shared/ui/table-style';
+import { DrugGroupRow, RemoveLineButton } from './line-cells';
 import { RecordLoadError } from '../../shared/ui/RecordLoadError';
 import { MoneyInput } from '../../shared/ui/MoneyInput';
 import { Skeleton } from '../../shared/ui/Skeleton';
@@ -598,13 +600,8 @@ export function StockReceiptFormPage() {
   // Cột "Chiết khấu" trong bảng dòng hàng — CHỈ hiện khi chế độ "Từng dòng" đang chọn, đúng khuôn
   // cột "Chiết khấu" của `InvoiceDetailPage.tsx` (chỉ hiện khi `discountEditMode==='PER_LINE'`).
   const showLineDiscountCol = receiptType === 'PURCHASE' && discountMode === 'PER_LINE';
-  // `minmax(180px, 1.8fr)` (thay `1.8fr` thuần) — đảm bảo cột tên KHÔNG BAO GIỜ bị bóp dưới 180px
-  // khi khung trái hẹp (cột phải 380px cạnh tranh không gian, #194), NHƯNG không ép cả bảng phải
-  // rộng hơn mức cần thiết như `minWidth` cố định cũ (gây lệch, đẩy cột phải ra ngoài màn hình) —
-  // bảng tự vừa khít khi đủ chỗ, chỉ cuộn ngang khi thật sự không đủ 180px cho cột tên.
-  const lineGridCols = ['minmax(130px, 1.8fr)', '84px', ...(showOrderCol ? ['110px'] : []), '84px', '104px', '104px', '128px', '128px', ...(showLineDiscountCol ? ['100px'] : []), '120px', ...(!readOnly ? ['44px'] : [])].join(' ');
-  // Tổng bề ngang TỐI THIỂU của mọi cột + lề `px-4` — khung bảng nhỏ hơn mức này thì CUỘN NGANG cả tiêu đề lẫn thân bảng (thân có `overflow-x-hidden` nên trước đây cắt mất cột "Thành tiền" ở màn ≤1024px).
-  const lineMinWidth = 130 + 84 + (showOrderCol ? 110 : 0) + 84 + 104 * 2 + 128 * 2 + (showLineDiscountCol ? 100 : 0) + 120 + (!readOnly ? 44 : 0) + 32;
+  // Khung hẹp hơn tổng cột thì bảng cuộn ngang bên trong, cả tiêu đề lẫn thân.
+  const lineMinWidth = 1060 + (showOrderCol ? 96 : 0) + (showLineDiscountCol ? 96 : 0);
 
   return (
     <div className="flex h-full flex-col gap-3 p-3">
@@ -669,7 +666,7 @@ export function StockReceiptFormPage() {
           Thanh toán (Công nợ NCC, #180/#182) xếp DỌC, CHỈ hiện với "Nhập nhà cung cấp". ============ */}
       {/* `minmax(0,1fr)` (KHÔNG phải `1fr` thuần) — CSS Grid mặc định không cho track co dưới kích
           thước nội dung tối thiểu (`min-width: auto` ngầm định). Bảng bên trong có nội dung tối
-          thiểu ~1020px (do `minmax(180px,...)` ở `lineGridCols`); nếu khung trái hẹp hơn, thiếu
+          thiểu `lineMinWidth`; nếu khung trái hẹp hơn, thiếu
           `minmax(0,...)` sẽ khiến CẢ LƯỚI 2 CỘT tràn ra ngoài (cuộn ở cấp trang, kéo lệch luôn cột
           phải) thay vì chỉ cuộn NỘI BỘ trong bảng (`overflow-x-auto` đã có sẵn) — đúng lỗi "lệch
           khung thanh toán" phản hồi trực tiếp. */}
@@ -732,196 +729,100 @@ export function StockReceiptFormPage() {
             </div>
           )}
 
-          <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-slate-400 bg-white">
             {lines.length === 0 ? (
               <EmptyState icon={Warning} title="Chưa có dòng hàng nào" description={readOnly ? 'Phiếu này không có dòng hàng.' : 'Gõ tên thuốc/vật tư ở ô trên để thêm dòng hàng.'} />
             ) : (
-          <div role="table" aria-label="Dòng hàng" className="scroll-hover h-full overflow-x-auto">
-            {/* Không còn ép `minWidth` cố định (từng thử 900 rồi 1200 — cả hai đều ép bảng rộng hơn
-                mức cần thiết, đẩy cột phải/sidebar ra ngoài màn hình, phản hồi trực tiếp "bị lệch
-                phải cuộn"). `minmax(180px, 1.8fr)` ở `lineGridCols` đã tự đảm bảo cột tên không bị
-                bóp — bảng tự vừa khít khi đủ chỗ, CHỈ cuộn ngang khi khung thật sự hẹp hơn tổng độ
-                rộng tối thiểu của mọi cột cộng lại (CSS Grid tự tính, không cần khai tay ở đây). */}
-            <div className="flex h-full flex-col" style={{ minWidth: lineMinWidth }}>
-              <div
-                role="row"
-                style={{ gridTemplateColumns: lineGridCols }}
-                className="grid flex-shrink-0 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800"
-              >
-                <div role="columnheader" className="py-2.5 text-left">Thuốc / vật tư</div>
-                <div role="columnheader" className="py-2.5 text-center">Đơn vị</div>
-                {showOrderCol && <div role="columnheader" className="py-2.5 text-center">Còn thiếu theo đơn</div>}
-                <div role="columnheader" className="py-2.5 text-center">{purchaseOrderId ? 'Số nhận' : 'Số lượng'}</div>
-                <div role="columnheader" className="py-2.5 text-center">{purchaseOrderId ? 'Đơn giá nhập' : 'Giá vốn'}</div>
-                <div role="columnheader" className="py-2.5 text-center">Số lô</div>
-                <div role="columnheader" className="py-2.5 text-center">Ngày SX</div>
-                <div role="columnheader" className="py-2.5 text-center">Hạn dùng</div>
-                {showLineDiscountCol && <div role="columnheader" className="py-2.5 text-center">Chiết khấu</div>}
-                <div role="columnheader" className="py-2.5 text-center">Thành tiền</div>
-                {!readOnly && <div role="columnheader" className="py-2.5" />}
-              </div>
-              <div className="scroll-hover flex-1 overflow-y-auto overflow-x-hidden">
+          <div className="scroll-hover min-h-0 flex-1 overflow-auto">
+            <table className="w-full border-collapse text-sm" aria-label="Dòng hàng" style={{ minWidth: lineMinWidth }}>
+              <thead className="sticky top-0 z-10">
+                <tr className={ENTRY_TABLE_HEAD_ROW_CLASS}>
+                  <th scope="col" className={entryCellClass('center', 'w-[12%]')}>Đơn vị</th>
+                  {showOrderCol && <th scope="col" className={entryCellClass('right', 'w-[9%]')}>Còn thiếu theo đơn</th>}
+                  <th scope="col" className={entryCellClass('right', 'w-[9%]')}>{purchaseOrderId ? 'Số nhận' : 'Số lượng'}</th>
+                  <th scope="col" className={entryCellClass('right', 'w-[13%]')}>{purchaseOrderId ? 'Đơn giá nhập' : 'Giá vốn'}</th>
+                  <th scope="col" className={entryCellClass('left', 'w-[12%]')}>Số lô</th>
+                  <th scope="col" className={entryCellClass('center', 'w-[15%]')}>Ngày SX</th>
+                  <th scope="col" className={entryCellClass('center', 'w-[15%]')}>Hạn dùng</th>
+                  {showLineDiscountCol && <th scope="col" className={entryCellClass('right', 'w-[9%]')}>Chiết khấu (%)</th>}
+                  <th scope="col" className={entryCellClass('right', 'whitespace-nowrap')}>Thành tiền</th>
+                  {!readOnly && <th scope="col" className={entryCellClass('center', 'w-12')}><span className="sr-only">Thao tác</span></th>}
+                </tr>
+              </thead>
+              <tbody>
                 {lineGroups.map((group) => {
                   const head = group[0]!;
-                  const collapsible = group.length > 1;
-                  const collapsed = collapsible && isCollapsed(head.drugId);
+                  const collapsed = group.length > 1 && isCollapsed(head.drugId);
                   return (
-                    <div key={head.drugId}>
-                      <div
-                        role="row"
-                        style={{ gridTemplateColumns: lineGridCols, minHeight: 40 }}
-                        className="grid items-center border-b border-slate-100 bg-slate-50/70 px-4 text-sm"
-                      >
-                        <div role="cell" className="flex min-w-0 items-center gap-1.5 truncate font-medium text-slate-900" title={head.drugName}>
-                          {collapsible && (
-                            <button
-                              type="button"
-                              onClick={() => toggleGroup(head.drugId)}
-                              aria-label={collapsed ? `Xổ ra ${head.drugName}` : `Thu gọn ${head.drugName}`}
-                              aria-expanded={!collapsed}
-                              className="flex-shrink-0 text-slate-400 hover:text-slate-700"
-                            >
-                              {collapsed ? <CaretRight size={13} weight="bold" aria-hidden="true" /> : <CaretDown size={13} weight="bold" aria-hidden="true" />}
-                            </button>
-                          )}
-                          <span className="truncate">
-                            {head.drugName} <span className="text-xs font-medium text-slate-400">({head.drugCode})</span>
-                          </span>
-                          {collapsible && <span className="flex-shrink-0 text-xs font-semibold text-blue-600">· {group.length} lô</span>}
-                        </div>
-                        <div role="cell" style={{ gridColumn: `span ${(showLineDiscountCol ? 8 : 7) + (showOrderCol ? 1 : 0)}` }} />
-                        {!readOnly && (
-                          <div role="cell" className="text-center">
-                            {head.isBatchManaged && (
-                              <button
-                                type="button"
-                                onClick={() => addBatchLine(head.drugId)}
-                                aria-label={`Thêm lô cho ${head.drugName}`}
-                                title="Thêm lô"
-                                className="rounded-full p-1 text-blue-600 hover:bg-blue-50"
-                              >
-                                <Plus size={15} weight="bold" aria-hidden="true" />
-                              </button>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                      {!collapsed && group.map((l) => (
-                        <div
-                          key={l.key}
-                          role="row"
-                          style={{ gridTemplateColumns: lineGridCols, minHeight: 56 }}
-                          className="grid items-center border-b border-slate-100 px-4 text-sm"
-                        >
-                          <div role="cell" className="min-w-0 pl-3 text-slate-300">↳</div>
-                          <div role="cell" className="px-1">
-                            {readOnly ? (
-                              <div className="text-center">{unitLabel(unitNameByCode, l.unitCode)}</div>
-                            ) : (
-                              <Combobox
-                                id={`unit-${l.key}`}
-                                value={l.unitCode}
-                                onChange={(v) => updateLine(l.key, { unitCode: v })}
-                                options={l.unitOptions.map((u) => ({ value: u, label: unitLabel(unitNameByCode, u) }))}
-                              />
-                            )}
-                          </div>
-                          {showOrderCol && (
-                            <div role="cell" className="px-1 text-center font-medium tabular-nums text-slate-600">{orderRemainingOf(l.purchaseOrderLineId) ?? '—'}</div>
-                          )}
-                          <div role="cell" className="px-1">
-                            {readOnly ? (
-                              <div className="text-center tabular-nums">{l.quantity}</div>
-                            ) : (
-                              <input
-                                type="number"
-                                min={1}
-                                value={l.quantity}
-                                onChange={(e) => updateLine(l.key, { quantity: e.target.value })}
-                                className="w-full rounded-md border border-slate-300 px-1.5 py-1.5 text-center text-sm font-semibold text-slate-900"
-                              />
-                            )}
-                            <BaseQuantityHint drugId={l.drugId} unitCode={l.unitCode} quantity={l.quantity} className="mt-0.5 text-center text-xs font-medium tabular-nums text-slate-500" />
-                          </div>
-                          <div role="cell" className="px-1">
-                            {readOnly ? (
-                              <div className="text-center tabular-nums">{formatVnd(l.unitCost ?? 0)}</div>
-                            ) : (
-                              <MoneyInput
-                                id={`unit-cost-${l.key}`}
-                                value={l.unitCost}
-                                onChange={(v) => updateLine(l.key, { unitCost: v })}
-                                className="w-full rounded-md border border-slate-300 px-1.5 py-1.5 text-center text-sm font-semibold text-slate-900"
-                              />
-                            )}
-                          </div>
-                          <div role="cell" className="px-1">
-                            {readOnly ? (
-                              <div className="text-center">{l.batchNo || '—'}</div>
-                            ) : (
-                              <input
-                                type="text"
-                                value={l.batchNo}
-                                onChange={(e) => updateLine(l.key, { batchNo: e.target.value })}
-                                className="w-full rounded-md border border-slate-300 px-1.5 py-1.5 text-center text-sm font-semibold text-slate-900"
-                              />
-                            )}
-                          </div>
-                          <div role="cell" className="px-1">
-                            {readOnly ? (
-                              <div className="text-center">{l.manufactureDate ? formatDobDisplay(l.manufactureDate) : '—'}</div>
-                            ) : (
-                              <>
-                                <DateInput id={`manufacture-${l.key}`} value={l.manufactureDate} onChange={(v) => updateLine(l.key, { manufactureDate: v })} dense />
-                                {manufactureIssueOf(l) && <div className="mt-0.5 text-center text-xs font-semibold text-rose-600">{MANUFACTURE_DATE_ISSUE_MESSAGES[manufactureIssueOf(l)!]}</div>}
-                              </>
-                            )}
-                          </div>
-                          <div role="cell" className="px-1">
-                            {readOnly ? (
-                              <div className="text-center">{l.expiryDate ? formatDobDisplay(l.expiryDate) : '—'}</div>
-                            ) : (
-                              <DateInput id={`expiry-${l.key}`} value={l.expiryDate} onChange={(v) => updateLine(l.key, { expiryDate: v })} dense />
-                            )}
-                          </div>
-                          {showLineDiscountCol && (
-                            <div role="cell" className="px-1">
-                              {readOnly ? (
-                                <div className="text-center tabular-nums">{l.discountValue ? `${l.discountValue}%` : '—'}</div>
-                              ) : (
-                                <input
-                                  type="number"
-                                  min={0}
-                                  max={100}
-                                  value={l.discountValue}
-                                  onChange={(e) => updateLine(l.key, { discountValue: e.target.value })}
-                                  placeholder="0"
-                                  className="w-full rounded-md border border-slate-300 px-1.5 py-1.5 text-center text-sm font-semibold text-slate-900"
-                                />
+                    <Fragment key={head.drugId}>
+                      <DrugGroupRow
+                        name={head.drugName}
+                        code={head.drugCode}
+                        batchCount={group.length}
+                        collapsed={collapsed}
+                        onToggle={() => toggleGroup(head.drugId)}
+                        colSpan={7 + (showOrderCol ? 1 : 0) + (showLineDiscountCol ? 1 : 0)}
+                        editable={!readOnly}
+                        onAddBatch={head.isBatchManaged ? () => addBatchLine(head.drugId) : undefined}
+                        addLabel="Thêm lô"
+                      />
+                      {!collapsed &&
+                        group.map((l) => {
+                          const manufactureIssue = manufactureIssueOf(l);
+                          const lineAmount = (Number(l.quantity) || 0) * (l.unitCost ?? 0);
+                          const lineDiscount = showLineDiscountCol ? previewDiscountAmount(lineAmount, Number(l.discountValue) > 0 ? 'PERCENT' : null, Number(l.discountValue) || 0) : 0;
+                          return (
+                            <tr key={l.key} className={`${TABLE_BODY_ROW_CLASS} text-slate-900`}>
+                              <td className={entryCellClass('center')}>
+                                {readOnly ? unitLabel(unitNameByCode, l.unitCode) : <Combobox id={`unit-${l.key}`} value={l.unitCode} onChange={(v) => updateLine(l.key, { unitCode: v })} options={l.unitOptions.map((u) => ({ value: u, label: unitLabel(unitNameByCode, u) }))} />}
+                              </td>
+                              {showOrderCol && <td className={entryCellClass('right', 'text-slate-700')}>{orderRemainingOf(l.purchaseOrderLineId) ?? '—'}</td>}
+                              <td className={entryCellClass('right')}>
+                                {readOnly ? l.quantity : <input type="number" min={1} value={l.quantity} aria-label={`Số lượng ${l.drugName}`} onChange={(e) => updateLine(l.key, { quantity: e.target.value })} className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-right text-sm font-semibold tabular-nums text-slate-900" />}
+                                <BaseQuantityHint drugId={l.drugId} unitCode={l.unitCode} quantity={l.quantity} className="mt-0.5 text-right text-xs font-medium tabular-nums text-slate-500" />
+                              </td>
+                              <td className={entryCellClass('right')}>
+                                {readOnly ? formatVnd(l.unitCost ?? 0) : <MoneyInput id={`unit-cost-${l.key}`} value={l.unitCost} onChange={(v) => updateLine(l.key, { unitCost: v })} className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-right text-sm font-semibold tabular-nums text-slate-900" />}
+                              </td>
+                              <td className={entryCellClass('left')}>
+                                {readOnly ? l.batchNo || '—' : <input type="text" value={l.batchNo} aria-label={`Số lô ${l.drugName}`} onChange={(e) => updateLine(l.key, { batchNo: e.target.value })} className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm font-semibold text-slate-900" />}
+                              </td>
+                              <td className={entryCellClass('center')}>
+                                {readOnly ? (
+                                  l.manufactureDate ? formatDobDisplay(l.manufactureDate) : '—'
+                                ) : (
+                                  <>
+                                    <DateInput id={`manufacture-${l.key}`} value={l.manufactureDate} onChange={(v) => updateLine(l.key, { manufactureDate: v })} dense />
+                                    {manufactureIssue && <div className="mt-0.5 text-xs font-semibold text-rose-600">{MANUFACTURE_DATE_ISSUE_MESSAGES[manufactureIssue]}</div>}
+                                  </>
+                                )}
+                              </td>
+                              <td className={entryCellClass('center')}>
+                                {readOnly ? l.expiryDate ? formatDobDisplay(l.expiryDate) : '—' : <DateInput id={`expiry-${l.key}`} value={l.expiryDate} onChange={(v) => updateLine(l.key, { expiryDate: v })} dense />}
+                              </td>
+                              {showLineDiscountCol && (
+                                <td className={entryCellClass('right')}>
+                                  {readOnly ? (
+                                    l.discountValue ? `${l.discountValue}%` : '—'
+                                  ) : (
+                                    <input type="number" min={0} max={100} value={l.discountValue} aria-label={`Chiết khấu ${l.drugName}`} onChange={(e) => updateLine(l.key, { discountValue: e.target.value })} placeholder="0" className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-right text-sm font-semibold tabular-nums text-slate-900" />
+                                  )}
+                                </td>
                               )}
-                            </div>
-                          )}
-                          <div role="cell" className="text-center font-semibold tabular-nums text-slate-900">
-                            {(() => {
-                              const lineAmount = (Number(l.quantity) || 0) * (l.unitCost ?? 0);
-                              const lineDiscount = showLineDiscountCol ? previewDiscountAmount(lineAmount, Number(l.discountValue) > 0 ? 'PERCENT' : null, Number(l.discountValue) || 0) : 0;
-                              return formatVnd(lineAmount - lineDiscount);
-                            })()}
-                          </div>
-                          {!readOnly && (
-                            <div role="cell" className="text-center">
-                              <button type="button" onClick={() => removeLine(l.key)} aria-label={`Xoá dòng ${l.drugName}`} className="text-rose-500 hover:text-rose-700">
-                                <Trash size={16} weight="bold" aria-hidden="true" />
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
+                              <td className={entryCellClass('right', 'whitespace-nowrap font-semibold')}>{formatVnd(lineAmount - lineDiscount)}</td>
+                              {!readOnly && (
+                                <td className={entryCellClass('center')}>
+                                  <RemoveLineButton name={l.drugName} onClick={() => removeLine(l.key)} />
+                                </td>
+                              )}
+                            </tr>
+                          );
+                        })}
+                    </Fragment>
                   );
                 })}
-              </div>
-            </div>
+              </tbody>
+            </table>
           </div>
         )}
       </div>

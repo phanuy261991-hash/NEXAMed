@@ -4,13 +4,14 @@ import { ArrowsLeftRight } from '@phosphor-icons/react';
 import type { StockRequestDetail } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
 import { Button } from '../../shared/ui/Button';
+import { DataTable } from '../../shared/ui/DataTable';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { ModalHeader } from '../../shared/ui/ModalHeader';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { unitLabel, useUnitNameByCode } from '../drug/useUnitNameByCode';
 import { useShipStockTransferMutation, useStockTransferQuery } from './inventory.queries';
 
-const GRID = 'minmax(180px,1.4fr) 70px 90px minmax(180px,1.4fr) 110px';
 
 /** "2028-03-31" -> "03-2028" (mockup màn 5b: hạn dùng theo tháng). */
 function formatExpiryMonth(iso: string | null): string {
@@ -79,28 +80,28 @@ export function StockRequestTransferResult({ transferId, request, onClose }: { t
               ))}
             </div>
 
-            <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200">
-              <div role="table" aria-label="Mặt hàng của phiếu điều chuyển" style={{ minWidth: 640 }}>
-                <div role="row" style={{ gridTemplateColumns: GRID }} className="grid gap-x-3 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                  <div role="columnheader" className="py-2.5 text-left">Mặt hàng</div>
-                  <div role="columnheader" className="py-2.5 text-center">Đơn vị</div>
-                  <div role="columnheader" className="py-2.5 text-center">Số lượng</div>
-                  <div role="columnheader" className="py-2.5 text-left">Lô gợi ý (hạn dùng gần nhất)</div>
-                  <div role="columnheader" className="py-2.5 text-center">Hạn dùng</div>
-                </div>
-                {transfer.lines.map((l) => {
-                  const unit = unitByDrug.get(l.drugId);
-                  return (
-                    <div key={l.id} role="row" style={{ gridTemplateColumns: GRID, minHeight: 48 }} className="grid items-center gap-x-3 border-b border-slate-100 px-4 text-sm last:border-b-0">
-                      <div role="cell" className="min-w-0 truncate font-semibold text-slate-900" title={l.drugName}>{l.drugName}</div>
-                      <div role="cell" className="text-center font-medium text-slate-700">{unit ? unitLabel(unitNameByCode, unit) : '—'}</div>
-                      <div role="cell" className="text-center font-semibold tabular-nums text-slate-900">{l.quantityShipped}</div>
-                      <div role="cell" className="min-w-0 truncate font-medium text-slate-800">{l.batchNo ?? (l.isBatchManaged ? '—' : 'Không quản lý theo lô')}</div>
-                      <div role="cell" className="text-center font-medium text-slate-700">{formatExpiryMonth(l.expiryDate)}</div>
-                    </div>
-                  );
-                })}
-              </div>
+            <div className="mt-3">
+              <DataTable
+                minWidth={640}
+                ariaLabel="Mặt hàng của phiếu điều chuyển"
+                rows={transfer.lines}
+                getRowKey={(l) => l.id}
+                columns={[
+                  {
+                    key: 'drug',
+                    header: 'Mặt hàng · đơn vị',
+                    widthClassName: 'w-[42%]',
+                    truncate: true,
+                    cell: (l) => {
+                      const unit = unitByDrug.get(l.drugId);
+                      return <TwoLineCell main={l.drugName} sub={unit ? unitLabel(unitNameByCode, unit) : null} />;
+                    },
+                  },
+                  { key: 'quantity', header: 'Số lượng', align: 'right', nowrap: true, cell: (l) => <span className="font-semibold">{l.quantityShipped}</span> },
+                  { key: 'batch', header: 'Lô gợi ý (hạn dùng gần nhất)', cell: (l) => l.batchNo ?? (l.isBatchManaged ? '—' : 'Không quản lý theo lô') },
+                  { key: 'expiry', header: 'Hạn dùng', align: 'center', nowrap: true, cell: (l) => formatExpiryMonth(l.expiryDate) },
+                ]}
+              />
             </div>
           </>
         )}

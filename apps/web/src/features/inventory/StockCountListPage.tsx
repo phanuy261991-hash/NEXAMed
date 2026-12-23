@@ -7,9 +7,11 @@ import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { Button } from '../../shared/ui/Button';
 import { Combobox } from '../../shared/ui/Combobox';
 import { EmptyState } from '../../shared/ui/EmptyState';
+import { DataTable } from '../../shared/ui/DataTable';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { Skeleton } from '../../shared/ui/Skeleton';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { StatusBadge, type StatusBadgeTone } from '../../shared/ui/StatusBadge';
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
 import { useHasPermission } from '../auth/usePermission';
@@ -18,9 +20,6 @@ import { useApproveStockCountMutation, useStockCountsQuery } from './inventory.q
 import { StockCountApproveReasonDialog } from './StockCountApproveReasonDialog';
 import { StockCountRejectDialog } from './StockCountRejectDialog';
 
-const GRID_COLUMNS = '150px 150px 130px 90px 110px 1fr 1fr 200px';
-const TABLE_MIN_WIDTH_PX = 1180;
-const ROW_HEIGHT_PX = 56;
 const PAGE_LIMIT = 50;
 
 const STATUS_META: Record<StockCountStatus, { label: string; tone: StatusBadgeTone }> = {
@@ -146,52 +145,43 @@ export function StockCountListPage() {
       )}
 
       {listQuery.isSuccess && items.length > 0 && (
-        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-          <div role="table" aria-label="Danh sách phiếu kiểm kê" className="scroll-hover h-full overflow-x-auto">
-            <div className="flex h-full flex-col" style={{ minWidth: TABLE_MIN_WIDTH_PX }}>
-              <div role="row" style={{ gridTemplateColumns: GRID_COLUMNS }} className="grid flex-shrink-0 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                <div role="columnheader" className="py-2.5 text-left">Mã phiếu</div>
-                <div role="columnheader" className="py-2.5 text-left">Kho</div>
-                <div role="columnheader" className="py-2.5 text-center">Ngày kiểm kê</div>
-                <div role="columnheader" className="py-2.5 text-center">Số dòng</div>
-                <div role="columnheader" className="py-2.5 text-center">Trạng thái</div>
-                <div role="columnheader" className="py-2.5 text-left">Người tạo</div>
-                <div role="columnheader" className="py-2.5 text-left">Người duyệt</div>
-                <div role="columnheader" className="py-2.5 text-center">Thao tác</div>
-              </div>
-
-              <div className="scroll-hover flex-1 overflow-y-auto overflow-x-hidden">
-                {items.map((item) => (
-                  <div key={item.id} role="row" style={{ gridTemplateColumns: GRID_COLUMNS, minHeight: ROW_HEIGHT_PX }} className="grid items-center border-b border-slate-100 px-4 text-sm hover:bg-slate-50">
-                    <div role="cell" className="truncate text-left font-semibold text-slate-800">{item.countNo}</div>
-                    <div role="cell" className="truncate text-left font-medium text-slate-900">{item.warehouseName}</div>
-                    <div role="cell" className="text-center font-medium text-slate-600">{formatDateShort(item.occurredAt)}</div>
-                    <div role="cell" className="text-center font-medium tabular-nums text-slate-900">{item.lineCount}</div>
-                    <div role="cell" className="flex justify-center">
-                      <StatusBadge tone={STATUS_META[item.status].tone}>{STATUS_META[item.status].label}</StatusBadge>
-                    </div>
-                    <div role="cell" className="min-w-0 truncate text-left font-medium text-slate-600">{item.createdByName}</div>
-                    <div role="cell" className="min-w-0 truncate text-left font-medium text-slate-600">{item.approvedByName ?? '—'}</div>
-                    <div role="cell" className="flex items-center justify-center gap-1.5">
-                      <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => navigate(`/inventory/counts/${item.id}`)} />
-                      {item.status === 'DRAFT' && (
-                        <>
-                          {canCreate && <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => navigate(`/inventory/counts/${item.id}`)} />}
-                          {canApprove && (
-                            <>
-                              <RowActionButton icon={X} label="Từ chối" tone="danger" onClick={() => setRejectTarget(item)} />
-                              <RowActionButton icon={Check} label="Duyệt" tone="success" disabled={approveMutation.isPending} onClick={() => void handleApprove(item)} />
-                            </>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
+        <DataTable
+          fill
+          minWidth={900}
+          ariaLabel="Danh sách phiếu kiểm kê"
+          rows={items}
+          getRowKey={(item) => item.id}
+          columns={[
+            { key: 'count', header: 'Phiếu kiểm kê', nowrap: true, cell: (item) => <TwoLineCell main={item.countNo} sub={formatDateShort(item.occurredAt)} /> },
+            { key: 'warehouse', header: 'Kho', widthClassName: 'w-[24%]', truncate: true, cell: (item) => <span title={item.warehouseName}>{item.warehouseName}</span> },
+            { key: 'lines', header: 'Số dòng', align: 'right', nowrap: true, cell: (item) => item.lineCount },
+            { key: 'createdBy', header: 'Người tạo', widthClassName: 'w-[18%]', truncate: true, cell: (item) => item.createdByName },
+            { key: 'approvedBy', header: 'Người duyệt', widthClassName: 'w-[18%]', truncate: true, cell: (item) => item.approvedByName ?? <span className="text-slate-400">—</span> },
+            { key: 'status', header: 'Trạng thái', align: 'center', nowrap: true, cell: (item) => <StatusBadge tone={STATUS_META[item.status].tone}>{STATUS_META[item.status].label}</StatusBadge> },
+            {
+              key: 'actions',
+              header: 'Thao tác',
+              align: 'right',
+              nowrap: true,
+              cell: (item) => (
+                <div className="flex items-center justify-end gap-1.5">
+                    <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => navigate(`/inventory/counts/${item.id}`)} />
+                    {item.status === 'DRAFT' && (
+                      <>
+                        {canCreate && <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => navigate(`/inventory/counts/${item.id}`)} />}
+                        {canApprove && (
+                          <>
+                            <RowActionButton icon={X} label="Từ chối" tone="danger" onClick={() => setRejectTarget(item)} />
+                            <RowActionButton icon={Check} label="Duyệt" tone="success" disabled={approveMutation.isPending} onClick={() => void handleApprove(item)} />
+                          </>
+                        )}
+                      </>
+                    )}
+                </div>
+              ),
+            },
+          ]}
+        />
       )}
 
       {listQuery.isSuccess && (cursorStack.length > 0 || listQuery.data.nextCursor) && (

@@ -11,11 +11,13 @@ import { CollapsibleSearch } from '../../shared/ui/CollapsibleSearch';
 import { FilterChips, FilterPopover } from '../../shared/ui/FilterPopover';
 import { formatDateStringVi } from '../encounter/follow-up-date';
 import { EmptyState } from '../../shared/ui/EmptyState';
+import { DataTable } from '../../shared/ui/DataTable';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { ReasonConfirmDialog } from '../../shared/ui/ReasonConfirmDialog';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { TabBar } from '../../shared/ui/TabBar';
 import { PrintButton } from '../../shared/print/PrintButton';
 import { ReportPrintAction } from '../../shared/print/ReportPrintAction';
@@ -36,11 +38,7 @@ import { formatDayVn } from './stock-request-meta';
 
 type View = 'mine' | 'approval';
 
-const ROW_HEIGHT_PX = 60;
 const PAGE_LIMIT = 50;
-// Cột co giãn (minmax + fr) để vừa màn 1280px; thêm tên chi nhánh dưới tên kho khi công ty có từ 2 chi nhánh (`ui-guidelines.md` mục 14/15).
-const GRID = '110px minmax(150px,1.3fr) minmax(140px,1fr) 56px 110px minmax(130px,1fr) 140px 232px';
-const MIN_WIDTH = 1190;
 
 function formatDateShort(iso: string): string {
   const vn = new Date(new Date(iso).getTime() + 7 * 60 * 60_000);
@@ -248,91 +246,85 @@ export function PurchaseOrderListPage() {
       )}
 
       {listQuery.isSuccess && items.length > 0 && (
-        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-          <div role="table" aria-label="Danh sách đơn đặt hàng NCC" className="scroll-hover h-full overflow-x-auto">
-            <div className="flex h-full flex-col" style={{ minWidth: MIN_WIDTH }}>
-              <div role="row" style={{ gridTemplateColumns: GRID }} className="grid flex-shrink-0 gap-x-3 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                <div role="columnheader" className="py-2.5 text-center">Số đơn</div>
-                <div role="columnheader" className="py-2.5 text-left">Nhà cung cấp</div>
-                <div role="columnheader" className="py-2.5 text-left">{multiBranch ? 'Kho nhận (chi nhánh)' : 'Kho nhận'}</div>
-                <div role="columnheader" className="py-2.5 text-center">Số dòng</div>
-                <div role="columnheader" className="py-2.5 text-center">Tổng dự kiến</div>
-                <div role="columnheader" className="py-2.5 text-left">Tiến độ nhận</div>
-                <div role="columnheader" className="py-2.5 text-center">Trạng thái</div>
-                <div role="columnheader" className="py-2.5 text-center">Thao tác</div>
-              </div>
-
-              <div className="scroll-hover flex-1 overflow-y-auto overflow-x-hidden">
-                {items.map((item) => {
-                  const meta = orderStatusMeta(item.status, item.requiresMainApproval);
-                  const acts = orderActionsFor(item.status);
-                  const mine = view === 'mine';
-                  const placed = canReceiveOrder(item.status) || item.status === 'RECEIVED' || item.status === 'CLOSED';
-                  const percent = item.lineCount > 0 ? Math.round((item.receivedLineCount / item.lineCount) * 100) : 0;
-                  return (
-                    <div
-                      key={item.id}
-                      role="row"
-                      style={{ gridTemplateColumns: GRID, minHeight: ROW_HEIGHT_PX }}
-                      className={`grid items-center gap-x-3 border-b border-slate-100 px-4 text-sm hover:bg-slate-50 ${item.status === 'PENDING_APPROVAL' ? 'bg-amber-50/50 hover:bg-amber-50' : ''} ${['REJECTED', 'CANCELLED', 'CLOSED'].includes(item.status) ? 'opacity-70' : ''}`}
-                    >
-                      <div role="cell" className="min-w-0 text-center">
-                        <p className="truncate font-semibold text-slate-800">{item.orderNo}</p>
-                        <p className="text-xs font-medium text-slate-500">{formatDateShort(item.createdAt)}</p>
-                      </div>
-                      <div role="cell" className="min-w-0 text-left">
-                        <p className="truncate font-semibold text-slate-900" title={item.supplierName}>{item.supplierName}</p>
-                        <p className="truncate text-xs font-medium text-slate-500">{item.expectedDate ? `Giao dự kiến ${formatDayVn(item.expectedDate)}` : item.createdByName}</p>
-                      </div>
-                      <div role="cell" className="min-w-0 text-left">
-                        <p className="truncate font-semibold text-slate-900" title={item.warehouseName}>{item.warehouseName}</p>
-                        {multiBranch && <p className="truncate text-xs font-medium text-slate-500">{item.branchName}</p>}
-                      </div>
-                      <div role="cell" className="text-center font-medium tabular-nums text-slate-900">{item.lineCount}</div>
-                      <div role="cell" className="text-center font-medium tabular-nums text-slate-900">{item.totalAmount > 0 ? formatVnd(item.totalAmount) : '—'}</div>
-                      <div role="cell" className="min-w-0 text-left">
-                        {placed ? (
-                          <>
-                            <p className="text-xs font-medium text-slate-600">
-                              {item.receivedLineCount} / {item.lineCount} dòng{item.draftReceiptCount > 0 ? ` · ${item.draftReceiptCount} phiếu nhập đang soạn` : ''}
-                            </p>
-                            <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-200">
-                              <div className="h-full bg-emerald-500" style={{ width: `${percent}%` }} />
-                            </div>
-                          </>
-                        ) : (
-                          <span className="text-xs font-medium text-slate-500">Chưa đặt</span>
-                        )}
-                      </div>
-                      <div role="cell" className="flex flex-col items-center gap-0.5">
-                        <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>
-                        {!mine && <span className="text-[11px] font-medium text-slate-500">{item.branchName}</span>}
-                      </div>
-                      <div role="cell" className="flex items-center justify-center gap-1.5">
-                        {mine && canReceipt && acts.receive && (
-                          <Button type="button" variant="info" className="px-2.5 py-1 text-xs" onClick={() => navigate(`/inventory/receipts/new?fromOrder=${item.id}`)}>
-                            <Package size={14} weight="bold" aria-hidden="true" />
-                            Nhận hàng
-                          </Button>
-                        )}
-                        <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => navigate(`/inventory/purchase-orders/${item.id}`)} />
-                        {mine && (
-                          <PrintButton
-                            documentType="PURCHASE_ORDER"
-                            onPrint={() => void printRow(item)}
-                            renderTrigger={({ onClick, disabled }) => <RowActionButton icon={Printer} label="In đơn" tone="neutral" onClick={onClick} disabled={disabled} />}
-                          />
-                        )}
-                        {mine && canCreate && acts.edit && <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => navigate(`/inventory/purchase-orders/${item.id}/edit`)} />}
-                        {mine && canCreate && acts.cancel && item.status !== 'ORDERED' && <RowActionButton icon={X} label="Huỷ đơn" tone="danger" onClick={() => setCancelTarget(item)} />}
-                      </div>
+        <DataTable
+          fill
+          minWidth={1000}
+          ariaLabel="Danh sách đơn đặt hàng NCC"
+          rows={items}
+          getRowKey={(item) => item.id}
+          rowClassName={(item) => (item.status === 'PENDING_APPROVAL' ? 'bg-amber-50/50' : ['REJECTED', 'CANCELLED', 'CLOSED'].includes(item.status) ? 'opacity-70' : undefined)}
+          columns={[
+            { key: 'order', header: 'Đơn đặt', nowrap: true, cell: (item) => <TwoLineCell main={item.orderNo} sub={formatDateShort(item.createdAt)} /> },
+            { key: 'supplier', header: 'Nhà cung cấp', widthClassName: 'w-[22%]', truncate: true, cell: (item) => <TwoLineCell main={item.supplierName} sub={item.expectedDate ? `Giao dự kiến ${formatDayVn(item.expectedDate)}` : item.createdByName} /> },
+            { key: 'warehouse', header: multiBranch ? 'Kho nhận (chi nhánh)' : 'Kho nhận', widthClassName: 'w-[17%]', truncate: true, cell: (item) => <TwoLineCell main={item.warehouseName} sub={multiBranch && item.branchName} /> },
+            { key: 'amount', header: 'Tổng dự kiến', align: 'right', nowrap: true, cell: (item) => <TwoLineCell main={item.totalAmount > 0 ? formatVnd(item.totalAmount) : '—'} sub={`${item.lineCount} dòng`} /> },
+            {
+              key: 'progress',
+              header: 'Tiến độ nhận',
+              widthClassName: 'w-[16%]',
+              cell: (item) => {
+                const placed = canReceiveOrder(item.status) || item.status === 'RECEIVED' || item.status === 'CLOSED';
+                if (!placed) return <span className="text-[13px] text-slate-600">Chưa đặt</span>;
+                const percent = item.lineCount > 0 ? Math.round((item.receivedLineCount / item.lineCount) * 100) : 0;
+                return (
+                  <>
+                    <p className="text-[13px] text-slate-600">
+                      {item.receivedLineCount} / {item.lineCount} dòng{item.draftReceiptCount > 0 ? ` · ${item.draftReceiptCount} phiếu nhập đang soạn` : ''}
+                    </p>
+                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-200">
+                      <div className="h-full bg-emerald-500" style={{ width: `${percent}%` }} />
                     </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </div>
+                  </>
+                );
+              },
+            },
+            {
+              key: 'status',
+              header: 'Trạng thái',
+              align: 'center',
+              nowrap: true,
+              cell: (item) => {
+                const meta = orderStatusMeta(item.status, item.requiresMainApproval);
+                return (
+                  <span className="inline-flex flex-col items-center gap-1">
+                    <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>
+                    {view !== 'mine' && <span className="text-[13px] text-slate-600">{item.branchName}</span>}
+                  </span>
+                );
+              },
+            },
+            {
+              key: 'actions',
+              header: 'Thao tác',
+              align: 'right',
+              nowrap: true,
+              cell: (item) => {
+                const acts = orderActionsFor(item.status);
+                const mine = view === 'mine';
+                return (
+                  <div className="flex items-center justify-end gap-1.5">
+                      {mine && canReceipt && acts.receive && (
+                        <Button type="button" variant="info" className="px-2.5 py-1 text-xs" onClick={() => navigate(`/inventory/receipts/new?fromOrder=${item.id}`)}>
+                          <Package size={14} weight="bold" aria-hidden="true" />
+                          Nhận hàng
+                        </Button>
+                      )}
+                      <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => navigate(`/inventory/purchase-orders/${item.id}`)} />
+                      {mine && (
+                        <PrintButton
+                          documentType="PURCHASE_ORDER"
+                          onPrint={() => void printRow(item)}
+                          renderTrigger={({ onClick, disabled }) => <RowActionButton icon={Printer} label="In đơn" tone="neutral" onClick={onClick} disabled={disabled} />}
+                        />
+                      )}
+                      {mine && canCreate && acts.edit && <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => navigate(`/inventory/purchase-orders/${item.id}/edit`)} />}
+                      {mine && canCreate && acts.cancel && item.status !== 'ORDERED' && <RowActionButton icon={X} label="Huỷ đơn" tone="danger" onClick={() => setCancelTarget(item)} />}
+                  </div>
+                );
+              },
+            },
+          ]}
+        />
       )}
 
       {listQuery.isSuccess && (cursorStack.length > 0 || listQuery.data.nextCursor) && (

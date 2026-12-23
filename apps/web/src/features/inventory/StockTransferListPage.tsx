@@ -1,16 +1,18 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Eye, PencilSimple, Plus, Truck, X } from '@phosphor-icons/react';
+import { Eye, PencilSimple, Plus, Truck, X } from '@phosphor-icons/react';
 import type { StockTransferStatus, StockTransferSummary } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { Button } from '../../shared/ui/Button';
 import { Combobox } from '../../shared/ui/Combobox';
 import { EmptyState } from '../../shared/ui/EmptyState';
+import { DataTable } from '../../shared/ui/DataTable';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { TabBar } from '../../shared/ui/TabBar';
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
 import { useAuthStore } from '../auth/auth.store';
@@ -23,16 +25,8 @@ import { nextTransferAction, TRANSFER_ACTION_LABEL, TRANSFER_STATUS_META, TRANSF
 
 type Direction = 'out' | 'in';
 
-const ROW_HEIGHT_PX = 60;
 const PAGE_LIMIT = 50;
 
-/** Cột theo từng chế độ xem — "Phiếu đi" (mặc định, gồm cả điều chuyển cùng chi nhánh) và "Phiếu đến" (từ chi nhánh khác). Mockup Đợt 2 màn 4. */
-// Cột co giãn (minmax + fr) thay cho px cứng: tổng tối thiểu ~890px nên vừa màn 1280px (laptop, 24 inch phóng 125%); màn rộng thì các cột dãn ra. Kiểm toàn app 16/10/2026.
-const GRID_OUT_SINGLE = '110px minmax(150px,1.1fr) minmax(170px,1fr) 100px 70px 120px minmax(150px,0.9fr)';
-const GRID_OUT_MULTI = '110px minmax(170px,1.3fr) minmax(170px,1fr) 100px 70px 120px minmax(150px,0.9fr)';
-const GRID_IN = '110px minmax(150px,1fr) minmax(130px,0.9fr) minmax(170px,1.1fr) 100px 70px minmax(140px,0.9fr)';
-const MIN_WIDTH_OUT = 1250;
-const MIN_WIDTH_IN = 1220;
 
 function formatDateShort(iso: string): string {
   const d = new Date(iso);
@@ -88,8 +82,6 @@ export function StockTransferListPage() {
     setCursorStack([]);
   }
 
-  const gridColumns = direction === 'in' ? GRID_IN : multiBranch ? GRID_OUT_MULTI : GRID_OUT_SINGLE;
-  const minWidth = direction === 'in' ? MIN_WIDTH_IN : MIN_WIDTH_OUT;
 
   return (
     <div className="flex h-full flex-col gap-2.5 p-3">
@@ -179,103 +171,93 @@ export function StockTransferListPage() {
       )}
 
       {listQuery.isSuccess && items.length > 0 && (
-        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-          <div role="table" aria-label="Danh sách phiếu điều chuyển kho" className="scroll-hover h-full overflow-x-auto">
-            <div className="flex h-full flex-col" style={{ minWidth }}>
-              <div role="row" style={{ gridTemplateColumns: gridColumns }} className="grid flex-shrink-0 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                <div role="columnheader" className="py-2.5 text-center">Số phiếu</div>
-                {direction === 'in' ? (
-                  <>
-                    <div role="columnheader" className="py-2.5 text-left">Từ chi nhánh / kho</div>
-                    <div role="columnheader" className="py-2.5 text-left">Đến kho</div>
-                  </>
-                ) : (
-                  <div role="columnheader" className="py-2.5 text-center">{multiBranch ? 'Kho nguồn → Đến chi nhánh / kho' : 'Kho nguồn → Kho đích'}</div>
-                )}
-                <div role="columnheader" className="py-2.5 text-center">Trạng thái</div>
-                <div role="columnheader" className="py-2.5 text-center">Ngày chuyển</div>
-                <div role="columnheader" className="py-2.5 text-center">Số dòng</div>
-                {direction === 'out' && <div role="columnheader" className="py-2.5 text-left">Người tạo</div>}
-                <div role="columnheader" className="py-2.5 text-center">Thao tác</div>
-              </div>
-
-              <div className="scroll-hover flex-1 overflow-y-auto overflow-x-hidden">
-                {items.map((item) => {
-                  const action = canApprove ? nextTransferAction(item, currentBranchId) : null;
-                  const needsAction = action !== null;
-                  const meta = TRANSFER_STATUS_META[item.status];
-                  const overdueDays = varianceOverdueDays(item, Date.now());
-                  const sameBranch = item.fromBranchId === item.toBranchId;
-                  return (
-                    <div
-                      key={item.id}
-                      role="row"
-                      style={{ gridTemplateColumns: gridColumns, minHeight: ROW_HEIGHT_PX }}
-                      className={`grid items-center border-b border-slate-100 px-4 text-sm hover:bg-slate-50 ${needsAction ? 'bg-amber-50/50 hover:bg-amber-50' : ''} ${item.status === 'REJECTED' ? 'opacity-70' : ''}`}
-                    >
-                      <div role="cell" className={`truncate text-center font-semibold ${item.status === 'REJECTED' ? 'text-slate-500 line-through' : 'text-slate-800'}`}>
-                        {item.transferNo}
-                      </div>
-
-                      {direction === 'in' ? (
+        <DataTable
+          fill
+          minWidth={960}
+          ariaLabel="Danh sách phiếu điều chuyển kho"
+          rows={items}
+          getRowKey={(item) => item.id}
+          rowClassName={(item) => [canApprove && nextTransferAction(item, currentBranchId) !== null ? 'bg-amber-50/50' : '', item.status === 'REJECTED' ? 'opacity-70' : ''].join(' ')}
+          columns={[
+            {
+              key: 'transfer',
+              header: 'Phiếu · ngày chuyển',
+              nowrap: true,
+              cell: (item) => (
+                <TwoLineCell
+                  main={<span className={item.status === 'REJECTED' ? 'line-through' : undefined}>{item.transferNo}</span>}
+                  sub={item.shippedAt ? formatDateShort(item.shippedAt) : item.status === 'DRAFT' ? 'Chưa chuyển' : formatDateShort(item.occurredAt)}
+                />
+              ),
+            },
+            ...(direction === 'in'
+              ? [
+                  { key: 'from', header: 'Từ chi nhánh / kho', widthClassName: 'w-[24%]', truncate: true, cell: (item: StockTransferSummary) => <TwoLineCell main={item.fromBranchName} sub={item.fromWarehouseName} /> },
+                  { key: 'to', header: 'Đến kho', widthClassName: 'w-[20%]', truncate: true, cell: (item: StockTransferSummary) => <span title={item.toWarehouseName}>{item.toWarehouseName}</span> },
+                ]
+              : [
+                  {
+                    key: 'route',
+                    header: multiBranch ? 'Kho nguồn → Đến chi nhánh / kho' : 'Kho nguồn → Kho đích',
+                    widthClassName: 'w-[34%]',
+                    truncate: true,
+                    cell: (item: StockTransferSummary) => (
+                      <TwoLineCell
+                        main={item.fromWarehouseName}
+                        sub={`→ ${!multiBranch ? item.toWarehouseName : item.fromBranchId === item.toBranchId ? `${item.toWarehouseName} (cùng chi nhánh)` : `${item.toBranchName} / ${item.toWarehouseName}`}`}
+                      />
+                    ),
+                  },
+                ]),
+            { key: 'lines', header: 'Số dòng', align: 'right', nowrap: true, cell: (item) => item.lineCount },
+            ...(direction === 'out' ? [{ key: 'createdBy', header: 'Người tạo', widthClassName: 'w-[16%]', truncate: true, cell: (item: StockTransferSummary) => item.createdByName }] : []),
+            {
+              key: 'status',
+              header: 'Trạng thái',
+              align: 'center',
+              nowrap: true,
+              cell: (item) => {
+                const overdueDays = varianceOverdueDays(item, Date.now());
+                return (
+                  <span className="inline-flex flex-col items-center gap-1">
+                    <StatusBadge tone={TRANSFER_STATUS_META[item.status].tone}>{TRANSFER_STATUS_META[item.status].label}</StatusBadge>
+                    {overdueDays !== null && <StatusBadge tone="danger">Quá hạn xử lý · {overdueDays} ngày</StatusBadge>}
+                  </span>
+                );
+              },
+            },
+            {
+              key: 'actions',
+              header: 'Thao tác',
+              align: 'right',
+              nowrap: true,
+              cell: (item) => {
+                const action = canApprove ? nextTransferAction(item, currentBranchId) : null;
+                return (
+                  <div className="flex items-center justify-end gap-1.5">
+                      <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => navigate(`/inventory/transfers/${item.id}`)} />
+                      {item.status === 'DRAFT' && (
                         <>
-                          <div role="cell" className="min-w-0 text-left">
-                            <p className="truncate font-semibold text-slate-900" title={item.fromBranchName}>{item.fromBranchName}</p>
-                            <p className="truncate text-xs font-medium text-slate-500" title={item.fromWarehouseName}>{item.fromWarehouseName}</p>
-                          </div>
-                          <div role="cell" className="min-w-0 truncate text-left font-medium text-slate-900" title={item.toWarehouseName}>{item.toWarehouseName}</div>
+                          {canCreate && <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => navigate(`/inventory/transfers/${item.id}`)} />}
+                          {canApprove && <RowActionButton icon={X} label="Từ chối" tone="danger" onClick={() => setRejectTarget(item)} />}
                         </>
-                      ) : (
-                        <div role="cell" className="flex min-w-0 items-center justify-center gap-1.5 font-medium text-slate-900">
-                          <span className="min-w-0 truncate" title={item.fromWarehouseName}>{item.fromWarehouseName}</span>
-                          <ArrowRight size={13} className="flex-shrink-0 text-slate-400" aria-hidden="true" />
-                          {multiBranch && !sameBranch ? (
-                            <span className="min-w-0 truncate" title={`${item.toBranchName} / ${item.toWarehouseName}`}>
-                              <strong>{item.toBranchName}</strong> / {item.toWarehouseName}
-                            </span>
-                          ) : (
-                            <span className="min-w-0 truncate" title={item.toWarehouseName}>
-                              {item.toWarehouseName}
-                              {multiBranch && <span className="ml-1 text-xs text-slate-400">(cùng chi nhánh)</span>}
-                            </span>
-                          )}
-                        </div>
                       )}
-
-                      <div role="cell" className="flex flex-col items-center gap-0.5">
-                        <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>
-                        {overdueDays !== null && <StatusBadge tone="danger">Quá hạn xử lý · {overdueDays} ngày</StatusBadge>}
-                      </div>
-                      <div role="cell" className="text-center font-medium text-slate-600">{item.shippedAt ? formatDateShort(item.shippedAt) : item.status === 'DRAFT' ? '—' : formatDateShort(item.occurredAt)}</div>
-                      <div role="cell" className="text-center font-medium tabular-nums text-slate-900">{item.lineCount}</div>
-                      {direction === 'out' && <div role="cell" className="min-w-0 truncate text-left font-medium text-slate-600">{item.createdByName}</div>}
-
-                      <div role="cell" className="flex items-center justify-center gap-1.5">
-                        <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => navigate(`/inventory/transfers/${item.id}`)} />
-                        {item.status === 'DRAFT' && (
-                          <>
-                            {canCreate && <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => navigate(`/inventory/transfers/${item.id}`)} />}
-                            {canApprove && <RowActionButton icon={X} label="Từ chối" tone="danger" onClick={() => setRejectTarget(item)} />}
-                          </>
-                        )}
-                        {action && (
-                          <button
-                            type="button"
-                            onClick={() => navigate(`/inventory/transfers/${item.id}`)}
-                            className="flex items-center gap-1.5 whitespace-nowrap rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
-                          >
-                            <Truck size={13} weight="bold" aria-hidden="true" />
-                            {TRANSFER_ACTION_LABEL[action]}
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </div>
+                      {action && (
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/inventory/transfers/${item.id}`)}
+                          className="flex items-center gap-1.5 whitespace-nowrap rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+                        >
+                          <Truck size={13} weight="bold" aria-hidden="true" />
+                          {TRANSFER_ACTION_LABEL[action]}
+                        </button>
+                      )}
+                  </div>
+                );
+              },
+            },
+          ]}
+        />
       )}
 
       {listQuery.isSuccess && (cursorStack.length > 0 || listQuery.data.nextCursor) && (

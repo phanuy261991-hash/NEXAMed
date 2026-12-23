@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ListPlus, MagnifyingGlass, Trash } from '@phosphor-icons/react';
+import { ListPlus, MagnifyingGlass } from '@phosphor-icons/react';
 import type { CreateStockRequestRequest, DrugSummary, StockRequestPriority } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { Button } from '../../shared/ui/Button';
 import { Combobox } from '../../shared/ui/Combobox';
 import { DateInput } from '../../shared/ui/DateInput';
+import { DataTable } from '../../shared/ui/DataTable';
 import { EmptyState } from '../../shared/ui/EmptyState';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
+import { RemoveLineButton } from './line-cells';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { RecordLoadError } from '../../shared/ui/RecordLoadError';
 import { SegmentedToggle } from '../../shared/ui/SegmentedToggle';
@@ -384,61 +387,49 @@ export function StockRequestFormPage() {
         </Button>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-slate-400 bg-white">
         {lines.length === 0 ? (
           <div className="scroll-hover h-full overflow-y-auto">
             <EmptyState icon={MagnifyingGlass} title="Chưa có mặt hàng nào" description="Gõ tên thuốc/vật tư ở ô trên, hoặc thêm các mặt hàng dưới mức tồn tối thiểu." />
           </div>
         ) : (
-          <div role="table" aria-label="Mặt hàng cần xin" className="scroll-hover h-full overflow-x-auto">
-            <div className="flex h-full flex-col" style={{ minWidth: 860 }}>
-              <div role="row" style={{ gridTemplateColumns: 'minmax(220px,1.6fr) 70px 110px 110px 120px minmax(160px,1fr) 44px' }} className="grid flex-shrink-0 gap-x-3 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                <div role="columnheader" className="py-2.5 text-left">Mặt hàng</div>
-                <div role="columnheader" className="py-2.5 text-center">Đơn vị</div>
-                <div role="columnheader" className="py-2.5 text-center">Tồn hiện tại</div>
-                <div role="columnheader" className="py-2.5 text-center">Mức tối thiểu</div>
-                <div role="columnheader" className="py-2.5 text-center">Số xin</div>
-                <div role="columnheader" className="py-2.5 text-left">Ghi chú dòng</div>
-                <div role="columnheader" className="py-2.5" />
-              </div>
-              <div className="scroll-hover flex-1 overflow-y-auto overflow-x-hidden">
-                {lines.map((l) => (
-                  <div key={l.key} role="row" style={{ gridTemplateColumns: 'minmax(220px,1.6fr) 70px 110px 110px 120px minmax(160px,1fr) 44px', minHeight: 52 }} className="grid items-center gap-x-3 border-b border-slate-100 px-4 text-sm">
-                    <div role="cell" className="min-w-0 truncate">
-                      <span className="font-semibold text-slate-900">{l.drugName}</span> <span className="text-xs font-medium text-slate-400">({l.drugCode})</span>
-                    </div>
-                    <div role="cell" className="text-center font-medium text-slate-600">{l.unitCode}</div>
-                    <div role="cell" className="text-center font-semibold tabular-nums text-slate-900">{l.onHand}</div>
-                    <div role="cell" className="text-center font-medium tabular-nums text-slate-600">{l.minStock ?? '—'}</div>
-                    <div role="cell" className="text-center">
-                      <input
-                        type="number"
-                        min={1}
-                        value={l.requestedQty}
-                        aria-label={`Số xin ${l.drugName}`}
-                        onChange={(e) => updateLine(l.key, { requestedQty: e.target.value })}
-                        className="w-24 rounded-md border border-slate-300 px-1.5 py-1.5 text-center text-sm font-semibold text-slate-900 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                      />
-                    </div>
-                    <div role="cell" className="pr-2">
-                      <input
-                        type="text"
-                        value={l.lineNote}
-                        aria-label={`Ghi chú ${l.drugName}`}
-                        onChange={(e) => updateLine(l.key, { lineNote: e.target.value })}
-                        className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm text-slate-900"
-                      />
-                    </div>
-                    <div role="cell" className="text-center">
-                      <button type="button" onClick={() => setLines((prev) => prev.filter((x) => x.key !== l.key))} aria-label={`Xoá dòng ${l.drugName}`} className="text-slate-400 hover:text-rose-600">
-                        <Trash size={16} weight="bold" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+          <DataTable
+            bare
+            fill
+            entry
+            minWidth={860}
+            ariaLabel="Mặt hàng cần xin"
+            rows={lines}
+            getRowKey={(l) => l.key}
+            columns={[
+              { key: 'drug', header: 'Mặt hàng · đơn vị', widthClassName: 'w-[34%]', truncate: true, cell: (l) => <TwoLineCell main={l.drugName} sub={`${l.drugCode} · ${l.unitCode}`} /> },
+              { key: 'onHand', header: 'Tồn hiện tại', align: 'right', nowrap: true, cell: (l) => <span className="font-semibold">{l.onHand}</span> },
+              { key: 'min', header: 'Mức tối thiểu', align: 'right', nowrap: true, cell: (l) => l.minStock ?? '—' },
+              {
+                key: 'quantity',
+                header: 'Số xin',
+                align: 'right',
+                nowrap: true,
+                cell: (l) => (
+                  <input
+                    type="number"
+                    min={1}
+                    value={l.requestedQty}
+                    aria-label={`Số xin ${l.drugName}`}
+                    onChange={(e) => updateLine(l.key, { requestedQty: e.target.value })}
+                    className="w-24 rounded-md border border-slate-300 px-2 py-1.5 text-right text-sm font-semibold tabular-nums text-slate-900 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                  />
+                ),
+              },
+              {
+                key: 'note',
+                header: 'Ghi chú dòng',
+                widthClassName: 'w-[26%]',
+                cell: (l) => <input type="text" value={l.lineNote} aria-label={`Ghi chú ${l.drugName}`} onChange={(e) => updateLine(l.key, { lineNote: e.target.value })} className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm text-slate-900" />,
+              },
+              { key: 'actions', header: <span className="sr-only">Xoá</span>, align: 'center', widthClassName: 'w-12', cell: (l) => <RemoveLineButton name={l.drugName} onClick={() => setLines((prev) => prev.filter((x) => x.key !== l.key))} /> },
+            ]}
+          />
         )}
       </div>
 

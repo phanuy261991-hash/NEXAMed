@@ -9,9 +9,11 @@ import { Combobox } from '../../shared/ui/Combobox';
 import { CollapsibleSearch } from '../../shared/ui/CollapsibleSearch';
 import { FilterChips, FilterField, FilterPopover } from '../../shared/ui/FilterPopover';
 import { EmptyState } from '../../shared/ui/EmptyState';
+import { DataTable } from '../../shared/ui/DataTable';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { Skeleton } from '../../shared/ui/Skeleton';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { StatusBadge, type StatusBadgeTone } from '../../shared/ui/StatusBadge';
 import { formatVnd } from '../../shared/format/currency';
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
@@ -23,9 +25,6 @@ import { StockIssueDetailDialog } from './StockIssueDetailDialog';
 import { StockIssueVoidDialog } from './StockIssueVoidDialog';
 import { ReasonConfirmDialog } from '../../shared/ui/ReasonConfirmDialog';
 
-const GRID_COLUMNS = '130px 150px 110px 130px 1.3fr 110px 80px 130px 1fr 170px';
-const TABLE_MIN_WIDTH_PX = 1320;
-const ROW_HEIGHT_PX = 56;
 const PAGE_LIMIT = 50;
 
 const STATUS_META: Record<StockIssueStatus, { label: string; tone: StatusBadgeTone }> = {
@@ -196,72 +195,49 @@ export function StockIssueListPage() {
       )}
 
       {listQuery.isSuccess && items.length > 0 && (
-        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-          <div role="table" aria-label="Danh sách phiếu xuất kho" className="scroll-hover h-full overflow-x-auto">
-            <div className="flex h-full flex-col" style={{ minWidth: TABLE_MIN_WIDTH_PX }}>
-              <div role="row" style={{ gridTemplateColumns: GRID_COLUMNS }} className="grid flex-shrink-0 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                <div role="columnheader" className="py-2.5 text-center">Số phiếu</div>
-                <div role="columnheader" className="py-2.5 text-center">Loại phiếu</div>
-                <div role="columnheader" className="py-2.5 text-center">Trạng thái</div>
-                <div role="columnheader" className="py-2.5 text-center">Kho</div>
-                <div role="columnheader" className="py-2.5 text-left">Bệnh nhân</div>
-                <div role="columnheader" className="py-2.5 text-center">Ngày xuất</div>
-                <div role="columnheader" className="py-2.5 text-center">Số dòng</div>
-                <div role="columnheader" className="py-2.5 text-center">Tổng tiền</div>
-                <div role="columnheader" className="py-2.5 text-left">Người tạo</div>
-                <div role="columnheader" className="py-2.5 text-center">Thao tác</div>
-              </div>
-
-              <div className="scroll-hover flex-1 overflow-y-auto overflow-x-hidden">
-                {items.map((item) => (
-                  <div
-                    key={item.id}
-                    role="row"
-                    style={{ gridTemplateColumns: GRID_COLUMNS, minHeight: ROW_HEIGHT_PX }}
-                    className={`grid items-center border-b border-slate-100 px-4 text-sm hover:bg-slate-50 ${item.status === 'VOIDED' ? 'opacity-60' : ''}`}
-                  >
-                    <div role="cell" className={`truncate text-center font-semibold ${item.status === 'VOIDED' ? 'text-slate-500 line-through' : 'text-slate-800'}`}>
-                      {item.issueNo}
-                    </div>
-                    <div role="cell" className="text-center">
-                      <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">{TYPE_LABEL[item.issueType]}</span>
-                    </div>
-                    <div role="cell" className="flex justify-center">
-                      <StatusBadge tone={STATUS_META[item.status].tone}>{STATUS_META[item.status].label}</StatusBadge>
-                    </div>
-                    <div role="cell" className="truncate text-center font-medium text-slate-900">{item.warehouseName}</div>
-                    <div role="cell" className="min-w-0 truncate text-left font-medium text-slate-900">
-                      {item.patientFullName ?? '—'} {item.patientCode && <span className="text-xs text-slate-400">({item.patientCode})</span>}
-                    </div>
-                    <div role="cell" className="text-center font-medium text-slate-600">{formatDateShort(item.occurredAt)}</div>
-                    <div role="cell" className="text-center font-medium tabular-nums text-slate-900">{item.lineCount}</div>
-                    <div role="cell" className="text-center font-semibold tabular-nums text-slate-900">{formatVnd(item.totalAmount)}</div>
-                    <div role="cell" className="min-w-0 truncate text-left font-medium text-slate-600">{item.createdByName}</div>
-                    <div role="cell" className="flex items-center justify-center gap-1.5">
-                      <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => setViewingIssueId(item.id)} />
-                      {item.status === 'DRAFT' && MANUAL_ISSUE_TYPES.includes(item.issueType) && (
-                        <>
-                          {canCreateManual && <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => navigate(`/inventory/issues/manual/${item.id}`)} />}
-                          {canApproveManual && (
-                            <>
-                              <RowActionButton icon={X} label="Từ chối" tone="danger" onClick={() => setRejectTarget(item)} />
-                              <RowActionButton icon={Check} label="Duyệt" tone="success" disabled={approveMutation.isPending} onClick={() => void handleApprove(item)} />
-                            </>
-                          )}
-                        </>
-                      )}
-                      {/* Phiếu tiêu hao dịch vụ đảo ở phần "Vật tư và thuốc đã dùng" của dịch vụ (quyền + lý do riêng), không huỷ ở đây. */}
-                      {item.status === 'POSTED' && canVoid && item.issueType !== 'SERVICE_CONSUMPTION' && item.issueType !== 'VACCINATION' && <RowActionButton icon={Prohibit} label="Huỷ phiếu" tone="danger" onClick={() => setVoidTarget(item)} />}
-                      {item.status === 'POSTED' && !canVoid && canAdjustDebt && item.issueType === 'RETURN_TO_SUPPLIER' && Boolean(item.supplierId) && (
-                        <RowActionButton icon={Prohibit} label="Đề nghị huỷ" tone="amber" onClick={() => setVoidRequestTarget(item)} />
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
+        <DataTable
+          fill
+          minWidth={980}
+          ariaLabel="Danh sách phiếu xuất kho"
+          rows={items}
+          getRowKey={(item) => item.id}
+          rowClassName={(item) => (item.status === 'VOIDED' ? 'opacity-60' : undefined)}
+          columns={[
+            { key: 'issue', header: 'Phiếu xuất', nowrap: true, cell: (item) => <TwoLineCell main={<span className={item.status === 'VOIDED' ? 'line-through' : undefined}>{item.issueNo}</span>} sub={formatDateShort(item.occurredAt)} /> },
+            { key: 'type', header: 'Loại phiếu · kho', widthClassName: 'w-[22%]', truncate: true, cell: (item) => <TwoLineCell main={TYPE_LABEL[item.issueType]} sub={item.warehouseName} /> },
+            { key: 'patient', header: 'Bệnh nhân', widthClassName: 'w-[22%]', truncate: true, cell: (item) => (item.patientFullName ? <TwoLineCell main={item.patientFullName} sub={item.patientCode} /> : <span className="text-slate-400">—</span>) },
+            { key: 'amount', header: 'Tổng tiền', align: 'right', nowrap: true, cell: (item) => <TwoLineCell main={formatVnd(item.totalAmount)} sub={`${item.lineCount} dòng`} /> },
+            { key: 'createdBy', header: 'Người tạo', widthClassName: 'w-[14%]', truncate: true, cell: (item) => item.createdByName },
+            { key: 'status', header: 'Trạng thái', align: 'center', nowrap: true, cell: (item) => <StatusBadge tone={STATUS_META[item.status].tone}>{STATUS_META[item.status].label}</StatusBadge> },
+            {
+              key: 'actions',
+              header: 'Thao tác',
+              align: 'right',
+              nowrap: true,
+              cell: (item) => (
+                <div className="flex items-center justify-end gap-1.5">
+                    <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => setViewingIssueId(item.id)} />
+                    {item.status === 'DRAFT' && MANUAL_ISSUE_TYPES.includes(item.issueType) && (
+                      <>
+                        {canCreateManual && <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => navigate(`/inventory/issues/manual/${item.id}`)} />}
+                        {canApproveManual && (
+                          <>
+                            <RowActionButton icon={X} label="Từ chối" tone="danger" onClick={() => setRejectTarget(item)} />
+                            <RowActionButton icon={Check} label="Duyệt" tone="success" disabled={approveMutation.isPending} onClick={() => void handleApprove(item)} />
+                          </>
+                        )}
+                      </>
+                    )}
+                    {/* Phiếu tiêu hao dịch vụ đảo ở phần "Vật tư và thuốc đã dùng" của dịch vụ (quyền + lý do riêng), không huỷ ở đây. */}
+                    {item.status === 'POSTED' && canVoid && item.issueType !== 'SERVICE_CONSUMPTION' && item.issueType !== 'VACCINATION' && <RowActionButton icon={Prohibit} label="Huỷ phiếu" tone="danger" onClick={() => setVoidTarget(item)} />}
+                    {item.status === 'POSTED' && !canVoid && canAdjustDebt && item.issueType === 'RETURN_TO_SUPPLIER' && Boolean(item.supplierId) && (
+                      <RowActionButton icon={Prohibit} label="Đề nghị huỷ" tone="amber" onClick={() => setVoidRequestTarget(item)} />
+                    )}
+                </div>
+              ),
+            },
+          ]}
+        />
       )}
 
       {listQuery.isSuccess && (cursorStack.length > 0 || listQuery.data.nextCursor) && (

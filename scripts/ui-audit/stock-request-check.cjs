@@ -105,11 +105,11 @@ let page;
   await lowBtn.click();
   // Công ty thử còn nhiều mặt hàng khác có mức tối thiểu: giữ đúng 3 mặt hàng của kịch bản.
   for (;;) {
-    const extra = page.locator(`[role=row]:not(:has-text("${stamp}")) button[aria-label^="Xoá dòng"]`).first();
+    const extra = page.locator(`:is(tr, [role=row]):not(:has-text("${stamp}")) button[aria-label^="Xoá dòng"]`).first();
     if (!(await extra.count())) break;
     await extra.click();
   }
-  const rowsAfterLow = await page.locator('[role=table] [role=row]').count();
+  const rowsAfterLow = await page.locator('main table tr').count();
   check('"Thêm các mặt hàng dưới mức tồn tối thiểu" điền sẵn số xin gợi ý', rowsAfterLow >= 3, `${rowsAfterLow - 1} dòng`);
   const glovesQty = await page.locator(`input[aria-label="Số xin Găng tay kiểm ${stamp}"]`).inputValue();
   check('số xin gợi ý của Găng tay = mức tối thiểu − tồn (20 − 4 = 16)', glovesQty === '16', glovesQty);
@@ -140,11 +140,11 @@ let page;
 
   // ── Danh sách có phiếu mới; tab Cần duyệt; dải đếm ──
   await page.goto(WEB + '/inventory/requests');
-  await page.waitForSelector('[role=row]:has-text("YCCH")');
+  await page.waitForSelector(':is(tr, [role=row]):has-text("YCCH")');
   check('danh sách hiện phiếu vừa gửi, dải đếm trạng thái', (await page.locator('button[aria-pressed]:has-text("Đã gửi")').count()) === 1);
   await page.click('[role=tab]:has-text("Cần duyệt")');
-  await page.waitForSelector('[role=row]:has-text("YCCH")');
-  check('tab "Cần duyệt" thấy phiếu xin kho chính', (await page.locator('[role=row]:has-text("YCCH")').count()) >= 1);
+  await page.waitForSelector(':is(tr, [role=row]):has-text("YCCH")');
+  check('tab "Cần duyệt" thấy phiếu xin kho chính', (await page.locator(':is(tr, [role=row]):has-text("YCCH")').count()) >= 1);
   await shot('04-can-duyet');
 
   // ── Tiếp nhận + xử lý từng dòng ──
@@ -155,21 +155,25 @@ let page;
   // Găng tay: kho chính có 12, xin 16 → cấp 12, phần thiếu 4 → Chờ hàng về
   const glovesRowQty = page.locator(`input[aria-label="Số cấp Găng tay kiểm ${stamp}"]`);
   check('số cấp mặc định = tồn kho cấp khi tồn < số xin', (await glovesRowQty.inputValue()) === '12');
-  await page.locator(`[role=row]:has-text("Găng tay kiểm ${stamp}") button:has-text("Chờ hàng về")`).click();
+  await page.locator(`:is(tr, [role=row]):has-text("Găng tay kiểm ${stamp}") button:has-text("Chờ hàng về")`).click();
   await page.fill('#remainder-reason', 'Kho chính đang đặt thêm');
   await page.press('#remainder-reason', 'Control+Enter').catch(() => {});
   await page.click('button:has-text("Lưu chờ hàng về")');
   // Bông gạc: kho chính 0 → cấp 0, Từ chối
-  await page.locator(`[role=row]:has-text("Bông gạc kiểm ${stamp}") button:has-text("Từ chối")`).click();
+  await page.locator(`:is(tr, [role=row]):has-text("Bông gạc kiểm ${stamp}") button:has-text("Từ chối")`).click();
   await page.fill('#remainder-reason', 'NCC ngừng sản xuất');
   await page.click('button:has-text("Lưu từ chối")');
   await shot('05-xu-ly');
   // Thiếu quyết định → báo lỗi tiếng Việt, không lộ mã
-  await page.locator(`[role=row]:has-text("Găng tay kiểm ${stamp}") button:has-text("Sửa")`).count();
+  await page.locator(`:is(tr, [role=row]):has-text("Găng tay kiểm ${stamp}") button:has-text("Sửa")`).count();
   await page.click('button:has-text("Chuyển thành phiếu điều chuyển")');
   await page.waitForSelector('[role=dialog]:has-text("Chuyển thành phiếu điều chuyển")');
   await shot('06-xac-nhan');
-  await page.locator('[role=dialog] button:has-text("Xác nhận")').click();
+  await page.locator('[role=dialog] button:has-text("Tạo phiếu điều chuyển nháp")').click();
+  // Kết quả hiện ngay tại trang (#298 màn 5b); "Sửa lô" mở phiếu điều chuyển nháp.
+  await page.waitForSelector('table[aria-label="Mặt hàng của phiếu điều chuyển"]', { timeout: 15000 });
+  await shot('06b-phieu-vua-tao');
+  await page.locator('button:has-text("Sửa lô")').click();
   await page.waitForURL(/\/inventory\/transfers\/[0-9a-f-]{36}/, { timeout: 15000 });
   await page.waitForSelector('h2:has-text("PDC")', { timeout: 15000 });
   const transferPage = await bodyText();
@@ -189,7 +193,7 @@ let page;
   const printBtn = page.locator('button:has-text("In phiếu")').first();
   check('có nút In phiếu trên chi tiết', (await printBtn.count()) === 1);
   await page.goto(WEB + '/inventory/requests');
-  await page.waitForSelector('[role=row]:has-text("YCCH")');
+  await page.waitForSelector(':is(tr, [role=row]):has-text("YCCH")');
   const [download] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.click('button:has-text("Xuất Excel")')]);
   check('Xuất Excel tải về file .xlsx', /\.xlsx$/.test(download.suggestedFilename()), download.suggestedFilename());
 

@@ -3,6 +3,9 @@ import { Check, Warning } from '@phosphor-icons/react';
 import type { ConfirmStockTransferReturnRequest, StockTransferDetail } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
 import { Button } from '../../shared/ui/Button';
+import { DataTable } from '../../shared/ui/DataTable';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
+import { batchText } from './line-cells';
 import { useConfirmStockTransferReturnMutation } from './inventory.queries';
 import { REJECT_RECEIPT_REASON_LABEL } from './stock-transfer-meta';
 
@@ -11,7 +14,6 @@ interface ReturnInput {
   note: string;
 }
 
-const GRID = '40px minmax(220px,1.6fr) 170px 100px 130px 110px minmax(220px,1.4fr)';
 
 /**
  * "Xác nhận đã nhận lại hàng" của chi nhánh GỬI sau khi chi nhánh nhận TỪ CHỐI NHẬN cả phiếu (Đợt 2 chi nhánh, docs/DECISIONS.md #233, mockup 4b-2).
@@ -77,72 +79,61 @@ export function StockTransferConfirmReturnPanel({ transfer, onDone, onCancel }: 
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-        <div className="scroll-hover h-full overflow-auto">
-          <div role="table" aria-label="Nhận lại hàng" style={{ minWidth: 1040 }}>
-            <div role="row" style={{ gridTemplateColumns: GRID }} className="grid gap-x-2 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800">
-              <div role="columnheader" className="py-2.5 text-center">#</div>
-              <div role="columnheader" className="py-2.5 text-left">Thuốc / vật tư</div>
-              <div role="columnheader" className="py-2.5 text-center">Lô · Hạn dùng</div>
-              <div role="columnheader" className="py-2.5 text-center">SL đã xuất</div>
-              <div role="columnheader" className="py-2.5 text-center">Nhận lại</div>
-              <div role="columnheader" className="py-2.5 text-center">Chênh lệch</div>
-              <div role="columnheader" className="py-2.5 text-left">Ghi chú</div>
-            </div>
-            {rows.map((r, index) => (
-              <div key={r.line.id} role="row" style={{ gridTemplateColumns: GRID, minHeight: 60 }} className={`grid items-center gap-x-2 border-b border-slate-100 px-4 text-sm ${r.short ? 'bg-amber-50/60' : ''}`}>
-                <div role="cell" className="text-center text-slate-500">{index + 1}</div>
-                <div role="cell" className="min-w-0 py-2">
-                  <p className="truncate font-semibold text-slate-900" title={r.line.drugName}>{r.line.drugName}</p>
-                  <p className="truncate text-xs font-medium text-slate-400">{r.line.drugCode}</p>
-                </div>
-                <div role="cell" className="text-center text-xs font-medium text-slate-700">
-                  {r.line.isBatchManaged ? `${r.line.batchNo ?? ''}${r.line.expiryDate ? ` · ${r.line.expiryDate.split('-').reverse().slice(1).join('/')}` : ''}` : '— (không quản lý lô)'}
-                </div>
-                <div role="cell" className="text-center font-semibold tabular-nums text-slate-900">{r.line.quantityShipped}</div>
-                <div role="cell" className="text-center">
-                  <input
-                    type="number"
-                    min={0}
-                    max={r.line.quantityShipped}
-                    aria-label={`Nhận lại ${r.line.drugName}`}
-                    value={r.input.quantityReturnedBack}
-                    onChange={(e) => update(r.line.id, { quantityReturnedBack: e.target.value })}
-                    className={`w-20 rounded-md border px-1.5 py-1.5 text-center text-sm font-semibold ${r.short || r.over || r.invalid ? 'border-rose-400 bg-rose-50 text-rose-900' : 'border-slate-300 text-slate-900'}`}
-                  />
-                </div>
-                <div role="cell" className="text-center font-semibold tabular-nums">
-                  {r.invalid ? (
-                    <span className="text-rose-600">—</span>
-                  ) : r.diff === 0 ? (
-                    <span className="inline-flex items-center gap-1 text-emerald-700">
-                      0 <Check size={14} weight="bold" aria-hidden="true" />
-                    </span>
-                  ) : (
-                    <span className="text-rose-600">{r.diff > 0 ? `+${r.diff}` : r.diff}</span>
-                  )}
-                </div>
-                <div role="cell" className="pr-1">
-                  {r.short ? (
-                    <input
-                      type="text"
-                      aria-label={`Ghi chú ${r.line.drugName}`}
-                      value={r.input.note}
-                      onChange={(e) => update(r.line.id, { note: e.target.value })}
-                      placeholder="Bắt buộc ghi chú lý do thiếu..."
-                      className={`w-full rounded-md border px-2 py-1.5 text-sm font-semibold text-slate-900 ${r.input.note.trim() === '' ? 'border-rose-400 bg-rose-50' : 'border-slate-300'}`}
-                    />
-                  ) : r.over ? (
-                    <span className="text-xs font-semibold text-rose-600">Không được nhận lại nhiều hơn số đã xuất</span>
-                  ) : (
-                    <span className="text-slate-400">—</span>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+      <DataTable
+        fill
+        entry
+        minWidth={900}
+        ariaLabel="Nhận lại hàng"
+        rows={rows}
+        getRowKey={(r) => r.line.id}
+        rowClassName={(r) => (r.short ? 'bg-amber-50/60' : undefined)}
+        columns={[
+          { key: 'drug', header: 'Thuốc / vật tư', widthClassName: 'w-[28%]', truncate: true, cell: (r) => <TwoLineCell main={r.line.drugName} sub={r.line.drugCode} /> },
+          { key: 'batch', header: 'Lô · Hạn dùng', nowrap: true, cell: (r) => batchText(r.line) },
+          { key: 'shipped', header: 'SL đã xuất', align: 'right', nowrap: true, cell: (r) => <span className="font-semibold">{r.line.quantityShipped}</span> },
+          { key: 'returned', header: 'Nhận lại', align: 'right', nowrap: true, cell: (r) => (
+            <input
+              type="number"
+              min={0}
+              max={r.line.quantityShipped}
+              aria-label={`Nhận lại ${r.line.drugName}`}
+              value={r.input.quantityReturnedBack}
+              onChange={(e) => update(r.line.id, { quantityReturnedBack: e.target.value })}
+              className={`w-20 rounded-md border px-2 py-1.5 text-right text-sm font-semibold tabular-nums ${r.short || r.over || r.invalid ? 'border-rose-400 bg-rose-50 text-rose-900' : 'border-slate-300 text-slate-900'}`}
+            />
+          ) },
+          { key: 'diff', header: 'Chênh lệch', align: 'right', nowrap: true, cell: (r) =>
+            r.invalid ? (
+              <span className="text-rose-600">—</span>
+            ) : r.diff === 0 ? (
+              <span className="inline-flex items-center gap-1 text-emerald-700">
+                0 <Check size={14} weight="bold" aria-hidden="true" />
+              </span>
+            ) : (
+              <span className="font-semibold text-rose-600">{r.diff > 0 ? `+${r.diff}` : r.diff}</span>
+            ) },
+          {
+            key: 'note',
+            header: 'Ghi chú',
+            widthClassName: 'w-[28%]',
+            cell: (r) =>
+              r.short ? (
+                <input
+                  type="text"
+                  aria-label={`Ghi chú ${r.line.drugName}`}
+                  value={r.input.note}
+                  onChange={(e) => update(r.line.id, { note: e.target.value })}
+                  placeholder="Bắt buộc ghi chú lý do thiếu..."
+                  className={`w-full rounded-md border px-2 py-1.5 text-sm font-semibold text-slate-900 ${r.input.note.trim() === '' ? 'border-rose-400 bg-rose-50' : 'border-slate-300'}`}
+                />
+              ) : r.over ? (
+                <span className="text-[13px] font-semibold text-rose-600">Không được nhận lại nhiều hơn số đã xuất</span>
+              ) : (
+                <span className="text-slate-400">—</span>
+              ),
+          },
+        ]}
+      />
 
       {shortCount > 0 && (
         <div role="status" className="flex-shrink-0 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">

@@ -21,8 +21,8 @@ import { useReportScope } from '../branch/useReportScope';
 import { toStockLedgerDisplayRows } from './stock-ledger-rows';
 import { useExportStockLedgerReportMutation, useStockLedgerReportQuery } from './inventory.queries';
 import { StockTransferShrinkageReport } from './StockTransferShrinkageReportPage';
-import { useWindowedRows } from '../../shared/hooks/useWindowedRows';
-import { buildGridColumns } from '../../shared/ui/grid-columns';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
+import { WindowedTable } from '../../shared/ui/WindowedTable';
 
 function getVietnamTodayDateString(): string {
   const now = new Date(Date.now() + 7 * 60 * 60_000);
@@ -58,7 +58,6 @@ function StockLedgerTab() {
   }, [warehouses, warehouseId]);
   const rows = useMemo(() => toStockLedgerDisplayRows(reportQuery.data?.items ?? [], multiBranch && gather), [reportQuery.data, multiBranch, gather]);
   const items = rows;
-  const win = useWindowedRows(items.length, 52);
   const printSpec = useMemo(() => {
     if (!reportQuery.data) return null;
     const picked = reportQuery.data.warehouses.find((w) => w.id === warehouseId);
@@ -70,10 +69,6 @@ function StockLedgerTab() {
       scopeLabel: multiBranch ? [...new Set(reportQuery.data.warehouses.map((w) => w.branchName))].join(', ') : null,
     });
   }, [reportQuery.data, rows, dateFrom, dateTo, multiBranch, warehouseId]);
-  // Có cột Chi nhánh thì thêm một cột lưới; tiêu đề và dòng dữ liệu dùng CHUNG gridTemplateColumns (quy tắc mục 14 ui-guidelines).
-  const ledgerGrid = buildGridColumns(multiBranch ? [100, { min: 150, fr: 1.6 }, 80, 150, 150, 100, 100, 100, 100] : [100, { min: 150, fr: 1.6 }, 80, 160, 110, 110, 110, 110], { gapPx: 0, paddingXPx: 16 });
-  const gridColumns = ledgerGrid.template;
-  const tableMinWidth = ledgerGrid.minWidth;
 
   return (
     <div className="flex min-h-0 flex-col gap-4">
@@ -159,51 +154,31 @@ function StockLedgerTab() {
           {items.length === 0 ? (
             <EmptyState icon={Archive} title="Không có biến động tồn kho nào" description="Đổi lại khoảng ngày hoặc bộ lọc Kho để xem dữ liệu khác." />
           ) : (
-            <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-              <div role="table" aria-label="Báo cáo Nhập-Xuất-Tồn" aria-rowcount={items.length + 1} className="scroll-hover h-full overflow-x-auto">
-                <div className="flex h-full flex-col" style={{ minWidth: tableMinWidth }}>
-                  <div
-                    role="row"
-                    style={{ gridTemplateColumns: gridColumns }}
-                    className="grid flex-shrink-0 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800"
-                  >
-                    <div role="columnheader" className="py-2.5 text-center">Mã</div>
-                    <div role="columnheader" className="py-2.5 text-left">Tên mặt hàng</div>
-                    <div role="columnheader" className="py-2.5 text-center">ĐVT</div>
-                    {multiBranch && <div role="columnheader" className="py-2.5 text-left">Chi nhánh</div>}
-                    <div role="columnheader" className="py-2.5 text-left">Kho</div>
-                    <div role="columnheader" className="py-2.5 text-center">Đầu kỳ</div>
-                    <div role="columnheader" className="py-2.5 text-center">Nhập</div>
-                    <div role="columnheader" className="py-2.5 text-center">Xuất</div>
-                    <div role="columnheader" className="py-2.5 text-center">Cuối kỳ</div>
-                  </div>
-                  <div ref={win.scrollRef} className="scroll-hover flex-1 overflow-y-auto overflow-x-hidden">
-                    <div style={win.containerStyle}>
-                    {win.rows.map((vr) => {
-                      const item = items[vr.index]!;
-                      return (
-                      <div key={item.key} ref={win.measureRow} data-index={vr.index} role="row" aria-rowindex={vr.index + 2} style={{ ...win.rowStyle(vr.start), gridTemplateColumns: gridColumns, minHeight: 52 }} className="grid items-center border-b border-slate-100 px-4 text-sm">
-                        <div role="cell" className="min-w-0 truncate text-center font-semibold text-slate-800" title={item.drugCode}>{item.drugCode}</div>
-                        <div role="cell" className="min-w-0 truncate text-left font-medium text-slate-900">{item.drugName}</div>
-                        <div role="cell" className="text-center font-medium text-slate-600">{item.unitCode ?? '—'}</div>
-                        {multiBranch && (
-                          <div role="cell" className="min-w-0 text-left">
-                            {item.branchId ? <BranchChip name={item.branchLabel} /> : <span className="font-medium text-slate-600">{item.branchLabel}</span>}
-                          </div>
-                        )}
-                        <div role="cell" className="min-w-0 truncate text-left font-medium text-slate-600">{item.warehouseLabel}</div>
-                        <div role="cell" className="text-center font-medium tabular-nums text-slate-900">{item.openingQuantity.toLocaleString('vi-VN')}</div>
-                        <div role="cell" className="text-center font-medium tabular-nums text-emerald-700">{item.totalIn > 0 ? `+${item.totalIn.toLocaleString('vi-VN')}` : '—'}</div>
-                        <div role="cell" className="text-center font-medium tabular-nums text-rose-700">{item.totalOut > 0 ? `-${item.totalOut.toLocaleString('vi-VN')}` : '—'}</div>
-                        <div role="cell" className="text-center font-semibold tabular-nums text-slate-900">{item.closingQuantity.toLocaleString('vi-VN')}</div>
-                      </div>
-                      );
-                    })}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <WindowedTable
+              ariaLabel="Báo cáo Nhập-Xuất-Tồn"
+              rows={items}
+              getRowKey={(item) => item.key}
+              columns={[
+                { key: 'drug', header: 'Mặt hàng', width: { min: 190, fr: 1.8 }, cell: (item) => <TwoLineCell main={item.drugName} sub={[item.drugCode, item.unitCode].filter(Boolean).join(' · ')} /> },
+                {
+                  key: 'warehouse',
+                  header: multiBranch ? 'Kho · chi nhánh' : 'Kho',
+                  width: { min: 150, fr: 1 },
+                  cell: (item) =>
+                    multiBranch ? (
+                      <TwoLineCell main={item.warehouseLabel} sub={item.branchId ? <BranchChip name={item.branchLabel} /> : item.branchLabel} />
+                    ) : (
+                      <span className="block truncate" title={item.warehouseLabel}>
+                        {item.warehouseLabel}
+                      </span>
+                    ),
+                },
+                { key: 'opening', header: 'Đầu kỳ', align: 'right', width: 125, cell: (item) => item.openingQuantity.toLocaleString('vi-VN') },
+                { key: 'in', header: 'Nhập', align: 'right', width: 125, cell: (item) => (item.totalIn > 0 ? <span className="text-emerald-700">+{item.totalIn.toLocaleString('vi-VN')}</span> : <span className="text-slate-400">—</span>) },
+                { key: 'out', header: 'Xuất', align: 'right', width: 125, cell: (item) => (item.totalOut > 0 ? <span className="text-rose-700">-{item.totalOut.toLocaleString('vi-VN')}</span> : <span className="text-slate-400">—</span>) },
+                { key: 'closing', header: 'Cuối kỳ', align: 'right', width: 125, cell: (item) => <span className="font-semibold">{item.closingQuantity.toLocaleString('vi-VN')}</span> },
+              ]}
+            />
           )}
         </>
       )}

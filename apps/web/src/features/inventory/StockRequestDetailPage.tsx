@@ -10,7 +10,9 @@ import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { ReasonConfirmDialog } from '../../shared/ui/ReasonConfirmDialog';
 import { RecordLoadError } from '../../shared/ui/RecordLoadError';
 import { Skeleton } from '../../shared/ui/Skeleton';
+import { DataTable } from '../../shared/ui/DataTable';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { PrintButton } from '../../shared/print/PrintButton';
 import { useHasPermission } from '../auth/usePermission';
 import { showBranchInfo } from '../branch/branch-visibility';
@@ -41,7 +43,6 @@ import { StockRequestPrintView } from './StockRequestPrintView';
 import { StockRequestProcessPanel } from './StockRequestProcessPanel';
 import { StockRequestTransferResult } from './StockRequestTransferResult';
 
-const REQUESTER_GRID = 'minmax(190px,1.4fr) 70px 70px 80px minmax(240px,1.6fr)';
 
 /**
  * Chi tiết "Yêu cầu cấp hàng" (docs/DECISIONS.md #298, mockup màn 5/6/6b). MỘT trang dùng cho cả hai bên, chọn giao diện theo người xem:
@@ -440,42 +441,39 @@ function RequesterTable({
 }) {
   const navigate = useNavigate();
   return (
-    <div className="overflow-hidden rounded-md border border-slate-200 bg-white lg:min-h-0 lg:flex-1">
-      <div role="table" aria-label="Các dòng của phiếu" className="scroll-hover overflow-x-auto lg:h-full">
-        <div className="flex flex-col lg:h-full" style={{ minWidth: 640 }}>
-          <div role="row" style={{ gridTemplateColumns: REQUESTER_GRID }} className="grid gap-x-4 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800">
-            <div role="columnheader" className="py-2.5 text-left">Mặt hàng</div>
-            <div role="columnheader" className="py-2.5 text-center">Số xin</div>
-            <div role="columnheader" className="py-2.5 text-center">Đã cấp</div>
-            <div role="columnheader" className="py-2.5 text-center">Còn thiếu</div>
-            <div role="columnheader" className="py-2.5 text-left">Trạng thái dòng</div>
-          </div>
-          <div className="scroll-hover lg:flex-1 lg:overflow-y-auto lg:overflow-x-hidden">
-          {request.lines.map((line: StockRequestLine) => {
-            const meta = REQUEST_LINE_STATUS_META[line.displayStatus];
-            const sub = [
-              line.decisionReason ?? line.withdrawReason,
-              line.waitExpectedDate ? `Dự kiến ${formatDayVn(line.waitExpectedDate).slice(0, 5)}` : null,
-              line.waitChildRequestNo ? `Đã xin cấp trên: ${line.waitChildRequestNo}` : null,
-              line.waitPurchaseOrderNo ? `Đang chờ đơn ${line.waitPurchaseOrderNo}` : null,
-              line.withdrawRequestedAt ? `Đã gửi yêu cầu rút: ${line.withdrawRequestReason ?? ''}` : null,
-              line.transfers.length > 0 ? `Phiếu điều chuyển ${line.transfers.map((t) => t.transferNo).join(', ')}` : null,
-            ]
-              .filter(Boolean)
-              .join('. ');
-            const inTransit = line.transfers.find((t) => t.status === 'IN_TRANSIT');
-            const canOpenTransit = inTransit ? request.transfers.find((t) => t.id === inTransit.id)?.canOpen === true : false;
-            const canWithdrawLine = canWithdraw && !line.withdrawRequestedAt && (withdrawOnlyWaiting ? line.fulfilStatus === 'WAITING_STOCK' : line.fulfilStatus === 'PENDING' || line.fulfilStatus === 'WAITING_STOCK');
-            return (
-              <div key={line.id} role="row" style={{ gridTemplateColumns: REQUESTER_GRID, minHeight: 56 }} className="grid items-center gap-x-4 border-b border-slate-100 px-4 py-2 text-sm">
-                <div role="cell" className="min-w-0">
-                  <p className="truncate font-semibold text-slate-900">{line.drugName}</p>
-                  {line.lineNote && <p className="truncate text-xs text-slate-500">{line.lineNote}</p>}
-                </div>
-                <div role="cell" className="text-center font-semibold tabular-nums text-slate-900">{line.requestedQty}</div>
-                <div role="cell" className="text-center font-medium tabular-nums text-slate-900">{line.allocatedQty}</div>
-                <div role="cell" className="text-center font-medium tabular-nums text-slate-900">{line.fulfilStatus === 'REJECTED' || line.fulfilStatus === 'WITHDRAWN' ? line.requestedQty : line.remainingQty}</div>
-                <div role="cell" className="min-w-0">
+    <div className="flex flex-col lg:min-h-0 lg:flex-1">
+      <DataTable
+        fill
+        minWidth={720}
+        ariaLabel="Các dòng của phiếu"
+        rows={request.lines}
+        getRowKey={(line) => line.id}
+        columns={[
+          { key: 'drug', header: 'Mặt hàng', widthClassName: 'w-[32%]', truncate: true, cell: (line) => <TwoLineCell main={line.drugName} sub={line.lineNote} /> },
+          { key: 'requested', header: 'Số xin', align: 'right', nowrap: true, cell: (line) => <span className="font-semibold">{line.requestedQty}</span> },
+          { key: 'allocated', header: 'Đã cấp', align: 'right', nowrap: true, cell: (line) => line.allocatedQty },
+          { key: 'remaining', header: 'Còn thiếu', align: 'right', nowrap: true, cell: (line) => (line.fulfilStatus === 'REJECTED' || line.fulfilStatus === 'WITHDRAWN' ? line.requestedQty : line.remainingQty) },
+          {
+            key: 'status',
+            header: 'Trạng thái dòng',
+            widthClassName: 'w-[42%]',
+            cell: (line: StockRequestLine) => {
+              const meta = REQUEST_LINE_STATUS_META[line.displayStatus];
+              const sub = [
+                line.decisionReason ?? line.withdrawReason,
+                line.waitExpectedDate ? `Dự kiến ${formatDayVn(line.waitExpectedDate).slice(0, 5)}` : null,
+                line.waitChildRequestNo ? `Đã xin cấp trên: ${line.waitChildRequestNo}` : null,
+                line.waitPurchaseOrderNo ? `Đang chờ đơn ${line.waitPurchaseOrderNo}` : null,
+                line.withdrawRequestedAt ? `Đã gửi yêu cầu rút: ${line.withdrawRequestReason ?? ''}` : null,
+                line.transfers.length > 0 ? `Phiếu điều chuyển ${line.transfers.map((t) => t.transferNo).join(', ')}` : null,
+              ]
+                .filter(Boolean)
+                .join('. ');
+              const inTransit = line.transfers.find((t) => t.status === 'IN_TRANSIT');
+              const canOpenTransit = inTransit ? request.transfers.find((t) => t.id === inTransit.id)?.canOpen === true : false;
+              const canWithdrawLine = canWithdraw && !line.withdrawRequestedAt && (withdrawOnlyWaiting ? line.fulfilStatus === 'WAITING_STOCK' : line.fulfilStatus === 'PENDING' || line.fulfilStatus === 'WAITING_STOCK');
+              return (
+                <>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>
                     {line.withdrawRequestedAt && <StatusBadge tone="warning">Chờ kho cấp xác nhận rút</StatusBadge>}
@@ -490,14 +488,13 @@ function RequesterTable({
                       </Button>
                     )}
                   </div>
-                  {sub && <p className="mt-0.5 text-xs text-slate-500">{sub}</p>}
-                </div>
-              </div>
-            );
-          })}
-          </div>
-        </div>
-      </div>
+                  {sub && <p className="mt-0.5 text-[13px] text-slate-600">{sub}</p>}
+                </>
+              );
+            },
+          },
+        ]}
+      />
     </div>
   );
 }

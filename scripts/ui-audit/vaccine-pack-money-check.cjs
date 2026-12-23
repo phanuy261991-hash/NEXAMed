@@ -1,4 +1,4 @@
-/* global require, process, console, window, document */
+/* global require, process, console, window, document, getComputedStyle */
 // KIỂM CA THẬT tiền gói tiêm (#341 lát 3b mục 2a + 2b) trên Chrome qua IP LAN HTTP, công ty thử, dữ liệu dựng bằng vaccine-pack-seed.cjs (4 gói chờ thanh toán A/B/C/D).
 // Thao tác thật: A thu tiền mặt + in (chưa có ca → hộp "Mở ca" → mở xong PHẢI tự thu tiếp), B thu chuyển khoản, C thu tiền mặt rồi hoàn gói, D để chưa thu (thử lỗi 503 khi thu).
 // Rồi đối chiếu Tổng quan, Doanh thu, Báo cáo ngày, Sổ quỹ, Báo cáo dòng tiền trên màn hình + phản hồi API + Excel + bản in; cuối cùng quét mọi màn đó ở 4 cỡ màn hình.
@@ -90,6 +90,11 @@ async function excelText(download, name) {
     await page.goto(WEB + '/billing');
     await page.waitForLoadState('networkidle');
     const list = page.getByRole('table', { name: 'Danh sách thu ngân' });
+    // Danh sách nạp 50 dòng mỗi lần: cuộn tới khi thấy gói cần tìm (công ty thử tích nhiều phiếu chờ).
+    for (let i = 0; i < 10 && !(await list.getByText(P.D.packNo).count()); i++) {
+      await list.evaluate((t) => { t.parentElement.scrollTop = t.parentElement.scrollHeight; });
+      await page.waitForTimeout(700);
+    }
     await list.getByText(P.A.packNo).first().waitFor({ timeout: 15000 });
     const listText = flat(await list.innerText());
     check('Thu ngân "Chờ thu": đủ 4 hoá đơn gói (GT-000001…4)', ['A', 'B', 'C', 'D'].every((k) => listText.includes(P[k].packNo)), listText.slice(0, 160));
@@ -241,7 +246,14 @@ async function excelText(download, name) {
     const dRow = unpaid.rows.find((r) => r.invoiceId === P.D.invoiceId);
     check(`Phiếu chưa thu (API): có gói D ${vnd(P.D.amount)}, không còn A/B/C`, !!dRow && dRow.amount === P.D.amount && dRow.invoiceType === 'VACCINE_PACK' && !unpaid.rows.some((r) => [P.A, P.B, P.C].some((p) => p.invoiceId === r.invoiceId)));
     await page.waitForLoadState('networkidle');
-    const unpaidText = flat(await page.locator('main').innerText());
+    // Bảng cuộn ảo chỉ dựng dòng đang nhìn thấy: cuộn dần tới khi gặp phiếu của gói D.
+    let unpaidText = '';
+    for (let i = 0; i < 40; i++) {
+      unpaidText = flat(await page.locator('main').innerText());
+      if (unpaidText.includes(P.D.invoiceNo)) break;
+      await page.evaluate(() => [...document.querySelectorAll('main *')].filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 5).forEach((e) => { e.scrollTop += 400; }));
+      await page.waitForTimeout(150);
+    }
     check('Phiếu chưa thu (màn hình): dòng gói D ghi loại "Gói tiêm"', unpaidText.includes(P.D.invoiceNo) && unpaidText.includes('Gói tiêm'));
 
     // ── Báo cáo ngày ──

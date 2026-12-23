@@ -153,9 +153,10 @@ let page;
 
   // ── Phiếu nhập kho: cột + bộ lọc "Từ đơn" ──
   await page.goto(WEB + '/inventory/receipts');
+  await page.locator('main button[title="Bộ lọc"]').first().click();
   await page.waitForSelector('#receipt-filter-from-order', { timeout: 10000 });
-  await page.waitForSelector('[role=columnheader]:has-text("Từ đơn")', { timeout: 15000 });
-  check('danh sách Phiếu nhập kho có cột "Từ đơn" và bộ lọc "Từ đơn"', (await page.locator('[role=columnheader]:has-text("Từ đơn")').count()) === 1 && (await page.locator('#receipt-filter-from-order').count()) === 1);
+  await page.waitForSelector('main th:text-matches("từ đơn", "i")', { timeout: 15000 });
+  check('danh sách Phiếu nhập kho có số đơn ở cột Nhà cung cấp và bộ lọc "Từ đơn"', (await page.locator('main th:text-matches("từ đơn", "i")').count()) === 1 && (await page.locator('#receipt-filter-from-order').count()) === 1);
   await page.click('#receipt-filter-from-order');
   await page.locator('[role=option]:has-text("Có đơn đặt hàng")').first().click();
   await page.waitForTimeout(800);
@@ -205,6 +206,7 @@ let page;
 
   // ── Mockup màn 7: dải 5 ô + ô lọc trạng thái ──
   await page.goto(WEB + '/inventory/purchase-orders');
+  await page.locator('main button[title="Bộ lọc"]').first().click();
   await page.waitForSelector('#order-filter-status', { timeout: 10000 });
   await page.waitForSelector('text=Từ chối / Huỷ', { timeout: 10000 });
   const listText = await bodyText();

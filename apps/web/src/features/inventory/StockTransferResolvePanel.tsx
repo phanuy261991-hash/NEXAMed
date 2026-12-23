@@ -3,11 +3,12 @@ import type { ResolveStockTransferVarianceRequest, StockTransferDetail, StockTra
 import { ApiError } from '../../shared/api/client';
 import { formatVnd } from '../../shared/format/currency';
 import { Button } from '../../shared/ui/Button';
+import { DataTable } from '../../shared/ui/DataTable';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { Combobox } from '../../shared/ui/Combobox';
 import { useResolveStockTransferVarianceMutation } from './inventory.queries';
 import { VARIANCE_REASON_LABEL, VARIANCE_RESOLUTION_LABEL } from './stock-transfer-meta';
 
-const GRID = 'minmax(220px,1.5fr) 130px 80px 90px 80px 130px minmax(200px,1.4fr) 210px';
 const RESOLUTION_OPTIONS = (Object.keys(VARIANCE_RESOLUTION_LABEL) as StockTransferVarianceResolution[]).map((value) => ({ value, label: VARIANCE_RESOLUTION_LABEL[value] }));
 
 /**
@@ -59,57 +60,44 @@ export function StockTransferResolvePanel({ transfer, onDone, onCancel }: { tran
         đã quay về) hoặc <strong>Ghi hao hụt</strong>. Phiếu giữ trạng thái chờ xử lý cho tới khi mọi dòng thiếu đều đã có cách xử lý.
       </div>
 
-      <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-        <div className="scroll-hover h-full overflow-auto">
-          <div role="table" aria-label="Xử lý chênh lệch" style={{ minWidth: 1170 }}>
-            <div role="row" style={{ gridTemplateColumns: GRID }} className="grid gap-x-2 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800">
-              <div role="columnheader" className="py-2.5 text-left">Thuốc / vật tư</div>
-              <div role="columnheader" className="py-2.5 text-center">Lô</div>
-              <div role="columnheader" className="py-2.5 text-center">SL xuất</div>
-              <div role="columnheader" className="py-2.5 text-center">Thực nhận</div>
-              <div role="columnheader" className="py-2.5 text-center">Thiếu</div>
-              <div role="columnheader" className="py-2.5 text-right">Giá trị thiếu</div>
-              <div role="columnheader" className="py-2.5 pl-3 text-left">Lý do bên nhận</div>
-              <div role="columnheader" className="py-2.5 text-left">Cách xử lý</div>
-            </div>
-            {rows.map((r) => (
-              <div key={r.line.id} role="row" style={{ gridTemplateColumns: GRID, minHeight: 60 }} className="grid items-center gap-x-2 border-b border-slate-100 px-4 text-sm">
-                <div role="cell" className="min-w-0 py-2">
-                  <p className="truncate font-semibold text-slate-900" title={r.line.drugName}>{r.line.drugName}</p>
-                  <p className="truncate text-xs font-medium text-slate-400">{r.line.drugCode}</p>
-                </div>
-                <div role="cell" className="truncate text-center text-xs font-medium text-slate-700">{r.line.batchNo ?? '—'}</div>
-                <div role="cell" className="text-center font-semibold tabular-nums text-slate-900">{r.line.quantityShipped}</div>
-                <div role="cell" className="text-center font-semibold tabular-nums text-slate-900">{r.line.quantityReceived}</div>
-                <div role="cell" className="text-center font-semibold tabular-nums text-rose-600">{r.shortage}</div>
-                <div role="cell" className="text-right font-semibold tabular-nums text-slate-900">{formatVnd(r.value)}</div>
-                <div role="cell" className="min-w-0 pl-3 text-left text-slate-700">
-                  <p className="font-semibold">{r.line.varianceReason ? VARIANCE_REASON_LABEL[r.line.varianceReason] : '—'}</p>
-                  {r.line.varianceNote && r.line.varianceNote !== (r.line.varianceReason ? VARIANCE_REASON_LABEL[r.line.varianceReason] : '') && (
-                    <p className="break-words text-xs text-slate-500">&quot;{r.line.varianceNote}&quot;</p>
-                  )}
-                </div>
-                <div role="cell">
-                  <Combobox
-                    id={`resolve-${r.line.id}`}
-                    value={r.resolution}
-                    onChange={(v) => setResolutions((prev) => ({ ...prev, [r.line.id]: v as StockTransferVarianceResolution | '' }))}
-                    placeholder="— Chọn cách xử lý —"
-                    options={RESOLUTION_OPTIONS}
-                  />
-                </div>
-              </div>
-            ))}
-            <div className="grid items-center gap-x-2 border-b border-slate-200 bg-slate-50 px-4 py-2.5 text-sm" style={{ gridTemplateColumns: GRID }}>
-              <div className="col-span-5 font-semibold text-slate-800">Tổng</div>
-              <div className="text-right font-semibold tabular-nums text-slate-900">{formatVnd(total)}</div>
-              <div className="col-span-2 pl-3 text-sm text-slate-700">
-                Hao hụt ghi nhận: <strong className="tabular-nums">{formatVnd(writeOffValue)}</strong> · Hàng về kho gửi: <strong className="tabular-nums">{formatVnd(returnedValue)}</strong>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <DataTable
+        fill
+        entry
+        minWidth={980}
+        ariaLabel="Xử lý chênh lệch"
+        rows={rows}
+        getRowKey={(r) => r.line.id}
+        footer={{ drug: 'Tổng', value: formatVnd(total), reason: `Hao hụt ghi nhận: ${formatVnd(writeOffValue)}`, resolution: `Hàng về kho gửi: ${formatVnd(returnedValue)}` }}
+        columns={[
+          { key: 'drug', header: 'Thuốc / vật tư · lô', widthClassName: 'w-[26%]', truncate: true, cell: (r) => <TwoLineCell main={r.line.drugName} sub={[r.line.drugCode, r.line.batchNo ? `Lô ${r.line.batchNo}` : null].filter(Boolean).join(' · ')} /> },
+          { key: 'shipped', header: 'SL xuất', align: 'right', nowrap: true, cell: (r) => r.line.quantityShipped },
+          { key: 'received', header: 'Thực nhận', align: 'right', nowrap: true, cell: (r) => r.line.quantityReceived },
+          { key: 'shortage', header: 'Thiếu', align: 'right', nowrap: true, cell: (r) => <span className="font-semibold text-rose-600">{r.shortage}</span> },
+          { key: 'value', header: 'Giá trị thiếu', align: 'right', nowrap: true, cell: (r) => <span className="font-semibold">{formatVnd(r.value)}</span> },
+          {
+            key: 'reason',
+            header: 'Lý do bên nhận',
+            cell: (r) => {
+              const reason = r.line.varianceReason ? VARIANCE_REASON_LABEL[r.line.varianceReason] : '';
+              return <TwoLineCell truncate={false} main={reason || '—'} sub={r.line.varianceNote && r.line.varianceNote !== reason ? r.line.varianceNote : null} />;
+            },
+          },
+          {
+            key: 'resolution',
+            header: 'Cách xử lý',
+            widthClassName: 'w-60',
+            cell: (r) => (
+              <Combobox
+                id={`resolve-${r.line.id}`}
+                value={r.resolution}
+                onChange={(v) => setResolutions((prev) => ({ ...prev, [r.line.id]: v as StockTransferVarianceResolution | '' }))}
+                placeholder="— Chọn cách xử lý —"
+                options={RESOLUTION_OPTIONS}
+              />
+            ),
+          },
+        ]}
+      />
 
       <div className="flex-shrink-0 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
         <label htmlFor="resolve-note" className="mb-1 block text-sm font-semibold text-slate-800">

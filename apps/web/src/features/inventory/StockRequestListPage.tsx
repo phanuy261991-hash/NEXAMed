@@ -11,11 +11,13 @@ import { CollapsibleSearch } from '../../shared/ui/CollapsibleSearch';
 import { FilterChips, FilterPopover } from '../../shared/ui/FilterPopover';
 import { formatDateStringVi } from '../encounter/follow-up-date';
 import { EmptyState } from '../../shared/ui/EmptyState';
+import { DataTable } from '../../shared/ui/DataTable';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { ReasonConfirmDialog } from '../../shared/ui/ReasonConfirmDialog';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { TabBar } from '../../shared/ui/TabBar';
 import { PrintButton } from '../../shared/print/PrintButton';
 import { ReportPrintAction } from '../../shared/print/ReportPrintAction';
@@ -35,13 +37,8 @@ import { StockRequestRestockTab } from './StockRequestRestockTab';
 
 type View = 'mine' | 'incoming' | 'restock';
 
-const ROW_HEIGHT_PX = 58;
 const PAGE_LIMIT = 50;
 // Cột đúng mockup màn 2: tab "Yêu cầu của tôi" 7 cột, tab "Cần duyệt" 7 cột; co giãn (minmax + fr) để vừa màn 1280px (`ui-guidelines.md` mục 14/15).
-const GRID_MINE = '120px minmax(220px,1.4fr) 90px 110px minmax(160px,1fr) 140px 210px';
-const MIN_WIDTH_MINE = 1160;
-const GRID_INCOMING = '120px minmax(160px,1fr) minmax(170px,1fr) 90px 110px 140px minmax(220px,1fr)';
-const MIN_WIDTH_INCOMING = 1180;
 
 /** Năm ô đếm của mockup (dải đếm theo trạng thái), mỗi ô cũng là nút lọc theo trạng thái đó. */
 const STRIP_STATUSES: StockRequestStatus[] = ['SUBMITTED', 'ACCEPTED', 'IN_PROGRESS', 'COMPLETED', 'REJECTED'];
@@ -139,8 +136,6 @@ export function StockRequestListPage() {
   }
 
   const incoming = view === 'incoming';
-  const gridColumns = incoming ? GRID_INCOMING : GRID_MINE;
-  const minWidth = incoming ? MIN_WIDTH_INCOMING : MIN_WIDTH_MINE;
 
   const filterLabels = useMemo(() => {
     const labels: string[] = [];
@@ -350,149 +345,143 @@ export function StockRequestListPage() {
       )}
 
       {listQuery.isSuccess && items.length > 0 && (
-        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-          <div role="table" aria-label="Danh sách phiếu yêu cầu cấp hàng" className="scroll-hover h-full overflow-x-auto">
-            <div className="flex h-full flex-col" style={{ minWidth }}>
-              <div role="row" style={{ gridTemplateColumns: gridColumns }} className="grid flex-shrink-0 gap-x-3 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                <div role="columnheader" className="py-2.5 text-center">Số phiếu</div>
-                {incoming ? (
-                  <>
-                    <div role="columnheader" className="py-2.5 text-left">Từ chi nhánh / kho</div>
-                    <div role="columnheader" className="py-2.5 text-left">Người xin</div>
-                  </>
-                ) : (
-                  <div role="columnheader" className="py-2.5 text-left">Kho xin → Kho cấp</div>
-                )}
-                <div role="columnheader" className="py-2.5 text-center">Mức khẩn</div>
-                <div role="columnheader" className="py-2.5 text-center">Cần hàng ngày</div>
-                {!incoming && <div role="columnheader" className="py-2.5 text-left">Tiến độ cấp</div>}
-                <div role="columnheader" className="py-2.5 text-center">Trạng thái</div>
-                <div role="columnheader" className="py-2.5 text-center">{incoming ? 'Việc cần làm' : 'Thao tác'}</div>
-              </div>
-
-              <div className="scroll-hover flex-1 overflow-y-auto overflow-x-hidden">
-                {items.map((item) => {
-                  const meta = REQUEST_STATUS_META[item.status];
-                  const actions = requesterActionsFor(item.status);
-                  const needsAttention = incoming && (item.status === 'SUBMITTED' || item.supplierUpdatePending || item.readyToSupply);
-                  const isDraft = item.status === 'DRAFT';
-                  const hasProgressBar = item.status === 'ACCEPTED' || item.status === 'IN_PROGRESS' || item.status === 'COMPLETED';
-                  const progressPct = item.activeLineCount > 0 ? Math.round((item.allocatedLineCount / item.activeLineCount) * 100) : 0;
-                  const subLine = item.status === 'REJECTED' && item.rejectionReason
-                    ? { tone: 'text-rose-600', text: `Từ chối: ${item.rejectionReason}` }
-                    : item.status === 'CANCELLED' && item.cancellationReason
-                      ? { tone: 'text-slate-500', text: `Đã huỷ: ${item.cancellationReason}` }
-                      : item.submittedAt
-                        ? { tone: 'text-slate-500', text: `Gửi ${formatDateTimeShort(item.submittedAt)}` }
-                        : null;
-                  const printAction = (
-                    <PrintButton
-                      documentType="STOCK_REQUEST"
-                      onPrint={() => void printRow(item)}
-                      renderTrigger={({ onClick, disabled }) => <RowActionButton icon={Printer} label="In phiếu" tone="neutral" onClick={onClick} disabled={disabled} />}
-                    />
-                  );
-                  return (
-                    <div
-                      key={item.id}
-                      role="row"
-                      style={{ gridTemplateColumns: gridColumns, minHeight: ROW_HEIGHT_PX }}
-                      className={`grid items-center gap-x-3 border-b border-slate-100 px-4 text-sm hover:bg-slate-50 ${needsAttention ? 'bg-amber-50/50 hover:bg-amber-50' : ''} ${['REJECTED', 'CANCELLED', 'WITHDRAWN'].includes(item.status) ? 'opacity-70' : ''}`}
-                    >
-                      <div role="cell" className="min-w-0 text-center">
-                        <p className="truncate font-semibold text-slate-800" title={isDraft ? item.requestNo : undefined}>{isDraft && !incoming ? 'Nháp' : item.requestNo}</p>
-                      </div>
-
-                      {incoming ? (
+        <DataTable
+          fill
+          minWidth={980}
+          ariaLabel="Danh sách phiếu yêu cầu cấp hàng"
+          rows={items}
+          getRowKey={(item) => item.id}
+          rowClassName={(item) =>
+            incoming && (item.status === 'SUBMITTED' || item.supplierUpdatePending || item.readyToSupply) ? 'bg-amber-50/50' : ['REJECTED', 'CANCELLED', 'WITHDRAWN'].includes(item.status) ? 'opacity-70' : undefined
+          }
+          columns={[
+            {
+              key: 'request',
+              header: 'Số phiếu',
+              nowrap: true,
+              cell: (item) => (
+                <span className="font-semibold" title={item.status === 'DRAFT' ? item.requestNo : undefined}>
+                  {item.status === 'DRAFT' && !incoming ? 'Nháp' : item.requestNo}
+                </span>
+              ),
+            },
+            ...(incoming
+              ? [
+                  { key: 'from', header: 'Từ chi nhánh / kho', widthClassName: 'w-[20%]', truncate: true, cell: (item: StockRequestSummary) => <TwoLineCell main={item.requestingBranchName} sub={item.requestingWarehouseName} /> },
+                  { key: 'requester', header: 'Người xin', widthClassName: 'w-[18%]', truncate: true, cell: (item: StockRequestSummary) => <TwoLineCell main={item.createdByName} sub={item.requestingDepartmentName} /> },
+                ]
+              : [
+                  {
+                    key: 'route',
+                    header: 'Kho xin → Kho cấp',
+                    widthClassName: 'w-[28%]',
+                    truncate: true,
+                    cell: (item: StockRequestSummary) => {
+                      const subLine = item.status === 'REJECTED' && item.rejectionReason
+                        ? { tone: 'text-rose-600', text: `Từ chối: ${item.rejectionReason}` }
+                        : item.status === 'CANCELLED' && item.cancellationReason
+                          ? { tone: 'text-slate-500', text: `Đã huỷ: ${item.cancellationReason}` }
+                          : item.submittedAt
+                            ? { tone: 'text-slate-500', text: `Gửi ${formatDateTimeShort(item.submittedAt)}` }
+                            : null;
+                      const from = warehouseLabel(item.requestingWarehouseName, item.requestingBranchName);
+                      const to = warehouseLabel(item.supplyingWarehouseName, item.supplyingBranchName);
+                      return <TwoLineCell main={`${from} → ${to}`} sub={subLine && <span className={subLine.tone} title={subLine.text}>{subLine.text}</span>} />;
+                    },
+                  },
+                ]),
+            { key: 'priority', header: 'Mức khẩn', align: 'center', nowrap: true, cell: (item) => <StatusBadge tone={item.priority === 'URGENT' ? 'danger' : 'neutral'}>{item.priority === 'URGENT' ? 'Khẩn' : 'Thường'}</StatusBadge> },
+            { key: 'neededBy', header: 'Cần hàng ngày', align: 'center', nowrap: true, cell: (item) => (item.neededBy ? formatDayVn(item.neededBy) : <span className="text-slate-400">—</span>) },
+            ...(incoming
+              ? []
+              : [
+                  {
+                    key: 'progress',
+                    header: 'Tiến độ cấp',
+                    widthClassName: 'w-[18%]',
+                    cell: (item: StockRequestSummary) => {
+                      if (item.status === 'DRAFT') return `${item.lineCount} dòng`;
+                      if (item.status === 'SUBMITTED') return 'Chưa ai nhận';
+                      if (item.activeLineCount === 0) return '—';
+                      const progressPct = Math.round((item.allocatedLineCount / item.activeLineCount) * 100);
+                      return (
                         <>
-                          <div role="cell" className="min-w-0 text-left">
-                            <p className="truncate font-semibold text-slate-900" title={item.requestingBranchName}>{item.requestingBranchName}</p>
-                            <p className="truncate text-xs font-medium text-slate-500" title={item.requestingWarehouseName}>{item.requestingWarehouseName}</p>
-                          </div>
-                          <div role="cell" className="min-w-0 text-left">
-                            <p className="truncate font-semibold text-slate-900" title={item.createdByName}>{item.createdByName}</p>
-                            {item.requestingDepartmentName && <p className="truncate text-xs font-medium text-slate-500" title={item.requestingDepartmentName}>{item.requestingDepartmentName}</p>}
-                          </div>
+                          <span className="tabular-nums">
+                            {item.allocatedLineCount} / {item.activeLineCount} dòng đã cấp
+                          </span>
+                          {['ACCEPTED', 'IN_PROGRESS', 'COMPLETED'].includes(item.status) && (
+                            <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressPct} aria-label="Tiến độ cấp">
+                              <div className="h-full bg-emerald-500" style={{ width: `${progressPct}%` }} />
+                            </div>
+                          )}
                         </>
-                      ) : (
-                        <div role="cell" className="min-w-0 text-left">
-                          <p className="truncate text-slate-900" title={`${warehouseLabel(item.requestingWarehouseName, item.requestingBranchName)} → ${warehouseLabel(item.supplyingWarehouseName, item.supplyingBranchName)}`}>
-                            <strong className="font-semibold">{warehouseLabel(item.requestingWarehouseName, item.requestingBranchName)}</strong> → {warehouseLabel(item.supplyingWarehouseName, item.supplyingBranchName)}
-                          </p>
-                          {subLine && <p className={`truncate text-xs font-medium ${subLine.tone}`} title={subLine.text}>{subLine.text}</p>}
-                        </div>
-                      )}
-
-                      <div role="cell" className="text-center">
-                        {item.priority === 'URGENT' ? <StatusBadge tone="danger">Khẩn</StatusBadge> : <StatusBadge tone="neutral">Thường</StatusBadge>}
-                      </div>
-                      <div role="cell" className="text-center font-medium text-slate-600">{item.neededBy ? formatDayVn(item.neededBy) : '—'}</div>
-
-                      {!incoming && (
-                        <div role="cell" className="min-w-0 text-left font-medium text-slate-800">
-                          {isDraft ? (
-                            `${item.lineCount} dòng`
-                          ) : item.status === 'SUBMITTED' ? (
-                            'Chưa ai nhận'
-                          ) : item.activeLineCount === 0 ? (
-                            '—'
-                          ) : (
-                            <>
-                              <span className="tabular-nums">{item.allocatedLineCount} / {item.activeLineCount} dòng đã cấp</span>
-                              {hasProgressBar && (
-                                <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressPct} aria-label="Tiến độ cấp">
-                                  <div className="h-full bg-emerald-500" style={{ width: `${progressPct}%` }} />
-                                </div>
-                              )}
-                            </>
-                          )}
-                        </div>
-                      )}
-
-                      <div role="cell" className="flex flex-col items-center gap-0.5">
-                        <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>
-                        {incoming && item.readyToSupply && <StatusBadge tone="success">Hàng đã về</StatusBadge>}
-                        {incoming && item.supplierUpdatePending && <StatusBadge tone="warning">Có cập nhật mới</StatusBadge>}
-                        {item.parentRequestNo && <span className="text-[11px] font-medium text-slate-500">Xin phần thiếu của {item.parentRequestNo}</span>}
-                      </div>
-
-                      {incoming ? (
-                        <div role="cell" className="flex items-center justify-center gap-1.5">
-                          {item.status === 'SUBMITTED' ? (
-                            <Button type="button" className="!px-3 !py-1 !text-xs" loading={acceptMutation.isPending && acceptMutation.variables?.id === item.id} onClick={() => void acceptRow(item)}>
-                              Tiếp nhận
-                            </Button>
-                          ) : item.readyToSupply ? (
-                            <Button type="button" className="!px-3 !py-1 !text-xs" onClick={() => navigate(`/inventory/requests/${item.id}`)}>
-                              Cấp tiếp
-                            </Button>
-                          ) : item.supplierUpdatePending ? (
-                            <Button type="button" className="!px-3 !py-1 !text-xs" onClick={() => navigate(`/inventory/requests/${item.id}`)}>
-                              Xử lý
-                            </Button>
-                          ) : (
-                            <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => navigate(`/inventory/requests/${item.id}`)} />
-                          )}
-                          {printAction}
-                        </div>
-                      ) : (
-                        <div role="cell" className="flex items-center justify-center gap-1.5">
-                          {!isDraft && <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => navigate(`/inventory/requests/${item.id}`)} />}
-                          {!isDraft && printAction}
-                          {canCreate && actions.edit && <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => navigate(`/inventory/requests/${item.id}/edit`)} />}
-                          {canCreate && actions.cancel && !isDraft && <RowActionButton icon={X} label="Huỷ phiếu" tone="danger" onClick={() => setCancelTarget(item)} />}
-                          {canCreate && actions.addLines && !actions.edit && (
-                            <RowActionButton icon={Plus} label="Thêm hàng" tone="primary" onClick={() => navigate(`/inventory/requests/${item.id}?thao-tac=them-hang`)} />
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </div>
+                      );
+                    },
+                  },
+                ]),
+            {
+              key: 'status',
+              header: 'Trạng thái',
+              align: 'center',
+              nowrap: true,
+              cell: (item) => (
+                <span className="inline-flex flex-col items-center gap-1">
+                  <StatusBadge tone={REQUEST_STATUS_META[item.status].tone}>{REQUEST_STATUS_META[item.status].label}</StatusBadge>
+                  {incoming && item.readyToSupply && <StatusBadge tone="success">Hàng đã về</StatusBadge>}
+                  {incoming && item.supplierUpdatePending && <StatusBadge tone="warning">Có cập nhật mới</StatusBadge>}
+                  {item.parentRequestNo && <span className="text-[13px] text-slate-600">Xin phần thiếu của {item.parentRequestNo}</span>}
+                </span>
+              ),
+            },
+            {
+              key: 'actions',
+              header: incoming ? 'Việc cần làm' : 'Thao tác',
+              align: 'right',
+              nowrap: true,
+              cell: (item) => {
+                const actions = requesterActionsFor(item.status);
+                const isDraft = item.status === 'DRAFT';
+                const printAction = (
+                  <PrintButton
+                    documentType="STOCK_REQUEST"
+                    onPrint={() => void printRow(item)}
+                    renderTrigger={({ onClick, disabled }) => <RowActionButton icon={Printer} label="In phiếu" tone="neutral" onClick={onClick} disabled={disabled} />}
+                  />
+                );
+                return incoming ? (
+                  <div className="flex items-center justify-end gap-1.5">
+                    {item.status === 'SUBMITTED' ? (
+                      <Button type="button" className="!px-3 !py-1 !text-xs" loading={acceptMutation.isPending && acceptMutation.variables?.id === item.id} onClick={() => void acceptRow(item)}>
+                        Tiếp nhận
+                      </Button>
+                    ) : item.readyToSupply ? (
+                      <Button type="button" className="!px-3 !py-1 !text-xs" onClick={() => navigate(`/inventory/requests/${item.id}`)}>
+                        Cấp tiếp
+                      </Button>
+                    ) : item.supplierUpdatePending ? (
+                      <Button type="button" className="!px-3 !py-1 !text-xs" onClick={() => navigate(`/inventory/requests/${item.id}`)}>
+                        Xử lý
+                      </Button>
+                    ) : (
+                      <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => navigate(`/inventory/requests/${item.id}`)} />
+                    )}
+                    {printAction}
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-end gap-1.5">
+                    {!isDraft && <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => navigate(`/inventory/requests/${item.id}`)} />}
+                    {!isDraft && printAction}
+                    {canCreate && actions.edit && <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => navigate(`/inventory/requests/${item.id}/edit`)} />}
+                    {canCreate && actions.cancel && !isDraft && <RowActionButton icon={X} label="Huỷ phiếu" tone="danger" onClick={() => setCancelTarget(item)} />}
+                    {canCreate && actions.addLines && !actions.edit && (
+                      <RowActionButton icon={Plus} label="Thêm hàng" tone="primary" onClick={() => navigate(`/inventory/requests/${item.id}?thao-tac=them-hang`)} />
+                    )}
+                  </div>
+                );
+              },
+            },
+          ]}
+        />
       )}
 
       {listQuery.isSuccess && (cursorStack.length > 0 || listQuery.data.nextCursor) && (

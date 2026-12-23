@@ -10,18 +10,12 @@ import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { TwoOptionToggle } from '../../shared/ui/TwoOptionToggle';
 import { formatVnd } from '../../shared/format/currency';
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
-import { useWindowedRows } from '../../shared/hooks/useWindowedRows';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
+import { WindowedTable } from '../../shared/ui/WindowedTable';
 import { getVietnamTodayDateString } from '../appointment/schedule-grid.utils';
 import { useDispenseQueueQuery, useStockIssuesQuery } from './inventory.queries';
 import { DispensePrescriptionDialog } from './DispensePrescriptionDialog';
 import { StockIssueDetailDialog } from './StockIssueDetailDialog';
-
-const GRID_COLUMNS = '160px 1fr 130px 130px 140px 1fr';
-const TABLE_MIN_WIDTH_PX = 900;
-const ROW_HEIGHT_PX = 56;
-
-const ISSUED_GRID_COLUMNS = '150px 1fr 130px 120px 110px 130px 90px';
-const ISSUED_TABLE_MIN_WIDTH_PX = 900;
 
 function formatDateTime(iso: string): string {
   const d = new Date(iso);
@@ -45,7 +39,6 @@ function DispensedTodayPane() {
   // docs/DECISIONS.md #170) vào tab này (thiếu bệnh nhân/lượt khám, gây nhầm lẫn cho dược sĩ).
   const listQuery = useStockIssuesQuery({ from: today, to: today, issueType: 'RETAIL_SALE', q: debouncedQ.trim() || undefined, limit: 50 });
   const items = listQuery.data?.items ?? [];
-  const issuedWin = useWindowedRows(items.length, ROW_HEIGHT_PX);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2.5">
@@ -76,54 +69,30 @@ function DispensedTodayPane() {
       )}
 
       {listQuery.isSuccess && items.length > 0 && (
-        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-          <div role="table" aria-label="Đơn đã phát hôm nay" aria-rowcount={items.length + 1} className="scroll-hover h-full overflow-x-auto">
-            <div className="flex h-full flex-col" style={{ minWidth: ISSUED_TABLE_MIN_WIDTH_PX }}>
-              <div role="row" style={{ gridTemplateColumns: ISSUED_GRID_COLUMNS }} className="grid flex-shrink-0 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                <div role="columnheader" className="py-2.5 text-center">Số phiếu</div>
-                <div role="columnheader" className="py-2.5 text-left">Bệnh nhân</div>
-                <div role="columnheader" className="py-2.5 text-center">Kho</div>
-                <div role="columnheader" className="py-2.5 text-center">Giờ phát</div>
-                <div role="columnheader" className="py-2.5 text-center">Trạng thái</div>
-                <div role="columnheader" className="py-2.5 text-center">Tổng tiền</div>
-                <div role="columnheader" className="py-2.5 text-center">Thao tác</div>
-              </div>
-
-              <div ref={issuedWin.scrollRef} className="scroll-hover flex-1 overflow-y-auto overflow-x-hidden">
-                <div style={issuedWin.containerStyle}>
-                {issuedWin.rows.map((vr) => {
-                  const item = items[vr.index]!;
-                  return (
-                  <div
-                    key={item.id}
-                    ref={issuedWin.measureRow}
-                    data-index={vr.index}
-                    role="row"
-                    aria-rowindex={vr.index + 2}
-                    style={{ ...issuedWin.rowStyle(vr.start), gridTemplateColumns: ISSUED_GRID_COLUMNS, minHeight: ROW_HEIGHT_PX }}
-                    className={`grid items-center border-b border-slate-100 px-4 text-sm hover:bg-slate-50 ${item.status === 'VOIDED' ? 'opacity-60' : ''}`}
-                  >
-                    <div role="cell" className={`truncate text-center font-semibold ${item.status === 'VOIDED' ? 'text-slate-500 line-through' : 'text-slate-800'}`}>{item.issueNo}</div>
-                    <div role="cell" className="min-w-0 truncate text-left font-medium text-slate-900">
-                      {item.patientFullName ?? '—'} {item.patientCode && <span className="text-xs text-slate-400">({item.patientCode})</span>}
-                    </div>
-                    <div role="cell" className="truncate text-center font-medium text-slate-600">{item.warehouseName}</div>
-                    <div role="cell" className="text-center font-medium text-slate-600">{formatDateTime(item.occurredAt)}</div>
-                    <div role="cell" className="flex justify-center">
-                      <StatusBadge tone={item.status === 'VOIDED' ? 'neutral' : 'success'}>{item.status === 'VOIDED' ? 'Đã huỷ' : 'Đã phát'}</StatusBadge>
-                    </div>
-                    <div role="cell" className="text-center font-semibold tabular-nums text-slate-900">{formatVnd(item.totalAmount)}</div>
-                    <div role="cell" className="flex items-center justify-center">
-                      <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => setViewingIssueId(item.id)} />
-                    </div>
-                  </div>
-                  );
-                })}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <WindowedTable
+          ariaLabel="Đơn đã phát hôm nay"
+          rows={items}
+          getRowKey={(item) => item.id}
+          rowClassName={(item) => (item.status === 'VOIDED' ? 'opacity-60' : undefined)}
+          columns={[
+            { key: 'issue', header: 'Phiếu xuất', width: 190, cell: (item) => <TwoLineCell main={<span className={item.status === 'VOIDED' ? 'line-through' : undefined}>{item.issueNo}</span>} sub={formatDateTime(item.occurredAt)} /> },
+            { key: 'patient', header: 'Bệnh nhân', width: { min: 200, fr: 1.4 }, cell: (item) => <TwoLineCell main={item.patientFullName ?? '—'} sub={item.patientCode} /> },
+            { key: 'warehouse', header: 'Kho', width: { min: 140, fr: 1 }, truncate: true, cell: (item) => <span title={item.warehouseName}>{item.warehouseName}</span> },
+            { key: 'amount', header: 'Tổng tiền', align: 'right', width: 150, cell: (item) => <span className="font-semibold">{formatVnd(item.totalAmount)}</span> },
+            { key: 'status', header: 'Trạng thái', align: 'center', width: 130, cell: (item) => <StatusBadge tone={item.status === 'VOIDED' ? 'neutral' : 'success'}>{item.status === 'VOIDED' ? 'Đã huỷ' : 'Đã phát'}</StatusBadge> },
+            {
+              key: 'actions',
+              header: 'Thao tác',
+              align: 'right',
+              width: 110,
+              cell: (item) => (
+                <span className="inline-flex">
+                  <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => setViewingIssueId(item.id)} />
+                </span>
+              ),
+            },
+          ]}
+        />
       )}
 
       {viewingIssueId && <StockIssueDetailDialog issueId={viewingIssueId} onClose={() => setViewingIssueId(null)} />}
@@ -151,7 +120,6 @@ export function DispenseQueuePage() {
 
   const listQuery = useDispenseQueueQuery({ q: debouncedQ.trim() || undefined, includeOlder });
   const items = listQuery.data?.items ?? [];
-  const queueWin = useWindowedRows(items.length, ROW_HEIGHT_PX);
 
   return (
     <div className="flex h-full flex-col gap-2.5 p-3">
@@ -205,54 +173,38 @@ export function DispenseQueuePage() {
       )}
 
       {listQuery.isSuccess && items.length > 0 && (
-        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-          <div role="table" aria-label="Hàng đợi phát thuốc" aria-rowcount={items.length + 1} className="scroll-hover h-full overflow-x-auto">
-            <div className="flex h-full flex-col" style={{ minWidth: TABLE_MIN_WIDTH_PX }}>
-              <div role="row" style={{ gridTemplateColumns: GRID_COLUMNS }} className="grid flex-shrink-0 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                <div role="columnheader" className="py-2.5 text-center">Mã lượt khám</div>
-                <div role="columnheader" className="py-2.5 text-left">Bệnh nhân</div>
-                <div role="columnheader" className="py-2.5 text-center">SĐT</div>
-                <div role="columnheader" className="py-2.5 text-center">Ký lúc</div>
-                <div role="columnheader" className="py-2.5 text-center">Đã phát / Đã kê</div>
-                <div role="columnheader" className="py-2.5 text-center">Thao tác</div>
-              </div>
-
-              <div ref={queueWin.scrollRef} className="scroll-hover flex-1 overflow-y-auto overflow-x-hidden">
-                <div style={queueWin.containerStyle}>
-                {queueWin.rows.map((vr) => {
-                  const item = items[vr.index]!;
-                  return (
-                  <div
-                    key={item.prescriptionId}
-                    ref={queueWin.measureRow}
-                    data-index={vr.index}
-                    role="row"
-                    aria-rowindex={vr.index + 2}
-                    style={{ ...queueWin.rowStyle(vr.start), gridTemplateColumns: GRID_COLUMNS, minHeight: ROW_HEIGHT_PX }}
-                    className="grid items-center border-b border-slate-100 px-4 text-sm hover:bg-slate-50"
-                  >
-                    <div role="cell" className="truncate text-center font-semibold text-slate-800">{item.encounterNo}</div>
-                    <div role="cell" className="min-w-0 truncate text-left font-medium text-slate-900">
-                      {item.patientFullName} <span className="text-xs text-slate-400">({item.patientCode})</span>
-                    </div>
-                    <div role="cell" className="text-center font-medium text-slate-600">{item.phone}</div>
-                    <div role="cell" className="text-center font-medium text-slate-600">{formatDateTime(item.signedAt)}</div>
-                    <div role="cell" className="text-center font-semibold tabular-nums text-amber-700">
-                      {item.totalDispensedQuantity} / {item.totalPrescribedQuantity}
-                    </div>
-                    <div role="cell" className="flex justify-center">
-                      <button type="button" onClick={() => setDispensingPrescriptionId(item.prescriptionId)} className="rounded-md bg-blue-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-blue-700">
-                        Phát thuốc
-                      </button>
-                    </div>
-                  </div>
-                  );
-                })}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <WindowedTable
+          ariaLabel="Hàng đợi phát thuốc"
+          rows={items}
+          getRowKey={(item) => item.prescriptionId}
+          columns={[
+            { key: 'encounter', header: 'Lượt khám · ký lúc', width: 200, cell: (item) => <TwoLineCell main={item.encounterNo} sub={formatDateTime(item.signedAt)} /> },
+            { key: 'patient', header: 'Bệnh nhân', width: { min: 220, fr: 1 }, cell: (item) => <TwoLineCell main={item.patientFullName} sub={item.patientCode} /> },
+            { key: 'phone', header: 'SĐT', align: 'center', width: 150, cell: (item) => item.phone },
+            {
+              key: 'quantity',
+              header: 'Đã phát / Đã kê',
+              align: 'right',
+              width: 160,
+              cell: (item) => (
+                <span className="font-semibold text-amber-700">
+                  {item.totalDispensedQuantity} / {item.totalPrescribedQuantity}
+                </span>
+              ),
+            },
+            {
+              key: 'actions',
+              header: 'Thao tác',
+              align: 'right',
+              width: 150,
+              cell: (item) => (
+                <button type="button" onClick={() => setDispensingPrescriptionId(item.prescriptionId)} className="whitespace-nowrap rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700">
+                  Phát thuốc
+                </button>
+              ),
+            },
+          ]}
+        />
       )}
 
       {dispensingPrescriptionId && (

@@ -9,6 +9,8 @@ import { formatVnd } from '../../shared/format/currency';
 import { Button } from '../../shared/ui/Button';
 import { Combobox } from '../../shared/ui/Combobox';
 import { dateRangeChip, DateRangeFilter, FilterChips, FilterField, FilterPopover } from '../../shared/ui/FilterPopover';
+import { DataTable } from '../../shared/ui/DataTable';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { Skeleton } from '../../shared/ui/Skeleton';
@@ -17,7 +19,6 @@ import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { useWarehousesQuery } from '../drug/warehouse.queries';
 import { useExportStockTransferShrinkageMutation, useStockTransferShrinkageQuery } from './inventory.queries';
 
-const GRID = '110px 100px minmax(150px,1.3fr) minmax(150px,1.5fr) 90px 100px 110px 130px';
 const CAUSE_META: Record<StockTransferShrinkageCause, { label: string; tone: 'danger' | 'accent' }> = {
   WRITE_OFF: { label: 'Ghi hao hụt', tone: 'danger' },
   RETURN_SHORTAGE: { label: 'Nhận lại thiếu', tone: 'accent' },
@@ -139,47 +140,36 @@ export function StockTransferShrinkageReport() {
           {items.length === 0 ? (
             <EmptyState icon={Archive} title="Không có hao hụt điều chuyển nào" description="Đổi lại khoảng ngày hoặc bộ lọc để xem dữ liệu khác." />
           ) : (
-            <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-              <div role="table" aria-label="Báo cáo hao hụt điều chuyển" className="scroll-hover h-full overflow-x-auto">
-                <div className="flex h-full flex-col" style={{ minWidth: 1150 }}>
-                  <div role="row" style={{ gridTemplateColumns: GRID }} className="grid flex-shrink-0 gap-x-2 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                    <div role="columnheader" className="py-2.5 text-center">Số phiếu</div>
-                    <div role="columnheader" className="py-2.5 text-center">Ngày chuyển</div>
-                    <div role="columnheader" className="py-2.5 text-left">Từ → Đến</div>
-                    <div role="columnheader" className="py-2.5 text-left">Mặt hàng</div>
-                    <div role="columnheader" className="py-2.5 text-center">SL</div>
-                    <div role="columnheader" className="py-2.5 text-right">Giá vốn</div>
-                    <div role="columnheader" className="py-2.5 text-right">Giá trị</div>
-                    <div role="columnheader" className="py-2.5 text-center">Nguyên nhân</div>
-                  </div>
-                  <div className="scroll-hover flex-1 overflow-y-auto overflow-x-hidden">
-                    {items.map((item, index) => (
-                      <div key={`${item.transferId}:${item.drugCode}:${index}`} role="row" style={{ gridTemplateColumns: GRID, minHeight: 52 }} className="grid items-center gap-x-2 border-b border-slate-100 px-4 text-sm">
-                        <div role="cell" className="truncate text-center font-semibold">
-                          <Link to={`/inventory/transfers/${item.transferId}`} className="text-blue-700 hover:underline">
-                            {item.transferNo}
-                          </Link>
-                        </div>
-                        <div role="cell" className="text-center font-medium text-slate-600">{formatDateShort(item.occurredAt)}</div>
-                        <div role="cell" className="min-w-0 truncate text-left font-medium text-slate-800" title={`${item.fromWarehouseName} → ${item.toWarehouseName}`}>
-                          {item.fromWarehouseName} → {item.toWarehouseName}
-                        </div>
-                        <div role="cell" className="min-w-0 text-left">
-                          <p className="truncate font-semibold text-slate-900" title={item.drugName}>{item.drugName}</p>
-                          <p className="truncate text-xs font-medium text-slate-400">{item.drugCode}</p>
-                        </div>
-                        <div role="cell" className="text-center font-semibold tabular-nums text-rose-700">{item.quantity.toLocaleString('vi-VN')}</div>
-                        <div role="cell" className="text-right tabular-nums text-slate-700">{formatVnd(item.unitCost)}</div>
-                        <div role="cell" className="text-right font-semibold tabular-nums text-slate-900">{formatVnd(item.lineValue)}</div>
-                        <div role="cell" className="flex justify-center">
-                          <StatusBadge tone={CAUSE_META[item.cause].tone}>{CAUSE_META[item.cause].label}</StatusBadge>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
+            <DataTable
+              fill
+              minWidth={940}
+              ariaLabel="Báo cáo hao hụt điều chuyển"
+              rows={items.map((item, index) => ({ ...item, key: `${item.transferId}:${item.drugCode}:${index}` }))}
+              getRowKey={(item) => item.key}
+              columns={[
+                {
+                  key: 'transfer',
+                  header: 'Phiếu · ngày chuyển',
+                  nowrap: true,
+                  cell: (item) => (
+                    <TwoLineCell
+                      main={
+                        <Link to={`/inventory/transfers/${item.transferId}`} className="text-blue-700 hover:underline">
+                          {item.transferNo}
+                        </Link>
+                      }
+                      sub={formatDateShort(item.occurredAt)}
+                    />
+                  ),
+                },
+                { key: 'route', header: 'Từ → Đến', widthClassName: 'w-[22%]', truncate: true, cell: (item) => <TwoLineCell main={item.fromWarehouseName} sub={`→ ${item.toWarehouseName}`} /> },
+                { key: 'drug', header: 'Mặt hàng', widthClassName: 'w-[26%]', truncate: true, cell: (item) => <TwoLineCell main={item.drugName} sub={item.drugCode} /> },
+                { key: 'quantity', header: 'Số lượng', align: 'right', nowrap: true, cell: (item) => <span className="font-semibold text-rose-700">{item.quantity.toLocaleString('vi-VN')}</span> },
+                { key: 'unitCost', header: 'Giá vốn', align: 'right', nowrap: true, cell: (item) => formatVnd(item.unitCost) },
+                { key: 'value', header: 'Giá trị', align: 'right', nowrap: true, cell: (item) => <span className="font-semibold">{formatVnd(item.lineValue)}</span> },
+                { key: 'cause', header: 'Nguyên nhân', align: 'center', nowrap: true, cell: (item) => <StatusBadge tone={CAUSE_META[item.cause].tone}>{CAUSE_META[item.cause].label}</StatusBadge> },
+              ]}
+            />
           )}
         </>
       )}

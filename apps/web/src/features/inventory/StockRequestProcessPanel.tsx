@@ -7,14 +7,16 @@ import { ApiError } from '../../shared/api/client';
 import { Button } from '../../shared/ui/Button';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import { DateInput } from '../../shared/ui/DateInput';
+import { DataTable } from '../../shared/ui/DataTable';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { useHasPermission } from '../auth/usePermission';
 import { usePurchaseOrderOptionsQuery, usePurchaseOrdersQuery } from './purchase-order.queries';
 import { ORDER_STATUS_META } from './purchase-order-meta';
 import { useAllocateStockRequestMutation } from './stock-request.queries';
 import { formatDayVn, REQUEST_LINE_STATUS_META } from './stock-request-meta';
 
-const GRID = 'minmax(150px,1.2fr) 56px 84px 64px 76px 84px 84px minmax(170px,1.1fr)';
+const isOpenLine = (line: StockRequestLine) => line.fulfilStatus === 'PENDING' || line.fulfilStatus === 'WAITING_STOCK';
 
 interface LineState {
   qty: string;
@@ -130,87 +132,93 @@ export function StockRequestProcessPanel({ request, footSlot, onTransferCreated 
 
   return (
     <div className="flex flex-col gap-2.5 lg:min-h-0 lg:flex-1">
-      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm lg:min-h-0 lg:flex-1">
-        <div role="table" aria-label="Xử lý các dòng yêu cầu" className="scroll-hover overflow-x-auto lg:h-full">
-          <div className="flex flex-col lg:h-full" style={{ minWidth: 870 }}>
-            <div role="row" style={{ gridTemplateColumns: GRID }} className="grid flex-shrink-0 gap-x-3 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800">
-              <div role="columnheader" className="py-2.5 text-left">Mặt hàng</div>
-              <div role="columnheader" className="py-2.5 text-center">Đơn vị</div>
-              <div role="columnheader" className="py-2.5 text-center">Tồn bên xin lúc gửi</div>
-              <div role="columnheader" className="py-2.5 text-center">Số xin</div>
-              <div role="columnheader" className="py-2.5 text-center">Còn thiếu</div>
-              <div role="columnheader" className="py-2.5 text-center">Tồn kho tôi</div>
-              <div role="columnheader" className="py-2.5 text-center">Số cấp</div>
-              <div role="columnheader" className="py-2.5 text-left">Phần chưa cấp</div>
-            </div>
-            <div className="scroll-hover lg:flex-1 lg:overflow-y-auto lg:overflow-x-hidden">
-              {request.lines.map((line) => {
-                const isOpen = line.fulfilStatus === 'PENDING' || line.fulfilStatus === 'WAITING_STOCK';
+      <div className="flex flex-col lg:min-h-0 lg:flex-1">
+        <DataTable
+          fill
+          entry
+          minWidth={900}
+          ariaLabel="Xử lý các dòng yêu cầu"
+          rows={request.lines}
+          getRowKey={(line) => line.id}
+          rowClassName={(line) => (line.addedAfterAccept ? 'bg-amber-50/50' : undefined)}
+          columns={[
+            {
+              key: 'drug',
+              header: 'Mặt hàng · đơn vị',
+              widthClassName: 'w-[26%]',
+              truncate: true,
+              cell: (line) => (
+                <>
+                  <TwoLineCell main={line.drugName} sub={`${line.drugCode} · ${line.unitCode}`} />
+                  {line.addedAfterAccept && <StatusBadge tone="warning">Mới thêm</StatusBadge>}
+                  {line.lineNote && <p className="truncate text-[13px] text-slate-600" title={line.lineNote}>{line.lineNote}</p>}
+                </>
+              ),
+            },
+            { key: 'requesterStock', header: 'Tồn bên xin lúc gửi', align: 'right', widthClassName: 'w-28', cell: (line) => line.requesterStockSnapshot ?? '—' },
+            { key: 'requested', header: 'Số xin', align: 'right', nowrap: true, cell: (line) => line.requestedQty },
+            { key: 'remaining', header: 'Còn thiếu', align: 'right', nowrap: true, cell: (line) => <span className="font-semibold">{isOpenLine(line) ? line.remainingQty : line.requestedQty}</span> },
+            { key: 'myStock', header: 'Tồn kho tôi', align: 'right', nowrap: true, cell: (line) => line.supplierStock ?? '—' },
+            {
+              key: 'supply',
+              header: 'Số cấp',
+              align: 'right',
+              nowrap: true,
+              cell: (line) =>
+                isOpenLine(line) ? (
+                  <input
+                    type="number"
+                    min={0}
+                    max={line.remainingQty}
+                    value={state[line.id]?.qty ?? ''}
+                    aria-label={`Số cấp ${line.drugName}`}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      setState((prev) => ({ ...prev, [line.id]: { qty: value, remainder: prev[line.id]?.remainder ?? null } }));
+                    }}
+                    className="w-20 rounded-md border border-slate-300 px-2 py-1.5 text-right text-sm font-semibold tabular-nums text-slate-900 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                  />
+                ) : (
+                  <span className="font-semibold">{line.allocatedQty}</span>
+                ),
+            },
+            {
+              key: 'remainder',
+              header: 'Phần chưa cấp',
+              widthClassName: 'w-[24%]',
+              cell: (line) => {
+                const isOpen = isOpenLine(line);
                 const s = state[line.id];
                 const missing = isOpen ? missingOf(line) : 0;
                 const meta = REQUEST_LINE_STATUS_META[line.displayStatus];
                 return (
-                  <div key={line.id} role="row" style={{ gridTemplateColumns: GRID, minHeight: 56 }} className={`grid items-center gap-x-3 border-b border-slate-100 px-4 text-sm ${line.addedAfterAccept ? 'bg-amber-50/50' : ''}`}>
-                    <div role="cell" className="min-w-0">
-                      <p className="truncate font-semibold text-slate-900">
-                        {line.drugName} <span className="text-xs font-medium text-slate-400">({line.drugCode})</span>
-                      </p>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                        {line.addedAfterAccept && <StatusBadge tone="warning">Mới thêm</StatusBadge>}
-                        {line.lineNote && <span className="truncate text-xs text-slate-500">{line.lineNote}</span>}
-                      </div>
-                    </div>
-                    <div role="cell" className="text-center font-medium text-slate-600">{line.unitCode}</div>
-                    <div role="cell" className="text-center font-medium tabular-nums text-slate-600">{line.requesterStockSnapshot ?? '—'}</div>
-                    <div role="cell" className="text-center font-medium tabular-nums text-slate-900">{line.requestedQty}</div>
-                    <div role="cell" className="text-center font-semibold tabular-nums text-slate-900">{isOpen ? line.remainingQty : line.requestedQty}</div>
-                    <div role="cell" className="text-center font-medium tabular-nums text-slate-900">{line.supplierStock ?? '—'}</div>
-                    {isOpen ? (
-                      <div role="cell" className="text-center">
-                        <input
-                          type="number"
-                          min={0}
-                          max={line.remainingQty}
-                          value={s?.qty ?? ''}
-                          aria-label={`Số cấp ${line.drugName}`}
-                          onChange={(e) => {
-                            const value = e.target.value;
-                            setState((prev) => ({ ...prev, [line.id]: { qty: value, remainder: prev[line.id]?.remainder ?? null } }));
-                          }}
-                          className="w-20 rounded-md border border-slate-300 px-1.5 py-1.5 text-center text-sm font-semibold text-slate-900 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                        />
-                      </div>
-                    ) : (
-                      <div role="cell" className="text-center font-semibold tabular-nums text-slate-900">{line.allocatedQty}</div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {!isOpen && <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>}
+                    {isOpen && missing === 0 && <span className="font-medium text-slate-500">Đã đủ</span>}
+                    {isOpen && missing > 0 && s?.remainder && (
+                      <>
+                        <StatusBadge tone={s.remainder.action === 'WAIT' ? 'warning' : 'danger'}>{s.remainder.action === 'WAIT' ? `Chờ hàng về ${missing}` : `Từ chối ${missing}`}</StatusBadge>
+                        <button type="button" onClick={() => setRemainderFor({ line, action: s.remainder!.action })} className="text-xs font-semibold text-blue-600 hover:underline">
+                          Sửa
+                        </button>
+                      </>
                     )}
-                    <div role="cell" className="flex min-w-0 flex-wrap items-center gap-1.5 py-1.5">
-                      {!isOpen && <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>}
-                      {isOpen && missing === 0 && <span className="font-medium text-slate-500">Đã đủ</span>}
-                      {isOpen && missing > 0 && s?.remainder && (
-                        <>
-                          <StatusBadge tone={s.remainder.action === 'WAIT' ? 'warning' : 'danger'}>{s.remainder.action === 'WAIT' ? `Chờ hàng về ${missing}` : `Từ chối ${missing}`}</StatusBadge>
-                          <button type="button" onClick={() => setRemainderFor({ line, action: s.remainder!.action })} className="text-xs font-semibold text-blue-600 hover:underline">
-                            Sửa
-                          </button>
-                        </>
-                      )}
-                      {isOpen && missing > 0 && !s?.remainder && (
-                        <>
-                          <button type="button" onClick={() => setRemainderFor({ line, action: 'WAIT' })} className="rounded-md bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-700 ring-1 ring-inset ring-amber-300 hover:bg-amber-100">
-                            Chờ hàng về
-                          </button>
-                          <button type="button" onClick={() => setRemainderFor({ line, action: 'REJECT' })} className="rounded-md bg-rose-50 px-2 py-1 text-xs font-semibold text-rose-700 ring-1 ring-inset ring-rose-300 hover:bg-rose-100">
-                            Từ chối
-                          </button>
-                        </>
-                      )}
-                    </div>
+                    {isOpen && missing > 0 && !s?.remainder && (
+                      <>
+                        <button type="button" onClick={() => setRemainderFor({ line, action: 'WAIT' })} className="rounded-md bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-700 ring-1 ring-inset ring-amber-300 hover:bg-amber-100">
+                          Chờ hàng về
+                        </button>
+                        <button type="button" onClick={() => setRemainderFor({ line, action: 'REJECT' })} className="rounded-md bg-rose-50 px-2 py-1 text-xs font-semibold text-rose-700 ring-1 ring-inset ring-rose-300 hover:bg-rose-100">
+                          Từ chối
+                        </button>
+                      </>
+                    )}
                   </div>
                 );
-              })}
-            </div>
-          </div>
-        </div>
+              },
+            },
+          ]}
+        />
       </div>
 
       {reasonRows.length > 0 && (

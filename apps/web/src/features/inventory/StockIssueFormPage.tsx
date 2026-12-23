@@ -1,13 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { makeDraftId as makeKey } from '../../shared/make-draft-id';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Check, Copy, MagnifyingGlass, PencilSimple, Trash } from '@phosphor-icons/react';
+import { Check, Copy, MagnifyingGlass, PencilSimple } from '@phosphor-icons/react';
 import type { CreateManualStockIssueRequest, DrugSummary, ManualStockIssueType, StockIssueDetail, StockIssueStatus } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { Button } from '../../shared/ui/Button';
 import { PrintButton } from '../../shared/print/PrintButton';
+import { DataTable } from '../../shared/ui/DataTable';
+import { formatVnd } from '../../shared/format/currency';
 import { EmptyState } from '../../shared/ui/EmptyState';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
+import { RemoveLineButton, batchText } from './line-cells';
 import { RecordLoadError } from '../../shared/ui/RecordLoadError';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge, type StatusBadgeTone } from '../../shared/ui/StatusBadge';
@@ -389,16 +393,6 @@ export function StockIssueFormPage() {
 
   const saving = createMutation.isPending || updateMutation.isPending || approveMutation.isPending;
   const warehouseOptions = (warehousesQuery.data?.items ?? []).filter((w) => !isDepartmentScoped || w.departmentId === actorDepartmentId);
-  // `minmax(180px, Nfr)` (thay Nfr thuần) — đảm bảo cột tên không bị bóp dưới 180px khi khung hẹp,
-  // đúng fix đã áp dụng ở `StockReceiptFormPage.tsx` (#194), phòng ngừa dù trang này chưa có cột
-  // phải cạnh tranh không gian.
-  const rowGridColumns = isReturnToSupplier
-    ? readOnly
-      ? 'minmax(180px, 1.6fr) 130px 110px 140px 140px'
-      : 'minmax(180px, 1.6fr) 130px 110px 140px 140px 50px'
-    : readOnly
-      ? 'minmax(180px, 1.8fr) 150px 150px'
-      : 'minmax(180px, 1.8fr) 150px 150px 50px';
   const returnTotalAmount = isReturnToSupplier && lines.every((l) => l.returnUnitPrice.trim() !== '') ? lines.reduce((sum, l) => sum + Number(l.returnUnitPrice) * Number(l.quantity || 0), 0) : null;
 
   return (
@@ -504,97 +498,78 @@ export function StockIssueFormPage() {
       )}
 
       {/* ============ Bảng dòng hàng ============ */}
-      <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-slate-400 bg-white">
         {lines.length === 0 ? (
           <div className="scroll-hover h-full overflow-y-auto">
             <EmptyState icon={MagnifyingGlass} title="Chưa có dòng hàng nào" description={readOnly ? 'Phiếu này không có dòng hàng.' : 'Gõ tên thuốc/vật tư ở ô trên để thêm dòng hàng.'} />
           </div>
         ) : (
-          <div role="table" aria-label="Dòng hàng xuất kho" className="scroll-hover h-full overflow-x-auto">
-            <div className="flex h-full flex-col">
-              <div
-                role="row"
-                style={{ gridTemplateColumns: rowGridColumns }}
-                className="grid flex-shrink-0 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800"
-              >
-                <div role="columnheader" className="py-2.5 text-left">Lô / Hạn sử dụng (tại kho xuất)</div>
-                <div role="columnheader" className="py-2.5 text-right">Tồn khả dụng</div>
-                <div role="columnheader" className="py-2.5 text-center">SL xuất</div>
-                {isReturnToSupplier && <div role="columnheader" className="py-2.5 text-right">Đơn giá trả</div>}
-                {isReturnToSupplier && <div role="columnheader" className="py-2.5 text-right">Thành tiền</div>}
-                {!readOnly && <div role="columnheader" className="py-2.5" />}
-              </div>
-              <div className="scroll-hover flex-1 overflow-y-auto overflow-x-hidden">
-                {lines.map((l) => {
-                  const lineAmount = l.returnUnitPrice.trim() !== '' && l.quantity.trim() !== '' ? Number(l.returnUnitPrice) * Number(l.quantity) : null;
-                  return (
-                    <div key={l.key} role="row" style={{ gridTemplateColumns: rowGridColumns, minHeight: 52 }} className="grid items-center border-b border-slate-100 px-4 text-sm">
-                      <div role="cell" className="min-w-0 truncate">
-                        <span className="font-medium text-slate-900">{l.drugName}</span> <span className="text-xs font-medium text-slate-400">({l.drugCode})</span>
-                        {l.isBatchManaged ? (
-                          <span className="ml-1 text-slate-500">
-                            — Lô {l.batchNo} {l.expiryDate && <>· HSD {l.expiryDate.split('-').reverse().join('/')}</>}
-                          </span>
-                        ) : (
-                          <span className="ml-1 text-slate-400">— (không quản lý lô)</span>
-                        )}
-                      </div>
-                      <div role="cell" className="text-right font-semibold tabular-nums text-slate-900">{l.availableQuantity}</div>
-                      <div role="cell" className="text-center">
-                        {readOnly ? (
-                          <span className="font-semibold tabular-nums text-slate-900">{l.quantity}</span>
+          <DataTable
+            bare
+            fill
+            entry={!readOnly}
+            minWidth={isReturnToSupplier ? 860 : 640}
+            ariaLabel="Dòng hàng xuất kho"
+            rows={lines}
+            getRowKey={(l) => l.key}
+            footer={isReturnToSupplier ? { drug: 'Giá trị trừ công nợ', amount: <span className="text-blue-700">{returnTotalAmount !== null ? formatVnd(returnTotalAmount) : '—'}</span> } : undefined}
+            columns={[
+              { key: 'drug', header: 'Mặt hàng · lô (tại kho xuất)', widthClassName: isReturnToSupplier ? 'w-[40%]' : 'w-[56%]', truncate: true, cell: (l) => <TwoLineCell main={`${l.drugName} (${l.drugCode})`} sub={batchText(l)} /> },
+              { key: 'available', header: 'Tồn khả dụng', align: 'right', nowrap: true, cell: (l) => l.availableQuantity },
+              {
+                key: 'quantity',
+                header: 'SL xuất',
+                align: 'right',
+                nowrap: true,
+                cell: (l) =>
+                  readOnly ? (
+                    <span className="font-semibold">{l.quantity}</span>
+                  ) : (
+                    <input
+                      type="number"
+                      min={1}
+                      max={l.availableQuantity || undefined}
+                      value={l.quantity}
+                      aria-label={`SL xuất ${l.drugName}`}
+                      onChange={(e) => updateLine(l.key, { quantity: e.target.value })}
+                      className="w-24 rounded-md border border-slate-300 px-2 py-1.5 text-right text-sm font-semibold tabular-nums text-slate-900"
+                    />
+                  ),
+              },
+              ...(isReturnToSupplier
+                ? [
+                    {
+                      key: 'price',
+                      header: 'Đơn giá trả',
+                      align: 'right' as const,
+                      nowrap: true,
+                      cell: (l: DraftLine) =>
+                        readOnly ? (
+                          l.returnUnitPrice ? formatVnd(Number(l.returnUnitPrice)) : '—'
                         ) : (
                           <input
                             type="number"
-                            min={1}
-                            max={l.availableQuantity || undefined}
-                            value={l.quantity}
-                            onChange={(e) => updateLine(l.key, { quantity: e.target.value })}
-                            className="w-24 rounded-md border border-slate-300 px-1.5 py-1.5 text-center text-sm font-semibold text-slate-900"
+                            min={0}
+                            value={l.returnUnitPrice}
+                            placeholder="Tự động"
+                            aria-label={`Đơn giá trả ${l.drugName}`}
+                            onChange={(e) => updateLine(l.key, { returnUnitPrice: e.target.value })}
+                            className="w-28 rounded-md border border-slate-300 px-2 py-1.5 text-right text-sm font-semibold tabular-nums text-slate-900"
                           />
-                        )}
-                      </div>
-                      {isReturnToSupplier && (
-                        <div role="cell" className="text-right">
-                          {readOnly ? (
-                            <span className="font-semibold tabular-nums text-slate-900">{l.returnUnitPrice ? Number(l.returnUnitPrice).toLocaleString('vi-VN') : '—'}</span>
-                          ) : (
-                            <input
-                              type="number"
-                              min={0}
-                              value={l.returnUnitPrice}
-                              placeholder="Tự động"
-                              onChange={(e) => updateLine(l.key, { returnUnitPrice: e.target.value })}
-                              className="w-28 rounded-md border border-slate-300 px-1.5 py-1.5 text-right text-sm font-semibold text-slate-900"
-                            />
-                          )}
-                        </div>
-                      )}
-                      {isReturnToSupplier && (
-                        <div role="cell" className="text-right font-semibold tabular-nums text-slate-900">
-                          {lineAmount !== null ? lineAmount.toLocaleString('vi-VN') : <span className="font-normal text-slate-400">—</span>}
-                        </div>
-                      )}
-                      {!readOnly && (
-                        <div role="cell" className="text-center">
-                          <button type="button" onClick={() => removeLine(l.key)} aria-label={`Xoá dòng ${l.drugName}`} className="text-slate-400 hover:text-rose-600">
-                            <Trash size={16} weight="bold" aria-hidden="true" />
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-              {isReturnToSupplier && (
-                <div style={{ gridTemplateColumns: rowGridColumns }} className="grid flex-shrink-0 border-t border-slate-200 bg-slate-50 px-4 py-2.5 text-sm">
-                  <div className={readOnly ? 'col-span-3 text-right font-semibold text-slate-600' : 'col-span-4 text-right font-semibold text-slate-600'}>Giá trị trừ công nợ</div>
-                  <div className="text-right font-semibold text-blue-700">{returnTotalAmount !== null ? `${returnTotalAmount.toLocaleString('vi-VN')} đ` : '—'}</div>
-                  {!readOnly && <div />}
-                </div>
-              )}
-            </div>
-          </div>
+                        ),
+                    },
+                    {
+                      key: 'amount',
+                      header: 'Thành tiền',
+                      align: 'right' as const,
+                      nowrap: true,
+                      cell: (l: DraftLine) => <span className="font-semibold">{l.returnUnitPrice.trim() !== '' && l.quantity.trim() !== '' ? formatVnd(Number(l.returnUnitPrice) * Number(l.quantity)) : '—'}</span>,
+                    },
+                  ]
+                : []),
+              ...(readOnly ? [] : [{ key: 'actions', header: <span className="sr-only">Xoá</span>, align: 'center' as const, widthClassName: 'w-12', cell: (l: DraftLine) => <RemoveLineButton name={l.drugName} onClick={() => removeLine(l.key)} /> }]),
+            ]}
+          />
         )}
       </div>
 

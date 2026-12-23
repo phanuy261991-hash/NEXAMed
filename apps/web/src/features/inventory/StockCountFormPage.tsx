@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { EMPTY_LIST } from '../../shared/empty-list';
 import { makeDraftId as makeKey } from '../../shared/make-draft-id';
 import { useNavigate, useParams } from 'react-router-dom';
-import { CaretDown, CaretRight, MagnifyingGlass, Plus, Trash, X } from '@phosphor-icons/react';
+import { MagnifyingGlass, X } from '@phosphor-icons/react';
 import type { CreateStockCountRequest, DrugSummary, StockCountLine } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
@@ -11,6 +11,8 @@ import { PrintButton } from '../../shared/print/PrintButton';
 import { Combobox } from '../../shared/ui/Combobox';
 import { DateInput } from '../../shared/ui/DateInput';
 import { EmptyState } from '../../shared/ui/EmptyState';
+import { ENTRY_TABLE_HEAD_ROW_CLASS, TABLE_BODY_ROW_CLASS, entryCellClass } from '../../shared/ui/table-style';
+import { DrugGroupRow, RemoveLineButton } from './line-cells';
 import { RecordLoadError } from '../../shared/ui/RecordLoadError';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge, type StatusBadgeTone } from '../../shared/ui/StatusBadge';
@@ -433,7 +435,6 @@ export function StockCountFormPage() {
   }
 
   const saving = createMutation.isPending || updateMutation.isPending || approveMutation.isPending;
-  const columns = readOnly ? '1.8fr 130px 150px 120px' : '1.8fr 130px 150px 120px 50px';
 
   return (
     <div className="flex h-full flex-col gap-3 p-3">
@@ -606,121 +607,85 @@ export function StockCountFormPage() {
         </div>
       )}
 
-      <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-slate-400 bg-white">
         {lines.length === 0 ? (
           <EmptyState icon={MagnifyingGlass} title="Chưa có dòng đếm nào" description={readOnly ? 'Phiếu này không có dòng đếm.' : 'Gõ tên thuốc/vật tư ở ô trên để thêm dòng đếm.'} />
         ) : (
-          <div role="table" aria-label="Dòng đếm" className="scroll-hover h-full overflow-x-auto">
-            <div className="flex h-full flex-col" style={{ minWidth: 820 }}>
-              <div role="row" style={{ gridTemplateColumns: columns }} className="grid flex-shrink-0 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                <div role="columnheader" className="py-2.5 text-left">Lô / Hạn sử dụng</div>
-                <div role="columnheader" className="py-2.5 text-right">Tồn hệ thống</div>
-                <div role="columnheader" className="py-2.5 text-center">Số đếm thực tế</div>
-                <div role="columnheader" className="py-2.5 text-center">Chênh lệch</div>
-                {!readOnly && <div role="columnheader" className="py-2.5" />}
-              </div>
-              <div className="scroll-hover flex-1 overflow-y-auto overflow-x-hidden">
+          <div className="scroll-hover min-h-0 flex-1 overflow-auto">
+            <table className="w-full border-collapse text-sm" aria-label="Dòng đếm" style={{ minWidth: 760 }}>
+              <thead className="sticky top-0 z-10">
+                <tr className={ENTRY_TABLE_HEAD_ROW_CLASS}>
+                  <th scope="col" className={entryCellClass('left')}>Mặt hàng · lô · hạn dùng</th>
+                  <th scope="col" className={entryCellClass('right', 'w-32')}>Tồn hệ thống</th>
+                  <th scope="col" className={entryCellClass('right', 'w-36')}>Số đếm thực tế</th>
+                  <th scope="col" className={entryCellClass('center', 'w-32')}>Chênh lệch</th>
+                  {!readOnly && <th scope="col" className={entryCellClass('center', 'w-12')}><span className="sr-only">Thao tác</span></th>}
+                </tr>
+              </thead>
+              <tbody>
                 {lineGroups.map((group) => {
                   const head = group[0]!;
-                  const collapsible = group.length > 1;
-                  const collapsed = collapsible && isCollapsed(head.drugId);
+                  const collapsed = group.length > 1 && isCollapsed(head.drugId);
                   return (
-                    <div key={head.drugId}>
-                      <div role="row" style={{ gridTemplateColumns: columns, minHeight: 40 }} className="grid items-center border-b border-slate-100 bg-slate-50/70 px-4 text-sm">
-                        <div role="cell" className="flex min-w-0 items-center gap-1.5 truncate font-medium text-slate-900" title={head.drugName}>
-                          {collapsible && (
-                            <button
-                              type="button"
-                              onClick={() => toggleGroup(head.drugId)}
-                              aria-label={collapsed ? `Xổ ra ${head.drugName}` : `Thu gọn ${head.drugName}`}
-                              aria-expanded={!collapsed}
-                              className="flex-shrink-0 text-slate-400 hover:text-slate-700"
-                            >
-                              {collapsed ? <CaretRight size={13} weight="bold" aria-hidden="true" /> : <CaretDown size={13} weight="bold" aria-hidden="true" />}
-                            </button>
-                          )}
-                          <span className="truncate">
-                            {head.drugName} <span className="text-xs font-medium text-slate-400">({head.drugCode})</span>
-                          </span>
-                          {collapsible && <span className="flex-shrink-0 text-xs font-semibold text-blue-600">· {group.length} lô</span>}
-                        </div>
-                        <div role="cell" className={readOnly ? 'col-span-3' : 'col-span-3'} />
-                        {!readOnly && (
-                          <div role="cell" className="text-center">
-                            {head.isBatchManaged && (
-                              <button type="button" onClick={() => addNewBatchRow(head.drugId)} aria-label={`Thêm lô mới cho ${head.drugName}`} title="Thêm lô mới (chưa có trong hệ thống)" className="rounded-full p-1 text-blue-600 hover:bg-blue-50">
-                                <Plus size={15} weight="bold" aria-hidden="true" />
-                              </button>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                      {!collapsed && group.map((l) => {
-                        const persistedDiff = countQuery.data?.lines.find((x) => x.id === l.key)?.difference;
-                        const diff = readOnly ? (persistedDiff ?? 0) : Number(l.countedQuantity || 0) - l.systemQuantitySnapshot;
-                        const meta = diffMeta(diff);
-                        return (
-                          <div key={l.key} role="row" style={{ gridTemplateColumns: columns, minHeight: 52 }} className="grid items-center border-b border-slate-100 px-4 text-sm">
-                            <div role="cell" className="min-w-0 pl-4 text-slate-500">
-                              {!l.isBatchManaged && '— (không quản lý lô)'}
-                              {l.isBatchManaged && !l.isNewBatch && (
-                                <>
-                                  Lô {l.batchNo} {l.manufactureDate && <>· NSX {formatDobDisplay(l.manufactureDate)} </>}{l.expiryDate && <>· HSD {formatDobDisplay(l.expiryDate)}</>}
-                                </>
+                    <Fragment key={head.drugId}>
+                      <DrugGroupRow
+                        name={head.drugName}
+                        code={head.drugCode}
+                        batchCount={group.length}
+                        collapsed={collapsed}
+                        onToggle={() => toggleGroup(head.drugId)}
+                        colSpan={4}
+                        editable={!readOnly}
+                        onAddBatch={head.isBatchManaged ? () => addNewBatchRow(head.drugId) : undefined}
+                        addLabel="Thêm lô mới"
+                      />
+                      {!collapsed &&
+                        group.map((l) => {
+                          const persistedDiff = countQuery.data?.lines.find((x) => x.id === l.key)?.difference;
+                          const diff = readOnly ? (persistedDiff ?? 0) : Number(l.countedQuantity || 0) - l.systemQuantitySnapshot;
+                          const meta = diffMeta(diff);
+                          const editingBatch = l.isBatchManaged && l.isNewBatch && !readOnly;
+                          return (
+                            <tr key={l.key} className={TABLE_BODY_ROW_CLASS}>
+                              <td className={entryCellClass('left', 'pl-8 text-slate-700')}>
+                                {editingBatch ? (
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <input type="text" value={l.batchNo} aria-label={`Số lô mới ${l.drugName}`} onChange={(e) => updateLine(l.key, { batchNo: e.target.value })} placeholder="Nhập số lô mới..." className="w-32 rounded-md border border-slate-300 px-2 py-1 text-sm font-semibold text-slate-900" />
+                                    <span className="text-[13px] font-semibold text-slate-600">NSX</span>
+                                    <DateInput id={`count-new-manufacture-${l.key}`} value={l.manufactureDate} onChange={(v) => updateLine(l.key, { manufactureDate: v })} dense />
+                                    <span className="text-[13px] font-semibold text-slate-600">HSD</span>
+                                    <DateInput id={`count-new-expiry-${l.key}`} value={l.expiryDate} onChange={(v) => updateLine(l.key, { expiryDate: v })} dense />
+                                  </div>
+                                ) : l.isBatchManaged ? (
+                                  [`Lô ${l.batchNo || '—'}`, l.manufactureDate && `NSX ${formatDobDisplay(l.manufactureDate)}`, l.expiryDate && `HSD ${formatDobDisplay(l.expiryDate)}`].filter(Boolean).join(' · ')
+                                ) : (
+                                  'Không quản lý lô'
+                                )}
+                              </td>
+                              <td className={entryCellClass('right', 'font-semibold text-slate-900')}>{l.systemQuantitySnapshot}</td>
+                              <td className={entryCellClass('right', 'text-slate-900')}>
+                                {readOnly ? (
+                                  l.countedQuantity
+                                ) : (
+                                  <input type="number" min={0} value={l.countedQuantity} aria-label={`Số đếm thực tế ${l.drugName} ${l.batchNo}`.trim()} onChange={(e) => updateLine(l.key, { countedQuantity: e.target.value })} className="w-24 rounded-md border border-slate-300 px-2 py-1.5 text-right text-sm font-semibold tabular-nums text-slate-900" />
+                                )}
+                              </td>
+                              <td className={entryCellClass('center')}>
+                                <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${meta.className}`}>{meta.label}</span>
+                              </td>
+                              {!readOnly && (
+                                <td className={entryCellClass('center')}>
+                                  <RemoveLineButton name={l.drugName} onClick={() => removeLine(l.key)} />
+                                </td>
                               )}
-                              {l.isBatchManaged && l.isNewBatch && !readOnly && (
-                                <div className="flex flex-wrap items-center gap-1.5">
-                                  <input
-                                    type="text"
-                                    value={l.batchNo}
-                                    onChange={(e) => updateLine(l.key, { batchNo: e.target.value })}
-                                    placeholder="Nhập số lô mới..."
-                                    className="w-32 rounded-md border border-slate-300 px-2 py-1 text-sm font-semibold text-slate-900"
-                                  />
-                                  <span className="text-xs font-semibold text-slate-500">NSX</span>
-                                  <DateInput id={`count-new-manufacture-${l.key}`} value={l.manufactureDate} onChange={(v) => updateLine(l.key, { manufactureDate: v })} dense />
-                                  <span className="text-xs font-semibold text-slate-500">HSD</span>
-                                  <DateInput id={`count-new-expiry-${l.key}`} value={l.expiryDate} onChange={(v) => updateLine(l.key, { expiryDate: v })} dense />
-                                </div>
-                              )}
-                              {l.isBatchManaged && l.isNewBatch && readOnly && (
-                                <>
-                                  Lô {l.batchNo || '—'} {l.manufactureDate && <>· NSX {formatDobDisplay(l.manufactureDate)} </>}{l.expiryDate && <>· HSD {formatDobDisplay(l.expiryDate)}</>}
-                                </>
-                              )}
-                            </div>
-                            <div role="cell" className="text-right font-semibold tabular-nums text-slate-900">{l.systemQuantitySnapshot}</div>
-                            <div role="cell" className="px-1">
-                              {readOnly ? (
-                                <div className="text-center tabular-nums">{l.countedQuantity}</div>
-                              ) : (
-                                <input
-                                  type="number"
-                                  min={0}
-                                  value={l.countedQuantity}
-                                  onChange={(e) => updateLine(l.key, { countedQuantity: e.target.value })}
-                                  className="w-24 rounded-md border border-slate-300 px-1.5 py-1.5 text-center text-sm font-semibold text-slate-900"
-                                />
-                              )}
-                            </div>
-                            <div role="cell" className="text-center">
-                              <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${meta.className}`}>{meta.label}</span>
-                            </div>
-                            {!readOnly && (
-                              <div role="cell" className="text-center">
-                                <button type="button" onClick={() => removeLine(l.key)} aria-label={`Xoá dòng ${l.drugName}`} className="text-slate-400 hover:text-rose-600">
-                                  <Trash size={16} weight="bold" aria-hidden="true" />
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
+                            </tr>
+                          );
+                        })}
+                    </Fragment>
                   );
                 })}
-              </div>
-            </div>
+              </tbody>
+            </table>
           </div>
         )}
       </div>

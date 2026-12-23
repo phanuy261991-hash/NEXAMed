@@ -1,10 +1,13 @@
 import type { KeyboardEvent, ReactNode } from 'react';
 import {
+  ENTRY_TABLE_FRAME_CLASS,
+  ENTRY_TABLE_HEAD_ROW_CLASS,
   TABLE_FOOT_ROW_CLASS,
   TABLE_FRAME_CLASS,
   TABLE_HEAD_ROW_CLASS,
   bodyCellClass,
   bodyRowClass,
+  entryCellClass,
   headCellClass,
   type CellAlign,
 } from './table-style';
@@ -14,7 +17,7 @@ import {
  * dữ liệu của cột, kẻ hàng rõ, cùng lề trong, tiền/số canh phải, dòng tổng ở chân bảng, tiêu đề cố định khi cuộn.
  * Dành cho bảng `<table>` thật. Bảng CSS Grid cuộn ảo (Bệnh nhân, Lịch hẹn) dùng thẳng `table-style.ts`.
  *
- * Màn đặc thù (nhập liệu kẻ ô 9i, hàng gộp nhóm, ô nhập trong bảng) vẫn tự dựng `<table>` nhưng lấy class từ `table-style.ts`.
+ * Bảng nhập liệu / so sánh số dùng `entry` (kẻ ô đầy đủ, 9i). Màn đặc thù (hàng gộp nhóm) vẫn tự dựng `<table>` nhưng lấy class từ `table-style.ts`.
  */
 export interface DataTableColumn<T> {
   /** Khoá duy nhất của cột (cũng là khoá của `footer`). */
@@ -53,6 +56,8 @@ export interface DataTableProps<T> {
   fill?: boolean;
   /** Không vẽ khung ngoài: dùng khi bảng nằm trong thẻ đã có viền. */
   bare?: boolean;
+  /** Bảng nhập liệu / so sánh số: kẻ ô đầy đủ (mục 9i). */
+  entry?: boolean;
   /** Bề rộng tối thiểu (px); khung hẹp hơn thì cuộn ngang trong khung. */
   minWidth?: number;
   /** Nội dung nằm dưới bảng, trong vùng cuộn (mốc cuộn tải thêm, nút "Tải thêm"). */
@@ -74,11 +79,14 @@ export function DataTable<T>({
   scrollClassName,
   fill,
   bare,
+  entry,
   minWidth,
   tail,
   bottomBar,
 }: DataTableProps<T>) {
   const clickable = onRowClick !== undefined;
+  const headCell = entry ? entryCellClass : headCellClass;
+  const bodyCell = entry ? entryCellClass : bodyCellClass;
   const onKeyDown = (event: KeyboardEvent<HTMLTableRowElement>, row: T) => {
     if (!onRowClick || event.target !== event.currentTarget) return;
     if (event.key === 'Enter' || event.key === ' ') {
@@ -87,13 +95,13 @@ export function DataTable<T>({
     }
   };
   return (
-    <div className={[bare ? '' : TABLE_FRAME_CLASS, fill ? 'flex min-h-0 flex-1 flex-col' : ''].join(' ').trim() || undefined}>
+    <div className={[bare ? '' : entry ? ENTRY_TABLE_FRAME_CLASS : TABLE_FRAME_CLASS, fill ? 'flex min-h-0 flex-1 flex-col' : ''].join(' ').trim() || undefined}>
       <div className={`scroll-hover overflow-auto ${fill ? 'min-h-0 flex-1' : ''} ${scrollClassName ?? ''}`}>
         <table className="w-full border-collapse text-sm" aria-label={ariaLabel} style={minWidth ? { minWidth } : undefined}>
           <thead className="sticky top-0 z-10">
-            <tr className={TABLE_HEAD_ROW_CLASS}>
+            <tr className={entry ? ENTRY_TABLE_HEAD_ROW_CLASS : TABLE_HEAD_ROW_CLASS}>
               {columns.map((column) => (
-                <th key={column.key} scope="col" className={headCellClass(column.align ?? 'left', [column.nowrap ? 'whitespace-nowrap' : '', column.widthClassName].filter(Boolean).join(' '))}>
+                <th key={column.key} scope="col" className={headCell(column.align ?? 'left', [column.nowrap ? 'whitespace-nowrap' : '', column.widthClassName].filter(Boolean).join(' '))}>
                   {column.header}
                 </th>
               ))}
@@ -117,14 +125,18 @@ export function DataTable<T>({
                   onKeyDown={clickable ? (event) => onKeyDown(event, row) : undefined}
                   tabIndex={clickable ? 0 : undefined}
                 >
-                  {columns.map((column) => (
-                    <td
-                      key={column.key}
-                      className={bodyCellClass(column.align ?? 'left', `font-medium text-slate-900 ${column.truncate ? 'max-w-0 truncate' : ''} ${column.nowrap ? 'whitespace-nowrap' : ''}`)}
-                    >
-                      {column.cell(row)}
-                    </td>
-                  ))}
+                  {columns.map((column) => {
+                    const content = column.cell(row);
+                    return (
+                      <td
+                        key={column.key}
+                        className={bodyCell(column.align ?? 'left', `font-medium text-slate-900 ${column.truncate ? 'max-w-0 truncate' : ''} ${column.nowrap ? 'whitespace-nowrap' : ''}`)}
+                        title={column.truncate && typeof content === 'string' ? content : undefined}
+                      >
+                        {content}
+                      </td>
+                    );
+                  })}
                 </tr>
               );
             })}
@@ -133,7 +145,7 @@ export function DataTable<T>({
             <tfoot>
               <tr className={TABLE_FOOT_ROW_CLASS}>
                 {columns.map((column) => (
-                  <td key={column.key} className={bodyCellClass(column.align ?? 'left', column.nowrap ? 'whitespace-nowrap' : undefined)}>
+                  <td key={column.key} className={bodyCell(column.align ?? 'left', column.nowrap ? 'whitespace-nowrap' : undefined)}>
                     {footer[column.key]}
                   </td>
                 ))}

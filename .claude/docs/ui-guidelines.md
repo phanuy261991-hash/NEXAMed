@@ -345,6 +345,8 @@ Chủ dự án thấy bảng cũ khó nhìn (tiêu đề lệch dữ liệu, đ�
 
 Chỉ dùng cho bảng người dùng phải NHẬP hoặc nhìn ngang qua nhiều cột số (kết quả xét nghiệm, bảng liều, chỉ số sinh hiệu): kẻ dọc `#e2e8f0` giữa các cột, viền ngoài `#94a3b8`, tiêu đề nền `slate-200`, padding ngang 12px, chữ số đều nhau. Bảng tra cứu (bệnh nhân, hoá đơn, lịch hẹn) KHÔNG kẻ dọc.
 
+Thành phần dùng chung (`apps/web/src/shared/ui`): danh sách dùng `DataTable`; danh sách dài đã có đủ dữ liệu ở máy khách dùng `WindowedTable` (cuộn ảo); bảng nhập liệu dùng `DataTable` với `entry`. Bảng có hàng gộp nhóm tự dựng `<table>` bằng class của `table-style.ts`. Ô chọn/ô nhập trong bảng cần bề rộng tối thiểu (`min-w-*`), vì cột tự co theo nội dung.
+
 Ví dụ đã áp dụng cuộn ngang: `ReceptionListPage.tsx` (cuộn ngang 8 cột), `PatientListPage.tsx`/`AppointmentListView.tsx`/`GeoPane.tsx` (chỉ cuộn dọc hoặc cả hai trục, vẫn dùng `scroll-hover`). Màn hình danh sách mới phát sinh sau này BẮT BUỘC thêm class `scroll-hover` vào khung cuộn ngay từ đầu, không đợi phản hồi mới sửa.
 
 ### 9g. Tiêu đề cột PHẢI cố định khi cuộn (chốt 2026-08-21)

@@ -1,14 +1,17 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Check, Package, PaperPlaneTilt, PencilSimple, Prohibit, X } from '@phosphor-icons/react';
+import type { PurchaseOrderLine } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { Button } from '../../shared/ui/Button';
+import { DataTable } from '../../shared/ui/DataTable';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { ReasonConfirmDialog } from '../../shared/ui/ReasonConfirmDialog';
 import { RecordLoadError } from '../../shared/ui/RecordLoadError';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { PrintButton } from '../../shared/print/PrintButton';
 import { formatVnd } from '../../shared/format/currency';
 import { useHasPermission } from '../auth/usePermission';
@@ -26,10 +29,6 @@ import {
 import { ORDER_STEPS, orderActionsFor, orderStatusMeta, orderStepState } from './purchase-order-meta';
 import { PurchaseOrderPrintView } from './PurchaseOrderPrintView';
 import { formatDateTimeLongVn, formatDayVn } from './stock-request-meta';
-
-const GRID = 'minmax(180px,1.5fr) 70px 70px 70px 70px 110px 120px';
-/** Có thêm cột "Nhận đợt này" (mockup màn 9) khi người xem nhận hàng được cho đơn này. */
-const GRID_RECEIVE = 'minmax(180px,1.5fr) 70px 70px 70px 70px 120px 100px 120px';
 
 /**
  * Chi tiết "Đơn đặt hàng NCC" (docs/DECISIONS.md #298 giai đoạn 2, mockup màn 9). Nút theo trạng thái và theo phía người xem:
@@ -103,7 +102,6 @@ export function PurchaseOrderDetailPage() {
   };
   const reasonText = order.rejectionReason ?? order.cancellationReason ?? order.closedReason ?? '';
   const showReceiveColumn = own && canReceipt && acts.receive;
-  const grid = showReceiveColumn ? GRID_RECEIVE : GRID;
   const receiveQtyOf = (l: (typeof order.lines)[number]) => receiveEdits[l.id] ?? String(l.remainingQty);
   const receiveMap = Object.fromEntries(order.lines.filter((l) => Number(receiveQtyOf(l)) > 0).map((l) => [l.id, Number(receiveQtyOf(l))]));
 
@@ -160,43 +158,57 @@ export function PurchaseOrderDetailPage() {
           <Info label="Kho nhận" value={`${order.warehouseName}${order.branchName ? ` — ${order.branchName}` : ''}`} />
           <Info label="Người lập" value={order.createdByName} />
           <Info label="Giao dự kiến" value={order.expectedDate ? formatDayVn(order.expectedDate) : '—'} />
-          <Info label="Tổng dự kiến" value={order.totalAmount > 0 ? `${formatVnd(order.totalAmount)} đ` : '—'} />
+          <Info label="Tổng dự kiến" value={order.totalAmount > 0 ? formatVnd(order.totalAmount) : '—'} />
           <Info label="Điều khoản" value={order.note || '—'} />
         </dl>
 
         <div className="grid gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[minmax(0,1fr)]">
-          <div className="overflow-hidden rounded-md border border-slate-200 bg-white lg:min-h-0">
-            <div role="table" aria-label="Các dòng của đơn" className="scroll-hover overflow-x-auto lg:h-full">
-              <div className="flex flex-col lg:h-full" style={{ minWidth: showReceiveColumn ? 900 : 760 }}>
-                <div role="row" style={{ gridTemplateColumns: grid }} className="grid gap-x-4 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                  <div role="columnheader" className="py-2.5 text-left">Mặt hàng</div>
-                  <div role="columnheader" className="py-2.5 text-center">Đơn vị</div>
-                  <div role="columnheader" className="py-2.5 text-center">Đã đặt</div>
-                  <div role="columnheader" className="py-2.5 text-center">Đã nhận</div>
-                  <div role="columnheader" className="py-2.5 text-center">Còn thiếu</div>
-                  {showReceiveColumn && <div role="columnheader" className="py-2.5 text-center">Nhận đợt này</div>}
-                  <div role="columnheader" className="py-2.5 text-center">Đơn giá</div>
-                  <div role="columnheader" className="py-2.5 text-center">Thành tiền</div>
-                </div>
-                <div className="scroll-hover lg:flex-1 lg:overflow-y-auto lg:overflow-x-hidden">
-                  {order.lines.map((l) => (
-                    <div key={l.id} role="row" style={{ gridTemplateColumns: grid, minHeight: 56 }} className="grid items-center gap-x-4 border-b border-slate-100 px-4 py-2 text-sm">
-                      <div role="cell" className="min-w-0">
-                        <p className="truncate font-semibold text-slate-900">{l.drugName}</p>
-                        {l.sourceRequests.length > 0 && <p className="truncate text-xs text-slate-500">Chờ hàng của {l.sourceRequests.map((r) => r.requestNo).join(', ')}</p>}
-                        {l.lineNote && <p className="truncate text-xs text-slate-500">{l.lineNote}</p>}
-                      </div>
-                      <div role="cell" className="text-center font-medium text-slate-600">{unitLabel(unitNameByCode, l.unitCode)}</div>
-                      <div role="cell" className="text-center font-semibold tabular-nums text-slate-900">
-                        {l.quantity}
-                        <BaseQuantityHint drugId={l.drugId} unitCode={l.unitCode} quantity={l.quantity} />
-                      </div>
-                      <div role="cell" className="text-center font-medium tabular-nums text-slate-900">{l.receivedQty}</div>
-                      <div role="cell" className="text-center font-medium tabular-nums text-slate-900">{l.remainingQty}</div>
-                      {showReceiveColumn && (
-                        <div role="cell" className="text-center">
-                          {l.remainingQty === 0 && !order.allowOverReceipt ? (
-                            <span className="font-medium text-slate-400">Đã đủ</span>
+          <div className="flex flex-col lg:min-h-0">
+            <DataTable
+              fill
+              entry={showReceiveColumn}
+              minWidth={showReceiveColumn ? 860 : 680}
+              ariaLabel="Các dòng của đơn"
+              rows={order.lines}
+              getRowKey={(l) => l.id}
+              columns={[
+                {
+                  key: 'drug',
+                  header: 'Mặt hàng · đơn vị',
+                  widthClassName: 'w-[34%]',
+                  truncate: true,
+                  cell: (l) => (
+                    <>
+                      <TwoLineCell main={l.drugName} sub={unitLabel(unitNameByCode, l.unitCode)} />
+                      {l.sourceRequests.length > 0 && <p className="truncate text-[13px] text-slate-600">Chờ hàng của {l.sourceRequests.map((r) => r.requestNo).join(', ')}</p>}
+                      {l.lineNote && <p className="truncate text-[13px] text-slate-600" title={l.lineNote}>{l.lineNote}</p>}
+                    </>
+                  ),
+                },
+                {
+                  key: 'ordered',
+                  header: 'Đã đặt',
+                  align: 'right',
+                  nowrap: true,
+                  cell: (l) => (
+                    <span className="font-semibold">
+                      {l.quantity}
+                      <BaseQuantityHint drugId={l.drugId} unitCode={l.unitCode} quantity={l.quantity} />
+                    </span>
+                  ),
+                },
+                { key: 'received', header: 'Đã nhận', align: 'right', nowrap: true, cell: (l) => l.receivedQty },
+                { key: 'remaining', header: 'Còn thiếu', align: 'right', nowrap: true, cell: (l) => l.remainingQty },
+                ...(showReceiveColumn
+                  ? [
+                      {
+                        key: 'receive',
+                        header: 'Nhận đợt này',
+                        align: 'right' as const,
+                        nowrap: true,
+                        cell: (l: PurchaseOrderLine) =>
+                          l.remainingQty === 0 && !order.allowOverReceipt ? (
+                            <span className="text-slate-600">Đã đủ</span>
                           ) : (
                             <input
                               type="number"
@@ -204,18 +216,16 @@ export function PurchaseOrderDetailPage() {
                               value={receiveQtyOf(l)}
                               aria-label={`Nhận đợt này ${l.drugName}`}
                               onChange={(e) => setReceiveEdits((prev) => ({ ...prev, [l.id]: e.target.value }))}
-                              className="w-20 rounded-md border border-slate-300 px-1.5 py-1.5 text-center text-sm font-semibold text-slate-900 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                              className="w-20 rounded-md border border-slate-300 px-2 py-1.5 text-right text-sm font-semibold tabular-nums text-slate-900 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                             />
-                          )}
-                      <div role="cell" className="text-center font-medium tabular-nums text-slate-600">{l.expectedUnitCost !== null ? formatVnd(l.expectedUnitCost) : '—'}</div>
-                      <div role="cell" className="text-center font-medium tabular-nums text-slate-900">{l.expectedUnitCost !== null ? formatVnd(l.lineAmount) : '—'}</div>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
+                          ),
+                      },
+                    ]
+                  : []),
+                { key: 'cost', header: 'Đơn giá', align: 'right', nowrap: true, cell: (l) => (l.expectedUnitCost !== null ? formatVnd(l.expectedUnitCost) : '—') },
+                { key: 'amount', header: 'Thành tiền', align: 'right', nowrap: true, cell: (l) => <span className="font-semibold">{l.expectedUnitCost !== null ? formatVnd(l.lineAmount) : '—'}</span> },
+              ]}
+            />
           </div>
 
           <div className="flex min-w-0 flex-col gap-2.5 lg:min-h-0 lg:overflow-y-auto">

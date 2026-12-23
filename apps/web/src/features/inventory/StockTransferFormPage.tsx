@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { makeDraftId as makeKey } from '../../shared/make-draft-id';
 import { useNavigate, useParams } from 'react-router-dom';
-import { MagnifyingGlass, Trash } from '@phosphor-icons/react';
+import { MagnifyingGlass } from '@phosphor-icons/react';
 import type { CreateStockTransferRequest, DrugSummary, StockTransferDetail } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
@@ -9,7 +9,11 @@ import { Button } from '../../shared/ui/Button';
 import { PrintButton } from '../../shared/print/PrintButton';
 import { Combobox } from '../../shared/ui/Combobox';
 import { DateInput } from '../../shared/ui/DateInput';
+import { DataTable } from '../../shared/ui/DataTable';
+import { formatVnd } from '../../shared/format/currency';
 import { EmptyState } from '../../shared/ui/EmptyState';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
+import { RemoveLineButton, batchText } from './line-cells';
 import { RecordLoadError } from '../../shared/ui/RecordLoadError';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
@@ -28,6 +32,8 @@ import { StockTransferReceivePanel } from './StockTransferReceivePanel';
 import { StockTransferRejectDialog } from './StockTransferRejectDialog';
 import { StockTransferResolvePanel } from './StockTransferResolvePanel';
 import { nextTransferAction, REJECT_RECEIPT_REASON_LABEL, TRANSFER_STATUS_META, transferSides, varianceOverdueDays, VARIANCE_REASON_LABEL, VARIANCE_RESOLUTION_LABEL } from './stock-transfer-meta';
+
+type StockTransferLine = StockTransferDetail['lines'][number];
 
 interface DraftLine {
   key: string;
@@ -324,7 +330,7 @@ export function StockTransferFormPage() {
 
       <div className="flex flex-shrink-0 items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2.5">
-          <h2 className="truncate text-lg font-semibold text-slate-900">{isEdit && transfer ? transfer.transferNo : 'Tạo phiếu điều chuyển kho'}</h2>
+          <h2 className="whitespace-nowrap text-lg font-semibold text-slate-900">{isEdit && transfer ? transfer.transferNo : 'Tạo phiếu điều chuyển kho'}</h2>
           {transfer && <StatusBadge tone={TRANSFER_STATUS_META[transfer.status].tone}>{TRANSFER_STATUS_META[transfer.status].label}</StatusBadge>}
           {transfer && varianceOverdueDays(transfer, Date.now()) !== null && <StatusBadge tone="danger">Quá hạn xử lý · {varianceOverdueDays(transfer, Date.now())} ngày</StatusBadge>}
         </div>
@@ -467,53 +473,43 @@ export function StockTransferFormPage() {
 
       {/* ============ Bảng dòng hàng (soạn Nháp hoặc chỉ đọc) ============ */}
       {(isDraftEditable || isViewOnly) && (
-        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-slate-400 bg-white">
           {isDraftEditable && lines.length === 0 ? (
             <div className="scroll-hover h-full overflow-y-auto">
               <EmptyState icon={MagnifyingGlass} title="Chưa có dòng hàng nào" description="Gõ tên thuốc/vật tư ở ô trên để thêm dòng hàng." />
             </div>
           ) : isDraftEditable ? (
-            <div role="table" aria-label="Dòng hàng điều chuyển" className="scroll-hover h-full overflow-x-auto">
-              <div className="flex h-full flex-col" style={{ minWidth: 820 }}>
-                <div role="row" style={{ gridTemplateColumns: '1.8fr 150px 150px 50px' }} className="grid flex-shrink-0 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                  <div role="columnheader" className="py-2.5 text-left">Lô / Hạn sử dụng (tại kho nguồn)</div>
-                  <div role="columnheader" className="py-2.5 text-right">Tồn khả dụng</div>
-                  <div role="columnheader" className="py-2.5 text-center">SL dự kiến chuyển</div>
-                  <div role="columnheader" className="py-2.5" />
-                </div>
-                <div className="scroll-hover flex-1 overflow-y-auto overflow-x-hidden">
-                  {lines.map((l) => (
-                    <div key={l.key} role="row" style={{ gridTemplateColumns: '1.8fr 150px 150px 50px', minHeight: 52 }} className="grid items-center border-b border-slate-100 px-4 text-sm">
-                      <div role="cell" className="min-w-0 truncate">
-                        <span className="font-medium text-slate-900">{l.drugName}</span> <span className="text-xs font-medium text-slate-400">({l.drugCode})</span>
-                        {l.isBatchManaged && (
-                          <span className="ml-1 text-slate-500">
-                            — Lô {l.batchNo} {l.expiryDate && <>· HSD {l.expiryDate.split('-').reverse().join('/')}</>}
-                          </span>
-                        )}
-                        {!l.isBatchManaged && <span className="ml-1 text-slate-400">— (không quản lý lô)</span>}
-                      </div>
-                      <div role="cell" className="text-right font-semibold tabular-nums text-slate-900">{l.availableQuantity}</div>
-                      <div role="cell" className="text-center">
-                        <input
-                          type="number"
-                          min={1}
-                          max={l.availableQuantity || undefined}
-                          value={l.quantityShipped}
-                          onChange={(e) => updateLine(l.key, { quantityShipped: e.target.value })}
-                          className="w-24 rounded-md border border-slate-300 px-1.5 py-1.5 text-center text-sm font-semibold text-slate-900"
-                        />
-                      </div>
-                      <div role="cell" className="text-center">
-                        <button type="button" onClick={() => removeLine(l.key)} aria-label={`Xoá dòng ${l.drugName}`} className="text-slate-400 hover:text-rose-600">
-                          <Trash size={16} weight="bold" aria-hidden="true" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
+            <DataTable
+              bare
+              fill
+              entry
+              minWidth={680}
+              ariaLabel="Dòng hàng điều chuyển"
+              rows={lines}
+              getRowKey={(l) => l.key}
+              columns={[
+                { key: 'drug', header: 'Mặt hàng · lô (tại kho nguồn)', widthClassName: 'w-[56%]', truncate: true, cell: (l) => <TwoLineCell main={`${l.drugName} (${l.drugCode})`} sub={batchText(l)} /> },
+                { key: 'available', header: 'Tồn khả dụng', align: 'right', nowrap: true, cell: (l) => <span className="font-semibold">{l.availableQuantity}</span> },
+                {
+                  key: 'quantity',
+                  header: 'SL dự kiến chuyển',
+                  align: 'right',
+                  nowrap: true,
+                  cell: (l) => (
+                    <input
+                      type="number"
+                      min={1}
+                      max={l.availableQuantity || undefined}
+                      value={l.quantityShipped}
+                      aria-label={`SL dự kiến chuyển ${l.drugName}`}
+                      onChange={(e) => updateLine(l.key, { quantityShipped: e.target.value })}
+                      className="w-24 rounded-md border border-slate-300 px-2 py-1.5 text-right text-sm font-semibold tabular-nums text-slate-900"
+                    />
+                  ),
+                },
+                { key: 'actions', header: <span className="sr-only">Xoá</span>, align: 'center', widthClassName: 'w-12', cell: (l) => <RemoveLineButton name={l.drugName} onClick={() => removeLine(l.key)} /> },
+              ]}
+            />
           ) : (
             transfer && <ReadOnlyLines transfer={transfer} showCost={showCost === true} />
           )}
@@ -559,44 +555,43 @@ export function StockTransferFormPage() {
 
 /** Bảng chỉ đọc: SL đã xuất / thực nhận / lý do chênh lệch / cách xử lý; thêm cột "Giá trị thiếu" chỉ khi người xem thuộc chi nhánh GỬI (Q3). */
 function ReadOnlyLines({ transfer, showCost }: { transfer: StockTransferDetail; showCost: boolean }) {
-  const grid = showCost ? 'minmax(220px,1.5fr) 100px 100px 130px minmax(220px,1.5fr) minmax(170px,1fr)' : 'minmax(220px,1.5fr) 100px 100px minmax(220px,1.5fr) minmax(170px,1fr)';
+  const shortageOf = (l: StockTransferLine) => (l.quantityReceived === null ? 0 : Math.max(0, l.quantityShipped - l.quantityReceived));
   return (
-    <div className="scroll-hover h-full overflow-auto">
-      <div role="table" aria-label="Dòng hàng điều chuyển" style={{ minWidth: showCost ? 1040 : 900 }}>
-        <div role="row" style={{ gridTemplateColumns: grid }} className="grid gap-x-2 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800">
-          <div role="columnheader" className="py-2.5 text-left">Mặt hàng / Lô</div>
-          <div role="columnheader" className="py-2.5 text-center">SL đã xuất</div>
-          <div role="columnheader" className="py-2.5 text-center">SL thực nhận</div>
-          {showCost && <div role="columnheader" className="py-2.5 text-right">Giá trị thiếu</div>}
-          <div role="columnheader" className="py-2.5 pl-3 text-left">Lý do chênh lệch</div>
-          <div role="columnheader" className="py-2.5 text-left">Xử lý</div>
-        </div>
-        {transfer.lines.map((l) => {
-          const shortage = l.quantityReceived === null ? 0 : Math.max(0, l.quantityShipped - l.quantityReceived);
-          return (
-            <div key={l.id} role="row" style={{ gridTemplateColumns: grid, minHeight: 56 }} className={`grid items-center gap-x-2 border-b border-slate-100 px-4 text-sm ${shortage > 0 ? 'bg-amber-50/50' : ''}`}>
-              <div role="cell" className="min-w-0 py-2">
-                <p className="truncate font-semibold text-slate-900" title={l.drugName}>{l.drugName}</p>
-                <p className="truncate text-xs font-medium text-slate-400">{l.isBatchManaged ? `Lô ${l.batchNo}${l.expiryDate ? ` · HSD ${l.expiryDate.split('-').reverse().join('/')}` : ''}` : '— (không quản lý lô)'}</p>
-              </div>
-              <div role="cell" className="text-center font-semibold tabular-nums text-slate-900">{l.quantityShipped}</div>
-              <div role="cell" className="text-center font-semibold tabular-nums">{l.quantityReceived ?? '—'}</div>
-              {showCost && <div role="cell" className="text-right font-semibold tabular-nums text-slate-900">{shortage > 0 && l.unitCost !== null ? (shortage * l.unitCost).toLocaleString('vi-VN') : '—'}</div>}
-              <div role="cell" className="min-w-0 pl-3 text-slate-700">
-                {l.varianceReason ? <p className="font-semibold">{VARIANCE_REASON_LABEL[l.varianceReason]}</p> : <p className="text-slate-400">—</p>}
-                {l.varianceNote && l.varianceNote !== (l.varianceReason ? VARIANCE_REASON_LABEL[l.varianceReason] : '') && <p className="break-words text-xs text-slate-500">{l.varianceNote}</p>}
-              </div>
-              <div role="cell" className="min-w-0 text-slate-700">
-                {l.varianceResolution && <p className="font-semibold">{VARIANCE_RESOLUTION_LABEL[l.varianceResolution]}</p>}
-                {l.quantityReturnedBack !== null && <p className="font-semibold">Nhận lại: {l.quantityReturnedBack}</p>}
-                {l.returnVarianceNote && <p className="break-words text-xs text-slate-500">{l.returnVarianceNote}</p>}
-                {!l.varianceResolution && l.quantityReturnedBack === null && <span className="text-slate-400">—</span>}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
+    <DataTable
+      bare
+      fill
+      minWidth={showCost ? 960 : 840}
+      ariaLabel="Dòng hàng điều chuyển"
+      rows={transfer.lines}
+      getRowKey={(l) => l.id}
+      rowClassName={(l) => (shortageOf(l) > 0 ? 'bg-amber-50/50' : undefined)}
+      columns={[
+        { key: 'drug', header: 'Mặt hàng · lô', widthClassName: 'w-[32%]', truncate: true, cell: (l) => <TwoLineCell main={l.drugName} sub={batchText(l)} /> },
+        { key: 'shipped', header: 'SL đã xuất', align: 'right', nowrap: true, cell: (l) => <span className="font-semibold">{l.quantityShipped}</span> },
+        { key: 'received', header: 'SL thực nhận', align: 'right', nowrap: true, cell: (l) => <span className="font-semibold">{l.quantityReceived ?? '—'}</span> },
+        ...(showCost
+          ? [{ key: 'value', header: 'Giá trị thiếu', align: 'right' as const, nowrap: true, cell: (l: StockTransferLine) => <span className="font-semibold">{shortageOf(l) > 0 && l.unitCost !== null ? formatVnd(shortageOf(l) * l.unitCost) : '—'}</span> }]
+          : []),
+        {
+          key: 'reason',
+          header: 'Lý do chênh lệch',
+          widthClassName: 'w-[24%]',
+          cell: (l) => {
+            const reason = l.varianceReason ? VARIANCE_REASON_LABEL[l.varianceReason] : '';
+            const note = l.varianceNote && l.varianceNote !== reason ? l.varianceNote : null;
+            return reason || note ? <TwoLineCell truncate={false} main={reason || '—'} sub={note} /> : <span className="text-slate-400">—</span>;
+          },
+        },
+        {
+          key: 'resolution',
+          header: 'Xử lý',
+          cell: (l) => {
+            const main = [l.varianceResolution ? VARIANCE_RESOLUTION_LABEL[l.varianceResolution] : null, l.quantityReturnedBack !== null ? `Nhận lại: ${l.quantityReturnedBack}` : null].filter(Boolean).join(' · ');
+            return main ? <TwoLineCell truncate={false} main={main} sub={l.returnVarianceNote} /> : <span className="text-slate-400">—</span>;
+          },
+        },
+      ]}
+    />
   );
 }
 

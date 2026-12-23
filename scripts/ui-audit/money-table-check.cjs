@@ -1,40 +1,14 @@
-/* global document, getComputedStyle */
 // CHỈ ĐỌC (chặn mọi lệnh ghi): mở các màn nhóm tiền (Thu ngân, Ca thu ngân, Sổ quỹ & Thu chi, Ví, Công nợ NCC, Quỹ) và đo bảng theo ui-guidelines 9f (#340):
 // tiêu đề không viết hoa, 13px, canh như ô dữ liệu, tối đa 7 cột (không kể ô chọn), chữ không tràn ô, bảng không phải cuộn ngang ở màn ≥ 1280; quét 10 cỡ màn; API lỗi 500 thì có thông báo và nút thử lại.
 // Màn chưa có dữ liệu thì không có bảng để đo (in ở dòng GHI CHÚ): chạy cả công ty thử và công ty mẫu (UI_AUDIT_TENANT + UI_AUDIT_USER + UI_AUDIT_PASS).
 // Chạy: PLAYWRIGHT_CORE=<...>/playwright-core UI_AUDIT_WEB=http://<IP>:5174 [SHOT_DIR=<thư mục tạm>] node scripts/ui-audit/money-table-check.cjs
 const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
 const { sweepScreens } = require('./lib-screen-sweep.cjs');
+const { measureTables } = require('./lib-table-measure.cjs');
 
 const WEB = process.env.UI_AUDIT_WEB || 'http://localhost:5174';
 const TENANT = process.env.UI_AUDIT_TENANT || '01a269a1-afaa-725a-af13-567938a5b813';
 const SHOT_DIR = process.env.SHOT_DIR;
-
-function measureTables() {
-  const bad = [];
-  const align = (el) => ({ start: 'left', '-webkit-center': 'center' })[getComputedStyle(el).textAlign] ?? getComputedStyle(el).textAlign;
-  const tables = [...document.querySelectorAll('main table, [class*="fixed"] table')].filter((t) => t.offsetParent && !t.closest('.print-area'));
-  for (const t of tables) {
-    const heads = [...t.querySelectorAll('thead th')];
-    const label = t.getAttribute('aria-label') ?? heads[0]?.textContent;
-    const named = heads.filter((h) => h.textContent.trim());
-    if (named.length > 7) bad.push(`"${label}" có ${named.length} cột`);
-    const scroller = t.parentElement;
-    if (window.innerWidth >= 1280 && scroller.scrollWidth > scroller.clientWidth + 1) bad.push(`"${label}" phải cuộn ngang ${scroller.scrollWidth - scroller.clientWidth}px`);
-    for (const h of named) {
-      const cs = getComputedStyle(h);
-      if (cs.textTransform === 'uppercase' || cs.fontSize !== '13px') bad.push(`"${label}" tiêu đề "${h.textContent.trim()}" ${cs.textTransform}/${cs.fontSize}`);
-    }
-    for (const row of [...t.querySelectorAll('tbody tr, tfoot tr')].slice(0, 40)) {
-      if (row.cells.length !== heads.length) continue;
-      [...row.cells].forEach((c, i) => {
-        if (align(c) !== align(heads[i])) bad.push(`"${label}" cột "${heads[i].textContent.trim()}" lệch canh ${align(heads[i])}/${align(c)}`);
-        if (getComputedStyle(c).overflowX === 'visible' && c.scrollWidth > c.clientWidth + 1) bad.push(`"${label}" tràn ô "${c.textContent.trim().slice(0, 30)}"`);
-      });
-    }
-  }
-  return { count: tables.length, bad: [...new Set(bad)] };
-}
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
@@ -203,7 +177,7 @@ function measureTables() {
     }
     await open('/suppliers/debts');
     await check('Công nợ NCC');
-    const suppliers = page.locator('main table tbody tr:not(.opacity-50)');
+    const suppliers = page.locator('main table tbody tr:not(.opacity-50):visible');
     // Nhà cung cấp có nợ nhiều nhất mới có đủ tab để đo.
     const amounts = await suppliers.evaluateAll((rows) => rows.map((r) => Number(r.cells[1].textContent.replace(/\D/g, ''))));
     if (amounts.length) {

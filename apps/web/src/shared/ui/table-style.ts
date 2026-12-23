@@ -60,3 +60,12 @@ export function bodyRowClass(opts: { selected?: boolean; clickable?: boolean; ex
     .filter(Boolean)
     .join(' ');
 }
+
+/** Bảng nhập liệu / so sánh số (mục 9i): viền ngoài đậm, tiêu đề nền `slate-200`, kẻ dọc giữa các cột, lề ngang 12px. */
+export const ENTRY_TABLE_FRAME_CLASS = 'overflow-hidden rounded-lg border border-slate-400 bg-white';
+export const ENTRY_TABLE_HEAD_ROW_CLASS = 'border-b-2 border-blue-600 bg-slate-200 text-[13px] font-semibold text-slate-700';
+
+/** Class cho `<th>`/`<td>` của bảng nhập liệu. */
+export function entryCellClass(align: CellAlign, extra?: string): string {
+  return ['border-r border-slate-200 px-3 py-2 last:border-r-0', ALIGN_CLASS[align], extra].filter(Boolean).join(' ');
+}

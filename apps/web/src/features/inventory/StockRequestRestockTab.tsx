@@ -4,6 +4,8 @@ import { ArrowsLeftRight, ClipboardText, ShoppingCart } from '@phosphor-icons/re
 import type { StockRequestRestockItem } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
 import { Button } from '../../shared/ui/Button';
+import { DataTable } from '../../shared/ui/DataTable';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { SelectionCheckbox } from '../../shared/ui/SelectionCheckbox';
@@ -13,7 +15,6 @@ import { unitLabel, useUnitNameByCode } from '../drug/useUnitNameByCode';
 import { usePurchaseOrderOptionsQuery } from './purchase-order.queries';
 import { useStockRequestRestockQuery } from './stock-request.queries';
 
-const GRID = '36px minmax(200px,1.5fr) 80px 90px 100px minmax(150px,1fr) 140px';
 
 /** Dòng đã chọn gửi sang form khác qua `location.state` (form đọc lại để điền sẵn). */
 export interface RestockPrefillLine {
@@ -99,49 +100,43 @@ export function StockRequestRestockTab() {
       {items.length === 0 ? (
         <EmptyState icon={ClipboardText} title="Không có mặt hàng nào cần bổ sung" description={`Tồn kho ${data.warehouseName ?? 'chính'} đang đủ so với mức tối thiểu.`} />
       ) : (
-        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-          <div role="table" aria-label="Hàng cần bổ sung" className="scroll-hover h-full overflow-x-auto">
-            <div className="flex h-full flex-col" style={{ minWidth: 960 }}>
-              <div role="row" style={{ gridTemplateColumns: GRID }} className="grid flex-shrink-0 gap-x-3 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                <div role="columnheader" className="flex items-center py-2.5">
-                  <SelectionCheckbox checked={selected.size === items.length} indeterminate={selected.size > 0 && selected.size < items.length} onChange={toggleAll} ariaLabel="Chọn tất cả" />
-                </div>
-                <div role="columnheader" className="py-2.5 text-left">Mặt hàng</div>
-                <div role="columnheader" className="py-2.5 text-center">Đơn vị</div>
-                <div role="columnheader" className="py-2.5 text-center">Tồn kho</div>
-                <div role="columnheader" className="py-2.5 text-center">Mức tối thiểu</div>
-                <div role="columnheader" className="py-2.5 text-center">Phòng ban đang chờ</div>
-                <div role="columnheader" className="py-2.5 text-center">Cần bổ sung (gợi ý)</div>
-              </div>
-              <div className="scroll-hover flex-1 overflow-y-auto overflow-x-hidden">
-                {items.map((i) => (
-                  <div key={i.drugId} role="row" style={{ gridTemplateColumns: GRID, minHeight: 56 }} className="grid items-center gap-x-3 border-b border-slate-100 px-4 text-sm hover:bg-slate-50">
-                    <div role="cell" className="flex items-center">
-                      <SelectionCheckbox checked={selected.has(i.drugId)} onChange={() => toggle(i.drugId)} ariaLabel={`Chọn ${i.drugName}`} />
-                    </div>
-                    <div role="cell" className="min-w-0 truncate font-semibold text-slate-900" title={i.drugName}>{i.drugName}</div>
-                    <div role="cell" className="text-center font-medium text-slate-600">{i.unitCode ? unitLabel(unitNameByCode, i.unitCode) : '—'}</div>
-                    <div role="cell" className={`text-center font-semibold tabular-nums ${i.onHand < i.minStock ? 'text-rose-600' : 'text-slate-900'}`}>{i.onHand}</div>
-                    <div role="cell" className="text-center font-medium tabular-nums text-slate-600">{i.minStock}</div>
-                    <div role="cell" className="text-center font-medium tabular-nums text-slate-700">
-                      {i.deptWaitingQty > 0 ? `${i.deptWaitingQty} (${i.deptWaitingRequestNos.join(', ')})` : '—'}
-                    </div>
-                    <div role="cell" className="text-center">
-                      <input
-                        type="number"
-                        min={0}
-                        value={qtyOf(i)}
-                        aria-label={`Số cần bổ sung ${i.drugName}`}
-                        onChange={(e) => setQtyEdits((prev) => ({ ...prev, [i.drugId]: e.target.value }))}
-                        className="w-24 rounded-md border border-slate-300 px-1.5 py-1.5 text-center text-sm font-semibold text-slate-900 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
+        <DataTable
+          fill
+          minWidth={920}
+          ariaLabel="Hàng cần bổ sung"
+          rows={items}
+          getRowKey={(i) => i.drugId}
+          rowClassName={(i) => (selected.has(i.drugId) ? 'bg-blue-50' : undefined)}
+          columns={[
+            {
+              key: 'select',
+              header: <SelectionCheckbox checked={selected.size === items.length} indeterminate={selected.size > 0 && selected.size < items.length} onChange={toggleAll} ariaLabel="Chọn tất cả" />,
+              align: 'center',
+              widthClassName: 'w-12',
+              cell: (i) => <SelectionCheckbox checked={selected.has(i.drugId)} onChange={() => toggle(i.drugId)} ariaLabel={`Chọn ${i.drugName}`} />,
+            },
+            { key: 'drug', header: 'Mặt hàng · đơn vị', widthClassName: 'w-[34%]', truncate: true, cell: (i) => <TwoLineCell main={i.drugName} sub={i.unitCode ? unitLabel(unitNameByCode, i.unitCode) : null} /> },
+            { key: 'onHand', header: 'Tồn kho', align: 'right', nowrap: true, cell: (i) => <span className={`font-semibold ${i.onHand < i.minStock ? 'text-rose-600' : ''}`}>{i.onHand}</span> },
+            { key: 'min', header: 'Mức tối thiểu', align: 'right', nowrap: true, cell: (i) => i.minStock },
+            { key: 'waiting', header: 'Phòng ban đang chờ', align: 'right', cell: (i) => (i.deptWaitingQty > 0 ? <TwoLineCell main={i.deptWaitingQty} sub={i.deptWaitingRequestNos.join(', ')} truncate={false} /> : <span className="text-slate-400">—</span>) },
+            {
+              key: 'qty',
+              header: 'Cần bổ sung (gợi ý)',
+              align: 'right',
+              nowrap: true,
+              cell: (i) => (
+                <input
+                  type="number"
+                  min={0}
+                  value={qtyOf(i)}
+                  aria-label={`Số cần bổ sung ${i.drugName}`}
+                  onChange={(e) => setQtyEdits((prev) => ({ ...prev, [i.drugId]: e.target.value }))}
+                  className="w-24 rounded-md border border-slate-300 px-2.5 py-1.5 text-right text-sm font-normal tabular-nums text-slate-900 [appearance:textfield] focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                />
+              ),
+            },
+          ]}
+        />
       )}
 
       <div className="flex flex-shrink-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-sm">

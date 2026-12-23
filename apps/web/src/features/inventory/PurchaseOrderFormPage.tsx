@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ListPlus, MagnifyingGlass, Trash } from '@phosphor-icons/react';
+import { ListPlus, MagnifyingGlass } from '@phosphor-icons/react';
 import type { CreatePurchaseOrderRequest, DrugSummary } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { Button } from '../../shared/ui/Button';
 import { Combobox } from '../../shared/ui/Combobox';
 import { DateInput } from '../../shared/ui/DateInput';
+import { DataTable } from '../../shared/ui/DataTable';
 import { EmptyState } from '../../shared/ui/EmptyState';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
+import { RemoveLineButton } from './line-cells';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { MoneyInput } from '../../shared/ui/MoneyInput';
 import { RecordLoadError } from '../../shared/ui/RecordLoadError';
@@ -446,62 +449,54 @@ export function PurchaseOrderFormPage() {
         )}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-slate-400 bg-white">
         {lines.length === 0 ? (
           <div className="scroll-hover h-full overflow-y-auto">
             <EmptyState icon={MagnifyingGlass} title="Chưa có mặt hàng nào" description="Gõ tên thuốc/vật tư ở ô trên để thêm vào đơn." />
           </div>
         ) : (
-          <div role="table" aria-label="Mặt hàng đặt" className="scroll-hover h-full overflow-x-auto">
-            <div className="flex h-full flex-col" style={{ minWidth: 980 }}>
-              <div role="row" style={{ gridTemplateColumns: 'minmax(220px,1.5fr) 110px 100px 140px 120px minmax(170px,1fr) 44px' }} className="grid flex-shrink-0 gap-x-3 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                <div role="columnheader" className="py-2.5 text-left">Mặt hàng</div>
-                <div role="columnheader" className="py-2.5 text-center">Đơn vị</div>
-                <div role="columnheader" className="py-2.5 text-center">Số đặt</div>
-                <div role="columnheader" className="py-2.5 text-center">Đơn giá dự kiến</div>
-                <div role="columnheader" className="py-2.5 text-center">Thành tiền</div>
-                <div role="columnheader" className="py-2.5 text-left">Nguồn</div>
-                <div role="columnheader" className="py-2.5" />
-              </div>
-              <div className="scroll-hover flex-1 overflow-y-auto overflow-x-hidden">
-                {lines.map((l) => (
-                  <div key={l.key} role="row" style={{ gridTemplateColumns: 'minmax(220px,1.5fr) 110px 100px 140px 120px minmax(170px,1fr) 44px', minHeight: 52 }} className="grid items-center gap-x-3 border-b border-slate-100 px-4 text-sm">
-                    <div role="cell" className="min-w-0 truncate">
-                      <span className="font-semibold text-slate-900">{l.drugName}</span> <span className="text-xs font-medium text-slate-400">({l.drugCode})</span>
-                    </div>
-                    <div role="cell" className="px-1">
-                      <Combobox id={`po-unit-${l.key}`} value={l.unitCode} disabled={isEdit && l.unitOptions.length <= 1} onChange={(v) => updateLine(l.key, { unitCode: v })} options={l.unitOptions.map((u) => ({ value: u, label: unitLabel(unitNameByCode, u) }))} />
-                    </div>
-                    <div role="cell" className="text-center">
-                      <input
-                        type="number"
-                        min={1}
-                        value={l.quantity}
-                        aria-label={`Số đặt ${l.drugName}`}
-                        onChange={(e) => updateLine(l.key, { quantity: e.target.value })}
-                        className="w-24 rounded-md border border-slate-300 px-1.5 py-1.5 text-center text-sm font-semibold text-slate-900 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                      />
-                      <BaseQuantityHint drugId={l.drugId} unitCode={l.unitCode} quantity={l.quantity} />
-                    </div>
-                    <div role="cell" className="px-1">
-                      <MoneyInput id={`po-cost-${l.key}`} value={l.expectedUnitCost} onChange={(v) => updateLine(l.key, { expectedUnitCost: v })} className="w-full rounded-md border border-slate-300 px-1.5 py-1.5 text-center text-sm font-semibold text-slate-900" />
-                    </div>
-                    <div role="cell" className="text-center font-semibold tabular-nums text-slate-900">
-                      {l.expectedUnitCost != null && Number(l.quantity) > 0 ? formatVnd(l.expectedUnitCost * Number(l.quantity)) : '—'}
-                    </div>
-                    <div role="cell" className="min-w-0 text-left">
-                      {l.sourceLabel ? <StatusBadge tone="info">{l.sourceLabel}</StatusBadge> : <span className="font-medium text-slate-400">Nhập tay</span>}
-                    </div>
-                    <div role="cell" className="text-center">
-                      <button type="button" onClick={() => setLines((prev) => prev.filter((x) => x.key !== l.key))} aria-label={`Xoá dòng ${l.drugName}`} className="text-slate-400 hover:text-rose-600">
-                        <Trash size={16} weight="bold" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+          <DataTable
+            bare
+            fill
+            entry
+            minWidth={980}
+            ariaLabel="Mặt hàng đặt"
+            rows={lines}
+            getRowKey={(l) => l.key}
+            columns={[
+              { key: 'drug', header: 'Mặt hàng', widthClassName: 'w-[30%]', truncate: true, cell: (l) => <TwoLineCell main={l.drugName} sub={l.drugCode} /> },
+              {
+                key: 'unit',
+                header: 'Đơn vị',
+                align: 'center',
+                widthClassName: 'w-32',
+                cell: (l) => <Combobox id={`po-unit-${l.key}`} value={l.unitCode} disabled={isEdit && l.unitOptions.length <= 1} onChange={(v) => updateLine(l.key, { unitCode: v })} options={l.unitOptions.map((u) => ({ value: u, label: unitLabel(unitNameByCode, u) }))} />,
+              },
+              {
+                key: 'quantity',
+                header: 'Số đặt',
+                align: 'right',
+                nowrap: true,
+                cell: (l) => (
+                  <>
+                    <input
+                      type="number"
+                      min={1}
+                      value={l.quantity}
+                      aria-label={`Số đặt ${l.drugName}`}
+                      onChange={(e) => updateLine(l.key, { quantity: e.target.value })}
+                      className="w-24 rounded-md border border-slate-300 px-2 py-1.5 text-right text-sm font-semibold tabular-nums text-slate-900 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                    />
+                    <BaseQuantityHint drugId={l.drugId} unitCode={l.unitCode} quantity={l.quantity} />
+                  </>
+                ),
+              },
+              { key: 'cost', header: 'Đơn giá dự kiến', align: 'right', widthClassName: 'w-36', cell: (l) => <MoneyInput id={`po-cost-${l.key}`} value={l.expectedUnitCost} onChange={(v) => updateLine(l.key, { expectedUnitCost: v })} className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-right text-sm font-semibold tabular-nums text-slate-900" /> },
+              { key: 'amount', header: 'Thành tiền', align: 'right', nowrap: true, cell: (l) => <span className="font-semibold">{l.expectedUnitCost != null && Number(l.quantity) > 0 ? formatVnd(l.expectedUnitCost * Number(l.quantity)) : '—'}</span> },
+              { key: 'source', header: 'Nguồn', align: 'center', nowrap: true, cell: (l) => (l.sourceLabel ? <StatusBadge tone="info">{l.sourceLabel}</StatusBadge> : <span className="text-slate-600">Nhập tay</span>) },
+              { key: 'actions', header: <span className="sr-only">Xoá</span>, align: 'center', widthClassName: 'w-12', cell: (l) => <RemoveLineButton name={l.drugName} onClick={() => setLines((prev) => prev.filter((x) => x.key !== l.key))} /> },
+            ]}
+          />
         )}
       </div>
 

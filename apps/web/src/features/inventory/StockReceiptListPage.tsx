@@ -9,9 +9,11 @@ import { Combobox } from '../../shared/ui/Combobox';
 import { CollapsibleSearch } from '../../shared/ui/CollapsibleSearch';
 import { FilterChips, FilterField, FilterPopover } from '../../shared/ui/FilterPopover';
 import { EmptyState } from '../../shared/ui/EmptyState';
+import { DataTable } from '../../shared/ui/DataTable';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { Skeleton } from '../../shared/ui/Skeleton';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { StatusBadge, type StatusBadgeTone } from '../../shared/ui/StatusBadge';
 import { formatVnd } from '../../shared/format/currency';
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
@@ -27,9 +29,6 @@ import {
 } from './inventory.queries';
 import { ReasonConfirmDialog } from '../../shared/ui/ReasonConfirmDialog';
 
-const GRID_COLUMNS = '130px 150px 110px 130px 1.3fr 120px 110px 80px 130px 1fr 170px';
-const TABLE_MIN_WIDTH_PX = 1430;
-const ROW_HEIGHT_PX = 56;
 const PAGE_LIMIT = 50;
 
 const STATUS_META: Record<StockReceiptStatus, { label: string; tone: StatusBadgeTone }> = {
@@ -226,81 +225,56 @@ export function StockReceiptListPage() {
       )}
 
       {listQuery.isSuccess && items.length > 0 && (
-        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-          <div role="table" aria-label="Danh sách phiếu nhập kho" className="scroll-hover h-full overflow-x-auto">
-            <div className="flex h-full flex-col" style={{ minWidth: TABLE_MIN_WIDTH_PX }}>
-              <div role="row" style={{ gridTemplateColumns: GRID_COLUMNS }} className="grid flex-shrink-0 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                <div role="columnheader" className="py-2.5 text-center">Số phiếu</div>
-                <div role="columnheader" className="py-2.5 text-center">Loại phiếu</div>
-                <div role="columnheader" className="py-2.5 text-center">Trạng thái</div>
-                <div role="columnheader" className="py-2.5 text-center">Kho</div>
-                <div role="columnheader" className="py-2.5 text-left">Nhà cung cấp</div>
-                <div role="columnheader" className="py-2.5 text-center">Từ đơn</div>
-                <div role="columnheader" className="py-2.5 text-center">Ngày nhập</div>
-                <div role="columnheader" className="py-2.5 text-center">Số dòng</div>
-                <div role="columnheader" className="py-2.5 text-center">Tổng tiền</div>
-                <div role="columnheader" className="py-2.5 text-left">Người tạo</div>
-                <div role="columnheader" className="py-2.5 text-center">Thao tác</div>
-              </div>
-
-              <div className="scroll-hover flex-1 overflow-y-auto overflow-x-hidden">
-                {items.map((item) => (
-                  <div
-                    key={item.id}
-                    role="row"
-                    style={{ gridTemplateColumns: GRID_COLUMNS, minHeight: ROW_HEIGHT_PX }}
-                    className={`grid items-center border-b border-slate-100 px-4 text-sm hover:bg-slate-50 ${item.voided ? 'opacity-60' : item.status === 'REJECTED' ? 'opacity-70' : ''}`}
-                  >
-                    <div role="cell" className={`truncate text-center font-semibold ${item.voided ? 'text-slate-500 line-through' : 'text-slate-800'}`}>
-                      {item.receiptNo}
-                    </div>
-                    <div role="cell" className="text-center">
-                      <span
-                        className={`rounded-full px-2.5 py-1 text-xs font-semibold ${item.receiptType === 'OPENING_BALANCE' ? 'bg-violet-100 text-violet-700' : 'bg-slate-100 text-slate-700'}`}
-                      >
-                        {TYPE_LABEL[item.receiptType]}
-                      </span>
-                    </div>
-                    <div role="cell" className="flex justify-center">
-                      {item.voided ? (
-                        <StatusBadge tone="neutral">Đã huỷ</StatusBadge>
-                      ) : (
-                        <StatusBadge tone={STATUS_META[item.status].tone}>{STATUS_META[item.status].label}</StatusBadge>
-                      )}
-                    </div>
-                    <div role="cell" className="truncate text-center font-medium text-slate-900">{warehouseName(item.warehouseId)}</div>
-                    <div role="cell" className="min-w-0 truncate text-left font-medium text-slate-900">{item.supplierName ?? '—'}</div>
-                    <div role="cell" className="min-w-0 truncate text-center font-semibold text-slate-800">{item.purchaseOrderNo ?? <span className="font-medium text-slate-400">Không có</span>}</div>
-                    <div role="cell" className="text-center font-medium text-slate-600">{formatDateShort(item.occurredAt)}</div>
-                    <div role="cell" className="text-center font-medium tabular-nums text-slate-900">{item.lineCount}</div>
-                    <div role="cell" className="text-center font-semibold tabular-nums text-slate-900">{formatVnd(item.totalAmount)}</div>
-                    <div role="cell" className="min-w-0 truncate text-left font-medium text-slate-600">{item.createdByName}</div>
-                    <div role="cell" className="flex items-center justify-center gap-1.5">
-                      <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => navigate(`/inventory/receipts/${item.id}`)} />
-                      {!item.voided && item.status === 'DRAFT' && (
-                        <>
-                          {canCreate && <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => navigate(`/inventory/receipts/${item.id}`)} />}
-                          {canApprove && (
-                            <>
-                              <RowActionButton icon={X} label="Từ chối" tone="danger" onClick={() => setRejectTarget(item)} />
-                              <RowActionButton icon={Check} label="Duyệt" tone="success" disabled={approveMutation.isPending} onClick={() => void handleApprove(item)} />
-                            </>
-                          )}
-                        </>
-                      )}
-                      {!item.voided && item.status === 'POSTED' && canApprove && (
-                        <RowActionButton icon={Prohibit} label="Huỷ phiếu" tone="danger" onClick={() => setVoidTarget(item)} />
-                      )}
-                      {!item.voided && item.status === 'POSTED' && !canApprove && canAdjustDebt && Boolean(item.supplierId) && (
-                        <RowActionButton icon={Prohibit} label="Đề nghị huỷ" tone="amber" onClick={() => setVoidRequestTarget(item)} />
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
+        <DataTable
+          fill
+          minWidth={980}
+          ariaLabel="Danh sách phiếu nhập kho"
+          rows={items}
+          getRowKey={(item) => item.id}
+          rowClassName={(item) => (item.voided ? 'opacity-60' : item.status === 'REJECTED' ? 'opacity-70' : undefined)}
+          columns={[
+            { key: 'receipt', header: 'Phiếu nhập', nowrap: true, cell: (item) => <TwoLineCell main={<span className={item.voided ? 'line-through' : undefined}>{item.receiptNo}</span>} sub={formatDateShort(item.occurredAt)} /> },
+            { key: 'type', header: 'Loại phiếu · kho', widthClassName: 'w-[20%]', truncate: true, cell: (item) => <TwoLineCell main={TYPE_LABEL[item.receiptType]} sub={warehouseName(item.warehouseId)} /> },
+            { key: 'supplier', header: 'Nhà cung cấp · từ đơn', widthClassName: 'w-[24%]', truncate: true, cell: (item) => (item.supplierName || item.purchaseOrderNo ? <TwoLineCell main={item.supplierName ?? '—'} sub={item.purchaseOrderNo && `Từ đơn ${item.purchaseOrderNo}`} /> : <span className="text-slate-400">—</span>) },
+            { key: 'amount', header: 'Tổng tiền', align: 'right', nowrap: true, cell: (item) => <TwoLineCell main={formatVnd(item.totalAmount)} sub={`${item.lineCount} dòng`} /> },
+            { key: 'createdBy', header: 'Người tạo', widthClassName: 'w-[14%]', truncate: true, cell: (item) => item.createdByName },
+            {
+              key: 'status',
+              header: 'Trạng thái',
+              align: 'center',
+              nowrap: true,
+              cell: (item) => (item.voided ? <StatusBadge tone="neutral">Đã huỷ</StatusBadge> : <StatusBadge tone={STATUS_META[item.status].tone}>{STATUS_META[item.status].label}</StatusBadge>),
+            },
+            {
+              key: 'actions',
+              header: 'Thao tác',
+              align: 'right',
+              nowrap: true,
+              cell: (item) => (
+                <div className="flex items-center justify-end gap-1.5">
+                    <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => navigate(`/inventory/receipts/${item.id}`)} />
+                    {!item.voided && item.status === 'DRAFT' && (
+                      <>
+                        {canCreate && <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => navigate(`/inventory/receipts/${item.id}`)} />}
+                        {canApprove && (
+                          <>
+                            <RowActionButton icon={X} label="Từ chối" tone="danger" onClick={() => setRejectTarget(item)} />
+                            <RowActionButton icon={Check} label="Duyệt" tone="success" disabled={approveMutation.isPending} onClick={() => void handleApprove(item)} />
+                          </>
+                        )}
+                      </>
+                    )}
+                    {!item.voided && item.status === 'POSTED' && canApprove && (
+                      <RowActionButton icon={Prohibit} label="Huỷ phiếu" tone="danger" onClick={() => setVoidTarget(item)} />
+                    )}
+                    {!item.voided && item.status === 'POSTED' && !canApprove && canAdjustDebt && Boolean(item.supplierId) && (
+                      <RowActionButton icon={Prohibit} label="Đề nghị huỷ" tone="amber" onClick={() => setVoidRequestTarget(item)} />
+                    )}
+                </div>
+              ),
+            },
+          ]}
+        />
       )}
 
       {listQuery.isSuccess && (cursorStack.length > 0 || listQuery.data.nextCursor) && (

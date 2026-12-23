@@ -2,6 +2,14 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 23/12/2026 (phần 3) — Bảng kiểu mới, đợt 2 nhóm Kho (#340)
+
+- Mọi bảng ở Quản lý kho (danh sách, chi tiết, form soạn phiếu, khung kiểm nhận/xử lý/nhận lại hàng, nhãn thuốc, báo cáo kho) sang kiểu mới. Bảng quá 7 cột được gộp thành ô hai dòng, không bỏ thông tin; bảng nhập liệu kẻ ô đầy đủ.
+- Dùng chung: `WindowedTable` (cuộn ảo), `DataTable` thêm `entry` (bảng nhập liệu) và tự hiện tooltip cho chữ bị cắt; `features/inventory/line-cells.tsx` (dòng gộp lô, nút xoá dòng).
+- Sửa lỗi có sẵn: chi tiết đơn đặt hàng không hiện Đơn giá và Thành tiền khi đơn không ở bước nhận hàng, "Tổng dự kiến" in thừa chữ "đ".
+- Kịch bản kiểm: mới `inventory-table-check.cjs` (chỉ đọc) và `lib-table-measure.cjs`; sửa năm kịch bản cũ (đơn đặt hàng, yêu cầu cấp hàng, ngày sản xuất, bảng tiền, tiền gói tiêm) theo giao diện hiện tại.
+- Test: web 1148; Chrome LAN: bảng kho 0 lỗi ở hai công ty, đơn đặt hàng 38/38, yêu cầu cấp hàng 26/26, ngày sản xuất 15/15, bảng tiền 0 lỗi, tiền gói tiêm 89/90 (ca còn lại do kịch bản chưa cuộn bảng cuộn ảo, đã sửa và chạy riêng đạt). Chỉ đổi web, không migration, chưa có trong `0.10.3`.
+
 ## 23/12/2026 (phần 2) — Màn thanh toán hoá đơn mới, thu gộp nhiều phiếu (#346)
 
 - Màn chi tiết hoá đơn (lượt khám và gói tiêm) thành hai cột: bảng mọi phiếu của lượt khám, khung thu bên phải. Tích nhiều phiếu rồi thu một lần, in một chứng từ. Ví thiếu thì nạp thêm hoặc trừ hết ví rồi thu phần còn thiếu ngay tại khung. Viết lại các hộp thoại hoàn tiền, hoàn thuốc, hoàn tiêm chủng, bỏ dịch vụ.

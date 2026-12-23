@@ -22,8 +22,8 @@ import { useWarehousesQuery } from '../drug/warehouse.queries';
 import { useExportStockBalancesMutation } from '../report/report-exports';
 import { buildStockBalancePrintSpec } from '../report/report-print-builders';
 import { useStockBalancesQuery, useStockExpiryWarningsQuery } from './inventory.queries';
-import { useWindowedRows } from '../../shared/hooks/useWindowedRows';
-import { BALANCE_GRID, EXPIRY_GRID } from './stock-balance-grid';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
+import { WindowedTable } from '../../shared/ui/WindowedTable';
 
 type ViewMode = 'byitem' | 'expiry';
 
@@ -37,11 +37,6 @@ const BALANCE_STATUS_META: Record<StockBalanceStatus, { label: string; tone: Sta
 function formatDateShort(iso: string): string {
   const [y, m, d] = iso.split('-');
   return `${d}-${m}-${y}`;
-}
-
-function expiryLabel(item: StockExpiryWarningItem): string {
-  if (item.status === 'EXPIRED') return `${formatDateShort(item.expiryDate)} · đã quá ${Math.abs(item.daysUntilExpiry)} ngày`;
-  return `${formatDateShort(item.expiryDate)} · còn ${item.daysUntilExpiry} ngày`;
 }
 
 /**
@@ -205,7 +200,6 @@ function BalanceByItemTable({
   // DRUG_MANAGE_PERMISSIONS) — bác sĩ/điều dưỡng chỉ có `drug.read` sẽ bị chặn route nếu bấm vào,
   // nên ẩn hẳn nút cho các vai trò đó (không phải chỉ đổi màu chữ).
   const canOpenDrugDetail = useHasAnyPermission(DRUG_MANAGE_PERMISSIONS);
-  const win = useWindowedRows(items.length, 56);
   if (isError) return <ErrorBanner message={error instanceof ApiError ? error.message : 'Không tải được tồn kho.'} onRetry={onRetry} />;
   if (isPending) {
     return (
@@ -219,55 +213,48 @@ function BalanceByItemTable({
   if (items.length === 0) return <EmptyState icon={ChartBar} title="Chưa có tồn kho" description="Duyệt phiếu nhập kho để bắt đầu ghi nhận tồn." />;
 
   return (
-    <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-      <div role="table" aria-label="Tồn kho theo mặt hàng" aria-rowcount={items.length + 1} className="scroll-hover h-full overflow-x-auto">
-        <div className="flex h-full flex-col" style={{ minWidth: BALANCE_GRID.minWidth }}>
-          <div role="row" style={{ gridTemplateColumns: BALANCE_GRID.template }} className="grid flex-shrink-0 gap-x-2.5 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800">
-            <div role="columnheader" className="py-2.5 text-center">Mã</div>
-            <div role="columnheader" className="py-2.5 text-left">Tên thuốc / vật tư</div>
-            <div role="columnheader" className="py-2.5 text-center">Loại</div>
-            <div role="columnheader" className="py-2.5 text-center">Kho</div>
-            <div role="columnheader" className="py-2.5 text-center">Đơn vị</div>
-            <div role="columnheader" className="py-2.5 text-center">Tồn hiện tại</div>
-            <div role="columnheader" className="py-2.5 text-center">Định mức</div>
-            <div role="columnheader" className="py-2.5 text-center">Trạng thái</div>
-            <div role="columnheader" className="py-2.5 text-center">Thao tác</div>
-          </div>
-          <div ref={win.scrollRef} className="scroll-hover flex-1 overflow-y-auto overflow-x-hidden">
-            <div style={win.containerStyle}>
-            {win.rows.map((vr) => {
-              const item = items[vr.index]!;
-              return (
-              <div key={`${item.drugId}-${item.warehouseName}`} ref={win.measureRow} data-index={vr.index} role="row" aria-rowindex={vr.index + 2} style={{ ...win.rowStyle(vr.start), gridTemplateColumns: BALANCE_GRID.template, minHeight: 56 }} className="grid items-center gap-x-2.5 border-b border-slate-100 px-4 text-sm hover:bg-slate-50">
-                <div role="cell" className="min-w-0 truncate text-center font-semibold text-slate-800" title={item.drugCode}>{item.drugCode}</div>
-                <div role="cell" className="min-w-0 truncate text-left font-medium text-slate-900" title={item.drugName}>{item.drugName}</div>
-                <div role="cell" className="text-center">
-                  <DrugItemTypeBadge itemType={item.itemType} />
-                </div>
-                <div role="cell" className="truncate text-center font-medium text-slate-700">{item.warehouseName}</div>
-                <div role="cell" className="text-center font-medium text-slate-700">{item.unitCode ? unitLabel(unitNameByCode, item.unitCode) : '—'}</div>
-                <div role="cell" className={`text-center text-[15px] font-semibold ${item.status === 'OUT' ? 'text-rose-600' : item.status === 'LOW' || item.status === 'HIGH' ? 'text-amber-600' : 'text-slate-900'}`}>
-                  {item.quantityOnHand.toLocaleString('vi-VN')}
-                </div>
-                <div role="cell" className="text-center font-medium text-slate-500">
-                  {item.minStockAlert !== null || item.maxStockAlert !== null ? `${item.minStockAlert ?? 0} – ${item.maxStockAlert ?? '∞'}` : '—'}
-                </div>
-                <div role="cell" className="text-center">
-                  <StatusBadge tone={BALANCE_STATUS_META[item.status].tone}>{BALANCE_STATUS_META[item.status].label}</StatusBadge>
-                </div>
-                <div role="cell" className="flex items-center justify-center">
-                  {canOpenDrugDetail && (
-                    <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => navigate(`/admin/catalog-pharmacy?drugId=${item.drugId}&tab=batches`)} />
-                  )}
-                </div>
-              </div>
-              );
-            })}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <WindowedTable
+      ariaLabel="Tồn kho theo mặt hàng"
+      rows={items}
+      getRowKey={(item) => `${item.drugId}-${item.warehouseName}`}
+      columns={[
+        { key: 'drug', header: 'Thuốc / vật tư', width: { min: 210, fr: 2 }, cell: (item) => <TwoLineCell main={item.drugName} sub={item.drugCode} /> },
+        { key: 'type', header: 'Loại', align: 'center', width: 110, cell: (item) => <DrugItemTypeBadge itemType={item.itemType} /> },
+        { key: 'warehouse', header: 'Kho', width: { min: 130, fr: 1 }, truncate: true, cell: (item) => <span title={item.warehouseName}>{item.warehouseName}</span> },
+        {
+          key: 'onHand',
+          header: 'Tồn hiện tại',
+          align: 'right',
+          width: 130,
+          cell: (item) => (
+            <TwoLineCell
+              main={<span className={item.status === 'OUT' ? 'text-rose-600' : item.status === 'NORMAL' ? undefined : 'text-amber-600'}>{item.quantityOnHand.toLocaleString('vi-VN')}</span>}
+              sub={item.unitCode ? unitLabel(unitNameByCode, item.unitCode) : null}
+            />
+          ),
+        },
+        {
+          key: 'limits',
+          header: 'Định mức',
+          align: 'right',
+          width: 130,
+          cell: (item) => (item.minStockAlert !== null || item.maxStockAlert !== null ? `${item.minStockAlert ?? 0} – ${item.maxStockAlert ?? '∞'}` : <span className="text-slate-400">—</span>),
+        },
+        { key: 'status', header: 'Trạng thái', align: 'center', width: 150, cell: (item) => <StatusBadge tone={BALANCE_STATUS_META[item.status].tone}>{BALANCE_STATUS_META[item.status].label}</StatusBadge> },
+        {
+          key: 'actions',
+          header: 'Thao tác',
+          align: 'right',
+          width: 108,
+          cell: (item) =>
+            canOpenDrugDetail && (
+              <span className="inline-flex">
+                <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => navigate(`/admin/catalog-pharmacy?drugId=${item.drugId}&tab=batches`)} />
+              </span>
+            ),
+        },
+      ]}
+    />
   );
 }
 
@@ -284,7 +271,6 @@ function ExpiryWarningTable({
   onRetry: () => void;
   items: StockExpiryWarningItem[];
 }) {
-  const win = useWindowedRows(items.length, 56);
   if (isError) return <ErrorBanner message={error instanceof ApiError ? error.message : 'Không tải được cảnh báo hạn dùng.'} onRetry={onRetry} />;
   if (isPending) {
     return (
@@ -298,40 +284,32 @@ function ExpiryWarningTable({
   if (items.length === 0) return <EmptyState icon={Warning} title="Không có lô nào sắp/đã hết hạn" description="Mọi lô còn hạn dùng xa hơn 30 ngày." />;
 
   return (
-    <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-      <div role="table" aria-label="Cảnh báo hạn dùng" aria-rowcount={items.length + 1} className="scroll-hover h-full overflow-x-auto">
-        <div className="flex h-full flex-col" style={{ minWidth: EXPIRY_GRID.minWidth }}>
-          <div role="row" style={{ gridTemplateColumns: EXPIRY_GRID.template }} className="grid flex-shrink-0 gap-x-3 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800">
-            <div role="columnheader" className="py-2.5 text-center">Số lô</div>
-            <div role="columnheader" className="py-2.5 text-left">Thuốc / vật tư</div>
-            <div role="columnheader" className="py-2.5 text-center">Kho</div>
-            <div role="columnheader" className="py-2.5 text-center">NSX</div>
-            <div role="columnheader" className="py-2.5 text-center">Hạn dùng</div>
-            <div role="columnheader" className="py-2.5 text-center">Tồn</div>
-            <div role="columnheader" className="py-2.5 text-center">Trạng thái</div>
-          </div>
-          <div ref={win.scrollRef} className="scroll-hover flex-1 overflow-y-auto overflow-x-hidden">
-            <div style={win.containerStyle}>
-            {win.rows.map((vr) => {
-              const item = items[vr.index]!;
-              return (
-              <div key={item.batchId} ref={win.measureRow} data-index={vr.index} role="row" aria-rowindex={vr.index + 2} style={{ ...win.rowStyle(vr.start), gridTemplateColumns: EXPIRY_GRID.template, minHeight: 56 }} className="grid items-center gap-x-3 border-b border-slate-100 px-4 text-sm hover:bg-slate-50">
-                <div role="cell" className="min-w-0 truncate text-center font-semibold text-slate-800" title={item.batchNo}>{item.batchNo}</div>
-                <div role="cell" className="min-w-0 truncate text-left font-medium text-slate-900" title={item.drugName}>{item.drugName}</div>
-                <div role="cell" className="truncate text-center font-medium text-slate-700">{item.warehouseName}</div>
-                <div role="cell" className="text-center font-medium text-slate-700">{item.manufactureDate ? formatDateShort(item.manufactureDate) : '—'}</div>
-                <div role="cell" className={`text-center font-semibold ${item.status === 'EXPIRED' ? 'text-rose-600' : 'text-amber-600'}`}>{expiryLabel(item)}</div>
-                <div role="cell" className="text-center font-semibold tabular-nums text-slate-900">{item.quantityOnHand.toLocaleString('vi-VN')}</div>
-                <div role="cell" className="text-center">
-                  <StatusBadge tone={item.status === 'EXPIRED' ? 'danger' : 'warning'}>{item.status === 'EXPIRED' ? 'Đã hết hạn' : 'Sắp hết hạn'}</StatusBadge>
-                </div>
-              </div>
-              );
-            })}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <WindowedTable
+      ariaLabel="Cảnh báo hạn dùng"
+      rows={items}
+      getRowKey={(item) => item.batchId}
+      columns={[
+        { key: 'drug', header: 'Thuốc / vật tư · số lô', width: { min: 220, fr: 2 }, cell: (item) => <TwoLineCell main={item.drugName} sub={`Lô ${item.batchNo}`} /> },
+        { key: 'warehouse', header: 'Kho', width: { min: 130, fr: 1 }, truncate: true, cell: (item) => <span title={item.warehouseName}>{item.warehouseName}</span> },
+        { key: 'manufactured', header: 'NSX', align: 'center', width: 130, cell: (item) => (item.manufactureDate ? formatDateShort(item.manufactureDate) : <span className="text-slate-400">—</span>) },
+        {
+          key: 'expiry',
+          header: 'Hạn dùng',
+          width: { min: 170, fr: 1 },
+          cell: (item) => (
+            <TwoLineCell
+              main={formatDateShort(item.expiryDate)}
+              sub={
+                <span className={item.status === 'EXPIRED' ? 'text-rose-600' : 'text-amber-700'}>
+                  {item.status === 'EXPIRED' ? `Đã quá ${Math.abs(item.daysUntilExpiry)} ngày` : `Còn ${item.daysUntilExpiry} ngày`}
+                </span>
+              }
+            />
+          ),
+        },
+        { key: 'onHand', header: 'Tồn', align: 'right', width: 110, cell: (item) => <span className="font-semibold">{item.quantityOnHand.toLocaleString('vi-VN')}</span> },
+        { key: 'status', header: 'Trạng thái', align: 'center', width: 150, cell: (item) => <StatusBadge tone={item.status === 'EXPIRED' ? 'danger' : 'warning'}>{item.status === 'EXPIRED' ? 'Đã hết hạn' : 'Sắp hết hạn'}</StatusBadge> },
+      ]}
+    />
   );
 }

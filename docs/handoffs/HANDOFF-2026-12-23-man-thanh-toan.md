@@ -1,4 +1,4 @@
-# Bàn giao 23/12/2026: màn thanh toán mới (#346) và bảng nhóm tiền (#340 đợt 1)
+# Bàn giao 23/12/2026: màn thanh toán mới (#346), bảng nhóm tiền và nhóm Kho (#340)
 
 ## Trạng thái
 
@@ -6,7 +6,7 @@
 
 ## Chỉ đạo chủ dự án
 
-- #340: "Được, làm tiếp Kho". Thứ tự: Kho (~28 bảng trong `features/inventory`) → Danh mục thuốc → các mảng còn lại gồm Nhật ký kiểm toán; mỗi đợt kiểm Chrome LAN, commit riêng, liệt kê bảng gộp cột.
+- #340: xong Kho (đợt 2). Tiếp theo: Danh mục thuốc → các mảng còn lại gồm Nhật ký kiểm toán; mỗi đợt kiểm Chrome LAN, commit riêng, liệt kê bảng gộp cột.
 
 ## Chờ chủ dự án trả lời
 

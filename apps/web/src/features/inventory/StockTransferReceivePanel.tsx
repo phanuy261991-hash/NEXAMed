@@ -3,6 +3,8 @@ import { Check, Truck, Warning } from '@phosphor-icons/react';
 import type { ReceiveStockTransferLineInput, StockTransferDetail, StockTransferVarianceReason } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
 import { Button } from '../../shared/ui/Button';
+import { DataTable } from '../../shared/ui/DataTable';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { Combobox } from '../../shared/ui/Combobox';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { useReceiveStockTransferMutation } from './inventory.queries';
@@ -15,12 +17,7 @@ interface ReceiveInput {
   varianceNote: string;
 }
 
-const GRID = '40px minmax(220px,1.6fr) 170px 90px 110px 110px 200px minmax(180px,1.2fr)';
 const REASON_OPTIONS = (Object.keys(VARIANCE_REASON_LABEL) as StockTransferVarianceReason[]).map((value) => ({ value, label: VARIANCE_REASON_LABEL[value] }));
-
-function formatExpiry(iso: string | null): string {
-  return iso ? iso.split('-').reverse().slice(1).join('/') : '';
-}
 
 /**
  * Màn "Kiểm nhận hàng" của chi nhánh NHẬN (Đợt 2 chi nhánh, docs/DECISIONS.md #233, mockup màn 4b-1): đếm thực tế, nhập "Thực nhận" từng dòng (mặc định
@@ -88,94 +85,95 @@ export function StockTransferReceivePanel({ transfer, receiverName, onDone, onCa
           </p>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-          <div className="scroll-hover h-full overflow-auto">
-            <div role="table" aria-label="Kiểm nhận hàng" style={{ minWidth: 1130 }}>
-              <div role="row" style={{ gridTemplateColumns: GRID }} className="grid gap-x-2 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                <div role="columnheader" className="py-2.5 text-center">#</div>
-                <div role="columnheader" className="py-2.5 text-left">Thuốc / vật tư</div>
-                <div role="columnheader" className="py-2.5 text-center">Lô · Hạn dùng</div>
-                <div role="columnheader" className="py-2.5 text-center">SL phiếu</div>
-                <div role="columnheader" className="py-2.5 text-center">Thực nhận</div>
-                <div role="columnheader" className="py-2.5 text-center">Chênh lệch</div>
-                <div role="columnheader" className="py-2.5 text-left">Lý do chênh lệch</div>
-                <div role="columnheader" className="py-2.5 text-left">Ghi chú</div>
-              </div>
-              {rows.map((r, index) => (
-                <div key={r.line.id} role="row" style={{ gridTemplateColumns: GRID, minHeight: 60 }} className={`grid items-center gap-x-2 border-b border-slate-100 px-4 text-sm ${r.short ? 'bg-amber-50/60' : ''}`}>
-                  <div role="cell" className="text-center text-slate-500">{index + 1}</div>
-                  <div role="cell" className="min-w-0 py-2">
-                    <p className="truncate font-semibold text-slate-900" title={r.line.drugName}>{r.line.drugName}</p>
-                    <p className="truncate text-xs font-medium text-slate-400">{r.line.drugCode}</p>
-                  </div>
-                  <div role="cell" className="text-center text-xs font-medium text-slate-700">
-                    {r.line.isBatchManaged ? `${r.line.batchNo ?? ''}${r.line.expiryDate ? ` · ${formatExpiry(r.line.expiryDate)}` : ''}` : '— (không quản lý lô)'}
-                    {/* Huy hiệu "Cận hạn" (mockup Đợt 2): lô trong ngưỡng cảnh báo hạn dùng của phòng khám, hoặc đã hết hạn. */}
-                    {r.line.expiryStatus && (
-                      <div className="mt-0.5">
-                        <StatusBadge tone={r.line.expiryStatus === 'EXPIRED' ? 'danger' : 'warning'}>
-                          {r.line.expiryStatus === 'EXPIRED' ? 'Hết hạn' : `Cận hạn · còn ${r.line.daysUntilExpiry} ngày`}
-                        </StatusBadge>
-                      </div>
-                    )}
-                  </div>
-                  <div role="cell" className="text-center font-semibold tabular-nums text-slate-900">{r.line.quantityShipped}</div>
-                  <div role="cell" className="text-center">
-                    <input
-                      type="number"
-                      min={0}
-                      max={r.line.quantityShipped}
-                      aria-label={`Thực nhận ${r.line.drugName}`}
-                      value={r.input.quantityReceived}
-                      onChange={(e) => update(r.line.id, { quantityReceived: e.target.value })}
-                      className={`w-20 rounded-md border px-1.5 py-1.5 text-center text-sm font-semibold ${r.short || r.over || r.invalid ? 'border-rose-400 bg-rose-50 text-rose-900' : 'border-slate-300 text-slate-900'}`}
+        <DataTable
+          fill
+          entry
+          minWidth={980}
+          ariaLabel="Kiểm nhận hàng"
+          rows={rows}
+          getRowKey={(r) => r.line.id}
+          rowClassName={(r) => (r.short ? 'bg-amber-50/60' : undefined)}
+          columns={[
+            { key: 'drug', header: 'Thuốc / vật tư', widthClassName: 'w-[22%]', truncate: true, cell: (r) => <TwoLineCell main={r.line.drugName} sub={r.line.drugCode} /> },
+            {
+              key: 'batch',
+              header: 'Lô · Hạn dùng',
+              nowrap: true,
+              cell: (r) => (
+                <>
+                  <TwoLineCell truncate={false} main={r.line.isBatchManaged ? `Lô ${r.line.batchNo ?? '—'}` : 'Không quản lý lô'} sub={r.line.expiryDate ? `HSD ${r.line.expiryDate.split('-').reverse().join('/')}` : null} />
+                  {/* Huy hiệu "Cận hạn" (mockup Đợt 2): lô trong ngưỡng cảnh báo hạn dùng của phòng khám, hoặc đã hết hạn. */}
+                  {r.line.expiryStatus && (
+                    <div className="mt-0.5">
+                      <StatusBadge tone={r.line.expiryStatus === 'EXPIRED' ? 'danger' : 'warning'}>{r.line.expiryStatus === 'EXPIRED' ? 'Hết hạn' : `Cận hạn · còn ${r.line.daysUntilExpiry} ngày`}</StatusBadge>
+                    </div>
+                  )}
+                </>
+              ),
+            },
+            { key: 'shipped', header: 'SL phiếu', align: 'right', nowrap: true, cell: (r) => <span className="font-semibold">{r.line.quantityShipped}</span> },
+            { key: 'received', header: 'Thực nhận', align: 'right', nowrap: true, cell: (r) => (
+              <input
+                type="number"
+                min={0}
+                max={r.line.quantityShipped}
+                aria-label={`Thực nhận ${r.line.drugName}`}
+                value={r.input.quantityReceived}
+                onChange={(e) => update(r.line.id, { quantityReceived: e.target.value })}
+                className={`w-20 rounded-md border px-2 py-1.5 text-right text-sm font-semibold tabular-nums ${r.short || r.over || r.invalid ? 'border-rose-400 bg-rose-50 text-rose-900' : 'border-slate-300 text-slate-900'}`}
+              />
+            ) },
+            { key: 'diff', header: 'Chênh lệch', align: 'right', nowrap: true, cell: (r) =>
+              r.invalid ? (
+                <span className="text-rose-600">—</span>
+              ) : r.diff === 0 ? (
+                <span className="inline-flex items-center gap-1 text-emerald-700">
+                  0 <Check size={14} weight="bold" aria-hidden="true" />
+                </span>
+              ) : (
+                <span className="font-semibold text-rose-600">{r.diff > 0 ? `+${r.diff}` : r.diff}</span>
+              ) },
+            {
+              key: 'reason',
+              header: 'Lý do chênh lệch',
+              nowrap: true,
+              cell: (r) =>
+                r.short ? (
+                  <div className="min-w-44">
+                    <Combobox
+                      id={`receive-reason-${r.line.id}`}
+                      value={r.input.varianceReason}
+                      onChange={(v) => update(r.line.id, { varianceReason: v as StockTransferVarianceReason | '' })}
+                      placeholder="— Chọn lý do —"
+                      options={REASON_OPTIONS}
                     />
                   </div>
-                  <div role="cell" className="text-center font-semibold tabular-nums">
-                    {r.invalid ? (
-                      <span className="text-rose-600">—</span>
-                    ) : r.diff === 0 ? (
-                      <span className="inline-flex items-center gap-1 text-emerald-700">
-                        0 <Check size={14} weight="bold" aria-hidden="true" />
-                      </span>
-                    ) : (
-                      <span className="text-rose-600">{r.diff > 0 ? `+${r.diff}` : r.diff}</span>
-                    )}
-                  </div>
-                  <div role="cell">
-                    {r.short ? (
-                      <Combobox
-                        id={`receive-reason-${r.line.id}`}
-                        value={r.input.varianceReason}
-                        onChange={(v) => update(r.line.id, { varianceReason: v as StockTransferVarianceReason | '' })}
-                        placeholder="— Chọn lý do —"
-                        options={REASON_OPTIONS}
-                      />
-                    ) : (
-                      <span className="text-slate-400">—</span>
-                    )}
-                  </div>
-                  <div role="cell" className="pr-1">
-                    {r.short ? (
-                      <input
-                        type="text"
-                        aria-label={`Ghi chú chênh lệch ${r.line.drugName}`}
-                        value={r.input.varianceNote}
-                        onChange={(e) => update(r.line.id, { varianceNote: e.target.value })}
-                        placeholder={r.input.varianceReason === 'OTHER' ? 'Bắt buộc ghi chú...' : 'Ghi chú (tuỳ chọn)'}
-                        className={`w-full rounded-md border px-2 py-1.5 text-sm font-semibold ${r.input.varianceReason === 'OTHER' && r.input.varianceNote.trim() === '' ? 'border-rose-400 bg-rose-50' : 'border-slate-300'} text-slate-900`}
-                      />
-                    ) : r.over ? (
-                      <span className="text-xs font-semibold text-rose-600">Nhận nhiều hơn phiếu: không được phép</span>
-                    ) : (
-                      <span className="text-slate-400">—</span>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+                ) : (
+                  <span className="text-slate-400">—</span>
+                ),
+            },
+            {
+              key: 'note',
+              header: 'Ghi chú',
+              widthClassName: 'w-[20%]',
+              cell: (r) =>
+                r.short ? (
+                  <input
+                    type="text"
+                    aria-label={`Ghi chú chênh lệch ${r.line.drugName}`}
+                    value={r.input.varianceNote}
+                    onChange={(e) => update(r.line.id, { varianceNote: e.target.value })}
+                    placeholder={r.input.varianceReason === 'OTHER' ? 'Bắt buộc ghi chú...' : 'Ghi chú (tuỳ chọn)'}
+                    className={`w-full rounded-md border px-2 py-1.5 text-sm font-semibold ${r.input.varianceReason === 'OTHER' && r.input.varianceNote.trim() === '' ? 'border-rose-400 bg-rose-50' : 'border-slate-300'} text-slate-900`}
+                  />
+                ) : r.over ? (
+                  <span className="text-[13px] font-semibold text-rose-600">Nhận nhiều hơn phiếu: không được phép</span>
+                ) : (
+                  <span className="text-slate-400">—</span>
+                ),
+            },
+          ]}
+        />
 
         {varianceCount > 0 && (
           <div role="status" className="flex-shrink-0 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
