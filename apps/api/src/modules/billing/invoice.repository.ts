@@ -28,7 +28,7 @@ interface PatientContext {
 /** #085 — dòng `payment` hiệu lực tách theo chiều tiền: thu vào (`PAYMENT`) và trả ra (`REFUND`). */
 interface PaymentSides {
   /** Dòng ĐẦU TIÊN (đủ cho hiển thị đơn giản khi chỉ có 1 dòng — trường hợp phổ biến). */
-  activePayment: { method: string; paidAt: Date } | null;
+  activePayment: { method: string; paidAt: Date; createdBy: string | null } | null;
   /** MỌI dòng PAYMENT hiệu lực — thường 1 phần tử, 2 phần tử khi "trả hỗn hợp" (Ví tạm ứng: 1 dòng
    * `WALLET` + 1 dòng tiền mặt/CK). `refund()`/`revertPayment()` (invoice.service.ts) lặp qua mảng
    * này thay vì giả định đúng 1 dòng. */
@@ -222,7 +222,7 @@ function toPaymentSides(payments: Payment[]): PaymentSides {
   const refund = payments.find((p) => p.type === 'REFUND') ?? null;
   const refundedTotal = payments.filter((p) => p.type === 'REFUND').reduce((sum, p) => sum + p.amount, 0n);
   return {
-    activePayment: paymentRows[0] ? { method: paymentRows[0].method, paidAt: paymentRows[0].paidAt } : null,
+    activePayment: paymentRows[0] ? { method: paymentRows[0].method, paidAt: paymentRows[0].paidAt, createdBy: paymentRows[0].createdBy } : null,
     activePayments: paymentRows.map((p) => ({ id: p.id, method: p.method, amount: p.amount, paidAt: p.paidAt, cashAccountId: p.cashAccountId })),
     refundPayment: refund ? { paidAt: refund.paidAt, reason: refund.reason } : null,
     refundedTotal,

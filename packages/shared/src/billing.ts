@@ -180,6 +180,8 @@ export const invoiceSchema = z.object({
    * để hiện đủ, 2 field này giữ nguyên để không phá màn hình đang dùng field đơn hiện có. */
   paymentMethod: paymentMethodSchema.nullable(),
   paidAt: z.string().nullable(),
+  /** Tên người thu tiền — chỉ có ở hai endpoint ĐỌC chi tiết phiếu (#346); phản hồi của thao tác ghi và bản in gộp trả `null`. */
+  collectedByName: z.string().nullable(),
   /** Mọi dòng thanh toán hiệu lực của phiếu — thường 1 phần tử, 2 phần tử khi trả hỗn hợp (Ví tạm
    * ứng: 1 dòng `WALLET` + 1 dòng tiền mặt/CK cho phần còn lại). Rỗng khi `status!=='PAID'`. */
   payments: z.array(z.object({ method: paymentMethodSchema, amount: z.number().int() })),
@@ -348,6 +350,35 @@ export const topUpAndPayInvoiceWithWalletRequestSchema = z.object({
   version: z.number().int(),
 });
 export type TopUpAndPayInvoiceWithWalletRequest = z.infer<typeof topUpAndPayInvoiceWithWalletRequestSchema>;
+
+/**
+ * Thu GỘP nhiều phiếu chờ thu của CÙNG một lượt khám trong một lần (docs/DECISIONS.md #346). Mỗi phiếu vẫn là một hoá đơn riêng và có dòng `payment` riêng, nên hoàn tiền,
+ * báo cáo, chốt ca không đổi. Tất cả trong MỘT transaction: một phiếu không thu được (đã thu, đã đóng, lệch `version`) thì không phiếu nào được thu.
+ */
+export const PAY_BATCH_MAX_INVOICES = 20;
+const batchInvoicesSchema = z
+  .array(z.object({ invoiceId: z.string().uuid(), version: z.number().int() }))
+  .min(1, 'Chọn ít nhất một phiếu để thu.')
+  .max(PAY_BATCH_MAX_INVOICES)
+  .refine((items) => new Set(items.map((i) => i.invoiceId)).size === items.length, 'Mỗi phiếu chỉ được chọn một lần.');
+
+/** `POST /billing/invoices/:encounterId/pay-batch` — `method = 'WALLET'` thì trừ ví tạm ứng, thiếu tiền thì theo đúng quy tắc của `pay-with-wallet`. */
+export const payInvoiceBatchRequestSchema = z.object({
+  invoices: batchInvoicesSchema,
+  method: paymentMethodSchema,
+  remainderPaymentMethodCode: paymentMethodSchema.optional(),
+});
+export type PayInvoiceBatchRequest = z.infer<typeof payInvoiceBatchRequestSchema>;
+
+/** `POST /billing/invoices/:encounterId/topup-and-pay-batch` — nạp thêm vào ví rồi trừ ví cho các phiếu đã chọn, cùng một transaction. Quyền `patient_wallet.topup`. */
+export const topUpAndPayInvoiceBatchRequestSchema = z.object({
+  invoices: batchInvoicesSchema,
+  topUpAmount: z.number().int().positive('Số tiền nạp phải lớn hơn 0.'),
+  topUpPaymentMethodCode: paymentMethodSchema,
+  cashAccountId: z.string().uuid().optional(),
+  remainderPaymentMethodCode: paymentMethodSchema.optional(),
+});
+export type TopUpAndPayInvoiceBatchRequest = z.infer<typeof topUpAndPayInvoiceBatchRequestSchema>;
 
 /**
  * `POST /billing/invoices/:encounterId/discount` — áp/sửa/xoá chiết khấu, CHỈ khi phiếu còn

@@ -4,13 +4,13 @@ import type { Invoice, VaccinationRefundPreviewLine } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
 import { friendlyApiMessage } from '../../shared/api/api-message';
 import { Button } from '../../shared/ui/Button';
-import { Combobox } from '../../shared/ui/Combobox';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { ModalHeader } from '../../shared/ui/ModalHeader';
 import { SelectionCheckbox } from '../../shared/ui/SelectionCheckbox';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge, type StatusBadgeTone } from '../../shared/ui/StatusBadge';
-import { TABLE_FRAME_CLASS, TABLE_HEAD_ROW_CLASS, bodyCellClass, bodyRowClass, headCellClass } from '../../shared/ui/table-style';
+import { Textarea } from '../../shared/ui/Textarea';
+import { TABLE_FOOT_ROW_CLASS, TABLE_FRAME_CLASS, TABLE_HEAD_ROW_CLASS, bodyCellClass, bodyRowClass, headCellClass } from '../../shared/ui/table-style';
 import { formatVnd } from '../../shared/format/currency';
 import { formatPrintDate } from '../../shared/format/print-date';
 import { useReferenceCatalogQuery } from '../reference-catalog/reference-catalog.queries';
@@ -29,7 +29,7 @@ const STATUS_BADGE: Record<VaccinationRefundPreviewLine['itemStatus'], { label: 
 
 /**
  * "Hoàn tiền tiêm chủng" ở Thu ngân (docs/DECISIONS.md #341 lát 4d, mockup E). Mũi tiêm lẻ đã thu mà điều dưỡng ghi "Không tiêm được" thì dòng tiền chờ hoàn; thu ngân chọn
- * dòng + nơi hoàn về rồi xác nhận. Số tiền do máy chủ tính (web không import `@nexamed/core`, #073) — ô "Số tiền hoàn" chỉ cộng các số máy chủ đã trả cho dòng đang chọn;
+ * dòng + nơi hoàn về + lý do rồi xác nhận. Số tiền do máy chủ tính (web không import `@nexamed/core`, #073) — "Trả lại khách" chỉ cộng các số máy chủ đã trả cho dòng đang chọn;
  * bước xác nhận tính lại từ đầu. Chỉ hiện dòng tiêm lẻ của hoá đơn: mũi trong gói hoàn ở hoá đơn "Gói tiêm" (hoàn cả gói).
  */
 export function VaccinationRefundDialog({ invoice, onClose }: { invoice: Invoice; onClose: () => void }) {
@@ -43,6 +43,7 @@ export function VaccinationRefundDialog({ invoice, onClose }: { invoice: Invoice
   // `null` = chưa chạm vào: mặc định chọn mọi dòng hoàn được (thu ngân thường hoàn hết rồi bấm xác nhận).
   const [picked, setPicked] = useState<Set<string> | null>(null);
   const [methodChoice, setMethodChoice] = useState<string | null>(null);
+  const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   const lines = preview?.lines ?? [];
@@ -72,14 +73,14 @@ export function VaccinationRefundDialog({ invoice, onClose }: { invoice: Invoice
     });
   }
 
-  const canSubmit = !!preview && selectedLines.length > 0 && total > 0;
+  const canSubmit = !!preview && selectedLines.length > 0 && total > 0 && reason.trim() !== '';
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!preview || !canSubmit) return;
     setError(null);
     try {
-      await mutation.mutateAsync({ invoiceId: invoice.id, invoiceVersion: preview.invoiceVersion, orderItemIds: selectedLines.map((l) => l.orderItemId), method });
+      await mutation.mutateAsync({ invoiceId: invoice.id, invoiceVersion: preview.invoiceVersion, orderItemIds: selectedLines.map((l) => l.orderItemId), method, reason: reason.trim() });
       onClose();
     } catch (err) {
       // GIỮ NGUYÊN lựa chọn (ui-guidelines 17b): chỉ hiện lỗi tại chỗ. Xung đột (có người vừa thu/hoàn) → tải lại phiên bản mới để bấm lại được.
@@ -89,8 +90,8 @@ export function VaccinationRefundDialog({ invoice, onClose }: { invoice: Invoice
   }
 
   const subtitle = preview
-    ? `Hoá đơn ${preview.invoiceNo}${preview.encounterDate ? ` ${formatPrintDate(preview.encounterDate)}` : ''} · ${preview.patientName} · Đã thu ${formatVnd(preview.paidAmount)}`
-    : `Hoá đơn ${invoice.invoiceNo} · ${invoice.fullName}`;
+    ? `${preview.invoiceNo}${preview.encounterDate ? ` ${formatPrintDate(preview.encounterDate)}` : ''} · ${preview.patientName} · Đã thu ${formatVnd(preview.paidAmount)}`
+    : `${invoice.invoiceNo} · ${invoice.fullName}`;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/45 p-4" role="dialog" aria-modal="true" aria-label="Hoàn tiền tiêm chủng">
@@ -120,10 +121,12 @@ export function VaccinationRefundDialog({ invoice, onClose }: { invoice: Invoice
                 <table className="w-full border-collapse text-sm">
                   <thead>
                     <tr className={TABLE_HEAD_ROW_CLASS}>
-                      <th className={headCellClass('left')}>Dòng</th>
-                      <th className={headCellClass('right', 'w-32')}>Thành tiền</th>
-                      <th className={headCellClass('center', 'w-36')}>Tình trạng</th>
-                      <th className={headCellClass('right', 'w-44')}>Thao tác</th>
+                      <th className={headCellClass('center', 'w-12')}>
+                        <span className="sr-only">Chọn</span>
+                      </th>
+                      <th className={headCellClass('left')}>Mũi tiêm</th>
+                      <th className={headCellClass('left', 'w-56')}>Lý do không tiêm</th>
+                      <th className={headCellClass('right', 'w-36')}>Tiền hoàn</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -132,66 +135,65 @@ export function VaccinationRefundDialog({ invoice, onClose }: { invoice: Invoice
                       const isOn = line.refundable && selected.has(line.orderItemId);
                       return (
                         <tr key={line.orderItemId} className={bodyRowClass({ selected: isOn })}>
+                          <td className={bodyCellClass('center')}>
+                            {line.refundable && <SelectionCheckbox checked={isOn} onChange={() => toggle(line)} ariaLabel={`Hoàn tiền ${line.name}`} />}
+                          </td>
                           <td className={bodyCellClass('left')}>
                             <div className={line.refundable ? 'font-semibold text-slate-900' : 'text-slate-500'}>{line.name}</div>
-                            {line.notGivenReason && <div className="text-[13px] text-slate-600">{VACCINATION_NOT_GIVEN_REASON_LABELS[line.notGivenReason]}</div>}
                           </td>
-                          <td className={bodyCellClass('right', line.refundable ? 'whitespace-nowrap font-semibold text-slate-900' : 'whitespace-nowrap text-slate-400')}>{formatVnd(line.amount)}</td>
-                          <td className={bodyCellClass('center')}>
-                            <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>
+                          <td className={bodyCellClass('left')}>
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                              <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>
+                              <span className="text-slate-600">{[line.notGivenReason && VACCINATION_NOT_GIVEN_REASON_LABELS[line.notGivenReason], !line.refundable && line.blockedLabel].filter(Boolean).join(' · ')}</span>
+                            </div>
                           </td>
-                          <td className={bodyCellClass('right')}>
-                            {line.refundable ? (
-                              <label className="inline-flex cursor-pointer items-center gap-2 font-semibold text-blue-600">
-                                <SelectionCheckbox checked={isOn} onChange={() => toggle(line)} ariaLabel={`Hoàn tiền ${line.name}`} />
-                                Hoàn tiền
-                              </label>
-                            ) : (
-                              <span className="text-slate-400">{line.blockedLabel}</span>
-                            )}
-                          </td>
+                          <td className={bodyCellClass('right', isOn ? 'whitespace-nowrap font-semibold text-slate-900' : 'whitespace-nowrap text-slate-400')}>{line.refundable ? formatVnd(line.amount) : '—'}</td>
                         </tr>
                       );
                     })}
                   </tbody>
+                  <tfoot>
+                    <tr className={TABLE_FOOT_ROW_CLASS}>
+                      <td colSpan={3} className={bodyCellClass('left')}>
+                        Trả lại khách
+                      </td>
+                      <td className={bodyCellClass('right', 'whitespace-nowrap text-xl text-violet-700')} aria-live="polite">
+                        {formatVnd(total)}
+                      </td>
+                    </tr>
+                  </tfoot>
                 </table>
               </div>
 
-              <div className="mt-3.5 grid gap-3 sm:grid-cols-2">
-                <div>
-                  <span id="vaccination-refund-total-label" className="mb-1 block text-sm font-semibold text-slate-800">
-                    Số tiền hoàn
-                  </span>
-                  <div
-                    aria-labelledby="vaccination-refund-total-label"
-                    aria-live="polite"
-                    className="flex h-9.5 items-center rounded-md border border-slate-200 bg-slate-100 px-3 text-[15px] font-semibold tabular-nums text-slate-700"
-                  >
-                    {formatVnd(total)}
-                  </div>
+              <fieldset className="mt-3.5">
+                <legend className="mb-1 text-sm font-semibold text-slate-800">Hoàn về</legend>
+                <div className="flex flex-wrap gap-x-5">
+                  {methodOptions.map((o) => (
+                    <label key={o.value} className="flex min-h-10 cursor-pointer items-center gap-2 text-sm text-slate-900">
+                      <input type="radio" name="vaccination-refund-method" value={o.value} checked={method === o.value} onChange={() => setMethodChoice(o.value)} className="size-4.5 accent-blue-600" />
+                      {o.label}
+                    </label>
+                  ))}
                 </div>
-                <div>
-                  <label htmlFor="vaccination-refund-method" className="mb-1 block text-sm font-semibold text-slate-800">
-                    Hoàn về
-                  </label>
-                  <Combobox id="vaccination-refund-method" value={method} options={methodOptions} onChange={setMethodChoice} placeholder="Chọn nơi hoàn về..." />
-                </div>
+              </fieldset>
+              <div className="mt-2">
+                <Textarea id="vaccination-refund-reason" label="Lý do" required rows={2} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ví dụ: hoãn tiêm vì trẻ sốt" />
               </div>
             </>
           )}
 
           {error && (
-            <p role="alert" className="mt-3 text-sm font-semibold text-rose-600">
+            <p role="alert" className="mt-3 rounded-md border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-700">
               {error}
             </p>
           )}
 
-          <div className="mt-4 flex justify-end gap-2">
-            <Button type="button" variant="secondary" onClick={onClose}>
-              Huỷ
+          <div className="mt-4 flex justify-end gap-2.5">
+            <Button type="button" variant="secondary" onClick={onClose} className="min-h-11">
+              Đóng
             </Button>
-            <Button type="submit" disabled={!canSubmit} loading={mutation.isPending}>
-              Xác nhận hoàn tiền
+            <Button type="submit" variant="danger" disabled={!canSubmit} loading={mutation.isPending} className="min-h-11">
+              Hoàn {formatVnd(total)}
             </Button>
           </div>
         </form>

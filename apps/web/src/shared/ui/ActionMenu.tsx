@@ -32,6 +32,7 @@ export function ActionMenu({
   openDirection = 'down',
   triggerIcon,
   portal = false,
+  wide = false,
 }: {
   label: string;
   items: ActionMenuItem[];
@@ -40,6 +41,8 @@ export function ActionMenu({
   openDirection?: 'up' | 'down';
   triggerIcon?: ReactNode;
   portal?: boolean;
+  /** Panel rộng hơn cho nhãn dài (kèm số phiếu). */
+  wide?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [fixedStyle, setFixedStyle] = useState<{ top?: number; bottom?: number; left?: number; right?: number } | null>(null);
@@ -92,8 +95,8 @@ export function ActionMenu({
       style={portal && fixedStyle ? { position: 'fixed', ...fixedStyle } : undefined}
       className={
         portal
-          ? 'z-50 w-52 rounded-md border border-slate-200 bg-white py-1 shadow-md'
-          : `absolute z-20 w-52 rounded-md border border-slate-200 bg-white py-1 shadow-md ${align === 'right' ? 'right-0' : 'left-0'} ${openDirection === 'up' ? 'bottom-full mb-2' : 'top-full mt-2'}`
+          ? `z-50 ${wide ? 'w-72' : 'w-52'} rounded-md border border-slate-200 bg-white py-1 shadow-md`
+          : `absolute z-20 ${wide ? 'w-72' : 'w-52'} rounded-md border border-slate-200 bg-white py-1 shadow-md ${align === 'right' ? 'right-0' : 'left-0'} ${openDirection === 'up' ? 'bottom-full mb-2' : 'top-full mt-2'}`
       }
     >
       {items.map((item) => (
@@ -105,7 +108,7 @@ export function ActionMenu({
             setOpen(false);
             item.onClick();
           }}
-          className={`flex w-full items-center gap-2 px-3 py-2 text-sm font-medium ${item.danger ? 'text-rose-600 hover:bg-rose-50' : 'text-slate-700 hover:bg-slate-50'}`}
+          className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-medium ${item.danger ? 'text-rose-600 hover:bg-rose-50' : 'text-slate-700 hover:bg-slate-50'}`}
         >
           {item.icon}
           {item.label}

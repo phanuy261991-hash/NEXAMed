@@ -244,7 +244,7 @@ async function pick(page, locator, text) {
     await page.getByRole('button', { name: 'Tiền mặt', exact: true }).click();
     await page.getByRole('button', { name: 'Vừa đủ' }).click();
     const payRes = page.waitForResponse((r) => r.url().includes(`/pack-invoices/${edited.invoiceId}/pay`) && r.request().method() === 'POST', { timeout: 25000 }).catch(() => null);
-    await page.getByRole('button', { name: /Thu tiền & In phiếu/ }).click();
+    await page.getByRole('button', { name: /^Thu .* đ và in/ }).click();
     if (await page.getByText('Mở ca làm việc').waitFor({ timeout: 4000 }).then(() => true, () => false)) {
       if (await page.locator('#open-reason').count()) await page.fill('#open-reason', 'KIEM mở ca kiểm bán gói');
       await page.getByRole('button', { name: 'Xác nhận mở ca' }).click();

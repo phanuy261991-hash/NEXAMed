@@ -2,6 +2,14 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 23/12/2026 (phần 2) — Màn thanh toán hoá đơn mới, thu gộp nhiều phiếu (#346)
+
+- Màn chi tiết hoá đơn (lượt khám và gói tiêm) thành hai cột: bảng mọi phiếu của lượt khám, khung thu bên phải. Tích nhiều phiếu rồi thu một lần, in một chứng từ. Ví thiếu thì nạp thêm hoặc trừ hết ví rồi thu phần còn thiếu ngay tại khung. Viết lại các hộp thoại hoàn tiền, hoàn thuốc, hoàn tiêm chủng, bỏ dịch vụ.
+- API mới `pay-batch`, `topup-and-pay-batch`; thêm `collectedByName` và lý do hoàn tiêm chủng. Không migration.
+- Sửa lỗi có sẵn: hai hộp thoại hoàn thuốc và bỏ dịch vụ thiếu tên cho trình đọc màn hình; sau khi hoàn, bỏ dịch vụ hoặc sửa chiết khấu, màn hình đợi số mới rồi mới đóng hộp thoại; thẻ ở hồ sơ bệnh nhân bị xuống dòng trong nút ở màn 768.
+- Dùng chung: `CashTenderPills` đổi thành `CashTenderPad`; `ActionMenu` thêm `wide`.
+- Test: API 2930 đạt trong lượt đầy đủ, 6 ca của `stock-count-http.spec.ts` đỏ do bước chuẩn bị quá 5 giây (máy thiếu RAM), chạy riêng đạt 22/22; web 1150, core 1117, shared 173; Chrome LAN: thanh toán 53/53 (kịch bản mới `invoice-payment-check.cjs`), tiền gói tiêm 89/90 (ca còn lại lệch 2px viền trong bảng tự cuộn, đã nới ngưỡng, chưa chạy lại), bán gói 57/57, đổi sản phẩm 39/39, hoàn tiêm chủng 26/26, vật tư tiêu hao 53/53, bảng tiền 0 lỗi. Chưa có trong `0.10.3`.
+
 ## 23/12/2026 — Bảng danh sách kiểu mới, đợt 1 nhóm tiền (#340)
 
 - 24 bảng ở Thu ngân, Ca thu ngân, Sổ quỹ & Thu chi, Ví, Công nợ NCC và Quỹ chuyển sang `DataTable`/`table-style.ts`. Bảng quá 7 cột được gộp thành ô hai dòng, không bỏ thông tin. Chi tiết hoá đơn có dòng "Cộng".

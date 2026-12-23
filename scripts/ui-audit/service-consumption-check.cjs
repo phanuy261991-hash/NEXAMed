@@ -113,6 +113,7 @@ function check(name, ok, detail) {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
   const page = await ctx.newPage();
+  await page.route('**/config.json', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ apiBaseUrl: '', tenantId: TENANT }) }));
   const jsErrors = [];
   page.on('pageerror', (e) => jsErrors.push(e.message));
   const shot = (name) => page.screenshot({ path: path.join(OUT, name) });
@@ -177,7 +178,10 @@ function check(name, ok, detail) {
 
     // ── Màn 7B: tab "Vật tư đã dùng" ở màn khám (dịch vụ khám) + trạng thái lỗi khi lưu ──
     await page.goto(`${WEB}/encounters/${encounterId}`);
-    await page.getByRole('button', { name: /Vật tư đã dùng/ }).click();
+    const usedTab = page.getByRole('button', { name: /Vật tư đã dùng/ }).or(page.getByRole('menuitem', { name: /Vật tư đã dùng/ })).first();
+    await page.getByText('Khám & Chẩn đoán').first().waitFor({ timeout: 20000 });
+    if (!(await usedTab.isVisible())) await page.getByRole('button', { name: 'Thêm', exact: true }).last().click(); // màn hẹp: tab nằm trong menu "Thêm"
+    await usedTab.click();
     await page.getByRole('group', { name: 'Chọn dịch vụ' }).waitFor({ timeout: 20000 });
     check('màn 7B: tab có ô chọn dịch vụ khám (Khám thường)', /Khám thường/.test(await bodyText()));
     const tabSearch = page.getByLabel('Tìm vật tư hoặc thuốc để thêm');
@@ -271,7 +275,9 @@ function check(name, ok, detail) {
     check('bổ sung 4: bấm Thử lại sau khi máy chủ ổn → bảng hiện lại', (await byItemTable.count()) > 0);
 
     const branchTab = page.getByRole('tab', { name: 'Theo chi nhánh' });
-    check('bổ sung 4: công ty nhiều chi nhánh + quyền xem toàn công ty → có tab "Theo chi nhánh"', (await branchTab.count()) > 0);
+    // Công ty một chi nhánh thì ẩn mọi thứ chi nhánh (#231).
+    const branchCount = (await api('GET', '/branches')).body.items.filter((b) => b.isActive !== false).length;
+    check(`bổ sung 4: ${branchCount} chi nhánh → ${branchCount > 1 ? 'có' : 'ẩn'} tab "Theo chi nhánh"`, (await branchTab.count()) > 0 === branchCount > 1);
     if ((await branchTab.count()) > 0) {
       await branchTab.click();
       const byBranchTable = page.getByRole('table', { name: 'Chi phí vật tư theo chi nhánh' });
@@ -290,7 +296,8 @@ function check(name, ok, detail) {
 
     // ── Màn 10: hộp "Khách không làm dịch vụ" ──
     await page.goto(`${WEB}/billing/${encounter2Id}`);
-    await page.getByRole('button', { name: /Khách không làm dịch vụ/ }).first().click();
+    await page.getByRole('button', { name: 'Thao tác khác' }).click();
+    await page.getByRole('menuitem', { name: /Khách không làm dịch vụ/ }).first().click();
     await page.getByRole('dialog').waitFor({ timeout: 15000 });
     await page.getByText(`KIEM297 Siêu âm phụ ${stamp}`).last().waitFor({ timeout: 15000 });
     await page.getByRole('checkbox', { name: new RegExp(`Chọn bỏ KIEM297 Siêu âm phụ ${stamp}`) }).check();
@@ -304,7 +311,7 @@ function check(name, ok, detail) {
     const lyDo = page.locator('#service-decline-reason');
     await lyDo.click();
     await page.getByRole('option').first().click();
-    const confirmBtn = page.getByRole('button', { name: /Xác nhận/ }).last();
+    const confirmBtn = page.getByRole('dialog').locator('button[type=submit]');
     check('màn 10: chưa chọn cách xử lý vật tư → nút Xác nhận bị khoá', await confirmBtn.isDisabled());
     await page.getByText('Đảo phiếu tiêu hao và hoàn kho').click();
     check('màn 10: chọn "Đảo phiếu" mà thiếu lý do → vẫn khoá', await confirmBtn.isDisabled());

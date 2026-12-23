@@ -120,7 +120,9 @@ import {
   listBillingInvoicesQuerySchema,
   listBillingInvoicesResponseSchema,
   markInvoicePaidRequestSchema,
+  payInvoiceBatchRequestSchema,
   payInvoiceWithWalletRequestSchema,
+  topUpAndPayInvoiceBatchRequestSchema,
   printInvoiceRequestSchema,
   refundInvoiceItemsRequestSchema,
   declineServicesRequestSchema,
@@ -2215,6 +2217,46 @@ registry.registerPath({
     401: errorResponse('Thiếu hoặc sai access token'),
     403: errorResponse('Không có quyền invoice.print'),
     404: errorResponse('Lượt khám không có phiếu thu nào còn hiệu lực'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/billing/invoices/{encounterId}/pay-batch',
+  tags: ['billing'],
+  summary: 'Thu GỘP nhiều phiếu chờ thu của một lượt khám trong một transaction, mỗi phiếu một dòng thu riêng',
+  security: [{ bearerAuth: [] }],
+  request: {
+    params: billingEncounterIdParams,
+    body: { content: { 'application/json': { schema: payInvoiceBatchRequestSchema } } },
+  },
+  responses: {
+    200: jsonResponse('Các phiếu vừa thu + tổng', envelope(combinedInvoicePrintResponseSchema)),
+    400: errorResponse('Danh sách phiếu trống/trùng, hoặc thiếu phương thức cho phần còn lại khi trả hỗn hợp'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền invoice.update'),
+    404: errorResponse('Có phiếu không thuộc lượt khám này'),
+    409: errorResponse('Một phiếu đã thu/đã đóng sổ/lệch version, hoặc ví không đủ (WALLET_INSUFFICIENT_BALANCE) — không phiếu nào được thu'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/billing/invoices/{encounterId}/topup-and-pay-batch',
+  tags: ['billing'],
+  summary: 'Nạp thêm vào ví rồi trừ ví cho nhiều phiếu chờ thu của một lượt khám, cùng một transaction',
+  security: [{ bearerAuth: [] }],
+  request: {
+    params: billingEncounterIdParams,
+    body: { content: { 'application/json': { schema: topUpAndPayInvoiceBatchRequestSchema } } },
+  },
+  responses: {
+    200: jsonResponse('Các phiếu vừa thu + tổng', envelope(combinedInvoicePrintResponseSchema)),
+    400: errorResponse('Danh sách phiếu trống/trùng, hoặc thiếu phương thức cho phần còn lại khi trả hỗn hợp'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền patient_wallet.topup'),
+    404: errorResponse('Có phiếu không thuộc lượt khám này'),
+    409: errorResponse('Một phiếu đã thu/đã đóng sổ/lệch version, hoặc ví không đủ (WALLET_INSUFFICIENT_BALANCE) — không phiếu nào được thu'),
   },
 });
 

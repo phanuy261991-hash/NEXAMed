@@ -225,6 +225,7 @@ export const SAMPLE_INVOICE: Invoice = {
   pendingCashReceivedAmount: null,
   paymentMethod: 'CASH',
   paidAt: NOW,
+  collectedByName: null,
   payments: [{ method: 'CASH', amount: 450000 }],
   encounterCancelled: false,
   needsRefund: false,

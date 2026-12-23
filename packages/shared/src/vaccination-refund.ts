@@ -67,6 +67,8 @@ export const vaccinationRefundRequestSchema = z.object({
   orderItemIds: z.array(z.string().uuid()).min(1).max(50),
   /** Mã phương thức thanh toán, hoặc `AUTO` (tự chia theo các phương thức đã thu). */
   method: z.string().min(1).max(30),
+  /** Lý do thu ngân nhập (docs/DECISIONS.md #346) — ghi nối sau tên các mũi không tiêm. */
+  reason: z.string().trim().min(1).max(300).optional(),
 });
 export type VaccinationRefundRequest = z.infer<typeof vaccinationRefundRequestSchema>;
 

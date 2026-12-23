@@ -190,6 +190,16 @@ describe('HTTP e2e — /api/v1/billing/invoices', () => {
       expect(res.body.data.version).toBe(2);
     });
 
+    it('mở chi tiết phiếu: đã thu thì có tên người thu, chưa thu thì null (#346)', async () => {
+      const encounter = await registerDirect(receptionistToken, doctorAUserId, pricedServices());
+      const url = `/api/v1/billing/invoices/${encounter.id}`;
+      expect((await request(app.getHttpServer()).get(url).set(authed(receptionistToken))).body.data.collectedByName).toBeNull();
+      await request(app.getHttpServer()).post(`${url}/pay`).set(authed(receptionistToken)).send({ method: 'CASH', version: 1 });
+      const paid = await request(app.getHttpServer()).get(url).set(authed(receptionistToken));
+      expect(paid.body.data.collectedByName).toEqual(expect.any(String));
+      expect(paid.body.data.collectedByName.length).toBeGreaterThan(0);
+    });
+
     it('thu tiền lần 2 (đã PAID) → 409 INVOICE_ALREADY_PAID', async () => {
       const encounter = await registerDirect(receptionistToken, doctorAUserId, pricedServices());
       await request(app.getHttpServer()).post(`/api/v1/billing/invoices/${encounter.id}/pay`).set(authed(receptionistToken)).send({ method: 'CASH', version: 1 });
@@ -803,6 +813,181 @@ describe('HTTP e2e — /api/v1/billing/invoices', () => {
       expect(res.body.data.id).toBe(drug.id);
       expect(res.body.data.status).toBe('REFUNDED');
       expect(await statusOf(drug.id)).toBe('REFUNDED');
+    });
+  });
+
+  describe('POST .../pay-batch và .../topup-and-pay-batch — thu gộp (#346)', () => {
+    const post = (path: string, token: string, body: Record<string, unknown> = {}) =>
+      request(app.getHttpServer()).post(`/api/v1/billing/invoices/${path}`).set(authed(token)).send(body);
+
+    async function makeDrugInvoice(encounterId: string, totalAmount = 40_000) {
+      return privileged.invoice.create({
+        data: {
+          tenantId: fixture.tenantA.id,
+          encounterId,
+          ...(await invoiceOwnerOf(privileged, fixture.tenantA.id, encounterId)),
+          invoiceNo: `PT-DRG-${randomUUID().slice(0, 8)}`,
+          invoiceType: 'DRUG',
+          status: 'UNPAID',
+          totalAmount: BigInt(totalAmount),
+          createdBy: SYSTEM_TEST_ACTOR,
+          updatedBy: SYSTEM_TEST_ACTOR,
+        },
+      });
+    }
+
+    /** Lượt khám có 2 phiếu chờ thu: khám 150.000 + thuốc 40.000. */
+    async function twoInvoices() {
+      const encounter = await registerDirect(receptionistToken, doctorAUserId, pricedServices());
+      const drug = await makeDrugInvoice(encounter.id);
+      const service = await privileged.invoice.findFirstOrThrow({ where: { tenantId: fixture.tenantA.id, encounterId: encounter.id, invoiceType: 'SERVICE' } });
+      return { encounter, service, drug, invoices: [service, drug].map((i) => ({ invoiceId: i.id, version: i.version })) };
+    }
+
+    const paymentsOf = (ids: string[]) => privileged.payment.findMany({ where: { invoiceId: { in: ids }, deletedAt: null }, orderBy: { amount: 'desc' } });
+    const statusesOf = async (ids: string[]) => (await privileged.invoice.findMany({ where: { id: { in: ids } } })).map((i) => i.status);
+    const setMixed = (enabled: boolean) =>
+      request(app.getHttpServer()).patch('/api/v1/clinic-settings').set(authed(clinicAdminToken)).send({ walletMixedPaymentEnabled: enabled });
+
+    it('tiền mặt: cả 2 phiếu thành PAID, mỗi phiếu một dòng payment đúng số tiền của nó, tổng trả về đúng', async () => {
+      const { encounter, service, drug, invoices } = await twoInvoices();
+      const res = await post(`${encounter.id}/pay-batch`, receptionistToken, { invoices, method: 'CASH' });
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.invoices.map((i: { id: string }) => i.id)).toEqual([service.id, drug.id]);
+      expect(res.body.data.totals).toMatchObject({ invoiceCount: 2, paidAmount: 190_000, unpaidAmount: 0 });
+      const payments = await paymentsOf([service.id, drug.id]);
+      expect(payments.map((p) => [p.invoiceId, Number(p.amount), p.method])).toEqual([[service.id, 150_000, 'CASH'], [drug.id, 40_000, 'CASH']]);
+      const audits = await privileged.auditLog.findMany({ where: { tenantId: fixture.tenantA.id, action: 'invoice.paid', entityId: { in: [service.id, drug.id] } } });
+      expect(audits).toHaveLength(2);
+      expect(audits.every((a) => (a.afterJson as { batchInvoiceCount?: number }).batchInvoiceCount === 2)).toBe(true);
+    });
+
+    it('chỉ thu phiếu được chọn, phiếu còn lại vẫn chờ thu và không có trong kết quả', async () => {
+      const { encounter, service, drug, invoices } = await twoInvoices();
+      const res = await post(`${encounter.id}/pay-batch`, receptionistToken, { invoices: [invoices[1]], method: 'BANK_TRANSFER' });
+      expect(res.status).toBe(200);
+      expect(res.body.data.totals).toMatchObject({ invoiceCount: 1, paidAmount: 40_000 });
+      expect(await statusesOf([service.id])).toEqual(['UNPAID']);
+      expect(await statusesOf([drug.id])).toEqual(['PAID']);
+    });
+
+    it('thu đúng số SAU chiết khấu của từng phiếu', async () => {
+      const { encounter, service, drug, invoices } = await twoInvoices();
+      const discounted = await post(`${encounter.id}/discount`, receptionistToken, { mode: 'TOTAL', invoiceId: service.id, discountType: 'PERCENT', discountValue: 10, reason: 'Khách quen', version: service.version });
+      expect(discounted.status).toBe(200);
+      const res = await post(`${encounter.id}/pay-batch`, receptionistToken, { invoices: [{ invoiceId: service.id, version: discounted.body.data.version }, invoices[1]], method: 'CASH' });
+      expect(res.status).toBe(200);
+      expect((await paymentsOf([service.id, drug.id])).map((p) => Number(p.amount))).toEqual([135_000, 40_000]);
+    });
+
+    it('một phiếu lệch version → 409 và KHÔNG phiếu nào được thu', async () => {
+      const { encounter, service, drug, invoices } = await twoInvoices();
+      for (const bad of [0, 1]) {
+        const res = await post(`${encounter.id}/pay-batch`, receptionistToken, { invoices: invoices.map((i, k) => (k === bad ? { ...i, version: 99 } : i)), method: 'CASH' });
+        expect(res.status).toBe(409);
+      }
+      expect(await statusesOf([service.id, drug.id])).toEqual(['UNPAID', 'UNPAID']);
+      expect(await paymentsOf([service.id, drug.id])).toHaveLength(0);
+    });
+
+    it('một phiếu đã thu trước đó → 409 INVOICE_ALREADY_PAID, phiếu kia vẫn chờ thu', async () => {
+      const { encounter, service, drug, invoices } = await twoInvoices();
+      expect((await post(`${encounter.id}/pay`, receptionistToken, { ...invoices[1], method: 'CASH' })).status).toBe(200);
+      const res = await post(`${encounter.id}/pay-batch`, receptionistToken, { invoices, method: 'CASH' });
+      expect(res.status).toBe(409);
+      expect(res.body.error.code).toBe('INVOICE_ALREADY_PAID');
+      expect(await statusesOf([service.id])).toEqual(['UNPAID']);
+      expect(await paymentsOf([drug.id])).toHaveLength(1);
+    });
+
+    it('hai người cùng thu gộp một nhóm phiếu (thứ tự ngược nhau) → đúng một người thành công, mỗi phiếu đúng một dòng thu', async () => {
+      const { encounter, service, drug, invoices } = await twoInvoices();
+      const results = await Promise.all([
+        post(`${encounter.id}/pay-batch`, receptionistToken, { invoices, method: 'CASH' }),
+        post(`${encounter.id}/pay-batch`, clinicAdminToken, { invoices: [...invoices].reverse(), method: 'CASH' }),
+      ]);
+      expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+      expect(await paymentsOf([service.id, drug.id])).toHaveLength(2);
+    });
+
+    it('phiếu của lượt khám khác → 404, không phiếu nào được thu', async () => {
+      const a = await twoInvoices();
+      const b = await twoInvoices();
+      const res = await post(`${a.encounter.id}/pay-batch`, receptionistToken, { invoices: [a.invoices[0], b.invoices[1]], method: 'CASH' });
+      expect(res.status).toBe(404);
+      expect(await statusesOf([a.service.id, b.drug.id])).toEqual(['UNPAID', 'UNPAID']);
+    });
+
+    it('cách ly tenant: tenant B thu gộp phiếu của tenant A → 404 ở cả 2 đường, tiền không đổi', async () => {
+      const { encounter, service, drug, invoices } = await twoInvoices();
+      expect((await post(`${encounter.id}/pay-batch`, tenantBReceptionistToken, { invoices, method: 'CASH' })).status).toBe(404);
+      expect((await post(`${encounter.id}/topup-and-pay-batch`, tenantBReceptionistToken, { invoices, topUpAmount: 190_000, topUpPaymentMethodCode: 'CASH' })).status).toBe(404);
+      expect(await statusesOf([service.id, drug.id])).toEqual(['UNPAID', 'UNPAID']);
+    });
+
+    it('phiếu ở CHI NHÁNH KHÁC cùng công ty → 404, không thu được từ chi nhánh đang làm', async () => {
+      const tenantId = fixture.tenantA.id;
+      const audit = { createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR };
+      const { encounter: mine } = await twoInvoices();
+      const branch2 = await privileged.branch.create({ data: { tenantId, code: 'ZZPB2', name: 'Chi nhánh 2 thu gộp', ...audit } });
+      const department = await privileged.department.findFirstOrThrow({ where: { tenantId, isDefault: true } });
+      const other = await privileged.encounter.create({
+        data: { tenantId, branchId: branch2.id, patientId: mine.patientId, departmentId: department.id, encounterNo: `LK-PB-${randomUUID().slice(0, 10)}`, status: 'CHECKED_IN', checkedInAt: new Date(), insuranceSnapshot: { selfPay: true }, ...audit },
+      });
+      const rows = [await makeDrugInvoice(other.id), await makeDrugInvoice(other.id, 60_000)];
+      const body = { invoices: rows.map((r) => ({ invoiceId: r.id, version: r.version })) };
+      expect((await post(`${other.id}/pay-batch`, receptionistToken, { ...body, method: 'CASH' })).status).toBe(404);
+      expect((await post(`${other.id}/topup-and-pay-batch`, receptionistToken, { ...body, topUpAmount: 100_000, topUpPaymentMethodCode: 'CASH' })).status).toBe(404);
+      expect(await statusesOf(rows.map((r) => r.id))).toEqual(['UNPAID', 'UNPAID']);
+    });
+
+    it('danh sách trống hoặc trùng phiếu → 400; bác sĩ → 403', async () => {
+      const { encounter, invoices } = await twoInvoices();
+      expect((await post(`${encounter.id}/pay-batch`, receptionistToken, { invoices: [], method: 'CASH' })).status).toBe(400);
+      expect((await post(`${encounter.id}/pay-batch`, receptionistToken, { invoices: [invoices[0], invoices[0]], method: 'CASH' })).status).toBe(400);
+      expect((await post(`${encounter.id}/pay-batch`, doctorAToken, { invoices, method: 'CASH' })).status).toBe(403);
+      expect((await post(`${encounter.id}/topup-and-pay-batch`, doctorAToken, { invoices, topUpAmount: 1000, topUpPaymentMethodCode: 'CASH' })).status).toBe(403);
+    });
+
+    it('ví đủ: trừ đúng tổng, mỗi phiếu một dòng WALLET', async () => {
+      const { encounter, service, drug, invoices } = await twoInvoices();
+      await topUpWallet(receptionistToken, encounter.patientId, 200_000);
+      const res = await post(`${encounter.id}/pay-batch`, receptionistToken, { invoices, method: 'WALLET' });
+      expect(res.status).toBe(200);
+      expect((await paymentsOf([service.id, drug.id])).map((p) => [p.method, Number(p.amount)])).toEqual([['WALLET', 150_000], ['WALLET', 40_000]]);
+      const wallet = await privileged.patientWallet.findFirstOrThrow({ where: { patientId: encounter.patientId } });
+      expect(Number(wallet.balance)).toBe(10_000);
+    });
+
+    it('ví thiếu, chưa bật trả hỗn hợp → 409 báo số thiếu của CẢ lần thu, ví không bị trừ; nạp thêm rồi thu → ví về 0', async () => {
+      const { encounter, service, drug, invoices } = await twoInvoices();
+      await topUpWallet(receptionistToken, encounter.patientId, 160_000);
+      const short = await post(`${encounter.id}/pay-batch`, receptionistToken, { invoices, method: 'WALLET' });
+      expect(short.status).toBe(409);
+      expect(short.body.error).toMatchObject({ code: 'WALLET_INSUFFICIENT_BALANCE', details: { shortfall: 30_000 } });
+      expect(await statusesOf([service.id, drug.id])).toEqual(['UNPAID', 'UNPAID']);
+
+      const ok = await post(`${encounter.id}/topup-and-pay-batch`, receptionistToken, { invoices, topUpAmount: 30_000, topUpPaymentMethodCode: 'CASH' });
+      expect(ok.status).toBe(200);
+      const wallet = await privileged.patientWallet.findFirstOrThrow({ where: { patientId: encounter.patientId } });
+      expect(Number(wallet.balance)).toBe(0);
+      expect(await statusesOf([service.id, drug.id])).toEqual(['PAID', 'PAID']);
+    });
+
+    it('ví thiếu, đã bật trả hỗn hợp → trừ hết ví, phần thiếu thu tiền mặt, tổng các dòng đúng bằng tổng phiếu', async () => {
+      const { encounter, service, drug, invoices } = await twoInvoices();
+      await topUpWallet(receptionistToken, encounter.patientId, 100_000);
+      expect((await setMixed(true)).status).toBe(200);
+      try {
+        const res = await post(`${encounter.id}/pay-batch`, receptionistToken, { invoices, method: 'WALLET', remainderPaymentMethodCode: 'CASH' });
+        expect(res.status).toBe(200);
+        const payments = await paymentsOf([service.id, drug.id]);
+        const sum = (method: string) => payments.filter((p) => p.method === method).reduce((s, p) => s + Number(p.amount), 0);
+        expect([sum('WALLET'), sum('CASH')]).toEqual([100_000, 90_000]);
+      } finally {
+        await setMixed(false);
+      }
     });
   });
 

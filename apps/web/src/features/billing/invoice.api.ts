@@ -10,11 +10,13 @@ import type {
   InvoiceResponse,
   ListBillingInvoicesResponse,
   MarkInvoicePaidRequest,
+  PayInvoiceBatchRequest,
   PayInvoiceWithWalletRequest,
   RefundInvoiceItemsRequest,
   RefundInvoiceRequest,
   RevertInvoicePaymentRequest,
   SaveInvoiceDraftRequest,
+  TopUpAndPayInvoiceBatchRequest,
   TopUpAndPayInvoiceWithWalletRequest,
   VaccinationRefundPreview,
   VaccinationRefundRequest,
@@ -77,6 +79,20 @@ export async function topUpAndPayInvoiceWithWallet(scope: BillingScope, body: To
       ? await client.POST('/api/v1/billing/pack-invoices/{invoiceId}/topup-and-pay-with-wallet', { params: { path: { invoiceId: scope.packInvoiceId } }, body })
       : await client.POST('/api/v1/billing/invoices/{encounterId}/topup-and-pay-with-wallet', { params: { path: { encounterId: scope.encounterId } }, body }),
   ) as Invoice;
+}
+
+/** #346 — thu GỘP nhiều phiếu chờ thu của cùng lượt khám bằng một phương thức; mỗi phiếu vẫn có khoản thu riêng. Trả đúng các phiếu vừa thu để in gộp. */
+export async function payInvoiceBatch(encounterId: string, body: PayInvoiceBatchRequest): Promise<CombinedInvoicePrintResponse> {
+  return unwrap(
+    await getApiClient().POST('/api/v1/billing/invoices/{encounterId}/pay-batch', { params: { path: { encounterId } }, body }),
+  ) as CombinedInvoicePrintResponse;
+}
+
+/** #346 — nạp thêm vào ví rồi trừ ví cho các phiếu đang chọn, trong một lượt. */
+export async function topUpAndPayInvoiceBatch(encounterId: string, body: TopUpAndPayInvoiceBatchRequest): Promise<CombinedInvoicePrintResponse> {
+  return unwrap(
+    await getApiClient().POST('/api/v1/billing/invoices/{encounterId}/topup-and-pay-batch', { params: { path: { encounterId } }, body }),
+  ) as CombinedInvoicePrintResponse;
 }
 
 export async function revertInvoicePayment(scope: BillingScope, body: RevertInvoicePaymentRequest): Promise<Invoice> {

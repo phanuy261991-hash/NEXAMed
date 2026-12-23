@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Clock, Info, MinusCircle, ProhibitInset, WarningCircle } from '@phosphor-icons/react';
+import { Clock, MinusCircle, ProhibitInset, WarningCircle } from '@phosphor-icons/react';
 import type { DeclineConsumptionAction, Invoice, ServiceDeclinePreviewItem } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
 import { Button } from '../../shared/ui/Button';
@@ -8,15 +8,15 @@ import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { ModalHeader } from '../../shared/ui/ModalHeader';
 import { SelectionCheckbox } from '../../shared/ui/SelectionCheckbox';
 import { Skeleton } from '../../shared/ui/Skeleton';
-import { TABLE_FRAME_CLASS, TABLE_HEAD_ROW_CLASS, bodyCellClass, bodyRowClass, headCellClass } from '../../shared/ui/table-style';
+import { TABLE_FOOT_ROW_CLASS, TABLE_FRAME_CLASS, TABLE_HEAD_ROW_CLASS, bodyCellClass, bodyRowClass, headCellClass } from '../../shared/ui/table-style';
 import { Textarea } from '../../shared/ui/Textarea';
 import { formatVnd } from '../../shared/format/currency';
 import { unitLabel, useUnitNameByCode } from '../drug/useUnitNameByCode';
 import { useReferenceCatalogQuery } from '../reference-catalog/reference-catalog.queries';
 import { useDeclineServicesMutation, useServiceDeclinePreviewQuery, useServiceDeclineQuoteQuery } from './invoice.queries';
 
-/** Lý do hiện ở cột "Trạng thái" cho dòng CHƯA bị chặn (còn chờ làm). */
-const WAITING_LABEL = 'Chờ làm';
+/** Chữ ở cột "Tình trạng" cho dòng CHƯA bị chặn (còn chờ làm). */
+const WAITING_LABEL = 'Chưa thực hiện';
 
 function methodLabel(code: string, names: Map<string, string>): string {
   if (code === 'WALLET') return 'Về ví tạm ứng';
@@ -28,7 +28,7 @@ function methodLabel(code: string, names: Map<string, string>): string {
  * phiếu chưa thu → gỡ dòng khỏi phiếu; phiếu đã thu → hoàn tiền theo đúng phương thức đã thu. Máy chủ tự chọn nhánh (`preview.action`), hộp thoại chỉ đọc để hiện câu hệ quả.
  *
  * MỌI số tiền do máy chủ tính (endpoint báo giá) — web không import `@nexamed/core` (#073) nên không tự cộng trừ, tránh lệch với bước xác nhận.
- * Bố cục BẢNG đúng khuôn `RefundDrugItemsDialog` (ui-guidelines mục 4.2/12: đầu bảng `border-blue-600`, kẻ giữa hàng, dải tổng cuối).
+ * Bố cục BẢNG đúng khuôn `RefundDrugItemsDialog` (ui-guidelines mục 4.2/12: đầu bảng `border-blue-600`, kẻ giữa hàng, dòng tổng ở chân bảng).
  */
 export function ServiceDeclineDialog({ invoice, onClose }: { invoice: Invoice; onClose: () => void }) {
   // Chỉ mở với hoá đơn có lượt khám — trang chi tiết ẩn nút này với hoá đơn gói tiêm (#341).
@@ -100,17 +100,16 @@ export function ServiceDeclineDialog({ invoice, onClose }: { invoice: Invoice; o
     }
   }
 
-  const submitLabel =
-    selected.size === 0 ? 'Xác nhận' : isRefund && quote && quote.amount > 0 ? `Xác nhận hoàn ${formatVnd(quote.amount)}` : `Xác nhận bỏ ${selected.size} dịch vụ`;
+  const submitLabel = selected.size === 0 ? 'Chọn dịch vụ' : isRefund && quote && quote.amount > 0 ? `Hoàn ${formatVnd(quote.amount)}` : `Bỏ ${selected.size} dịch vụ`;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/45 p-4" role="dialog" aria-modal="true" aria-labelledby="service-decline-title">
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/45 p-4" role="dialog" aria-modal="true" aria-label="Khách không làm dịch vụ">
       <div className="w-full max-w-3xl rounded-lg bg-white p-5 shadow-xl">
         <form onSubmit={(e) => void handleSubmit(e)}>
           <ModalHeader
             icon={MinusCircle}
             title="Khách không làm dịch vụ"
-            subtitle={`Phiếu ${invoice.invoiceNo} · ${invoice.fullName} · ${invoice.patientCode} · ${invoice.status === 'PAID' ? 'phiếu đã thu' : 'phiếu chưa thu'}`}
+            description={`${invoice.invoiceNo} · ${invoice.fullName}`}
             onClose={onClose}
           />
 
@@ -132,7 +131,6 @@ export function ServiceDeclineDialog({ invoice, onClose }: { invoice: Invoice; o
 
           {preview && preview.action !== null && items.length > 0 && (
             <>
-              <p className="mb-2 text-sm font-semibold text-slate-800">Chọn dịch vụ khách không làm</p>
               <div className={TABLE_FRAME_CLASS}>
                 <table className="w-full border-collapse text-sm">
                   <thead>
@@ -141,8 +139,7 @@ export function ServiceDeclineDialog({ invoice, onClose }: { invoice: Invoice; o
                         <SelectionCheckbox checked={allSelected} indeterminate={!allSelected && someSelected} onChange={toggleAll} ariaLabel="Chọn tất cả dịch vụ bỏ được" />
                       </th>
                       <th className={headCellClass('left')}>Dịch vụ</th>
-                      <th className={headCellClass('left', 'w-52')}>Trạng thái</th>
-                      <th className={headCellClass('right', 'whitespace-nowrap')}>Số lượng</th>
+                      <th className={headCellClass('left', 'w-60')}>Tình trạng</th>
                       <th className={headCellClass('right', 'w-32')}>{isRefund ? 'Đã thu' : 'Thành tiền'}</th>
                     </tr>
                   </thead>
@@ -160,7 +157,10 @@ export function ServiceDeclineDialog({ invoice, onClose }: { invoice: Invoice; o
                           </td>
                           <td className={bodyCellClass('left')}>
                             <div className={item.declinable ? 'font-semibold text-slate-900' : 'text-slate-400'}>{item.name}</div>
-                            {item.packageName && <div className="text-[13px] text-slate-600">trong gói {item.packageName}</div>}
+                            <div className="text-[13px] text-slate-600">
+                              Số lượng {item.quantity}
+                              {item.packageName && ` · trong gói ${item.packageName}`}
+                            </div>
                           </td>
                           <td className={bodyCellClass('left')}>
                             {item.declinable ? (
@@ -172,7 +172,6 @@ export function ServiceDeclineDialog({ invoice, onClose }: { invoice: Invoice; o
                               </span>
                             )}
                           </td>
-                          <td className={bodyCellClass('right', item.declinable ? 'text-slate-900' : 'text-slate-400')}>{item.quantity}</td>
                           <td className={bodyCellClass('right', item.declinable ? 'whitespace-nowrap font-semibold text-slate-900' : 'whitespace-nowrap text-slate-400')}>
                             {item.amount === null ? <span className="text-slate-300">—</span> : formatVnd(item.amount)}
                           </td>
@@ -180,42 +179,30 @@ export function ServiceDeclineDialog({ invoice, onClose }: { invoice: Invoice; o
                       );
                     })}
                   </tbody>
+                  <tfoot>
+                    <tr className={TABLE_FOOT_ROW_CLASS}>
+                      <td colSpan={3} className={bodyCellClass('left')}>
+                        {isRefund ? 'Trả lại khách' : 'Giảm tiền phải thu'}
+                        {quote && isRefund && quote.refundBreakdown.length > 0 && (
+                          <div className="text-[13px] font-normal text-slate-600">{quote.refundBreakdown.map((b) => `${methodLabel(b.method, methodNames)} ${formatVnd(b.amount)}`).join(' · ')}</div>
+                        )}
+                        {quote?.action === 'NO_MONEY_CHANGE' && <div className="text-[13px] font-normal text-slate-600">Giữ nguyên giá gói nên tiền không đổi.</div>}
+                        {quote && !isRefund && quote.surcharge > 0 && <div className="text-[13px] font-normal text-amber-700">Khách phải trả thêm {formatVnd(quote.surcharge)} vì mất chiết khấu gói.</div>}
+                        {selected.size > 0 && quoteQuery.isError && <div className="text-[13px] font-normal text-rose-700">Không tính được số tiền, thử chọn lại.</div>}
+                      </td>
+                      <td className={bodyCellClass('right', 'whitespace-nowrap text-xl text-violet-700')} aria-live="polite">
+                        {quote ? formatVnd(quote.amount) : selected.size > 0 && !quoteQuery.isError ? <Skeleton className="ml-auto h-7 w-24" /> : formatVnd(0)}
+                      </td>
+                    </tr>
+                  </tfoot>
                 </table>
-
-                <div className="flex flex-wrap items-end justify-between gap-4 border-t border-slate-200 bg-slate-50 px-3 py-3">
-                  <div className="text-sm leading-relaxed text-slate-600">
-                    {selected.size === 0 && <div>Chọn dịch vụ khách không làm.</div>}
-                    {selected.size > 0 && quoteQuery.isError && <div className="font-semibold text-rose-600">Không tính được số tiền — thử chọn lại.</div>}
-                    {quote && isRefund && quote.refundBreakdown.length > 0 && (
-                      <>
-                        <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Tiền trả lại khách</div>
-                        {quote.refundBreakdown.map((b) => (
-                          <div key={b.method}>
-                            {methodLabel(b.method, methodNames)}: <span className="font-semibold tabular-nums text-slate-900">{formatVnd(b.amount)}</span>
-                          </div>
-                        ))}
-                      </>
-                    )}
-                    {quote && !isRefund && quote.surcharge > 0 && (
-                      <div className="font-semibold text-amber-700">Khách phải trả thêm {formatVnd(quote.surcharge)} vì mất chiết khấu gói.</div>
-                    )}
-                    {quote && !isRefund && quote.newDueAmount !== null && (
-                      <div>
-                        Phải thu sau khi bỏ: <span className="font-semibold tabular-nums text-slate-900">{formatVnd(quote.newDueAmount)}</span>
-                      </div>
-                    )}
-                  </div>
-                  <div className="text-right">
-                    <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                      {selected.size > 0 ? `Bỏ ${selected.size} dịch vụ` : 'Chưa chọn'}
-                    </div>
-                    <div className={`text-2xl font-semibold tabular-nums ${isRefund ? 'text-violet-700' : 'text-rose-700'}`} aria-live="polite">
-                      {quote ? `− ${formatVnd(quote.amount)}` : selected.size > 0 ? <Skeleton className="ml-auto h-7 w-28" /> : '—'}
-                    </div>
-                  </div>
-                </div>
               </div>
-              <p className="mt-2 text-[13px] text-slate-500">Dịch vụ đã lấy mẫu hoặc đã thực hiện thì không bỏ được — việc đã làm vẫn phải trả tiền.</p>
+              {quote && !isRefund && quote.newDueAmount !== null && (
+                <div className="mt-3 flex items-baseline justify-between text-sm font-semibold text-slate-800">
+                  <span>Còn phải thu phiếu này</span>
+                  <span className="tabular-nums">{formatVnd(quote.newDueAmount)}</span>
+                </div>
+              )}
 
               <div className="mt-3.5 grid gap-3 sm:grid-cols-2">
                 <div>
@@ -290,38 +277,20 @@ export function ServiceDeclineDialog({ invoice, onClose }: { invoice: Invoice; o
                 </div>
               )}
 
-              <div className="mt-3.5 flex items-start gap-2.5 border-t border-slate-100 pt-3">
-                <Info size={18} weight="fill" className="mt-0.5 flex-shrink-0 text-blue-600" aria-hidden="true" />
-                <p className="text-[13px] leading-relaxed text-slate-600">
-                  {preview.action === 'REFUND' ? (
-                    <>
-                      Phiếu đã thu nên hệ thống <strong className="font-semibold text-slate-800">sinh phiếu hoàn</strong> cho phần tiền của dịch vụ đã bỏ.
-                    </>
-                  ) : quote?.action === 'NO_MONEY_CHANGE' ? (
-                    <>Giữ nguyên giá gói nên <strong className="font-semibold text-slate-800">tiền không đổi</strong>.</>
-                  ) : (
-                    <>
-                      Phiếu chưa thu nên dịch vụ được <strong className="font-semibold text-slate-800">gỡ khỏi phiếu</strong>
-                      {quote?.newDueAmount != null && <>, tổng phải thu còn <strong className="font-semibold tabular-nums text-blue-600">{formatVnd(quote.newDueAmount)}</strong></>}.
-                    </>
-                  )}{' '}
-                  Dòng chỉ định chuyển sang <strong className="font-semibold text-slate-800">Đã huỷ</strong> kèm lý do, bác sĩ vẫn xem được.
-                </p>
-              </div>
             </>
           )}
 
           {error && (
-            <p role="alert" className="mt-3 text-sm font-semibold text-rose-600">
+            <p role="alert" className="mt-3 rounded-md border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-700">
               {error}
             </p>
           )}
 
-          <div className="mt-4 flex justify-end gap-2">
-            <Button type="button" variant="secondary" onClick={onClose}>
-              Huỷ
+          <div className="mt-4 flex justify-end gap-2.5">
+            <Button type="button" variant="secondary" onClick={onClose} className="min-h-11">
+              Đóng
             </Button>
-            <Button type="submit" variant="danger" disabled={!canSubmit} loading={mutation.isPending}>
+            <Button type="submit" variant="danger" disabled={!canSubmit} loading={mutation.isPending} className="min-h-11">
               {submitLabel}
             </Button>
           </div>

@@ -13,6 +13,7 @@ import {
   computeDiscountAmount,
   computeInvoiceDiscount,
   ConcurrentModificationError,
+  DOCTOR_DIRECTORY_PORT,
   getVietnamDateString,
   InvoiceAlreadyPaidError,
   InvoiceClosedError,
@@ -34,6 +35,7 @@ import {
   type VaccinePackBillingPort,
   type CashierShiftReaderPort,
   type ClinicConfigReaderPort,
+  type DoctorDirectoryPort,
   type BillingListTab,
   type ReferenceCatalogReaderPort,
 } from '@nexamed/core';
@@ -44,10 +46,12 @@ import type {
   Invoice as InvoiceDto,
   ListBillingInvoicesResponse,
   MarkInvoicePaidRequest,
+  PayInvoiceBatchRequest,
   PayInvoiceWithWalletRequest,
   RefundInvoiceRequest,
   RevertInvoicePaymentRequest,
   SaveInvoiceDraftRequest,
+  TopUpAndPayInvoiceBatchRequest,
   TopUpAndPayInvoiceWithWalletRequest,
 } from '@nexamed/shared';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
@@ -68,6 +72,25 @@ interface RefundContext {
   drawerAccountId: string | null;
   paymentMethods: PaymentMethodMeta[];
   meta: RequestMeta;
+}
+
+/** Bối cảnh một lượt thu tiền — như `RefundContext`, lấy TRƯỚC khi mở transaction. */
+interface PayContext {
+  tenantId: string;
+  branchId: string;
+  actorId: string;
+  cashierShiftId: string | null;
+  drawerAccountId: string | null;
+  paymentMethods: PaymentMethodMeta[];
+  meta: RequestMeta;
+}
+
+/** Vết audit thêm khi phiếu được thu trong một lần thu gộp. */
+type BatchAuditExtra = { batchInvoiceCount?: number };
+
+/** Luôn ghi các phiếu theo cùng một thứ tự: hai người cùng thu gộp một nhóm phiếu thì xếp hàng, không khoá chéo nhau. */
+function sortForLock<T extends { invoiceId: string }>(items: readonly T[]): T[] {
+  return [...items].sort((a, b) => (a.invoiceId < b.invoiceId ? -1 : 1));
 }
 
 /**
@@ -124,7 +147,7 @@ function packChangeIdsOf(row: InvoiceWithLines): string[] {
   return row.invoiceType === 'VACCINE_PACK' ? row.lines.flatMap((l) => (l.sourceVaccinePackChangeId !== null ? [l.sourceVaccinePackChangeId] : [])) : [];
 }
 
-export function toInvoiceResponse(row: InvoiceWithLines, otherInvoices: OtherInvoiceRow[] = []): InvoiceDto {
+export function toInvoiceResponse(row: InvoiceWithLines, otherInvoices: OtherInvoiceRow[] = [], collectedByName: string | null = null): InvoiceDto {
   const encounterCancelled = row.encounter?.status === 'CANCELLED';
   const discount = computeDue(row);
   // Hoàn MỘT PHẦN (#203) — "net" của từng dòng (tổng khớp `dueAmount` từng đồng) + số lượng/tiền đã hoàn
@@ -198,6 +221,7 @@ export function toInvoiceResponse(row: InvoiceWithLines, otherInvoices: OtherInv
     pendingCashReceivedAmount: row.pendingCashReceivedAmount !== null ? Number(row.pendingCashReceivedAmount) : null,
     paymentMethod: row.activePayment?.method ?? null,
     paidAt: row.activePayment?.paidAt.toISOString() ?? null,
+    collectedByName,
     payments: row.activePayments.map((p) => ({ method: p.method, amount: Number(p.amount) })),
     // #085 — cảnh báo hoàn tiền + vết hoàn tiền, xem `needsRefund()`/`invoice-lifecycle.ts` ở `@nexamed/core`.
     encounterCancelled,
@@ -252,7 +276,15 @@ export class InvoiceService {
     @Inject(CLINIC_CONFIG_READER_PORT) private readonly clinicConfigReader: ClinicConfigReaderPort,
     private readonly insuranceCardService: PatientInsuranceCardService,
     @Inject(VACCINE_PACK_BILLING_PORT) private readonly vaccinePackBilling: VaccinePackBillingPort,
+    @Inject(DOCTOR_DIRECTORY_PORT) private readonly userDirectory: DoctorDirectoryPort,
   ) {}
+
+  /** Tên người thu cho khung "Đã thu" (#346). Gọi SAU khi đóng transaction: port tự mở transaction riêng (#264). */
+  private async collectorNameOf(tenantId: string, row: InvoiceWithLines): Promise<string | null> {
+    const userId = row.activePayment?.createdBy;
+    if (!userId) return null;
+    return (await this.userDirectory.getUserFullNames(tenantId, [userId])).get(userId) ?? null;
+  }
 
   /** Gói của PHIẾU GÓI "Gói tiêm" (#341 lát 3b; dòng nguồn là cả gói) — `null` với hoá đơn khác và với phiếu thu thêm đổi sản phẩm. Nơi gọi báo cho module tiêm chủng qua port trong CÙNG transaction. */
   private packIdOf(invoice: InvoiceWithLines): string | null {
@@ -358,7 +390,7 @@ export class InvoiceService {
       return { row, others: row && packId ? await this.invoiceRepository.findOtherPackInvoicesSummary(tx, tenantId, branchId, packId, row.id) : [] };
     });
     if (!row) throw new NotFoundException();
-    return toInvoiceResponse(row, others);
+    return toInvoiceResponse(row, others, await this.collectorNameOf(tenantId, row));
   }
 
   /** `invoiceId` tuỳ chọn (Kho Thuốc GĐ3, #165) — xem `resolveTargetInvoice()`. */
@@ -375,7 +407,7 @@ export class InvoiceService {
     const otherInvoices = await this.unitOfWork.runInTenantScope(tenantId, (tx) =>
       this.invoiceRepository.findOtherInvoicesSummary(tx, tenantId, encounterId, row.id),
     );
-    return toInvoiceResponse(row, otherInvoices);
+    return toInvoiceResponse(row, otherInvoices, await this.collectorNameOf(tenantId, row));
   }
 
   async listForDay(tenantId: string, branchId: string, date?: string, paging?: { tab?: BillingListTab; q?: string; limit?: number; cursor?: string }): Promise<ListBillingInvoicesResponse> {
@@ -447,45 +479,132 @@ export class InvoiceService {
       this.cashierShiftReader.getCashAccountIdForActor(tenantId, branchId, actorId),
       this.referenceCatalogReader.listByCategory(tenantId, 'PAYMENT_METHOD'),
     ]);
-    return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
-      const invoice = await this.resolveTargetInvoice(tx, tenantId, branchId, target, dto.invoiceId);
-      if (!invoice) {
-        throw new NotFoundException();
+    return this.unitOfWork.runInTenantScope(tenantId, (tx) => this.markPaidCore(tx, { tenantId, branchId, actorId, cashierShiftId, drawerAccountId, paymentMethods, meta }, target, dto));
+  }
+
+  /** Lõi "Thu tiền" MỘT phiếu trong transaction có sẵn — dùng chung cho thu lẻ (`markPaid`) và thu gộp (`payBatch`). */
+  private async markPaidCore(tx: Prisma.TransactionClient, ctx: PayContext, target: InvoiceTarget, dto: MarkInvoicePaidRequest, auditExtra: BatchAuditExtra = {}): Promise<InvoiceDto> {
+    const { tenantId, branchId, actorId, cashierShiftId, drawerAccountId, paymentMethods, meta } = ctx;
+    const invoice = await this.resolveTargetInvoice(tx, tenantId, branchId, target, dto.invoiceId);
+    if (!invoice) {
+      throw new NotFoundException();
+    }
+
+    const paidAt = new Date();
+    const count = await this.invoiceRepository.markPaid(tx, tenantId, invoice.id, dto.version, actorId);
+    if (count === 0) {
+      const recheck = await this.resolveTargetInvoice(tx, tenantId, branchId, target, dto.invoiceId);
+      if (recheck?.status === 'PAID') {
+        throw new InvoiceAlreadyPaidError();
       }
-
-      const paidAt = new Date();
-      const count = await this.invoiceRepository.markPaid(tx, tenantId, invoice.id, dto.version, actorId);
-      if (count === 0) {
-        const recheck = await this.resolveTargetInvoice(tx, tenantId, branchId, target, dto.invoiceId);
-        if (recheck?.status === 'PAID') {
-          throw new InvoiceAlreadyPaidError();
-        }
-        // #085 — phiếu CANCELLED (lượt khám bị huỷ khi chưa thu) hoặc REFUNDED (đã hoàn) không còn
-        // thu được nữa — khác lệch `version` thường (đó mới là ConcurrentModificationError).
-        if (recheck && isInvoiceClosed(recheck.status)) {
-          throw new InvoiceClosedError();
-        }
-        throw new ConcurrentModificationError();
+      // #085 — phiếu CANCELLED (lượt khám bị huỷ khi chưa thu) hoặc REFUNDED (đã hoàn) không còn
+      // thu được nữa — khác lệch `version` thường (đó mới là ConcurrentModificationError).
+      if (recheck && isInvoiceClosed(recheck.status)) {
+        throw new InvoiceClosedError();
       }
-      // Chiết khấu — thu ĐÚNG `dueAmount` (sau chiết khấu), KHÔNG phải `invoice.totalAmount`.
-      const dueAmount = BigInt(computeDue(invoice).dueAmount);
-      const cashAccountId = await this.resolveCashAccountId(tx, tenantId, branchId, dto.method, drawerAccountId, paymentMethods);
-      await this.paymentRepository.create(tx, tenantId, actorId, invoice.id, dto.method, dueAmount, paidAt, cashierShiftId, cashAccountId);
-      await this.notifyPackPaid(tx, tenantId, invoice, paidAt, actorId);
+      throw new ConcurrentModificationError();
+    }
+    // Chiết khấu — thu ĐÚNG `dueAmount` (sau chiết khấu), KHÔNG phải `invoice.totalAmount`.
+    const dueAmount = BigInt(computeDue(invoice).dueAmount);
+    const cashAccountId = await this.resolveCashAccountId(tx, tenantId, branchId, dto.method, drawerAccountId, paymentMethods);
+    await this.paymentRepository.create(tx, tenantId, actorId, invoice.id, dto.method, dueAmount, paidAt, cashierShiftId, cashAccountId);
+    await this.notifyPackPaid(tx, tenantId, invoice, paidAt, actorId);
 
-      await writeAuditLog(tx, tenantId, {
-        actorId,
-        action: 'invoice.paid',
-        entityType: 'invoice',
-        entityId: invoice.id,
-        afterJson: { method: dto.method, amount: dueAmount.toString() },
-        ip: meta.ip,
-        userAgent: meta.userAgent,
-      });
-
-      const updated = await this.resolveTargetInvoice(tx, tenantId, branchId, target, dto.invoiceId);
-      return toInvoiceResponse(updated!);
+    await writeAuditLog(tx, tenantId, {
+      actorId,
+      action: 'invoice.paid',
+      entityType: 'invoice',
+      entityId: invoice.id,
+      afterJson: { method: dto.method, amount: dueAmount.toString(), ...auditExtra },
+      ip: meta.ip,
+      userAgent: meta.userAgent,
     });
+
+    const updated = await this.resolveTargetInvoice(tx, tenantId, branchId, target, dto.invoiceId);
+    return toInvoiceResponse(updated!);
+  }
+
+  /**
+   * Thu GỘP nhiều phiếu chờ thu của một lượt khám (docs/DECISIONS.md #346) — mỗi phiếu đi đúng lõi thu lẻ, tất cả trong MỘT transaction nên hoặc thu hết hoặc không thu phiếu nào.
+   * Trả về CÁC PHIẾU VỪA THU + tổng (cùng dạng bản in gộp) để web in ngay một tờ.
+   */
+  async payBatch(tenantId: string, branchId: string, actorId: string, encounterId: string, dto: PayInvoiceBatchRequest, meta: RequestMeta): Promise<CombinedInvoicePrintResponse> {
+    const { ctx, mixedEnabled } = await this.resolveBatchContext(tenantId, branchId, actorId, meta);
+    return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
+      if (dto.method === 'WALLET') {
+        await this.payBatchWithWalletCore(tx, ctx, encounterId, dto.invoices, dto.remainderPaymentMethodCode, mixedEnabled);
+      } else {
+        for (const item of sortForLock(dto.invoices)) {
+          await this.markPaidCore(tx, ctx, { encounterId }, { ...item, method: dto.method }, { batchInvoiceCount: dto.invoices.length });
+        }
+      }
+      return this.readBatchResult(tx, tenantId, branchId, encounterId, dto.invoices);
+    });
+  }
+
+  /** Nạp thêm vào ví rồi trừ ví cho các phiếu đã chọn (docs/DECISIONS.md #346) — quyền `patient_wallet.topup`. */
+  async topUpAndPayBatch(tenantId: string, branchId: string, actorId: string, encounterId: string, dto: TopUpAndPayInvoiceBatchRequest, meta: RequestMeta): Promise<CombinedInvoicePrintResponse> {
+    const { ctx, mixedEnabled } = await this.resolveBatchContext(tenantId, branchId, actorId, meta);
+    return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
+      const first = await this.resolveTargetInvoice(tx, tenantId, branchId, { encounterId }, dto.invoices[0]!.invoiceId);
+      if (!first) throw new NotFoundException();
+      const { cashierShiftId, drawerAccountId, paymentMethods } = ctx;
+      await this.walletService.credit(tx, tenantId, branchId, actorId, first.patientId, BigInt(dto.topUpAmount), dto.topUpPaymentMethodCode, dto.cashAccountId, undefined, meta, paymentMethods, { cashierShiftId, drawerAccountId });
+      await this.payBatchWithWalletCore(tx, ctx, encounterId, dto.invoices, dto.remainderPaymentMethodCode, mixedEnabled);
+      return this.readBatchResult(tx, tenantId, branchId, encounterId, dto.invoices);
+    });
+  }
+
+  /** Mọi port đọc TRƯỚC transaction (docs/DECISIONS.md #264, #296). */
+  private async resolveBatchContext(tenantId: string, branchId: string, actorId: string, meta: RequestMeta): Promise<{ ctx: PayContext; mixedEnabled: boolean }> {
+    const [cashierShiftId, drawerAccountId, paymentMethods, mixedEnabled] = await Promise.all([
+      this.cashierShiftReader.getRelevantOpenShiftId(tenantId, branchId, actorId),
+      this.cashierShiftReader.getCashAccountIdForActor(tenantId, branchId, actorId),
+      this.referenceCatalogReader.listByCategory(tenantId, 'PAYMENT_METHOD'),
+      this.clinicConfigReader.getWalletMixedPaymentEnabled(tenantId),
+    ]);
+    return { ctx: { tenantId, branchId, actorId, cashierShiftId, drawerAccountId, paymentMethods, meta }, mixedEnabled };
+  }
+
+  /** Trừ ví lần lượt từng phiếu; kiểm số dư trên TỔNG trước để lỗi thiếu tiền báo đúng số thiếu của cả lần thu, không phải của riêng phiếu cuối. */
+  private async payBatchWithWalletCore(
+    tx: Prisma.TransactionClient,
+    ctx: PayContext,
+    encounterId: string,
+    items: PayInvoiceBatchRequest['invoices'],
+    remainderPaymentMethodCode: string | undefined,
+    mixedEnabled: boolean,
+  ): Promise<void> {
+    const { tenantId, branchId, actorId, cashierShiftId, drawerAccountId, paymentMethods, meta } = ctx;
+    const ordered = sortForLock(items);
+    let totalDue = 0n;
+    let patientId = '';
+    for (const item of ordered) {
+      const invoice = await this.resolveTargetInvoice(tx, tenantId, branchId, { encounterId }, item.invoiceId);
+      if (!invoice) throw new NotFoundException();
+      if (invoice.status === 'PAID') throw new InvoiceAlreadyPaidError();
+      if (isInvoiceClosed(invoice.status)) throw new InvoiceClosedError();
+      if (invoice.version !== item.version) throw new ConcurrentModificationError();
+      totalDue += BigInt(computeDue(invoice).dueAmount);
+      patientId = invoice.patientId;
+    }
+    if (!mixedEnabled) {
+      const balance = (await this.walletService.tryGetActiveWallet(tx, tenantId, patientId))?.balance ?? 0n;
+      if (balance < totalDue) throw new WalletInsufficientBalanceError(Number(balance), Number(totalDue), Number(totalDue - balance));
+    }
+    for (const item of ordered) {
+      await this.payWithWalletCore(
+        tx, tenantId, branchId, actorId, { encounterId }, item.invoiceId, item.version, remainderPaymentMethodCode,
+        cashierShiftId, drawerAccountId, paymentMethods, mixedEnabled, meta, { batchInvoiceCount: items.length },
+      );
+    }
+  }
+
+  private async readBatchResult(tx: Prisma.TransactionClient, tenantId: string, branchId: string, encounterId: string, items: PayInvoiceBatchRequest['invoices']): Promise<CombinedInvoicePrintResponse> {
+    const ids = new Set(items.map((i) => i.invoiceId));
+    const rows = await this.invoiceRepository.findAllForCombinedPrint(tx, tenantId, branchId, encounterId);
+    const invoices = rows.filter((r) => ids.has(r.id)).map((r) => toInvoiceResponse(r));
+    return { invoices, totals: computeCombinedInvoiceTotals(invoices) };
   }
 
   /**
@@ -512,6 +631,7 @@ export class InvoiceService {
     /** Công tắc "trả hỗn hợp" — caller lấy TRƯỚC transaction (port cấu hình tự mở transaction, docs/DECISIONS.md #296). */
     mixedEnabled: boolean,
     meta: RequestMeta,
+    auditExtra: BatchAuditExtra = {},
   ): Promise<InvoiceDto> {
     const invoice = await this.resolveTargetInvoice(tx, tenantId, branchId, target, invoiceId);
     if (!invoice) {
@@ -571,7 +691,7 @@ export class InvoiceService {
       action: 'invoice.paid',
       entityType: 'invoice',
       entityId: invoice.id,
-      afterJson: { rows: rows.map((r) => ({ method: r.method, amount: r.amount.toString() })) },
+      afterJson: { rows: rows.map((r) => ({ method: r.method, amount: r.amount.toString() })), ...auditExtra },
       ip: meta.ip,
       userAgent: meta.userAgent,
     });

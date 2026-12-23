@@ -5,12 +5,14 @@ import {
   getBillingInvoiceQuerySchema,
   listBillingInvoicesQuerySchema,
   markInvoicePaidRequestSchema,
+  payInvoiceBatchRequestSchema,
   payInvoiceWithWalletRequestSchema,
   printInvoiceRequestSchema,
   refundInvoiceItemsRequestSchema,
   refundInvoiceRequestSchema,
   revertInvoicePaymentRequestSchema,
   saveInvoiceDraftRequestSchema,
+  topUpAndPayInvoiceBatchRequestSchema,
   topUpAndPayInvoiceWithWalletRequestSchema,
 } from '@nexamed/shared';
 import { requireBranchId } from '../../common/branch-context';
@@ -64,6 +66,26 @@ export class InvoiceController {
     const dto = markInvoicePaidRequestSchema.parse(body);
     const { userId, tenantId } = req.user!;
     return this.invoiceService.markPaid(tenantId, requireBranchId(req.user!), userId, { encounterId }, dto, extractRequestMeta(req));
+  }
+
+  /** Thu GỘP nhiều phiếu chờ thu của lượt khám trong một lần (docs/DECISIONS.md #346) — cùng quyền `invoice.update` như `pay`. */
+  @Post(':encounterId/pay-batch')
+  @RequirePermission('invoice', 'update', { entityIdParam: 'encounterId' })
+  @HttpCode(200)
+  async payBatch(@Param('encounterId') encounterId: string, @Body() body: unknown, @Req() req: Request) {
+    const dto = payInvoiceBatchRequestSchema.parse(body);
+    const { userId, tenantId } = req.user!;
+    return this.invoiceService.payBatch(tenantId, requireBranchId(req.user!), userId, encounterId, dto, extractRequestMeta(req));
+  }
+
+  /** Nạp ví rồi thu gộp bằng ví — quyền `patient_wallet.topup`, không gắn `entityIdParam` (cùng lý do `topup-and-pay-with-wallet`). */
+  @Post(':encounterId/topup-and-pay-batch')
+  @RequirePermission('patient_wallet', 'topup')
+  @HttpCode(200)
+  async topUpAndPayBatch(@Param('encounterId') encounterId: string, @Body() body: unknown, @Req() req: Request) {
+    const dto = topUpAndPayInvoiceBatchRequestSchema.parse(body);
+    const { userId, tenantId } = req.user!;
+    return this.invoiceService.topUpAndPayBatch(tenantId, requireBranchId(req.user!), userId, encounterId, dto, extractRequestMeta(req));
   }
 
   @Post(':encounterId/revert-payment')

@@ -218,7 +218,7 @@ describe('HTTP e2e — hoàn tiền mũi tiêm lẻ (/api/v1/billing/invoices/:e
     expect((await listItem(invoiceId)).vaccinationRefundPending).toBe(true);
     expect((await detail(encounterId, invoiceId)).lines[0]!.vaccinationItemStatus).toBe('NOT_GIVEN');
 
-    const done = await refund(encounterId, { invoiceId, invoiceVersion: after.invoiceVersion, orderItemIds: [item.id], method: 'CASH' });
+    const done = await refund(encounterId, { invoiceId, invoiceVersion: after.invoiceVersion, orderItemIds: [item.id], method: 'CASH', reason: 'Hoãn tiêm vì trẻ sốt' });
     expect(done.status, JSON.stringify(done.body)).toBe(200);
     const inv = done.body.data as Invoice;
     expect(inv).toMatchObject({ status: 'REFUNDED', refundedAmount: 320_000 });
@@ -227,6 +227,7 @@ describe('HTTP e2e — hoàn tiền mũi tiêm lẻ (/api/v1/billing/invoices/:e
     expect(refunds).toHaveLength(1);
     expect(refunds[0]).toMatchObject({ method: 'CASH', amount: 320_000n });
     expect(refunds[0]!.cashAccountId).not.toBeNull();
+    expect(refunds[0]!.reason).toContain('Hoãn tiêm vì trẻ sốt');
     const audit = await privileged.auditLog.findMany({ where: { tenantId: fixture.tenantA.id, action: 'invoice.vaccination_refunded' } });
     expect(audit.some((a) => JSON.stringify(a.afterJson).includes(invoiceId))).toBe(true);
     expect((await listItem(invoiceId)).vaccinationRefundPending).toBe(false);

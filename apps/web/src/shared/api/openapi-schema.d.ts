@@ -9826,6 +9826,7 @@ export interface paths {
                                 pendingCashReceivedAmount: number | null;
                                 paymentMethod: string | null;
                                 paidAt: string | null;
+                                collectedByName: string | null;
                                 payments: {
                                     method: string;
                                     amount: number;
@@ -10014,6 +10015,7 @@ export interface paths {
                                 pendingCashReceivedAmount: number | null;
                                 paymentMethod: string | null;
                                 paidAt: string | null;
+                                collectedByName: string | null;
                                 payments: {
                                     method: string;
                                     amount: number;
@@ -10230,6 +10232,7 @@ export interface paths {
                                 pendingCashReceivedAmount: number | null;
                                 paymentMethod: string | null;
                                 paidAt: string | null;
+                                collectedByName: string | null;
                                 payments: {
                                     method: string;
                                     amount: number;
@@ -10461,6 +10464,7 @@ export interface paths {
                                 pendingCashReceivedAmount: number | null;
                                 paymentMethod: string | null;
                                 paidAt: string | null;
+                                collectedByName: string | null;
                                 payments: {
                                     method: string;
                                     amount: number;
@@ -10698,6 +10702,7 @@ export interface paths {
                                 pendingCashReceivedAmount: number | null;
                                 paymentMethod: string | null;
                                 paidAt: string | null;
+                                collectedByName: string | null;
                                 payments: {
                                     method: string;
                                     amount: number;
@@ -11060,6 +11065,7 @@ export interface paths {
                                 pendingCashReceivedAmount: number | null;
                                 paymentMethod: string | null;
                                 paidAt: string | null;
+                                collectedByName: string | null;
                                 payments: {
                                     method: string;
                                     amount: number;
@@ -11462,6 +11468,7 @@ export interface paths {
                         invoiceVersion: number;
                         orderItemIds: string[];
                         method: string;
+                        reason?: string;
                     };
                 };
             };
@@ -11542,6 +11549,7 @@ export interface paths {
                                 pendingCashReceivedAmount: number | null;
                                 paymentMethod: string | null;
                                 paidAt: string | null;
+                                collectedByName: string | null;
                                 payments: {
                                     method: string;
                                     amount: number;
@@ -11789,6 +11797,7 @@ export interface paths {
                                 pendingCashReceivedAmount: number | null;
                                 paymentMethod: string | null;
                                 paidAt: string | null;
+                                collectedByName: string | null;
                                 payments: {
                                     method: string;
                                     amount: number;
@@ -12003,6 +12012,7 @@ export interface paths {
                                 pendingCashReceivedAmount: number | null;
                                 paymentMethod: string | null;
                                 paidAt: string | null;
+                                collectedByName: string | null;
                                 payments: {
                                     method: string;
                                     amount: number;
@@ -12196,6 +12206,7 @@ export interface paths {
                                     pendingCashReceivedAmount: number | null;
                                     paymentMethod: string | null;
                                     paidAt: string | null;
+                                    collectedByName: string | null;
                                     payments: {
                                         method: string;
                                         amount: number;
@@ -12279,6 +12290,499 @@ export interface paths {
                 };
                 /** @description Lượt khám không có phiếu thu nào còn hiệu lực */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/invoices/{encounterId}/pay-batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Thu GỘP nhiều phiếu chờ thu của một lượt khám trong một transaction, mỗi phiếu một dòng thu riêng */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    encounterId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        invoices: {
+                            /** Format: uuid */
+                            invoiceId: string;
+                            version: number;
+                        }[];
+                        method: string;
+                        remainderPaymentMethodCode?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Các phiếu vừa thu + tổng */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                invoices: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    encounterId: string | null;
+                                    invoiceNo: string;
+                                    /** @enum {string} */
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    /** @enum {string} */
+                                    status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
+                                    totalAmount: number;
+                                    lines: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        examTypeCode: string;
+                                        examTypeName: string;
+                                        priceTypeCode: string | null;
+                                        unitCode: string | null;
+                                        unitPrice: number;
+                                        quantity: number;
+                                        lineTotal: number;
+                                        /** @enum {string|null} */
+                                        discountType: "PERCENT" | "AMOUNT" | null;
+                                        discountValue: number | null;
+                                        discountAmount: number;
+                                        /** @enum {string} */
+                                        lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                        stockIssueNo: string | null;
+                                        clinicalOrderNo: string | null;
+                                        vaccinationOrderNo: string | null;
+                                        /** @enum {string|null} */
+                                        vaccinationItemStatus: "ORDERED" | "CANCELLED" | "ADMINISTERED" | "NOT_GIVEN" | null;
+                                        netAmount: number;
+                                        refundedQuantity: number;
+                                        refundedAmount: number;
+                                        vaccinePackChange: {
+                                            fromUnitPrice: number;
+                                            toUnitPrice: number;
+                                        } | null;
+                                    }[];
+                                    /** @enum {string} */
+                                    discountMode: "NONE" | "TOTAL" | "PER_LINE";
+                                    /** @enum {string|null} */
+                                    discountType: "PERCENT" | "AMOUNT" | null;
+                                    discountValue: number | null;
+                                    discountReason: string | null;
+                                    discountAmount: number;
+                                    dueAmount: number;
+                                    encounterNo: string | null;
+                                    checkedInAt: string | null;
+                                    /** Format: uuid */
+                                    patientId: string;
+                                    patientCode: string;
+                                    fullName: string;
+                                    departmentName: string | null;
+                                    encounterVersion: number | null;
+                                    vaccinePack: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        packNo: string;
+                                        name: string;
+                                    } | null;
+                                    packTopUp: boolean;
+                                    createdAt: string;
+                                    printedAt: string | null;
+                                    pendingPaymentMethod: string | null;
+                                    pendingCashReceivedAmount: number | null;
+                                    paymentMethod: string | null;
+                                    paidAt: string | null;
+                                    collectedByName: string | null;
+                                    payments: {
+                                        method: string;
+                                        amount: number;
+                                    }[];
+                                    encounterCancelled: boolean;
+                                    needsRefund: boolean;
+                                    refundedAt: string | null;
+                                    refundReason: string | null;
+                                    otherInvoices: {
+                                        /** Format: uuid */
+                                        invoiceId: string;
+                                        invoiceNo: string;
+                                        /** @enum {string} */
+                                        invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                        /** @enum {string} */
+                                        status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
+                                        dueAmount: number;
+                                        packTopUp: boolean;
+                                    }[];
+                                    refundedAmount: number;
+                                    refunds: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        refundNo: string;
+                                        refundedAt: string;
+                                        reason: string;
+                                        totalAmount: number;
+                                        lines: {
+                                            /** Format: uuid */
+                                            invoiceLineId: string;
+                                            itemName: string;
+                                            quantity: number;
+                                            amount: number;
+                                            restocked: boolean;
+                                        }[];
+                                    }[];
+                                    version: number;
+                                }[];
+                                totals: {
+                                    invoiceCount: number;
+                                    grossAmount: number;
+                                    discountAmount: number;
+                                    paidAmount: number;
+                                    refundedAmount: number;
+                                    unpaidAmount: number;
+                                };
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Danh sách phiếu trống/trùng, hoặc thiếu phương thức cho phần còn lại khi trả hỗn hợp */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền invoice.update */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Có phiếu không thuộc lượt khám này */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Một phiếu đã thu/đã đóng sổ/lệch version, hoặc ví không đủ (WALLET_INSUFFICIENT_BALANCE) — không phiếu nào được thu */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/invoices/{encounterId}/topup-and-pay-batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Nạp thêm vào ví rồi trừ ví cho nhiều phiếu chờ thu của một lượt khám, cùng một transaction */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    encounterId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        invoices: {
+                            /** Format: uuid */
+                            invoiceId: string;
+                            version: number;
+                        }[];
+                        topUpAmount: number;
+                        topUpPaymentMethodCode: string;
+                        /** Format: uuid */
+                        cashAccountId?: string;
+                        remainderPaymentMethodCode?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Các phiếu vừa thu + tổng */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                invoices: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    encounterId: string | null;
+                                    invoiceNo: string;
+                                    /** @enum {string} */
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    /** @enum {string} */
+                                    status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
+                                    totalAmount: number;
+                                    lines: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        examTypeCode: string;
+                                        examTypeName: string;
+                                        priceTypeCode: string | null;
+                                        unitCode: string | null;
+                                        unitPrice: number;
+                                        quantity: number;
+                                        lineTotal: number;
+                                        /** @enum {string|null} */
+                                        discountType: "PERCENT" | "AMOUNT" | null;
+                                        discountValue: number | null;
+                                        discountAmount: number;
+                                        /** @enum {string} */
+                                        lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                        stockIssueNo: string | null;
+                                        clinicalOrderNo: string | null;
+                                        vaccinationOrderNo: string | null;
+                                        /** @enum {string|null} */
+                                        vaccinationItemStatus: "ORDERED" | "CANCELLED" | "ADMINISTERED" | "NOT_GIVEN" | null;
+                                        netAmount: number;
+                                        refundedQuantity: number;
+                                        refundedAmount: number;
+                                        vaccinePackChange: {
+                                            fromUnitPrice: number;
+                                            toUnitPrice: number;
+                                        } | null;
+                                    }[];
+                                    /** @enum {string} */
+                                    discountMode: "NONE" | "TOTAL" | "PER_LINE";
+                                    /** @enum {string|null} */
+                                    discountType: "PERCENT" | "AMOUNT" | null;
+                                    discountValue: number | null;
+                                    discountReason: string | null;
+                                    discountAmount: number;
+                                    dueAmount: number;
+                                    encounterNo: string | null;
+                                    checkedInAt: string | null;
+                                    /** Format: uuid */
+                                    patientId: string;
+                                    patientCode: string;
+                                    fullName: string;
+                                    departmentName: string | null;
+                                    encounterVersion: number | null;
+                                    vaccinePack: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        packNo: string;
+                                        name: string;
+                                    } | null;
+                                    packTopUp: boolean;
+                                    createdAt: string;
+                                    printedAt: string | null;
+                                    pendingPaymentMethod: string | null;
+                                    pendingCashReceivedAmount: number | null;
+                                    paymentMethod: string | null;
+                                    paidAt: string | null;
+                                    collectedByName: string | null;
+                                    payments: {
+                                        method: string;
+                                        amount: number;
+                                    }[];
+                                    encounterCancelled: boolean;
+                                    needsRefund: boolean;
+                                    refundedAt: string | null;
+                                    refundReason: string | null;
+                                    otherInvoices: {
+                                        /** Format: uuid */
+                                        invoiceId: string;
+                                        invoiceNo: string;
+                                        /** @enum {string} */
+                                        invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                        /** @enum {string} */
+                                        status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
+                                        dueAmount: number;
+                                        packTopUp: boolean;
+                                    }[];
+                                    refundedAmount: number;
+                                    refunds: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        refundNo: string;
+                                        refundedAt: string;
+                                        reason: string;
+                                        totalAmount: number;
+                                        lines: {
+                                            /** Format: uuid */
+                                            invoiceLineId: string;
+                                            itemName: string;
+                                            quantity: number;
+                                            amount: number;
+                                            restocked: boolean;
+                                        }[];
+                                    }[];
+                                    version: number;
+                                }[];
+                                totals: {
+                                    invoiceCount: number;
+                                    grossAmount: number;
+                                    discountAmount: number;
+                                    paidAmount: number;
+                                    refundedAmount: number;
+                                    unpaidAmount: number;
+                                };
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Danh sách phiếu trống/trùng, hoặc thiếu phương thức cho phần còn lại khi trả hỗn hợp */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền patient_wallet.topup */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Có phiếu không thuộc lượt khám này */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Một phiếu đã thu/đã đóng sổ/lệch version, hoặc ví không đủ (WALLET_INSUFFICIENT_BALANCE) — không phiếu nào được thu */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -12406,6 +12910,7 @@ export interface paths {
                                 pendingCashReceivedAmount: number | null;
                                 paymentMethod: string | null;
                                 paidAt: string | null;
+                                collectedByName: string | null;
                                 payments: {
                                     method: string;
                                     amount: number;
@@ -12641,6 +13146,7 @@ export interface paths {
                                 pendingCashReceivedAmount: number | null;
                                 paymentMethod: string | null;
                                 paidAt: string | null;
+                                collectedByName: string | null;
                                 payments: {
                                     method: string;
                                     amount: number;
@@ -12898,6 +13404,7 @@ export interface paths {
                                 pendingCashReceivedAmount: number | null;
                                 paymentMethod: string | null;
                                 paidAt: string | null;
+                                collectedByName: string | null;
                                 payments: {
                                     method: string;
                                     amount: number;
@@ -13118,6 +13625,7 @@ export interface paths {
                                 pendingCashReceivedAmount: number | null;
                                 paymentMethod: string | null;
                                 paidAt: string | null;
+                                collectedByName: string | null;
                                 payments: {
                                     method: string;
                                     amount: number;
@@ -13321,6 +13829,7 @@ export interface paths {
                                 pendingCashReceivedAmount: number | null;
                                 paymentMethod: string | null;
                                 paidAt: string | null;
+                                collectedByName: string | null;
                                 payments: {
                                     method: string;
                                     amount: number;
@@ -13537,6 +14046,7 @@ export interface paths {
                                 pendingCashReceivedAmount: number | null;
                                 paymentMethod: string | null;
                                 paidAt: string | null;
+                                collectedByName: string | null;
                                 payments: {
                                     method: string;
                                     amount: number;
@@ -13757,6 +14267,7 @@ export interface paths {
                                 pendingCashReceivedAmount: number | null;
                                 paymentMethod: string | null;
                                 paidAt: string | null;
+                                collectedByName: string | null;
                                 payments: {
                                     method: string;
                                     amount: number;
@@ -13973,6 +14484,7 @@ export interface paths {
                                 pendingCashReceivedAmount: number | null;
                                 paymentMethod: string | null;
                                 paidAt: string | null;
+                                collectedByName: string | null;
                                 payments: {
                                     method: string;
                                     amount: number;
@@ -14189,6 +14701,7 @@ export interface paths {
                                 pendingCashReceivedAmount: number | null;
                                 paymentMethod: string | null;
                                 paidAt: string | null;
+                                collectedByName: string | null;
                                 payments: {
                                     method: string;
                                     amount: number;
@@ -14406,6 +14919,7 @@ export interface paths {
                                 pendingCashReceivedAmount: number | null;
                                 paymentMethod: string | null;
                                 paidAt: string | null;
+                                collectedByName: string | null;
                                 payments: {
                                     method: string;
                                     amount: number;
@@ -14620,6 +15134,7 @@ export interface paths {
                                 pendingCashReceivedAmount: number | null;
                                 paymentMethod: string | null;
                                 paidAt: string | null;
+                                collectedByName: string | null;
                                 payments: {
                                     method: string;
                                     amount: number;

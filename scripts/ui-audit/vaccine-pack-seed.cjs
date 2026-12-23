@@ -11,7 +11,7 @@ req('reflect-metadata');
 const { NestFactory } = req('@nestjs/core');
 
 const TENANT = process.argv[2];
-const API = 'http://localhost:3001/api/v1';
+const API = `${process.env.SEED_API || 'http://localhost:3001'}/api/v1`;
 // Mặc định 4 gói A–D cho vaccine-pack-money-check.cjs; SEED_PACKS="E:300000,F:200000" dựng gói khác cho ca kiểm riêng.
 const PACKS = process.env.SEED_PACKS
   ? process.env.SEED_PACKS.split(',').map((s) => ({ key: s.split(':')[0], amount: Number(s.split(':')[1]) }))

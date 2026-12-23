@@ -205,13 +205,17 @@ Chủ dự án yêu cầu: form "Thêm mới" phải có thêm nút lưu xong KH
 
 `shared/ui/TrendChart.tsx` — biểu đồ đường theo thời gian cho MỘT đại lượng, vẽ tay bằng SVG (KHÔNG thêm thư viện chart). Nhận dữ liệu qua props (`points: {id, label, subLabel, value, valueLabel, tone: normal|high|low, description}`, `low`/`high` = khoảng tham chiếu, `onSelect` = bấm điểm có cả bàn phím) nên dùng lại được cho sinh hiệu/cân nặng; điểm tô màu theo token `brand-teal` (trong khoảng) / `rose-600` (cao) / `amber-500` (thấp), dải tham chiếu `emerald-500/15` có nét đứt. `StatCardRow` nhận thêm `hint?` (dòng chú thích nhỏ dưới con số) — tuỳ chọn, không truyền thì ô như cũ. Thanh công cụ của tab có nhiều bộ lọc: hàng 1 chọn nhóm/kiểu xem, hàng 2 bộ lọc (không để một hàng dài tự rớt dòng).
 
+### 4.12. Khung thu tiền (chốt 2026-12-23, `docs/DECISIONS.md` #346)
+
+`shared/ui/CashTenderPad.tsx` — lưới 4 cột: "Vừa đủ" (2 ô), 9 mệnh giá có vạch màu theo tờ tiền, "Xoá"; bấm mệnh giá thì cộng dồn. Dùng cho mọi ô "Tiền khách đưa", không viết lưới mệnh giá mới. Bố cục bảng + khung thao tác 380px chỉ chia hai cột từ `xl` (1280px); hẹp hơn thì xếp dọc, cột tiền của bảng không được bị khuất.
+
 ### 4.11. `GrowthChart` + khung màn khám thu gọn được (chốt 2026-12-10, `docs/DECISIONS.md` #333)
 
 `shared/ui/GrowthChart.tsx` — biểu đồ tăng trưởng WHO, vẽ tay SVG như `TrendChart`, nhận mọi thứ qua props (`curve` = các điểm `{x, values[5]}` theo −3/−2/0/+2/+3 SD, `points`, `ticks`, `size: normal|compact`, `onSelect`). Dải `emerald-500/15` là −2…+2 SD, đường giữa `brand-teal`, nét đứt `emerald-500` ở ±2 SD và `rose-500` ở ±3 SD, nhãn "+3 +2 0 −2 −3" ở mép phải; điểm đo `brand-teal`/`amber-500`/`rose-600` theo mức. Phần đặc thù (chọn chỉ số, dải tuổi, đường chuẩn từ API) nằm ở `features/growth`. Hộp có nhiều ô Z/nhãn (như hộp sinh hiệu) phải đủ rộng để mỗi dòng Z nằm trên MỘT dòng — hộp hẹp làm chữ xuống dòng và khung tóm tắt xếp dọc (lỗi đã gặp). `HistoryBoxCard` nhận `frameKey`: trong `FrameCollapseContext` (cột trái màn khám) tiêu đề bấm được để thu gọn/xổ, mặc định xổ, nhớ theo tài khoản bằng `localStorage` có try/catch (chạy được ở HTTP LAN).
 
 ### 4.8. `TwoOptionToggle` — công tắc trượt chọn 1-trong-2 (chốt 2026-09-09)
 
-`shared/ui/TwoOptionToggle.tsx` — dùng cho MỌI trường hợp cần chọn 1-trong-2 gọn trong không gian hẹp (ví dụ chiết khấu %/Tiền, "Từng dịch vụ"/"Toàn hoá đơn" ở `InvoiceDetailPage.tsx`) — không viết toggle 2 nút tay mới. Hỗ trợ trạng thái CHƯA CHỌN GÌ (`value=null`, cả 2 nút chỉ hiện dạng chip xám chưa tô màu) — bấm lại đúng nút đang chọn để bỏ chọn (quay về `null`).
+`shared/ui/TwoOptionToggle.tsx` — dùng cho MỌI trường hợp cần chọn 1-trong-2 gọn trong không gian hẹp (ví dụ chiết khấu %/Tiền, "Toàn phiếu"/"Từng dịch vụ" ở `InvoiceGroupRows.tsx`) — không viết toggle 2 nút tay mới. Hỗ trợ trạng thái CHƯA CHỌN GÌ (`value=null`, cả 2 nút chỉ hiện dạng chip xám chưa tô màu) — bấm lại đúng nút đang chọn để bỏ chọn (quay về `null`).
 
 **Kỹ thuật bắt buộc — đo toạ độ THẬT bằng `getBoundingClientRect()`, không tính bằng `%`/`calc()`**: bản đầu dùng `width: 50%` + `translateX()` suy vị trí lý thuyết của nền trượt — lệch thật so với chữ (bug chủ dự án chụp ảnh phát hiện), nguyên nhân "static position" của phần tử `absolute` bên trong flex container không đáng tin cậy giữa các engine trình duyệt. Sửa bằng `useLayoutEffect` đo `getBoundingClientRect()` của nút đang chọn (qua `ref`) rồi đặt `left`/`width` bằng pixel thật — luôn khớp tuyệt đối bất kể cỡ chữ/khoảng đệm/độ dài nhãn khác nhau giữa 2 lựa chọn.
 

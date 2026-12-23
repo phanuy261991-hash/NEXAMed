@@ -1,15 +1,14 @@
-import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   ApplyInvoiceDiscountRequest,
   DeclineServicesRequest,
   BillingListTabValue,
-  MarkInvoicePaidRequest,
-  PayInvoiceWithWalletRequest,
+  CombinedInvoicePrintResponse,
+  Invoice,
   RefundInvoiceItemsRequest,
   RefundInvoiceRequest,
   RevertInvoicePaymentRequest,
   SaveInvoiceDraftRequest,
-  TopUpAndPayInvoiceWithWalletRequest,
   VaccinationRefundRequest,
 } from '@nexamed/shared';
 import { useAppConfig } from '../../app/AppConfigProvider';
@@ -22,6 +21,7 @@ import {
   getServiceDeclinePreview,
   getVaccinationRefundPreview,
   markInvoicePaid,
+  payInvoiceBatch,
   payInvoiceWithWallet,
   printCombinedInvoices,
   printInvoice,
@@ -31,9 +31,11 @@ import {
   refundVaccination,
   revertInvoicePayment,
   saveInvoiceDraft,
+  topUpAndPayInvoiceBatch,
   topUpAndPayInvoiceWithWallet,
   type BillingScope,
 } from './invoice.api';
+import type { CollectPlan } from './invoice-payment';
 
 /** "Thu ngân" (danh sách trong ngày) + tổng kết cuối ngày (BIL-04) — 1 ngày/tenant nhỏ, không cursor. */
 /** Số dòng mỗi lô của "Thu ngân" (mockup đã duyệt, docs/DECISIONS.md #251) — cố định, danh sách cuộn tải tiếp. */
@@ -66,14 +68,28 @@ export function useBillingInvoiceListQuery(date?: string) {
   });
 }
 
+function invoiceDetailKey(tenantId: string, scope: BillingScope, invoiceId?: string) {
+  return queryKey(tenantId, 'invoice', 'detail', ...('packInvoiceId' in scope ? ['pack', scope.packInvoiceId] : [scope.encounterId, invoiceId ?? '']));
+}
+
 /** `invoiceId` tuỳ chọn (Kho Thuốc GĐ3, #165) — mở đúng hoá đơn đó thay vì mặc định hoá đơn SERVICE. */
 export function useBillingInvoiceQuery(scope: BillingScope, invoiceId?: string, enabled = true) {
   const { tenantId } = useAppConfig();
-  const key = 'packInvoiceId' in scope ? ['pack', scope.packInvoiceId] : [scope.encounterId, invoiceId ?? ''];
   return useQuery({
-    queryKey: queryKey(tenantId, 'invoice', 'detail', ...key),
+    queryKey: invoiceDetailKey(tenantId, scope, invoiceId),
     queryFn: () => getBillingInvoice(scope, invoiceId),
     enabled: enabled && ('packInvoiceId' in scope ? scope.packInvoiceId !== '' : scope.encounterId !== ''),
+  });
+}
+
+/** #346 — chi tiết các phiếu KHÁC hiện chung một bảng ở màn thanh toán (phiếu cùng lượt khám, hoặc phiếu gói và phiếu thu thêm của cùng gói). Cùng khoá cache với `useBillingInvoiceQuery`. */
+export function useSiblingInvoiceQueries(encounterId: string, siblings: Invoice['otherInvoices']) {
+  const { tenantId } = useAppConfig();
+  return useQueries({
+    queries: siblings.map((s) => {
+      const scope: BillingScope = s.invoiceType === 'VACCINE_PACK' ? { packInvoiceId: s.invoiceId } : { encounterId };
+      return { queryKey: invoiceDetailKey(tenantId, scope, s.invoiceId), queryFn: () => getBillingInvoice(scope, s.invoiceId) };
+    }),
   });
 }
 
@@ -83,44 +99,44 @@ function useInvalidateInvoice() {
   return () => queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'invoice') });
 }
 
-export function useMarkInvoicePaidMutation(scope: BillingScope) {
-  const { tenantId } = useAppConfig();
-  const queryClient = useQueryClient();
-  const invalidate = useInvalidateInvoice();
-  return useMutation({
-    mutationFn: (body: MarkInvoicePaidRequest) => markInvoicePaid(scope, body),
-    // Thu tiền xong có thể mở khoá "Hàng đợi khám" ngay (gate theo thanh toán) — làm mới cả
-    // 'reception' để bác sĩ thấy đúng, không cần F5 thủ công.
-    onSuccess: () => {
-      void invalidate();
-      void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'reception') });
-    },
-  });
+export interface CollectedPayment {
+  invoices: Invoice[];
+  /** Có khi thu từ 2 phiếu — dữ liệu bản in gộp. */
+  combined: CombinedInvoicePrintResponse | null;
 }
 
-/** Ví tạm ứng — trừ số dư ví HIỆN CÓ. Cùng invalidate 'reception' như `useMarkInvoicePaidMutation` (mở khoá "Hàng đợi khám" ngay). */
-export function usePayInvoiceWithWalletMutation(scope: BillingScope) {
-  const { tenantId } = useAppConfig();
-  const queryClient = useQueryClient();
-  const invalidate = useInvalidateInvoice();
-  return useMutation({
-    mutationFn: (body: PayInvoiceWithWalletRequest) => payInvoiceWithWallet(scope, body),
-    onSuccess: () => {
-      void invalidate();
-      void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'reception') });
-      void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'wallet') });
-    },
-  });
+/** Mức nạp thêm luôn ghi nhận bằng tiền mặt (khách đưa tại quầy), như luồng nạp nhanh trước #346. */
+const TOP_UP_METHOD = 'CASH';
+
+async function collectPayment(scope: BillingScope, invoices: Pick<Invoice, 'id' | 'version'>[], plan: CollectPlan): Promise<CollectedPayment> {
+  const [first] = invoices;
+  if (!first) throw new Error('Chưa chọn phiếu cần thu.');
+  if (invoices.length === 1 || 'packInvoiceId' in scope) {
+    const target = { invoiceId: first.id, version: first.version };
+    const paid =
+      plan.kind === 'METHOD'
+        ? await markInvoicePaid(scope, { ...target, method: plan.method })
+        : plan.kind === 'WALLET'
+          ? await payInvoiceWithWallet(scope, { ...target, remainderPaymentMethodCode: plan.remainderMethod ?? undefined })
+          : await topUpAndPayInvoiceWithWallet(scope, { ...target, topUpAmount: plan.amount, topUpPaymentMethodCode: TOP_UP_METHOD });
+    return { invoices: [paid], combined: null };
+  }
+  const items = invoices.map((i) => ({ invoiceId: i.id, version: i.version }));
+  const combined =
+    plan.kind === 'TOP_UP'
+      ? await topUpAndPayInvoiceBatch(scope.encounterId, { invoices: items, topUpAmount: plan.amount, topUpPaymentMethodCode: TOP_UP_METHOD })
+      : await payInvoiceBatch(scope.encounterId, plan.kind === 'WALLET' ? { invoices: items, method: 'WALLET', remainderPaymentMethodCode: plan.remainderMethod ?? undefined } : { invoices: items, method: plan.method });
+  return { invoices: combined.invoices, combined };
 }
 
-/** Ví tạm ứng — nạp thêm rồi trừ ngay (Luồng "Nạp phần thiếu"/"Nạp mức chuẩn"). */
-export function useTopUpAndPayInvoiceWithWalletMutation(scope: BillingScope) {
+/** Thu tiền một hoặc nhiều phiếu đang chọn (#346). Thu xong có thể mở khoá "Hàng đợi khám" nên làm mới cả 'reception'; ví đổi số dư. Lỗi cũng tải lại phiếu để bấm lại được với phiên bản mới. */
+export function useCollectPaymentMutation(scope: BillingScope) {
   const { tenantId } = useAppConfig();
   const queryClient = useQueryClient();
   const invalidate = useInvalidateInvoice();
   return useMutation({
-    mutationFn: (body: TopUpAndPayInvoiceWithWalletRequest) => topUpAndPayInvoiceWithWallet(scope, body),
-    onSuccess: () => {
+    mutationFn: ({ invoices, plan }: { invoices: Pick<Invoice, 'id' | 'version'>[]; plan: CollectPlan }) => collectPayment(scope, invoices, plan),
+    onSettled: () => {
       void invalidate();
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'reception') });
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'wallet') });
@@ -135,8 +151,8 @@ export function useRevertInvoicePaymentMutation(scope: BillingScope) {
   return useMutation({
     mutationFn: (body: RevertInvoicePaymentRequest) => revertInvoicePayment(scope, body),
     onSuccess: () => {
-      void invalidate();
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'reception') });
+      return invalidate(); // hộp thoại đợi số mới rồi mới đóng
     },
   });
 }
@@ -149,9 +165,9 @@ export function useRefundInvoiceMutation(scope: BillingScope) {
   return useMutation({
     mutationFn: (body: RefundInvoiceRequest) => refundInvoice(scope, body),
     onSuccess: () => {
-      void invalidate();
       // Tổng kết cuối ngày đổi (paidTotalAmount/refundedTotalAmount/netTotalAmount) — làm mới luôn.
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'invoice', 'list') });
+      return invalidate(); // hộp thoại đợi số mới rồi mới đóng
     },
   });
 }
@@ -166,12 +182,12 @@ export function useRefundInvoiceItemsMutation(encounterId: string) {
   return useMutation({
     mutationFn: (body: RefundInvoiceItemsRequest) => refundInvoiceItems(encounterId, body),
     onSuccess: () => {
-      void invalidate();
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'invoice', 'list') });
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'stock-balance') });
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'stock-receipt') });
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'stock-ledger') });
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'wallet') });
+      return invalidate(); // hộp thoại đợi số mới rồi mới đóng
     },
   });
 }
@@ -211,9 +227,9 @@ export function useDeclineServicesMutation(encounterId: string) {
   return useMutation({
     mutationFn: (body: DeclineServicesRequest) => declineServices(encounterId, body),
     onSuccess: () => {
-      void invalidate();
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'clinical-order') });
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'wallet') });
+      return invalidate(); // hộp thoại đợi số mới rồi mới đóng
     },
   });
 }
@@ -237,9 +253,9 @@ export function useRefundVaccinationMutation(encounterId: string) {
   return useMutation({
     mutationFn: (body: VaccinationRefundRequest) => refundVaccination(encounterId, body),
     onSuccess: () => {
-      void invalidate();
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'wallet') });
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'vaccination-queue') });
+      return invalidate(); // hộp thoại đợi số mới rồi mới đóng
     },
   });
 }
@@ -252,17 +268,20 @@ export function useApplyInvoiceDiscountMutation(encounterId: string) {
   return useMutation({
     mutationFn: (body: ApplyInvoiceDiscountRequest) => applyInvoiceDiscount(encounterId, body),
     onSuccess: () => {
-      void invalidate();
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'invoice', 'list') });
+      return invalidate(); // hộp thoại đợi số mới rồi mới đóng
     },
   });
 }
 
-export function useSaveInvoiceDraftMutation(scope: BillingScope) {
+/** "Lưu tạm" cho một hay nhiều phiếu (#346): ghi lần lượt; lỗi giữa chừng vẫn tải lại phiên bản mới để bấm lại được. */
+export function useSaveInvoiceDraftsMutation(scope: BillingScope) {
   const invalidate = useInvalidateInvoice();
   return useMutation({
-    mutationFn: (body: SaveInvoiceDraftRequest) => saveInvoiceDraft(scope, body),
-    onSuccess: () => void invalidate(),
+    mutationFn: async (bodies: SaveInvoiceDraftRequest[]) => {
+      for (const body of bodies) await saveInvoiceDraft(scope, body);
+    },
+    onSettled: () => void invalidate(),
   });
 }
 
@@ -275,10 +294,10 @@ export function usePrintCombinedInvoicesMutation(encounterId: string) {
   });
 }
 
-export function usePrintInvoiceMutation(scope: BillingScope, invoiceId?: string) {
+export function usePrintInvoiceMutation(scope: BillingScope) {
   const invalidate = useInvalidateInvoice();
   return useMutation({
-    mutationFn: () => printInvoice(scope, invoiceId),
+    mutationFn: (invoiceId: string) => printInvoice(scope, invoiceId),
     onSuccess: () => void invalidate(),
   });
 }

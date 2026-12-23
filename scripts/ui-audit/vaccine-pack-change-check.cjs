@@ -125,7 +125,7 @@ async function setup() {
   }
   async function openTab() {
     await page.goto(PROFILE);
-    await page.getByText(/Gói tiêm đã mua/).first().waitFor({ timeout: 15000 });
+    await page.getByText(/Gói tiêm đã mua/).first().click({ timeout: 15000 }); // thẻ con trong tab Tiêm chủng
     await page.waitForLoadState('networkidle');
   }
   // Thẻ gói không in số phiếu — phân biệt 2 gói theo thứ tự (gói chốt sau đứng trước).
@@ -219,35 +219,35 @@ async function setup() {
 
     // ── Thu ngân: phiếu thu thêm (mockup I4) ──
     await page.goto(`${WEB}/billing/pack/${saved.invoiceId}`);
-    await page.getByText('Đổi sản phẩm trong gói').first().waitFor({ timeout: 15000 });
+    await page.getByText('Thu thêm khi đổi sản phẩm').first().waitFor({ timeout: 15000 });
     await page.waitForLoadState('networkidle');
     const topUp = await api('GET', `/billing/pack-invoices/${saved.invoiceId}`, token);
     const bill = flat(await main().innerText());
-    check('tiêu đề "Phiếu thu gói tiêm <số>" + nhãn Gói tiêm · Thu thêm · Chờ thu', bill.includes(`Phiếu thu gói tiêm ${topUp.invoiceNo}`) && /Gói tiêm\s*Thu thêm\s*Chờ thu/.test(bill), bill.slice(0, 260));
-    check(`dải khách: "Gói tiêm: ${packA.packNo} · …" + "Đổi sản phẩm ngày dd/mm/yyyy · phiếu gốc ${packA.invoiceNo}"`, bill.includes(`Gói tiêm: ${packA.packNo}`) && bill.includes(`Đổi sản phẩm ngày ${dmy(vnToday())} · phiếu gốc ${packA.invoiceNo}`));
-    check('bảng "Đổi sản phẩm trong gói": dòng "… 1/2: cũ → mới" + "Giá lúc bán 250.000 đ · giá hiện tại 390.000 đ"', bill.includes(`${vaccineName} 1/2: ${baseName} → ${dear.name}`) && bill.includes('Giá lúc bán 250.000 đ · giá hiện tại 390.000 đ'));
+    check('hàng nhóm "Thu thêm khi đổi sản phẩm <số>" + Chờ thu', bill.includes(`Thu thêm khi đổi sản phẩm ${topUp.invoiceNo} Chờ thu`), bill.slice(0, 260));
+    check(`đầu trang: "Gói tiêm ${packA.packNo} · …" + "Đổi sản phẩm ngày dd/mm/yyyy · phiếu gốc ${packA.invoiceNo}"`, bill.includes(`Gói tiêm ${packA.packNo}`) && bill.includes(`Đổi sản phẩm ngày ${dmy(vnToday())} · phiếu gốc ${packA.invoiceNo}`));
+    check('bảng: dòng "… 1/2: cũ → mới" + "Giá lúc bán 250.000 đ · giá hiện tại 390.000 đ"', bill.includes(`${vaccineName} 1/2: ${baseName} → ${dear.name}`) && bill.includes('Giá lúc bán 250.000 đ · giá hiện tại 390.000 đ'));
     check('không có chiết khấu / "Lý do chiết khấu"; Cần thu 280.000 đ', !bill.includes('Lý do chiết khấu') && !/Chiết khấu/i.test(bill.replace('Đã chiết khấu', '')) && bill.includes('280.000 đ'));
-    check('khối phiếu khác: "Phiếu thu gói <số phiếu gốc>"', bill.includes(`Phiếu thu gói ${packA.invoiceNo}`));
+    check('cùng bảng có phiếu gốc "Gói tiêm đã chốt <số>"', bill.includes(`Gói tiêm đã chốt ${packA.invoiceNo}`));
     await page.screenshot({ path: path.join(OUT, 'phieu-thu-them.png'), fullPage: true });
-    await main().getByRole('button', { name: new RegExp(`Phiếu thu gói ${packA.invoiceNo}`) }).click();
+    await main().getByRole('button', { name: packA.invoiceNo, exact: true }).click();
     await page.waitForURL(new RegExp(`/billing/pack/${packA.invoiceId}`), { timeout: 10000 });
-    await main().getByText(`Phiếu thu gói tiêm ${packA.invoiceNo}`).waitFor({ timeout: 10000 }).catch(() => {});
+    await main().getByText(`${packA.invoiceNo} · Gói tiêm đã chốt`).waitFor({ timeout: 10000 }).catch(() => {});
     await page.waitForLoadState('networkidle');
     const orig = flat(await main().innerText());
-    check('bấm phiếu gốc → mở /billing/pack/<phiếu gốc>, khối "Phiếu thu thêm <số>"', orig.includes(`Phiếu thu thêm ${topUp.invoiceNo}`), orig.slice(0, 260));
+    check('bấm phiếu gốc → mở /billing/pack/<phiếu gốc>, vẫn thấy phiếu "Thu thêm khi đổi sản phẩm <số>"', orig.includes(`Thu thêm khi đổi sản phẩm ${topUp.invoiceNo}`), orig.slice(0, 260));
 
     // Thu phiếu thu thêm (API) → mũi đổi sản phẩm
     await api('POST', `/billing/pack-invoices/${saved.invoiceId}/pay`, token, { method: 'CASH', version: topUp.version });
     await page.reload();
     await page.waitForLoadState('networkidle');
     await main().getByRole('button', { name: 'Hoàn tiền gói' }).click();
-    const refundDlg = page.getByRole('dialog', { name: 'Hoàn tiền' });
+    const refundDlg = page.getByRole('dialog', { name: 'Hoàn tiền gói' });
     await refundDlg.waitFor();
     const rf = flat(await refundDlg.innerText());
-    check('hộp Hoàn tiền gói: dòng "Phiếu thu gói", "Phiếu thu thêm 280.000 đ", "Trả lại khách" = tổng', rf.includes('Phiếu thu gói') && rf.includes('Phiếu thu thêm') && rf.includes(vnd(280_000)) && rf.includes(`Trả lại khách ${vnd(packA.totalAmount + 280_000)}`) && rf.includes('và phiếu thu thêm'), rf.slice(0, 300));
+    check('hộp Hoàn tiền gói: dòng "Phiếu thu gói", "Phiếu thu thêm 280.000 đ", "Trả lại khách" = tổng', rf.includes('Phiếu thu gói') && rf.includes('Phiếu thu thêm') && rf.includes(vnd(280_000)) && rf.includes(`Trả lại khách ${vnd(packA.totalAmount + 280_000)}`), rf.slice(0, 300));
     await refundDlg.getByRole('button', { name: 'Đóng', exact: true }).last().click();
     await page.goto(`${WEB}/billing/pack/${saved.invoiceId}`);
-    await page.getByText('Đổi sản phẩm trong gói').first().waitFor({ timeout: 15000 });
+    await page.getByText('Thu thêm khi đổi sản phẩm').first().waitFor({ timeout: 15000 });
     await page.waitForLoadState('networkidle');
     check('phiếu thu thêm đã thu: KHÔNG có "Hoàn tiền gói" (hoàn kèm phiếu gói)', (await main().getByRole('button', { name: /Hoàn tiền/ }).count()) === 0);
 

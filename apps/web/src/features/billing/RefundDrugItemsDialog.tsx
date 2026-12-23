@@ -5,7 +5,7 @@ import { ApiError } from '../../shared/api/client';
 import { Button } from '../../shared/ui/Button';
 import { ModalHeader } from '../../shared/ui/ModalHeader';
 import { SelectionCheckbox } from '../../shared/ui/SelectionCheckbox';
-import { TABLE_FRAME_CLASS, TABLE_HEAD_ROW_CLASS, bodyCellClass, bodyRowClass, headCellClass } from '../../shared/ui/table-style';
+import { TABLE_FOOT_ROW_CLASS, TABLE_FRAME_CLASS, TABLE_HEAD_ROW_CLASS, bodyCellClass, bodyRowClass, headCellClass } from '../../shared/ui/table-style';
 import { Textarea } from '../../shared/ui/Textarea';
 import { formatVnd } from '../../shared/format/currency';
 import { useRefundInvoiceItemsMutation } from './invoice.queries';
@@ -105,10 +105,10 @@ export function RefundDrugItemsDialog({ invoice, onClose }: { invoice: Invoice; 
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4" role="dialog" aria-modal="true" aria-labelledby="refund-drug-title">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4" role="dialog" aria-modal="true" aria-label="Hoàn tiền thuốc">
       <div className="w-full max-w-3xl rounded-lg bg-white p-5 shadow-xl">
         <form onSubmit={(e) => void handleSubmit(e)}>
-          <ModalHeader icon={ArrowCounterClockwise} title="Hoàn tiền thuốc" subtitle={`Phiếu ${invoice.invoiceNo}`} onClose={onClose} />
+          <ModalHeader icon={ArrowCounterClockwise} title="Hoàn tiền thuốc" description={`${invoice.invoiceNo} · ${invoice.fullName}`} onClose={onClose} />
 
           {refundableLines.length === 0 ? (
             <p className="text-sm text-slate-600">Không còn dòng thuốc nào hoàn được.</p>
@@ -180,49 +180,43 @@ export function RefundDrugItemsDialog({ invoice, onClose }: { invoice: Invoice; 
                     );
                   })}
                 </tbody>
+                <tfoot>
+                  <tr className={TABLE_FOOT_ROW_CLASS}>
+                    <td colSpan={4} className={bodyCellClass('left')}>
+                      Trả lại khách
+                      {/* Tiền về ví trước, phần còn lại theo phương thức đã thu. */}
+                      {walletPart > 0 && (
+                        <div className="text-[13px] font-normal text-slate-600">
+                          Về ví tạm ứng {formatVnd(walletPart)}
+                          {otherPart > 0 && ` · theo phương thức đã thu ${formatVnd(otherPart)}`}
+                        </div>
+                      )}
+                    </td>
+                    <td className={bodyCellClass('right', 'whitespace-nowrap text-xl text-violet-700')}>{formatVnd(previewTotal)}</td>
+                  </tr>
+                </tfoot>
               </table>
-              {/* Dải tổng — thay khung tím có icon tròn cũ: số liệu thuần, đúng mật độ bảng dữ liệu. */}
-              <div className="flex items-end justify-between gap-4 border-t border-slate-200 bg-slate-50 px-3 py-3">
-                <div className="text-sm leading-relaxed text-slate-600">
-                  {previewTotal > 0 ? (
-                    <>
-                      <div>
-                        Về ví tạm ứng: <span className="font-semibold tabular-nums text-slate-900">{formatVnd(walletPart)}</span>
-                      </div>
-                      <div>
-                        Tiền mặt/CK theo phương thức đã thu: <span className="font-semibold tabular-nums text-slate-900">{formatVnd(otherPart)}</span>
-                      </div>
-                    </>
-                  ) : (
-                    <div>Chọn dòng thuốc khách trả lại.</div>
-                  )}
-                </div>
-                <div className="text-right">
-                  <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Tổng hoàn</div>
-                  <div className="text-2xl font-semibold tabular-nums text-violet-700">{formatVnd(previewTotal)}</div>
-                </div>
-              </div>
             </div>
           )}
 
-          <p className="mt-2 text-[13px] text-slate-500">Bỏ tick "Nhập lại kho" nếu thuốc hỏng/không dùng lại được — vẫn hoàn tiền nhưng tồn kho giữ nguyên.</p>
+          <p className="mt-2 text-[13px] text-slate-600">Thuốc hỏng thì bỏ tích Nhập lại kho, tiền vẫn hoàn.</p>
 
           <div className="mt-3.5">
-            <Textarea id="refund-drug-reason" label="Lý do" required rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ví dụ: khách trả lại thuốc còn nguyên" />
+            <Textarea id="refund-drug-reason" label="Lý do" required rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ví dụ: khách trả lại thuốc chưa dùng" />
           </div>
 
           {error && (
-            <p role="alert" className="mt-3 text-sm font-semibold text-rose-600">
+            <p role="alert" className="mt-3 rounded-md border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-700">
               {error}
             </p>
           )}
 
-          <div className="mt-4 flex justify-end gap-2">
-            <Button type="button" variant="secondary" onClick={onClose}>
+          <div className="mt-4 flex justify-end gap-2.5">
+            <Button type="button" variant="secondary" onClick={onClose} className="min-h-11">
               Đóng
             </Button>
-            <Button type="submit" variant="danger" disabled={!isValid} loading={mutation.isPending}>
-              Xác nhận hoàn tiền
+            <Button type="submit" variant="danger" disabled={!isValid} loading={mutation.isPending} className="min-h-11">
+              Hoàn {formatVnd(previewTotal)}
             </Button>
           </div>
         </form>

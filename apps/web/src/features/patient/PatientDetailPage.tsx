@@ -186,14 +186,14 @@ export function PatientDetailPage() {
       />
       {summaryQuery.isError && <ErrorBanner message="Không tải được số liệu lâm sàng." onRetry={() => void summaryQuery.refetch()} />}
 
-      <div className="flex gap-1.5">
+      <div className="flex flex-wrap gap-1.5">
         {visibleTabs.map((tab) => (
           <button
             key={tab.id}
             type="button"
             disabled={tab.comingSoon}
             onClick={() => setActiveTab(tab.id)}
-            className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
+            className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
               activeTab === tab.id
                 ? 'bg-blue-600 text-white'
                 : tab.comingSoon

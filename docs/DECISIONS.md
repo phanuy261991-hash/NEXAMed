@@ -405,3 +405,13 @@ Mockup: https://claude.ai/artifact/SRn9t99kuWYLiJZg678nNC (19 màn; thêm H menu
 - **4 câu chi nhánh**: nhu cầu, dự toán và đơn THEO CHI NHÁNH (`vaccine_estimate.branch_id`); xem chi nhánh khác cần `company_report.read` và chỉ xem, id chi nhánh lạ → 404; số ngày giữ hàng chung cả công ty; công ty 1 chi nhánh ẩn ô Chi nhánh.
 - **Đặt hàng**: cần thêm `purchase_order.create`; mọi đơn tạo trong MỘT transaction. Bảng dự toán chỉ chuyển "Đã đặt hàng" (khoá sửa) khi "Gửi duyệt", lưu nháp đơn thì chưa. Dự toán chụp số lúc lập, chỉ sửa số cần đặt, tên, ghi chú; không có xoá.
 - **Khác mockup**: vắc-xin chưa biết nhà cung cấp gom vào một đơn cuối để người dùng chọn; "Ngày giao dự kiến" để trống; Excel và In khoá khi dự toán có thay đổi chưa lưu; bộ lọc Tình trạng chạy ở máy chủ nên 4 ô số, Excel, In theo cùng bộ lọc. Hộp "Tạo gói nhanh" ở màn khám chưa có cảnh báo tồn (mockup chỉ vẽ màn Bán gói tiêm).
+
+## 346 — Thiết kế lại màn thanh toán chi tiết hoá đơn, thu gộp nhiều phiếu (23/12/2026, chủ dự án duyệt mockup: "Duyệt, viết mã luôn")
+
+- **Mockup**: https://claude.ai/artifact/VaLvREgXg6HJQzxhqT1bcw (phương án A hai cột + hộp thoại).
+- **Chủ dự án chốt**: bảng dịch vụ bên trái, khung thu bên phải; có thu gộp; giữ "Lưu tạm"; giữ 9 mệnh giá nhưng trình bày lại; chiết khấu đặt trong từng phiếu của bảng; "In gộp", "Khách không làm dịch vụ", "Hủy lượt khám" gom vào "Thao tác khác".
+- **Thu gộp**: mọi phiếu CÙNG một lượt khám, một phương thức, tối đa 20 phiếu, trong MỘT transaction (một phiếu đổi phiên bản thì không phiếu nào bị thu). Mỗi phiếu vẫn có khoản thu riêng ở `payment` nên báo cáo, sổ quỹ, hoàn tiền không đổi. API `pay-batch` (quyền `invoice.update`), `topup-and-pay-batch` (quyền `patient_wallet.topup`). Gói tiêm vẫn thu từng phiếu.
+- **Phiếu đã thu** hiện "Người thu" (`collectedByName`, chỉ có ở API chi tiết). Hoàn tiền tiêm chủng ghi được lý do, giao diện bắt buộc nhập.
+- **Màn hẹp**: chỉ chia hai cột từ 1280px; dưới đó khung thu nằm dưới bảng để cột Thành tiền không bị khuất.
+- **4 câu chi nhánh**: hoá đơn THEO CHI NHÁNH như cũ; phiếu chi nhánh khác → 404; không đổi schema.
+- **Khác mockup**: thêm "Lưu tạm", "Thu tiếp N phiếu còn chờ", nhãn "Cần hoàn tiền"; lưới 9 mệnh giá thay 3 số gợi ý; "Từng dịch vụ" có đơn vị %/đ riêng từng dòng; hộp hoàn tiêm chủng giữ ô tích và nhãn trạng thái; hộp bỏ dịch vụ giữ danh mục lý do, ô ghi thêm và khối vật tư tiêu hao; giữ hộp xác nhận nạp ví (tiền nạp luôn ghi tiền mặt); menu có nhãn chữ thay biểu tượng ba chấm.

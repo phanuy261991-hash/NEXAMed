@@ -102,7 +102,9 @@ export class VaccinationRefundService {
         selected.push({ line, amount: verdict.amount });
       }
 
-      const reason = `Không tiêm được: ${selected.map((s) => s.line.name).join(', ')}`.slice(0, 500);
+      const itemNames = `Không tiêm được: ${selected.map((s) => s.line.name).join(', ')}`;
+      // Lý do thu ngân nhập phải còn nguyên khi danh sách mũi dài → cắt phần tên mũi, không cắt lý do.
+      const reason = dto.reason ? `${itemNames.slice(0, 500 - dto.reason.length - 2)}. ${dto.reason}` : itemNames.slice(0, 500);
       await this.invoiceRefundService.refundServiceLinesInTx(
         tx,
         ctx,

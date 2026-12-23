@@ -16,6 +16,7 @@ export function MoneyInput({
   disabled = false,
   placeholder = '0',
   className,
+  ariaLabel,
 }: {
   id: string;
   value: number | undefined;
@@ -24,6 +25,8 @@ export function MoneyInput({
   disabled?: boolean;
   placeholder?: string;
   className?: string;
+  /** Tên đọc cho trình đọc màn hình khi ô không có `<label>` hiện trên màn hình. */
+  ariaLabel?: string;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const pendingCursorRef = useRef<number | null>(null);
@@ -63,6 +66,7 @@ export function MoneyInput({
       required={required}
       disabled={disabled}
       placeholder={placeholder}
+      aria-label={ariaLabel}
       value={text}
       onChange={handleChange}
       className={className}

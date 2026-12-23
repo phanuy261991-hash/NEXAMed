@@ -142,7 +142,7 @@ async function setup() {
   const detailUrl = `${WEB}/billing/${s.encounterId}?invoiceId=${s.invoiceId}`;
   const dlg = page.getByRole('dialog', { name: 'Hoàn tiền tiêm chủng' });
   const REFUND = /\/api\/v1\/billing\/invoices\/[^/]+\/vaccination-refund(\?.*)?$/;
-  const listRow = () => page.locator('[role="row"]', { hasText: BABY });
+  const listRow = () => page.locator('main table tbody tr', { hasText: BABY });
   const openList = async () => {
     await page.goto(`${WEB}/billing`);
     await page.getByText(/^Tất cả \(/).first().click();
@@ -200,52 +200,55 @@ async function setup() {
     await page.unroute(REFUND);
     await dlg.getByRole('button', { name: 'Thử lại' }).click();
     await closeFailure();
-    await dlg.locator('th', { hasText: 'Thao tác' }).waitFor({ timeout: 15000 });
+    await dlg.locator('th', { hasText: 'Mũi tiêm' }).waitFor({ timeout: 15000 });
     await page.waitForTimeout(400);
 
     // ── Hộp thoại (mockup E, panel 2) ──
     const dText = flat(await dlg.innerText());
-    check('E: tiêu đề "Hoàn tiền tiêm chủng" + dòng "Hoá đơn … · tên bé · Đã thu 600.000 đ"', dText.includes('Hoàn tiền tiêm chủng') && dText.includes(BABY) && dText.includes(`Đã thu ${money(priceA + 280000)}`), dText.slice(0, 220));
+    check('E: tiêu đề "Hoàn tiền tiêm chủng" + dòng "số phiếu … · tên bé · Đã thu 600.000 đ"', dText.includes('Hoàn tiền tiêm chủng') && dText.includes(BABY) && dText.includes(`Đã thu ${money(priceA + 280000)}`), dText.slice(0, 220));
     const heads = await dlg.locator('th').allInnerTexts();
-    check('E: bảng đủ 4 cột Dòng / Thành tiền / Tình trạng / Thao tác', JSON.stringify(heads.map(flat)) === JSON.stringify(['Dòng', 'Thành tiền', 'Tình trạng', 'Thao tác']), heads.join(' | '));
+    check('E: bảng đủ 4 cột (chọn) / Mũi tiêm / Lý do không tiêm / Tiền hoàn', JSON.stringify(heads.map(flat)) === JSON.stringify(['Chọn', 'Mũi tiêm', 'Lý do không tiêm', 'Tiền hoàn']), heads.join(' | '));
     const rowA = dlg.locator('tr', { hasText: s.A.name.replace(/^KIEM /, '').split(' ')[0] === 'Cúm' ? 'Cúm A' : s.A.name });
     const rowAText = flat(await rowA.first().innerText());
     check('E: mũi A — "Không tiêm", lý do "Sốt", 320.000 đ, ô "Hoàn tiền" đã tích sẵn', rowAText.includes('Không tiêm') && rowAText.includes('Sốt') && rowAText.includes(money(priceA)) && (await rowA.first().getByRole('checkbox', { name: /Hoàn tiền/ }).isChecked()), rowAText);
     const rowB = dlg.locator('tr', { hasText: 'Viêm gan B' });
     const rowBText = flat(await rowB.first().innerText());
     check('E: mũi B còn chờ tiêm — "Chờ tiêm", khoá, nói rõ vì sao ("Chưa ghi …")', rowBText.includes('Chờ tiêm') && /Chưa ghi .Không tiêm được./.test(rowBText) && (await rowB.first().getByRole('checkbox').count()) === 0, rowBText);
+    const submit = dlg.locator('button[type=submit]');
     const total = await dlg.locator('[aria-live="polite"]').first().innerText();
-    check('E: "Số tiền hoàn" = 320.000 đ (chỉ mũi A đã tích)', flat(total).includes(money(priceA)), flat(total));
-    const methodInput = dlg.locator('#vaccination-refund-method');
-    const methodVal = await methodInput.inputValue();
+    check('E: "Trả lại khách" = 320.000 đ (chỉ mũi A đã tích)', flat(total).includes(money(priceA)), flat(total));
+    const methodVal = flat(await dlg.locator('label', { has: page.locator('input[name=vaccination-refund-method]:checked') }).innerText());
     check('E: ô "Hoàn về" mặc định "Tiền mặt" (phiếu thu tiền mặt)', /Tiền mặt/i.test(methodVal), methodVal);
-    check('E: nút "Huỷ" + "Xác nhận hoàn tiền"; không chữ chú thích mockup / "máy chủ tự tính"', (await dlg.getByRole('button', { name: 'Huỷ', exact: true }).count()) === 1 && (await dlg.getByRole('button', { name: 'Xác nhận hoàn tiền' }).count()) === 1 && !/máy chủ tự tính|Ghi chú mockup|không chép vào sản phẩm|quyền hoàn tiền riêng/i.test(dText), dText.slice(-160));
+    check('E: nút "Đóng" + "Hoàn 320.000 đ"; không chữ chú thích mockup / "máy chủ tự tính"', (await dlg.getByRole('button', { name: `Hoàn ${money(priceA)}` }).count()) === 1 && !/máy chủ tự tính|Ghi chú mockup|không chép vào sản phẩm|quyền hoàn tiền riêng/i.test(dText), dText.slice(-160));
     await shot('d-dialog.png');
+
+    check('chưa ghi lý do → nút hoàn khoá', await submit.isDisabled());
+    await dlg.locator('#vaccination-refund-reason').fill('KIEM trẻ sốt, hoãn tiêm');
 
     // Bỏ tích → nút khoá + số tiền 0; tích lại.
     const boxA = rowA.first().getByRole('checkbox', { name: /Hoàn tiền/ });
     await boxA.uncheck();
-    check('bỏ tích mũi A → nút "Xác nhận hoàn tiền" khoá', await dlg.getByRole('button', { name: 'Xác nhận hoàn tiền' }).isDisabled());
+    check('bỏ tích mũi A → nút hoàn khoá', await submit.isDisabled());
     await boxA.check();
 
     // ── Hoàn lỗi 503 → báo tiếng Việt, giữ lựa chọn ──
     await page.route(REFUND, (r) => (r.request().method() === 'POST' ? r.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: { code: 'SERVICE_UNAVAILABLE', message: 'TypeError: ECONN prisma' } }) }) : r.continue()), { times: 1 });
-    await dlg.getByRole('button', { name: 'Xác nhận hoàn tiền' }).click();
+    await submit.click();
     await page.waitForTimeout(800);
     await closeFailure();
     const e503 = flat(await dlg.innerText());
-    check('hoàn lỗi 503 → báo tiếng Việt, hộp còn mở, giữ nguyên lựa chọn', !RAW.test(e503) && (await dlg.locator('[role="alert"]').count()) > 0 && (await boxA.isChecked()), e503.slice(-200));
+    check('hoàn lỗi 503 → báo tiếng Việt, hộp còn mở, giữ nguyên lựa chọn', !RAW.test(e503) && (await dlg.locator('[role="alert"]').count()) > 0 && (await boxA.isChecked()) && (await dlg.locator('#vaccination-refund-reason').inputValue()) !== '', e503.slice(-200));
     await shot('e-refund-503.png');
 
     // ── Hoàn lỗi 409 (ai đó vừa hoàn) → câu của máy chủ, tải lại phiên bản ──
     await page.route(REFUND, (r) => (r.request().method() === 'POST' ? r.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ error: { code: 'CONCURRENT_MODIFICATION', message: 'Phiếu thu vừa được cập nhật bởi người khác. Hãy tải lại rồi thử lại.' } }) }) : r.continue()), { times: 1 });
-    await dlg.getByRole('button', { name: 'Xác nhận hoàn tiền' }).click();
+    await submit.click();
     await dlg.getByText('Phiếu thu vừa được cập nhật bởi người khác').waitFor({ timeout: 8000 });
     check('hoàn lỗi 409 → hiện đúng câu tiếng Việt của máy chủ, không hiện mã', !/CONCURRENT_MODIFICATION/.test(await dlg.innerText()));
 
     // ── Hoàn thật ──
     const refundRes = page.waitForResponse((r) => REFUND.test(r.url()) && r.request().method() === 'POST', { timeout: 25000 });
-    await dlg.getByRole('button', { name: 'Xác nhận hoàn tiền' }).click();
+    await submit.click();
     const res = await refundRes;
     check('hoàn thật → máy chủ 200', res.status() === 200, String(res.status()));
     await dlg.waitFor({ state: 'detached', timeout: 15000 });
@@ -277,7 +280,7 @@ async function setup() {
       await page.setViewportSize({ width: w, height: h });
       await page.goto(detailUrl);
       await page.getByRole('button', { name: 'Hoàn tiền tiêm chủng' }).click();
-      await dlg.locator('th', { hasText: 'Thao tác' }).waitFor({ timeout: 20000 });
+      await dlg.locator('th', { hasText: 'Mũi tiêm' }).waitFor({ timeout: 20000 });
       await page.waitForTimeout(300);
       const m = await page.evaluate(() => {
         const root = document.querySelector('[role="dialog"]');
@@ -289,7 +292,7 @@ async function setup() {
       });
       check(`${w}×${h}: hộp thoại dùng Be Vietnam Pro, độ đậm ≤ 600, nằm gọn trong màn hình`, m.fonts.every((f) => f === 'Be Vietnam Pro') && m.heavy.length === 0 && m.fits && !m.overflow, JSON.stringify(m));
       await shot(`size-${w}.png`);
-      await dlg.getByRole('button', { name: 'Huỷ', exact: true }).click();
+      await dlg.getByRole('button', { name: 'Đóng', exact: true }).last().click();
     }
     check('không có lỗi JavaScript trên trang', jsErrors.length === 0, jsErrors.join(' || ').slice(0, 300));
   } catch (e) {

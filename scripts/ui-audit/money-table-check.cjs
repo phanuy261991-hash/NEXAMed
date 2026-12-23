@@ -114,6 +114,14 @@ function measureTables() {
     // Duyệt vài phiếu của các ngày gần đây tới khi gặp phiếu mở được hai hộp thoại bỏ dịch vụ và hoàn thuốc.
     const wanted = new Set(['Khách không làm dịch vụ', 'Hoàn tiền thuốc']);
     const links = [];
+    // "Khách không làm dịch vụ" nằm trong menu "Thao tác khác" (#346).
+    const openerOf = async (label) => {
+      if (label !== 'Khách không làm dịch vụ') return page.getByRole('button', { name: label });
+      const menu = page.getByRole('button', { name: 'Thao tác khác' });
+      await menu.waitFor({ timeout: 8000 }).catch(() => {});
+      if (await menu.count()) await menu.click();
+      return page.getByRole('menuitem', { name: label });
+    };
     page.on('response', async (res) => {
       if (!/\/invoices\?/.test(res.url()) || res.status() !== 200) return;
       const body = await res.json().catch(() => ({}));
@@ -136,7 +144,7 @@ function measureTables() {
         detailDone = true;
       }
       for (const label of [...wanted]) {
-        const button = page.getByRole('button', { name: label });
+        const button = await openerOf(label);
         if (!(await button.count()) || !(await button.first().isEnabled())) continue;
         await button.first().click();
         await settle();
@@ -167,7 +175,7 @@ function measureTables() {
         return r.fulfill({ response: res, json });
       });
       await open(visits[0]);
-      const button = page.getByRole('button', { name: label });
+      const button = await openerOf(label);
       await button.first().waitFor({ timeout: 8000 }).catch(() => {});
       if (await button.count()) {
         await button.first().click();
