@@ -207,7 +207,9 @@ Chủ dự án yêu cầu: form "Thêm mới" phải có thêm nút lưu xong KH
 
 ### 4.12. Khung thu tiền (chốt 2026-12-23, `docs/DECISIONS.md` #346)
 
-`shared/ui/CashTenderPad.tsx` — lưới 4 cột: "Vừa đủ" (2 ô), 9 mệnh giá có vạch màu theo tờ tiền, "Xoá"; bấm mệnh giá thì cộng dồn. Dùng cho mọi ô "Tiền khách đưa", không viết lưới mệnh giá mới. Bố cục bảng + khung thao tác 380px chỉ chia hai cột từ `xl` (1280px); hẹp hơn thì xếp dọc, cột tiền của bảng không được bị khuất.
+`shared/ui/CashTenderPad.tsx` — lưới 3×3 theo cỡ tờ tiền; bấm là cộng thêm một tờ, ô đã bấm đổi màu và hiện "×số tờ". "Vừa đủ" và "Xoá" là nút chữ cạnh nhãn ô tiền. Dùng cho mọi ô "Tiền khách đưa", không viết lưới mệnh giá mới. Bố cục bảng + khung thao tác 380px chỉ chia hai cột từ `xl` (1280px); hẹp hơn thì xếp dọc, cột tiền của bảng không được bị khuất.
+
+**Phím tắt**: khai báo bằng `shared/hooks/useHotkeys.ts` (tự bỏ qua khi mở hộp thoại, giữ phím, đang gõ dấu), không tự viết `keydown`. Gợi ý phím trên nút dùng `<Kbd hint>` (ẩn ở màn cảm ứng); nút hẹp thì để chữ nhỏ ở góc, không cho xuống dòng. F1 mở `ShortcutHelpDialog`. Không dùng phím trình duyệt cần (F5, F11, F12, Ctrl+số); không đặt phím cho thao tác huỷ/hoàn/xoá. Phím ghi tiền phải chống bấm hai lần.
 
 ### 4.11. `GrowthChart` + khung màn khám thu gọn được (chốt 2026-12-10, `docs/DECISIONS.md` #333)
 

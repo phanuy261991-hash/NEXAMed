@@ -37,7 +37,7 @@ import { RefundDrugItemsDialog } from './RefundDrugItemsDialog';
 import { RefundInvoiceDialog } from './RefundInvoiceDialog';
 import { ServiceDeclineDialog } from './ServiceDeclineDialog';
 import { VaccinationRefundDialog } from './VaccinationRefundDialog';
-import { defaultSelectedIds, invoicePath, sortInvoicesForPayment, sumInvoices, type CollectPlan } from './invoice-payment';
+import { defaultSelectedIds, invoicePath, sortInvoicesForPayment, sumInvoices, walletOption, type CollectPlan } from './invoice-payment';
 import {
   useBillingInvoiceQuery,
   useCollectPaymentMutation,
@@ -111,7 +111,8 @@ function InvoicePaymentScreen({ encounterId, packInvoiceId }: { encounterId: str
   const paymentMethodQuery = useReferenceCatalogQuery('PAYMENT_METHOD');
   const paymentMethods = useMemo(() => paymentMethodQuery.data?.items.filter((i) => i.isActive) ?? [], [paymentMethodQuery.data]);
   const methodName = (code: PaymentMethod | null) => paymentMethodQuery.data?.items.find((i) => i.code === code)?.name ?? (code === 'WALLET' ? 'Ví tạm ứng' : (code ?? '—'));
-  const wallet = useWalletQuery(focus?.patientId ?? '').data ?? null;
+  const walletQuery = useWalletQuery(focus?.patientId ?? '');
+  const wallet = walletQuery.data ?? null;
   const walletBalance = wallet?.status === 'ACTIVE' ? wallet.balance : null;
   const mixedEnabled = useWalletMixedPaymentEnabledQuery().data?.enabled ?? false;
   // Thẻ BHYT đã chụp để IN trên phiếu thu (#243) — chỉ gọi khi công tắc "Áp dụng BHYT" bật; hoá đơn gói không có lượt khám.
@@ -132,6 +133,7 @@ function InvoicePaymentScreen({ encounterId, packInvoiceId }: { encounterId: str
   const { flashVisible: draftSaved, triggerFlash: flashDraftSaved } = useSaveFlash();
 
   const collectMutation = useCollectPaymentMutation(scope);
+  const collecting = useRef(false);
   const draftMutation = useSaveInvoiceDraftsMutation(scope);
   const printMutation = usePrintInvoiceMutation(scope);
   const printCombinedMutation = usePrintCombinedInvoicesMutation(encounterId);
@@ -167,6 +169,9 @@ function InvoicePaymentScreen({ encounterId, packInvoiceId }: { encounterId: str
   }
 
   async function collect(plan: CollectPlan) {
+    // Bấm F9 hai lần liền nhau: lần sau tới trước khi nút kịp khoá.
+    if (collecting.current) return;
+    collecting.current = true;
     setError(null);
     const sum = sumInvoices(selected);
     try {
@@ -177,6 +182,8 @@ function InvoicePaymentScreen({ encounterId, packInvoiceId }: { encounterId: str
       print(result.combined ? { combined: result.combined } : { invoice: result.invoices[0]! });
     } catch (err) {
       setError(errorText(err));
+    } finally {
+      collecting.current = false;
     }
   }
 
@@ -189,6 +196,8 @@ function InvoicePaymentScreen({ encounterId, packInvoiceId }: { encounterId: str
   async function handleSaveDraft(method: PaymentMethod, cashReceived: number | null) {
     setError(null);
     const chosen = new Set(selected.map((i) => i.id));
+    // Ghim lựa chọn hiện tại: các phiếu tải lại lệch nhịp, để mặc định thì có lúc chỉ phiếu về trước được chọn và ô tiền khách đưa bị xoá.
+    setOverrides(Object.fromEntries(payable.map((i) => [i.id, chosen.has(i.id)])));
     const bodies = payable
       .filter((i) => chosen.has(i.id) || i.pendingPaymentMethod !== null)
       .map((i) => ({
@@ -399,7 +408,7 @@ function InvoicePaymentScreen({ encounterId, packInvoiceId }: { encounterId: str
                   sum={sumInvoices(selected)}
                   selectionKey={selected.map((i) => i.id).join(',')}
                   methods={paymentMethods.filter((m) => m.code !== 'WALLET')}
-                  walletBalance={walletBalance}
+                  wallet={walletOption(walletQuery.data, { failed: walletQuery.isError, methodActive: paymentMethods.some((m) => m.code === 'WALLET'), canTopUp: canTopUpWallet })}
                   mixedEnabled={mixedEnabled}
                   canTopUp={canTopUpWallet}
                   initialMethod={drafted?.pendingPaymentMethod ?? null}
@@ -434,7 +443,7 @@ function InvoicePaymentScreen({ encounterId, packInvoiceId }: { encounterId: str
           icon={Wallet}
           title="Nạp tiền & thu ngay"
           rows={[
-            { label: 'Nạp vào ví (tiền mặt)', value: formatVnd(topUpPlan.amount) },
+            { label: 'Nạp vào ví', value: formatVnd(topUpPlan.amount), sub: methodName(topUpPlan.method) },
             { label: selected.length > 1 ? `Thu ${selected.length} phiếu` : 'Thu phiếu', value: formatVnd(sumInvoices(selected).due), sub: selected.map((i) => i.invoiceNo).join(', ') },
           ]}
           note="Tiền nạp trừ ngay vào ví rồi thu luôn, không sửa lại được."

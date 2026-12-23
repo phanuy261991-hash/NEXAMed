@@ -119,13 +119,19 @@ const login = async (username, password) => (await call('POST', '/auth/login', n
     return { drugGroupCode, routeCode, ingredients: [{ activeIngredientCode, strengthValue: 500000, strengthUnitCode: 'MG' }] };
   };
   let drugId = null;
+  // Nạp ví bằng chuyển khoản cần quỹ ngân hàng mặc định.
+  if (!(await api('GET', '/cash-accounts')).items.some((a) => a.type === 'BANK' && a.isDefault && a.isActive)) {
+    await api('POST', '/cash-accounts', { name: `KIEM346 Quỹ ngân hàng ${stamp}`, type: 'BANK', bankName: 'KIEM346', bankAccountNo: `0${stamp}`, openingBalanceAt: new Date().toISOString(), isDefault: true });
+  }
   const v1 = await newVisit('Tiền mặt gộp');
   const v2 = await newVisit('Ví thiếu', 100000);
   const v3 = await newVisit('Thu từng phần', 100000);
   const v4 = await newVisit('Bỏ dịch vụ');
+  const v6 = await newVisit('Chưa có ví');
+  const v7 = await newVisit('Phím tắt');
   check(
     'dữ liệu thử: mỗi lượt có 2 phiếu chờ thu 150.000 + 250.000',
-    [v1, v2, v3, v4].every((v) => v.inv.SERVICE?.dueAmount === 150000 && v.inv.PARACLINICAL?.dueAmount === 250000 && v.inv.SERVICE.status === 'UNPAID'),
+    [v1, v2, v3, v4, v6, v7].every((v) => v.inv.SERVICE?.dueAmount === 150000 && v.inv.PARACLINICAL?.dueAmount === 250000 && v.inv.SERVICE.status === 'UNPAID'),
   );
 
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
@@ -317,20 +323,115 @@ const login = async (username, password) => (await call('POST', '/auth/login', n
     await page.locator('#invoice-custom-topup').fill('200000');
     check('2: nạp ít hơn phần thiếu → khoá nút, nói mức tối thiểu', (await btn(/và thu$/).isDisabled()) && (await text(panel)).includes('Nạp ít nhất 300.000 đ'));
     await btn('300.000 đ', panel).click();
+    const by = panel.getByRole('group', { name: 'Nạp bằng' });
+    check('2: "Nạp bằng" mặc định tiền mặt, không có Ví tạm ứng', (await btn('Tiền mặt', by).getAttribute('aria-pressed')) === 'true' && !(await text(by)).includes('Ví tạm ứng'), await text(by));
+    await btn('Chuyển khoản', by).click();
+    await sweep('vi-nap-chuyen-khoan');
     await btn('Nạp 300.000 đ và thu').click();
     await passShift();
     const confirm = page.getByRole('dialog', { name: 'Nạp tiền & thu ngay' });
     await confirm.waitFor({ timeout: 10000 });
     await shot('nap-va-thu');
+    check('2: hộp xác nhận nêu phương thức nạp đã chọn', (await text(confirm)).includes('Chuyển khoản') && !(await text(confirm)).includes('iền mặt'), await text(confirm));
     await btn('Nạp và thu', confirm).click();
     await panel.getByRole('status').waitFor({ timeout: 20000 });
     const now = await invoicesOf(v2.id);
     const wallet2 = await api('GET', `/wallet?patientId=${v2.patientId}`).catch(() => null);
+    const topUp = (await api('GET', `/wallet/transactions?patientId=${v2.patientId}&limit=20`)).items.find((i) => i.type === 'TOPUP' && i.amount === 300000);
+    const voucher = (await api('GET', '/cash-vouchers?limit=20')).items.find((i) => i.voucherNo === topUp?.voucherNo);
+    const account = (await api('GET', '/cash-accounts')).items.find((i) => i.id === voucher?.cashAccountId);
+    check('2: phiếu thu nạp ví ghi Chuyển khoản, vào quỹ ngân hàng', voucher?.paymentMethodCode === 'BANK_TRANSFER' && voucher.amount === 300000 && account?.type === 'BANK', JSON.stringify([topUp?.voucherNo, voucher?.paymentMethodCode, account?.type]));
     check(
       '2: cả 2 phiếu trừ ví 150.000 + 250.000, ví về 0',
       now.SERVICE.payments[0]?.method === 'WALLET' && now.SERVICE.payments[0]?.amount === 150000 && now.PARACLINICAL.payments[0]?.amount === 250000 && (wallet2 === null || wallet2.balance === 0),
       JSON.stringify([now.SERVICE.payments, now.PARACLINICAL.payments, wallet2?.balance]),
     );
+  };
+
+  const noWalletCase = async ({ panel, text, btn, open, sweep, passShift, page }) => {
+    await open(v6);
+    await btn('Ví tạm ứng', panel).click();
+    const t = await text(panel);
+    check('6: chưa có ví vẫn chọn được, thiếu đủ 400.000, không mời trừ hết ví', /Ví còn thiếu 400\.000 đ/.test(t) && !t.includes('Trừ hết ví'), t);
+    await sweep('chua-co-vi');
+    await btn('Nạp 400.000 đ và thu').click();
+    await passShift();
+    await btn('Nạp và thu', page.getByRole('dialog', { name: 'Nạp tiền & thu ngay' })).click();
+    await panel.getByRole('status').waitFor({ timeout: 20000 });
+    const wallet = await api('GET', `/wallet?patientId=${v6.patientId}`);
+    const now = await invoicesOf(v6.id);
+    check('6: tự tạo ví, nạp 400.000 rồi trừ hết, 2 phiếu đã thu', wallet?.status === 'ACTIVE' && wallet.balance === 0 && wallet.totalToppedUp === 400000 && now.SERVICE.status === 'PAID' && now.PARACLINICAL.status === 'PAID', JSON.stringify(wallet));
+    // Tất toán rồi mở lượt khác: nút mờ kèm lý do.
+    await api('POST', '/wallet/settle', { patientId: v6.patientId, reason: 'KIEM346', version: wallet.version });
+    await api('POST', `/billing/invoices/${v6.id}/revert-payment`, { invoiceId: now.SERVICE.id, reason: 'KIEM346', version: now.SERVICE.version });
+    await open(v6, `?invoiceId=${now.SERVICE.id}`);
+    check('6: ví đã tất toán → nút mờ, nói chỗ mở lại', (await btn('Ví tạm ứng', panel).isDisabled()) && (await text(panel)).includes('đã tất toán'), await text(panel));
+  };
+
+  const keyboardCase = async ({ page, cash, cashIs, panel, text, btn, open, sweep, passShift, shot }) => {
+    const pays = [];
+    page.on('request', (r) => r.method() === 'POST' && /\/pay-batch$/.test(r.url()) && pays.push(r.url()));
+    await open(v7);
+    const press = (key) => page.keyboard.press(key);
+    const picked = async (name) => (await btn(name, panel).getAttribute('aria-pressed')) === 'true';
+    const boxes = await Promise.all(['Tiền mặt', 'Chuyển khoản', 'Ví tạm ứng'].map((n) => btn(n, panel).boundingBox()));
+    check('7: ba nút phương thức một hàng, cao 48px', boxes.every((b) => Math.round(b.height) === 48 && b.y === boxes[0].y), JSON.stringify(boxes.map((b) => [b.width, b.height, b.y])));
+    await press('F3');
+    const byF3 = await picked('Chuyển khoản');
+    await press('F4');
+    const byF4 = await picked('Ví tạm ứng');
+    await press('F2');
+    check('7: F3, F4, F2 chọn phương thức; F2 đưa con trỏ vào ô tiền', byF3 && byF4 && (await picked('Tiền mặt')) && (await cash.evaluate((e) => e === document.activeElement)));
+    await page.keyboard.type('300000');
+    await press('F2');
+    await page.keyboard.type('500000');
+    check('7: F2 lần nữa bôi đen số cũ, gõ đè 500.000', await cashIs('500.000'));
+    await press('F7');
+    check('7: F7 = vừa đủ 400.000', await cashIs('400.000'));
+    await btn('Xoá', panel).click();
+    const key200 = btn('Cộng 200.000 đồng', panel);
+    const plain = await key200.evaluate((e) => getComputedStyle(e).backgroundColor);
+    await key200.click();
+    await key200.click();
+    await btn('Cộng 50.000 đồng', panel).click();
+    await page.mouse.move(5, 5);
+    await page.waitForTimeout(250);
+    const tinted = await key200.evaluate((e) => getComputedStyle(e).backgroundColor);
+    check('7: bấm 2 tờ 200.000 và 1 tờ 50.000 → 450.000, hiện ×2 và ×1, ô đổi màu', (await cashIs('450.000')) && (await text(key200)).includes('×2') && (await text(btn('Cộng 50.000 đồng', panel))).includes('×1') && plain !== tinted, `${plain} → ${tinted}`);
+    await sweep('phim-tat');
+    await press('F2');
+    await page.keyboard.type('500000');
+    check('7: tự gõ số thì bỏ số tờ', !(await text(panel)).includes('×'));
+    await press('F1');
+    const help = page.getByRole('dialog', { name: 'Phím tắt màn thanh toán' });
+    await help.waitFor({ timeout: 5000 });
+    await shot('bang-phim-tat');
+    await press('F3');
+    await press('F9');
+    await press('Escape');
+    await help.waitFor({ state: 'detached', timeout: 5000 });
+    check('7: mở bảng phím tắt thì F3, F9 không chạy; Esc đóng', (await picked('Tiền mặt')) && pays.length === 0);
+    await press('F8');
+    await page.waitForFunction(() => document.body.innerText.includes('Đã lưu tạm'), null, { timeout: 8000 });
+    check('7: F8 lưu tạm', (await invoicesOf(v7.id)).SERVICE.pendingCashReceivedAmount === 500000);
+    check('7: lưu tạm xong còn nguyên 500.000 và 2 phiếu', (await cashIs('500.000')) && /Tạm tính 2 phiếu/.test(await text(panel)), await cash.inputValue());
+    await Promise.all([press('F9'), press('F9')]);
+    // Ca 1 đã mở ca thu ngân; chạy riêng ca này thì qua hộp "Mở ca".
+    const quick = await panel.getByRole('status').waitFor({ timeout: 4000 }).then(() => true, () => false);
+    if (!quick) await passShift();
+    await panel.getByRole('status').waitFor({ timeout: 20000 });
+    await press('Enter');
+    check('7: F9 hai lần liền chỉ thu một lần, trả lại 100.000; Enter bấm liền chưa rời màn', pays.length === 1 && /Trả lại khách 100\.000 đ/.test(await text(panel)) && page.url().includes(v7.id), `${pays.length} lần gọi · ${await text(panel)} · ${page.url()}`);
+    await page.waitForTimeout(1200);
+    const prints = await page.evaluate(() => window.__prints.length);
+    await press('Control+p');
+    const paper = page.getByRole('dialog');
+    if (await paper.waitFor({ timeout: 1000 }).then(() => true, () => false)) await paper.locator('button').last().click();
+    check('7: Ctrl+P in lại', await page.waitForFunction((n) => window.__prints.length === n + 1, prints, { timeout: 5000 }).then(() => true, () => false));
+    await page.locator('body').click({ position: { x: 640, y: 700 } });
+    await press('Enter');
+    await page.waitForURL((u) => u.pathname === '/billing', { timeout: 8000 });
+    check('7: Enter về danh sách cần thu', true);
   };
 
   const partialCase = async ({ page, panel, text, waitText, btn, open, passShift }) => {
@@ -480,6 +581,8 @@ const login = async (username, password) => (await call('POST', '/auth/login', n
   try {
     await openCase('ca 1', cashCase); // chạy trước: mở ca thu ngân nếu chưa có
     await Promise.all([openCase('ca 2', topUpCase), openCase('ca 3', partialCase), openCase('ca 4', declineCase)]);
+    // Chia hai lượt: năm trang cùng lúc của một tài khoản dễ chạm giới hạn làm mới phiên.
+    await Promise.all([openCase('ca 6', noWalletCase), openCase('ca 7', keyboardCase)]);
     await openCase('ca 5', drugCase); // chạy riêng: có chốt ca đang mở
     await openCase('lỗi tải', loadErrorCase);
   } finally {

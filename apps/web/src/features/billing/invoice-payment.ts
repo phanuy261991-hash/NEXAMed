@@ -1,4 +1,4 @@
-import type { Invoice, InvoiceSibling, PaymentMethod } from '@nexamed/shared';
+import type { Invoice, InvoiceSibling, PatientWallet, PaymentMethod } from '@nexamed/shared';
 
 /** Logic thuần của màn thanh toán chi tiết hoá đơn (docs/DECISIONS.md #346) — tách khỏi component để kiểm bằng test. Số tiền từng phiếu do máy chủ tính, ở đây chỉ cộng. */
 
@@ -53,8 +53,28 @@ export function topUpSuggestions(shortfall: number): [number, number] {
   return [shortfall, Math.ceil((shortfall + 1) / TOP_UP_STEP) * TOP_UP_STEP];
 }
 
-/** Cách thu đã chọn ở khung thanh toán. `TOP_UP` = nạp thêm tiền mặt vào ví rồi trừ ví ngay. */
-export type CollectPlan = { kind: 'METHOD'; method: PaymentMethod; cashReceived: number | null } | { kind: 'WALLET'; remainderMethod: PaymentMethod | null } | { kind: 'TOP_UP'; amount: number };
+/** Nút "Ví tạm ứng" ở khung thu: `blockedReason` khác `null` thì nút mờ và nói vì sao. */
+export interface WalletOption {
+  balance: number;
+  blockedReason: string | null;
+}
+
+/**
+ * Nút ví luôn hiện (#346): bệnh nhân chưa có ví coi như số dư 0, máy chủ tự tạo ví ở lần nạp đầu.
+ * `wallet` là `undefined` khi chưa tải xong; `null` khi chưa có ví. Phòng khám ngừng dùng phương thức ví thì chỉ người đang có ví mới thấy nút.
+ */
+export function walletOption(wallet: Pick<PatientWallet, 'balance' | 'status'> | null | undefined, opts: { failed: boolean; methodActive: boolean; canTopUp: boolean }): WalletOption | null {
+  if (wallet?.status === 'ACTIVE') return { balance: wallet.balance, blockedReason: null };
+  if (!opts.methodActive) return null;
+  const blocked = (blockedReason: string): WalletOption => ({ balance: 0, blockedReason });
+  if (opts.failed) return blocked('Không tải được ví tạm ứng. Tải lại trang để thử lại.');
+  if (wallet === undefined) return blocked('Đang tải ví tạm ứng.');
+  if (wallet) return blocked('Ví tạm ứng đã tất toán. Mở lại ở tab Ví tạm ứng trong hồ sơ bệnh nhân.');
+  return opts.canTopUp ? { balance: 0, blockedReason: null } : blocked('Bệnh nhân chưa có ví tạm ứng. Nhờ người có quyền nạp ví.');
+}
+
+/** Cách thu đã chọn ở khung thanh toán. `TOP_UP` = nạp thêm vào ví bằng `method` rồi trừ ví ngay. */
+export type CollectPlan = { kind: 'METHOD'; method: PaymentMethod; cashReceived: number | null } | { kind: 'WALLET'; remainderMethod: PaymentMethod | null } | { kind: 'TOP_UP'; amount: number; method: PaymentMethod };
 
 type InvoiceLine = Invoice['lines'][number];
 

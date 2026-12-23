@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { Printer } from '@phosphor-icons/react';
 import type { PrintDocumentType, PrintPaperSize } from '@nexamed/shared';
+import { useHotkeys } from '../hooks/useHotkeys';
 import { Button } from '../ui/Button';
+import { Kbd } from '../ui/Kbd';
 import { PrintPaperDialog } from './PrintPaperDialog';
 import { usePrintPaperChoice } from './print-paper-choice';
 import { useResolvedPrintTemplate } from './print-template.queries';
@@ -20,6 +22,7 @@ export function PrintButton({
   loading,
   disabled,
   className = '',
+  shortcut = false,
   renderTrigger,
 }: {
   documentType: PrintDocumentType;
@@ -29,6 +32,8 @@ export function PrintButton({
   loading?: boolean;
   disabled?: boolean;
   className?: string;
+  /** Ctrl+P bấm nút này thay cho lệnh in trang của trình duyệt — chỉ bật cho MỘT nút in chính của màn hình. */
+  shortcut?: boolean;
   /**
    * Nút bấm tuỳ biến (ví dụ nút icon trong hàng bảng) thay cho `Button` mặc định — vẫn đi qua đúng luồng chọn khổ giấy. `onClick` mở hộp thoại chọn khổ (hoặc in thẳng nếu chứng từ chỉ có 1 khổ).
    */
@@ -46,6 +51,7 @@ export function PrintButton({
   }
 
   const handleClick = () => (options.length > 1 ? setOpen(true) : print(null));
+  useHotkeys(shortcut ? { 'Ctrl+P': loading || disabled ? undefined : handleClick } : {});
 
   return (
     <>
@@ -55,6 +61,7 @@ export function PrintButton({
         <Button type="button" variant={variant} loading={loading} disabled={disabled} className={className} onClick={handleClick}>
           <Printer size={15} weight="bold" aria-hidden="true" />
           {children}
+          {shortcut && <Kbd hint>Ctrl + P</Kbd>}
         </Button>
       )}
       {open && <PrintPaperDialog options={options} onConfirm={print} onCancel={() => setOpen(false)} />}

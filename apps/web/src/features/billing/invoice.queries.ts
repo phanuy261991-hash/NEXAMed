@@ -105,9 +105,6 @@ export interface CollectedPayment {
   combined: CombinedInvoicePrintResponse | null;
 }
 
-/** Mức nạp thêm luôn ghi nhận bằng tiền mặt (khách đưa tại quầy), như luồng nạp nhanh trước #346. */
-const TOP_UP_METHOD = 'CASH';
-
 async function collectPayment(scope: BillingScope, invoices: Pick<Invoice, 'id' | 'version'>[], plan: CollectPlan): Promise<CollectedPayment> {
   const [first] = invoices;
   if (!first) throw new Error('Chưa chọn phiếu cần thu.');
@@ -118,13 +115,13 @@ async function collectPayment(scope: BillingScope, invoices: Pick<Invoice, 'id' 
         ? await markInvoicePaid(scope, { ...target, method: plan.method })
         : plan.kind === 'WALLET'
           ? await payInvoiceWithWallet(scope, { ...target, remainderPaymentMethodCode: plan.remainderMethod ?? undefined })
-          : await topUpAndPayInvoiceWithWallet(scope, { ...target, topUpAmount: plan.amount, topUpPaymentMethodCode: TOP_UP_METHOD });
+          : await topUpAndPayInvoiceWithWallet(scope, { ...target, topUpAmount: plan.amount, topUpPaymentMethodCode: plan.method });
     return { invoices: [paid], combined: null };
   }
   const items = invoices.map((i) => ({ invoiceId: i.id, version: i.version }));
   const combined =
     plan.kind === 'TOP_UP'
-      ? await topUpAndPayInvoiceBatch(scope.encounterId, { invoices: items, topUpAmount: plan.amount, topUpPaymentMethodCode: TOP_UP_METHOD })
+      ? await topUpAndPayInvoiceBatch(scope.encounterId, { invoices: items, topUpAmount: plan.amount, topUpPaymentMethodCode: plan.method })
       : await payInvoiceBatch(scope.encounterId, plan.kind === 'WALLET' ? { invoices: items, method: 'WALLET', remainderPaymentMethodCode: plan.remainderMethod ?? undefined } : { invoices: items, method: plan.method });
   return { invoices: combined.invoices, combined };
 }

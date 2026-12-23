@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { Check, Plus, Sparkle } from '@phosphor-icons/react';
 import type { DiagnosisSuggestionGroup, DiagnosisSuggestionItem } from '@nexamed/shared';
+import { Kbd } from '../../shared/ui/Kbd';
 import { Skeleton } from '../../shared/ui/Skeleton';
 
 export interface DiagnosisSuggestionPanelHandle {
@@ -171,12 +172,6 @@ export const DiagnosisSuggestionPanel = forwardRef<
     </div>
   );
 });
-
-function Kbd({ children }: { children: React.ReactNode }) {
-  return (
-    <kbd className="rounded border border-b-2 border-slate-300 bg-white px-1 text-[11px] font-semibold text-slate-600">{children}</kbd>
-  );
-}
 
 /** Nhãn phân loại lý do gợi ý (chip phân loại, không phải trạng thái thực thể — xem ui-guidelines.md 2.1a ngoại lệ 4). */
 function ReasonChip({ item }: { item: DiagnosisSuggestionItem }) {

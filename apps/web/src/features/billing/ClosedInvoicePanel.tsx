@@ -127,7 +127,7 @@ export function ClosedInvoicePanel({
         </Button>
       )}
       {onPrint && invoice.status !== 'CANCELLED' && (
-        <PrintButton documentType="INVOICE" variant={unpaidCount > 0 ? 'secondary' : 'primary'} onPrint={onPrint} loading={printing} className="min-h-11 w-full">
+        <PrintButton shortcut documentType="INVOICE" variant={unpaidCount > 0 ? 'secondary' : 'primary'} onPrint={onPrint} loading={printing} className="min-h-11 w-full">
           In lại phiếu thu
         </PrintButton>
       )}

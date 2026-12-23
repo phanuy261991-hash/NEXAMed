@@ -228,7 +228,8 @@ export class PatientWalletService {
     }
     const cashAccountId = cashAccountIdInput ?? (await this.resolveVoucherCashAccountId(tx, tenantId, branchId, paymentMethodCode, drawerAccountId, paymentMethods));
     if (!cashAccountId) {
-      throw new BadRequestException('Chưa có quỹ nào để nhận tiền — tạo Quỹ tiền mặt/ngân hàng trước khi nạp tạm ứng.');
+      const isCash = paymentMethods.find((m) => m.code === paymentMethodCode)?.countsAsCash ?? false;
+      throw new BadRequestException(`Chưa có quỹ ${isCash ? 'tiền mặt' : 'ngân hàng'} mặc định để nhận tiền nạp. Tạo quỹ ở Sổ quỹ & Thu chi, hoặc chọn cách nạp khác.`);
     }
     const occurredAt = new Date();
     const voucherNo = await this.businessCodeService.generate(tx, tenantId, actorId, 'WALLET_TOPUP', occurredAt);

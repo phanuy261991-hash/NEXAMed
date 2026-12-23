@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Invoice } from '@nexamed/shared';
 import { SAMPLE_INVOICE } from '../print-template/print-samples';
-import { defaultSelectedIds, groupInvoiceLines, invoiceKindLabel, invoicePath, sortInvoicesForPayment, sumInvoices, topUpSuggestions } from './invoice-payment';
+import { defaultSelectedIds, groupInvoiceLines, invoiceKindLabel, invoicePath, sortInvoicesForPayment, sumInvoices, topUpSuggestions, walletOption } from './invoice-payment';
 
 const inv = (id: string, over: Partial<Invoice> = {}): Invoice => ({ ...SAMPLE_INVOICE, id, status: 'UNPAID', createdAt: `2026-12-22T0${id}:00:00.000Z`, ...over });
 
@@ -25,6 +25,17 @@ describe('invoice-payment (#346)', () => {
       due: 242_000,
     });
     expect(sumInvoices([])).toEqual({ count: 0, gross: 0, discount: 0, due: 0 });
+  });
+
+  it('nút ví: chưa có ví thì coi như 0 đ; hết quyền nạp, ví đã tất toán, chưa tải được thì mờ kèm lý do', () => {
+    const opts = { failed: false, methodActive: true, canTopUp: true };
+    expect(walletOption({ balance: 50_000, status: 'ACTIVE' }, { ...opts, methodActive: false, canTopUp: false })).toEqual({ balance: 50_000, blockedReason: null });
+    expect(walletOption(null, opts)).toEqual({ balance: 0, blockedReason: null });
+    expect(walletOption(null, { ...opts, canTopUp: false })?.blockedReason).toContain('chưa có ví');
+    expect(walletOption({ balance: 0, status: 'CLOSED' }, opts)?.blockedReason).toContain('đã tất toán');
+    expect(walletOption(undefined, opts)?.blockedReason).toContain('Đang tải');
+    expect(walletOption(undefined, { ...opts, failed: true })?.blockedReason).toContain('Không tải được');
+    expect(walletOption(null, { ...opts, methodActive: false })).toBeNull();
   });
 
   it('mức nạp gợi ý: phần thiếu và mức chuẩn luôn lớn hơn phần thiếu', () => {

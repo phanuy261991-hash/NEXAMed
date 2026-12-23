@@ -2,6 +2,15 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 23/12/2026 (phần 4) — Khung thu: ví tạm ứng, lưới tiền mới, phím tắt (#346)
+
+- Nạp thêm vào ví ngay tại khung thu chọn được phương thức nạp (trước đây luôn ghi tiền mặt). Nút "Ví tạm ứng" luôn hiện, kể cả khi bệnh nhân chưa có ví; không dùng được thì mờ kèm lý do.
+- API: câu báo thiếu quỹ khi nạp ví nói rõ thiếu quỹ tiền mặt hay quỹ ngân hàng. Không migration.
+- Lưới 9 mệnh giá mới có số tờ đã bấm; phím tắt F1–F4, F7–F9, Ctrl+P, Enter. Thu xong còn phiếu chờ thì "Thu tiếp" là nút chính.
+- Sửa lỗi có sẵn: bấm "Lưu tạm" khi có nhiều phiếu thì ô tiền khách đưa bị xoá (các phiếu tải lại lệch nhịp nên lựa chọn đổi trong chốc lát); nay ghim lựa chọn trước khi lưu.
+- Dùng chung: `useHotkeys`, `Kbd`, `ShortcutHelpDialog`; `PrintButton` thêm `shortcut`.
+- Test: API 2936; Chrome LAN thanh toán: mọi ca đạt (ca 2 chạy lại riêng vì trang tải quá 30 giây ở lượt đầy đủ), thêm ca nạp chuyển khoản, chưa có ví, bàn phím. Chưa có trong `0.10.3`.
+
 ## 23/12/2026 (phần 3) — Bảng kiểu mới, đợt 2 nhóm Kho (#340)
 
 - Mọi bảng ở Quản lý kho (danh sách, chi tiết, form soạn phiếu, khung kiểm nhận/xử lý/nhận lại hàng, nhãn thuốc, báo cáo kho) sang kiểu mới. Bảng quá 7 cột được gộp thành ô hai dòng, không bỏ thông tin; bảng nhập liệu kẻ ô đầy đủ.

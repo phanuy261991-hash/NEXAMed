@@ -1,47 +1,42 @@
 import { formatVndPlain } from '../format/currency';
 import { DENOMINATIONS } from './DenominationCounter';
 
-/** Dải màu mảnh bên trái phím, gợi màu tờ tiền thật để thu ngân nhận ra nhanh. */
-const NOTE_COLOR: Record<number, string> = {
-  500_000: 'bg-cyan-600',
-  200_000: 'bg-rose-400',
-  100_000: 'bg-emerald-600',
-  50_000: 'bg-pink-400',
-  20_000: 'bg-blue-500',
-  10_000: 'bg-amber-500',
-  5_000: 'bg-indigo-400',
-  2_000: 'bg-stone-400',
-  1_000: 'bg-violet-300',
-};
-
+/** Ba hàng theo cỡ tờ tiền: tờ lớn hay dùng thì cao và nổi, tờ nhỏ thấp và chìm. */
+const ROW_CLASS = [
+  'min-h-[54px] border-transparent bg-brand-teal-tint text-base font-semibold text-brand-teal-active',
+  'min-h-[46px] border-slate-300 bg-white text-[15px] font-medium text-slate-900',
+  'min-h-11 border-transparent bg-slate-100 text-sm font-medium text-slate-600',
+];
+const PICKED_CLASS = 'border-transparent bg-brand-teal/30 font-semibold text-brand-teal-active';
 const KEY_CLASS =
-  'relative flex min-h-11 items-center justify-center overflow-hidden rounded-md border bg-white text-sm font-medium tabular-nums transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50';
+  'relative rounded-lg border tabular-nums transition-[background-color,filter] hover:brightness-95 active:bg-brand-teal active:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50';
+
+/** Số tờ đã bấm của từng mệnh giá. */
+export type NoteCounts = Partial<Record<number, number>>;
 
 /**
- * Bàn phím mệnh giá cho ô tiền mặt khách đưa (docs/DECISIONS.md #346, thay dãy pill cũ): lưới 4 cột đều nhau gồm "Vừa đủ", đủ 9 mệnh giá và "Xoá".
- * Bấm mệnh giá là CỘNG DỒN vào `value` (khách đưa 2 tờ 200.000 thì bấm 2 lần). Component thuần, dùng chung `DENOMINATIONS` với `DenominationCounter`.
+ * Lưới 9 mệnh giá cho ô tiền mặt khách đưa (docs/DECISIONS.md #346): mỗi lần bấm là thêm một tờ, ô đã bấm đổi màu và hiện số tờ.
+ * Component thuần: nơi dùng giữ tổng tiền và `counts`; tự gõ số, "Vừa đủ" hoặc "Xoá" thì đặt `counts` về rỗng.
  */
-export function CashTenderPad({ value, exactAmount, onChange }: { value: number; exactAmount: number; onChange: (next: number | undefined) => void }) {
+export function CashTenderPad({ counts, onAdd }: { counts: NoteCounts; onAdd: (denomination: number) => void }) {
   return (
-    <div role="group" aria-label="Mệnh giá tiền khách đưa" className="grid grid-cols-4 gap-1.5">
-      <button type="button" onClick={() => onChange(exactAmount)} className={`${KEY_CLASS} col-span-2 border-brand-teal text-brand-teal hover:bg-brand-teal-tint`}>
-        Vừa đủ
-      </button>
-      {DENOMINATIONS.map((denom) => (
-        <button
-          key={denom}
-          type="button"
-          onClick={() => onChange(value + denom)}
-          aria-label={`Cộng ${formatVndPlain(denom)} đồng`}
-          className={`${KEY_CLASS} border-slate-300 pl-1 text-slate-900 hover:border-blue-400 hover:bg-slate-50 active:bg-slate-100`}
-        >
-          <span className={`absolute inset-y-0 left-0 w-1 ${NOTE_COLOR[denom] ?? 'bg-slate-300'}`} aria-hidden="true" />
-          {formatVndPlain(denom)}
-        </button>
-      ))}
-      <button type="button" onClick={() => onChange(undefined)} disabled={value === 0} className={`${KEY_CLASS} border-slate-300 text-rose-700 hover:border-rose-300 hover:bg-rose-50 disabled:cursor-not-allowed disabled:text-slate-400 disabled:hover:border-slate-300 disabled:hover:bg-white`}>
-        Xoá
-      </button>
+    <div role="group" aria-label="Mệnh giá tiền khách đưa" className="grid grid-cols-3 gap-2">
+      {DENOMINATIONS.map((denom, i) => {
+        const count = counts[denom] ?? 0;
+        const row = ROW_CLASS[Math.floor(i / 3)]!;
+        return (
+          <button
+            key={denom}
+            type="button"
+            onClick={() => onAdd(denom)}
+            aria-label={`Cộng ${formatVndPlain(denom)} đồng${count > 0 ? `, đã bấm ${count} tờ` : ''}`}
+            className={`${KEY_CLASS} ${count > 0 ? `${row.split(' ')[0]} text-[15px] ${PICKED_CLASS}` : row}`}
+          >
+            {formatVndPlain(denom)}
+            {count > 0 && <span className="absolute right-2 top-0.5 text-xs font-semibold">×{count}</span>}
+          </button>
+        );
+      })}
     </div>
   );
 }
