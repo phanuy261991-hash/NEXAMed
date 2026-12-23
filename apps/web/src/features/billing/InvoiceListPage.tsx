@@ -4,12 +4,15 @@ import { ArrowCounterClockwise, Bank, CaretLeft, CaretRight, ClockCounterClockwi
 import type { CashierShiftDetail } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
+import { useRowCursor } from '../../shared/hooks/useRowCursor';
 import { useInfiniteScrollSentinel } from '../../shared/hooks/useInfiniteScrollSentinel';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { DataTable } from '../../shared/ui/DataTable';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { InfiniteListFooter, InfiniteScrollTail } from '../../shared/ui/InfiniteListFooter';
+import { InputKeyHint } from '../../shared/ui/Kbd';
+import { RowCursorHint } from '../../shared/ui/RowCursorHint';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { selectionColumn } from '../../shared/ui/selection-column';
 import { SelectionToolbar } from '../../shared/ui/SelectionToolbar';
@@ -69,6 +72,11 @@ export function InvoiceListPage() {
   const totals = pages[0];
   const itemIds = items.map((i) => i.invoiceId);
   const rowSelection = useRowSelection(itemIds);
+  function openInvoice(invoiceId: string) {
+    const item = items.find((i) => i.invoiceId === invoiceId);
+    if (item) navigate(item.encounterId ? `/billing/${item.encounterId}?invoiceId=${invoiceId}` : `/billing/pack/${invoiceId}`);
+  }
+  const { cursorKey, searchProps } = useRowCursor({ keys: itemIds, onOpen: openInvoice });
   const hasNextPage = listQuery.hasNextPage;
   const loadMore = () => {
     if (hasNextPage && !listQuery.isFetchingNextPage) void listQuery.fetchNextPage();
@@ -166,12 +174,14 @@ export function InvoiceListPage() {
         <div className="relative min-w-[220px] max-w-sm flex-1">
           <MagnifyingGlass size={15} weight="regular" aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
+            {...searchProps}
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Tìm theo tên, mã bệnh nhân, mã phiếu thu..."
-            className="w-full rounded-md border border-slate-300 py-1.5 pl-8 pr-3 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+            className="w-full text-ellipsis rounded-md border border-slate-300 py-1.5 pl-8 pr-10 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
           />
+          {search === '' && <InputKeyHint>F3</InputKeyHint>}
         </div>
 
         {/* "Chốt ca" hiện bất cứ khi nào đang có ca mở, không phụ thuộc "Yêu cầu mở ca trước khi
@@ -285,6 +295,7 @@ export function InvoiceListPage() {
           ariaLabel="Danh sách thu ngân"
           rows={items}
           getRowKey={(item) => item.invoiceId}
+          cursorKey={cursorKey}
           rowClassName={(item) => (rowSelection.isSelected(item.invoiceId) ? 'bg-blue-50' : undefined)}
           columns={[
             selectionColumn<(typeof items)[number]>(rowSelection, (item) => item.invoiceId, (item) => item.fullName),
@@ -343,7 +354,7 @@ export function InvoiceListPage() {
               cell: (item) => (
                 <button
                   type="button"
-                  onClick={() => navigate(item.encounterId ? `/billing/${item.encounterId}?invoiceId=${item.invoiceId}` : `/billing/pack/${item.invoiceId}`)}
+                  onClick={() => openInvoice(item.invoiceId)}
                   className={
                     item.status === 'UNPAID'
                       ? 'rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700'
@@ -364,6 +375,7 @@ export function InvoiceListPage() {
               isFetchingNextPage={listQuery.isFetchingNextPage}
               isLoadMoreError={isLoadMoreError}
               onRetry={() => void listQuery.fetchNextPage()}
+              hint={<RowCursorHint action={tab === 'UNPAID' ? 'thu tiền' : 'mở phiếu'} />}
             />
           }
         />

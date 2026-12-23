@@ -299,7 +299,7 @@ export function ReceptionListPage() {
                     </button>
                   ))}
                 </div>
-                <CollapsibleSearch value={search} onChange={setSearch} placeholder="Tìm tên, mã LK, SĐT..." ariaLabel="Tìm lượt khám" />
+                <CollapsibleSearch value={search} onChange={setSearch} placeholder="Tìm tên, mã LK, SĐT..." ariaLabel="Tìm lượt khám" hotkey="F3" />
               </div>
 
               {visibleItems.length === 0 ? (

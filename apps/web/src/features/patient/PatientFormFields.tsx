@@ -9,6 +9,7 @@ import { useAdultNationalIdRequiredQuery } from '../clinic/clinic.queries';
 import { useProvincesQuery, useWardsQuery } from '../geo/geo.queries';
 import { Combobox, withLegacyValueOption, type ComboboxOption } from '../../shared/ui/Combobox';
 import { DateInput } from '../../shared/ui/DateInput';
+import { InputKeyHint } from '../../shared/ui/Kbd';
 
 /** Khớp `ADULT_AGE_THRESHOLD` trong `packages/shared/src/patient.ts` (docs/DECISIONS.md #035). */
 const ADULT_AGE_THRESHOLD = 18;
@@ -186,7 +187,7 @@ export function PatientFormFields({
   /**
    * Icon "Tìm kiếm khách hàng" cạnh ô Mã bệnh nhân (Sprint 5) — CHỈ truyền từ `ReceptionIntakeForm.tsx`
    * (mở `PatientSearchDialog`). Không truyền = không hiện icon (Thêm/Sửa bệnh nhân không cần tìm
-   * "bệnh nhân khác" trong lúc đang xem/sửa đúng 1 hồ sơ).
+   * "bệnh nhân khác" trong lúc đang xem/sửa đúng 1 hồ sơ). Nơi truyền phải tự gắn phím F3.
    */
   onSearchPatient?: () => void;
 }) {
@@ -248,13 +249,16 @@ export function PatientFormFields({
         <div className={fieldGridClassName}>
           <Field id="patientCode" label="Mã bệnh nhân">
             <div className="flex items-center gap-1.5">
-              <input
-                id="patientCode"
-                readOnly
-                disabled
-                value={patientCode ?? ''}
-                className={readOnlyInputClassName}
-              />
+              <div className="relative min-w-0 flex-1">
+                <input
+                  id="patientCode"
+                  readOnly
+                  disabled
+                  value={patientCode ?? ''}
+                  className={readOnlyInputClassName}
+                />
+                {onSearchPatient && !patientCode && <InputKeyHint>F3</InputKeyHint>}
+              </div>
               {onSearchPatient && (
                 <button
                   type="button"

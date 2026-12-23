@@ -95,7 +95,7 @@ export function PatientSearchDialog({
             <label htmlFor="search-fullname" className="mb-1 block text-sm font-semibold text-slate-800">
               Họ tên
             </label>
-            <input id="search-fullname" value={fullName} onChange={(e) => setFullName(e.target.value)} className={inputClassName} />
+            <input id="search-fullname" autoFocus value={fullName} onChange={(e) => setFullName(e.target.value)} className={inputClassName} />
           </div>
           <div className="min-w-40 flex-1">
             <label htmlFor="search-phone" className="mb-1 block text-sm font-semibold text-slate-800">

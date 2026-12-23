@@ -18,6 +18,7 @@ import {
   type Icon,
 } from '@phosphor-icons/react';
 import type { ReceptionListItem } from '@nexamed/shared';
+import { useHotkeys } from '../../shared/hooks/useHotkeys';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { Button } from '../../shared/ui/Button';
 import { InsuranceBadge } from '../insurance-card/InsuranceBadge';
@@ -162,6 +163,10 @@ export function ReceptionDoctorQueuePage() {
     }
   }
 
+  // F9 gọi đúng thẻ đang đứng đầu cột "Đang chờ" (theo từ khoá đang lọc), nhãn phím nằm trên thẻ đó.
+  const nextWaiting = mineFiltered[0] ?? poolFiltered[0];
+  useHotkeys({ F9: nextWaiting && !startConsultationMutation.isPending ? () => void handleStart(nextWaiting) : undefined });
+
   return (
     <div className="flex h-full flex-col gap-3 p-4">
       <h1 className="sr-only">Hàng đợi khám</h1>
@@ -277,6 +282,7 @@ export function ReceptionDoctorQueuePage() {
                     warningMinutes={warningMinutes}
                     onStart={() => void handleStart(item)}
                     onCancel={() => setCancellingItem(item)}
+                    hotkey={item === nextWaiting ? 'F9' : undefined}
                   />
                 ))}
               </div>
@@ -296,6 +302,7 @@ export function ReceptionDoctorQueuePage() {
                     warningMinutes={warningMinutes}
                     onStart={() => void handleStart(item)}
                     onCancel={() => setCancellingItem(item)}
+                    hotkey={item === nextWaiting ? 'F9' : undefined}
                   />
                 ))}
               </div>

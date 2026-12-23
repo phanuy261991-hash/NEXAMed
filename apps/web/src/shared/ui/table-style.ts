@@ -31,6 +31,9 @@ export const TABLE_BODY_ROW_HOVER_CLASS = 'hover:bg-slate-50';
 /** Hàng đang chọn: nền xanh nhạt. */
 export const TABLE_ROW_SELECTED_CLASS = 'bg-blue-50';
 
+/** Hàng đang chọn bằng bàn phím (`useRowCursor`): thêm vạch xanh mép trái để khác hàng được tích chọn. */
+export const TABLE_ROW_CURSOR_CLASS = 'bg-blue-50 shadow-[inset_3px_0_0_var(--color-blue-600)]';
+
 /** Dòng tổng ở chân bảng: kẻ đậm phía trên, nền nhạt. */
 export const TABLE_FOOT_ROW_CLASS = 'border-t-2 border-slate-300 bg-slate-50 font-semibold text-slate-900';
 

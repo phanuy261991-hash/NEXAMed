@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useWindowedRows } from '../hooks/useWindowedRows';
 import { buildGridColumns, type GridColumn } from './grid-columns';
-import { TABLE_BODY_ROW_HOVER_CLASS, TABLE_FRAME_CLASS, TABLE_HEAD_ROW_CLASS, bodyCellClass, headCellClass, type CellAlign } from './table-style';
+import { TABLE_BODY_ROW_HOVER_CLASS, TABLE_FRAME_CLASS, TABLE_HEAD_ROW_CLASS, TABLE_ROW_CURSOR_CLASS, bodyCellClass, headCellClass, type CellAlign } from './table-style';
 
 export interface WindowedTableColumn<T> {
   key: string;
@@ -25,6 +25,7 @@ export function WindowedTable<T>({
   getRowKey,
   ariaLabel,
   rowClassName,
+  cursorKey = null,
   rowHeight = 60,
 }: {
   columns: readonly WindowedTableColumn<T>[];
@@ -32,10 +33,17 @@ export function WindowedTable<T>({
   getRowKey: (row: T) => string;
   ariaLabel: string;
   rowClassName?: (row: T) => string | undefined;
+  /** Khoá của hàng đang chọn bằng bàn phím (`useRowCursor`), tự cuộn vào khung nhìn. */
+  cursorKey?: string | null;
   /** Chiều cao ước lượng, cũng là chiều cao tối thiểu của hàng; chiều cao thật được đo khi dựng. */
   rowHeight?: number;
 }) {
   const win = useWindowedRows(rows.length, rowHeight);
+  const { scrollToIndex } = win;
+  const cursorIndex = cursorKey === null ? -1 : rows.findIndex((row) => getRowKey(row) === cursorKey);
+  useEffect(() => {
+    if (cursorIndex >= 0) scrollToIndex(cursorIndex);
+  }, [cursorIndex, scrollToIndex]);
   const grid = buildGridColumns(columns.map((c) => c.width), { gapPx: 0, paddingXPx: 0 });
   return (
     <div className={`${TABLE_FRAME_CLASS} min-h-0 flex-1`}>
@@ -59,8 +67,9 @@ export function WindowedTable<T>({
                     data-index={vr.index}
                     role="row"
                     aria-rowindex={vr.index + 2}
+                    aria-current={vr.index === cursorIndex || undefined}
                     style={{ ...win.rowStyle(vr.start), gridTemplateColumns: grid.template, minHeight: rowHeight }}
-                    className={`grid items-center border-b border-slate-200 text-sm ${TABLE_BODY_ROW_HOVER_CLASS} ${rowClassName?.(row) ?? ''}`}
+                    className={`grid items-center border-b border-slate-200 text-sm ${vr.index === cursorIndex ? TABLE_ROW_CURSOR_CLASS : TABLE_BODY_ROW_HOVER_CLASS} ${rowClassName?.(row) ?? ''}`}
                   >
                     {columns.map((c) => (
                       <div key={c.key} role="cell" className={bodyCellClass(c.align ?? 'left', `min-w-0 font-medium text-slate-900 ${c.truncate ? 'truncate' : ''}`)}>

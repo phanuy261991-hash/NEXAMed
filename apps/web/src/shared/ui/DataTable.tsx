@@ -5,6 +5,7 @@ import {
   TABLE_FOOT_ROW_CLASS,
   TABLE_FRAME_CLASS,
   TABLE_HEAD_ROW_CLASS,
+  TABLE_ROW_CURSOR_CLASS,
   bodyCellClass,
   bodyRowClass,
   entryCellClass,
@@ -44,6 +45,8 @@ export interface DataTableProps<T> {
   onRowClick?: (row: T) => void;
   /** Khoá của hàng đang chọn (nền xanh nhạt). */
   selectedKey?: string | null;
+  /** Khoá của hàng đang chọn bằng bàn phím (`useRowCursor`), tự cuộn vào khung nhìn. */
+  cursorKey?: string | null;
   /** Class thêm theo hàng (ví dụ mờ đi khi đã ngưng dùng). */
   rowClassName?: (row: T) => string | undefined;
   /** Dòng tổng ở chân bảng: khoá cột → nội dung. Cột không khai để trống. */
@@ -66,6 +69,11 @@ export interface DataTableProps<T> {
   bottomBar?: ReactNode;
 }
 
+/** Hàm cố định để React chỉ gọi lại khi hàng khác được chọn. */
+function scrollRowIntoView(row: HTMLTableRowElement | null) {
+  row?.scrollIntoView({ block: 'nearest' });
+}
+
 export function DataTable<T>({
   columns,
   rows,
@@ -73,6 +81,7 @@ export function DataTable<T>({
   ariaLabel,
   onRowClick,
   selectedKey,
+  cursorKey,
   rowClassName,
   footer,
   empty,
@@ -117,10 +126,13 @@ export function DataTable<T>({
             )}
             {rows.map((row) => {
               const key = getRowKey(row);
+              const isCursor = cursorKey === key;
               return (
                 <tr
                   key={key}
-                  className={bodyRowClass({ selected: selectedKey === key, clickable, extra: rowClassName?.(row) })}
+                  ref={isCursor ? scrollRowIntoView : undefined}
+                  aria-current={isCursor || undefined}
+                  className={bodyRowClass({ selected: isCursor || selectedKey === key, clickable, extra: [isCursor && `scroll-mt-12 ${TABLE_ROW_CURSOR_CLASS}`, rowClassName?.(row)].filter(Boolean).join(' ') })}
                   onClick={clickable ? () => onRowClick(row) : undefined}
                   onKeyDown={clickable ? (event) => onKeyDown(event, row) : undefined}
                   tabIndex={clickable ? 0 : undefined}

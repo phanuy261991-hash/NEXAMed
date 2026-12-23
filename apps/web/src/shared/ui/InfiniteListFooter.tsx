@@ -41,6 +41,7 @@ export function InfiniteListFooter({
   isFetchingNextPage,
   isLoadMoreError,
   onRetry,
+  hint,
 }: {
   loaded: number;
   /** Tổng số dòng khớp bộ lọc hiện tại (của CẢ NGÀY, lấy từ máy chủ) — không phải số dòng đã tải. */
@@ -50,6 +51,8 @@ export function InfiniteListFooter({
   /** Lô kế tiếp tải lỗi — các dòng đã có vẫn giữ nguyên. */
   isLoadMoreError: boolean;
   onRetry: () => void;
+  /** Gợi ý phím tắt giữa dải (`RowCursorHint`). */
+  hint?: ReactNode;
 }) {
   const fmt = (n: number) => n.toLocaleString('vi-VN');
   let status: ReactNode;
@@ -75,6 +78,7 @@ export function InfiniteListFooter({
   return (
     <div className="flex flex-shrink-0 items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-4 py-2 text-xs text-slate-500">
       {status}
+      {hint}
       <span className="flex items-center gap-3">
         {isLoadMoreError && (
           <Button type="button" variant="danger" onClick={onRetry} className="px-2.5 py-0.5 text-xs">

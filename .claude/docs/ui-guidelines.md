@@ -209,7 +209,9 @@ Chủ dự án yêu cầu: form "Thêm mới" phải có thêm nút lưu xong KH
 
 `shared/ui/CashTenderPad.tsx` — lưới 3×3 theo cỡ tờ tiền; bấm là cộng thêm một tờ, ô đã bấm đổi màu và hiện "×số tờ". "Vừa đủ" và "Xoá" là nút chữ cạnh nhãn ô tiền. Dùng cho mọi ô "Tiền khách đưa", không viết lưới mệnh giá mới. Bố cục bảng + khung thao tác 380px chỉ chia hai cột từ `xl` (1280px); hẹp hơn thì xếp dọc, cột tiền của bảng không được bị khuất.
 
-**Phím tắt**: khai báo bằng `shared/hooks/useHotkeys.ts` (tự bỏ qua khi mở hộp thoại, giữ phím, đang gõ dấu), không tự viết `keydown`. Gợi ý phím trên nút dùng `<Kbd hint>` (ẩn ở màn cảm ứng); nút hẹp thì để chữ nhỏ ở góc, không cho xuống dòng. F1 mở `ShortcutHelpDialog`. Không dùng phím trình duyệt cần (F5, F11, F12, Ctrl+số); không đặt phím cho thao tác huỷ/hoàn/xoá. Phím ghi tiền phải chống bấm hai lần.
+**Không lạm dụng phím tắt** (chủ dự án chốt 2026-12-23): chỉ đặt phím khi thao tác lặp lại nhiều lần mỗi ca và phím giúp nhanh hơn rõ rệt. Việc làm một vài lần mỗi ca (mở ca, chốt ca, xuất Excel, tạo phiếu thu/chi) thì không đặt. Không thêm nút mới chỉ để có chỗ gắn phím. Nhãn phím đã hiện đủ trên nút thì không cần bảng F1. Phân vân thì bỏ.
+
+**Phím tắt**: khai báo bằng `shared/hooks/useHotkeys.ts` (tự bỏ qua khi mở hộp thoại, giữ phím, đang gõ dấu), không tự viết `keydown`. Gợi ý phím trên nút dùng `<Kbd hint>` (ẩn ở màn cảm ứng); nút hẹp thì để chữ nhỏ ở góc, không cho xuống dòng. F1 mở `ShortcutHelpDialog`. Nghĩa chung: F3 vào ô tìm, F8 lưu nháp, F9 việc chính, Ctrl+P in. Danh sách mở dòng cả ngày thì dùng `useRowCursor` (F3, ↑ ↓, Enter) kèm `cursorKey` của bảng và `RowCursorHint`; ô tìm đang trống hiện `InputKeyHint` sát mép phải trong ô, không đặt nhãn lơ lửng ngoài ô. Phím của hộp thoại: `useHotkeys(map, dialogRef)`. Việc khó sửa lại (hoàn tất khám) thì phím mở hộp xác nhận. Không dùng phím trình duyệt cần (F5, F11, F12, Ctrl+số); không đặt phím cho thao tác huỷ/hoàn/xoá. Phím ghi tiền phải chống bấm hai lần.
 
 ### 4.11. `GrowthChart` + khung màn khám thu gọn được (chốt 2026-12-10, `docs/DECISIONS.md` #333)
 

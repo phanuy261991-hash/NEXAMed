@@ -43,11 +43,14 @@ import { useAutoCollapseSidebar } from '../../shared/layout/sidebar.context';
 import { ApiError, isNetworkError } from '../../shared/api/client';
 import { clearOfflineDraft, readOfflineDraft, writeOfflineDraft } from '../../shared/offline-draft-storage';
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
+import { useHotkeys } from '../../shared/hooks/useHotkeys';
 import { useOnlineRetry } from '../../shared/hooks/useOnlineRetry';
 import { formatClockTime } from '../../shared/format/time';
 import { ActionMenu } from '../../shared/ui/ActionMenu';
 import { InsuranceBadge } from '../insurance-card/InsuranceBadge';
 import { Button } from '../../shared/ui/Button';
+import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
+import { Kbd } from '../../shared/ui/Kbd';
 import { InfoPill } from '../../shared/ui/InfoPill';
 import { formatWeightKg } from '../../shared/format/weight';
 import { BirthHistoryConsultCard } from '../birth-history/BirthHistoryCard';
@@ -276,6 +279,8 @@ export function EncounterConsultationPage() {
   /** Popup "Hoàn tất khám thành công" — cùng khuôn popup "Tiếp nhận thành công" (`ReceptionIntakeForm.tsx`), theo yêu cầu chủ dự án. */
   const [showCompleteSuccessDialog, setShowCompleteSuccessDialog] = useState(false);
   /** #085 "Khách bỏ về" ngay tại màn khám — bác sĩ đang khám dở phát hiện khách đã rời đi. */
+  /** Hỏi lại trước khi hoàn tất, chỉ khi bấm bằng phím F9 (bấm nút thì hoàn tất ngay). */
+  const [confirmCompleteOpen, setConfirmCompleteOpen] = useState(false);
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   /** "Trả về hàng chờ" ngay tại màn khám — trước đây phải quay ra "Hàng đợi khám" mới trả được,
    * theo yêu cầu chủ dự án (lỗ hổng thao tác thật phát hiện lúc dùng thử). */
@@ -899,6 +904,17 @@ export function EncounterConsultationPage() {
       if (err instanceof ApiError && err.code === 'VACCINATION_ORDER_DRAFT_PENDING') setActiveTabId('section-tiem');
     }
   }
+
+  const savingDraft = saveClinicalNoteMutation.isPending || updatePatientMutation.isPending;
+  useHotkeys(
+    query.isSuccess && canEditDraft
+      ? {
+          F8: savingDraft ? undefined : () => void handleSaveDraft(),
+          // Chưa có chẩn đoán chính thì không hỏi, để `handleComplete` báo thiếu ngay.
+          F9: savingDraft || completeMutation.isPending ? undefined : () => (diagnoses.some((d) => d.type === 'PRIMARY') ? setConfirmCompleteOpen(true) : void handleComplete()),
+        }
+      : {},
+  );
 
   if (query.isPending) {
     return (
@@ -1601,14 +1617,16 @@ export function EncounterConsultationPage() {
               <Button
                 type="button"
                 variant="secondary"
-                loading={saveClinicalNoteMutation.isPending || updatePatientMutation.isPending}
+                loading={savingDraft}
                 onClick={() => void handleSaveDraft()}
               >
                 Lưu
+                <Kbd hint>F8</Kbd>
               </Button>
               <Button type="button" loading={completeMutation.isPending} onClick={() => void handleComplete()}>
                 <CheckCircle size={15} weight="bold" aria-hidden="true" />
                 Hoàn tất khám
+                <Kbd hint>F9</Kbd>
               </Button>
             </>
           )}
@@ -1648,6 +1666,33 @@ export function EncounterConsultationPage() {
             retry();
           }}
           onClose={() => setBreakGlassPrompt(null)}
+        />
+      )}
+
+      {confirmCompleteOpen && (
+        <ConfirmDialog
+          icon={CheckCircle}
+          title="Hoàn tất khám"
+          rows={[{ label: 'Bệnh nhân', value: patient.fullName }]}
+          note="Sau khi hoàn tất, chẩn đoán và ghi chú khám chỉ sửa được bằng đính chính."
+          onClose={() => setConfirmCompleteOpen(false)}
+          actions={
+            <>
+              <Button type="button" variant="secondary" onClick={() => setConfirmCompleteOpen(false)}>
+                Huỷ
+              </Button>
+              <Button
+                type="button"
+                autoFocus
+                onClick={() => {
+                  setConfirmCompleteOpen(false);
+                  void handleComplete();
+                }}
+              >
+                Hoàn tất khám
+              </Button>
+            </>
+          }
         />
       )}
 

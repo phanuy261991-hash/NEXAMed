@@ -19,5 +19,5 @@ export function useWindowedRows(count: number, estimateRowHeight: number, oversc
   });
   const containerStyle: CSSProperties = { height: virtualizer.getTotalSize(), position: 'relative', width: '100%' };
   const rowStyle = (start: number): CSSProperties => ({ position: 'absolute', top: 0, left: 0, width: '100%', transform: `translateY(${start}px)` });
-  return { scrollRef, rows: virtualizer.getVirtualItems(), containerStyle, rowStyle, measureRow: virtualizer.measureElement };
+  return { scrollRef, rows: virtualizer.getVirtualItems(), containerStyle, rowStyle, measureRow: virtualizer.measureElement, scrollToIndex: virtualizer.scrollToIndex };
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ComponentProps } from 'react';
 import { Archive, Eye, Pill } from '@phosphor-icons/react';
 import { ApiError } from '../../shared/api/client';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
@@ -9,7 +9,10 @@ import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { TwoOptionToggle } from '../../shared/ui/TwoOptionToggle';
 import { formatVnd } from '../../shared/format/currency';
+import { InputKeyHint } from '../../shared/ui/Kbd';
+import { RowCursorHint } from '../../shared/ui/RowCursorHint';
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
+import { useRowCursor } from '../../shared/hooks/useRowCursor';
 import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { WindowedTable } from '../../shared/ui/WindowedTable';
 import { getVietnamTodayDateString } from '../appointment/schedule-grid.utils';
@@ -29,7 +32,7 @@ function formatDateTime(iso: string): string {
  * trợ sẵn từ GĐ3 (#163) nhưng chưa có trang web nào dùng tới — chỉ cần nối UI, không cần API mới.
  * Mặc định lọc đúng hôm nay (giờ Việt Nam), không có bộ lọc khoảng ngày (chưa được yêu cầu).
  */
-function DispensedTodayPane() {
+function DispensedTodayPane({ searchProps }: { searchProps: ComponentProps<'input'> }) {
   const [q, setQ] = useState('');
   const debouncedQ = useDebouncedValue(q, 300);
   const [viewingIssueId, setViewingIssueId] = useState<string | null>(null);
@@ -43,13 +46,17 @@ function DispensedTodayPane() {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2.5">
       <div className="flex flex-shrink-0 flex-wrap items-center gap-2.5 px-1">
-        <input
-          type="search"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Tìm theo số phiếu, tên, mã bệnh nhân..."
-          className="w-72 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-        />
+        <div className="relative w-72">
+          <input
+            {...searchProps}
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Tìm theo số phiếu, tên, mã bệnh nhân..."
+            className="w-full text-ellipsis rounded-md border border-slate-300 py-2 pl-3 pr-10 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+          />
+          {q === '' && <InputKeyHint>F3</InputKeyHint>}
+        </div>
       </div>
 
       {listQuery.isError && (
@@ -120,6 +127,7 @@ export function DispenseQueuePage() {
 
   const listQuery = useDispenseQueueQuery({ q: debouncedQ.trim() || undefined, includeOlder });
   const items = listQuery.data?.items ?? [];
+  const { cursorKey, searchProps } = useRowCursor({ keys: tab === 'pending' ? items.map((i) => i.prescriptionId) : [], onOpen: setDispensingPrescriptionId });
 
   return (
     <div className="flex h-full flex-col gap-2.5 p-3">
@@ -137,22 +145,31 @@ export function DispenseQueuePage() {
       </div>
 
       {tab === 'dispensed' ? (
-        <DispensedTodayPane />
+        <DispensedTodayPane searchProps={searchProps} />
       ) : (
         <>
       <div className="flex flex-shrink-0 flex-wrap items-center gap-2.5 px-1">
-        <input
-          type="search"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Tìm theo tên, SĐT, mã bệnh nhân..."
-          className="w-72 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-        />
+        <div className="relative w-72">
+          <input
+            {...searchProps}
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Tìm theo tên, SĐT, mã bệnh nhân..."
+            className="w-full text-ellipsis rounded-md border border-slate-300 py-2 pl-3 pr-10 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+          />
+          {q === '' && <InputKeyHint>F3</InputKeyHint>}
+        </div>
         {q.trim() === '' && (
           <label className="flex items-center gap-1.5 text-sm font-medium text-slate-600">
             <input type="checkbox" checked={includeOlder} onChange={(e) => setIncludeOlder(e.target.checked)} className="h-4 w-4 rounded border-slate-300" />
             Hiện cả đơn cũ hơn 30 ngày
           </label>
+        )}
+        {items.length > 0 && (
+          <span className="ml-auto">
+            <RowCursorHint action="phát thuốc" />
+          </span>
         )}
       </div>
 
@@ -177,6 +194,7 @@ export function DispenseQueuePage() {
           ariaLabel="Hàng đợi phát thuốc"
           rows={items}
           getRowKey={(item) => item.prescriptionId}
+          cursorKey={cursorKey}
           columns={[
             { key: 'encounter', header: 'Lượt khám · ký lúc', width: 200, cell: (item) => <TwoLineCell main={item.encounterNo} sub={formatDateTime(item.signedAt)} /> },
             { key: 'patient', header: 'Bệnh nhân', width: { min: 220, fr: 1 }, cell: (item) => <TwoLineCell main={item.patientFullName} sub={item.patientCode} /> },

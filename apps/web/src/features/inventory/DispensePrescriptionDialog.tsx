@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle, Pill, Plus, Trash, X } from '@phosphor-icons/react';
 import type { InvoiceType, StockIssueLineInput } from '@nexamed/shared';
@@ -8,12 +8,14 @@ import { PrescriptionKindChip } from '../../shared/ui/PrescriptionKindChip';
 import { PrescriptionNationalCode } from '../../shared/ui/PrescriptionNationalCode';
 import { Combobox } from '../../shared/ui/Combobox';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
+import { Kbd } from '../../shared/ui/Kbd';
 import { ModalHeader } from '../../shared/ui/ModalHeader';
 import { SelectionCheckbox } from '../../shared/ui/SelectionCheckbox';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { formatVnd } from '../../shared/format/currency';
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
+import { useHotkeys } from '../../shared/hooks/useHotkeys';
 import { useActorDepartmentId, useDataScope, useHasPermission } from '../auth/usePermission';
 import { useDrugsQuery } from '../drug/drug.queries';
 import { DRUG_SEARCH_RESULT_LIMIT, DrugResultLimitHint } from '../drug/DrugResultLimitHint';
@@ -305,12 +307,14 @@ export function DispensePrescriptionDialog({ prescriptionId, onClose, onDispense
   // (đúng thuốc đã kê, khách lấy vượt số kê) — xem cuộc trao đổi nghiệp vụ, chốt trực tiếp.
   const otcResults = (otcSearch.data?.items ?? []).filter((d) => !(lines ?? []).some((l) => l.drugId === d.id && l.prescriptionItemId === null));
   const hasSelectedLine = (lines ?? []).some((l) => l.selected);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useHotkeys({ F9: !success && hasSelectedLine && !createMutation.isPending ? () => void handleSubmit() : undefined }, dialogRef);
   const signedAtLabel = statusQuery.data?.signedAt
     ? new Date(statusQuery.data.signedAt).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })
     : null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4" role="dialog" aria-modal="true" aria-label="Phát thuốc">
+    <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4" role="dialog" aria-modal="true" aria-label="Phát thuốc">
       <div className={`flex max-h-[88vh] w-full flex-col rounded-xl bg-white shadow-xl ${success ? (canPrintLabels ? 'max-w-3xl' : 'max-w-sm') : 'max-w-5xl'}`}>
         {success ? (
           <>
@@ -347,7 +351,7 @@ export function DispensePrescriptionDialog({ prescriptionId, onClose, onDispense
                   Xem hoá đơn →
                 </Button>
               )}
-              <Button type="button" onClick={onClose}>
+              <Button type="button" autoFocus onClick={onClose}>
                 Xong, quay lại hàng đợi
               </Button>
             </div>
@@ -649,6 +653,7 @@ export function DispensePrescriptionDialog({ prescriptionId, onClose, onDispense
                   <Button type="button" variant="success" onClick={() => void handleSubmit()} loading={createMutation.isPending} disabled={!hasSelectedLine}>
                     <CheckCircle size={16} weight="bold" aria-hidden="true" />
                     Xác nhận phát thuốc
+                    <Kbd hint>F9</Kbd>
                   </Button>
                 </div>
               </div>

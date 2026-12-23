@@ -626,7 +626,7 @@ export function PrescriptionPanel({
                   Phát thuốc
                 </Button>
               )}
-              <PrintButton documentType="PRESCRIPTION" variant="primary" onPrint={() => void handlePrint(null)} loading={printMutation.isPending}>
+              <PrintButton documentType="PRESCRIPTION" variant="primary" shortcut onPrint={() => void handlePrint(null)} loading={printMutation.isPending}>
                 {prescription!.documents.length > 1 ? `In tất cả (${prescription!.documents.length} tờ)` : 'In đơn'}
               </PrintButton>
             </div>

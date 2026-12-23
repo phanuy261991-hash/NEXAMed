@@ -1,6 +1,7 @@
 import { CalendarCheck, Clock, Flask, Microscope, PlusCircle, Play, Star, Warning, XCircle, type Icon } from '@phosphor-icons/react';
 import type { DoctorAvailabilityStatus, ReceptionListItem } from '@nexamed/shared';
 import { Button } from '../../shared/ui/Button';
+import { Kbd } from '../../shared/ui/Kbd';
 import { InsuranceBadge } from '../insurance-card/InsuranceBadge';
 
 /**
@@ -123,6 +124,7 @@ export function WaitingCard({
   warningMinutes,
   onStart,
   onCancel,
+  hotkey,
 }: {
   item: ReceptionListItem;
   pool: boolean;
@@ -130,6 +132,8 @@ export function WaitingCard({
   warningMinutes: number;
   onStart: () => void;
   onCancel?: () => void;
+  /** Nhãn phím tắt trên nút gọi khám (nơi gọi tự gắn phím). */
+  hotkey?: string;
 }) {
   const minutes = waitMinutes(item.checkedInAt);
   const overdue = minutes >= warningMinutes;
@@ -194,6 +198,7 @@ export function WaitingCard({
         <Button type="button" variant={pool ? 'secondary' : 'primary'} className="px-3" loading={loading} onClick={onStart}>
           {pool ? <PlusCircle size={13} weight="bold" aria-hidden="true" /> : <Play size={13} weight="bold" aria-hidden="true" />}
           {pool ? 'Gọi khám' : 'Bắt đầu khám'}
+          {hotkey && <Kbd hint>{hotkey}</Kbd>}
         </Button>
         {onCancel && (
           <Button type="button" variant="danger" className="flex-shrink-0 px-2.5" onClick={onCancel} aria-label="Hủy khám" title="Hủy khám">

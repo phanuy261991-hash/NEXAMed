@@ -13,3 +13,12 @@ export function Kbd({ children, hint = false }: { children: ReactNode; hint?: bo
   }
   return <kbd className="rounded border border-b-2 border-slate-300 bg-white px-1 font-sans text-[11px] font-semibold text-slate-600">{children}</kbd>;
 }
+
+/** Gợi ý phím nằm trong ô, sát mép phải (cha phải `relative`). Chỉ hiện khi ô đang trống. */
+export function InputKeyHint({ children }: { children: ReactNode }) {
+  return (
+    <span className="pointer-events-none absolute right-2 top-1/2 flex -translate-y-1/2 text-slate-500">
+      <Kbd hint>{children}</Kbd>
+    </span>
+  );
+}

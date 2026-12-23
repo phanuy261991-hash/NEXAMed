@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CalendarCheck, CalendarX, CheckCircle, DotsThreeVertical, Plus, Prohibit, Trash, UserPlus, Warning } from '@phosphor-icons/react';
 import type { EncounterServiceItemInput, PatientDetail, PatientSummary } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
@@ -47,6 +47,8 @@ import { NoticeRow } from '../../shared/ui/NoticeRow';
 import { createInsuranceCard, uploadInsuranceCardPhoto } from '../insurance-card/insurance-card.api';
 import type { InsuranceCardDraft } from '../insurance-card/insurance-card-view';
 import { ReceptionInsuranceBlock } from '../insurance-card/ReceptionInsuranceBlock';
+import { useHotkeys } from '../../shared/hooks/useHotkeys';
+import { Kbd } from '../../shared/ui/Kbd';
 import { PatientSearchDialog } from './PatientSearchDialog';
 import { resolvePrices } from '../pricing/pricing.api';
 import { useResolvedPriceQuery } from '../pricing/pricing.queries';
@@ -543,6 +545,11 @@ export function ReceptionIntakeForm({
     Object.keys(birthErrors).length === 0 &&
     routingComplete;
 
+  useHotkeys({
+    F3: duplicates === null ? () => setSearchDialogOpen(true) : undefined,
+    F9: canSubmit && duplicates === null && !submitting ? () => void submit(false) : undefined,
+  });
+
   function buildVitalsPayload() {
     return {
       pulse: toNumber(vitals.pulse),
@@ -577,8 +584,12 @@ export function ReceptionIntakeForm({
     return created.id;
   }
 
+  /** Khoá cả chuỗi bước lưu (dò trùng, hồ sơ, thẻ, tiếp nhận): `submitting` nhả giữa các bước nên bấm nhanh hai lần từng tạo hai lượt khám. */
+  const submitLock = useRef(false);
+
   async function submit(confirmDuplicate: boolean) {
-    if (serviceLines.length === 0 || !routingComplete) return;
+    if (serviceLines.length === 0 || !routingComplete || submitLock.current) return;
+    submitLock.current = true;
     setError(null);
     try {
       const patientId = await resolvePatientId(confirmDuplicate);
@@ -664,6 +675,8 @@ export function ReceptionIntakeForm({
       }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Có lỗi xảy ra, vui lòng thử lại.');
+    } finally {
+      submitLock.current = false;
     }
   }
 
@@ -1362,6 +1375,7 @@ export function ReceptionIntakeForm({
         </Button>
         <Button type="button" disabled={!canSubmit || duplicates !== null} loading={submitting} onClick={() => void submit(false)}>
           {mode === 'direct' ? 'Lưu tiếp nhận' : 'Xác nhận tiếp nhận'}
+          <Kbd hint>F9</Kbd>
         </Button>
       </div>
 
@@ -1373,6 +1387,7 @@ export function ReceptionIntakeForm({
             <p className="mb-6 text-sm text-slate-700">Tiếp nhận thành công</p>
             <Button
               type="button"
+              autoFocus
               className="w-full"
               onClick={() => {
                 setShowSuccessDialog(false);

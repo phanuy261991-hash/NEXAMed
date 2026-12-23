@@ -2,6 +2,14 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 23/12/2026 (phần 5) — Phím tắt cho 6 màn dùng cả ngày (#346)
+
+- Khám bệnh, Hàng đợi khám, Tiếp nhận, Bệnh nhân trong ngày, Thu ngân, Phát thuốc có phím tắt, nhãn phím hiện ngay trên nút hoặc trong ô tìm (ẩn ở màn cảm ứng). Thu ngân và Phát thuốc chọn dòng được bằng ↑ ↓ rồi Enter.
+- Sửa lỗi có sẵn: bấm "Lưu tiếp nhận" hai lần nhanh tạo hai lượt khám, vì nút nhả khoá giữa các bước lưu; nay khoá cả chuỗi bước.
+- Mở hộp tìm bệnh nhân ở Tiếp nhận thì con trỏ vào sẵn ô Họ tên; tiếp nhận xong hoặc phát thuốc xong bấm Enter để đi tiếp.
+- Dùng chung: `useRowCursor`, `RowCursorHint`, `InputKeyHint`; `DataTable`/`WindowedTable` thêm `cursorKey`; `CollapsibleSearch` thêm `hotkey`; `useHotkeys` nhận `dialogRef` cho phím của hộp thoại và nhận ra cả hộp thoại cũ chưa khai `role`.
+- Test: web 1154; Chrome LAN: phím tắt 23/23 (kịch bản mới hotkeys-check.cjs), bảng tiền và bảng kho 0 lỗi, phím màn thanh toán 16/16. Chỉ đổi web, không migration, chưa có trong `0.10.3`.
+
 ## 23/12/2026 (phần 4) — Khung thu: ví tạm ứng, lưới tiền mới, phím tắt (#346)
 
 - Nạp thêm vào ví ngay tại khung thu chọn được phương thức nạp (trước đây luôn ghi tiền mặt). Nút "Ví tạm ứng" luôn hiện, kể cả khi bệnh nhân chưa có ví; không dùng được thì mờ kèm lý do.
