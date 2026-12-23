@@ -341,7 +341,7 @@ Chủ dự án thấy bảng cũ khó nhìn (tiêu đề lệch dữ liệu, đ�
 - **Cùng lề trong**: ô tiêu đề và ô dữ liệu cùng padding ngang 16px, dọc 10px, để chữ thẳng cột với tiêu đề.
 - **Đường kẻ rõ**: kẻ hàng `#e2e8f0` (`border-slate-200`), viền ngoài `#cbd5e1` (`border-slate-300`), bo 8px; hàng rê chuột nền xám nhạt, hàng đang chọn nền xanh nhạt. KHÔNG kẻ dọc (trừ bảng nhập liệu, mục 9i).
 - **Tiêu đề**: nền `bg-slate-100`, chữ 13px semibold `text-slate-700`, KHÔNG viết hoa (đổi từ `text-xs uppercase` ở mục 9), viền dưới xanh 2px (giữ), cố định khi cuộn (9g). Bảng lưới của báo cáo (`ReportGridTable`) cũng 13px, KHÔNG viết hoa (22/12/2026, #345) nhưng giữ nền trắng.
-- **Ô hai dòng** (dòng chính semibold, dòng phụ xám 13px) thay cho nhiều cột hẹp; TỐI ĐA 7 cột; chữ dài cắt bằng dấu ba chấm kèm tooltip; cột mã/ngày/trạng thái không xuống dòng.
+- **Ô hai dòng** (dòng chính semibold, dòng phụ xám 13px) thay cho nhiều cột hẹp; TỐI ĐA 7 cột; chữ dài cắt bằng dấu ba chấm kèm tooltip; cột mã/ngày/trạng thái không xuống dòng. Cột `truncate` của `DataTable` BẮT BUỘC có `widthClassName`, thiếu thì cột co về rất hẹp và cắt cụt chữ. Tên thuốc ở danh mục thuốc không cắt bớt (xuống dòng), tránh nhầm hai thuốc tên gần giống.
 - **Số/tiền**: canh phải, chữ số đều nhau (`tabular-nums`), dòng tổng ở chân bảng có đường kẻ đậm `border-t-2`, nền `slate-50`.
 - **Giữ nguyên**: cột "Thao tác" luôn có (canh phải; nút "Xem" đầu tiên, mục 9), chữ dữ liệu `font-medium` (9d), nhãn trạng thái nền đặc, thanh cuộn ẩn (`scroll-hover`), cột mã theo 3 nhóm ở mục 9.
 

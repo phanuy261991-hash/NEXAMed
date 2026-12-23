@@ -7,6 +7,7 @@ import { DRUG_MANAGE_PERMISSIONS } from '../auth/admin-permissions';
 import { Button } from '../../shared/ui/Button';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import { Combobox } from '../../shared/ui/Combobox';
+import { DataTable } from '../../shared/ui/DataTable';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { Skeleton } from '../../shared/ui/Skeleton';
@@ -14,7 +15,7 @@ import { EmptyState } from '../../shared/ui/EmptyState';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { SaveFlashBanner } from '../../shared/ui/SaveFlashBanner';
 import { ModalHeader } from '../../shared/ui/ModalHeader';
-import { SelectionCheckbox } from '../../shared/ui/SelectionCheckbox';
+import { selectionColumn } from '../../shared/ui/selection-column';
 import { SelectionToolbar } from '../../shared/ui/SelectionToolbar';
 import { useRowSelection } from '../../shared/hooks/useRowSelection';
 import { useSaveFlash } from '../../shared/hooks/useSaveFlash';
@@ -131,66 +132,43 @@ export function WarehousePane() {
       {query.isSuccess && items.length === 0 && <EmptyState icon={WarehouseIcon} title="Chưa có kho nào" description="Mỗi tenant tự động có 1 Kho chính khi khởi tạo." />}
 
       {query.isSuccess && items.length > 0 && (
-        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white">
-          <div className="scroll-hover h-full overflow-y-auto">
-            <table className="w-full border-collapse text-sm">
-              <thead className="sticky top-0 z-10">
-                <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                  <th className="w-10 px-4 py-2.5 text-center">
-                    <SelectionCheckbox
-                      checked={rowSelection.allLoadedSelected}
-                      indeterminate={rowSelection.someLoadedSelected}
-                      onChange={rowSelection.toggleAll}
-                      ariaLabel="Chọn tất cả"
-                    />
-                  </th>
-                  <th className="w-32 px-4 py-2.5 text-center">Mã</th>
-                  <th className="px-4 py-2.5 text-left">Tên kho</th>
-                  {multiBranch && <th className="w-52 px-4 py-2.5 text-left">Chi nhánh</th>}
-                  <th className="px-4 py-2.5 text-left">Khoa/Phòng quản lý</th>
-                  <th className="w-32 px-4 py-2.5 text-center">Kho mặc định</th>
-                  <th className="w-32 px-4 py-2.5 text-center">Trạng thái</th>
-                  {canManage && <th className="w-20 px-4 py-2.5 text-center">Thao tác</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((warehouse) => (
-                  <tr key={warehouse.id} className={`border-b border-slate-200 last:border-0 ${warehouse.isActive ? '' : 'opacity-50'}`}>
-                    <td className="px-4 py-2 text-center">
-                      <SelectionCheckbox checked={rowSelection.isSelected(warehouse.id)} onChange={() => rowSelection.toggle(warehouse.id)} ariaLabel={`Chọn ${warehouse.name}`} />
-                    </td>
-                    <td className="px-4 py-2 text-center font-semibold text-slate-800">{warehouse.code}</td>
-                    <td className="max-w-[320px] truncate px-4 py-2 text-left font-medium text-slate-900" title={warehouse.name}>{warehouse.name}</td>
-                    {multiBranch && (
-                      <td className="max-w-[208px] px-4 py-2 text-left">
-                        <BranchChip name={warehouse.branchName} />
-                      </td>
-                    )}
-                    <td className="px-4 py-2 text-left text-slate-600">{warehouse.departmentName ?? '—'}</td>
-                    <td className="px-4 py-2 text-center">
-                      {warehouse.isDefault ? <StatusBadge tone="info">Mặc định</StatusBadge> : <span className="text-slate-400">—</span>}
-                    </td>
-                    <td className="px-4 py-2 text-center">
-                      <StatusBadge tone={warehouse.isActive ? 'success' : 'neutral'}>{warehouse.isActive ? 'Đang dùng' : 'Ngưng'}</StatusBadge>
-                    </td>
-                    {canManage && (
-                      <td className="px-4 py-2 text-center">
-                        <div className="flex flex-nowrap items-center justify-center gap-1.5">
-                          <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => setModal({ mode: 'edit', item: warehouse })} />
-                          {warehouse.isActive ? (
-                            <RowActionButton icon={Prohibit} label="Ngưng sử dụng" tone="danger" onClick={() => setDeactivateTarget(warehouse)} />
-                          ) : (
-                            <RowActionButton icon={ArrowCounterClockwise} label="Kích hoạt lại" tone="primary" onClick={() => handleReactivate(warehouse)} />
-                          )}
-                        </div>
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <DataTable
+          fill
+          minWidth={multiBranch ? 900 : 720}
+          ariaLabel="Danh sách kho"
+          rows={items}
+          getRowKey={(w) => w.id}
+          rowClassName={(w) => (w.isActive ? undefined : 'opacity-50')}
+          columns={[
+            selectionColumn<WarehouseSummary>(rowSelection, (w) => w.id, (w) => w.name),
+            { key: 'code', header: 'Mã', align: 'center', nowrap: true, cell: (w) => <span className="font-semibold">{w.code}</span> },
+            { key: 'name', header: 'Tên kho', widthClassName: multiBranch ? 'w-[24%]' : 'w-[34%]', truncate: true, cell: (w) => w.name },
+            ...(multiBranch ? [{ key: 'branch', header: 'Chi nhánh', nowrap: true, cell: (w: WarehouseSummary) => <BranchChip name={w.branchName} /> }] : []),
+            { key: 'department', header: 'Khoa/Phòng quản lý', widthClassName: 'w-[22%]', truncate: true, cell: (w) => w.departmentName ?? '—' },
+            { key: 'default', header: 'Kho mặc định', align: 'center', nowrap: true, cell: (w) => (w.isDefault ? <StatusBadge tone="info">Mặc định</StatusBadge> : <span className="text-slate-400">—</span>) },
+            { key: 'status', header: 'Trạng thái', align: 'center', nowrap: true, cell: (w) => <StatusBadge tone={w.isActive ? 'success' : 'neutral'}>{w.isActive ? 'Đang dùng' : 'Ngưng'}</StatusBadge> },
+            ...(canManage
+              ? [
+                  {
+                    key: 'actions',
+                    header: 'Thao tác',
+                    align: 'right' as const,
+                    nowrap: true,
+                    cell: (w: WarehouseSummary) => (
+                      <div className="flex justify-end gap-1.5">
+                        <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => setModal({ mode: 'edit', item: w })} />
+                        {w.isActive ? (
+                          <RowActionButton icon={Prohibit} label="Ngưng sử dụng" tone="danger" onClick={() => setDeactivateTarget(w)} />
+                        ) : (
+                          <RowActionButton icon={ArrowCounterClockwise} label="Kích hoạt lại" tone="primary" onClick={() => handleReactivate(w)} />
+                        )}
+                      </div>
+                    ),
+                  },
+                ]
+              : []),
+          ]}
+        />
       )}
 
       <SelectionToolbar count={rowSelection.selectedCount} onClear={rowSelection.clear} />

@@ -65,7 +65,7 @@ function check(name, ok, detail) {
   const headers = (await page.locator('thead th').allInnerTexts()).map((t) => t.trim().toUpperCase());
   check('đủ 5 cột Bên thứ nhất/Bên thứ hai/Mức/Nguồn/Thao tác', ['BÊN THỨ NHẤT', 'BÊN THỨ HAI', 'MỨC', 'NGUỒN', 'THAO TÁC'].every((h) => headers.includes(h)), headers.join('|'));
   check('có hơn 600 dòng cặp Bộ Y tế', (await rows.count()) > 600, String(await rows.count()));
-  check('khung cấu hình có 2 công tắc (kiểm tra, chặn ký)', (await page.locator('section[aria-label="Cấu hình kiểm tra tương tác"] input[type=checkbox]').count()) === 2);
+  check('khung cấu hình có 3 công tắc (kiểm tra, cả thuốc đang dùng, chặn ký)', (await page.locator('section[aria-label="Cấu hình kiểm tra tương tác"] input[type=checkbox]').count()) === 3);
   check('dòng chú thích hai tầng nguồn', await page.getByText('phòng khám chỉ tạm tắt được').isVisible());
   check('cặp Bộ Y tế ghi "Bộ Y tế · QĐ 5948"', (await page.getByText('Bộ Y tế · QĐ 5948').count()) > 600);
 

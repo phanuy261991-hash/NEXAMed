@@ -234,6 +234,7 @@ function PackCard({
       key: 'product',
       header: 'Sản phẩm (hãng · nước SX)',
       align: 'center',
+      widthClassName: 'w-[28%]',
       truncate: true,
       cell: (i) => {
         const label = i.product ? productLabel(i.product, productNames) : '—';

@@ -12,6 +12,7 @@ import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { RecordFormNotice } from '../../shared/ui/RecordFormNotice';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { Skeleton } from '../../shared/ui/Skeleton';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { ToggleSwitch } from '../../shared/ui/ToggleSwitch';
 import { describeSaveError } from '../../shared/api/save-error';
@@ -223,13 +224,8 @@ function VaccineProductsSection({ vaccine, canManage, takenDrugIds }: { vaccine:
     {
       key: 'name',
       header: 'Sản phẩm',
-      truncate: true,
-      cell: (p) => (
-        <>
-          <span className="block font-semibold text-slate-900">{p.name}</span>
-          <span className="block text-[13px] text-slate-500">{p.code}</span>
-        </>
-      ),
+      widthClassName: 'w-[38%]',
+      cell: (p) => <TwoLineCell truncate={false} main={p.name} sub={p.code} />,
     },
     { key: 'manufacturer', header: 'Hãng', cell: (p) => (p.manufacturerCode ? manufacturerName(p.manufacturerCode) : '—') },
     { key: 'country', header: 'Nước sản xuất', cell: (p) => (p.countryOfOrigin ? countryName(p.countryOfOrigin) : '—') },

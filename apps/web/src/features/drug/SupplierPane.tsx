@@ -10,6 +10,7 @@ import { Button } from '../../shared/ui/Button';
 import { LabPartnerPriceImportDialog } from '../lab-partner/LabPartnerPriceImportDialog';
 import { useDownloadLabPartnerPriceTemplateMutation, useExportLabPartnerPricesMutation } from '../lab-partner/lab-partner.queries';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
+import { DataTable } from '../../shared/ui/DataTable';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { Skeleton } from '../../shared/ui/Skeleton';
@@ -17,8 +18,9 @@ import { EmptyState } from '../../shared/ui/EmptyState';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { SaveFlashBanner } from '../../shared/ui/SaveFlashBanner';
 import { ModalHeader } from '../../shared/ui/ModalHeader';
-import { SelectionCheckbox } from '../../shared/ui/SelectionCheckbox';
+import { selectionColumn } from '../../shared/ui/selection-column';
 import { SelectionToolbar } from '../../shared/ui/SelectionToolbar';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { useRowSelection } from '../../shared/hooks/useRowSelection';
 import { useSaveFlash } from '../../shared/hooks/useSaveFlash';
 import { useSaveAttempt } from '../../shared/hooks/useSaveAttempt';
@@ -36,6 +38,16 @@ const inputClassName =
 interface ModalState {
   mode: 'create' | 'edit';
   item?: SupplierSummary;
+}
+
+const EMPTY_CELL = <span className="text-slate-400">—</span>;
+
+/** Ô "Còn nợ": `undefined` = chưa có số liệu công nợ; số âm = nhà cung cấp nợ lại phòng khám. */
+function DebtCell({ balance }: { balance: number | undefined }) {
+  if (balance === undefined) return EMPTY_CELL;
+  if (balance === 0) return <span className="font-semibold text-emerald-600">Đã tất toán</span>;
+  if (balance < 0) return <TwoLineCell main={<span className="text-blue-700">{formatVnd(-balance)}</span>} sub="NCC nợ lại" />;
+  return <span className="font-semibold">{formatVnd(balance)}</span>;
 }
 
 /** Nhà cung cấp (Kho Thuốc & Vật tư y tế GĐ1, docs/DECISIONS.md #146) — nay được dùng ở trang riêng
@@ -170,86 +182,83 @@ export function SupplierPane({ variant = 'supplier' }: { variant?: 'supplier' | 
       )}
 
       {query.isSuccess && items.length > 0 && (
-        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white">
-          <div className="scroll-hover h-full overflow-y-auto">
-            <table className="w-full min-w-[1216px] border-collapse text-sm">
-              <thead className="sticky top-0 z-10">
-                <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                  <th className="w-10 px-3 py-2.5 text-center">
-                    <SelectionCheckbox
-                      checked={rowSelection.allLoadedSelected}
-                      indeterminate={rowSelection.someLoadedSelected}
-                      onChange={rowSelection.toggleAll}
-                      ariaLabel="Chọn tất cả"
-                    />
-                  </th>
-                  <th className="w-24 px-3 py-2.5 text-center">Mã</th>
-                  <th className="min-w-[200px] px-3 py-2.5 text-left">{isPartnerView ? 'Tên đối tác' : 'Tên nhà cung cấp'}</th>
-                  {!isPartnerView && <th className="w-28 px-3 py-2.5 text-center">Mã số thuế</th>}
-                  <th className="w-36 px-3 py-2.5 text-center">Điện thoại</th>
-                  <th className="w-40 px-3 py-2.5 text-left">Người liên hệ</th>
-                  {isPartnerView && <th className="w-24 px-3 py-2.5 text-center">Dịch vụ</th>}
-                  {canReadDebt && !isPartnerView && <th className="w-32 px-3 py-2.5 text-center">Tổng mua</th>}
-                  {canReadDebt && <th className="w-32 px-3 py-2.5 text-center">Còn nợ</th>}
-                  <th className="w-28 px-3 py-2.5 text-center">Trạng thái</th>
-                  {(canManage || canReadDebt) && <th className="w-24 px-3 py-2.5 text-center">Thao tác</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((supplier) => {
-                  const debt = debtBySupplierId.get(supplier.id);
-                  return (
-                  <tr key={supplier.id} className={`border-b border-slate-200 last:border-0 ${supplier.isActive ? '' : 'opacity-50'}`}>
-                    <td className="px-3 py-2 text-center">
-                      <SelectionCheckbox checked={rowSelection.isSelected(supplier.id)} onChange={() => rowSelection.toggle(supplier.id)} ariaLabel={`Chọn ${supplier.name}`} />
-                    </td>
-                    <td className="px-3 py-2 text-center font-semibold text-slate-800">{supplier.code}</td>
-                    <td className="px-3 py-2 text-left font-medium text-slate-900">
-                      {supplier.name}
-                      {!isPartnerView && supplier.isLabPartner && <span className="ml-2 rounded bg-brand-teal-tint px-1.5 py-0.5 align-middle text-[11px] font-semibold text-brand-teal">Đối tác XN</span>}
-                    </td>
-                    {!isPartnerView && <td className="whitespace-nowrap px-3 py-2 text-center text-slate-600">{supplier.taxCode ?? '—'}</td>}
-                    <td className="whitespace-nowrap px-3 py-2 text-center text-slate-600">{supplier.phone ?? '—'}</td>
-                    <td className="px-3 py-2 text-left text-slate-600">{supplier.contactName ?? '—'}</td>
-                    {isPartnerView && <td className="px-3 py-2 text-center text-slate-900">{partnerSummaryQuery.isSuccess ? (serviceCountBySupplierId.get(supplier.id) ?? 0) : '—'}</td>}
-                    {canReadDebt && !isPartnerView && <td className="whitespace-nowrap px-3 py-2 text-center font-medium text-slate-900">{debt && debt.totalPurchase > 0 ? formatVnd(debt.totalPurchase) : '—'}</td>}
-                    {canReadDebt && (
-                      <td className="whitespace-nowrap px-3 py-2 text-center">
-                        {!debt || debt.balance === 0 ? (
-                          <span className="font-semibold text-emerald-600">{debt ? 'Đã tất toán' : '—'}</span>
-                        ) : debt.balance < 0 ? (
-                          <span className="font-semibold text-blue-700">
-                            {formatVnd(Math.abs(debt.balance))} <span className="block text-[11px] font-semibold">NCC nợ lại</span>
-                          </span>
-                        ) : (
-                          <span className="font-semibold text-slate-900">{formatVnd(debt.balance)}</span>
-                        )}
-                      </td>
-                    )}
-                    <td className="px-3 py-2 text-center">
-                      <StatusBadge tone={supplier.isActive ? 'success' : 'neutral'}>{supplier.isActive ? 'Đang dùng' : 'Ngưng'}</StatusBadge>
-                    </td>
-                    {(canManage || canReadDebt) && (
-                      <td className="px-3 py-2 text-center">
-                        <div className="flex flex-nowrap items-center justify-center gap-1.5">
-                          {canReadDebt && <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => navigate(`/suppliers/${supplier.id}`)} />}
-                          {canManage && <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => setModal({ mode: 'edit', item: supplier })} />}
-                          {canManage &&
-                            (supplier.isActive ? (
-                              <RowActionButton icon={Prohibit} label="Ngưng sử dụng" tone="danger" onClick={() => setDeactivateTarget(supplier)} />
-                            ) : (
-                              <RowActionButton icon={ArrowCounterClockwise} label="Kích hoạt lại" tone="primary" onClick={() => handleReactivate(supplier)} />
-                            ))}
-                        </div>
-                      </td>
-                    )}
-                  </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <DataTable
+          fill
+          minWidth={isPartnerView ? 860 : 980}
+          ariaLabel={isPartnerView ? 'Danh sách đối tác xét nghiệm' : 'Danh sách nhà cung cấp'}
+          rows={items}
+          getRowKey={(s) => s.id}
+          rowClassName={(s) => (s.isActive ? undefined : 'opacity-50')}
+          columns={[
+            selectionColumn<SupplierSummary>(rowSelection, (s) => s.id, (s) => s.name),
+            { key: 'code', header: 'Mã', align: 'center', nowrap: true, cell: (s) => <span className="font-semibold">{s.code}</span> },
+            {
+              key: 'name',
+              header: isPartnerView ? 'Tên đối tác' : 'Nhà cung cấp · mã số thuế',
+              widthClassName: 'w-[30%]',
+              truncate: true,
+              cell: (s) => (
+                <TwoLineCell
+                  main={
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="truncate" title={s.name}>
+                        {s.name}
+                      </span>
+                      {!isPartnerView && s.isLabPartner && <span className="shrink-0 rounded bg-brand-teal-tint px-1.5 py-0.5 text-[11px] font-semibold text-brand-teal">Đối tác XN</span>}
+                    </span>
+                  }
+                  sub={!isPartnerView && s.taxCode && `MST ${s.taxCode}`}
+                />
+              ),
+            },
+            {
+              key: 'contact',
+              header: 'Liên hệ',
+              widthClassName: 'w-[20%]',
+              truncate: true,
+              cell: (s) => (s.contactName || s.phone ? <TwoLineCell strong={false} main={s.contactName || s.phone} sub={s.contactName && s.phone} /> : EMPTY_CELL),
+            },
+            ...(isPartnerView ? [{ key: 'services', header: 'Dịch vụ', align: 'right' as const, nowrap: true, cell: (s: SupplierSummary) => (partnerSummaryQuery.isSuccess ? (serviceCountBySupplierId.get(s.id) ?? 0) : '—') }] : []),
+            ...(canReadDebt && !isPartnerView
+              ? [
+                  {
+                    key: 'purchase',
+                    header: 'Tổng mua',
+                    align: 'right' as const,
+                    nowrap: true,
+                    cell: (s: SupplierSummary) => {
+                      const total = debtBySupplierId.get(s.id)?.totalPurchase ?? 0;
+                      return total > 0 ? formatVnd(total) : '—';
+                    },
+                  },
+                ]
+              : []),
+            ...(canReadDebt ? [{ key: 'debt', header: 'Còn nợ', align: 'right' as const, nowrap: true, cell: (s: SupplierSummary) => <DebtCell balance={debtBySupplierId.get(s.id)?.balance} /> }] : []),
+            { key: 'status', header: 'Trạng thái', align: 'center', nowrap: true, cell: (s) => <StatusBadge tone={s.isActive ? 'success' : 'neutral'}>{s.isActive ? 'Đang dùng' : 'Ngưng'}</StatusBadge> },
+            ...(canManage || canReadDebt
+              ? [
+                  {
+                    key: 'actions',
+                    header: 'Thao tác',
+                    align: 'right' as const,
+                    nowrap: true,
+                    cell: (s: SupplierSummary) => (
+                      <div className="flex justify-end gap-1.5">
+                        {canReadDebt && <RowActionButton icon={Eye} label="Xem" onClick={() => navigate(`/suppliers/${s.id}`)} />}
+                        {canManage && <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => setModal({ mode: 'edit', item: s })} />}
+                        {canManage &&
+                          (s.isActive ? (
+                            <RowActionButton icon={Prohibit} label="Ngưng sử dụng" tone="danger" onClick={() => setDeactivateTarget(s)} />
+                          ) : (
+                            <RowActionButton icon={ArrowCounterClockwise} label="Kích hoạt lại" tone="primary" onClick={() => handleReactivate(s)} />
+                          ))}
+                      </div>
+                    ),
+                  },
+                ]
+              : []),
+          ]}
+        />
       )}
 
       <SelectionToolbar count={rowSelection.selectedCount} onClear={rowSelection.clear} />

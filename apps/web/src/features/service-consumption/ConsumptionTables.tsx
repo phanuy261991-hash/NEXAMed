@@ -2,25 +2,19 @@ import { Trash } from '@phosphor-icons/react';
 import type { ConsumptionRecordLine, DrugItemType } from '@nexamed/shared';
 import { ITEM_TYPE_SHORT_LABEL } from '../drug/drug-item-type';
 import { formatVnd } from '../../shared/format/currency';
+import { formatDobDisplay } from '../../shared/format/date';
+import { DataTable } from '../../shared/ui/DataTable';
+import { RowActionButton } from '../../shared/ui/RowActionButton';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { unitLabel, useUnitNameByCode } from '../drug/useUnitNameByCode';
 import { removeDraftLine, updateDraftQuantity, type ConsumptionDraftLine } from './consumption-model';
-
-const TH = 'px-2 py-2.5 text-center';
-const HEAD_ROW = 'border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800';
 
 function ItemTypeBadge({ itemType }: { itemType: DrugItemType }) {
   return <StatusBadge tone={itemType === 'MEDICINE' ? 'success' : 'info'}>{ITEM_TYPE_SHORT_LABEL[itemType]}</StatusBadge>;
 }
 
-function ItemCell({ name, code }: { name: string; code: string }) {
-  return (
-    <td className="px-2.5 py-2.5 text-left">
-      <div className="font-semibold text-slate-900">{name}</div>
-      <div className="text-xs text-slate-500">{code}</div>
-    </td>
-  );
-}
+const itemCell = (line: { drugName: string; drugCode: string }) => <TwoLineCell truncate={false} main={line.drugName} sub={line.drugCode} />;
 
 /**
  * Bảng vật tư/thuốc ĐANG SOẠN (định mức hoặc vật tư đã dùng chưa lưu). `showLot` thêm cột Lô với chữ "Tự chọn theo hạn dùng" — lô do máy chủ chọn
@@ -46,81 +40,51 @@ export function ConsumptionDraftTable({
   idPrefix: string;
 }) {
   const unitNameByCode = useUnitNameByCode();
-  const colSpan = showLot ? 6 : 5;
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200">
-      <table className="w-full min-w-[640px] border-collapse text-sm">
-        <thead>
-          <tr className={HEAD_ROW}>
-            <th className="px-2.5 py-2.5 text-left">Vật tư / thuốc</th>
-            <th className={`${TH} w-24`}>Loại</th>
-            {showLot && <th className={`${TH} w-52`}>Lô</th>}
-            <th className={`${TH} w-28`}>Số lượng</th>
-            <th className={`${TH} w-24`}>Đơn vị</th>
-            <th className="w-14 px-2 py-2.5" />
-          </tr>
-        </thead>
-        <tbody>
-          {lines.length === 0 && (
-            <tr>
-              <td colSpan={colSpan} className="px-4 py-6 text-center font-medium italic text-slate-400">
-                {emptyText}
-              </td>
-            </tr>
-          )}
-          {lines.map((l) => (
-            <tr key={l.drugId} className="border-b border-slate-100 last:border-0">
-              <ItemCell name={l.drugName} code={l.drugCode} />
-              <td className="px-2 py-2.5 text-center">
-                <ItemTypeBadge itemType={l.itemType} />
-              </td>
-              {showLot && (
-                <td className="px-2 py-2.5 text-center text-slate-600">
-                  Tự chọn theo hạn dùng
-                  {lotHint && <div className="text-xs text-slate-500">{lotHint}</div>}
-                </td>
-              )}
-              <td className="px-2 py-2.5 text-center">
-                <input
-                  id={`${idPrefix}-qty-${l.drugId}`}
-                  type="text"
-                  inputMode="numeric"
-                  aria-label={`Số lượng ${l.drugName}`}
-                  disabled={disabled}
-                  value={l.quantity}
-                  onChange={(e) => onChange(updateDraftQuantity(lines, l.drugId, e.target.value))}
-                  // Bảng này nằm trong form của màn chứa nó (vd. "Duyệt & trả kết quả"): Enter ở ô số lượng không được gửi form đó.
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') e.preventDefault();
-                  }}
-                  className="w-20 rounded-md border border-slate-300 px-2 py-1.5 text-center text-[15px] font-normal tabular-nums text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-50"
-                />
-              </td>
-              <td className="px-2 py-2.5 text-center text-slate-700">{l.baseUnitCode ? unitLabel(unitNameByCode, l.baseUnitCode) : '—'}</td>
-              <td className="px-2 py-2.5 text-center">
-                {!disabled && (
-                  <button
-                    type="button"
-                    onClick={() => onChange(removeDraftLine(lines, l.drugId))}
-                    aria-label={`Xoá ${l.drugName}`}
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-rose-50 text-rose-600 hover:bg-rose-100"
-                  >
-                    <Trash size={14} aria-hidden="true" />
-                  </button>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      entry
+      minWidth={showLot ? 700 : 560}
+      ariaLabel="Vật tư, thuốc đang soạn"
+      rows={lines}
+      getRowKey={(l) => l.drugId}
+      empty={emptyText}
+      columns={[
+        { key: 'item', header: 'Vật tư / thuốc', cell: itemCell },
+        { key: 'type', header: 'Loại', align: 'center', nowrap: true, cell: (l) => <ItemTypeBadge itemType={l.itemType} /> },
+        ...(showLot ? [{ key: 'lot', header: 'Lô', cell: () => <TwoLineCell strong={false} truncate={false} main="Tự chọn theo hạn dùng" sub={lotHint} /> }] : []),
+        {
+          key: 'quantity',
+          header: 'Số lượng',
+          align: 'right',
+          nowrap: true,
+          cell: (l) => (
+            <input
+              id={`${idPrefix}-qty-${l.drugId}`}
+              type="text"
+              inputMode="numeric"
+              aria-label={`Số lượng ${l.drugName}`}
+              disabled={disabled}
+              value={l.quantity}
+              onChange={(e) => onChange(updateDraftQuantity(lines, l.drugId, e.target.value))}
+              // Bảng này nằm trong form của màn chứa nó (vd. "Duyệt & trả kết quả"): Enter ở ô số lượng không được gửi form đó.
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') e.preventDefault();
+              }}
+              className="w-20 rounded-md border border-slate-300 px-2 py-1.5 text-right text-[15px] font-normal tabular-nums text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-50"
+            />
+          ),
+        },
+        { key: 'unit', header: 'Đơn vị', align: 'center', nowrap: true, cell: (l) => (l.baseUnitCode ? unitLabel(unitNameByCode, l.baseUnitCode) : '—') },
+        {
+          key: 'actions',
+          header: <span className="sr-only">Thao tác</span>,
+          align: 'center',
+          widthClassName: 'w-14',
+          cell: (l) => !disabled && <RowActionButton icon={Trash} label={`Xoá ${l.drugName}`} tone="danger" onClick={() => onChange(removeDraftLine(lines, l.drugId))} />,
+        },
+      ]}
+    />
   );
-}
-
-function formatExpiry(iso: string | null): string {
-  if (!iso) return '';
-  const [y, m, d] = iso.slice(0, 10).split('-');
-  return y && m && d ? `${d}/${m}/${y}` : '';
 }
 
 /**
@@ -130,44 +94,24 @@ function formatExpiry(iso: string | null): string {
 export function ConsumptionRecordTable({ lines, showCost }: { lines: ConsumptionRecordLine[]; showCost: boolean }) {
   const unitNameByCode = useUnitNameByCode();
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200">
-      <table className="w-full min-w-[640px] border-collapse text-sm">
-        <thead>
-          <tr className={HEAD_ROW}>
-            <th className="px-2.5 py-2.5 text-left">Vật tư / thuốc</th>
-            <th className={`${TH} w-24`}>Loại</th>
-            <th className={`${TH} w-52`}>Lô</th>
-            <th className={`${TH} w-28`}>Số lượng</th>
-            <th className={`${TH} w-24`}>Đơn vị</th>
-            {showCost && <th className={`${TH} w-28`}>Giá vốn</th>}
-            {showCost && <th className={`${TH} w-32`}>Thành tiền</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {lines.map((l, index) => (
-            <tr key={`${l.drugId}-${l.batchNo ?? ''}-${index}`} className="border-b border-slate-100 last:border-0">
-              <ItemCell name={l.drugName} code={l.drugCode} />
-              <td className="px-2 py-2.5 text-center">
-                <ItemTypeBadge itemType={l.itemType} />
-              </td>
-              <td className="px-2 py-2.5 text-center text-slate-700">
-                {l.batchNo ? (
-                  <>
-                    {l.batchNo}
-                    {l.expiryDate && <span className="text-slate-500"> · HSD {formatExpiry(l.expiryDate)}</span>}
-                  </>
-                ) : (
-                  <span className="text-slate-500">Không theo lô</span>
-                )}
-              </td>
-              <td className="px-2 py-2.5 text-center font-semibold tabular-nums text-slate-900">{l.quantity}</td>
-              <td className="px-2 py-2.5 text-center text-slate-700">{l.baseUnitCode ? unitLabel(unitNameByCode, l.baseUnitCode) : '—'}</td>
-              {showCost && <td className="px-2 py-2.5 text-center tabular-nums text-slate-700">{l.unitCost === null ? '—' : formatVnd(l.unitCost)}</td>}
-              {showCost && <td className="px-2 py-2.5 text-center font-semibold tabular-nums text-slate-900">{l.unitCost === null ? '—' : formatVnd(l.unitCost * l.quantity)}</td>}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      minWidth={showCost ? 860 : 640}
+      ariaLabel="Vật tư, thuốc đã ghi"
+      rows={lines}
+      getRowKey={(l) => `${l.drugId}-${l.batchNo ?? ''}-${lines.indexOf(l)}`}
+      columns={[
+        { key: 'item', header: 'Vật tư / thuốc', cell: itemCell },
+        { key: 'type', header: 'Loại', align: 'center', nowrap: true, cell: (l) => <ItemTypeBadge itemType={l.itemType} /> },
+        { key: 'lot', header: 'Lô · hạn dùng', nowrap: true, cell: (l) => (l.batchNo ? <TwoLineCell strong={false} main={l.batchNo} sub={l.expiryDate && `HSD ${formatDobDisplay(l.expiryDate.slice(0, 10))}`} /> : <span className="text-slate-600">Không theo lô</span>) },
+        { key: 'quantity', header: 'Số lượng', align: 'right', nowrap: true, cell: (l) => <span className="font-semibold">{l.quantity}</span> },
+        { key: 'unit', header: 'Đơn vị', align: 'center', nowrap: true, cell: (l) => (l.baseUnitCode ? unitLabel(unitNameByCode, l.baseUnitCode) : '—') },
+        ...(showCost
+          ? [
+              { key: 'unitCost', header: 'Giá vốn', align: 'right' as const, nowrap: true, cell: (l: ConsumptionRecordLine) => (l.unitCost === null ? '—' : formatVnd(l.unitCost)) },
+              { key: 'cost', header: 'Thành tiền', align: 'right' as const, nowrap: true, cell: (l: ConsumptionRecordLine) => <span className="font-semibold">{l.unitCost === null ? '—' : formatVnd(l.unitCost * l.quantity)}</span> },
+            ]
+          : []),
+      ]}
+    />
   );
 }

@@ -87,7 +87,7 @@ async function scrollToEnd(page) {
     check('chọn dòng → thanh "Đã chọn 1"', (await page.getByText('Đã chọn 1').count()) > 0);
     await page.locator('tbody tr').nth(2).getByRole('checkbox').uncheck();
     check('bỏ chọn dòng → thanh chọn mất', (await page.getByText('Đã chọn 1').count()) === 0);
-    const secondCode = (await page.locator('tbody tr').nth(1).locator('td').nth(2).innerText()).trim();
+    const secondCode = (await page.locator('tbody tr').nth(1).locator('td').nth(1).innerText()).trim();
     await page.locator('tbody tr').nth(1).getByRole('button', { name: 'Sửa', exact: true }).click();
     const cancel = page.getByRole('button', { name: 'Huỷ', exact: true });
     await cancel.first().waitFor({ timeout: 10000 }).catch(() => {});
@@ -95,7 +95,7 @@ async function scrollToEnd(page) {
     check('bấm Sửa ở một dòng → mở form sửa đúng mặt hàng (ô Mã hàng mang đúng mã)', (await cancel.count()) > 0 && codeInput > 0, secondCode);
     if (await cancel.count()) await cancel.first().click();
     await page.waitForTimeout(500);
-    const firstName = (await page.locator('tbody tr').nth(0).locator('td').nth(3).locator('div').first().innerText()).split(/\r?\n/)[0].trim();
+    const firstName = (await page.locator('tbody tr').nth(0).locator('td').nth(2).locator('div').first().innerText()).split(/\r?\n/)[0].trim();
     await page.locator('tbody tr').nth(0).click();
     await page.waitForTimeout(800);
     check('bấm dòng → mở panel chi tiết của đúng mặt hàng (tên xuất hiện thêm ở panel)', (await page.getByText(firstName, { exact: false }).count()) >= 2, firstName);
@@ -113,7 +113,7 @@ async function scrollToEnd(page) {
     check(`cuộn tới cuối tải đủ ${fmt(total)} dòng`, loaded === total, loaded);
     foot = await footerText(page);
     check('thanh dưới bảng báo đã hiển thị hết', /Đã hiển thị hết|2\.1\d\d \/ 2\.1\d\d/.test(foot) || foot.includes(`${fmt(total)} / ${fmt(total)}`), foot);
-    const codes = await page.$$eval('tbody tr td:nth-child(3)', (tds) => tds.map((t) => t.textContent.trim()));
+    const codes = await page.$$eval('tbody tr td:nth-child(2)', (tds) => tds.map((t) => t.textContent.trim()));
     check('không trùng, không sót mã giữa các lô', new Set(codes).size === codes.length && codes.length === total, `${new Set(codes).size}/${codes.length}`);
     const domCount = await page.evaluate(() => document.querySelectorAll('*').length);
     console.log(`     (DOM khi đã tải đủ ${fmt(total)} dòng: ${fmt(domCount)} phần tử)`);

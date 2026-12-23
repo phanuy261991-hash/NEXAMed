@@ -2,6 +2,15 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 23/12/2026 (phần 6) — Bảng kiểu mới, đợt 3 nhóm Danh mục thuốc (#340)
+
+- Thuốc & Vật tư (danh sách, tồn theo lô, thẻ kho, lịch sử giao dịch, bảng liều mẫu và quy tắc liều), Kho, Nhà cung cấp, Đơn thuốc mẫu, Tương tác thuốc sang kiểu bảng mới. Danh sách thuốc từ 10 cột còn 7 (gộp ô hai dòng, không bỏ thông tin) và có nút "Xem". Tên thuốc không cắt bớt.
+- Bảng danh mục dùng chung (`ReferenceCatalogPane`), bảng giá trong form Dịch vụ khám và bảng vật tư tiêu hao cũng đổi, nên các trang Danh mục dùng chung, Chuyên môn, Cận lâm sàng, Tổ chức và Nhân sự có kiểu mới ở những mục này.
+- Sửa lỗi có sẵn: thẻ kho trong chi tiết thuốc ghi ngày theo giờ UTC dạng năm-tháng-ngày (giao dịch trước 7 giờ sáng lệch một ngày), nay theo giờ Việt Nam kèm giờ phút; tên sản phẩm vắc-xin bị cắt cụt ở "Vắc-xin & lịch tiêm" và cột sản phẩm ở tab Tiêm chủng của bệnh nhân; bảng "Lịch tiêm" có tiêu đề lệch canh với ô và ô số quá hẹp; ô chọn trong form Dịch vụ khám bị cắt chữ ở màn hẹp.
+- Kịch bản kiểm: mới `drug-catalog-table-check.cjs` (chỉ đọc) trên khung chung `lib-table-audit.cjs`; sửa bốn kịch bản cũ lệch với giao diện hoặc dữ liệu hiện tại.
+- Test: web 1154/1154; Chrome LAN: bảng 0 lỗi (thuốc, kho, vắc-xin ở công ty thử; danh mục dùng chung ở công ty mẫu), kiểm soát liều 43/43, vật tư tiêu hao 53/53, tương tác thuốc 24/24, sản phẩm vắc-xin 13/13, thêm nhanh mặt hàng 25/25. Chỉ đổi web, không migration, chưa có trong `0.10.3`.
+- Chưa kiểm được: quy mô trên 2.000 mặt hàng (`drug-catalog-scale-check.cjs` đã sửa theo cột mới nhưng chưa chạy, công ty thử không còn dữ liệu lớn). `supply-catalog-check.cjs` đạt 16/17, phần nhập lại Excel của kịch bản chưa theo hộp nhập nhiều bước.
+
 ## 23/12/2026 (phần 5) — Phím tắt cho 6 màn dùng cả ngày (#346)
 
 - Khám bệnh, Hàng đợi khám, Tiếp nhận, Bệnh nhân trong ngày, Thu ngân, Phát thuốc có phím tắt, nhãn phím hiện ngay trên nút hoặc trong ô tìm (ẩn ở màn cảm ứng). Thu ngân và Phát thuốc chọn dòng được bằng ↑ ↓ rồi Enter.

@@ -5,6 +5,7 @@ import { useHasPermission } from '../auth/usePermission';
 import { Button } from '../../shared/ui/Button';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import { Combobox, withLegacyValueOption } from '../../shared/ui/Combobox';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { Skeleton } from '../../shared/ui/Skeleton';
@@ -13,7 +14,8 @@ import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { SaveFlashBanner } from '../../shared/ui/SaveFlashBanner';
 import { ModalHeader } from '../../shared/ui/ModalHeader';
 import { TagInput } from '../../shared/ui/TagInput';
-import { SelectionCheckbox } from '../../shared/ui/SelectionCheckbox';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
+import { selectionColumn } from '../../shared/ui/selection-column';
 import { CAP_COLOR_META, CAP_COLOR_ORDER, CapColorDot } from '../../shared/ui/SpecimenCapColor';
 import { SelectionToolbar } from '../../shared/ui/SelectionToolbar';
 import { useRowSelection } from '../../shared/hooks/useRowSelection';
@@ -233,6 +235,116 @@ export function ReferenceCatalogPane({
   const itemIds = useMemo(() => items.map((i) => i.id), [items]);
   const rowSelection = useRowSelection(itemIds);
 
+  const hasStatusColumn = compactIngredientTable || DESCRIPTION_STATUS_CATEGORIES.includes(category);
+  const activeLabel = compactIngredientTable ? ['Đang dùng', 'Đã ẩn'] : ['Đang sử dụng', 'Ngưng sử dụng'];
+  const wideTextColumns = [isIngredient, isIngredient || isCrossGroup, showDescriptionColumn].filter(Boolean).length;
+  const textWidth = wideTextColumns === 0 ? 'w-[60%]' : wideTextColumns === 1 ? 'w-[34%]' : 'w-[22%]';
+
+  /** Cột theo từng danh mục; đủ mọi cột vẫn không quá 7 (ui-guidelines 9f). */
+  const columns: DataTableColumn<ReferenceCatalogItem>[] = [selectionColumn(rowSelection, (i) => i.id, (i) => i.name)];
+  if (!isCrossGroup) columns.push({ key: 'code', header: isAbbreviation ? 'Từ viết tắt' : 'Mã', align: 'center', nowrap: true, cell: (i) => <span className="font-semibold">{i.code}</span> });
+  if (showBytColumns) columns.push({ key: 'byt', header: 'Mã BYT', align: 'center', nowrap: true, cell: (i) => i.bytCode ?? '—' });
+  columns.push({
+    key: 'name',
+    header: isAbbreviation ? 'Viết đầy đủ' : isIngredient ? 'Tên hoạt chất' : isCrossGroup ? 'Tên nhóm' : showBytColumns ? 'Tên hiển thị · tên đầy đủ chuẩn' : 'Tên hiển thị',
+    widthClassName: textWidth,
+    truncate: true,
+    cell: (i) => {
+      const name = (
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="truncate" title={i.name}>
+            {i.name}
+          </span>
+          {/* Danh mục có cột "Trạng thái" riêng thì không lặp lại nhãn ở đây. */}
+          {!i.isActive && !hasStatusColumn && <StatusBadge tone="neutral">Đã ẩn</StatusBadge>}
+        </span>
+      );
+      return showBytColumns ? <TwoLineCell main={name} sub={i.fullName} /> : name;
+    },
+  });
+  if (isIngredient) {
+    columns.push(
+      { key: 'atc', header: 'Mã ATC', align: 'center', nowrap: true, cell: (i) => i.atcCode ?? '—' },
+      { key: 'group', header: 'Nhóm dị ứng chéo', widthClassName: textWidth, truncate: true, cell: (i) => (i.crossAllergyGroupCode ? (groupNameByCode.get(i.crossAllergyGroupCode) ?? i.crossAllergyGroupCode) : '—') },
+    );
+  }
+  if (isIngredient || isCrossGroup) columns.push({ key: 'altNames', header: 'Tên khác', widthClassName: textWidth, truncate: true, cell: (i) => i.altNames.join(', ') || '—' });
+  if (category === 'EXAM_TYPE') {
+    columns.push({
+      key: 'prices',
+      header: 'Đơn giá',
+      align: 'center',
+      nowrap: true,
+      cell: (i) =>
+        i.prices && i.prices.length > 0 ? (
+          <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[12px] font-semibold text-blue-700">{i.prices.length} mức giá</span>
+        ) : (
+          <span className="text-slate-400">Chưa có giá</span>
+        ),
+    });
+  }
+  if (category === 'SPECIMEN_TYPE') {
+    columns.push({
+      key: 'capColor',
+      header: 'Màu nắp ống',
+      nowrap: true,
+      cell: (i) =>
+        i.capColor ? (
+          <span className="inline-flex items-center gap-2">
+            <CapColorDot color={i.capColor} size={14} />
+            {CAP_COLOR_META[i.capColor].label}
+          </span>
+        ) : (
+          <span className="text-slate-400">Chưa khai</span>
+        ),
+    });
+  }
+  if (category === 'TECH_SERVICE_CATEGORY') columns.push({ key: 'abbreviation', header: 'Viết tắt', align: 'center', nowrap: true, cell: (i) => i.abbreviation ?? '—' });
+  if (category === 'INCOME_EXPENSE_TYPE') {
+    columns.push({
+      key: 'direction',
+      header: 'Loại',
+      align: 'center',
+      nowrap: true,
+      cell: (i) =>
+        i.direction == null ? (
+          <StatusBadge tone="neutral">Hệ thống</StatusBadge>
+        ) : (
+          <StatusBadge tone={i.direction === 'INCOME' ? 'success' : 'warning'}>{i.direction === 'INCOME' ? 'Thu tiền' : 'Chi tiền'}</StatusBadge>
+        ),
+    });
+  }
+  if (category === 'PRICE_TYPE') columns.push({ key: 'default', header: 'Mặc định', align: 'center', nowrap: true, cell: (i) => (i.isDefault ? <StatusBadge tone="info">Mặc định</StatusBadge> : '—') });
+  if (showDescriptionColumn) columns.push({ key: 'description', header: 'Mô tả', widthClassName: textWidth, truncate: true, cell: (i) => i.description ?? '—' });
+  if (hasStatusColumn) columns.push({ key: 'status', header: 'Trạng thái', align: 'center', nowrap: true, cell: (i) => <StatusBadge tone={i.isActive ? 'success' : 'neutral'}>{i.isActive ? activeLabel[0] : activeLabel[1]}</StatusBadge> });
+  if (!compactIngredientTable) columns.push({ key: 'sortOrder', header: 'Thứ tự', align: 'center', nowrap: true, cell: (i) => i.sortOrder });
+  if (canManage) {
+    columns.push({
+      key: 'actions',
+      header: 'Thao tác',
+      align: 'right',
+      nowrap: true,
+      cell: (item) => (
+        <div className="flex justify-end gap-1.5">
+          {item.isActive && <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => setModal({ mode: 'edit', item })} />}
+          {/* Dòng hệ thống của Loại thu chi (không có chiều) không ẩn được — máy chủ cũng chặn. */}
+          {item.isActive && !(category === 'INCOME_EXPENSE_TYPE' && item.direction == null) && <RowActionButton icon={Trash} label="Xoá" tone="danger" onClick={() => setDeactivateTarget(item)} />}
+          {!item.isActive && (
+            <RowActionButton
+              icon={ArrowCounterClockwise}
+              label="Khôi phục"
+              tone="primary"
+              onClick={() => {
+                setActionError(null);
+                reactivateMutation.mutate({ id: item.id, version: item.version }, { onError: handleActionError });
+              }}
+            />
+          )}
+        </div>
+      ),
+    });
+  }
+
   return (
     <div className="flex h-full flex-col">
       {isTreatmentForm && (
@@ -314,155 +426,16 @@ export function ReferenceCatalogPane({
         <EmptyState icon={MagnifyingGlass} title="Không tìm thấy mục nào" description="Thử từ khoá khác hoặc bỏ bộ lọc tìm kiếm." />
       )}
 
-      {/* Danh sách có thể dài (đơn vị/loại khám/hồ sơ nhân sự...) — bọc riêng vùng cuộn dọc
-          (min-h-0 + overflow-y-auto) thay vì để bảng tự giãn theo nội dung rồi kéo cả trang cuộn
-          theo (tiêu đề cột sẽ trôi mất). Tiêu đề cột dính (sticky) để vẫn thấy khi cuộn sâu — cùng
-          mẫu đã dùng ở `AllergenPane.tsx` (.claude/docs/ui-guidelines.md mục 9g). */}
       {query.isSuccess && items.length > 0 && (
-        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white">
-          <div className="scroll-hover h-full overflow-y-auto">
-            <table className="w-full border-collapse text-sm">
-              <thead className="sticky top-0 z-10">
-                <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                  <th className="w-10 px-4 py-2.5 text-center">
-                    <SelectionCheckbox
-                      checked={rowSelection.allLoadedSelected}
-                      indeterminate={rowSelection.someLoadedSelected}
-                      onChange={rowSelection.toggleAll}
-                      ariaLabel="Chọn tất cả"
-                    />
-                  </th>
-                  {!isCrossGroup && <th className={`${isAbbreviation ? 'w-36' : 'w-24'} px-4 py-2.5 text-center`}>{isAbbreviation ? 'Từ viết tắt' : 'Mã'}</th>}
-                  {showBytColumns && <th className="w-24 px-4 py-2.5 text-center">Mã BYT</th>}
-                  <th className="px-4 py-2.5 text-left">{isAbbreviation ? 'Viết đầy đủ' : isIngredient ? 'Tên hoạt chất' : isCrossGroup ? 'Tên nhóm' : 'Tên hiển thị'}</th>
-                  {isIngredient && <th className="w-28 px-4 py-2.5 text-center">Mã ATC</th>}
-                  {isIngredient && <th className="px-4 py-2.5 text-left">Nhóm dị ứng chéo</th>}
-                  {(isIngredient || isCrossGroup) && <th className="px-4 py-2.5 text-left">Tên khác</th>}
-                  {compactIngredientTable && <th className="w-32 px-4 py-2.5 text-center">Trạng thái</th>}
-                  {showBytColumns && <th className="px-4 py-2.5 text-left">Tên đầy đủ chuẩn</th>}
-                  {category === 'EXAM_TYPE' && <th className="w-32 px-4 py-2.5 text-center">Đơn giá</th>}
-                  {category === 'SPECIMEN_TYPE' && <th className="w-40 px-4 py-2.5 text-center">Màu nắp ống</th>}
-                  {category === 'TECH_SERVICE_CATEGORY' && <th className="w-28 px-4 py-2.5 text-center">Viết tắt</th>}
-                  {category === 'INCOME_EXPENSE_TYPE' && <th className="w-28 px-4 py-2.5 text-center">Loại</th>}
-                  {category === 'PRICE_TYPE' && <th className="w-32 px-4 py-2.5 text-center">Mặc định</th>}
-                  {showDescriptionColumn && <th className="px-4 py-2.5 text-left">Mô tả</th>}
-                  {DESCRIPTION_STATUS_CATEGORIES.includes(category) && <th className="w-32 px-4 py-2.5 text-center">Trạng thái</th>}
-                  {!compactIngredientTable && <th className="w-24 px-4 py-2.5 text-center">Thứ tự</th>}
-                  {canManage && <th className="w-32 px-4 py-2.5 text-center">Thao tác</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item) => (
-                  <tr key={item.id} className={`border-b border-slate-200 last:border-0 ${item.isActive ? '' : 'opacity-50'}`}>
-                    <td className="px-4 py-2 text-center">
-                      <SelectionCheckbox checked={rowSelection.isSelected(item.id)} onChange={() => rowSelection.toggle(item.id)} ariaLabel={`Chọn ${item.name}`} />
-                    </td>
-                    {!isCrossGroup && <td className="px-4 py-2 text-center text-sm font-semibold text-slate-800">{item.code}</td>}
-                    {showBytColumns && <td className="px-4 py-2 text-center font-medium text-slate-600">{item.bytCode ?? '—'}</td>}
-                    <td className="px-4 py-2 text-left font-medium text-slate-900">
-                      {item.name}
-                      {/* Category có cột "Trạng thái" riêng (Đang sử dụng/Ngưng sử dụng) — badge "Đã ẩn" ở đây sẽ trùng lặp thông tin. */}
-                      {!item.isActive && !DESCRIPTION_STATUS_CATEGORIES.includes(category) && !compactIngredientTable && (
-                        <span className="ml-2">
-                          <StatusBadge tone="neutral">Đã ẩn</StatusBadge>
-                        </span>
-                      )}
-                    </td>
-                    {isIngredient && <td className="px-4 py-2 text-center font-medium text-slate-700">{item.atcCode ?? '—'}</td>}
-                    {isIngredient && (
-                      <td className="px-4 py-2 text-left text-slate-700">
-                        {item.crossAllergyGroupCode ? (groupNameByCode.get(item.crossAllergyGroupCode) ?? item.crossAllergyGroupCode) : <span className="text-slate-400">—</span>}
-                      </td>
-                    )}
-                    {(isIngredient || isCrossGroup) && (
-                      <td className="max-w-xs truncate px-4 py-2 text-left text-slate-600" title={item.altNames.join(', ') || undefined}>
-                        {item.altNames.length > 0 ? item.altNames.join(', ') : <span className="text-slate-400">—</span>}
-                      </td>
-                    )}
-                    {compactIngredientTable && (
-                      <td className="px-4 py-2 text-center">
-                        <StatusBadge tone={item.isActive ? 'success' : 'neutral'}>{item.isActive ? 'Đang dùng' : 'Đã ẩn'}</StatusBadge>
-                      </td>
-                    )}
-                    {showBytColumns && (
-                      <td className="max-w-xs truncate px-4 py-2 text-left text-slate-600" title={item.fullName ?? undefined}>
-                        {item.fullName ?? '—'}
-                      </td>
-                    )}
-                    {category === 'SPECIMEN_TYPE' && (
-                      <td className="px-4 py-2 text-center">
-                        {item.capColor ? (
-                          <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-slate-700">
-                            <CapColorDot color={item.capColor} size={14} />
-                            {CAP_COLOR_META[item.capColor].label}
-                          </span>
-                        ) : (
-                          <span className="text-slate-400">Chưa khai</span>
-                        )}
-                      </td>
-                    )}
-                    {category === 'TECH_SERVICE_CATEGORY' && <td className="px-4 py-2 text-center font-semibold text-slate-800">{item.abbreviation ?? <span className="font-medium text-slate-400">—</span>}</td>}
-                    {category === 'EXAM_TYPE' && (
-                      <td className="px-4 py-2 text-center font-medium text-slate-600">
-                        {item.prices && item.prices.length > 0 ? (
-                          <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[12px] font-semibold text-blue-700">{item.prices.length} mức giá</span>
-                        ) : (
-                          <span className="text-slate-400">Chưa có giá</span>
-                        )}
-                      </td>
-                    )}
-                    {category === 'INCOME_EXPENSE_TYPE' && (
-                      <td className="px-4 py-2 text-center">
-                        {item.direction == null ? (
-                          <StatusBadge tone="neutral">Hệ thống</StatusBadge>
-                        ) : (
-                          <StatusBadge tone={item.direction === 'INCOME' ? 'success' : 'warning'}>
-                            {item.direction === 'INCOME' ? 'Thu tiền' : 'Chi tiền'}
-                          </StatusBadge>
-                        )}
-                      </td>
-                    )}
-                    {category === 'PRICE_TYPE' && (
-                      <td className="px-4 py-2 text-center">{item.isDefault ? <StatusBadge tone="info">Mặc định</StatusBadge> : <span className="text-slate-400">—</span>}</td>
-                    )}
-                    {showDescriptionColumn && (
-                      <td className="max-w-xs truncate px-4 py-2 text-left font-medium text-slate-600" title={item.description ?? undefined}>
-                        {item.description ?? '—'}
-                      </td>
-                    )}
-                    {DESCRIPTION_STATUS_CATEGORIES.includes(category) && (
-                      <td className="px-4 py-2 text-center">
-                        <StatusBadge tone={item.isActive ? 'success' : 'neutral'}>{item.isActive ? 'Đang sử dụng' : 'Ngưng sử dụng'}</StatusBadge>
-                      </td>
-                    )}
-                    {!compactIngredientTable && <td className="px-4 py-2 text-center text-slate-500">{item.sortOrder}</td>}
-                    {canManage && (
-                      <td className="px-4 py-2 text-center">
-                        {item.isActive ? (
-                          <div className="flex items-center justify-center gap-1.5">
-                            <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => setModal({ mode: 'edit', item })} />
-                            {/* Dòng hệ thống của Loại thu chi (không có chiều) không ẩn được — máy chủ cũng chặn. */}
-                            {!(category === 'INCOME_EXPENSE_TYPE' && item.direction == null) && (
-                              <RowActionButton icon={Trash} label="Xoá" tone="danger" onClick={() => setDeactivateTarget(item)} />
-                            )}
-                          </div>
-                        ) : (
-                          <div className="flex items-center justify-center">
-                            <RowActionButton icon={ArrowCounterClockwise} label="Khôi phục" tone="primary" onClick={() => {
-                                setActionError(null);
-                                reactivateMutation.mutate({ id: item.id, version: item.version }, { onError: handleActionError });
-                              }}
-                            />
-                          </div>
-                        )}
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <DataTable
+          fill
+          minWidth={compactIngredientTable || showDescriptionColumn ? 880 : 640}
+          ariaLabel={`Danh mục ${categoryLabel}`}
+          rows={items}
+          getRowKey={(item) => item.id}
+          rowClassName={(item) => (item.isActive ? undefined : 'opacity-50')}
+          columns={columns}
+        />
       )}
 
       <SelectionToolbar count={rowSelection.selectedCount} onClear={rowSelection.clear} />

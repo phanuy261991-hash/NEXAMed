@@ -15,12 +15,15 @@ import { Combobox, type ComboboxOption } from '../../shared/ui/Combobox';
 import { MoneyInput } from '../../shared/ui/MoneyInput';
 import { TwoOptionToggle } from '../../shared/ui/TwoOptionToggle';
 import { Textarea } from '../../shared/ui/Textarea';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { TabBar } from '../../shared/ui/TabBar';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
+import { TABLE_FRAME_CLASS, TABLE_HEAD_ROW_CLASS, bodyCellClass, bodyRowClass, headCellClass, type CellAlign } from '../../shared/ui/table-style';
 import { SaveFlashBanner } from '../../shared/ui/SaveFlashBanner';
 import { ModalHeader } from '../../shared/ui/ModalHeader';
 import { SelectionCheckbox } from '../../shared/ui/SelectionCheckbox';
@@ -42,6 +45,7 @@ import { validateUnitChain } from './drug-unit-chain';
 import { DrugImportDialog } from './DrugImportDialog';
 import { exportDrugs } from './drug.api';
 import { formatDobDisplay } from '../../shared/format/date';
+import { formatDateTimeVn } from '../../shared/format/time';
 import { useCreateDrugMutation, useDrugQuery, useDrugsPageQuery, useUpdateDrugMutation } from './drug.queries';
 import { useInfiniteScrollSentinel } from '../../shared/hooks/useInfiniteScrollSentinel';
 import { InfiniteListFooter, InfiniteScrollTail } from '../../shared/ui/InfiniteListFooter';
@@ -135,6 +139,17 @@ interface FormUnitRow {
   sellPriceDisplay: string;
 }
 
+/** Tiêu đề cột sau cột ô chọn, cùng thứ tự và cách canh với các ô của `DrugRow`. */
+const DRUG_HEADERS: readonly { label: string; align: CellAlign; width?: string }[] = [
+  { label: 'Mã hàng', align: 'center' },
+  { label: 'Tên hàng · hoạt chất', align: 'left', width: 'w-[34%]' },
+  { label: 'Loại · phân nhóm', align: 'left', width: 'w-[18%]' },
+  { label: 'Giá bán · ĐVT', align: 'right' },
+  { label: 'Lô · tính chất', align: 'left' },
+  { label: 'Trạng thái', align: 'center' },
+  { label: 'Thao tác', align: 'right' },
+];
+
 interface DrugRowHandlers {
   onOpen: (id: string) => void;
   onToggle: (id: string) => void;
@@ -166,75 +181,68 @@ const DrugRow = memo(function DrugRow({
         tabIndex={0}
         onClick={() => handlers.onOpen(d.id)}
         onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
+          if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
             e.preventDefault();
             handlers.onOpen(d.id);
           }
         }}
-        className={`cursor-pointer border-b border-slate-100 ${isOpen ? 'bg-blue-50/70' : 'hover:bg-slate-50'} ${d.isActive ? '' : 'opacity-50'}`}
+        className={bodyRowClass({ selected: isOpen, clickable: true, extra: `font-medium text-slate-900 ${d.isActive ? '' : 'opacity-50'}` })}
       >
-        <td className="px-3 py-2.5 text-center" onClick={(e) => e.stopPropagation()}>
+        <td className={bodyCellClass('center')} onClick={(e) => e.stopPropagation()}>
           <SelectionCheckbox checked={checked} onChange={() => handlers.onToggle(d.id)} ariaLabel={`Chọn ${d.name}`} />
         </td>
-        <td className="px-1 py-2.5 text-center">
-          <Eye size={15} weight="regular" className={isOpen ? 'text-blue-600' : 'text-slate-400'} aria-hidden="true" />
+        <td className={bodyCellClass('center', 'whitespace-nowrap font-semibold')}>{d.code}</td>
+        <td className={bodyCellClass('left', 'max-w-0')}>
+          {/* Tên thuốc không cắt bớt: màn hẹp thì xuống dòng để không nhầm hai thuốc tên gần giống nhau. */}
+          <TwoLineCell
+            truncate={false}
+            main={
+              <span className="flex min-w-0 flex-wrap items-center gap-y-1">
+                <span className="min-w-0 break-words">{d.name}</span>
+                {d.itemType === 'MEDICINE' && <ControlTypeBadge controlType={d.controlType} />}
+                {d.itemType === 'MEDICINE' && d.isTraditional && (
+                  <span className="ml-2 inline-block shrink-0 whitespace-nowrap rounded-full bg-brand-teal px-2 py-0.5 text-[11px] font-semibold text-white">Đông y</span>
+                )}
+              </span>
+            }
+            sub={d.activeIngredient && <div className="truncate" title={d.activeIngredient}>{d.activeIngredient}</div>}
+          />
         </td>
-        <td className="whitespace-nowrap px-3 py-2.5 text-center font-semibold tabular-nums text-slate-800">{d.code}</td>
-        <td className="px-3 py-2.5 text-left">
-          <div className="flex flex-wrap items-center gap-y-1 font-medium text-slate-900">
-            {d.name}
-            {d.itemType === 'MEDICINE' && <ControlTypeBadge controlType={d.controlType} />}
-            {d.itemType === 'MEDICINE' && d.isTraditional && (
-              <span className="ml-2 inline-block shrink-0 whitespace-nowrap rounded-full bg-brand-teal px-2 py-0.5 text-[11px] font-semibold text-white">Đông y</span>
-            )}
-          </div>
-          {d.activeIngredient && <div className="truncate text-xs font-medium text-slate-500">{d.activeIngredient}</div>}
+        <td className={bodyCellClass('left', 'max-w-0')}>
+          <TwoLineCell
+            strong={false}
+            main={<DrugItemTypeBadge itemType={d.itemType} />}
+            sub={d.drugGroupCode ? (groupName ?? d.drugGroupCode) : d.itemType === 'SUPPLY' ? 'Chưa phân nhóm' : undefined}
+          />
         </td>
-        <td className="px-3 py-2.5 text-center">
-          <DrugItemTypeBadge itemType={d.itemType} />
+        <td className={bodyCellClass('right', 'whitespace-nowrap')}>
+          <TwoLineCell
+            main={
+              d.internalUseOnly ? (
+                <span className="inline-block rounded-md bg-slate-300 px-2 py-0.5 text-xs font-semibold text-slate-600">Chỉ dùng nội bộ</span>
+              ) : d.defaultSellPrice !== null ? (
+                `${d.defaultSellPrice.toLocaleString('vi-VN')} đ`
+              ) : (
+                '—'
+              )
+            }
+            sub={d.baseUnitCode ? (unitName ?? d.baseUnitCode) : d.unit}
+          />
         </td>
-        <td className="px-3 py-2.5 text-left font-medium text-slate-700">
-          {d.drugGroupCode ? (groupName ?? d.drugGroupCode) : <span className="text-slate-400">{d.itemType === 'SUPPLY' ? 'Chưa phân nhóm' : '—'}</span>}
+        <td className={bodyCellClass('left', 'whitespace-nowrap')}>
+          <TwoLineCell strong={false} main={d.isBatchManaged ? 'Theo lô' : 'Không lô'} sub={d.itemType === 'SUPPLY' && d.supplyUsageNature ? SUPPLY_USAGE_NATURE_LABEL[d.supplyUsageNature] : undefined} />
         </td>
-        <td className="px-3 py-2.5 text-center">
-          {d.itemType === 'SUPPLY' && d.supplyUsageNature ? (
-            <StatusBadge tone={d.supplyUsageNature === 'SINGLE_USE' ? 'success' : 'warning'}>{SUPPLY_USAGE_NATURE_LABEL[d.supplyUsageNature]}</StatusBadge>
-          ) : (
-            <span className="text-slate-400">—</span>
-          )}
-        </td>
-        <td className="px-3 py-2.5 text-center font-medium text-slate-700">{d.baseUnitCode ? (unitName ?? d.baseUnitCode) : d.unit ?? '—'}</td>
-        <td className="px-3 py-2.5 text-center font-medium tabular-nums text-slate-900">
-          {d.internalUseOnly ? (
-            <span className="inline-block whitespace-nowrap rounded-md bg-slate-300 px-2 py-0.5 text-xs font-semibold text-slate-600">Chỉ dùng nội bộ</span>
-          ) : d.defaultSellPrice !== null ? (
-            `${d.defaultSellPrice.toLocaleString('vi-VN')} đ`
-          ) : (
-            '—'
-          )}
-        </td>
-        <td className="px-3 py-2.5 text-center">
-          {d.isBatchManaged ? (
-            <span className="inline-block whitespace-nowrap rounded-md bg-blue-600 px-2 py-0.5 text-xs font-semibold text-white">Theo lô</span>
-          ) : (
-            <span className="inline-block rounded-md bg-slate-300 px-2 py-0.5 text-xs font-semibold text-slate-600">Không</span>
-          )}
-        </td>
-        <td className="px-3 py-2.5 text-center">
+        <td className={bodyCellClass('center', 'whitespace-nowrap')}>
           <StatusBadge tone={d.isActive ? 'success' : 'neutral'}>{d.isActive ? 'Đang dùng' : 'Đã ẩn'}</StatusBadge>
         </td>
-        {canManage && (
-          <td className="px-3 py-2.5 text-center" onClick={(e) => e.stopPropagation()}>
-            <div className="flex flex-nowrap items-center justify-center gap-1.5">
-              <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => handlers.onEdit(d)} />
-              {d.isActive ? (
-                <RowActionButton icon={Prohibit} label="Ẩn" tone="danger" onClick={() => handlers.onDeactivate(d)} />
-              ) : (
-                <RowActionButton icon={ArrowCounterClockwise} label="Kích hoạt lại" tone="primary" onClick={() => handlers.onReactivate(d)} />
-              )}
-            </div>
-          </td>
-        )}
+        <td className={bodyCellClass('right', 'whitespace-nowrap')} onClick={(e) => e.stopPropagation()}>
+          <div className="flex justify-end gap-1.5">
+            <RowActionButton icon={Eye} label="Xem" onClick={() => handlers.onOpen(d.id)} />
+            {canManage && <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => handlers.onEdit(d)} />}
+            {canManage && d.isActive && <RowActionButton icon={Prohibit} label="Ẩn" tone="danger" onClick={() => handlers.onDeactivate(d)} />}
+            {canManage && !d.isActive && <RowActionButton icon={ArrowCounterClockwise} label="Kích hoạt lại" tone="primary" onClick={() => handlers.onReactivate(d)} />}
+          </div>
+        </td>
       </tr>
   );
 });
@@ -506,27 +514,19 @@ export function DrugCatalogPane() {
       )}
 
       {query.data !== undefined && items.length > 0 && (
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white">
+        <div className={`${TABLE_FRAME_CLASS} flex min-h-0 flex-1 flex-col`}>
           <div className="scroll-hover min-h-0 flex-1 overflow-auto">
-            <table className="w-full min-w-[1208px] border-collapse text-sm">
+            <table className="w-full min-w-[940px] border-collapse text-sm" aria-label="Danh sách thuốc và vật tư">
               <thead className="sticky top-0 z-10">
-                <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                  <th className="w-10 px-3 py-3">
+                <tr className={TABLE_HEAD_ROW_CLASS}>
+                  <th className={headCellClass('center', 'w-12')}>
                     <SelectionCheckbox checked={rowSelection.allLoadedSelected} indeterminate={rowSelection.someLoadedSelected} onChange={rowSelection.toggleAll} ariaLabel="Chọn tất cả" />
                   </th>
-                  <th className="w-8 px-1 py-3">
-                    <span className="sr-only">Xem chi tiết</span>
-                  </th>
-                  <th className="w-32 whitespace-nowrap px-3 py-3 text-center">Mã hàng</th>
-                  <th className="w-52 px-3 py-3 text-left">Tên hàng</th>
-                  <th className="w-20 whitespace-nowrap px-3 py-3 text-center">Loại</th>
-                  <th className="w-40 px-3 py-3 text-left">Phân nhóm</th>
-                  <th className="w-24 whitespace-nowrap px-3 py-3 text-center">Tính chất</th>
-                  <th className="w-16 whitespace-nowrap px-3 py-3 text-center">ĐVT</th>
-                  <th className="w-28 whitespace-nowrap px-3 py-3 text-center">Giá bán</th>
-                  <th className="w-24 whitespace-nowrap px-3 py-3 text-center">Quản lý lô</th>
-                  <th className="w-28 whitespace-nowrap px-3 py-3 text-center">Trạng thái</th>
-                  {canManage && <th className="w-20 whitespace-nowrap px-3 py-3 text-center">Thao tác</th>}
+                  {DRUG_HEADERS.map((h) => (
+                    <th key={h.label} scope="col" className={headCellClass(h.align, `whitespace-nowrap ${h.width ?? ''}`)}>
+                      {h.label}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
@@ -840,42 +840,30 @@ function DrugBatchBalanceTab({ drugId }: { drugId: string }) {
   return (
     <div className="scroll-hover min-h-0 flex-1 overflow-y-auto px-5 py-4">
       <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-700">Tồn kho theo lô</p>
-      <div className="overflow-hidden rounded-lg border border-slate-200">
-        <table className="w-full border-collapse text-sm">
-          <thead>
-            <tr className="border-b-2 border-blue-600 bg-slate-100 text-[11px] font-semibold uppercase text-slate-800">
-              <th className="px-3 py-2 text-left">Số lô</th>
-              <th className="px-3 py-2 text-center">Kho</th>
-              <th className="px-3 py-2 text-center">NSX</th>
-              <th className="px-3 py-2 text-center">Hạn dùng</th>
-              <th className="px-3 py-2 text-center">Tồn</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {items.map((b) => (
-              <tr key={b.batchId}>
-                <td className="px-3 py-2 font-semibold text-slate-800">{b.batchNo}</td>
-                <td className="px-3 py-2 text-center font-medium text-slate-600">{b.warehouseName}</td>
-                <td className="px-3 py-2 text-center font-medium text-slate-600">{b.manufactureDate ? formatDobDisplay(b.manufactureDate) : '—'}</td>
-                <td className={`px-3 py-2 text-center font-semibold ${b.expiryStatus === 'EXPIRED' ? 'text-rose-600' : b.expiryStatus === 'EXPIRING_SOON' ? 'text-amber-600' : 'font-medium text-slate-600'}`}>
-                  {b.expiryDate ? formatDobDisplay(b.expiryDate) : '—'}
-                  {b.expiryStatus === 'EXPIRED' && ` · đã quá ${Math.abs(b.daysUntilExpiry!)} ngày`}
-                  {b.expiryStatus === 'EXPIRING_SOON' && ` · còn ${b.daysUntilExpiry} ngày`}
-                </td>
-                <td className="px-3 py-2 text-center font-semibold tabular-nums text-slate-900">{b.quantityOnHand.toLocaleString('vi-VN')}</td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr className="border-t border-slate-200 bg-slate-50">
-              <td className="px-3 py-2 font-semibold text-slate-800" colSpan={4}>
-                Tổng tồn
-              </td>
-              <td className="px-3 py-2 text-center text-[15px] font-semibold text-slate-900">{query.data!.totalQuantityOnHand.toLocaleString('vi-VN')}</td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
+      <DataTable
+        ariaLabel="Tồn kho theo lô"
+        rows={items}
+        getRowKey={(b) => b.batchId}
+        columns={[
+          { key: 'batch', header: 'Số lô · kho', widthClassName: 'w-[38%]', truncate: true, cell: (b) => <TwoLineCell main={b.batchNo} sub={b.warehouseName} /> },
+          { key: 'manufacture', header: 'NSX', align: 'center', nowrap: true, cell: (b) => (b.manufactureDate ? formatDobDisplay(b.manufactureDate) : '—') },
+          {
+            key: 'expiry',
+            header: 'Hạn dùng',
+            align: 'center',
+            nowrap: true,
+            cell: (b) => (
+              <div className={b.expiryStatus === 'EXPIRED' ? 'font-semibold text-rose-600' : b.expiryStatus === 'EXPIRING_SOON' ? 'font-semibold text-amber-600' : undefined}>
+                {b.expiryDate ? formatDobDisplay(b.expiryDate) : '—'}
+                {b.expiryStatus === 'EXPIRED' && <div className="text-[13px]">đã quá {Math.abs(b.daysUntilExpiry!)} ngày</div>}
+                {b.expiryStatus === 'EXPIRING_SOON' && <div className="text-[13px]">còn {b.daysUntilExpiry} ngày</div>}
+              </div>
+            ),
+          },
+          { key: 'onHand', header: 'Tồn', align: 'right', nowrap: true, cell: (b) => <span className="font-semibold">{b.quantityOnHand.toLocaleString('vi-VN')}</span> },
+        ]}
+        footer={{ batch: 'Tổng tồn', onHand: query.data!.totalQuantityOnHand.toLocaleString('vi-VN') }}
+      />
     </div>
   );
 }
@@ -947,58 +935,33 @@ function DrugLedgerTab({ drugId, mode }: { drugId: string; mode: 'ledger' | 'his
 /** Bảng thẻ kho/lịch sử giao dịch DÙNG CHUNG cho panel preview (`DrugLedgerTab`) VÀ dialog "Xem tất
  * cả" (`DrugLedgerFullDialog`) — tách ra khi có 2 nơi cần render cùng cấu trúc (đúng quy tắc "trùng
  * lặp lần 2 mới trích xuất", CLAUDE.md). */
-function LedgerTable({ items, mode }: { items: StockLedgerEntry[]; mode: 'ledger' | 'history' }) {
-  return (
-    <div className="overflow-hidden rounded-lg border border-slate-200">
-      <table className="w-full border-collapse text-sm">
-        <thead>
-          <tr className="border-b-2 border-blue-600 bg-slate-100 text-[11px] font-semibold uppercase text-slate-800">
-            <th className="px-2.5 py-2 text-center">Ngày</th>
-            {mode === 'ledger' ? (
-              <>
-                <th className="px-2.5 py-2 text-center">SL</th>
-                <th className="px-2.5 py-2 text-center">Tồn sau</th>
-              </>
-            ) : (
-              <>
-                <th className="px-2.5 py-2 text-left">Chứng từ</th>
-                <th className="px-2.5 py-2 text-left">Người tạo</th>
-              </>
-            )}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100">
-          {items.map((entry) => (
-            <tr key={entry.id}>
-              <td className="px-2.5 py-2 text-center">
-                <div className="font-medium text-slate-700">{entry.occurredAt.slice(0, 10)}</div>
-                {mode === 'ledger' && <div className="text-[11px] font-medium text-slate-400">{entry.sourceReceiptNo ?? entry.sourceIssueNo ?? LEDGER_REASON_LABEL[entry.reason]}</div>}
-              </td>
-              {mode === 'ledger' ? (
-                <>
-                  <td className={`whitespace-nowrap px-2.5 py-2 text-center font-semibold tabular-nums ${entry.quantityChange >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
-                    {entry.quantityChange >= 0 ? '+' : ''}
-                    {entry.quantityChange}
-                  </td>
-                  <td className="px-2.5 py-2 text-center font-semibold tabular-nums text-slate-900">{entry.runningBalance}</td>
-                </>
-              ) : (
-                <>
-                  <td className="px-2.5 py-2 text-left">
-                    <div className="font-medium text-slate-700">{LEDGER_REASON_LABEL[entry.reason] ?? entry.reason}</div>
-                    {(entry.sourceReceiptNo ?? entry.sourceIssueNo) && (
-                      <div className="text-[11px] font-medium text-slate-400">{entry.sourceReceiptNo ?? entry.sourceIssueNo}</div>
-                    )}
-                  </td>
-                  <td className="px-2.5 py-2 text-left font-medium text-slate-600">{entry.createdByName}</td>
-                </>
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
+function LedgerTable({ items, mode, fill }: { items: StockLedgerEntry[]; mode: 'ledger' | 'history'; fill?: boolean }) {
+  const documentNo = (entry: StockLedgerEntry) => entry.sourceReceiptNo ?? entry.sourceIssueNo;
+  const reason = (entry: StockLedgerEntry) => LEDGER_REASON_LABEL[entry.reason] ?? entry.reason;
+  const columns: DataTableColumn<StockLedgerEntry>[] =
+    mode === 'ledger'
+      ? [
+          { key: 'date', header: 'Ngày · chứng từ', cell: (entry) => <TwoLineCell strong={false} main={formatDateTimeVn(entry.occurredAt)} sub={documentNo(entry) ?? reason(entry)} /> },
+          {
+            key: 'change',
+            header: 'SL',
+            align: 'right',
+            nowrap: true,
+            cell: (entry) => (
+              <span className={`font-semibold ${entry.quantityChange >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                {entry.quantityChange >= 0 ? '+' : ''}
+                {entry.quantityChange.toLocaleString('vi-VN')}
+              </span>
+            ),
+          },
+          { key: 'balance', header: 'Tồn sau', align: 'right', nowrap: true, cell: (entry) => <span className="font-semibold">{entry.runningBalance.toLocaleString('vi-VN')}</span> },
+        ]
+      : [
+          { key: 'date', header: 'Ngày', align: 'center', nowrap: true, cell: (entry) => formatDateTimeVn(entry.occurredAt) },
+          { key: 'document', header: 'Chứng từ', cell: (entry) => <TwoLineCell strong={false} truncate={false} main={reason(entry)} sub={documentNo(entry)} /> },
+          { key: 'createdBy', header: 'Người tạo', cell: (entry) => entry.createdByName },
+        ];
+  return <DataTable fill={fill} ariaLabel={mode === 'ledger' ? 'Thẻ kho' : 'Lịch sử giao dịch'} rows={items} getRowKey={(entry) => entry.id} columns={columns} />;
 }
 
 /** Dialog "Xem tất cả" — mở khi panel preview (`LEDGER_PREVIEW_LIMIT` dòng) không đủ. Gọi lại
@@ -1015,7 +978,7 @@ function DrugLedgerFullDialog({ drugId, mode, onClose }: { drugId: string; mode:
           subtitle={query.data ? `${query.data.totalCount} giao dịch` : undefined}
           onClose={onClose}
         />
-        <div className="scroll-hover min-h-0 flex-1 overflow-y-auto">
+        <div className="mt-4 flex min-h-0 flex-1 flex-col">
           {query.isPending && (
             <div className="space-y-1.5">
               {Array.from({ length: 6 }).map((_, i) => (
@@ -1024,7 +987,7 @@ function DrugLedgerFullDialog({ drugId, mode, onClose }: { drugId: string; mode:
             </div>
           )}
           {query.isError && <ErrorBanner message="Không tải được đầy đủ dữ liệu." onRetry={() => void query.refetch()} />}
-          {query.isSuccess && <LedgerTable items={items} mode={mode} />}
+          {query.isSuccess && <LedgerTable fill items={items} mode={mode} />}
         </div>
       </div>
     </div>

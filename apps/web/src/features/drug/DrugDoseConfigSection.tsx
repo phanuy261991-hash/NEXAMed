@@ -2,6 +2,8 @@ import { Plus, Trash, WarningCircle } from '@phosphor-icons/react';
 import type { DoseMode } from '@nexamed/shared';
 import { Button } from '../../shared/ui/Button';
 import { Combobox, type ComboboxOption } from '../../shared/ui/Combobox';
+import { DataTable } from '../../shared/ui/DataTable';
+import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { EMPTY_DOSE_PRESET_ROW, MAX_DOSE_PRESETS, type DoseConfigIssue, type DosePresetRow } from './drug-dose-config';
 
 const MODE_CARDS: { mode: DoseMode; title: string; description: string }[] = [
@@ -16,8 +18,7 @@ const DOSE_COLUMNS = [
   { field: 'doseEvening', label: 'Tối' },
 ] as const;
 
-const GRID = 'grid grid-cols-[minmax(0,1fr)_92px_92px_92px_92px_48px] items-center gap-x-3';
-const cellInput = 'w-full border-0 border-b border-slate-300 bg-transparent px-1 py-1.5 text-[15px] font-normal text-slate-900 focus:border-b-2 focus:border-blue-600 focus:outline-none';
+const cellInput = 'w-full rounded-md border border-slate-300 px-2 py-1.5 text-[15px] font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20';
 const textInput =
   'w-full rounded-md border border-slate-300 px-3 py-2 text-[15px] font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-50 disabled:text-slate-800';
 
@@ -129,66 +130,64 @@ export function DrugDoseConfigSection({
       <div className="mt-5">
         <span className="block text-sm font-semibold text-slate-800">Liều mẫu</span>
         <p className="mb-2.5 text-[13px] text-slate-600">Bác sĩ bấm chọn ở màn kê đơn, 4 ô liều tự điền và vẫn sửa tay được.</p>
-        <div role="table" aria-label="Liều mẫu">
-          <div role="row" className={`${GRID} border-b-2 border-blue-600 bg-slate-100 px-2 py-2`}>
-            <span role="columnheader" className="text-xs font-semibold uppercase tracking-wide text-slate-700">
-              Tên nhóm
-            </span>
-            {DOSE_COLUMNS.map((c) => (
-              <span key={c.field} role="columnheader" className="text-xs font-semibold uppercase tracking-wide text-slate-700">
-                {c.label}
-                {columnUnit ? ` (${columnUnit})` : ''}
-              </span>
-            ))}
-            <span />
-          </div>
-          {rows.length === 0 && <p className="border-b border-slate-200 px-2 py-3 text-[13px] text-slate-500">Chưa có liều mẫu. Bấm &quot;Thêm liều mẫu&quot; nếu muốn bác sĩ chọn nhanh.</p>}
-          {rows.map((row, index) => {
-            const issue = rowIssue(index);
-            return (
-              <div key={index}>
-                <div role="row" className={`${GRID} border-b border-slate-200 px-2 py-1`}>
+        <DataTable
+          entry
+          minWidth={640}
+          ariaLabel="Liều mẫu"
+          rows={rows}
+          getRowKey={(row) => String(rows.indexOf(row))}
+          empty={<>Chưa có liều mẫu. Bấm &quot;Thêm liều mẫu&quot; nếu muốn bác sĩ chọn nhanh.</>}
+          columns={[
+            {
+              key: 'name',
+              header: 'Tên nhóm',
+              cell: (row) => {
+                const index = rows.indexOf(row);
+                const issue = rowIssue(index);
+                return (
+                  <>
+                    <input className={cellInput} value={row.name} onChange={(e) => setRow(index, { name: e.target.value })} aria-label={`Tên nhóm liều mẫu ${index + 1}`} maxLength={60} placeholder="Ví dụ Người lớn" />
+                    {issue && (
+                      <p role="alert" className="mt-1 flex items-center gap-1.5 text-[13px] font-semibold text-rose-700">
+                        <WarningCircle size={15} weight="fill" className="shrink-0" aria-hidden="true" />
+                        {issue.message}
+                      </p>
+                    )}
+                  </>
+                );
+              },
+            },
+            ...DOSE_COLUMNS.map((c) => ({
+              key: c.field,
+              header: `${c.label}${columnUnit ? ` (${columnUnit})` : ''}`,
+              align: 'right' as const,
+              widthClassName: 'w-28',
+              cell: (row: DosePresetRow) => {
+                const index = rows.indexOf(row);
+                return (
                   <input
-                    role="cell"
-                    className={cellInput}
-                    value={row.name}
-                    onChange={(e) => setRow(index, { name: e.target.value })}
-                    aria-label={`Tên nhóm liều mẫu ${index + 1}`}
-                    maxLength={60}
-                    placeholder="Ví dụ Người lớn"
+                    inputMode="decimal"
+                    className={`${cellInput} text-right`}
+                    value={row[c.field]}
+                    onChange={(e) => setRow(index, { [c.field]: e.target.value } as Partial<DosePresetRow>)}
+                    aria-label={`${c.label} của liều mẫu ${index + 1}`}
+                    placeholder="0"
                   />
-                  {DOSE_COLUMNS.map((c) => (
-                    <input
-                      key={c.field}
-                      role="cell"
-                      inputMode="decimal"
-                      className={cellInput}
-                      value={row[c.field]}
-                      onChange={(e) => setRow(index, { [c.field]: e.target.value } as Partial<DosePresetRow>)}
-                      aria-label={`${c.label} của liều mẫu ${index + 1}`}
-                      placeholder="0"
-                    />
-                  ))}
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    className="px-2.5 py-1.5"
-                    aria-label={`Xoá liều mẫu ${row.name.trim() || index + 1}`}
-                    onClick={() => onRowsChange(rows.filter((_, i) => i !== index))}
-                  >
-                    <Trash size={15} weight="bold" aria-hidden="true" />
-                  </Button>
-                </div>
-                {issue && (
-                  <p role="alert" className="flex items-center gap-1.5 px-2 py-1 text-[13px] font-semibold text-rose-700">
-                    <WarningCircle size={15} weight="fill" aria-hidden="true" />
-                    {issue.message}
-                  </p>
-                )}
-              </div>
-            );
-          })}
-        </div>
+                );
+              },
+            })),
+            {
+              key: 'actions',
+              header: <span className="sr-only">Thao tác</span>,
+              align: 'center',
+              widthClassName: 'w-14',
+              cell: (row) => {
+                const index = rows.indexOf(row);
+                return <RowActionButton icon={Trash} label={`Xoá liều mẫu ${row.name.trim() || index + 1}`} tone="danger" onClick={() => onRowsChange(rows.filter((_, i) => i !== index))} />;
+              },
+            },
+          ]}
+        />
         <Button type="button" variant="secondary" className="mt-3" disabled={rows.length >= MAX_DOSE_PRESETS} onClick={() => onRowsChange([...rows, { ...EMPTY_DOSE_PRESET_ROW }])}>
           <Plus size={14} weight="bold" aria-hidden="true" />
           Thêm liều mẫu

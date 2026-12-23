@@ -9,6 +9,7 @@ import { RecordFormNotice } from '../../shared/ui/RecordFormNotice';
 import { useHasPermission } from '../auth/usePermission';
 import { Button } from '../../shared/ui/Button';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
+import { DataTable } from '../../shared/ui/DataTable';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { Skeleton } from '../../shared/ui/Skeleton';
@@ -160,43 +161,36 @@ export function PrescriptionTemplatePane() {
       )}
 
       {query.isSuccess && items.length > 0 && (
-        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white">
-          <div className="scroll-hover h-full overflow-y-auto">
-            <table className="w-full border-collapse text-sm">
-              <thead className="sticky top-0 z-10">
-                <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                  <th className="px-4 py-2.5 text-left">Tên mẫu</th>
-                  <th className="w-28 px-4 py-2.5 text-center">Số thuốc</th>
-                  <th className="w-32 px-4 py-2.5 text-center">Trạng thái</th>
-                  <th className="w-28 px-4 py-2.5 text-center">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((t) => (
-                  <tr key={t.id} className={`border-b border-slate-200 last:border-0 ${t.isActive ? '' : 'opacity-50'}`}>
-                    <td className="px-4 py-2 text-left font-medium text-slate-900">{t.name}</td>
-                    <td className="px-4 py-2 text-center text-slate-600">{t.items.length}</td>
-                    <td className="px-4 py-2 text-center">
-                      <StatusBadge tone={t.isActive ? 'success' : 'neutral'}>{t.isActive ? 'Đang dùng' : 'Đã ẩn'}</StatusBadge>
-                    </td>
-                    <td className="px-4 py-2 text-center">
-                      {canManage && (
-                        <div className="flex flex-nowrap items-center justify-center gap-1.5">
-                          <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => setModal({ mode: 'edit', item: t })} />
-                          {t.isActive ? (
-                            <RowActionButton icon={Prohibit} label="Ẩn" tone="danger" onClick={() => setDeactivateTarget(t)} />
-                          ) : (
-                            <RowActionButton icon={ArrowCounterClockwise} label="Kích hoạt lại" tone="primary" onClick={() => handleReactivate(t)} />
-                          )}
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <DataTable
+          fill
+          minWidth={600}
+          ariaLabel="Danh sách đơn thuốc mẫu"
+          rows={items}
+          getRowKey={(t) => t.id}
+          rowClassName={(t) => (t.isActive ? undefined : 'opacity-50')}
+          columns={[
+            { key: 'name', header: 'Tên mẫu', widthClassName: 'w-[60%]', truncate: true, cell: (t) => t.name },
+            { key: 'count', header: 'Số thuốc', align: 'right', nowrap: true, cell: (t) => t.items.length },
+            { key: 'status', header: 'Trạng thái', align: 'center', nowrap: true, cell: (t) => <StatusBadge tone={t.isActive ? 'success' : 'neutral'}>{t.isActive ? 'Đang dùng' : 'Đã ẩn'}</StatusBadge> },
+            {
+              key: 'actions',
+              header: 'Thao tác',
+              align: 'right',
+              nowrap: true,
+              cell: (t) =>
+                canManage && (
+                  <div className="flex justify-end gap-1.5">
+                    <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => setModal({ mode: 'edit', item: t })} />
+                    {t.isActive ? (
+                      <RowActionButton icon={Prohibit} label="Ẩn" tone="danger" onClick={() => setDeactivateTarget(t)} />
+                    ) : (
+                      <RowActionButton icon={ArrowCounterClockwise} label="Kích hoạt lại" tone="primary" onClick={() => handleReactivate(t)} />
+                    )}
+                  </div>
+                ),
+            },
+          ]}
+        />
       )}
 
       {modal && (

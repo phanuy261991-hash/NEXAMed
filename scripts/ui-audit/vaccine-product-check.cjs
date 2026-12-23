@@ -97,11 +97,12 @@ async function pick(page, id, text) {
   await page.waitForTimeout(1200);
   const body2 = await page.locator('body').innerText();
   check('gắn sản phẩm: dòng sản phẩm hiện trong bảng', body2.includes(DRUG));
-  await page.getByRole('button', { name: 'Gỡ khỏi vắc-xin' }).first().click();
+  await page.locator('tbody tr').filter({ hasText: DRUG }).getByRole('button', { name: 'Gỡ khỏi vắc-xin' }).click();
   const confirmShown = (await page.getByText('Gỡ sản phẩm khỏi vắc-xin').count()) > 0;
   check('gỡ sản phẩm có hộp xác nhận', confirmShown);
   await page.getByRole('button', { name: 'Gỡ', exact: true }).click();
-  await page.waitForTimeout(1000);
+  await page.locator('tbody tr').filter({ hasText: DRUG }).first().waitFor({ state: 'detached', timeout: 8000 }).catch(() => {});
+  if (process.env.UI_AUDIT_DEBUG_SHOT) await page.screenshot({ path: process.env.UI_AUDIT_DEBUG_SHOT });
   check('gỡ xong sản phẩm biến khỏi bảng', !(await page.locator('body').innerText()).includes(DRUG));
 
   // --- Tồn kho: bộ lọc loại mặt hàng chỉ hiện khi gói bật; lọc Vắc-xin chỉ còn mặt hàng vắc-xin ---
@@ -112,7 +113,7 @@ async function pick(page, id, text) {
   await page.getByRole('option', { name: 'Vắc-xin' }).click();
   await page.waitForTimeout(800);
   const rows = await page.getByRole('row').allInnerTexts();
-  check('Tồn kho: lọc Vắc-xin không còn dòng Thuốc/Vật tư', !rows.some((t) => /\bThuốc\b|Vật tư/.test(t.replace(/Tên thuốc \/ vật tư|Chỉ hiện/g, ''))), `${rows.length} dòng`);
+  check('Tồn kho: lọc Vắc-xin không còn dòng Thuốc/Vật tư', !rows.some((t) => /\bThuốc\b|Vật tư/.test(t.replace(/Thuốc \/ vật tư/g, ''))), `${rows.length} dòng`);
 
   check('không có lỗi JS trang', jsErrors.length === 0, jsErrors.join(' | '));
   await browser.close();

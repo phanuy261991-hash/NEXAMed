@@ -6,6 +6,7 @@ import { fetchOneFromList } from '../../shared/api/fetch-one-from-list';
 import { useEditedRecordGuard } from '../../shared/hooks/useStaleRecordWatch';
 import { Button } from '../../shared/ui/Button';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
+import { DataTable } from '../../shared/ui/DataTable';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { ReasonConfirmDialog } from '../../shared/ui/ReasonConfirmDialog';
@@ -55,7 +56,7 @@ interface ModalState {
 function SideLabel({ side, muted }: { side: DrugInteractionSide; muted: boolean }) {
   const isGroup = side.groupCodes.length > 0 && side.names.length === 0;
   return (
-    <span className={muted ? 'text-slate-400' : 'text-slate-900'}>
+    <span className={muted ? 'text-slate-400' : undefined}>
       {side.label}
       {isGroup && <span className="ml-1.5 rounded bg-slate-200 px-1.5 py-px text-[11px] font-semibold text-slate-700">nhóm</span>}
     </span>
@@ -138,6 +139,19 @@ export function DrugInteractionPane() {
     }
   }
 
+  const rowActions = (i: DrugInteractionItem) => (
+    <div className="flex justify-end gap-1.5">
+      {i.tier === 'CLINIC' && (
+        <>
+          <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => setModal({ mode: 'edit', item: i })} />
+          <RowActionButton icon={Trash} label="Xoá" tone="danger" onClick={() => setDeleteTarget(i)} />
+        </>
+      )}
+      {i.tier === 'BYT' && i.isActive && <RowActionButton icon={Prohibit} label="Tạm tắt" tone="danger" onClick={() => setDisableTarget(i)} />}
+      {i.tier === 'BYT' && !i.isActive && <RowActionButton icon={ArrowCounterClockwise} label="Bật lại" tone="primary" disabled={enableMutation.isPending} onClick={() => handleEnable(i)} />}
+    </div>
+  );
+
   const openCreate = () => setModal({ mode: 'create' });
   const addButton = canManage ? (
     <Button type="button" onClick={openCreate}>
@@ -201,57 +215,29 @@ export function DrugInteractionPane() {
       {query.isSuccess && items.length > 0 && visible.length === 0 && <p className="py-10 text-center text-sm text-slate-500">Không có cặp nào khớp.</p>}
 
       {query.isSuccess && visible.length > 0 && (
-        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white">
-          <div className="scroll-hover h-full overflow-auto">
-            <table className="w-full min-w-[640px] border-collapse text-sm">
-              <thead className="sticky top-0 z-10">
-                <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                  <th className="px-4 py-2.5 text-center">Bên thứ nhất</th>
-                  <th className="px-4 py-2.5 text-center">Bên thứ hai</th>
-                  <th className="w-36 px-4 py-2.5 text-center">Mức</th>
-                  <th className="w-44 px-4 py-2.5 text-center">Nguồn</th>
-                  {canManage && <th className="w-28 px-4 py-2.5 text-center">Thao tác</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {visible.map((i) => (
-                  <tr key={i.id} className="border-b border-slate-200 last:border-0">
-                    <td className="px-4 py-2.5 text-left font-medium">
-                      <SideLabel side={i.a} muted={!i.isActive} />
-                    </td>
-                    <td className="px-4 py-2.5 text-left font-medium">
-                      <SideLabel side={i.b} muted={!i.isActive} />
-                    </td>
-                    <td className="px-4 py-2.5 text-center">
-                      <SeverityBadge item={i} />
-                    </td>
-                    <td className={`px-4 py-2.5 text-left ${i.isActive ? 'text-slate-700' : 'text-slate-400'}`} title={i.disabledReason ? `Lý do tạm tắt: ${i.disabledReason}` : undefined}>
-                      {i.tier === 'BYT' ? 'Bộ Y tế · QĐ 5948' : 'Phòng khám tự thêm'}
-                    </td>
-                    {canManage && (
-                      <td className="px-4 py-2.5 text-center">
-                        <div className="flex flex-nowrap items-center justify-center gap-1.5">
-                          {i.tier === 'BYT' ? (
-                            i.isActive ? (
-                              <RowActionButton icon={Prohibit} label="Tạm tắt" tone="danger" onClick={() => setDisableTarget(i)} />
-                            ) : (
-                              <RowActionButton icon={ArrowCounterClockwise} label="Bật lại" tone="primary" disabled={enableMutation.isPending} onClick={() => handleEnable(i)} />
-                            )
-                          ) : (
-                            <>
-                              <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => setModal({ mode: 'edit', item: i })} />
-                              <RowActionButton icon={Trash} label="Xoá" tone="danger" onClick={() => setDeleteTarget(i)} />
-                            </>
-                          )}
-                        </div>
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <DataTable
+          fill
+          minWidth={760}
+          ariaLabel="Danh sách cặp tương tác thuốc"
+          rows={visible}
+          getRowKey={(i) => i.id}
+          columns={[
+            { key: 'a', header: 'Bên thứ nhất', widthClassName: 'w-[28%]', cell: (i) => <SideLabel side={i.a} muted={!i.isActive} /> },
+            { key: 'b', header: 'Bên thứ hai', widthClassName: 'w-[28%]', cell: (i) => <SideLabel side={i.b} muted={!i.isActive} /> },
+            { key: 'severity', header: 'Mức', align: 'center', nowrap: true, cell: (i) => <SeverityBadge item={i} /> },
+            {
+              key: 'source',
+              header: 'Nguồn',
+              nowrap: true,
+              cell: (i) => (
+                <span className={i.isActive ? undefined : 'text-slate-400'} title={i.disabledReason ? `Lý do tạm tắt: ${i.disabledReason}` : undefined}>
+                  {i.tier === 'BYT' ? 'Bộ Y tế · QĐ 5948' : 'Phòng khám tự thêm'}
+                </span>
+              ),
+            },
+            ...(canManage ? [{ key: 'actions', header: 'Thao tác', align: 'right' as const, nowrap: true, cell: rowActions }] : []),
+          ]}
+        />
       )}
 
       <p className="mt-3 text-xs text-slate-500">Cặp &quot;Bộ Y tế&quot; do NEXAMed cập nhật theo quy định, phòng khám chỉ tạm tắt được. Cặp &quot;Phòng khám tự thêm&quot; sửa và xoá tự do.</p>

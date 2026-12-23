@@ -1,16 +1,19 @@
 import { useMemo, useRef, useState } from 'react';
 import { Plus, Stethoscope, Trash, Warning, X } from '@phosphor-icons/react';
 import { Combobox, type ComboboxOption } from '../../shared/ui/Combobox';
+import { DataTable } from '../../shared/ui/DataTable';
 import { DateInput } from '../../shared/ui/DateInput';
 import { SearchableCombobox } from '../../shared/ui/SearchableCombobox';
 import { MoneyInput } from '../../shared/ui/MoneyInput';
 import { Textarea } from '../../shared/ui/Textarea';
 import { Button } from '../../shared/ui/Button';
+import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { SaveFlashBanner } from '../../shared/ui/SaveFlashBanner';
 import { useSaveFlash } from '../../shared/hooks/useSaveFlash';
 import { useSaveAttempt } from '../../shared/hooks/useSaveAttempt';
 import { RecordFormNotice } from '../../shared/ui/RecordFormNotice';
 import { formatVnd } from '../../shared/format/currency';
+import { formatDobDisplay } from '../../shared/format/date';
 import { makeDraftId } from '../../shared/make-draft-id';
 import { ServiceNormSection, useServiceNormEditor } from '../service-consumption/ServiceNormSection';
 import { useReferenceCatalogQuery } from './reference-catalog.queries';
@@ -271,7 +274,7 @@ export function ExamTypeFormModal({
           <div className={sectionBoxClassName}>
             <span className={sectionBadgeClassName}>Đơn giá dịch vụ</span>
 
-            <div className="grid grid-cols-2 items-end gap-3 border-b border-slate-200 pb-5 sm:grid-cols-6">
+            <div className="grid grid-cols-2 items-end gap-3 border-b border-slate-200 pb-5 sm:grid-cols-3 xl:grid-cols-6">
               <div className="flex flex-col gap-1.5">
                 <label className="text-sm font-semibold text-slate-800">
                   Loại giá dịch vụ <span className="text-rose-500">*</span>
@@ -315,50 +318,22 @@ export function ExamTypeFormModal({
               </div>
             )}
 
-            <div className="mt-4 min-h-0 overflow-hidden rounded-lg border border-slate-200 bg-white">
-              <div className="scroll-hover overflow-x-auto">
-                <table className="w-full border-collapse text-sm">
-                  <thead>
-                    <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                      <th className="px-4 py-2.5 text-left">Loại giá dịch vụ</th>
-                      <th className="px-4 py-2.5 text-center">Đơn giá</th>
-                      <th className="px-4 py-2.5 text-center">Đơn vị tính</th>
-                      <th className="px-4 py-2.5 text-center">Ngày hiệu lực</th>
-                      <th className="px-4 py-2.5 text-center">Ngày kết thúc</th>
-                      <th className="w-12 px-4 py-2.5" />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.length === 0 ? (
-                      <tr>
-                        <td colSpan={6} className="px-4 py-8 text-center font-medium italic text-slate-400">
-                          Không có đơn giá dịch vụ
-                        </td>
-                      </tr>
-                    ) : (
-                      rows.map((row) => (
-                        <tr key={row.draftId} className="border-b border-slate-200 last:border-0">
-                          <td className="px-4 py-2 text-left font-semibold text-slate-900">{priceTypeLabel.get(row.priceTypeCode) ?? row.priceTypeCode}</td>
-                          <td className="px-4 py-2 text-center font-semibold text-slate-900">{formatVnd(row.amount)}</td>
-                          <td className="px-4 py-2 text-center font-medium text-slate-600">{unitLabel.get(row.unitCode) ?? row.unitCode}</td>
-                          <td className="px-4 py-2 text-center font-medium text-slate-600">{row.effectiveFrom}</td>
-                          <td className="px-4 py-2 text-center font-medium text-slate-600">{row.effectiveTo ?? '—'}</td>
-                          <td className="px-4 py-2 text-center">
-                            <button
-                              type="button"
-                              onClick={() => removeRow(row.draftId)}
-                              aria-label="Xoá dòng"
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                            >
-                              <Trash size={15} weight="regular" aria-hidden="true" />
-                            </button>
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
+            <div className="mt-4">
+              <DataTable
+                minWidth={640}
+                ariaLabel="Đơn giá dịch vụ"
+                rows={rows}
+                getRowKey={(r) => r.draftId}
+                empty="Chưa có đơn giá dịch vụ"
+                columns={[
+                  { key: 'priceType', header: 'Loại giá dịch vụ', cell: (r) => <span className="font-semibold">{priceTypeLabel.get(r.priceTypeCode) ?? r.priceTypeCode}</span> },
+                  { key: 'amount', header: 'Đơn giá', align: 'right', nowrap: true, cell: (r) => <span className="font-semibold">{formatVnd(r.amount)}</span> },
+                  { key: 'unit', header: 'Đơn vị tính', align: 'center', cell: (r) => unitLabel.get(r.unitCode) ?? r.unitCode },
+                  { key: 'from', header: 'Ngày hiệu lực', align: 'center', nowrap: true, cell: (r) => formatDobDisplay(r.effectiveFrom) },
+                  { key: 'to', header: 'Ngày kết thúc', align: 'center', nowrap: true, cell: (r) => (r.effectiveTo ? formatDobDisplay(r.effectiveTo) : '—') },
+                  { key: 'actions', header: 'Thao tác', align: 'right', nowrap: true, cell: (r) => <RowActionButton icon={Trash} label="Xoá dòng" tone="danger" onClick={() => removeRow(r.draftId)} /> },
+                ]}
+              />
             </div>
           </div>
 

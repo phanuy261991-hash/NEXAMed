@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Plus, Trash } from '@phosphor-icons/react';
+import { PencilSimple, Plus, Trash } from '@phosphor-icons/react';
 import type { DrugDoseRuleItem } from '@nexamed/shared';
 import { Button } from '../../shared/ui/Button';
 import { Combobox, type ComboboxOption } from '../../shared/ui/Combobox';
-import { EditIconButton } from '../../shared/ui/EditIconButton';
+import { DataTable } from '../../shared/ui/DataTable';
+import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { DoseRuleDialog } from './DoseRuleDialog';
 import {
@@ -26,55 +27,48 @@ export const DOSE_STEP_OPTIONS: ComboboxOption[] = [
   { value: '0.1', label: '0,1 (thuốc nước mL)' },
 ];
 
-const GRID = 'grid grid-cols-[minmax(0,1.3fr)_minmax(0,1.2fr)_minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1.4fr)_minmax(0,1.2fr)_76px] items-center gap-x-3';
-const COLUMNS = ['Nhóm', 'Tuổi', 'Cân nặng', 'Kiểu', 'Liều', 'Số lần / cách giờ', 'Tối đa'];
 const textInput =
   'w-full rounded-md border border-slate-300 px-3 py-2 text-[15px] font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-50 disabled:text-slate-800';
 
 /** Bảng quy tắc liều — dùng ở form Thuốc (có sửa/xoá) và ở chi tiết thuốc (chỉ đọc, bỏ `onEdit`/`onDelete`). */
 export function DoseRulesTable({ items, onEdit, onDelete }: { items: DrugDoseRuleItem[]; onEdit?: (index: number) => void; onDelete?: (index: number) => void }) {
+  const editable = onEdit !== undefined || onDelete !== undefined;
   return (
-    <div role="table" aria-label="Quy tắc liều" className="overflow-x-auto">
-      <div className="min-w-[760px]">
-        <div role="row" className={`${GRID} border-b-2 border-blue-600 bg-slate-100 px-2 py-2`}>
-          {COLUMNS.map((c) => (
-            <span key={c} role="columnheader" className="text-xs font-semibold uppercase tracking-wide text-slate-700">
-              {c}
-            </span>
-          ))}
-          <span />
-        </div>
-        {items.map((rule, index) => (
-          <div key={rule.id} role="row" className={`${GRID} border-b border-slate-200 px-2 py-2 text-[14px] text-slate-900`}>
-            <span role="cell" className="break-words font-semibold">
-              {rule.label || '—'}
-            </span>
-            <span role="cell">{describeAge(rule)}</span>
-            <span role="cell">{describeWeight(rule)}</span>
-            <span role="cell">
-              <StatusBadge tone={rule.kind === 'CONTRAINDICATED' ? 'danger' : 'info'}>{RULE_KIND_CHIP[rule.kind]}</StatusBadge>
-            </span>
-            <span role="cell">{describeDose(rule)}</span>
-            <span role="cell">{describeFrequency(rule)}</span>
-            <span role="cell">{describeMax(rule)}</span>
-            <span role="cell" className="flex justify-end gap-1.5">
-              {onEdit && <EditIconButton onClick={() => onEdit(index)} />}
-              {onDelete && (
-                <button
-                  type="button"
-                  title="Xoá"
-                  aria-label={`Xoá quy tắc ${rule.label || index + 1}`}
-                  onClick={() => onDelete(index)}
-                  className="flex h-8 w-8 flex-none items-center justify-center rounded-md border border-slate-300 text-slate-500 hover:bg-slate-50"
-                >
-                  <Trash size={15} weight="regular" aria-hidden="true" />
-                </button>
-              )}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
+    <DataTable
+      entry
+      minWidth={editable ? 860 : 780}
+      ariaLabel="Quy tắc liều"
+      rows={items}
+      getRowKey={(rule) => rule.id}
+      columns={[
+        { key: 'label', header: 'Nhóm', cell: (rule) => <span className="break-words font-semibold">{rule.label || '—'}</span> },
+        { key: 'age', header: 'Tuổi', cell: describeAge },
+        { key: 'weight', header: 'Cân nặng', cell: describeWeight },
+        { key: 'kind', header: 'Kiểu', align: 'center', nowrap: true, cell: (rule) => <StatusBadge tone={rule.kind === 'CONTRAINDICATED' ? 'danger' : 'info'}>{RULE_KIND_CHIP[rule.kind]}</StatusBadge> },
+        { key: 'dose', header: 'Liều', cell: describeDose },
+        { key: 'frequency', header: 'Số lần / cách giờ', cell: describeFrequency },
+        { key: 'max', header: 'Tối đa', cell: describeMax },
+        ...(editable
+          ? [
+              {
+                key: 'actions',
+                header: 'Thao tác',
+                align: 'right' as const,
+                nowrap: true,
+                cell: (rule: DrugDoseRuleItem) => {
+                  const index = items.indexOf(rule);
+                  return (
+                    <div className="flex justify-end gap-1.5">
+                      {onEdit && <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => onEdit(index)} />}
+                      {onDelete && <RowActionButton icon={Trash} label={`Xoá quy tắc ${rule.label || index + 1}`} tone="danger" onClick={() => onDelete(index)} />}
+                    </div>
+                  );
+                },
+              },
+            ]
+          : []),
+      ]}
+    />
   );
 }
 

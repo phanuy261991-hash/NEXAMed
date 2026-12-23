@@ -56,9 +56,10 @@ function dateAgo(years, days = 0) {
   };
   const dosageFormCode = await ensureCatalog('DOSAGE_FORM', 'VIEN_NEN', 'Viên nén');
   const countryCode = await ensureCatalog('COUNTRY_OF_ORIGIN', 'VN', 'Việt Nam');
+  const manufacturerCode = await ensureCatalog('MANUFACTURER', 'KIEM_HANG', 'Hãng kiểm');
   const drugBody = {
     code: stamp, name: `${stamp} Thuốc viên 250 mg`, itemType: 'MEDICINE', isBatchManaged: false, baseUnitCode: 'DV00003', defaultSellPrice: 2000, unitPricingEnabled: false, internalUseOnly: false,
-    drugGroupCode: template.drugGroupCode, routeCode: template.routeCode, manufacturerCode: template.manufacturerCode, controlType: 'NORMAL', isPrescriptionOnly: true, isSplittable: true, isTraditional: false,
+    drugGroupCode: template.drugGroupCode, routeCode: template.routeCode, manufacturerCode, controlType: 'NORMAL', isPrescriptionOnly: true, isSplittable: true, isTraditional: false,
     doseMode: 'SCHEDULED', registrationNumber: `${stamp}-SDK`, dosageForm: dosageFormCode, countryOfOrigin: countryCode,
     ingredients: template.ingredients.map((i) => ({ activeIngredientCode: i.activeIngredientCode, strengthValue: i.strengthValue, strengthUnitCode: i.strengthUnitCode })), units: [],
   };
