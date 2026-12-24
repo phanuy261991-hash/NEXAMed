@@ -164,7 +164,7 @@ async function main() {
         });
         const encId = reg.encounterId ?? reg.id ?? reg.encounter?.id;
         const inv = await get(CASHIER, `/billing/invoices/${encId}`);
-        await call(CASHIER, 'POST', `/billing/invoices/${encId}/pay`, { method: i % 3 === 2 ? 'TRANSFER' : 'CASH', version: (inv.invoice ?? inv).version });
+        await call(CASHIER, 'POST', `/billing/invoices/${encId}/pay`, { method: i % 3 === 2 ? 'BANK_TRANSFER' : 'CASH', version: (inv.invoice ?? inv).version });
         const u = dept.user;
         const c = await get(u, `/encounters/${encId}/consultation`);
         await call(u, 'POST', `/encounters/${encId}/start`, { version: (c.encounter ?? c).version });

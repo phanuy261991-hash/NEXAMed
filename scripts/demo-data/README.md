@@ -46,6 +46,16 @@ Danh sách "Bệnh nhân trong ngày" và hàng chờ dựng theo giờ máy lú
 
 Chạy lại không tạo trùng. Bản in phiếu giao mẫu chỉ lấy được lúc lập phiếu: mở hộp "Gửi mẫu đi", bấm "In phiếu giao mẫu", rồi "Huỷ" để giữ 6 mẫu cho lần sau. "Ngày tải" của tệp PDF là ngày chạy script.
 
+## Thu ngân và chốt ca
+
+`seed-demo-cashier.mjs` (chạy sau `rebuild-demo.mjs`, sau 13:30 của ngày chụp) bật "yêu cầu mở ca" và "khai tiền mặt trước khi thấy số hệ thống", rồi dựng: ca sáng của `letan.thuha` đã chốt khớp, ca chiều của `letan.ngoctram` đang mở với 10 phiếu thu (tiền mặt và chuyển khoản), một phiếu cận lâm sàng chờ thu, một phiếu thuốc 4 dòng đã thu.
+
+1. Chạy API phụ cổng 3002 nạp `fake-clock.cjs` (lệnh ở đầu tệp).
+2. Chạy script. Cuối lượt chạy, script in tiền mặt dự kiến của từng ca, mã phiếu và đường dẫn.
+3. Tắt API phụ.
+
+Chạy lại trong ngày không tạo trùng, ca chiều đã chốt cũng không mở thêm. Ngày khác muốn có ca mới thì dựng lại bằng `rebuild-demo.mjs --yes`. Phiếu thu chi tính vào ca theo giờ ghi thật, nên phiếu trả tiền đối tác của `seed-demo-lab-partner.mjs` chạy cùng buổi chiều sẽ làm giảm tiền mặt dự kiến của ca chiều.
+
 ## Tài khoản (mật khẩu chung `HoaHung@2026`)
 
 | Tài khoản | Vai trò |
