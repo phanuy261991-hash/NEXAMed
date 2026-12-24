@@ -6,6 +6,8 @@
 
 - Báo cáo ngày và Tổng quan lễ tân luôn ghi "Khám mới 0, Tái khám 0". Nguyên nhân: báo cáo đếm theo mã `RT_NEW`/`RT_RETURN`, trong khi danh mục Loại tiếp nhận dùng `KHAM_MOI`/`TAI_KHAM`; test cũ cũng dùng mã sai nên không bắt được. Nay hai bên dùng chung hằng số ở `packages/core/src/reference-catalog/system-codes.ts`, có test chặn lệch mã với danh mục khởi tạo.
 - Chốt ca bước 1 khi bật khai tiền trước: bỏ phần trăm sau số phi tiền mặt, vì từ đó tính ngược ra được số tiền mặt đang ẩn.
+- Tổng quan thu ngân khi bật khai tiền trước và ca chưa chốt: ẩn các số trong khối két (trừ vốn đầu ca) và số tiền từng phương thức. Ẩn mọi phương thức vì chỉ ẩn dòng tiền mặt thì lấy tổng trừ ra được. Tắt công tắc hoặc không có ca mở thì hiện như cũ.
+- Chủ dự án chốt: lượt "Khám theo hẹn" và "Khám sức khoẻ" không tính vào Khám mới hay Tái khám, nên hai ô cộng lại có thể nhỏ hơn số Tiếp nhận.
 
 ## 24/12/2026 (phần 5) — Dữ liệu mẫu thu ngân và chốt ca
 

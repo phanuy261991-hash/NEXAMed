@@ -19,13 +19,16 @@ import { useAuthStore } from '../auth/auth.store';
 import { useHasPermission } from '../auth/usePermission';
 import { CloseShiftDialog } from '../cashier-shift/CloseShiftDialog';
 import { OpenShiftDialog } from '../cashier-shift/OpenShiftDialog';
-import { useCurrentCashierShiftQuery } from '../cashier-shift/cashier-shift.queries';
+import { useCashierShiftBlindCloseEnabledQuery, useCurrentCashierShiftQuery } from '../cashier-shift/cashier-shift.queries';
 import { buildCashBoxRows, buildHourlyChart, labelWithCount, pendingInvoiceHref } from './cashier-dashboard-model';
 import { formatWeekdayDate } from './dashboard-model';
 import { useCashierDashboardQuery, useDashboardShiftSummaryQuery } from './dashboard.queries';
 
 /** Màu thanh/chấm từng phương thức thanh toán, xoay vòng theo thứ tự (đã sắp theo số tiền giảm dần). */
 const METHOD_COLORS = ['bg-blue-600', 'bg-emerald-500', 'bg-amber-500', 'bg-violet-500', 'bg-rose-400'] as const;
+
+/** Thay cho số tiền khi phòng khám bật khai tiền mặt trước và ca chưa chốt (cùng cách bước 1 Chốt ca). */
+const HIDDEN_AMOUNT = '*.***.***';
 
 function EmptyLine({ children }: { children: string }) {
   return <p className="py-8 text-center text-sm text-slate-500">{children}</p>;
@@ -109,12 +112,12 @@ function PendingPanel({ data, className }: { data: CashierDashboard; className: 
   );
 }
 
-function CashBoxPanel({ shift, onRetry, className }: { shift: CashierShiftDetail; onRetry: () => void; className: string }) {
+function CashBoxPanel({ shift, hideCash, onRetry, className }: { shift: CashierShiftDetail; hideCash: boolean; onRetry: () => void; className: string }) {
   const summaryQuery = useDashboardShiftSummaryQuery(shift.id, true);
   const summary = summaryQuery.data;
   const rows = summary ? buildCashBoxRows(shift.openingFloatActual, summary) : [];
   return (
-    <DashboardPanel title="Tiền mặt dự kiến trong két" className={className}>
+    <DashboardPanel title="Tiền mặt dự kiến trong két" subtitle={hideCash ? 'hiện sau khi chốt ca' : undefined} className={className}>
       {summaryQuery.isError ? (
         <ErrorBanner message={summaryQuery.error instanceof ApiError ? summaryQuery.error.message : 'Không tải được số tiền mặt trong két.'} onRetry={() => { void summaryQuery.refetch(); onRetry(); }} />
       ) : !summary ? (
@@ -131,14 +134,14 @@ function CashBoxPanel({ shift, onRetry, className }: { shift: CashierShiftDetail
                 <span className="flex-grow text-slate-500">{row.label}</span>
                 <span className={`tabular-nums ${row.direction === 'plus' ? 'text-emerald-700' : row.direction === 'minus' ? 'text-rose-700' : 'text-slate-800'}`}>
                   {row.direction === 'plus' ? '+ ' : row.direction === 'minus' ? '− ' : ''}
-                  {formatVndPlain(row.amount)}
+                  {hideCash && row.key !== 'opening' ? HIDDEN_AMOUNT : formatVndPlain(row.amount)}
                 </span>
               </div>
             ))}
           </div>
           <DashboardTotalRow tone="blue">
             <span className="flex-grow text-slate-900">Dự kiến trong két</span>
-            <span className="text-xl tabular-nums text-blue-600">{formatVndPlain(summary.expectedCashAmount)}</span>
+            <span className="text-xl tabular-nums text-blue-600">{hideCash ? HIDDEN_AMOUNT : formatVndPlain(summary.expectedCashAmount)}</span>
           </DashboardTotalRow>
         </>
       )}
@@ -167,27 +170,30 @@ function HourlyPanel({ data }: { data: CashierDashboard }) {
   );
 }
 
-function MethodPanel({ data }: { data: CashierDashboard }) {
+/** `hideAmounts`: ẩn số tiền MỌI phương thức và thanh tỉ lệ, vì chỉ ẩn dòng tiền mặt thì lấy tổng trừ các dòng còn lại là ra. */
+function MethodPanel({ data, hideAmounts }: { data: CashierDashboard; hideAmounts: boolean }) {
   const paymentCount = data.byMethod.reduce((s, m) => s + m.paymentCount, 0);
   return (
-    <DashboardPanel title="Đã thu theo phương thức" className="flex-[1_1_380px]">
+    <DashboardPanel title="Đã thu theo phương thức" subtitle={hideAmounts ? 'số tiền hiện sau khi chốt ca' : undefined} className="flex-[1_1_380px]">
       {data.byMethod.length === 0 ? (
         <EmptyLine>Chưa có khoản thu nào hôm nay.</EmptyLine>
       ) : (
         <>
-          <div className="flex h-2.5 gap-[3px] overflow-hidden rounded-full" role="presentation">
-            {data.byMethod.map((m, i) => (
-              <div key={m.methodCode} className={METHOD_COLORS[i % METHOD_COLORS.length]} style={{ flex: Math.max(m.amount, 1) }} />
-            ))}
-          </div>
-          <ul className="mt-4 flex flex-col gap-3 text-[15px]" aria-label="Đã thu theo phương thức">
+          {!hideAmounts && (
+            <div className="mb-4 flex h-2.5 gap-[3px] overflow-hidden rounded-full" role="presentation">
+              {data.byMethod.map((m, i) => (
+                <div key={m.methodCode} className={METHOD_COLORS[i % METHOD_COLORS.length]} style={{ flex: Math.max(m.amount, 1) }} />
+              ))}
+            </div>
+          )}
+          <ul className="flex flex-col gap-3 text-[15px]" aria-label="Đã thu theo phương thức">
             {data.byMethod.map((m, i) => (
               <li key={m.methodCode} className="flex items-center gap-2.5">
                 <span aria-hidden="true" className={`size-2.5 flex-none rounded-[3px] ${METHOD_COLORS[i % METHOD_COLORS.length]}`} />
                 <span className="min-w-0 flex-grow truncate" title={m.methodName}>
                   {m.methodName} <span className="text-slate-400">· {m.paymentCount.toLocaleString('vi-VN')} lượt</span>
                 </span>
-                <span className="font-medium tabular-nums text-slate-900">{formatVndPlain(m.amount)}</span>
+                <span className="font-medium tabular-nums text-slate-900">{hideAmounts ? HIDDEN_AMOUNT : formatVndPlain(m.amount)}</span>
               </li>
             ))}
           </ul>
@@ -233,6 +239,7 @@ export function CashierDashboardPage() {
   const canOpenShift = useHasPermission('cashier_shift', 'create');
   const query = useCashierDashboardQuery();
   const shiftQuery = useCurrentCashierShiftQuery(canReadShift);
+  const blindQuery = useCashierShiftBlindCloseEnabledQuery();
   const header = useClinicPrintHeaderQuery();
   // Chụp lại đúng ca đang chốt tại thời điểm bấm nút: chốt ca xong thì `openShift` về null ngay, hộp thoại không được phụ thuộc vào nó (cùng cách `InvoiceListPage`).
   const [closingShift, setClosingShift] = useState<CashierShiftDetail | null>(null);
@@ -249,6 +256,8 @@ export function CashierDashboardPage() {
     if (canReadShift) void shiftQuery.refetch();
   };
 
+  // Khai tiền mặt trước: người đang giữ ca chưa chốt không được thấy số tiền mặt. Chưa biết công tắc hay chưa biết có ca mở thì coi như phải ẩn.
+  const hideCash = canReadShift && (blindQuery.data ?? true) && shiftQuery.data?.openShift !== null;
   const showCashBox = canReadShift && openShift !== null;
   const pendingClass = showCashBox ? 'flex-[999_1_560px]' : 'flex-[1_1_100%]';
 
@@ -312,11 +321,11 @@ export function CashierDashboardPage() {
           <KpiRow data={data} />
           <div className="flex flex-wrap gap-4">
             <PendingPanel data={data} className={pendingClass} />
-            {showCashBox && <CashBoxPanel shift={openShift} onRetry={refresh} className="flex-[1_1_340px]" />}
+            {showCashBox && <CashBoxPanel shift={openShift} hideCash={hideCash} onRetry={refresh} className="flex-[1_1_340px]" />}
           </div>
           <div className="flex flex-wrap gap-4">
             <HourlyPanel data={data} />
-            <MethodPanel data={data} />
+            <MethodPanel data={data} hideAmounts={hideCash} />
           </div>
         </>
       )}
