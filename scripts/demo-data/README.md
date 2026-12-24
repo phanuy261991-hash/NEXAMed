@@ -36,6 +36,16 @@ Xem trên trình duyệt: `pnpm --filter @nexamed/web build`, đặt `apps/web/d
 
 Danh sách "Bệnh nhân trong ngày" và hàng chờ dựng theo giờ máy lúc chạy (giờ chờ tính từ lúc tiếp nhận), nên chạy ngay trước khi chụp, tốt nhất trong giờ làm việc 08:30–17:00. Lịch hẹn các ngày sau luôn ở tương lai nên chụp lịch hẹn lúc nào cũng đẹp.
 
+## Gửi mẫu cho đối tác xét nghiệm
+
+`seed-demo-lab-partner.mjs` (chạy sau `rebuild-demo.mjs`) bật công tắc gửi mẫu đối tác và dựng: 2 đối tác tên tự đặt, 8 dịch vụ có giá trả riêng từng đối tác, 8 phiếu giao mẫu trong tháng (đã duyệt, chờ duyệt, chưa có kết quả), kết quả PDF, một lần thanh toán, và 6 mẫu ở "Chờ gửi" để mở hộp lập phiếu.
+
+1. Chạy API phụ cổng 3002 nạp `fake-clock.cjs` (lệnh ở đầu tệp), vì giờ gửi và giờ duyệt do máy chủ ghi.
+2. Chạy script với `DEMO_TENANT_ID`, `DEMO_API`, `FAKE_CLOCK_FILE`. Cuối lượt chạy, script in mã phiếu, mã bệnh nhân và đường dẫn từng màn.
+3. Tắt API phụ.
+
+Chạy lại không tạo trùng. Bản in phiếu giao mẫu chỉ lấy được lúc lập phiếu: mở hộp "Gửi mẫu đi", bấm "In phiếu giao mẫu", rồi "Huỷ" để giữ 6 mẫu cho lần sau. "Ngày tải" của tệp PDF là ngày chạy script.
+
 ## Tài khoản (mật khẩu chung `HoaHung@2026`)
 
 | Tài khoản | Vai trò |

@@ -128,7 +128,7 @@ export function SupplierDetailPage() {
   const summary = summaryQuery.data;
 
   return (
-    <div className="flex h-full flex-col gap-4 p-6">
+    <div className="flex min-h-full flex-col gap-4 p-6">
       <Link
         to="/suppliers"
         className="inline-flex w-fit items-center gap-1.5 rounded-full border border-slate-300 bg-slate-50 px-3.5 py-1.5 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
@@ -236,7 +236,7 @@ export function SupplierDetailPage() {
         </div>
       )}
 
-      <div className="min-h-0 flex-1 rounded-lg border border-slate-200 bg-white">
+      <div className="flex-1 rounded-lg border border-slate-200 bg-white">
         <TabBar
           tabs={[
             ...(isPartner

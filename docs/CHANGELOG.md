@@ -2,6 +2,11 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 24/12/2026 (phần 4) — Dữ liệu mẫu gửi mẫu đối tác, sửa khung trang nhà cung cấp
+
+- Bộ dựng mới `scripts/demo-data/seed-demo-lab-partner.mjs`: 2 đối tác, 8 phiếu giao mẫu, kết quả PDF, công nợ. Cách chạy ở `scripts/demo-data/README.md`.
+- Sửa trang chi tiết nhà cung cấp: bảng dài tràn ra ngoài khung tab. Nguyên nhân: khung bị ép vừa chiều cao màn hình (`h-full` + `min-h-0`); nay khung cao theo nội dung. Đo ở 1280, 1920 và 2560: bảng nằm trọn trong khung ở tab Mẫu đã gửi và Sổ công nợ.
+
 ## 24/12/2026 (phần 3) — Đo nốt phần còn nợ của #340, sửa lỗi xuất Excel khi máy bận
 
 - **Sửa lỗi xuất Excel báo 500 khi máy bận.** Nguyên nhân: transaction dùng hạn mặc định 5 giây của Prisma mà vừa đọc cả danh mục vừa dựng file. Đo với 2.148 mặt hàng: 9 lượt xuất cùng lúc hỏng cả 9. Nay transaction chỉ đọc dữ liệu và ghi nhật ký, có hạn 120 giây như đường nhập; file dựng sau khi đóng. 14 lượt cùng lúc đều đạt; khi máy đang chạy nặng việc khác, 9 lượt cùng lúc cũng đạt (chờ khoảng 31 giây). Sửa ở xuất/file mẫu của Thuốc & Vật tư, Tương tác thuốc, Dịch vụ kỹ thuật, Giá trả đối tác, Bảng giá, Bệnh nhân, Hoạt chất, Lịch làm việc. Test chặn tái phạm: `excel-build-outside-transaction.spec.ts`.
