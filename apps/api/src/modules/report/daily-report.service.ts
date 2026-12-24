@@ -1,6 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
   DOCTOR_DIRECTORY_PORT,
+  RECEPTION_TYPE_NEW_CODE,
+  RECEPTION_TYPE_RETURN_CODE,
   REFERENCE_CATALOG_READER_PORT,
   addDaysToDateString,
   combineDailyBranches,
@@ -25,10 +27,6 @@ import { buildDailyReportExcel } from './daily-report-export';
 import { DailyReportRepository } from './daily-report.repository';
 import { DashboardRepository } from './dashboard.repository';
 import { isVaccinationEnabled, pickShownGroups, shownRevenueGroups } from './revenue-group-visibility';
-
-/** Mã Loại tiếp nhận (`reference_catalog` RECEPTION_TYPE) mặc định của hệ thống — cùng mã với Tổng quan lễ tân. */
-const RECEPTION_TYPE_NEW = 'RT_NEW';
-const RECEPTION_TYPE_RETURN = 'RT_RETURN';
 
 interface Actor {
   tenantId: string;
@@ -71,7 +69,7 @@ export class DailyReportService {
       for (const branchId of scope.branchIds) {
         const [statusCounts, typeCounts, paymentGroups, recognizedInvoices, unpaid, shifts, counter] = await Promise.all([
           this.repository.countEncountersByStatus(tx, actor.tenantId, branchId, range.startUtc, range.endUtc),
-          this.dashboardRepository.countEncountersByReceptionType(tx, actor.tenantId, branchId, range.startUtc, range.endUtc, [RECEPTION_TYPE_NEW, RECEPTION_TYPE_RETURN]),
+          this.dashboardRepository.countEncountersByReceptionType(tx, actor.tenantId, branchId, range.startUtc, range.endUtc, [RECEPTION_TYPE_NEW_CODE, RECEPTION_TYPE_RETURN_CODE]),
           this.dashboardRepository.listPaymentGroups(tx, actor.tenantId, branchId, range.startUtc, range.endUtc),
           this.repository.listRecognizedInvoices(tx, actor.tenantId, branchId, range.startUtc, range.endUtc),
           this.dashboardRepository.listUnpaidInvoices(tx, actor.tenantId, branchId, range.startUtc, range.endUtc),
@@ -81,7 +79,7 @@ export class DailyReportService {
         result.push({
           branchId,
           branchName: scope.names.get(branchId) ?? '',
-          visits: summarizeDailyVisits(statusCounts, typeCounts.get(RECEPTION_TYPE_NEW) ?? 0, typeCounts.get(RECEPTION_TYPE_RETURN) ?? 0),
+          visits: summarizeDailyVisits(statusCounts, typeCounts.get(RECEPTION_TYPE_NEW_CODE) ?? 0, typeCounts.get(RECEPTION_TYPE_RETURN_CODE) ?? 0),
           collection: summarizeDailyCollection(paymentGroups, methodNames),
           recognized: summarizeRecognizedRevenue(recognizedInvoices),
           unpaid: {

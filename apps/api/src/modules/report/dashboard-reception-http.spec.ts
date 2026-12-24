@@ -170,12 +170,12 @@ describe('HTTP e2e — Trang Tổng quan lễ tân (/api/v1/reports/dashboard/re
     // Lượt khám hôm nay theo Loại tiếp nhận.
     const p2 = await makePatient('p2');
     const p3 = await makePatient('p3');
-    await makeEncounter(await makePatient('e1'), 'COMPLETED', at(today, '09:10'), { receptionTypeCode: 'RT_NEW', doctorId: d1.id });
-    await makeEncounter(p2, 'CHECKED_IN', at(today, '13:50'), { receptionTypeCode: 'RT_NEW', doctorId: d1.id });
-    await makeEncounter(p3, 'IN_CONSULTATION', at(today, '13:40'), { receptionTypeCode: 'RT_RETURN', doctorId: d1.id });
+    await makeEncounter(await makePatient('e1'), 'COMPLETED', at(today, '09:10'), { receptionTypeCode: 'KHAM_MOI', doctorId: d1.id });
+    await makeEncounter(p2, 'CHECKED_IN', at(today, '13:50'), { receptionTypeCode: 'KHAM_MOI', doctorId: d1.id });
+    await makeEncounter(p3, 'IN_CONSULTATION', at(today, '13:40'), { receptionTypeCode: 'TAI_KHAM', doctorId: d1.id });
     await makeEncounter(await makePatient('e4'), 'CHECKED_IN', at(today, '14:05'));
-    await makeEncounter(await makePatient('e5'), 'CANCELLED', at(today, '08:00'), { receptionTypeCode: 'RT_NEW' });
-    await makeEncounter(await makePatient('eb'), 'CHECKED_IN', at(today, '10:00'), { branchId: branchB, receptionTypeCode: 'RT_NEW' });
+    await makeEncounter(await makePatient('e5'), 'CANCELLED', at(today, '08:00'), { receptionTypeCode: 'KHAM_MOI' });
+    await makeEncounter(await makePatient('eb'), 'CHECKED_IN', at(today, '10:00'), { branchId: branchB, receptionTypeCode: 'KHAM_MOI' });
 
     // Hẹn tái khám.
     const p1 = await makePatient('f1');

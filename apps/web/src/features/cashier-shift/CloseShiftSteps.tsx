@@ -81,7 +81,8 @@ export function CloseShiftRevenueStep({
           </div>
           <div className="flex items-center gap-1.5 text-[11px] font-semibold text-brand-teal-active">
             <span className="h-2 w-2 flex-shrink-0 rounded-full bg-brand-teal-active" aria-hidden="true" />
-            Phi tiền mặt <span className="font-semibold text-slate-900">{formatVnd(nonCashNet)} · {nonCashPct}%</span>
+            {/* Khai trước: không kèm phần trăm, vì từ đó tính ngược ra được số tiền mặt đang ẩn. */}
+            Phi tiền mặt <span className="font-semibold text-slate-900">{blind ? formatVnd(nonCashNet) : `${formatVnd(nonCashNet)} · ${nonCashPct}%`}</span>
           </div>
         </div>
       </div>

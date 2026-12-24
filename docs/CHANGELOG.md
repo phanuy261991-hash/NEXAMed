@@ -2,11 +2,16 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 24/12/2026 (phần 6) — Sửa số Khám mới, Tái khám và chỗ lộ tiền mặt khi chốt ca
+
+- Báo cáo ngày và Tổng quan lễ tân luôn ghi "Khám mới 0, Tái khám 0". Nguyên nhân: báo cáo đếm theo mã `RT_NEW`/`RT_RETURN`, trong khi danh mục Loại tiếp nhận dùng `KHAM_MOI`/`TAI_KHAM`; test cũ cũng dùng mã sai nên không bắt được. Nay hai bên dùng chung hằng số ở `packages/core/src/reference-catalog/system-codes.ts`, có test chặn lệch mã với danh mục khởi tạo.
+- Chốt ca bước 1 khi bật khai tiền trước: bỏ phần trăm sau số phi tiền mặt, vì từ đó tính ngược ra được số tiền mặt đang ẩn.
+
 ## 24/12/2026 (phần 5) — Dữ liệu mẫu thu ngân và chốt ca
 
 - Bộ dựng mới `scripts/demo-data/seed-demo-cashier.mjs`: hai ca của hai thu ngân, phiếu chờ thu, phiếu thuốc để hoàn một dòng. Cách chạy ở `scripts/demo-data/README.md`.
 - Sửa `seed-demo-history.mjs`: mã chuyển khoản `TRANSFER` không có trong danh mục nên báo cáo hiện chữ thô; nay dùng `BANK_TRANSFER`.
-- Lỗi đã biết, chưa sửa: Báo cáo ngày và Tổng quan luôn ghi "Khám mới 0, Tái khám 0" vì đếm theo mã `RT_NEW`/`RT_RETURN`, khác mã danh mục khởi tạo (`KHAM_MOI`/`TAI_KHAM`).
+- Lỗi "Khám mới 0, Tái khám 0" thấy trong đợt này: đã sửa ở phần 6.
 
 ## 24/12/2026 (phần 4) — Dữ liệu mẫu gửi mẫu đối tác, sửa khung trang nhà cung cấp
 

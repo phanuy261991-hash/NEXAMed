@@ -7,6 +7,8 @@
  * thức của Bộ Y tế, #242).
  */
 
+import { RECEPTION_TYPE_NEW_CODE, RECEPTION_TYPE_RETURN_CODE } from './system-codes';
+
 /** Mã cố định (chữ không dấu, hoa) — nhóm không có bộ đếm mã tự sinh. */
 export interface StarterFixedCodeItem {
   code: string;
@@ -32,8 +34,8 @@ export const STARTER_PATIENT_SOURCE_ITEMS: readonly StarterFixedCodeItem[] = [
 
 /** Loại tiếp nhận — 4 dòng (mã trùng quy ước KHAM_MOI/THEO_HEN/TAI_KHAM của dữ liệu mẫu demo). */
 export const STARTER_RECEPTION_TYPE_ITEMS: readonly StarterFixedCodeItem[] = [
-  { code: 'KHAM_MOI', name: 'Khám mới' },
-  { code: 'TAI_KHAM', name: 'Tái khám' },
+  { code: RECEPTION_TYPE_NEW_CODE, name: 'Khám mới' },
+  { code: RECEPTION_TYPE_RETURN_CODE, name: 'Tái khám' },
   { code: 'THEO_HEN', name: 'Khám theo hẹn' },
   { code: 'KHAM_SUC_KHOE', name: 'Khám sức khoẻ' },
 ];

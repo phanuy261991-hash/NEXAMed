@@ -42,7 +42,7 @@ describe('HTTP e2e — Báo cáo ngày (/api/v1/reports/daily)', () => {
     return new Date(vietnamDayStartUtc(date).getTime() + ((hh ?? 0) * 60 + (mm ?? 0)) * 60_000);
   };
 
-  async function makeEncounter(tag: string, checkedInAt: Date, opts: { branchId?: string; status?: 'CHECKED_IN' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW'; receptionType?: 'RT_NEW' | 'RT_RETURN' | null } = {}): Promise<string> {
+  async function makeEncounter(tag: string, checkedInAt: Date, opts: { branchId?: string; status?: 'CHECKED_IN' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW'; receptionType?: 'KHAM_MOI' | 'TAI_KHAM' | null } = {}): Promise<string> {
     const n = Math.floor(Math.random() * 1_000_000_000);
     const patient = await privileged.patient.create({
       data: { tenantId: fixture.tenantA.id, patientCode: `BN-DR-${tag}-${n}`, fullName: `Bệnh nhân báo cáo ngày ${tag}`, dob: new Date('1990-01-01'), gender: 'other', phone: `09${String(n).padStart(8, '0').slice(-8)}`, createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR },
@@ -183,17 +183,17 @@ describe('HTTP e2e — Báo cáo ngày (/api/v1/reports/daily)', () => {
 
     // ── Chi nhánh A, HÔM NAY ──
     // E1: khám mới, hoàn tất, 300.000 thu tiền mặt 09:30 rồi hoàn 50.000 lúc 11:00.
-    const e1 = await makeEncounter('e1', at(today, '09:00'), { status: 'COMPLETED', receptionType: 'RT_NEW' });
+    const e1 = await makeEncounter('e1', at(today, '09:00'), { status: 'COMPLETED', receptionType: 'KHAM_MOI' });
     await makeInvoice(e1, { status: 'PAID', total: 300_000, lineNames: ['Khám nội'], payments: [{ type: 'PAYMENT', method: 'CASH', amount: 300_000, paidAt: at(today, '09:30') }, { type: 'REFUND', method: 'CASH', amount: 50_000, paidAt: at(today, '11:00') }] });
     // E2: tái khám, hoàn tất, 200.000 chuyển khoản.
-    const e2 = await makeEncounter('e2', at(today, '09:20'), { status: 'COMPLETED', receptionType: 'RT_RETURN' });
+    const e2 = await makeEncounter('e2', at(today, '09:20'), { status: 'COMPLETED', receptionType: 'TAI_KHAM' });
     await makeInvoice(e2, { status: 'PAID', total: 200_000, lineNames: ['Khám nhi'], payments: [{ type: 'PAYMENT', method: 'TRANSFER', amount: 200_000, paidAt: at(today, '09:50') }] });
     // E3: tái khám, còn đang chờ, phiếu CHƯA THU 600.000 giảm 10% → 540.000.
-    const e3 = await makeEncounter('e3', at(today, '10:00'), { status: 'CHECKED_IN', receptionType: 'RT_RETURN' });
+    const e3 = await makeEncounter('e3', at(today, '10:00'), { status: 'CHECKED_IN', receptionType: 'TAI_KHAM' });
     await makeInvoice(e3, { status: 'UNPAID', total: 600_000, lineNames: ['Khám nội', 'Công thức máu', 'Siêu âm'], discountPercent: 10 });
     // E4 huỷ, E5 không đến — không tính vào Tiếp nhận.
-    await makeEncounter('e4', at(today, '10:10'), { status: 'CANCELLED', receptionType: 'RT_NEW' });
-    await makeEncounter('e5', at(today, '10:20'), { status: 'NO_SHOW', receptionType: 'RT_NEW' });
+    await makeEncounter('e4', at(today, '10:10'), { status: 'CANCELLED', receptionType: 'KHAM_MOI' });
+    await makeEncounter('e5', at(today, '10:20'), { status: 'NO_SHOW', receptionType: 'KHAM_MOI' });
     // Ca thu ngân hôm nay (đã chốt, thiếu 10.000) và ca hôm qua (không được lọt vào hôm nay).
     await makeShift(branchA, `PCC-DR-${randomUUID().slice(0, 6)}`, at(today, '07:30'), { closedAt: at(today, '12:00'), expected: 300_000, counted: 290_000 });
     await makeShift(branchA, `PCC-DR-${randomUUID().slice(0, 6)}`, at(yesterday, '07:30'), { closedAt: at(yesterday, '12:00'), expected: 100_000, counted: 100_000 });
@@ -204,11 +204,11 @@ describe('HTTP e2e — Báo cáo ngày (/api/v1/reports/daily)', () => {
     await makeVoucher(accountA.id, 'INCOME', 555_000, { date: yesterday });
 
     // ── Chi nhánh A, HÔM QUA ──
-    const e6 = await makeEncounter('e6', at(yesterday, '09:00'), { status: 'COMPLETED', receptionType: 'RT_NEW' });
+    const e6 = await makeEncounter('e6', at(yesterday, '09:00'), { status: 'COMPLETED', receptionType: 'KHAM_MOI' });
     await makeInvoice(e6, { status: 'PAID', total: 100_000, lineNames: ['Khám hôm qua'], payments: [{ type: 'PAYMENT', method: 'CASH', amount: 100_000, paidAt: at(yesterday, '09:30') }] });
 
     // ── Chi nhánh B của cùng công ty, HÔM NAY ──
-    const e7 = await makeEncounter('e7', at(today, '10:00'), { branchId: branchB, status: 'COMPLETED', receptionType: 'RT_NEW' });
+    const e7 = await makeEncounter('e7', at(today, '10:00'), { branchId: branchB, status: 'COMPLETED', receptionType: 'KHAM_MOI' });
     await makeInvoice(e7, { status: 'PAID', total: 400_000, lineNames: ['Khám chi nhánh B'], payments: [{ type: 'PAYMENT', method: 'CASH', amount: 400_000, paidAt: at(today, '10:05') }] });
   });
 

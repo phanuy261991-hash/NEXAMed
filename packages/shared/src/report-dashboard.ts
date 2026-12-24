@@ -158,7 +158,7 @@ export const receptionDashboardSchema = z.object({
   appointments: z.object({ total: z.number(), arrived: z.number(), notArrived: z.number() }),
   /** Lượt khám đang chờ bác sĩ (đã tiếp nhận, chưa vào khám). */
   waiting: z.number(),
-  /** Lượt khám hôm nay theo Loại tiếp nhận: khám mới (RT_NEW) và tái khám (RT_RETURN). */
+  /** Lượt khám hôm nay theo Loại tiếp nhận: khám mới (KHAM_MOI) và tái khám (TAI_KHAM). */
   reception: z.object({ newCount: z.number(), returnCount: z.number() }),
   /** Bác sĩ có đơn nghỉ đã duyệt hôm nay mà còn lịch hẹn chưa đến trùng giờ nghỉ (cần đổi bác sĩ). `startMinute`/`endMinute` là phút trong ngày giờ VN. */
   leaveAlerts: z.array(z.object({ doctorName: z.string(), startMinute: z.number(), endMinute: z.number(), appointmentCount: z.number() })),

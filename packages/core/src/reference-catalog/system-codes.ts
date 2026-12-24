@@ -6,6 +6,13 @@
  */
 export const SYSTEM_INCOME_EXPENSE_TYPE_CODES: readonly string[] = ['PATIENT_ADVANCE', 'SUPPLIER_DEBT_PAYMENT', 'SUPPLIER_REFUND'];
 
+/**
+ * Loại tiếp nhận mà Báo cáo ngày và Tổng quan lễ tân đếm. Danh mục khởi tạo dùng lại đúng hai mã này;
+ * trước đây báo cáo tự khai mã riêng, lệch danh mục nên luôn ra 0.
+ */
+export const RECEPTION_TYPE_NEW_CODE = 'KHAM_MOI';
+export const RECEPTION_TYPE_RETURN_CODE = 'TAI_KHAM';
+
 export function isSystemReferenceCatalogItem(category: string, code: string): boolean {
   return category === 'INCOME_EXPENSE_TYPE' && SYSTEM_INCOME_EXPENSE_TYPE_CODES.includes(code);
 }

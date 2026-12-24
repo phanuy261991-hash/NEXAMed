@@ -2,6 +2,8 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   CLINIC_CONFIG_READER_PORT,
   FOLLOW_UP_OVERDUE_DAYS,
+  RECEPTION_TYPE_NEW_CODE,
+  RECEPTION_TYPE_RETURN_CODE,
   REFERENCE_CATALOG_READER_PORT,
   REVENUE_GROUPS,
   addDaysToDateString,
@@ -41,9 +43,6 @@ const SERIES_DAYS = 7;
 const PENDING_LIST_LIMIT = 8;
 /** Số lịch hẹn sắp tới hiện trên Tổng quan lễ tân; còn lại báo "+N" và mở trang Lịch hẹn. */
 const UPCOMING_LIMIT = 5;
-/** Mã Loại tiếp nhận (`reference_catalog` RECEPTION_TYPE) mặc định của hệ thống: Khám mới / Tái khám. */
-const RECEPTION_TYPE_NEW = 'RT_NEW';
-const RECEPTION_TYPE_RETURN = 'RT_RETURN';
 /** Số bệnh nhân chờ / kết quả mới hiện trên Tổng quan bác sĩ; còn lại báo "+N". */
 const DOCTOR_WAITING_LIMIT = 5;
 const DOCTOR_UNSEEN_LIMIT = 4;
@@ -234,7 +233,7 @@ export class DashboardService {
       const [appointments, leaves, types, queue, followUp] = await Promise.all([
         this.repository.listAppointmentsForDay(tx, actor.tenantId, branchId, range.startUtc, range.endUtc),
         this.repository.listApprovedLeaves(tx, actor.tenantId, branchId, today),
-        this.repository.countEncountersByReceptionType(tx, actor.tenantId, branchId, range.startUtc, range.endUtc, [RECEPTION_TYPE_NEW, RECEPTION_TYPE_RETURN]),
+        this.repository.countEncountersByReceptionType(tx, actor.tenantId, branchId, range.startUtc, range.endUtc, [RECEPTION_TYPE_NEW_CODE, RECEPTION_TYPE_RETURN_CODE]),
         this.repository.listQueue(tx, actor.tenantId, branchId, range.startUtc, range.endUtc, today),
         this.repository.countFollowUps(tx, actor.tenantId, branchId, today, overdueFrom),
       ]);
@@ -250,7 +249,7 @@ export class DashboardService {
       date: today,
       appointments: { total: summary.total, arrived: summary.arrived, notArrived: summary.notArrived },
       waiting: totalWaiting,
-      reception: { newCount: data.types.get(RECEPTION_TYPE_NEW) ?? 0, returnCount: data.types.get(RECEPTION_TYPE_RETURN) ?? 0 },
+      reception: { newCount: data.types.get(RECEPTION_TYPE_NEW_CODE) ?? 0, returnCount: data.types.get(RECEPTION_TYPE_RETURN_CODE) ?? 0 },
       leaveAlerts: summary.leaveAlerts,
       upcoming: summary.upcoming,
       hourly: summary.hourly,

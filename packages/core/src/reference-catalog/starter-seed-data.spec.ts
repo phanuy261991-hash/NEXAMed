@@ -12,6 +12,7 @@ import {
   STARTER_STAFF_POSITION_NAMES,
   STARTER_STORAGE_LOCATION_NAMES,
 } from './starter-seed-data';
+import { RECEPTION_TYPE_NEW_CODE, RECEPTION_TYPE_RETURN_CODE } from './system-codes';
 
 const unique = (values: readonly string[]) => new Set(values).size === values.length;
 
@@ -29,6 +30,14 @@ describe('dữ liệu mẫu ban đầu của danh mục nhỏ', () => {
       expect(unique(list.map((i) => i.name))).toBe(true);
       for (const item of list) expect(item.code).toMatch(/^[A-Z0-9_]+$/);
     }
+  });
+
+  it('hai mã Loại tiếp nhận mà báo cáo đếm có trong danh mục khởi tạo, đúng tên', () => {
+    const nameOf = (code: string) => STARTER_RECEPTION_TYPE_ITEMS.find((i) => i.code === code)?.name;
+    expect(RECEPTION_TYPE_NEW_CODE).toBe('KHAM_MOI');
+    expect(RECEPTION_TYPE_RETURN_CODE).toBe('TAI_KHAM');
+    expect(nameOf(RECEPTION_TYPE_NEW_CODE)).toBe('Khám mới');
+    expect(nameOf(RECEPTION_TYPE_RETURN_CODE)).toBe('Tái khám');
   });
 
   it('nhóm nạp theo tên: tên duy nhất, không rỗng, không thừa khoảng trắng', () => {
