@@ -53,17 +53,39 @@ Nguồn: tài liệu chức năng phần mềm nhi khoa + Z-score do chủ dự 
 - Sổ mũi tiêm điện tử THEO BỆNH NHÂN (chung công ty), gồm cả mũi tiêm ở nơi khác; lịch tiêm đề xuất theo ngày sinh + khoảng cách tối thiểu giữa các mũi.
 - Danh mục vắc-xin và lịch tiêm quản lý được. Câu mở: nạp sẵn lịch theo chương trình tiêm chủng của Bộ Y tế (tải nguồn chính thức, bác sĩ đối chiếu) hay phòng khám tự nhập.
 - Kho vắc-xin tái dùng kho thuốc có sẵn (lô, hạn dùng, FEFO, thẻ kho append-only), THEO CHI NHÁNH; phần mới là phiếu chỉ định tiêm và nhiệt độ bảo quản (câu mở: ghi tay hay không). Giữ nguyên tắc "chỉ Phiếu xuất kho mới sinh tiền/trừ kho".
-- Câu mở: mũi tiêm có thành dịch vụ/thủ thuật tính tiền ở Thu ngân không. Liên thông hệ thống tiêm chủng quốc gia: ngoài đợt, nếu làm thì qua port.
+- Câu mở: mũi tiêm có thành dịch vụ/thủ thuật tính tiền ở Thu ngân không. Liên thông hệ thống tiêm chủng quốc gia: tách thành N9.
 
 **N5 — Mẫu bệnh án nhi (Tầng 3, mẫu in)**
-- Dựng trên khuôn mẫu bệnh án hiện có (MS 15/BV-01, #269–#272); bác sĩ chuyên khoa đã thẩm định mẫu + luồng dữ liệu (22/08/2026). Cần mẫu gốc từ bác sĩ/Bộ Y tế trước mockup.
+- Dựng trên khuôn mẫu bệnh án hiện có (MS 15/BV-01, #269–#272); bác sĩ chuyên khoa đã thẩm định mẫu + luồng dữ liệu (22/08/2026). 
+- **Kết quả tìm mẫu (24/12/2026)**: Phụ lục XXVIII Thông tư 32/2023/TT-BYT (Điều 51) có 29 mẫu bệnh án; mẫu ngoại trú chỉ có 15 (chung), 16 (Răng Hàm Mặt), 19 (Y học cổ truyền), 29 (Phục hồi chức năng), KHÔNG có mẫu ngoại trú riêng cho nhi. Mẫu "Bệnh án Nhi khoa" MS 02/BV-01 là mẫu NỘI TRÚ. Chưa tìm thấy văn bản nào thay Phụ lục XXVIII. Nguồn: [danh mục mẫu](https://nghiepvuy.medinet.gov.vn/quan-ly-chat-luong/bieu-mau-ho-so-benh-an-cua-bo-y-te-theo-thong-tu-322023tt-byt-cmobile4837-73693.aspx), [MS 02](https://admin.medinet.gov.vn//Data/soytehcm/%5Cnghiepvuy%5CAttachments/2025_8/2benh_an_nhi_khoa_21820259.pdf), [MS 15](https://admin.medinet.gov.vn//Data/soytehcm/%5Cnghiepvuy%5CAttachments/2025_8/15_benh_an_ngoai_tru_chung_21820259.pdf).
+- **Đề xuất (CHƯA chốt)**: giữ khung MS 15, thêm phần "Quá trình sinh trưởng" lấy từ MS 02. Tự điền từ dữ liệu có sẵn: cân nặng lúc sinh, cách sinh, vòng đầu, chiều cao, sổ tiêm chủng. Trường còn thiếu: con thứ mấy, tiền thai (Para), dị tật bẩm sinh, phát triển tinh thần, vận động, nuôi dưỡng, tháng cai sữa, nơi chăm sóc, vòng ngực, họ tên/nghề nghiệp/trình độ văn hoá của bố và mẹ.
+- Câu mở: đồng ý hướng trên không; trường nào giữ, trường nào bắt buộc (bác sĩ nhi).
 - Câu mở: kế hoạch cũ để trích xuất template engine mẫu in khi làm gói Sản; N5 vẫn viết cụ thể cho Nhi hay trích xuất sớm.
 
 **N6 — Hồ sơ quản lý dài hạn** (câu 7 mục 4, #269)
 - Tầng dữ liệu mới giữa `patient` và `encounter` (một hồ sơ ↔ nhiều lượt khám), theo người bệnh = chung công ty; dòng thời gian tab "Hồ sơ bệnh án" thành hai tầng hồ sơ → lượt khám. Các câu mở đã ghi ở mục 4 câu 7 (bảng riêng hay nhãn trên `encounter`, ai mở/đóng, đóng rồi còn thêm lượt khám không).
 - Sổ tiêm chủng là ứng viên hồ sơ dài hạn đầu tiên. Đề xuất: N4 làm sổ độc lập theo bệnh nhân, N6 sau và gắn lại; chốt khi làm mockup N4.
 
-**Đã nêu nhưng CHƯA đưa vào kế hoạch** (chờ chủ dự án): nhắc lịch Zalo/SMS (v1.1 sau pilot 4 tuần, `NotificationPort` đang no-op); LIS/PACS (ngoài v1, chỉ có DICOM tuỳ chọn); báo cáo mùa bệnh và tỷ lệ bệnh nhi quay lại; phiếu hướng dẫn dùng thuốc cỡ chữ lớn.
+**N7 — Báo cáo mùa bệnh và tỷ lệ bệnh nhi quay lại** (đưa vào kế hoạch 24/12/2026, #347)
+- Mùa bệnh: số lượt khám của bệnh nhi theo tháng và nhóm chẩn đoán ICD-10, so cùng kỳ năm trước, lọc theo nhóm tuổi. Tỷ lệ quay lại: số bệnh nhi khám lại trong một khoảng ngày trên tổng bệnh nhi đã khám.
+- Mở rộng các báo cáo đã có ("Cơ cấu chẩn đoán ICD-10", "Bệnh nhân mới và cũ", "Bệnh nhân không quay lại"), không viết lại. Theo chi nhánh; xem gộp cần `company_report.read`. Có Excel và In.
+- Câu mở: "bệnh nhi" tính đến bao nhiêu tuổi; "quay lại" tính trong bao nhiêu ngày và có tính lượt đến theo hẹn tái khám không; thêm trang mới hay thêm bộ lọc vào báo cáo cũ.
+
+**N8 — Phiếu hướng dẫn dùng thuốc cỡ chữ lớn cho phụ huynh** (24/12/2026, #347)
+- Bản in từ đơn đã kê: tên thuốc, mỗi lần bao nhiêu, giờ uống theo buổi, số ngày, lời dặn. Không phải đơn thuốc và không thay đơn thuốc; không thêm dữ liệu lâm sàng mới, liều lấy nguyên từ đơn. Đi qua Quản lý mẫu in. Theo chi nhánh như đơn thuốc.
+- Câu mở: khổ A5 hay A4; in ở màn khám, quầy phát thuốc hay cả hai; chỉ chi nhánh Nhi hay mọi phòng khám; có in dấu hiệu cần đưa trẻ đi khám ngay không, và ai soạn nội dung đó.
+
+**N9 — Liên thông Hệ thống quản lý thông tin tiêm chủng quốc gia** (24/12/2026, #347)
+- **Là nghĩa vụ, không phải tiện ích**: khoản 8 Điều 25 [Thông tư 13/2026/TT-BYT](https://luatnguyen.vn/van-ban-phap-luat/thong-tu-13-2026-tt-byt-cua-bo-y-te-quy-dinh-ve-hoat-dong-tiem-chung-4577.html) (hiệu lực 01/7/2026) buộc cơ sở tiêm chủng dùng phần mềm riêng phải kết nối, chia sẻ dữ liệu thời gian thực với hệ thống quốc gia. Áp cho phòng khám bật gói Tiêm chủng. Tới khi có N9, phòng khám phải nhập thẳng lên hệ thống quốc gia; cần nói rõ điều này khi bán gói.
+- **Hướng dẫn kỹ thuật**: Phụ lục II [Quyết định 96/QĐ-PB](https://syt.dongnai.gov.vn/uploads/syt/news/2026_07/03-qd-pb-ban-hanh-huong-dan-niis-30.6.26.signed.pdf) (30/6/2026). REST/JSON; token hiệu lực 6 giờ, hai lần lấy cách nhau 15 phút. Văn bản chỉ mô tả hai API (đăng nhập, thêm mới đối tượng) và 44 trường; phần còn lại nằm trong tài liệu do Sở Y tế cấp.
+- **Phụ thuộc bên ngoài**: từng phòng khám gửi văn bản lên Sở Y tế để xin tài khoản tích hợp, khai IP được phép kết nối và nhận tài liệu API. Máy chủ on-prem thường không có IP Internet cố định, phải tính cách xử lý.
+- **Dữ liệu còn phải đối chiếu**: nhiều trường bắt buộc có thể chưa có trong hồ sơ, gồm mã tỉnh/xã của nơi sinh, nơi khai sinh, quê quán, thường trú, nơi ở hiện tại; số định danh của trẻ; kháng nguyên của vắc-xin. Họ tên bố và mẹ trùng với phần cần thêm ở N5.
+- Cách làm: qua port, theo khuôn hàng chờ gửi của liên thông đơn thuốc (gửi nền, gửi lại khi lỗi, màn theo dõi); mất Internet thì vẫn tiêm và gửi sau. Mũi tiêm theo chi nhánh nơi thực hiện; tài khoản nhiều khả năng theo từng chi nhánh.
+- Câu mở: phòng khám nào đứng tên xin tài khoản thử; có lấy lịch sử tiêm từ hệ thống quốc gia về không (tài liệu công khai chưa mô tả).
+
+**Thứ tự đề xuất cho phần còn lại (chủ dự án chỉnh được)**: xin tài khoản và tài liệu API cho N9 ngay vì phải chờ Sở Y tế; trong lúc chờ làm N5 → N8 → N7; có tài liệu thì chen N9 lên trước; N6 sau cùng.
+
+**Đã nêu nhưng CHƯA đưa vào kế hoạch** (chờ chủ dự án): nhắc lịch Zalo/SMS (v1.1 sau pilot 4 tuần, `NotificationPort` đang no-op); LIS/PACS (ngoài v1, chỉ có DICOM tuỳ chọn).
 
 ## 4. Câu cần chủ dự án quyết trước khi làm mockup (CHƯA chốt)
 1. **Dữ liệu WHO**: tôi tải bảng LMS công bố của WHO rồi sinh file dữ liệu bằng script (bác sĩ nhi đối chiếu mẫu vài mốc), hay chủ dự án cung cấp file (như ICD-10)? Không tự gõ số.

@@ -420,3 +420,9 @@ Mockup: https://claude.ai/artifact/SRn9t99kuWYLiJZg678nNC (19 màn; thêm H menu
 - **Phím tắt 6 màn dùng cả ngày (23/12/2026, chủ dự án duyệt mockup cùng artifact, hàng cuối: "duyệt, viết mã luôn")**: Khám bệnh F8 lưu, F9 hoàn tất khám, Ctrl+P in đơn · Hàng đợi khám F9 gọi người đầu hàng · Tiếp nhận F3 tìm bệnh nhân cũ, F9 lưu · Bệnh nhân trong ngày F3 tìm · Thu ngân và Phát thuốc F3 tìm, ↑ ↓ chọn dòng, Enter mở, F9 xác nhận phát trong hộp. Nghĩa chung: F3 tìm, F8 lưu nháp, F9 việc chính, Ctrl+P in; riêng màn thanh toán giữ F2–F4 cho phương thức.
 - **Nguyên tắc phím tắt (chủ dự án chốt)**: không lạm dụng, chỉ đặt cho việc lặp nhiều lần mỗi ca và nhanh hơn rõ rệt. Vì vậy "Mở ca" không có phím, 6 màn trên không có bảng F1, Hàng đợi khám không có F3.
 - **An toàn khi bấm phím**: F9 "Hoàn tất khám" hỏi lại (bấm nút thì không, như cũ); Enter chỉ mở dòng đã chọn bằng ↑ ↓, không tự mở dòng đầu, để không mở nhầm người khi kết quả tìm chưa về.
+
+## 347 — Gói Nhi: đưa N7, N8, N9 vào kế hoạch (24/12/2026, chủ dự án chốt)
+
+- **Chủ dự án chốt**: đưa vào kế hoạch N7 báo cáo mùa bệnh và tỷ lệ bệnh nhi quay lại, N8 phiếu hướng dẫn dùng thuốc cỡ chữ lớn cho phụ huynh, N9 liên thông Hệ thống quản lý thông tin tiêm chủng quốc gia. Mỗi phần vẫn: mockup riêng → duyệt rõ ràng → code. Chi tiết và câu mở: `docs/product/pediatric-pack-plan.md` mục 3b.
+- **N9 là nghĩa vụ**: khoản 8 Điều 25 TT 13/2026/TT-BYT (hiệu lực 01/7/2026), cơ sở dùng phần mềm riêng phải liên thông thời gian thực; hướng dẫn kỹ thuật ở Phụ lục II QĐ 96/QĐ-PB. Cần tài khoản, khai IP và tài liệu API do Sở Y tế cấp.
+- **N5, chưa chốt**: Bộ Y tế không có mẫu bệnh án ngoại trú riêng cho nhi (MS 02 là nội trú). Đề xuất giữ MS 15 và thêm phần "Quá trình sinh trưởng" của MS 02.

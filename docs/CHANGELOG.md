@@ -2,6 +2,10 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 24/12/2026 (phần 9) — Kế hoạch gói Nhi thêm N7, N8, N9
+
+- Đưa vào kế hoạch (chưa viết mã): báo cáo mùa bệnh và tỷ lệ bệnh nhi quay lại, phiếu hướng dẫn dùng thuốc cỡ chữ lớn, liên thông tiêm chủng quốc gia (#347). Ghi kết quả tìm mẫu bệnh án nhi của Bộ Y tế cho N5.
+
 ## 24/12/2026 (phần 8) — Tổng quan bác sĩ bỏ khối "Sắp có"
 
 - Bỏ khối "Báo cáo của tôi – Sắp có". Người có quyền xem báo cáo Bác sĩ thấy khối có liên kết mở báo cáo; bác sĩ thường không thấy khối nào, vì trang đó có số của mọi bác sĩ (chủ dự án chốt).
