@@ -2,6 +2,10 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 24/12/2026 (phần 8) — Tổng quan bác sĩ bỏ khối "Sắp có"
+
+- Bỏ khối "Báo cáo của tôi – Sắp có". Người có quyền xem báo cáo Bác sĩ thấy khối có liên kết mở báo cáo; bác sĩ thường không thấy khối nào, vì trang đó có số của mọi bác sĩ (chủ dự án chốt).
+
 ## 24/12/2026 (phần 7) — Sơ đồ chức năng
 
 - Thêm `docs/SO-DO-CHUC-NANG.md`: chức năng hiện có theo nhóm, đường đi của bệnh nhân, công tắc, gói và giới hạn, rà từ mã nguồn. `CLAUDE.md` thêm quy tắc cập nhật file này khi thêm, bỏ hoặc đổi chức năng.

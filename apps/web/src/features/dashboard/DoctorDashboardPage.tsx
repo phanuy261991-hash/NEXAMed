@@ -227,14 +227,20 @@ function FollowUpPanel({ data }: { data: DoctorDashboard }) {
   );
 }
 
-/** Khối báo trước tính năng sắp có (chủ dự án chốt giữ, để mờ): không phải nút, không bấm được — báo cáo theo bác sĩ (B2) chưa làm. */
-function ComingSoonReportPanel() {
+/** Lối vào trang báo cáo "Bác sĩ": trang có số của MỌI bác sĩ nên chỉ hiện cho người có quyền xem (mặc định chỉ quản lý phòng khám). */
+function DoctorReportPanel() {
+  const canReadReport = useHasPermission('doctor_report', 'read');
+  if (!canReadReport) return null;
   return (
-    <DashboardPanel title="Báo cáo của tôi">
-      <p className="text-sm leading-relaxed text-slate-400">Số lượt khám, cơ cấu chẩn đoán và tỉ lệ chỉ định của riêng bạn theo tháng.</p>
-      <span className="mt-3 inline-flex items-center rounded-full bg-slate-100 px-3 py-1 text-[13px] font-medium text-slate-400" aria-label="Báo cáo của tôi: sắp có">
-        Sắp có
-      </span>
+    <DashboardPanel
+      title="Báo cáo Bác sĩ"
+      action={
+        <Link to="/reports/doctors" className="text-blue-600 hover:text-blue-700 hover:underline">
+          Mở báo cáo
+        </Link>
+      }
+    >
+      <p className="text-sm leading-relaxed text-slate-500">Hiệu suất, cơ cấu kê đơn và chỉ định, giờ làm việc của các bác sĩ.</p>
     </DashboardPanel>
   );
 }
@@ -311,9 +317,9 @@ export function DoctorDashboardPage() {
           </div>
           <div className="flex flex-wrap gap-4">
             <HourlyPanel data={data} />
-            <div className="flex flex-[1_1_340px] flex-col gap-4">
+            <div className="flex flex-[1_1_340px] flex-col gap-4 empty:hidden">
               {followUpFeatureEnabled && <FollowUpPanel data={data} />}
-              <ComingSoonReportPanel />
+              <DoctorReportPanel />
             </div>
           </div>
         </>

@@ -436,7 +436,7 @@ Hai thứ này khác nhau: **gói** áp cho cả công ty và là thứ tính ti
 - Chữ ký số có chứng thư (hiện ký bằng tài khoản đăng nhập).
 - Nối máy xét nghiệm (LIS), kho ảnh PACS, nối thẳng máy chụp.
 - Bảng giá theo nhiều đối tượng, trả góp hoặc công nợ của bệnh nhân.
-- Báo cáo riêng để bác sĩ tự xem số của mình (Tổng quan bác sĩ đang ghi "Sắp có").
+- Báo cáo riêng để bác sĩ tự xem số của mình (Tổng quan bác sĩ chỉ có số trong ngày).
 - Báo cáo lãi lỗ toàn diện (mới có lãi gộp thuốc và vật tư).
 - Mẫu bệnh án Nhi riêng và hồ sơ quản lý dài hạn: đã có kế hoạch, chờ duyệt mockup.
 
