@@ -425,4 +425,5 @@ Mockup: https://claude.ai/artifact/SRn9t99kuWYLiJZg678nNC (19 màn; thêm H menu
 
 - **Chủ dự án chốt**: đưa vào kế hoạch N7 báo cáo mùa bệnh và tỷ lệ bệnh nhi quay lại, N8 phiếu hướng dẫn dùng thuốc cỡ chữ lớn cho phụ huynh, N9 liên thông Hệ thống quản lý thông tin tiêm chủng quốc gia. Mỗi phần vẫn: mockup riêng → duyệt rõ ràng → code. Chi tiết và câu mở: `docs/product/pediatric-pack-plan.md` mục 3b.
 - **N9 là nghĩa vụ**: khoản 8 Điều 25 TT 13/2026/TT-BYT (hiệu lực 01/7/2026), cơ sở dùng phần mềm riêng phải liên thông thời gian thực; hướng dẫn kỹ thuật ở Phụ lục II QĐ 96/QĐ-PB. Cần tài khoản, khai IP và tài liệu API do Sở Y tế cấp.
-- **N5, chưa chốt**: Bộ Y tế không có mẫu bệnh án ngoại trú riêng cho nhi (MS 02 là nội trú). Đề xuất giữ MS 15 và thêm phần "Quá trình sinh trưởng" của MS 02.
+- **N9 làm sau**: dựng khung kết nối, khách có tài khoản thì tự nhập, giống liên thông đơn thuốc.
+- **N5**: Bộ Y tế không có mẫu bệnh án ngoại trú riêng cho nhi (MS 02 là nội trú). Chủ dự án chốt dùng MS 15, tiền sử sinh và mũi đã tiêm tự điền vào "Bản thân"; bấm in phải ra ĐÚNG mẫu MS 15/BV-01 có điền dữ liệu, không dựng biểu mẫu riêng (thay bố cục in của #270). Chi tiết chờ duyệt mockup.

@@ -58,9 +58,9 @@ Nguồn: tài liệu chức năng phần mềm nhi khoa + Z-score do chủ dự 
 **N5 — Mẫu bệnh án nhi (Tầng 3, mẫu in)**
 - Dựng trên khuôn mẫu bệnh án hiện có (MS 15/BV-01, #269–#272); bác sĩ chuyên khoa đã thẩm định mẫu + luồng dữ liệu (22/08/2026). 
 - **Kết quả tìm mẫu (24/12/2026)**: Phụ lục XXVIII Thông tư 32/2023/TT-BYT (Điều 51) có 29 mẫu bệnh án; mẫu ngoại trú chỉ có 15 (chung), 16 (Răng Hàm Mặt), 19 (Y học cổ truyền), 29 (Phục hồi chức năng), KHÔNG có mẫu ngoại trú riêng cho nhi. Mẫu "Bệnh án Nhi khoa" MS 02/BV-01 là mẫu NỘI TRÚ. Chưa tìm thấy văn bản nào thay Phụ lục XXVIII. Nguồn: [danh mục mẫu](https://nghiepvuy.medinet.gov.vn/quan-ly-chat-luong/bieu-mau-ho-so-benh-an-cua-bo-y-te-theo-thong-tu-322023tt-byt-cmobile4837-73693.aspx), [MS 02](https://admin.medinet.gov.vn//Data/soytehcm/%5Cnghiepvuy%5CAttachments/2025_8/2benh_an_nhi_khoa_21820259.pdf), [MS 15](https://admin.medinet.gov.vn//Data/soytehcm/%5Cnghiepvuy%5CAttachments/2025_8/15_benh_an_ngoai_tru_chung_21820259.pdf).
-- **Đề xuất (CHƯA chốt)**: giữ khung MS 15, thêm phần "Quá trình sinh trưởng" lấy từ MS 02. Tự điền từ dữ liệu có sẵn: cân nặng lúc sinh, cách sinh, vòng đầu, chiều cao, sổ tiêm chủng. Trường còn thiếu: con thứ mấy, tiền thai (Para), dị tật bẩm sinh, phát triển tinh thần, vận động, nuôi dưỡng, tháng cai sữa, nơi chăm sóc, vòng ngực, họ tên/nghề nghiệp/trình độ văn hoá của bố và mẹ.
-- Câu mở: đồng ý hướng trên không; trường nào giữ, trường nào bắt buộc (bác sĩ nhi).
-- Câu mở: kế hoạch cũ để trích xuất template engine mẫu in khi làm gói Sản; N5 vẫn viết cụ thể cho Nhi hay trích xuất sớm.
+- **Chủ dự án chốt (24/12/2026)**: bệnh án nhi dùng mẫu ngoại trú chung MS 15, không thêm ô nhập. Tiền sử sinh và mũi đã tiêm có sẵn tự điền vào mục III.2 "Bản thân", cả màn hình lẫn bản in. Bản in phải là ĐÚNG mẫu MS 15/BV-01 của Bộ Y tế, dữ liệu điền vào từng ô, thay bố cục riêng của phần mềm; áp cho mọi phòng khám.
+- **Mockup (chờ duyệt)**: https://claude.ai/artifact/6YCaumgGXQcd9T254s5y8v.
+- Dữ liệu còn thiếu cho mẫu: tên Sở Y tế, nơi làm việc, chẩn đoán và nguồn giới thiệu, mã nghề nghiệp 2 ô.
 
 **N6 — Hồ sơ quản lý dài hạn** (câu 7 mục 4, #269)
 - Tầng dữ liệu mới giữa `patient` và `encounter` (một hồ sơ ↔ nhiều lượt khám), theo người bệnh = chung công ty; dòng thời gian tab "Hồ sơ bệnh án" thành hai tầng hồ sơ → lượt khám. Các câu mở đã ghi ở mục 4 câu 7 (bảng riêng hay nhãn trên `encounter`, ai mở/đóng, đóng rồi còn thêm lượt khám không).
@@ -81,9 +81,10 @@ Nguồn: tài liệu chức năng phần mềm nhi khoa + Z-score do chủ dự 
 - **Phụ thuộc bên ngoài**: từng phòng khám gửi văn bản lên Sở Y tế để xin tài khoản tích hợp, khai IP được phép kết nối và nhận tài liệu API. Máy chủ on-prem thường không có IP Internet cố định, phải tính cách xử lý.
 - **Dữ liệu còn phải đối chiếu**: nhiều trường bắt buộc có thể chưa có trong hồ sơ, gồm mã tỉnh/xã của nơi sinh, nơi khai sinh, quê quán, thường trú, nơi ở hiện tại; số định danh của trẻ; kháng nguyên của vắc-xin. Họ tên bố và mẹ trùng với phần cần thêm ở N5.
 - Cách làm: qua port, theo khuôn hàng chờ gửi của liên thông đơn thuốc (gửi nền, gửi lại khi lỗi, màn theo dõi); mất Internet thì vẫn tiêm và gửi sau. Mũi tiêm theo chi nhánh nơi thực hiện; tài khoản nhiều khả năng theo từng chi nhánh.
-- Câu mở: phòng khám nào đứng tên xin tài khoản thử; có lấy lịch sử tiêm từ hệ thống quốc gia về không (tài liệu công khai chưa mô tả).
+- **Chủ dự án chốt (24/12/2026)**: làm sau; dựng sẵn khung kết nối, khách có tài khoản thì tự nhập vào là kết nối, giống liên thông đơn thuốc.
+- Câu mở: có lấy lịch sử tiêm từ hệ thống quốc gia về không (tài liệu công khai chưa mô tả).
 
-**Thứ tự đề xuất cho phần còn lại (chủ dự án chỉnh được)**: xin tài khoản và tài liệu API cho N9 ngay vì phải chờ Sở Y tế; trong lúc chờ làm N5 → N8 → N7; có tài liệu thì chen N9 lên trước; N6 sau cùng.
+**Thứ tự đề xuất cho phần còn lại (chủ dự án chỉnh được)**: N5 (đang làm) → N8 → N7 → N9 → N6.
 
 **Đã nêu nhưng CHƯA đưa vào kế hoạch** (chờ chủ dự án): nhắc lịch Zalo/SMS (v1.1 sau pilot 4 tuần, `NotificationPort` đang no-op); LIS/PACS (ngoài v1, chỉ có DICOM tuỳ chọn).
 
