@@ -1,6 +1,7 @@
-// CHỈ ĐỌC (chặn mọi lệnh ghi): đo các bảng còn lại của app theo ui-guidelines 9f/9i (#340). Phần: admin | import | adminErrors | paraclinical | orders | labPartner (UI_AUDIT_PART, chạy song song được).
+// CHỈ ĐỌC (chặn mọi lệnh ghi): đo các bảng còn lại của app theo ui-guidelines 9f/9i (#340). Phần: admin | import | adminErrors | paraclinical | orders | labPartner | patients | reception | growth (UI_AUDIT_PART, chạy song song được).
 // Chạy: PLAYWRIGHT_CORE=<...>/playwright-core UI_AUDIT_WEB=http://<IP>:5174 [UI_AUDIT_TENANT= UI_AUDIT_USER= UI_AUDIT_PASS=] [SHOT_DIR=<thư mục tạm>] node scripts/ui-audit/app-table-check.cjs
 // Phần paraclinical và orders cần công ty có dữ liệu cận lâm sàng: UI_AUDIT_DATE=<ngày có phiếu>, UI_AUDIT_ENCOUNTER=<lượt khám có chỉ định>. Phần labPartner và hộp lấy mẫu dùng phản hồi giả lập.
+// Phần patients: UI_AUDIT_PATIENT=<hồ sơ có lượt khám và kết quả>; phần reception: UI_AUDIT_DATE=<ngày có lượt khám, lịch hẹn>. Thẻ BHYT, tệp, tiền sử gia đình, hẹn tái khám, tăng trưởng, ngày chưa đóng ca là phản hồi giả lập.
 const { runTableAudit } = require('./lib-table-audit.cjs');
 
 const json = (body) => ({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: body }) });
@@ -77,6 +78,22 @@ const LAB_INDICATORS = [
   ['CHOICE', 'Kháng thể kháng nhân (ANA)', null, 'Âm tính', 'Âm tính'],
 ].map(([valueType, name, unit, referenceText, valueText], i) => ({ indicatorId: uid(800 + i), code: `CS${i}`, name, abbreviation: null, valueType, choiceOptions: ['Âm tính', 'Dương tính'], unit, reference: null, referenceText, valueText, valueNumeric: null, flag: null, note: null }));
 const STATEMENT_ROWS = ['DONE', 'DONE', 'WAITING', 'REJECTED'].map((state, i) => ({ ...labRow(i), sentAt: `${DATE}T01:00:00Z`, receivedAt: state === 'DONE' ? `${DATE}T09:30:00Z` : null, turnaroundMinutes: state === 'DONE' ? 510 : null, state, late: i === 1, amount: state === 'REJECTED' ? 0 : 1250000, branchName: 'Chi nhánh Quận 7', rejectReason: state === 'REJECTED' ? 'Mẫu không đủ' : null }));
+const PATIENT = process.env.UI_AUDIT_PATIENT;
+const CARDS = ['VALID', 'EXPIRED', 'UNKNOWN_EXPIRY'].map((validity, i) => ({ id: uid(300 + i), patientId: uid(1), cardNo: i === 1 ? 'DN4797912345678' : '079180012345', cardNoUnreadable: false, kind: i === 1 ? 'OLD_15' : 'NEW_12', validFrom: i === 2 ? null : '2026-01-01', validTo: i === 2 ? null : '2026-12-31', validity, facilityCode: '79012', facilityName: 'Bệnh viện Đa khoa khu vực Thủ Đức cơ sở Hiệp Bình Chánh', benefitRate: 80, photoFrontUrl: null, photoBackUrl: null, createdAt: DATE + 'T01:00:00Z', version: 1 }));
+const FAMILY = [['Cha', 'Tăng huyết áp vô căn (nguyên phát)', 52], ['Bà ngoại', 'Bệnh đái tháo đường không phụ thuộc insuline có biến chứng thận', null]].map(([relationLabel, icd10Name, ageOfOnsetYears], i) => ({ id: uid(310 + i), relation: 'FATHER', relationLabel, icd10Code: 'I10', icd10Name, ageOfOnsetYears }));
+const DOCS = range(4, (i) => ({
+  id: uid(320 + i), patientId: uid(1), category: 'PARACLINICAL', source: i % 2 ? 'LAB_PARTNER_RESULT' : 'UPLOAD', readOnly: i % 2 === 1, sourceLabel: i % 2 ? LONG.service : null, sourceRef: i % 2 ? { orderItemId: uid(1), encounterId: uid(2), group: 'lab' } : null,
+  fileName: 'kq.pdf', displayName: i === 0 ? 'Ket_qua_sieu_am_o_bung_tong_quat_2026_12_15_ban_day_du_da_ky_xac_nhan.pdf' : 'Siêu âm ổ bụng.pdf', contentType: 'application/pdf', kind: 'pdf', sizeBytes: 1048576 * (i + 1), note: null, folderId: null, folderName: null, encounterId: null, encounterLabel: null,
+  uploadedAt: DATE + 'T01:00:00Z', uploadDate: DATE, uploadedByName: 'Kỹ thuật viên Thu Hà', branchId: uid(i === 3 ? 41 : 40), branchName: i === 3 ? 'Chi nhánh Quận 7' : 'Chi nhánh chính', url: 'about:blank', thumbnailUrl: null, version: 1,
+}));
+const ALL = { read: true, upload: true, delete: true };
+const DOC_LIST = { items: DOCS, nextCursor: null, summary: { total: 4, totalBytes: 10485760, firstUploadDate: DATE, lastUploadDate: DATE, byCategory: [{ category: 'PARACLINICAL', count: 4, totalBytes: 10485760, lastUploadDate: DATE }] }, folders: [], access: { clinical: ALL, contract: ALL }, multiBranch: true, currentBranchId: uid(40) };
+const GROWTH = ['WEIGHT_FOR_AGE', 'LENGTH_HEIGHT_FOR_AGE', 'HEAD_CIRCUMFERENCE_FOR_AGE', 'BMI_FOR_AGE', 'WEIGHT_FOR_LENGTH_HEIGHT'];
+const growthItem = (i) => ({
+  vitalSignId: uid(340 + i), encounterId: uid(350 + i), encounterNo: 'LK' + i, branchId: uid(40), branchName: 'Chi nhánh chính', measuredAt: `2026-0${8 - i}-10T02:00:00Z`, measuredOn: `2026-0${8 - i}-10`, weightGram: 9000 - i * 400, heightMm: 730 - i * 15, headCircumferenceMm: 445 - i * 5,
+  ...{ age: { chronologicalDays: 330 - i * 30, effectiveDays: 330 - i * 30, corrected: false, correctionDays: 0 }, bmi: 16.9, results: Object.fromEntries(GROWTH.map((indicator, k) => [indicator, { indicator, value: 9, z: k === 1 ? -2.4 : 0.3, percentile: 50, label: 'Bình thường', tone: k === 1 ? 'warning' : 'normal', implausible: false, band: '0-5', lying: true }])) },
+});
+const FOLLOW_UPS = ['OVERDUE', 'DUE_TODAY', 'ARRIVED'].map((status, i) => ({ encounterId: uid(360 + i), encounterNo: 'LK' + i, patientId: uid(370 + i), patientCode: 'BN00012' + i, patientName: LONG.patient, phone: '0900000000', followUpDate: DATE, sourceDate: '2026-12-01', doctorId: uid(2), doctorName: 'Bác sĩ Nguyễn Hoàng Minh Quân', diagnosisName: 'Bệnh đái tháo đường không phụ thuộc insuline có biến chứng thận', status, reminderCount: i, lastReminder: i ? { remindedAt: DATE + 'T02:00:00Z', result: 'NO_ANSWER', remindedByName: 'Lễ tân' } : null }));
 
 runTableAudit({
   parts: {
@@ -243,6 +260,98 @@ runTableAudit({
       await check('Đối tác › Đã có kết quả');
       await page.getByRole('button', { name: 'Xem và duyệt' }).first().click();
       await check('Đối tác › Hộp kết quả');
+    },
+    patients: async ({ page, open, settle, check, empty }) => {
+      await page.route(/clinic-settings\/insurance-enabled/, (r) => r.fulfill(json({ enabled: true })));
+      await page.route(/\/insurance-cards$/, (r) => r.fulfill(json({ enabled: true, items: CARDS })));
+      await page.route(/\/patients\/[^/]+\/documents(\?|$)/, (r) => r.fulfill(json(DOC_LIST)));
+      await page.route(new RegExp('/api/v1/patients/' + PATIENT + '$'), async (r) => {
+        const res = await r.fetch();
+        const body = await res.json();
+        await r.fulfill({ response: res, json: { ...body, data: { ...body.data, familyHistoryRows: FAMILY } } });
+      });
+      await open('/patients');
+      await check('Danh sách bệnh nhân');
+      if (!PATIENT) return void empty.push('hồ sơ bệnh nhân (thiếu UI_AUDIT_PATIENT)');
+      await open('/patients/' + PATIENT);
+      await check('Hồ sơ › Thông tin (thẻ BHYT, sinh hiệu, tiền sử)');
+      const press = async (name) => {
+        await page.locator('main').getByRole('button', { name, exact: true }).or(page.locator('main').getByRole('radio', { name })).first().click();
+        await settle();
+      };
+      await press('Biểu đồ');
+      await check('Hồ sơ › Diễn biến sinh hiệu');
+      await press('Hồ sơ bệnh án');
+      await check('Hồ sơ › Bệnh án theo mẫu');
+      await press('Theo trường dữ liệu');
+      await check('Hồ sơ › Bệnh án theo trường');
+      await press('Lịch sử khám');
+      await check('Hồ sơ › Lịch sử khám');
+      await page.locator('main tbody').getByRole('button', { name: /^Xem lượt khám/ }).first().click();
+      await check('Hồ sơ › Lịch sử khám › Chi tiết');
+      await open('/patients/' + PATIENT);
+      await press('Kết quả cận lâm sàng');
+      await check('Hồ sơ › Kết quả xét nghiệm');
+      await press('Diễn biến chỉ số');
+      await check('Hồ sơ › Diễn biến chỉ số');
+      const imaging = page.locator('main').getByRole('radio', { name: /CĐHA|Chẩn đoán hình ảnh/ }).or(page.locator('main').getByRole('button', { name: /^(CĐHA|Chẩn đoán hình ảnh)/ })).first();
+      if (await imaging.count()) {
+        await imaging.click();
+        await check('Hồ sơ › Kết quả CĐHA');
+      } else empty.push('kết quả CĐHA');
+      await press('Hình ảnh & Tài liệu');
+      await press('Theo loại');
+      await page.locator('main').getByText('Kết quả cận lâm sàng', { exact: true }).last().click();
+      await check('Hồ sơ › Bảng tệp');
+    },
+    reception: async ({ page, open, settle, check }) => {
+      const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
+      await page.route(/\/api\/v1\/(reception|encounters)[^?]*\?.*date=/, (r) => r.continue({ url: r.request().url().replace('date=' + today, 'date=' + DATE) }));
+      await page.route(/\/api\/v1\/follow-ups\?/, (r) => r.fulfill(json({ items: FOLLOW_UPS, nextCursor: null, counts: { today: 3, overdue: 1, upcoming: 0 } })));
+      await page.route(/doctor-availability\/me\/closing-state/, async (r) => {
+        const res = await r.fetch();
+        const body = await res.json();
+        await r.fulfill({ response: res, json: { ...body, data: { ...body.data, pendingDays: ['2026-12-10', '2026-12-11'].map((date, i) => ({ date, calledCount: 9, completedCount: 8 - i, unprocessedCount: i, shifts: [] })) } } });
+      });
+      await open('/reception');
+      await check('Bệnh nhân trong ngày');
+      await open('/appointments?date=' + DATE);
+      await page.locator('main').getByRole('button', { name: 'Danh sách', exact: true }).click();
+      await check('Lịch hẹn › Danh sách');
+      await open('/follow-ups?tab=all');
+      await check('Hẹn tái khám');
+      await open('/reception/new');
+      await check('Tiếp nhận › chưa có dịch vụ');
+      await page.locator('#intake-exam-type').click();
+      await page.getByRole('option').first().click();
+      await settle();
+      await page.locator('#intake-service-add').click();
+      await check('Tiếp nhận › Dịch vụ chỉ định');
+      await page.keyboard.press('F3');
+      await page.getByRole('dialog').waitFor();
+      await check('Tìm kiếm khách hàng');
+      await open('/reception/doctor-queue');
+      await page.getByRole('button', { name: /^Đóng ca 2 ngày/ }).first().click();
+      await check('Đóng ca nhiều ngày');
+    },
+    growth: async ({ page, open, settle, check }) => {
+      await page.route(/\/growth\/by-patient\/[^/]+(\?|$)/, (r) => r.fulfill(json({ sex: 'female', dob: '2025-09-10', ageYears: 1, gestationalAgeWeeks: null, correctionApplicable: false, useCorrectedAge: true, items: range(4, growthItem) })));
+      await page.route(/\/api\/v1\/branches(\?|$)/, async (r) => {
+        const res = await r.fetch();
+        const body = await res.json();
+        await r.fulfill({ response: res, json: { ...body, data: { ...body.data, items: body.data.items.map((b) => ({ ...b, enabledSpecialties: ['general', 'pediatric'] })) } } });
+      });
+      await page.route(/\/api\/v1\/patients\/[0-9a-f-]{36}$/, async (r) => {
+        const res = await r.fetch();
+        const body = await res.json();
+        await r.fulfill({ response: res, json: { ...body, data: { ...body.data, dob: '2025-09-10' } } });
+      });
+      await open('/patients');
+      await page.locator('main [role="row"] [role="cell"].cursor-pointer').first().dblclick();
+      await page.waitForURL(/\/patients\/[0-9a-f-]{36}/);
+      await settle();
+      await page.locator('main').getByRole('button', { name: 'Tăng trưởng', exact: true }).click();
+      await check('Hồ sơ › Tăng trưởng');
     },
   },
 });

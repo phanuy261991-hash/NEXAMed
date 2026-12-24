@@ -77,7 +77,7 @@ export function VitalChip({
     <div className="flex flex-col items-center justify-center gap-0.5 px-3 py-2 text-center">
       <span className="flex items-center gap-1">
         <span className={`h-1.5 w-1.5 flex-shrink-0 rounded-full ${TIER_DOT_CLASS[effectiveTier]}`} aria-hidden="true" />
-        <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">{label}</span>
+        <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{label}</span>
       </span>
       <span className={`whitespace-nowrap text-sm font-semibold ${TIER_TEXT_CLASS[effectiveTier]}`}>
         {value ?? '—'}

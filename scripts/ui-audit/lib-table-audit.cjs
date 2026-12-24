@@ -47,6 +47,7 @@ async function runTableAudit({ parts }) {
     }
     await page.setViewportSize({ width: 1280, height: 800 });
     if (count === 0) return void empty.push(name);
+    await page.evaluate(() => [...document.querySelectorAll('main table, main [role="table"]')].at(-1)?.scrollIntoView({ block: 'center' })); // để ảnh chụp thấy bảng
     measured += 1;
     problems.push(...(await sweepScreens(page, { shotDir: process.env.SHOT_DIR, name: name.replace(/[^\p{L}\d]+/gu, '-') })));
     report(`${name} (${count} bảng)`, problems);

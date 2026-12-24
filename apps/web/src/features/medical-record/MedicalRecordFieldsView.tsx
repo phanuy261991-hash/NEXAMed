@@ -1,4 +1,5 @@
 import type { FieldGroup } from './medical-record-model';
+import { TABLE_BODY_ROW_CLASS, TABLE_HEAD_ROW_CLASS } from '../../shared/ui/table-style';
 
 /**
  * Cách xem thứ hai của hồ sơ bệnh án: "Theo trường dữ liệu" (docs/DECISIONS.md #269). Mỗi nhóm là một hàng có cột tiêu đề bên trái (cùng khuôn `RecordSection`), nội dung là bảng
@@ -15,29 +16,29 @@ export function MedicalRecordFieldsView({ groups }: { groups: FieldGroup[] }) {
               <span className="text-xs font-normal text-slate-500">{g.rows.length} trường</span>
             </h3>
             <div className="min-w-0 overflow-x-auto">
-              <table className="w-full min-w-[560px] table-fixed border-collapse text-[13px]">
+              <table className="w-full min-w-[440px] table-fixed border-collapse text-[13px]">
                 <colgroup>
-                  <col className="w-[150px]" />
+                  <col className="w-[124px]" />
                   <col />
-                  <col className="w-[185px]" />
+                  <col className="w-[142px]" />
                 </colgroup>
                 <thead>
-                  <tr className="bg-slate-50 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-700">
-                    <th scope="col" className="border-b border-slate-200 px-3 py-1.5">Trường</th>
-                    <th scope="col" className="border-b border-slate-200 px-3 py-1.5">Giá trị</th>
-                    <th scope="col" className="border-b border-slate-200 px-3 py-1.5">Ghi nhận bởi</th>
+                  <tr className={`text-left ${TABLE_HEAD_ROW_CLASS}`}>
+                    <th scope="col" className="px-3 py-1.5">Trường</th>
+                    <th scope="col" className="px-3 py-1.5">Giá trị</th>
+                    <th scope="col" className="px-3 py-1.5">Ghi nhận bởi</th>
                   </tr>
                 </thead>
                 <tbody>
                   {g.rows.map((r, index) => (
-                    <tr key={`${r.field}-${index}`} className="align-top">
-                      <td className="border-b border-slate-100 px-3 py-2 text-slate-700">
+                    <tr key={`${r.field}-${index}`} className={`align-top ${TABLE_BODY_ROW_CLASS}`}>
+                      <td className="px-3 py-2 text-slate-700">
                         {r.field}
                       </td>
-                      <td className={`whitespace-pre-line border-b border-slate-100 px-3 py-2 leading-relaxed tabular-nums ${r.value === '—' ? 'italic text-slate-500' : 'text-slate-900'}`}>
+                      <td className={`whitespace-pre-line px-3 py-2 leading-relaxed tabular-nums ${r.value === '—' ? 'italic text-slate-500' : 'text-slate-900'}`}>
                         {r.value === '—' ? '— chưa ghi —' : r.value}
                       </td>
-                      <td className="border-b border-slate-100 px-3 py-2 leading-snug">
+                      <td className="px-3 py-2 leading-snug">
                         <div className="text-slate-700">{r.who.name}</div>
                         {r.who.time !== '' && <div className="text-xs tabular-nums text-slate-500">{r.who.time}</div>}
                       </td>

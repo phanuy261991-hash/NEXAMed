@@ -111,9 +111,9 @@ function EncounterTimeline({
                 <span className="text-[11.5px] tabular-nums text-slate-600">Phiếu {it.encounterNo} · Số LT {it.archiveNo ?? '—'}</span>
                 <span className="flex min-w-0 items-baseline gap-1.5">
                   {it.clinical?.primaryDiagnosisCode && <span className="shrink-0 text-[11px] font-semibold tabular-nums text-blue-700">{it.clinical.primaryDiagnosisCode}</span>}
-                  <span className="truncate text-[12.5px] text-slate-900">{it.clinical?.primaryDiagnosisName ?? 'Chưa có chẩn đoán'}</span>
+                  <span className="truncate text-[12.5px] text-slate-900" title={it.clinical?.primaryDiagnosisName ?? undefined}>{it.clinical?.primaryDiagnosisName ?? 'Chưa có chẩn đoán'}</span>
                 </span>
-                <span className="truncate text-[11.5px] text-slate-500">{[it.doctorName, it.branchName].filter(Boolean).join(' · ') || '—'}</span>
+                <span className="truncate text-[11.5px] text-slate-500" title={[it.doctorName, it.branchName].filter(Boolean).join(' · ') || undefined}>{[it.doctorName, it.branchName].filter(Boolean).join(' · ') || '—'}</span>
               </button>
             </li>
           );

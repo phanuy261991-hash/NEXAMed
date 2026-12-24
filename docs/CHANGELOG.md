@@ -2,6 +2,14 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 24/12/2026 — Bảng kiểu mới, đợt 6 nhóm Bệnh nhân, Khám, Tiếp nhận, Lịch hẹn (#340)
+
+- Danh sách bệnh nhân, Lịch sử khám, Kết quả CLS, sinh hiệu, tăng trưởng, bảng tệp, Bệnh án, đơn thuốc ở màn khám, Tiếp nhận, Bệnh nhân trong ngày, Lịch hẹn, Hẹn tái khám, thẻ BHYT và hộp đóng lượt khám ngày cũ sang kiểu mới.
+- Cột thay đổi (không bỏ thông tin): Lịch sử khám gộp "Chi phí · Thu tiền", chi nhánh luôn hiện dưới tên bác sĩ khi công ty nhiều chi nhánh (bỏ cột tuỳ chọn "Chi nhánh"); Lịch hẹn gộp "Loại · Nguồn" và "Bác sĩ · Người tạo"; bảng tệp gộp "Nguồn · Chi nhánh" và "Ngày tải · Người tải"; Bệnh nhân trong ngày chỉ ghi giờ, ngày đầy đủ hiện khi rê chuột.
+- Sửa lỗi có sẵn: chữ 10px ở ô sinh hiệu nâng lên 11px; nút "Xem phiếu kết quả" trong bệnh án bị cắt ở màn 768 và 1024px.
+- Test: web 1154/1154; Chrome LAN: 18 màn, 0 lỗi; hộp Nhập Excel 5 màn, 0 lỗi; gói Nhi N-HT (có danh sách lịch hẹn) đạt hết. Chưa đo tab Kết quả CĐHA của bệnh nhân (không có dữ liệu); chưa chạy lại `patient-progress-check.cjs`, `patient-vitals-chart-check.cjs` vì chúng ghi nhật ký in thật vào công ty mẫu. Chỉ đổi web, không migration, chưa có trong `0.10.3`.
+- CI đỏ sau đợt 5 do test công nợ nhà cung cấp dùng phiếu ghi ngày cứng 24/09/2026, từ 24/12 rơi khỏi khoảng 90 ngày mặc định của danh sách. Test nay truyền rõ khoảng ngày; phần mềm không lỗi.
+
 ## 23/12/2026 (phần 8) — Bảng kiểu mới, đợt 5 nhóm Cận lâm sàng (#340)
 
 - Hàng đợi Xét nghiệm và CĐHA, trang nhập kết quả, hộp lấy mẫu, Phiếu chỉ định, Tra cứu kết quả, Gửi mẫu đối tác (ba tab, ba hộp thoại, bảng đối chiếu), tab Chỉ định và Kết quả ở màn khám, Dịch vụ kỹ thuật, Chỉ số xét nghiệm, Mẫu kết quả sang kiểu mới.

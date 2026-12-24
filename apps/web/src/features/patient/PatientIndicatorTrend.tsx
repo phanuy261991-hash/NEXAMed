@@ -4,6 +4,7 @@ import type { ParaclinicalValueFlag, PatientIndicatorPoint, PatientIndicatorSumm
 import { ApiError } from '../../shared/api/client';
 import { stripDiacritics } from '../../shared/format/strip-diacritics';
 import { EmptyState } from '../../shared/ui/EmptyState';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { FlagArrow } from '../../shared/ui/FlagArrow';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
@@ -179,6 +180,32 @@ function TrendPanel({ name, unit, points: allPoints, multiBranch, onOpenResult, 
     };
   });
 
+  const columns: DataTableColumn<PatientIndicatorPoint>[] = [
+    { key: 'date', header: 'Ngày', align: 'center', nowrap: true, cell: (p) => <span className="font-semibold tabular-nums text-brand-teal">{formatDateStringVi(toVietnamDateString(p.signedAt))}</span> },
+    {
+      key: 'value',
+      header: 'Giá trị',
+      align: 'right',
+      nowrap: true,
+      cell: (p) => (
+        <span className={`font-semibold ${p.flag === 'HIGH' ? 'text-rose-600' : p.flag === 'LOW' ? 'text-amber-600' : 'text-slate-900'}`}>
+          {comma(p.valueText)} {unit && <span className="font-medium text-slate-600">{unit}</span>}
+        </span>
+      ),
+    },
+    { key: 'reference', header: 'Tham chiếu', align: 'center', nowrap: true, cell: (p) => p.referenceText || '—' },
+    {
+      key: 'flag',
+      header: 'Đánh giá',
+      align: 'center',
+      nowrap: true,
+      cell: (p) =>
+        p.flag === 'HIGH' ? <StatusBadge tone="danger">Cao <FlagArrow direction="up" /></StatusBadge> : p.flag === 'LOW' ? <StatusBadge tone="warning">Thấp <FlagArrow direction="down" /></StatusBadge> : p.flag === 'NORMAL' ? <StatusBadge tone="success">Bình thường</StatusBadge> : '—',
+    },
+    { key: 'order', header: 'Mã phiếu', align: 'center', nowrap: true, cell: (p) => <span className="tabular-nums">{p.orderNo}</span> },
+    { key: 'actions', header: 'Thao tác', align: 'right', nowrap: true, cell: (p) => <RowActionButton icon={Eye} label="Xem kết quả" tone="primary" onClick={() => onOpenResult(p.itemId)} /> },
+  ];
+
   return (
     <>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-slate-200 px-4 py-3">
@@ -212,45 +239,17 @@ function TrendPanel({ name, unit, points: allPoints, multiBranch, onOpenResult, 
       <div className="px-2 pt-2">
         <TrendChart points={chartPoints} low={latest?.low ?? null} high={latest?.high ?? null} onSelect={onOpenResult} ariaLabel={`Biểu đồ diễn biến ${name} qua ${points.length} lần đo`} />
       </div>
-      <div className="scroll-hover max-h-[260px] overflow-auto border-t border-slate-200">
-        <table className="w-full text-sm" style={{ minWidth: 560, tableLayout: 'fixed' }}>
-          <colgroup>
-            <col style={{ width: 120 }} />
-            <col style={{ width: 120 }} />
-            <col style={{ width: 160 }} />
-            <col style={{ width: 120 }} />
-            <col style={{ width: 150 }} />
-            <col style={{ width: 80 }} />
-          </colgroup>
-          <thead className="sticky top-0 z-10">
-            <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-              <th className="px-3 py-2.5 text-center">Ngày</th>
-              <th className="px-3 py-2.5 text-center">Giá trị</th>
-              <th className="px-3 py-2.5 text-center">Khoảng tham chiếu</th>
-              <th className="px-3 py-2.5 text-center">Đánh giá</th>
-              <th className="px-3 py-2.5 text-center">Mã phiếu</th>
-              <th className="px-3 py-2.5 text-center">Thao tác</th>
-            </tr>
-          </thead>
-          <tbody>
-            {[...points].reverse().map((p) => (
-              <tr key={p.itemId} className={`border-b border-slate-100 hover:bg-slate-50 ${multiBranch && p.isOtherBranch ? 'bg-blue-50' : ''}`}>
-                <td className="px-3 py-2 text-center font-semibold tabular-nums text-brand-teal">{formatDateStringVi(toVietnamDateString(p.signedAt))}</td>
-                <td className={`px-3 py-2 text-center font-semibold tabular-nums ${p.flag === 'HIGH' ? 'text-rose-600' : p.flag === 'LOW' ? 'text-amber-600' : 'text-slate-900'}`}>
-                  {comma(p.valueText)} {unit && <span className="font-medium text-slate-500">{unit}</span>}
-                </td>
-                <td className="px-3 py-2 text-center font-medium tabular-nums text-slate-700">{p.referenceText || <span className="text-slate-400">—</span>}</td>
-                <td className="px-3 py-2 text-center">
-                  {p.flag === 'HIGH' ? <StatusBadge tone="danger">Cao <FlagArrow direction="up" /></StatusBadge> : p.flag === 'LOW' ? <StatusBadge tone="warning">Thấp <FlagArrow direction="down" /></StatusBadge> : p.flag === 'NORMAL' ? <StatusBadge tone="success">Bình thường</StatusBadge> : <span className="text-slate-400">—</span>}
-                </td>
-                <td className="px-3 py-2 text-center font-semibold tabular-nums text-slate-800">{p.orderNo}</td>
-                <td className="px-3 py-2 text-center">
-                  <RowActionButton icon={Eye} label="Xem kết quả" tone="primary" onClick={() => onOpenResult(p.itemId)} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="border-t border-slate-200">
+        <DataTable
+          ariaLabel={`Các lần đo ${name}`}
+          bare
+          minWidth={560}
+          scrollClassName="max-h-[260px]"
+          columns={columns}
+          rows={[...points].reverse()}
+          getRowKey={(p) => p.itemId}
+          rowClassName={(p) => (multiBranch && p.isOtherBranch ? 'bg-blue-50' : undefined)}
+        />
       </div>
     </>
   );

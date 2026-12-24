@@ -13,6 +13,7 @@ import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { SegmentedToggle } from '../../shared/ui/SegmentedToggle';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { TABLE_BODY_ROW_CLASS, TABLE_FRAME_CLASS, TABLE_HEAD_ROW_CLASS, bodyCellClass, headCellClass, type CellAlign } from '../../shared/ui/table-style';
 import { useAuthStore } from '../auth/auth.store';
 import { useHasPermission } from '../auth/usePermission';
 import { useAppConfig } from '../../app/AppConfigProvider';
@@ -24,15 +25,15 @@ import { useReferenceCatalogQuery } from '../reference-catalog/reference-catalog
 
 type Filter = 'COMPLETED' | 'ALL';
 
-/** Điều kiện để cột được phép hiện: quyền lâm sàng/chi phí do MÁY CHỦ quyết định; `multiBranch` = công ty có từ 2 chi nhánh. */
-type ColumnNeeds = 'any' | 'clinical' | 'billing' | 'multiBranch';
+/** Điều kiện để cột được phép hiện: quyền lâm sàng/chi phí do MÁY CHỦ quyết định. */
+type ColumnNeeds = 'any' | 'clinical' | 'billing';
 
 interface ColumnDef {
   key: string;
   label: string;
   /** Độ rộng cố định (px) — bảng dùng `table-layout: fixed` nên cột không bị bóp méo theo độ dài nội dung; chiều rộng thừa chia đều theo tỷ lệ. */
   width: number;
-  align: 'center' | 'left';
+  align: CellAlign;
   needs: ColumnNeeds;
   /** Cột cố định luôn hiện (Ngày khám, Thao tác); còn lại bật/tắt trong "Cột hiển thị". */
   fixed?: boolean;
@@ -47,23 +48,21 @@ const GROUP_INFO = 'Thông tin lượt khám';
 const GROUP_CLINICAL = 'Lâm sàng';
 const GROUP_COST = 'Chi phí';
 
-/** Thứ tự cột trong bảng. Mặc định hiện: Ngày khám · Chi nhánh · Bác sĩ·Khoa · Chẩn đoán chính · Đơn thuốc · Cận lâm sàng · Tổng chi phí · Thu tiền · Thao tác. */
+/** Thứ tự cột trong bảng. Mặc định hiện 7 cột, vừa màn 1280 (ui-guidelines 9f): Ngày khám · Bác sĩ·Khoa (kèm chi nhánh khi công ty có nhiều chi nhánh) · Chẩn đoán chính · Đơn thuốc · Cận lâm sàng · Chi phí·Thu tiền · Thao tác. */
 const COLUMNS: ColumnDef[] = [
   { key: 'date', label: 'Ngày khám', width: 110, align: 'center', needs: 'any', fixed: true, sticky: 'left' },
-  { key: 'branch', label: 'Chi nhánh', width: 150, align: 'center', needs: 'multiBranch', group: GROUP_INFO, defaultVisible: true },
   { key: 'no', label: 'Mã lượt khám', width: 130, align: 'center', needs: 'any', group: GROUP_INFO },
   { key: 'service', label: 'Dịch vụ khám', width: 150, align: 'center', needs: 'any', group: GROUP_INFO },
-  { key: 'doctor', label: 'Bác sĩ · Khoa', width: 180, align: 'left', needs: 'any', group: GROUP_INFO, defaultVisible: true },
+  { key: 'doctor', label: 'Bác sĩ · Khoa', width: 160, align: 'left', needs: 'any', group: GROUP_INFO, defaultVisible: true },
   { key: 'reason', label: 'Lý do khám', width: 200, align: 'left', needs: 'any', group: GROUP_INFO },
-  { key: 'diagnosis', label: 'Chẩn đoán chính', width: 260, align: 'left', needs: 'clinical', group: GROUP_CLINICAL, defaultVisible: true },
+  { key: 'diagnosis', label: 'Chẩn đoán chính', width: 200, align: 'left', needs: 'clinical', group: GROUP_CLINICAL, defaultVisible: true },
   { key: 'conclusion', label: 'Kết luận', width: 210, align: 'left', needs: 'clinical', group: GROUP_CLINICAL },
   { key: 'followup', label: 'Hẹn tái khám', width: 140, align: 'center', needs: 'clinical', group: GROUP_CLINICAL },
   { key: 'rx', label: 'Đơn thuốc', width: 130, align: 'center', needs: 'clinical', group: GROUP_CLINICAL, defaultVisible: true },
-  { key: 'cls', label: 'Cận lâm sàng', width: 140, align: 'center', needs: 'clinical', group: GROUP_CLINICAL, defaultVisible: true },
-  { key: 'cost', label: 'Tổng chi phí', width: 150, align: 'center', needs: 'billing', group: GROUP_COST, defaultVisible: true },
-  { key: 'paid', label: 'Thu tiền', width: 110, align: 'center', needs: 'billing', group: GROUP_COST, defaultVisible: true },
+  { key: 'cls', label: 'Cận lâm sàng', width: 130, align: 'center', needs: 'clinical', group: GROUP_CLINICAL, defaultVisible: true },
+  { key: 'cost', label: 'Chi phí · Thu tiền', width: 150, align: 'right', needs: 'billing', group: GROUP_COST, defaultVisible: true },
   { key: 'status', label: 'Trạng thái', width: 120, align: 'center', needs: 'any', group: GROUP_INFO },
-  { key: 'action', label: 'Thao tác', width: 112, align: 'center', needs: 'clinical', fixed: true, sticky: 'right' },
+  { key: 'action', label: 'Thao tác', width: 106, align: 'right', needs: 'clinical', fixed: true, sticky: 'right' },
 ];
 
 const DASH = <span className="text-slate-400">—</span>;
@@ -95,7 +94,7 @@ export function PatientEncounterHistoryTab({ patientId, mergedIntoId }: { patien
   const items = query.data?.pages.flatMap((p) => p.items) ?? [];
 
   const isAllowed = (c: ColumnDef) =>
-    c.needs === 'any' || (c.needs === 'clinical' && canViewClinical) || (c.needs === 'billing' && canViewBilling) || (c.needs === 'multiBranch' && multiBranch);
+    c.needs === 'any' || (c.needs === 'clinical' && canViewClinical) || (c.needs === 'billing' && canViewBilling);
   const allowedColumns = COLUMNS.filter(isAllowed);
   const optionalColumns = allowedColumns.filter((c) => !c.fixed);
   const allowedOptions: ColumnVisibilityOption[] = optionalColumns.map((c) => ({ key: c.key, label: c.label, group: c.group }));
@@ -205,25 +204,23 @@ export function PatientEncounterHistoryTab({ patientId, mergedIntoId }: { patien
       {items.length === 0 ? (
         <EmptyState icon={Stethoscope} title="Chưa có lượt khám đã hoàn tất" description='Chọn "Tất cả" để xem lượt đang khám, đã huỷ hoặc không đến.' />
       ) : (
-        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+        <div className={TABLE_FRAME_CLASS}>
           <div ref={scrollRef} className="scroll-hover max-h-[460px] overflow-auto">
             {/* `table-layout: fixed` + colgroup: độ rộng từng cột đúng như khai báo, không bị bóp theo nội dung (lỗi cột "Chẩn đoán" hẹp, tiêu đề bị cắt); thừa chiều rộng thì chia theo tỷ lệ. */}
-            <table className="text-sm" style={{ minWidth, width: '100%', tableLayout: 'fixed' }}>
+            <table className="border-collapse text-sm" aria-label="Lịch sử khám" style={{ minWidth, width: '100%', tableLayout: 'fixed' }}>
               <colgroup>
                 {columns.map((c) => (
                   <col key={c.key} style={{ width: c.width }} />
                 ))}
               </colgroup>
               <thead className="sticky top-0 z-10">
-                <tr>
+                <tr className={TABLE_HEAD_ROW_CLASS}>
                   {columns.map((c) => (
                     <th
                       key={c.key}
                       scope="col"
                       // Tiêu đề canh theo cột (đúng mockup Màn 4): cột chữ dài canh trái cả tiêu đề lẫn nội dung — tránh tiêu đề giữa, nội dung trái nhìn như lệch cột.
-                      className={`border-b-2 border-blue-600 bg-slate-100 px-3 py-2.5 ${c.align === 'left' ? 'text-left' : 'text-center'} text-xs font-semibold uppercase tracking-wide text-slate-800 ${
-                        c.sticky === 'left' ? 'sticky left-0 z-20' : c.sticky === 'right' ? 'sticky right-0 z-20' : ''
-                      }`}
+                      className={headCellClass(c.align, c.sticky ? `sticky z-20 bg-slate-100 ${c.sticky === 'left' ? 'left-0' : 'right-0'}` : undefined)}
                     >
                       {c.label}
                     </th>
@@ -233,17 +230,18 @@ export function PatientEncounterHistoryTab({ patientId, mergedIntoId }: { patien
               <tbody>
                 {items.map((item) => (
                   // Lượt khám ở chi nhánh khác (chỉ xem được khi mở hồ sơ bệnh nhân này): nền xanh nhạt như mockup; ô dính cột phải đổi nền theo để không lộ khối trắng khi cuộn ngang.
-                  <tr key={item.encounterId} className={`group border-b border-slate-100 hover:bg-slate-50 ${item.isOtherBranch ? 'bg-blue-50' : ''}`}>
+                  <tr key={item.encounterId} className={`group ${TABLE_BODY_ROW_CLASS} hover:bg-slate-50 ${item.isOtherBranch ? 'bg-blue-50' : ''}`}>
                     {columns.map((c) => (
                       <td
                         key={c.key}
-                        className={`px-3 py-2.5 align-middle ${c.align === 'left' ? 'text-left' : 'text-center'} ${
+                        className={bodyCellClass(
+                          c.align,
                           c.sticky
                             ? `sticky z-[1] ${c.sticky === 'left' ? 'left-0' : 'right-0'} ${item.isOtherBranch ? 'bg-blue-50' : 'bg-white'} group-hover:bg-slate-50`
-                            : ''
-                        }`}
+                            : undefined,
+                        )}
                       >
-                        {renderCell(c.key, item, receptionTypeName(item.receptionTypeCode), () => setViewing(item))}
+                        {renderCell(c.key, item, { multiBranch, receptionTypeName: receptionTypeName(item.receptionTypeCode), onView: () => setViewing(item) })}
                       </td>
                     ))}
                   </tr>
@@ -272,25 +270,15 @@ export function PatientEncounterHistoryTab({ patientId, mergedIntoId }: { patien
   );
 }
 
-function renderCell(key: string, item: PatientEncounterHistoryItem, receptionTypeName: string | null, onView: () => void) {
+function renderCell(key: string, item: PatientEncounterHistoryItem, { multiBranch, receptionTypeName, onView }: { multiBranch: boolean; receptionTypeName: string | null; onView: () => void }) {
   const clinical = item.clinical;
   switch (key) {
     case 'date':
       return (
         <>
           <div className="font-semibold tabular-nums text-brand-teal">{formatDateStringVi(toVietnamDateString(item.checkedInAt))}</div>
-          <div className="text-xs font-medium tabular-nums text-slate-500">{vietnamTime(item.checkedInAt)}</div>
+          <div className="text-[13px] tabular-nums text-slate-600">{vietnamTime(item.checkedInAt)}</div>
         </>
-      );
-    case 'branch':
-      return item.isOtherBranch ? (
-        <span className="whitespace-nowrap rounded-md bg-blue-600 px-2 py-1 text-xs font-semibold text-white" title={item.branchName ?? undefined}>
-          {item.branchName ?? 'Chi nhánh khác'}
-        </span>
-      ) : item.branchName ? (
-        <span className="font-medium text-slate-700">{item.branchName}</span>
-      ) : (
-        DASH
       );
     case 'no':
       return <span className="font-semibold text-slate-800">{item.encounterNo}</span>;
@@ -298,14 +286,15 @@ function renderCell(key: string, item: PatientEncounterHistoryItem, receptionTyp
       return (
         <>
           <div className="font-medium text-slate-900">{item.examTypeName ?? '—'}</div>
-          {receptionTypeName && <span className="mt-0.5 inline-block rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-blue-700">{receptionTypeName}</span>}
+          {receptionTypeName && <span className="mt-0.5 inline-block rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-semibold text-blue-700">{receptionTypeName}</span>}
         </>
       );
     case 'doctor':
       return (
         <>
           <div className="font-medium text-slate-900">{item.doctorName ?? '—'}</div>
-          {item.departmentName && <div className="text-xs font-medium text-slate-500">{item.departmentName}</div>}
+          {item.departmentName && <div className="text-[13px] text-slate-600">{item.departmentName}</div>}
+          {multiBranch && item.branchName && <div className={`text-[13px] ${item.isOtherBranch ? 'font-semibold text-blue-700' : 'text-slate-600'}`}>{item.branchName}</div>}
         </>
       );
     case 'reason':
@@ -357,7 +346,7 @@ function renderCell(key: string, item: PatientEncounterHistoryItem, receptionTyp
           ) : (
             <div className="font-semibold text-slate-800">{clinical.prescriptionNo}</div>
           )}
-          <div className="text-xs font-medium text-slate-500">{clinical.prescriptionItemCount} thuốc</div>
+          <div className="text-[13px] text-slate-600">{clinical.prescriptionItemCount} thuốc</div>
         </>
       ) : (
         DASH
@@ -373,17 +362,16 @@ function renderCell(key: string, item: PatientEncounterHistoryItem, receptionTyp
         </>
       );
     }
-    case 'cost':
-      return !item.billingHidden && item.billing && item.billing.netAmount > 0 ? <span className="font-semibold tabular-nums text-slate-900">{formatVnd(item.billing.netAmount)}</span> : DASH;
-    case 'paid':
+    case 'cost': {
       if (item.billingHidden || !item.billing) return DASH;
-      return item.billing.paymentState === 'PAID' ? (
-        <StatusBadge tone="success">Đã thu</StatusBadge>
-      ) : item.billing.paymentState === 'UNPAID' ? (
-        <StatusBadge tone="warning">Chưa thu</StatusBadge>
-      ) : (
-        <StatusBadge tone="accent">Có hoàn tiền</StatusBadge>
+      const { netAmount, paymentState } = item.billing;
+      return (
+        <div className="flex flex-col items-end gap-1">
+          {netAmount > 0 && <span className="font-semibold text-slate-900">{formatVnd(netAmount)}</span>}
+          {paymentState === 'PAID' ? <StatusBadge tone="success">Đã thu</StatusBadge> : paymentState === 'UNPAID' ? <StatusBadge tone="warning">Chưa thu</StatusBadge> : <StatusBadge tone="accent">Có hoàn tiền</StatusBadge>}
+        </div>
       );
+    }
     case 'status': {
       const meta = ENCOUNTER_STATUS_META[item.status];
       return <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${meta.bg} ${meta.text}`}>{meta.label}</span>;

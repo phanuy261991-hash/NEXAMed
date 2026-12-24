@@ -37,7 +37,7 @@ function measure() {
   for (const el of root.querySelectorAll('*')) {
     const cs = getComputedStyle(el);
     const r = el.getBoundingClientRect();
-    if (cs.visibility === 'hidden' || r.width < 2 || r.height < 2 || el.closest('svg, .sr-only, .print-area')) continue;
+    if (cs.visibility === 'hidden' || r.width < 2 || r.height < 2 || el.closest('svg, .sr-only, .print-area, .translate-x-full')) continue; // .translate-x-full = khung trượt đang đóng, nằm ngoài màn
     const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
     const field = /^(INPUT|TEXTAREA)$/.test(el.tagName) && !/checkbox|radio/.test(el.type);
     if (own || field) {

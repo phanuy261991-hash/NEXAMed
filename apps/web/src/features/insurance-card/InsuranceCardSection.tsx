@@ -5,18 +5,17 @@ import type { InsuranceCard, InsuranceCardWarning, PatientDetail } from '@nexame
 import { ApiError } from '../../shared/api/client';
 import { Button } from '../../shared/ui/Button';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { formatDobDisplay } from '../../shared/format/date';
 import { useInsuranceEnabledQuery } from '../clinic/clinic.queries';
 import { InsuranceCardDialog } from './InsuranceCardDialog';
 import { formatValidityRange, KIND_CHIP_CLASS, KIND_LABEL, VALIDITY_LABEL, VALIDITY_TONE } from './insurance-card-view';
 import { useInsuranceCardsQuery, useRemoveInsuranceCardMutation } from './insurance-card.queries';
-
-/** Lưới bảng: tiêu đề và dòng dùng CÙNG cột và CÙNG khoảng cách (ui-guidelines mục 14). */
-const GRID = 'grid grid-cols-[minmax(150px,1.3fr)_130px_minmax(120px,1fr)_minmax(150px,1.3fr)_80px_120px_72px] gap-x-3.5';
 
 function warningNotice(warnings: InsuranceCardWarning[], photoError: string | null): string | null {
   const parts: string[] = [];
@@ -62,6 +61,55 @@ export function InsuranceCardSection({ patient, canEdit }: { patient: PatientDet
       setRemoveError(err instanceof ApiError ? err.message : 'Không xoá được thẻ, vui lòng thử lại.');
     }
   }
+
+  const columns: DataTableColumn<InsuranceCard>[] = [
+    {
+      key: 'cardNo',
+      header: 'Số thẻ',
+      nowrap: true,
+      cell: (card) => (card.cardNoUnreadable ? <span className="font-semibold text-rose-700">{UNREADABLE_LABEL}</span> : <span className="font-semibold tabular-nums tracking-wide">{card.cardNo}</span>),
+    },
+    {
+      key: 'kind',
+      header: 'Kiểu thẻ',
+      align: 'center',
+      nowrap: true,
+      cell: (card) => <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${KIND_CHIP_CLASS[card.kind]}`}>{KIND_LABEL[card.kind]}</span>,
+    },
+    {
+      key: 'validity',
+      header: 'Hiệu lực',
+      nowrap: true,
+      cell: (card) =>
+        card.validFrom && card.validTo ? (
+          <TwoLineCell strong={false} main={formatDobDisplay(card.validFrom)} sub={`đến ${formatDobDisplay(card.validTo)}`} />
+        ) : (
+          <span className={card.validity === 'UNKNOWN_EXPIRY' ? 'text-slate-600' : undefined}>{formatValidityRange(card.validFrom, card.validTo)}</span>
+        ),
+    },
+    {
+      key: 'facility',
+      header: 'Nơi đăng ký KCB',
+      truncate: true,
+      widthClassName: 'w-[26%]',
+      cell: (card) => <TwoLineCell strong={false} main={card.facilityName ?? '—'} sub={card.facilityCode ? `Mã ${card.facilityCode}` : undefined} />,
+    },
+    { key: 'benefit', header: 'Mức hưởng', align: 'right', nowrap: true, cell: (card) => (card.benefitRate !== null ? `${card.benefitRate}%` : '—') },
+    { key: 'status', header: 'Trạng thái', align: 'center', nowrap: true, cell: (card) => <StatusBadge tone={VALIDITY_TONE[card.validity]}>{VALIDITY_LABEL[card.validity]}</StatusBadge> },
+    {
+      key: 'actions',
+      header: mayEdit ? 'Thao tác' : <span className="sr-only">Thao tác</span>,
+      align: 'right',
+      nowrap: true,
+      cell: (card) =>
+        mayEdit && (
+          <div className="flex justify-end gap-1">
+            <RowActionButton icon={PencilSimple} label="Sửa thẻ" onClick={() => setDialog({ card })} />
+            <RowActionButton icon={Trash} label="Xoá thẻ" tone="danger" onClick={() => setRemoving(card)} />
+          </div>
+        ),
+    },
+  ];
 
   return (
     <section className="rounded-lg border border-slate-200 bg-white shadow-sm" aria-label="Thẻ bảo hiểm y tế">
@@ -109,64 +157,19 @@ export function InsuranceCardSection({ patient, canEdit }: { patient: PatientDet
           )}
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <div className="min-w-[880px]" role="table" aria-label="Danh sách thẻ BHYT">
-            <div role="row" className={`${GRID} border-b-2 border-blue-600 bg-slate-100 px-5 py-2 text-xs font-semibold uppercase tracking-wide text-slate-700`}>
-              <span role="columnheader">Số thẻ</span>
-              <span role="columnheader">Kiểu thẻ</span>
-              <span role="columnheader">Hiệu lực</span>
-              <span role="columnheader">Nơi đăng ký KCB</span>
-              <span role="columnheader">Mức hưởng</span>
-              <span role="columnheader">Trạng thái</span>
-              <span role="columnheader" className="sr-only">
-                Thao tác
-              </span>
-            </div>
-            {items.map((card) => (
-              <div key={card.id} role="row" className={`${GRID} items-center border-t border-slate-100 px-5 py-2.5 text-sm`}>
-                <span role="cell" className="font-semibold tracking-wide text-slate-900 tabular-nums">
-                  {card.cardNoUnreadable ? <span className="text-rose-700">{UNREADABLE_LABEL}</span> : card.cardNo}
-                </span>
-                <span role="cell">
-                  <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${KIND_CHIP_CLASS[card.kind]}`}>{KIND_LABEL[card.kind]}</span>
-                </span>
-                <span role="cell" className={card.validity === 'UNKNOWN_EXPIRY' ? 'text-slate-500' : 'text-slate-900'}>
-                  {card.validFrom && card.validTo ? (
-                    <>
-                      {formatDobDisplay(card.validFrom)}
-                      <span className="block text-xs text-slate-500">đến {formatDobDisplay(card.validTo)}</span>
-                    </>
-                  ) : (
-                    formatValidityRange(card.validFrom, card.validTo)
-                  )}
-                </span>
-                <span role="cell" className="min-w-0">
-                  <span className="block truncate text-slate-900" title={card.facilityName ?? undefined}>
-                    {card.facilityName ?? '—'}
-                  </span>
-                  {card.facilityCode && <span className="block text-xs text-slate-500">Mã {card.facilityCode}</span>}
-                </span>
-                <span role="cell" className="font-semibold tabular-nums text-slate-900">
-                  {card.benefitRate !== null ? `${card.benefitRate}%` : '—'}
-                </span>
-                <span role="cell">
-                  <StatusBadge tone={VALIDITY_TONE[card.validity]}>{VALIDITY_LABEL[card.validity]}</StatusBadge>
-                </span>
-                <span role="cell" className="flex justify-end gap-1">
-                  {mayEdit && (
-                    <>
-                      <RowActionButton icon={PencilSimple} label="Sửa thẻ" onClick={() => setDialog({ card })} />
-                      <RowActionButton icon={Trash} label="Xoá thẻ" tone="danger" onClick={() => setRemoving(card)} />
-                    </>
-                  )}
-                </span>
-              </div>
-            ))}
-            <p className="border-t border-slate-100 px-5 py-2.5 text-xs text-slate-500">
+        <DataTable
+          ariaLabel="Danh sách thẻ BHYT"
+          bare
+          minWidth={760}
+          columns={columns}
+          rows={items}
+          getRowKey={(card) => card.id}
+          tail={
+            <p className="border-t border-slate-200 px-4 py-2.5 text-xs text-slate-600">
               Tiếp nhận tự gợi ý thẻ còn hiệu lực hoặc chưa rõ hạn được thêm gần nhất. Số thẻ được mã hoá khi lưu và hiện rõ cho người có quyền xem bệnh nhân.
             </p>
-          </div>
-        </div>
+          }
+        />
       )}
 
       {dialog && (

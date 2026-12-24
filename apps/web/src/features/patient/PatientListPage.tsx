@@ -21,6 +21,7 @@ import { MergePatientsDialog } from './MergePatientsDialog';
 import { PatientImportDialog } from './PatientImportDialog';
 import { useAllWardsQuery, useProvincesQuery } from '../geo/geo.queries';
 import { buildGridColumns } from '../../shared/ui/grid-columns';
+import { TABLE_BODY_ROW_HOVER_CLASS, TABLE_FRAME_CLASS, TABLE_HEAD_ROW_CLASS } from '../../shared/ui/table-style';
 
 /**
  * Thứ tự cột (docs/DECISIONS.md #034): chọn dòng, Mã BN, Họ tên, CCCD, Giới tính, Năm sinh, Điện
@@ -171,7 +172,7 @@ export function PatientListPage() {
 
       {query.isSuccess && patients.length > 0 && (
         <div
-          className={`min-h-0 flex-1 overflow-x-auto overflow-y-hidden rounded-lg border border-slate-200 bg-white shadow-sm transition-opacity ${
+          className={`min-h-0 flex-1 transition-opacity ${TABLE_FRAME_CLASS} !overflow-x-auto !overflow-y-hidden ${
             query.isPlaceholderData ? 'opacity-60' : 'opacity-100'
           }`}
         >
@@ -180,7 +181,7 @@ export function PatientListPage() {
             <div
               role="row"
               style={{ gridTemplateColumns: LIST_GRID.template }}
-              className="grid flex-shrink-0 gap-x-4 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800"
+              className={`grid flex-shrink-0 gap-x-4 px-4 ${TABLE_HEAD_ROW_CLASS}`}
             >
               <div role="columnheader" className="flex items-center justify-center py-2.5">
                 <SelectionCheckbox
@@ -191,12 +192,12 @@ export function PatientListPage() {
                 />
               </div>
               <div role="columnheader" className="py-2.5 text-center">Mã bệnh nhân</div>
-              <div role="columnheader" className="py-2.5 text-center">Họ tên</div>
+              <div role="columnheader" className="py-2.5">Họ tên</div>
               <div role="columnheader" className="py-2.5 text-center">CCCD</div>
               <div role="columnheader" className="py-2.5 text-center">Giới tính</div>
               <div role="columnheader" className="py-2.5 text-center">Năm sinh</div>
               <div role="columnheader" className="py-2.5 text-center">Điện thoại</div>
-              <div role="columnheader" className="py-2.5 text-center">Địa chỉ</div>
+              <div role="columnheader" className="py-2.5">Địa chỉ</div>
             </div>
 
             <div ref={scrollParentRef} className="scroll-hover flex-1 overflow-y-auto">
@@ -228,7 +229,7 @@ export function PatientListPage() {
                       tabIndex={0}
                       onKeyDown={(e) => onRowKeyDown(e, patient.id)}
                       style={{ ...rowStyle, gridTemplateColumns: LIST_GRID.template }}
-                      className="grid items-center gap-x-4 border-b border-slate-100 px-4 text-sm hover:bg-slate-50 focus:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500/40"
+                      className={`grid items-center gap-x-4 border-b border-slate-200 px-4 text-sm focus:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500/40 ${TABLE_BODY_ROW_HOVER_CLASS}`}
                     >
                       <div role="cell" className="flex items-center justify-center">
                         <SelectionCheckbox
@@ -244,12 +245,12 @@ export function PatientListPage() {
                       >
                         {patient.patientCode}
                       </div>
-                      <div role="cell" className="truncate font-medium text-slate-900">{patient.fullName}</div>
+                      <div role="cell" className="truncate font-semibold text-slate-900" title={patient.fullName}>{patient.fullName}</div>
                       <div role="cell" className="text-center font-medium text-slate-600">{patient.nationalIdUnreadable ? <span className="text-rose-700">{UNREADABLE_LABEL}</span> : (patient.nationalIdMasked ?? '—')}</div>
                       <div role="cell" className="text-center font-medium text-slate-600">{GENDER_LABEL[patient.gender]}</div>
                       <div role="cell" className="text-center font-medium text-slate-600">{computeBirthYear(patient.dob)}</div>
                       <div role="cell" className="text-center font-medium text-slate-600">{patient.phone}</div>
-                      <div role="cell" className="truncate font-medium text-slate-600">
+                      <div role="cell" className="truncate font-medium text-slate-600" title={formatAddressLine(patient.address, provinceNameByCode, wardNameByCode) || undefined}>
                         {formatAddressLine(patient.address, provinceNameByCode, wardNameByCode) || '—'}
                       </div>
                     </div>

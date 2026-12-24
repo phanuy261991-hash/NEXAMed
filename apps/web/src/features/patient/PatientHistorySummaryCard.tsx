@@ -1,5 +1,6 @@
 import { ClipboardText } from '@phosphor-icons/react';
 import type { PatientConditionItem, PatientFamilyHistoryItem } from '@nexamed/shared';
+import { DataTable } from '../../shared/ui/DataTable';
 import { isHabitConditionCode } from './patient-form.utils';
 
 function AddChipButton({ onAdd }: { onAdd: () => void }) {
@@ -73,25 +74,17 @@ export function PatientHistorySummaryCard({
 
         <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-700">Tiền sử gia đình</div>
         {familyHistoryRows.length > 0 && (
-          <div className="mb-2 overflow-x-auto rounded-md border border-slate-200">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50">
-                  <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide text-slate-600">Quan hệ</th>
-                  <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide text-slate-600">Bệnh</th>
-                  <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide text-slate-600">Tuổi khởi phát</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {familyHistoryRows.map((row) => (
-                  <tr key={row.id}>
-                    <td className="px-3 py-2 text-center font-medium text-slate-800">{row.relationLabel}</td>
-                    <td className="px-3 py-2 text-center font-medium text-slate-800">{row.icd10Name}</td>
-                    <td className="px-3 py-2 text-center font-medium text-slate-700">{row.ageOfOnsetYears !== null ? `${row.ageOfOnsetYears} tuổi` : '—'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="mb-2">
+            <DataTable
+              ariaLabel="Tiền sử gia đình"
+              rows={familyHistoryRows}
+              getRowKey={(row) => row.id}
+              columns={[
+                { key: 'relation', header: 'Quan hệ', nowrap: true, cell: (row) => row.relationLabel },
+                { key: 'disease', header: 'Bệnh', cell: (row) => row.icd10Name },
+                { key: 'age', header: 'Tuổi khởi phát', align: 'right', nowrap: true, cell: (row) => (row.ageOfOnsetYears !== null ? `${row.ageOfOnsetYears} tuổi` : '—') },
+              ]}
+            />
           </div>
         )}
         <button type="button" onClick={onAdd} className="text-sm font-semibold text-blue-600 hover:underline">

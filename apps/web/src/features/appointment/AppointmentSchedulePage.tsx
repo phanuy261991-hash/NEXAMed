@@ -280,7 +280,7 @@ export function AppointmentSchedulePage() {
           <Button type="button" title="Đặt lịch nhanh — bấm F2 để mở nhanh" onClick={() => openQuickCreate(null, '08:00')}>
             <Plus size={15} weight="bold" aria-hidden="true" />
             Đặt lịch
-            <span className="rounded border border-white/45 px-1 text-[10.5px] leading-4" aria-hidden="true">F2</span>
+            <span className="rounded border border-white/45 px-1 text-[11px] leading-4" aria-hidden="true">F2</span>
           </Button>
         </div>
       </div>

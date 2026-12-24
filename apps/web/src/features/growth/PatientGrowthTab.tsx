@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ChartLineUp, ClockCounterClockwise, PencilSimple } from '@phosphor-icons/react';
 import { Button } from '../../shared/ui/Button';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { RecordLoadError } from '../../shared/ui/RecordLoadError';
 import { SectionCard } from '../../shared/ui/SectionCard';
@@ -118,6 +119,34 @@ export function PatientGrowthTab({
   const rows = buildTableRows(bandItems, band, data.dob);
   const showHead = band === '0-5';
 
+  const columns: DataTableColumn<(typeof rows)[number]>[] = [
+    { key: 'date', header: 'Ngày đo', align: 'center', nowrap: true, cell: (row) => row.date },
+    {
+      key: 'age',
+      header: 'Tuổi',
+      cell: (row) => (
+        <>
+          {row.age}
+          {row.ageNote && <div className="text-xs text-slate-600">{row.ageNote}</div>}
+        </>
+      ),
+    },
+    ...(multiBranch ? [{ key: 'branch', header: 'Chi nhánh', cell: (row: (typeof rows)[number]) => row.branchName }] : []),
+    { key: 'weight', header: 'Cân nặng (kg)', align: 'right', cell: (row) => row.weight },
+    { key: 'length', header: band === '0-5' ? 'Chiều dài (cm)' : 'Chiều cao (cm)', align: 'right', cell: (row) => row.length },
+    ...(showHead ? [{ key: 'head', header: 'Vòng đầu (cm)', align: 'right' as const, cell: (row: (typeof rows)[number]) => row.head }] : []),
+    { key: 'bmi', header: 'BMI', align: 'right', cell: (row) => row.bmi },
+    ...indicators.map((id) => ({
+      key: id,
+      header: `Z ${indicatorNames(id, band).short}`,
+      align: 'right' as const,
+      cell: (row: (typeof rows)[number]) => {
+        const z = row.zs.find((item) => item.indicator === id);
+        return <span className={`font-semibold ${z?.tone ? Z_TEXT[z.tone] : 'text-slate-500'}`}>{z?.text ?? '—'}</span>;
+      },
+    })),
+  ];
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -182,49 +211,8 @@ export function PatientGrowthTab({
             <GrowthLegend />
           </SectionCard>
 
-          <SectionCard title="Các lần đo" hint={`${bandItems.length} lần`} bodyClassName="overflow-x-auto">
-            <table className="w-full min-w-[820px] text-sm">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-700">
-                  <th className="px-4 py-2.5">Ngày đo</th>
-                  <th className="px-3 py-2.5">Tuổi</th>
-                  {multiBranch && <th className="px-3 py-2.5">Chi nhánh</th>}
-                  <th className="px-3 py-2.5 text-right">Cân nặng (kg)</th>
-                  <th className="px-3 py-2.5 text-right">{band === '0-5' ? 'Chiều dài (cm)' : 'Chiều cao (cm)'}</th>
-                  {showHead && <th className="px-3 py-2.5 text-right">Vòng đầu (cm)</th>}
-                  <th className="px-3 py-2.5 text-right">BMI</th>
-                  {indicators.map((id) => (
-                    <th key={id} className="px-3 py-2.5 text-right">
-                      Z {indicatorNames(id, band).short}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.id} className="border-b border-slate-100 last:border-0">
-                    <td className="px-4 py-2.5 text-slate-700">{row.date}</td>
-                    <td className="px-3 py-2.5 text-slate-700">
-                      {row.age}
-                      {row.ageNote && <div className="text-xs text-slate-500">{row.ageNote}</div>}
-                    </td>
-                    {multiBranch && <td className="px-3 py-2.5 text-slate-600">{row.branchName}</td>}
-                    <td className="px-3 py-2.5 text-right tabular-nums text-slate-700">{row.weight}</td>
-                    <td className="px-3 py-2.5 text-right tabular-nums text-slate-700">{row.length}</td>
-                    {showHead && <td className="px-3 py-2.5 text-right tabular-nums text-slate-700">{row.head}</td>}
-                    <td className="px-3 py-2.5 text-right tabular-nums text-slate-700">{row.bmi}</td>
-                    {indicators.map((id) => {
-                      const cell = row.zs.find((z) => z.indicator === id);
-                      return (
-                        <td key={id} className={`px-3 py-2.5 text-right font-semibold tabular-nums ${cell?.tone ? Z_TEXT[cell.tone] : 'text-slate-400'}`}>
-                          {cell?.text ?? '—'}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <SectionCard title="Các lần đo" hint={`${bandItems.length} lần`} bodyClassName="">
+            <DataTable ariaLabel="Các lần đo tăng trưởng" entry bare minWidth={820} columns={columns} rows={rows} getRowKey={(row) => row.id} />
           </SectionCard>
         </>
       )}

@@ -9,6 +9,9 @@ import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { SelectionCheckbox } from '../../shared/ui/SelectionCheckbox';
 import { SelectionToolbar } from '../../shared/ui/SelectionToolbar';
 import { Skeleton } from '../../shared/ui/Skeleton';
+import { TABLE_BODY_ROW_HOVER_CLASS, TABLE_FRAME_CLASS, TABLE_HEAD_ROW_CLASS } from '../../shared/ui/table-style';
+import { buildGridColumns } from '../../shared/ui/grid-columns';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { useRowSelection } from '../../shared/hooks/useRowSelection';
 import { APPOINTMENT_SOURCE_LABEL, APPOINTMENT_STATUS_META, isAppointmentLate } from './appointment-status';
 import { appointmentTypeChipClass, useAppointmentTypes } from './appointment-type';
@@ -18,9 +21,7 @@ import { useAppointmentsListQuery } from './appointment.queries';
  * Cột đầu tiên (4px) là vạch màu trạng thái (`APPOINTMENT_STATUS_META.accent`) — nhận diện nhanh
  * trạng thái mà không cần đọc chữ, theo yêu cầu chủ dự án. Cột "chọn dòng" đứng sau đó.
  */
-const GRID_COLUMNS = '4px 40px 130px 140px 1.4fr 1.1fr 120px 110px 130px 90px';
-/** Có thêm cột "Người tạo" sau cột Bác sĩ khi công tắc "Chỉ xem chi tiết lịch hẹn do mình tạo" BẬT (#323). */
-const GRID_COLUMNS_WITH_CREATOR = '4px 40px 130px 140px 1.4fr 1.1fr 130px 120px 110px 130px 90px';
+const LIST_GRID = buildGridColumns([4, 40, 116, 112, { min: 150, fr: 1.4 }, { min: 140, fr: 1.1 }, 132, 124, 92], { gapPx: 0, paddingXPx: 8 });
 const ROW_HEIGHT_PX = 60;
 
 /** Quy đổi UTC+7 cố định — cùng kỹ thuật `vietnam-day-range.ts`/`format-display-code.ts`. */
@@ -74,7 +75,6 @@ export function AppointmentListView({
 }) {
   const query = useAppointmentsListQuery(date, appointmentTypeCode);
   const appointmentTypes = useAppointmentTypes();
-  const columns = showCreator ? GRID_COLUMNS_WITH_CREATOR : GRID_COLUMNS;
   const doctorNameById = useMemo(() => new Map(doctors.map((d) => [d.id, d.displayName ?? d.fullName])), [doctors]);
 
   const appointments = useMemo(() => query.data?.pages.flatMap((page) => page.items) ?? [], [query.data]);
@@ -130,12 +130,12 @@ export function AppointmentListView({
   }
 
   return (
-    <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-      <div role="table" aria-label="Danh sách lịch hẹn" className="flex h-full flex-col">
+    <div className={`min-h-0 flex-1 ${TABLE_FRAME_CLASS} !overflow-x-auto !overflow-y-hidden`}>
+      <div role="table" aria-label="Danh sách lịch hẹn" className="flex h-full flex-col" style={{ minWidth: LIST_GRID.minWidth }}>
         <div
           role="row"
-          style={{ gridTemplateColumns: columns }}
-          className="grid flex-shrink-0 border-b-2 border-blue-600 bg-slate-100 pl-0 pr-4 text-xs font-semibold uppercase tracking-wide text-slate-800"
+          style={{ gridTemplateColumns: LIST_GRID.template }}
+          className={`grid flex-shrink-0 pr-4 ${TABLE_HEAD_ROW_CLASS}`}
         >
           <div role="columnheader" aria-hidden="true" />
           <div role="columnheader" className="flex items-center justify-center py-2.5">
@@ -148,13 +148,11 @@ export function AppointmentListView({
           </div>
           <div role="columnheader" className="py-2.5 text-center">Mã đặt lịch</div>
           <div role="columnheader" className="py-2.5 text-center">Thời gian</div>
-          <div role="columnheader" className="py-2.5 text-center">Họ tên</div>
-          <div role="columnheader" className="py-2.5 text-center">Bác sĩ</div>
-          {showCreator && <div role="columnheader" className="py-2.5 text-center">Người tạo</div>}
-          <div role="columnheader" className="py-2.5 text-center">Loại</div>
-          <div role="columnheader" className="py-2.5 text-center">Nguồn</div>
+          <div role="columnheader" className="px-3 py-2.5">Họ tên</div>
+          <div role="columnheader" className="px-3 py-2.5">{showCreator ? 'Bác sĩ · Người tạo' : 'Bác sĩ'}</div>
+          <div role="columnheader" className="py-2.5 text-center">Loại · Nguồn</div>
           <div role="columnheader" className="py-2.5 text-center">Trạng thái</div>
-          <div role="columnheader" className="py-2.5 text-center">Thao tác</div>
+          <div role="columnheader" className="py-2.5 text-right">Thao tác</div>
         </div>
 
         <div ref={scrollParentRef} className="scroll-hover flex-1 overflow-y-auto">
@@ -187,8 +185,8 @@ export function AppointmentListView({
                   role="row"
                   tabIndex={0}
                   onKeyDown={(e) => e.key === 'Enter' && onOpenAppointment(a)}
-                  style={{ ...rowStyle, gridTemplateColumns: columns }}
-                  className="grid items-center border-b border-slate-100 pl-0 pr-4 text-sm hover:bg-slate-50 focus:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500/40"
+                  style={{ ...rowStyle, gridTemplateColumns: LIST_GRID.template }}
+                  className={`grid items-center border-b border-slate-200 pr-4 text-sm ${TABLE_BODY_ROW_HOVER_CLASS} focus:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500/40`}
                 >
                   <div role="cell" aria-hidden="true" className={`h-full ${late ? 'bg-amber-500' : meta.accent}`} />
                   <div role="cell" className="flex items-center justify-center">
@@ -206,9 +204,9 @@ export function AppointmentListView({
                   </div>
                   <div role="cell" className="text-center leading-tight">
                     <div className="font-semibold text-brand-teal tabular-nums">{a.isAllDay ? 'Cả ngày' : formatTimeRange(a.scheduledAt, a.durationMinutes)}</div>
-                    <div className="text-xs font-medium text-slate-500 tabular-nums">{formatDateLabel(a.scheduledAt)}</div>
+                    <div className="text-[13px] text-slate-600 tabular-nums">{formatDateLabel(a.scheduledAt)}</div>
                   </div>
-                  <div role="cell" className="truncate font-medium text-slate-900">
+                  <div role="cell" className="truncate px-3 font-semibold text-slate-900" title={a.restricted ? undefined : (a.fullName ?? undefined)}>
                     {a.restricted ? (
                       <span className="inline-flex items-center gap-1.5 font-normal text-slate-500">
                         <Lock size={13} aria-hidden="true" />
@@ -218,12 +216,9 @@ export function AppointmentListView({
                       a.fullName
                     )}
                   </div>
-                  <div role="cell" className={`truncate font-medium ${a.doctorId ? 'text-slate-600' : 'text-slate-400'}`}>{a.doctorId ? (doctorNameById.get(a.doctorId) ?? '—') : '—'}</div>
-                  {showCreator && (
-                    <div role="cell" className="truncate text-center text-[13px] font-medium text-slate-600">
-                      {a.createdByName ?? '—'}
-                    </div>
-                  )}
+                  <div role="cell" className="min-w-0 px-3">
+                    <TwoLineCell strong={false} main={a.doctorId ? (doctorNameById.get(a.doctorId) ?? '—') : '—'} sub={showCreator && a.createdByName ? `Tạo: ${a.createdByName}` : undefined} />
+                  </div>
                   <div role="cell" className="text-center">
                     {a.restricted ? (
                       <span className="text-slate-400">—</span>
@@ -232,15 +227,15 @@ export function AppointmentListView({
                         {appointmentTypes.labelOf(a.appointmentTypeCode)}
                       </span>
                     )}
+                    {a.source && <div className="text-[13px] text-slate-600">{APPOINTMENT_SOURCE_LABEL[a.source]}</div>}
                   </div>
-                  <div role="cell" className="text-center font-medium text-slate-600">{a.source ? APPOINTMENT_SOURCE_LABEL[a.source] : '—'}</div>
                   <div role="cell" className="text-center">
                     <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${late ? 'bg-amber-500 text-white' : `${meta.badgeBg} ${meta.badgeText}`}`}>
                       {late ? 'Trễ hẹn' : meta.label}
                       {a.status === 'NO_SHOW' && a.noShowAutoMarked && <span className="ml-1 font-normal">(tự động)</span>}
                     </span>
                   </div>
-                  <div role="cell" className="flex items-center justify-center">
+                  <div role="cell" className="flex items-center justify-end text-right">
                     <RowActionButton icon={a.restricted ? Lock : Eye} label={a.restricted ? 'Không xem được chi tiết' : 'Xem'} tone="neutral" onClick={() => onOpenAppointment(a)} />
                   </div>
                 </div>

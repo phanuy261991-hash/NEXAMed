@@ -186,7 +186,7 @@ function vnDate(daysAgo) {
     await page.locator('#appointment-type-filter').waitFor({ timeout: 20000 });
     await page.getByRole('table', { name: 'Danh sách lịch hẹn' }).waitFor({ timeout: 20000 });
     const headers = await page.getByRole('columnheader').allInnerTexts();
-    check('danh sách có cột "Loại"', headers.some((h) => h.trim().toLowerCase() === 'loại'), headers.join('|'));
+    check('danh sách có cột "Loại"', headers.some((h) => h.trim().toLowerCase().startsWith('loại')), headers.join('|'));
     await page.screenshot({ path: path.join(OUT, 'appointment-list.png') });
     for (const width of [1280, 1920, 2560]) {
       await page.setViewportSize({ width, height: 900 });

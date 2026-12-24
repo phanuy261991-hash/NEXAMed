@@ -11,12 +11,14 @@ import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { AccessDeniedState } from '../../shared/ui/AccessDeniedState';
 import { Button } from '../../shared/ui/Button';
 import { Combobox } from '../../shared/ui/Combobox';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { ListLoadError } from '../../shared/ui/ListLoadError';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { TabBar } from '../../shared/ui/TabBar';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { useDoctorsQuery } from '../appointment/appointment.queries';
 import { getVietnamTodayDateString } from '../appointment/schedule-grid.utils';
 import { useDataScope, useHasPermission } from '../auth/usePermission';
@@ -24,11 +26,6 @@ import { useFollowUpFeatureEnabledQuery } from '../clinic/clinic.queries';
 import { FollowUpReminderDialog } from './FollowUpReminderDialog';
 import { FOLLOW_UP_REMINDER_RESULT_LABEL, FOLLOW_UP_STATUS_BADGE, FOLLOW_UP_STATUS_LABEL, bookingHref, canRemind, dueLabel, formatDmy, formatPhone, parseFollowUpTab } from './follow-up-model';
 import { useExportFollowUpsMutation, useFollowUpsQuery } from './follow-up.queries';
-
-const GRID_COLUMNS = '112px minmax(0, 1.6fr) minmax(0, 1.4fr) 112px minmax(0, 1.3fr) 168px';
-/** Tổng bề rộng tối thiểu của bảng (px) — hẹp hơn thì cuộn ngang (ui-guidelines 9c). */
-const TABLE_MIN_WIDTH_PX = 980;
-const ROW_HEIGHT_PX = 60;
 
 const EMPTY_TEXT: Record<FollowUpTabKind, { title: string; description: string }> = {
   today: { title: 'Hôm nay không có hẹn tái khám', description: 'Các hẹn tái khám đến hạn hôm nay sẽ hiện ở đây.' },
@@ -132,6 +129,62 @@ function FollowUpListContent() {
     { id: 'all' as const, label: 'Tất cả' },
   ];
 
+  const columns: DataTableColumn<FollowUpItem>[] = [
+    {
+      key: 'due',
+      header: 'Ngày hẹn',
+      align: 'center',
+      nowrap: true,
+      cell: (item) => (
+        <>
+          <div className={`font-semibold ${dueColor(item, today)}`}>{dueLabel(item.followUpDate, today)}</div>
+          <div className="text-[13px] tabular-nums text-slate-600">{formatDmy(item.followUpDate)}</div>
+        </>
+      ),
+    },
+    { key: 'patient', header: 'Bệnh nhân', truncate: true, widthClassName: 'w-[23%]', cell: (item) => <TwoLineCell main={item.patientName} sub={`${item.patientCode} · ${formatPhone(item.phone)}`} /> },
+    {
+      key: 'source',
+      header: 'Lượt khám gốc',
+      truncate: true,
+      widthClassName: 'w-[23%]',
+      cell: (item) => <TwoLineCell strong={false} main={`${formatDmy(item.sourceDate)}${item.doctorName ? ` · ${item.doctorName}` : ''}`} sub={item.diagnosisName ?? item.encounterNo} />,
+    },
+    {
+      key: 'status',
+      header: 'Trạng thái',
+      align: 'center',
+      nowrap: true,
+      cell: (item) => <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${FOLLOW_UP_STATUS_BADGE[item.status]}`}>{FOLLOW_UP_STATUS_LABEL[item.status]}</span>,
+    },
+    {
+      key: 'reminders',
+      header: 'Lần nhắc',
+      truncate: true,
+      widthClassName: 'w-[19%]',
+      cell: (item) =>
+        item.reminderCount === 0 || !item.lastReminder ? (
+          <span className="text-slate-500">Chưa nhắc</span>
+        ) : (
+          <TwoLineCell main={`Đã nhắc ${item.reminderCount} lần`} sub={`${formatShortDateTimeVn(item.lastReminder.remindedAt)} · ${FOLLOW_UP_REMINDER_RESULT_LABEL[item.lastReminder.result]}`} />
+        ),
+    },
+    {
+      key: 'actions',
+      header: 'Thao tác',
+      align: 'right',
+      nowrap: true,
+      cell: (item) => (
+        <div className="flex items-center justify-end gap-1.5">
+          {mayOpenPatient && <RowActionButton icon={Eye} label="Xem hồ sơ bệnh nhân" tone="neutral" onClick={() => navigate(`/patients/${item.patientId}`)} />}
+          <RowActionButton icon={Copy} label={copiedId === item.encounterId ? 'Đã sao chép số điện thoại' : 'Sao chép số điện thoại'} tone={copiedId === item.encounterId ? 'success' : 'neutral'} onClick={() => void handleCopy(item)} />
+          {canRemind(item) && mayBook && <RowActionButton icon={CalendarPlus} label="Đặt lịch hẹn" tone="neutral" onClick={() => navigate(bookingHref(item, today))} />}
+          {canRemind(item) && mayRemind && <RowActionButton icon={ClipboardText} label="Ghi lần nhắc" tone="primary" onClick={() => setReminderFor(item)} />}
+        </div>
+      ),
+    },
+  ];
+
   return (
     <div className="flex h-full min-h-0 flex-col gap-3 p-4">
       <h1 className="sr-only">Hẹn tái khám</h1>
@@ -170,81 +223,25 @@ function FollowUpListContent() {
       ) : items.length === 0 ? (
         <EmptyState icon={CalendarCheck} title={debouncedQ.trim() !== '' || doctorId !== '' ? 'Không có hẹn nào khớp bộ lọc' : EMPTY_TEXT[tab].title} description={debouncedQ.trim() !== '' || doctorId !== '' ? 'Đổi từ khoá tìm kiếm hoặc bỏ lọc bác sĩ.' : EMPTY_TEXT[tab].description} />
       ) : (
-        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-          <div className="scroll-hover h-full overflow-x-auto">
-            <div role="table" aria-label="Danh sách hẹn tái khám" className="flex h-full flex-col" style={{ minWidth: TABLE_MIN_WIDTH_PX }}>
-              <div role="row" style={{ gridTemplateColumns: GRID_COLUMNS }} className="grid flex-shrink-0 gap-x-3 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                {['Ngày hẹn', 'Bệnh nhân', 'Lượt khám gốc', 'Trạng thái', 'Lần nhắc', 'Thao tác'].map((h) => (
-                  <div key={h} role="columnheader" className="py-2.5 text-center">
-                    {h}
-                  </div>
-                ))}
-              </div>
-
-              <div className="scroll-hover min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-                {items.map((item) => {
-                  const showActions = canRemind(item);
-                  return (
-                    <div
-                      key={item.encounterId}
-                      role="row"
-                      style={{ gridTemplateColumns: GRID_COLUMNS, height: ROW_HEIGHT_PX }}
-                      className="grid items-center gap-x-3 border-b border-slate-100 px-4 text-sm hover:bg-slate-50"
-                    >
-                      <div role="cell" className="text-center leading-tight">
-                        <div className={`font-semibold ${dueColor(item, today)}`}>{dueLabel(item.followUpDate, today)}</div>
-                        <div className="text-xs font-medium tabular-nums text-slate-500">{formatDmy(item.followUpDate)}</div>
-                      </div>
-                      <div role="cell" className="min-w-0 leading-tight">
-                        <div className="truncate font-semibold text-slate-900" title={item.patientName}>{item.patientName}</div>
-                        <div className="truncate text-xs font-medium text-slate-500">
-                          {item.patientCode} · {formatPhone(item.phone)}
-                        </div>
-                      </div>
-                      <div role="cell" className="min-w-0 leading-tight">
-                        <div className="truncate font-medium text-slate-900">
-                          {formatDmy(item.sourceDate)}
-                          {item.doctorName ? ` · ${item.doctorName}` : ''}
-                        </div>
-                        <div className="truncate text-xs font-medium text-slate-500" title={item.diagnosisName ?? item.encounterNo}>
-                          {item.diagnosisName ?? item.encounterNo}
-                        </div>
-                      </div>
-                      <div role="cell" className="text-center">
-                        <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${FOLLOW_UP_STATUS_BADGE[item.status]}`}>{FOLLOW_UP_STATUS_LABEL[item.status]}</span>
-                      </div>
-                      <div role="cell" className="min-w-0 text-center leading-tight">
-                        {item.reminderCount === 0 || !item.lastReminder ? (
-                          <span className="text-slate-400">Chưa nhắc</span>
-                        ) : (
-                          <>
-                            <div className="font-semibold text-slate-900">Đã nhắc {item.reminderCount} lần</div>
-                            <div className="truncate text-xs font-medium text-slate-500" title={`${formatShortDateTimeVn(item.lastReminder.remindedAt)} · ${FOLLOW_UP_REMINDER_RESULT_LABEL[item.lastReminder.result]}`}>
-                              {formatShortDateTimeVn(item.lastReminder.remindedAt)} · {FOLLOW_UP_REMINDER_RESULT_LABEL[item.lastReminder.result]}
-                            </div>
-                          </>
-                        )}
-                      </div>
-                      <div role="cell" className="flex items-center justify-center gap-1.5">
-                        {mayOpenPatient && <RowActionButton icon={Eye} label="Xem hồ sơ bệnh nhân" tone="neutral" onClick={() => navigate(`/patients/${item.patientId}`)} />}
-                        <RowActionButton icon={Copy} label={copiedId === item.encounterId ? 'Đã sao chép số điện thoại' : 'Sao chép số điện thoại'} tone={copiedId === item.encounterId ? 'success' : 'neutral'} onClick={() => void handleCopy(item)} />
-                        {showActions && mayBook && <RowActionButton icon={CalendarPlus} label="Đặt lịch hẹn" tone="neutral" onClick={() => navigate(bookingHref(item, today))} />}
-                        {showActions && mayRemind && <RowActionButton icon={ClipboardText} label="Ghi lần nhắc" tone="primary" onClick={() => setReminderFor(item)} />}
-                      </div>
-                    </div>
-                  );
-                })}
-                <div ref={sentinelRef} aria-hidden="true" className="h-px" />
-                {query.isFetchingNextPage && <div className="py-3 text-center text-xs text-slate-400">Đang tải thêm…</div>}
-                {nextPageFailed && (
-                  <div className="p-3">
-                    <ErrorBanner message="Không tải thêm được hẹn tái khám." onRetry={fetchMore} />
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
+        <DataTable
+          ariaLabel="Danh sách hẹn tái khám"
+          fill
+          minWidth={900}
+          columns={columns}
+          rows={items}
+          getRowKey={(item) => item.encounterId}
+          tail={
+            <>
+              <div ref={sentinelRef} aria-hidden="true" className="h-px" />
+              {query.isFetchingNextPage && <div className="py-3 text-center text-xs text-slate-500">Đang tải thêm…</div>}
+              {nextPageFailed && (
+                <div className="p-3">
+                  <ErrorBanner message="Không tải thêm được hẹn tái khám." onRetry={fetchMore} />
+                </div>
+              )}
+            </>
+          }
+        />
       )}
 
       {reminderFor && <FollowUpReminderDialog item={reminderFor} onClose={() => setReminderFor(null)} />}

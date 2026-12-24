@@ -32,6 +32,8 @@ import { SelectionCheckbox } from '../../shared/ui/SelectionCheckbox';
 import { InsuranceBadge } from '../insurance-card/InsuranceBadge';
 import { SelectionToolbar } from '../../shared/ui/SelectionToolbar';
 import { Skeleton } from '../../shared/ui/Skeleton';
+import { TABLE_FRAME_CLASS, TABLE_HEAD_ROW_CLASS } from '../../shared/ui/table-style';
+import { formatClockTime } from '../../shared/format/time';
 import { useRowSelection } from '../../shared/hooks/useRowSelection';
 import { useDoctorWorkShiftsQuery, useDoctorsQuery, useScheduleConfigQuery } from '../appointment/appointment.queries';
 import { addDays, formatDateLabel, getVietnamTodayDateString, selectGridDoctors } from '../appointment/schedule-grid.utils';
@@ -51,7 +53,7 @@ const DEFAULT_OVERDUE_WAIT_WARNING_MINUTES = 30;
 /** Gộp Mã lượt khám + Họ tên + Năm sinh/tuổi + Bác sĩ/Khoa phụ trách + Thao tác (Đổi bác sĩ) —
  * 7 cột thay 10, đúng phản hồi trực tiếp lúc duyệt mockup (bớt cột, gộp thông tin liên quan). */
 // Khuôn cột + độ rộng tối thiểu dựng từ MỘT danh sách (xem buildGridColumns). Cột Trạng thái đủ rộng cho nhãn "Đã tiếp nhận"; cột Thao tác vừa 2 nút gộp.
-const LIST_GRID = buildGridColumns([36, { min: 160, fr: 1.3 }, 96, { min: 120, fr: 1 }, 138, 112, 56], { gapPx: 0, paddingXPx: 16 });
+const LIST_GRID = buildGridColumns([32, { min: 158, fr: 1.4 }, 96, { min: 116, fr: 1 }, 118, 106, 44], { gapPx: 0, paddingXPx: 12 });
 const ROW_HEIGHT_PX = 60;
 
 /** Chỉ huỷ được khi còn "sống" — đã COMPLETED/CANCELLED thì không còn thao tác nào ở đây. */
@@ -68,6 +70,13 @@ function formatDateTime(iso: string): string {
   const hh = String(vn.getUTCHours()).padStart(2, '0');
   const min = String(vn.getUTCMinutes()).padStart(2, '0');
   return `${dd}/${mm}/${vn.getUTCFullYear()} ${hh}:${min}`;
+}
+
+/** Thời gian đã chờ, đủ ngắn cho cột "Giờ tiếp nhận": từ một ngày trở lên (xem lại ngày cũ) chỉ ghi số ngày. */
+function waitLabel(minutes: number): string {
+  if (minutes < 60) return `${minutes} phút`;
+  if (minutes < 1440) return `${Math.floor(minutes / 60)} giờ ${minutes % 60} phút`;
+  return `${Math.floor(minutes / 1440)} ngày`;
 }
 
 /** Trạng thái hiển thị duy nhất (KHÔNG xếp chồng 2 badge, phản hồi trực tiếp): `CHECKED_IN` chưa
@@ -311,13 +320,13 @@ export function ReceptionListPage() {
                   />
                 </div>
               ) : (
-                <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+                <div className={`flex min-h-0 flex-1 flex-col ${TABLE_FRAME_CLASS}`}>
                   <div role="table" aria-label="Bệnh nhân trong ngày" className="scroll-hover min-h-0 flex-1 overflow-x-auto">
                     <div className="flex h-full w-full flex-col" style={{ minWidth: LIST_GRID.minWidth }}>
                       <div
                         role="row"
                         style={{ gridTemplateColumns: LIST_GRID.template }}
-                        className="grid flex-shrink-0 border-b-2 border-blue-600 bg-slate-100 px-4 text-xs font-semibold uppercase tracking-wide text-slate-800"
+                        className={`grid flex-shrink-0 px-3 ${TABLE_HEAD_ROW_CLASS}`}
                       >
                         <div role="columnheader" className="flex items-center justify-center py-2.5">
                           <SelectionCheckbox
@@ -327,12 +336,12 @@ export function ReceptionListPage() {
                             ariaLabel="Chọn tất cả"
                           />
                         </div>
-                        <div role="columnheader" className="py-2.5 text-center">Mã LK / Bệnh nhân</div>
+                        <div role="columnheader" className="px-2 py-2.5">Bệnh nhân</div>
                         <div role="columnheader" className="py-2.5 text-center">SĐT</div>
-                        <div role="columnheader" className="py-2.5 text-center">Bác sĩ / Khoa phụ trách</div>
+                        <div role="columnheader" className="px-2 py-2.5">Bác sĩ · Khoa</div>
                         <div role="columnheader" className="py-2.5 text-center">Giờ tiếp nhận</div>
                         <div role="columnheader" className="py-2.5 text-center">Trạng thái</div>
-                        <div role="columnheader" className="py-2.5 text-center"><span className="sr-only">Thao tác</span></div>
+                        <div role="columnheader" className="relative py-2.5 text-right"><span className="sr-only">Thao tác</span></div>
                       </div>
 
                       <div className="scroll-hover flex-1 overflow-y-auto overflow-x-hidden">
@@ -347,7 +356,7 @@ export function ReceptionListPage() {
                               key={item.encounterId}
                               role="row"
                               style={{ gridTemplateColumns: LIST_GRID.template, minHeight: ROW_HEIGHT_PX }}
-                              className={`grid items-center border-b border-slate-100 px-4 text-sm ${
+                              className={`grid items-center border-b border-slate-200 px-3 text-sm ${
                                 dimmed ? 'bg-slate-50/50' : doctorEnded ? 'bg-rose-50/40 hover:bg-rose-50/70' : 'hover:bg-blue-50/40'
                               }`}
                             >
@@ -358,50 +367,50 @@ export function ReceptionListPage() {
                                   ariaLabel={`Chọn ${item.fullName}`}
                                 />
                               </div>
-                              <div role="cell" className="min-w-0 truncate">
+                              <div role="cell" className="min-w-0 px-2 py-1.5">
                                 <div className="flex items-center gap-1.5">
-                                  <span className={`truncate font-semibold ${dimmed ? 'text-slate-600' : 'text-slate-800'}`}>{item.encounterNo}</span>
+                                  <span className={`truncate font-semibold ${dimmed ? 'text-slate-600' : 'text-slate-900'}`} title={item.fullName}>{item.fullName}</span>
                                   <span className="flex-none"><InsuranceBadge badge={item.insurance} /></span>
                                 </div>
-                                <div className={`truncate text-[13px] font-semibold ${dimmed ? 'text-slate-500' : 'text-slate-600'}`}>
-                                  {item.fullName} <span className="font-medium text-slate-400">· {item.dob.slice(0, 4)} · {computeAgeLabel(item.dob)}</span>
+                                <div className={`truncate text-[13px] ${dimmed ? 'text-slate-500' : 'text-slate-600'}`} title={`${item.encounterNo} · ${item.dob.slice(0, 4)} · ${computeAgeLabel(item.dob)}`}>
+                                  {item.encounterNo} · {item.dob.slice(0, 4)} · {computeAgeLabel(item.dob)}
                                 </div>
                               </div>
                               <div role="cell" className={`text-center tabular-nums font-semibold ${dimmed ? 'text-slate-500' : 'text-slate-600'}`}>{item.phone}</div>
-                              <div role="cell" className="min-w-0 text-center">
+                              <div role="cell" className="min-w-0 px-2">
                                 {item.doctorId ? (
                                   <>
-                                    <div className={`truncate text-sm font-semibold ${dimmed ? 'text-slate-600' : 'text-slate-700'}`}>
+                                    <div className={`truncate text-sm font-semibold ${dimmed ? 'text-slate-600' : 'text-slate-700'}`} title={doctorNameById.get(item.doctorId)}>
                                       {doctorNameById.get(item.doctorId) ?? '—'}
                                     </div>
                                     {doctorEnded ? (
                                       <div className="truncate text-xs font-semibold text-rose-600">⚠ Đã đóng ca</div>
                                     ) : (
-                                      <div className={`truncate text-xs font-medium ${dimmed ? 'text-slate-400' : 'text-slate-500'}`}>{departmentNameById.get(item.departmentId) ?? ''}</div>
+                                      <div className={`truncate text-xs font-medium ${dimmed ? 'text-slate-500' : 'text-slate-600'}`} title={departmentNameById.get(item.departmentId)}>{departmentNameById.get(item.departmentId) ?? ''}</div>
                                     )}
                                   </>
                                 ) : (
-                                  <span className="inline-flex max-w-full items-center truncate rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700">
+                                  <span className="block max-w-full truncate rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700" title={departmentNameById.get(item.departmentId)}>
                                     Chưa gán · {departmentNameById.get(item.departmentId) ?? ''}
                                   </span>
                                 )}
                               </div>
                               <div role="cell" className="text-center">
-                                <div className={`tabular-nums font-semibold ${dimmed ? 'text-slate-500' : 'text-slate-600'}`}>{formatDateTime(item.checkedInAt)}</div>
+                                <div title={formatDateTime(item.checkedInAt)} className={`tabular-nums font-semibold ${dimmed ? 'text-slate-500' : 'text-slate-600'}`}>{formatClockTime(item.checkedInAt)}</div>
                                 {item.status === 'CHECKED_IN' &&
                                   (overdue ? (
-                                    <div className="mt-1 inline-flex items-center gap-1 rounded-full bg-rose-600 px-2 py-0.5 text-[11px] font-semibold text-white">
+                                    <div className="mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-rose-600 px-1.5 py-0.5 text-[11px] font-semibold text-white">
                                       <Warning size={10} weight="fill" aria-hidden="true" />
-                                      Chờ lâu · {minutes} phút
+                                      Chờ {waitLabel(minutes)}
                                     </div>
                                   ) : (
-                                    <div className="mt-1 text-xs font-semibold text-slate-500">Chờ {minutes} phút</div>
+                                    <div className="mt-1 text-xs font-semibold text-slate-500">Chờ {waitLabel(minutes)}</div>
                                   ))}
                               </div>
                               <div role="cell" className="text-center">
                                 <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${badge.bg} ${badge.text}`}>{badge.label}</span>
                               </div>
-                              <div role="cell" className="flex items-center justify-center">
+                              <div role="cell" className="flex items-center justify-end text-right">
                                 {rowActions(item).length > 0 && <ActionMenu label="Thao tác" triggerIcon={<DotsThreeVertical size={18} weight="bold" aria-hidden="true" />} items={rowActions(item)} portal />}
                               </div>
                             </div>

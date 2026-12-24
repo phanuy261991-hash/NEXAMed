@@ -15,6 +15,7 @@ import { useHasPermission } from '../auth/usePermission';
 import { Button } from '../../shared/ui/Button';
 import { PrintButton } from '../../shared/print/PrintButton';
 import { Combobox } from '../../shared/ui/Combobox';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { appendSentence } from '../../shared/format/append-sentence';
@@ -1334,38 +1335,27 @@ export function LineInput({
  * "SL"(+đơn vị) thay 3 cột "Liều dùng"/"Tần suất"/"SL" cũ (docs/DECISIONS.md #196). */
 export function PrescriptionItemsTable({ items }: { items: PrescriptionItem[] }) {
   const unitNameByCode = useUnitNameByCode();
+  const unitOf = (item: PrescriptionItem) => (item.unitCode ? unitLabel(unitNameByCode, item.unitCode) : null);
+  const columns: DataTableColumn<PrescriptionItem>[] = [
+    {
+      key: 'name',
+      header: 'Tên thuốc',
+      widthClassName: 'w-[32%]',
+      cell: (item) => (
+        <span className="font-semibold">
+          {item.kind && <PrescriptionKindChip kind={item.kind} className="mr-2 align-middle" />}
+          {item.drugName}
+          {item.drugId === null && <span className="ml-1.5 whitespace-nowrap rounded-full border border-slate-300 bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600">Ngoài danh mục</span>}
+        </span>
+      ),
+    },
+    { key: 'dose', header: 'Liều dùng', cell: (item) => formatPrescriptionDosePreview({ ...item, unitName: unitOf(item) }) },
+    { key: 'days', header: 'Số ngày', align: 'right', nowrap: true, cell: (item) => item.durationDays ?? '—' },
+    { key: 'quantity', header: 'SL', align: 'right', nowrap: true, cell: (item) => `${item.quantity} ${unitOf(item) ?? ''}`.trim() },
+    { key: 'instruction', header: 'Hướng dẫn', cell: (item) => item.instruction ?? '—' },
+  ];
+
   return (
-    <table className="w-full border-collapse text-sm">
-      <thead>
-        <tr className="border-b border-slate-200 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-          <th className="py-2">Tên thuốc</th>
-          <th className="py-2">Liều dùng</th>
-          <th className="py-2 text-center">Số ngày</th>
-          <th className="py-2 text-center">SL</th>
-          <th className="py-2">Hướng dẫn</th>
-        </tr>
-      </thead>
-      <tbody>
-        {items.map((item) => (
-          <tr key={item.id} className="border-b border-slate-100 last:border-0">
-            <td className="py-2 font-medium text-slate-900">
-              {item.kind && <PrescriptionKindChip kind={item.kind} className="mr-2 align-middle" />}
-              {item.drugName}
-              {item.drugId === null && (
-                <span className="ml-1.5 rounded-full border border-slate-300 bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
-                  Ngoài danh mục
-                </span>
-              )}
-            </td>
-            <td className="py-2 text-slate-700">{formatPrescriptionDosePreview({ ...item, unitName: item.unitCode ? unitLabel(unitNameByCode, item.unitCode) : null })}</td>
-            <td className="py-2 text-center text-slate-700">{item.durationDays ?? '—'}</td>
-            <td className="py-2 text-center text-slate-700">
-              {item.quantity} {item.unitCode ? unitLabel(unitNameByCode, item.unitCode) : ''}
-            </td>
-            <td className="py-2 text-slate-700">{item.instruction ?? '—'}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <DataTable ariaLabel="Thuốc trong đơn" columns={columns} rows={items} getRowKey={(item) => item.id} />
   );
 }

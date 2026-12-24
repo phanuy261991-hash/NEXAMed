@@ -77,10 +77,10 @@ function ParaclinicalCard({ result, canView, onView }: { result: ParaclinicalRes
     <div className="overflow-hidden rounded-lg border border-slate-200">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2">
         <span className="flex min-w-0 items-center gap-2">
-          <span className="shrink-0 rounded bg-slate-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">{KIND_LABEL[result.serviceKind]}</span>
-          <span className="truncate text-[13.5px] font-semibold text-slate-900">{result.serviceName}</span>
+          <span className="shrink-0 rounded bg-slate-600 px-1.5 py-0.5 text-[11px] font-semibold text-white">{KIND_LABEL[result.serviceKind]}</span>
+          <span className="text-[13.5px] font-semibold text-slate-900">{result.serviceName}</span>
         </span>
-        <span className="flex shrink-0 items-center gap-3">
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="text-xs tabular-nums text-slate-500">Duyệt {formatDateTimeVn(result.signedAt)}</span>
           {canView && (
             <Button type="button" variant="secondary" className="px-2.5 py-1 text-xs" onClick={onView}>
@@ -94,7 +94,7 @@ function ParaclinicalCard({ result, canView, onView }: { result: ParaclinicalRes
           <table className="w-full border-collapse text-[13px]">
             <caption className="py-1.5 text-left text-xs text-slate-500">Chỉ số</caption>
             <thead>
-              <tr className="border-b border-slate-200 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-700">
+              <tr className="border-b border-slate-300 text-left text-[13px] font-semibold text-slate-700">
                 <th scope="col" className="py-1">Tên</th>
                 <th scope="col" className="w-28 px-2 py-1 text-right">Kết quả</th>
                 <th scope="col" className="w-20 py-1">Đơn vị</th>
@@ -103,7 +103,7 @@ function ParaclinicalCard({ result, canView, onView }: { result: ParaclinicalRes
             </thead>
             <tbody>
               {result.indicators.map((i, index) => (
-                <tr key={`${i.name}-${index}`} className="border-b border-slate-100 last:border-0">
+                <tr key={`${i.name}-${index}`} className="border-b border-slate-200 last:border-0">
                   <td className="py-1.5 text-slate-900">{i.name}</td>
                   <td className={`px-2 py-1.5 text-right tabular-nums ${i.abnormal ? 'font-semibold text-slate-900 underline' : 'text-slate-900'}`}>{i.valueText ?? '—'}</td>
                   <td className="py-1.5 text-slate-600">{i.unit ?? ''}</td>
@@ -139,9 +139,9 @@ function DiagnosisList({ diagnoses }: { diagnoses: MedicalRecordView['diagnoses'
           <span className="shrink-0 rounded-[5px] border border-blue-200 bg-blue-50 px-2 py-0.5 text-[12.5px] font-semibold tabular-nums text-blue-700">{d.code}</span>
           <span className="min-w-0 text-[13.5px] text-slate-900">{d.name}</span>
           {d.primary ? (
-            <span className="rounded bg-blue-600 px-1.5 py-0.5 text-[10.5px] font-semibold text-white">Chính</span>
+            <span className="rounded bg-blue-600 px-1.5 py-0.5 text-[11px] font-semibold text-white">Chính</span>
           ) : (
-            <span className="rounded border border-slate-300 px-1.5 py-0.5 text-[10.5px] text-slate-600">Kèm theo</span>
+            <span className="rounded border border-slate-300 px-1.5 py-0.5 text-[11px] text-slate-600">Kèm theo</span>
           )}
         </div>
       ))}
@@ -265,7 +265,7 @@ export function MedicalRecordSheet({
           <div className="grid grid-cols-4 gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 2xl:grid-cols-8">
             {view.vitals.map((v) => (
               <div key={v.label} className="min-w-0 bg-white px-2.5 py-2">
-                <div className="text-[10.5px] uppercase tracking-wide text-slate-500">{v.label}</div>
+                <div className="text-[11px] uppercase tracking-wide text-slate-500">{v.label}</div>
                 <div className="mt-0.5 text-sm font-semibold tabular-nums text-slate-900">{v.value}</div>
               </div>
             ))}

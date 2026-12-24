@@ -5,11 +5,12 @@ import { useClosePendingShiftsMutation } from '../../features/clinic/clinic.quer
 import { ApiError } from '../api/client';
 import { classifySystemFailure } from '../errors/system-failure';
 import { Button } from './Button';
+import { DataTable } from './DataTable';
 import { DoctorShiftSummaryPanel, formatDayMonth, formatTodayChipLabel } from './DoctorEndShiftDialog';
 import { ErrorBanner } from './ErrorBanner';
 
 /** Lưới bảng nhiều ngày — tiêu đề và dòng dữ liệu dùng CHUNG một khuôn cột và khoảng cách (ui-guidelines mục 14). */
-const MULTI_DAY_COLUMNS = 'minmax(0,1.6fr) repeat(3,minmax(0,1fr))';
+
 
 /** "07:30–11:30 và 13:30–17:30" — các ca đã xếp của một ngày, nối bằng "và". */
 export function formatShiftRanges(shifts: ReadonlyArray<{ startTime: string; endTime: string }>): string {
@@ -104,27 +105,19 @@ export function ClosePreviousDaysDialog({
           {single ? (
             <DoctorShiftSummaryPanel doctorId={doctorId} date={single.date} />
           ) : (
-            <div role="table" aria-label="Các ngày chưa đóng ca" className="mt-5 border-t-2 border-blue-600">
-              <div role="row" className="grid gap-x-4 border-b border-slate-300 bg-slate-100 px-3 py-2" style={{ gridTemplateColumns: MULTI_DAY_COLUMNS }}>
-                <span role="columnheader" className="text-xs font-semibold uppercase tracking-wide text-slate-700">Ngày</span>
-                <span role="columnheader" className="text-right text-xs font-semibold uppercase tracking-wide text-slate-700">Đã gọi khám</span>
-                <span role="columnheader" className="text-right text-xs font-semibold uppercase tracking-wide text-slate-700">Hoàn thành</span>
-                <span role="columnheader" className="text-right text-xs font-semibold uppercase tracking-wide text-slate-700">Chưa xử lý</span>
-              </div>
-              {days.map((day) => (
-                <div key={day.date} role="row" className="grid gap-x-4 border-b border-slate-200 px-3 py-2.5 text-sm" style={{ gridTemplateColumns: MULTI_DAY_COLUMNS }}>
-                  <span role="cell" className="text-slate-900">{formatTodayChipLabel(day.date)}</span>
-                  <span role="cell" className="text-right tabular-nums text-slate-700">{day.calledCount} ca</span>
-                  <span role="cell" className="text-right tabular-nums text-slate-700">{day.completedCount} ca</span>
-                  <span role="cell" className={`text-right tabular-nums ${day.unprocessedCount > 0 ? 'font-semibold text-amber-700' : 'text-slate-500'}`}>{day.unprocessedCount} ca</span>
-                </div>
-              ))}
-              <div role="row" className="grid gap-x-4 border-b-2 border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-semibold" style={{ gridTemplateColumns: MULTI_DAY_COLUMNS }}>
-                <span role="cell">Tổng cộng</span>
-                <span role="cell" className="text-right tabular-nums">{totalCalled} ca</span>
-                <span role="cell" className="text-right tabular-nums">{totalCompleted} ca</span>
-                <span role="cell" className="text-right tabular-nums text-amber-700">{unprocessed} ca</span>
-              </div>
+            <div className="mt-5">
+              <DataTable
+                ariaLabel="Các ngày chưa đóng ca"
+                rows={days}
+                getRowKey={(day) => day.date}
+                columns={[
+                  { key: 'date', header: 'Ngày', cell: (day) => formatTodayChipLabel(day.date) },
+                  { key: 'called', header: 'Đã gọi khám', align: 'right', cell: (day) => `${day.calledCount} ca` },
+                  { key: 'completed', header: 'Hoàn thành', align: 'right', cell: (day) => `${day.completedCount} ca` },
+                  { key: 'unprocessed', header: 'Chưa xử lý', align: 'right', cell: (day) => <span className={day.unprocessedCount > 0 ? 'font-semibold text-amber-700' : 'text-slate-600'}>{day.unprocessedCount} ca</span> },
+                ]}
+                footer={{ date: 'Tổng cộng', called: `${totalCalled} ca`, completed: `${totalCompleted} ca`, unprocessed: <span className="text-amber-700">{unprocessed} ca</span> }}
+              />
             </div>
           )}
 

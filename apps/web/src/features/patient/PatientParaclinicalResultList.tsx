@@ -7,6 +7,8 @@ import { EmptyState } from '../../shared/ui/EmptyState';
 import { FlagArrow } from '../../shared/ui/FlagArrow';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { TABLE_BODY_ROW_CLASS, TABLE_FRAME_CLASS, TABLE_HEAD_ROW_CLASS, bodyCellClass, headCellClass, type CellAlign } from '../../shared/ui/table-style';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { lookupStatusBadge } from '../clinical-order/clinical-order-book-labels';
 import { formatDateStringVi, toVietnamDateString } from '../encounter/follow-up-date';
 import type { ParaclinicalGroup } from '../paraclinical-result/paraclinical-group';
@@ -15,34 +17,27 @@ interface ColumnDef {
   key: string;
   label: string;
   width: number;
-  align: 'center' | 'left';
-  onlyMultiBranch?: boolean;
+  align: CellAlign;
   sticky?: 'right';
 }
 
+/** Sáu cột vừa màn 1280: chi nhánh nằm dưới tên dịch vụ, bác sĩ chỉ định và người duyệt chung một ô (ui-guidelines 9f). */
 const LAB_COLUMNS: ColumnDef[] = [
-  { key: 'date', label: 'Ngày', width: 100, align: 'center' },
-  { key: 'branch', label: 'Chi nhánh', width: 130, align: 'center', onlyMultiBranch: true },
-  { key: 'orderNo', label: 'Mã phiếu', width: 125, align: 'center' },
-  { key: 'service', label: 'Dịch vụ', width: 190, align: 'left' },
-  { key: 'abnormal', label: 'Chỉ số bất thường', width: 260, align: 'left' },
-  { key: 'doctor', label: 'Bác sĩ chỉ định', width: 150, align: 'left' },
-  { key: 'signer', label: 'Người duyệt', width: 140, align: 'left' },
-  { key: 'status', label: 'Trạng thái', width: 115, align: 'center' },
-  { key: 'action', label: 'Thao tác', width: 110, align: 'center', sticky: 'right' },
+  { key: 'date', label: 'Ngày · Mã phiếu', width: 146, align: 'left' },
+  { key: 'service', label: 'Dịch vụ', width: 208, align: 'left' },
+  { key: 'abnormal', label: 'Chỉ số bất thường', width: 230, align: 'left' },
+  { key: 'people', label: 'Chỉ định · Duyệt', width: 170, align: 'left' },
+  { key: 'status', label: 'Trạng thái', width: 126, align: 'center' },
+  { key: 'action', label: 'Thao tác', width: 104, align: 'right', sticky: 'right' },
 ];
 
 const IMAGING_COLUMNS: ColumnDef[] = [
-  { key: 'date', label: 'Ngày', width: 100, align: 'center' },
-  { key: 'branch', label: 'Chi nhánh', width: 130, align: 'center', onlyMultiBranch: true },
-  { key: 'orderNo', label: 'Mã phiếu', width: 125, align: 'center' },
-  { key: 'service', label: 'Dịch vụ', width: 190, align: 'left' },
-  { key: 'conclusion', label: 'Kết luận', width: 260, align: 'left' },
-  { key: 'images', label: 'Ảnh', width: 70, align: 'center' },
-  { key: 'doctor', label: 'Bác sĩ chỉ định', width: 150, align: 'left' },
-  { key: 'signer', label: 'Người duyệt', width: 140, align: 'left' },
-  { key: 'status', label: 'Trạng thái', width: 115, align: 'center' },
-  { key: 'action', label: 'Thao tác', width: 110, align: 'center', sticky: 'right' },
+  { key: 'date', label: 'Ngày · Mã phiếu', width: 146, align: 'left' },
+  { key: 'service', label: 'Dịch vụ', width: 208, align: 'left' },
+  { key: 'conclusion', label: 'Kết luận · Ảnh', width: 230, align: 'left' },
+  { key: 'people', label: 'Chỉ định · Duyệt', width: 170, align: 'left' },
+  { key: 'status', label: 'Trạng thái', width: 126, align: 'center' },
+  { key: 'action', label: 'Thao tác', width: 104, align: 'right', sticky: 'right' },
 ];
 
 const DASH = <span className="text-slate-400">—</span>;
@@ -73,7 +68,7 @@ export function PatientParaclinicalResultList({
   /** Đang có bộ lọc → thông báo rỗng khác nhau. */
   filtered: boolean;
 }) {
-  const columns = (group === 'lab' ? LAB_COLUMNS : IMAGING_COLUMNS).filter((c) => !c.onlyMultiBranch || multiBranch);
+  const columns = group === 'lab' ? LAB_COLUMNS : IMAGING_COLUMNS;
   const minWidth = columns.reduce((sum, c) => sum + c.width, 0);
 
   // Cuộn tới đâu tự tải thêm tới đó: phần tử đệm cuối bảng, quan sát trong chính khung cuộn.
@@ -104,23 +99,21 @@ export function PatientParaclinicalResultList({
   }
 
   return (
-    <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+    <div className={TABLE_FRAME_CLASS}>
       <div ref={scrollRef} className="scroll-hover max-h-[460px] overflow-auto">
-        <table className="text-sm" style={{ minWidth, width: '100%', tableLayout: 'fixed' }}>
+        <table className="border-collapse text-sm" aria-label="Danh sách kết quả" style={{ minWidth, width: '100%', tableLayout: 'fixed' }}>
           <colgroup>
             {columns.map((c) => (
               <col key={c.key} style={{ width: c.width }} />
             ))}
           </colgroup>
           <thead className="sticky top-0 z-10">
-            <tr>
+            <tr className={TABLE_HEAD_ROW_CLASS}>
               {columns.map((c) => (
                 <th
                   key={c.key}
                   scope="col"
-                  className={`border-b-2 border-blue-600 bg-slate-100 px-3 py-2.5 ${c.align === 'left' ? 'text-left' : 'text-center'} text-xs font-semibold uppercase tracking-wide text-slate-800 ${
-                    c.sticky ? 'sticky right-0 z-20' : ''
-                  }`}
+                  className={headCellClass(c.align, c.sticky ? 'sticky right-0 z-20 bg-slate-100' : undefined)}
                 >
                   {c.label}
                 </th>
@@ -130,15 +123,13 @@ export function PatientParaclinicalResultList({
           <tbody>
             {rows.map((row) => (
               // Kết quả ở chi nhánh khác: nền xanh nhạt; ô dính cột phải đổi nền theo để không lộ khối trắng khi cuộn ngang.
-              <tr key={row.itemId} className={`group border-b border-slate-100 hover:bg-slate-50 ${row.isOtherBranch ? 'bg-blue-50' : ''}`}>
+              <tr key={row.itemId} className={`group ${TABLE_BODY_ROW_CLASS} hover:bg-slate-50 ${row.isOtherBranch ? 'bg-blue-50' : ''}`}>
                 {columns.map((c) => (
                   <td
                     key={c.key}
-                    className={`px-3 py-2.5 align-middle ${c.align === 'left' ? 'text-left' : 'text-center'} ${
-                      c.sticky ? `sticky right-0 z-[1] ${row.isOtherBranch ? 'bg-blue-50' : 'bg-white'} group-hover:bg-slate-50` : ''
-                    }`}
+                    className={bodyCellClass(c.align, c.sticky ? `sticky right-0 z-[1] ${row.isOtherBranch ? 'bg-blue-50' : 'bg-white'} group-hover:bg-slate-50` : undefined)}
                   >
-                    {renderCell(c.key, row, group, onView, onPrint)}
+                    {renderCell(c.key, row, { group, multiBranch, onView, onPrint })}
                   </td>
                 ))}
               </tr>
@@ -155,29 +146,21 @@ export function PatientParaclinicalResultList({
   );
 }
 
-function renderCell(key: string, row: PatientParaclinicalResultRow, group: ParaclinicalGroup, onView: (row: PatientParaclinicalResultRow) => void, onPrint: (row: PatientParaclinicalResultRow) => void) {
+function renderCell(
+  key: string,
+  row: PatientParaclinicalResultRow,
+  { group, multiBranch, onView, onPrint }: { group: ParaclinicalGroup; multiBranch: boolean; onView: (row: PatientParaclinicalResultRow) => void; onPrint: (row: PatientParaclinicalResultRow) => void },
+) {
   switch (key) {
     case 'date':
       return (
         <>
-          <div className="font-semibold tabular-nums text-brand-teal">{formatDateStringVi(toVietnamDateString(row.signedAt))}</div>
-          <div className="text-xs font-medium tabular-nums text-slate-500">{formatClockTime(row.signedAt)}</div>
+          <div className="whitespace-nowrap font-semibold tabular-nums text-brand-teal">
+            {formatDateStringVi(toVietnamDateString(row.signedAt))} <span className="font-medium text-slate-600">{formatClockTime(row.signedAt)}</span>
+          </div>
+          <div className="whitespace-nowrap text-[13px] tabular-nums text-slate-600">{row.orderNo}</div>
         </>
       );
-    case 'branch':
-      return row.isOtherBranch ? (
-        <span className="inline-block max-w-full truncate whitespace-nowrap rounded-md bg-blue-600 px-2 py-1 text-xs font-semibold text-white" title={row.branchName ?? undefined}>
-          {row.branchName ?? 'Chi nhánh khác'}
-        </span>
-      ) : row.branchName ? (
-        <span className="block truncate font-medium text-slate-700" title={row.branchName}>
-          {row.branchName}
-        </span>
-      ) : (
-        DASH
-      );
-    case 'orderNo':
-      return <span className="font-semibold tabular-nums text-slate-800">{row.orderNo}</span>;
     case 'service':
       return (
         <>
@@ -185,12 +168,13 @@ function renderCell(key: string, row: PatientParaclinicalResultRow, group: Parac
             {row.serviceName}
           </div>
           {(row.categoryName || row.partnerName) && (
-            <div className="text-xs font-medium tracking-wide text-slate-500">
-              {row.categoryName && <span className="uppercase">{row.categoryName}</span>}
+            <div className="text-[13px] text-slate-600">
+              {row.categoryName}
               {row.categoryName && row.partnerName && ' · '}
               {row.partnerName && `Đối tác ${row.partnerName}`}
             </div>
           )}
+          {multiBranch && row.branchName && <div className={`text-[13px] ${row.isOtherBranch ? 'font-semibold text-blue-700' : 'text-slate-600'}`}>{row.branchName}</div>}
         </>
       );
     case 'abnormal':
@@ -209,26 +193,24 @@ function renderCell(key: string, row: PatientParaclinicalResultRow, group: Parac
         DASH
       );
     case 'conclusion':
-      return row.conclusionText ? (
-        <div className="line-clamp-2 font-medium text-slate-700" title={row.conclusionText}>
-          {row.conclusionText}
-        </div>
-      ) : (
-        DASH
+      if (!row.conclusionText && row.imageCount === 0) return DASH;
+      return (
+        <>
+          <div className="line-clamp-2 font-medium text-slate-700" title={row.conclusionText ?? undefined}>
+            {row.conclusionText ?? '—'}
+          </div>
+          {row.imageCount > 0 && <div className="text-[13px] tabular-nums text-slate-600">{row.imageCount} ảnh</div>}
+        </>
       );
-    case 'images':
-      return row.imageCount > 0 ? <span className="font-medium tabular-nums text-slate-700">{row.imageCount}</span> : DASH;
-    case 'doctor':
-      return row.doctorName ? <div className="truncate font-medium text-slate-700">{row.doctorName}</div> : DASH;
-    case 'signer':
-      return row.signedByName ? <div className="truncate font-medium text-slate-700">{row.signedByName}</div> : DASH;
+    case 'people':
+      return <TwoLineCell strong={false} main={row.doctorName ?? '—'} sub={row.signedByName ? `Duyệt: ${row.signedByName}` : undefined} />;
     case 'status': {
       const badge = lookupStatusBadge(row.status);
       return <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>;
     }
     case 'action':
       return (
-        <div className="flex items-center justify-center gap-1.5">
+        <div className="flex items-center justify-end gap-1.5">
           <RowActionButton icon={Eye} label="Xem kết quả" tone="primary" onClick={() => onView(row)} />
           <PrintButton
             documentType={group === 'lab' ? 'LAB_RESULT' : 'IMAGING_RESULT'}

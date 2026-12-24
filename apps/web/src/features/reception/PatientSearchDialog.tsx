@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { MagnifyingGlass, UsersThree, X } from '@phosphor-icons/react';
 import type { PatientSummary } from '@nexamed/shared';
 import { Button } from '../../shared/ui/Button';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { useAllWardsQuery, useProvincesQuery } from '../geo/geo.queries';
 import { formatAddressLine } from '../patient/patient-form.utils';
@@ -11,8 +12,6 @@ import { usePatientByNationalIdQuery, usePatientsQuery, useRecentPatientsQuery }
 const inputClassName =
   'w-full rounded-md border border-slate-300 px-3 py-2 text-[14px] font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20';
 
-const thClassName = 'border-b-2 border-blue-600 px-4 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-slate-800';
-const thClassNameLeft = `${thClassName} text-left`;
 const SKELETON_ROW_COUNT = 5;
 
 /**
@@ -78,6 +77,24 @@ export function PatientSearchDialog({
     results = results.filter((p) => p.id !== excludeId);
   }
 
+  const columns: DataTableColumn<PatientSummary>[] = [
+    { key: 'name', header: 'Họ tên', widthClassName: 'w-[28%]', cell: (patient) => <span className="font-semibold">{patient.fullName}</span> },
+    { key: 'nationalId', header: 'Số CCCD', align: 'center', nowrap: true, cell: (patient) => (patient.nationalIdUnreadable ? <span className="text-rose-700">{UNREADABLE_LABEL}</span> : (patient.nationalIdMasked ?? '—')) },
+    { key: 'phone', header: 'Điện thoại', align: 'center', nowrap: true, cell: (patient) => patient.phone },
+    { key: 'address', header: 'Địa chỉ', cell: (patient) => formatAddressLine(patient.address, provinceNameByCode, wardNameByCode) || '—' },
+    {
+      key: 'actions',
+      header: 'Thao tác',
+      align: 'right',
+      nowrap: true,
+      cell: (patient) => (
+        <Button type="button" variant="secondary" onClick={() => onPick(patient)} className="px-2.5 py-1 text-xs">
+          Chọn
+        </Button>
+      ),
+    },
+  ];
+
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/55 p-4 py-10" role="dialog" aria-modal="true" aria-labelledby="patient-search-title">
       <div className="w-full max-w-4xl overflow-hidden rounded-xl bg-white shadow-2xl">
@@ -121,65 +138,32 @@ export function PatientSearchDialog({
           </p>
         )}
 
-        <div className="max-h-[50vh] overflow-y-auto scroll-hover">
-          <table className="w-full text-left text-[13px]">
-            <thead className="sticky top-0 z-10 bg-slate-100">
-              <tr>
-                <th className={thClassNameLeft}>Họ tên</th>
-                <th className={thClassName}>Số CCCD</th>
-                <th className={thClassName}>Số điện thoại</th>
-                <th className={thClassNameLeft}>Địa chỉ</th>
-                <th className={thClassName}>Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {isLoading &&
-                Array.from({ length: SKELETON_ROW_COUNT }).map((_, i) => (
-                  <tr key={i} className="border-b border-slate-100">
-                    <td className="px-4 py-2.5">
-                      <Skeleton className="h-4 w-32" />
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <Skeleton className="mx-auto h-4 w-20" />
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <Skeleton className="mx-auto h-4 w-24" />
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <Skeleton className="h-4 w-40" />
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <Skeleton className="mx-auto h-6 w-14" />
-                    </td>
-                  </tr>
+        <DataTable
+          ariaLabel="Kết quả tìm khách hàng"
+          bare
+          minWidth={640}
+          scrollClassName="max-h-[50vh]"
+          columns={columns}
+          rows={isLoading ? [] : results}
+          getRowKey={(patient) => patient.id}
+          empty={
+            isLoading ? undefined : (
+              <>
+                <UsersThree size={28} weight="regular" className="mx-auto mb-2 text-slate-400" aria-hidden="true" />
+                {hasQuery ? 'Không tìm thấy khách hàng nào khớp.' : 'Chưa có khách hàng nào trong hệ thống.'}
+              </>
+            )
+          }
+          tail={
+            isLoading && (
+              <div className="space-y-2 p-4" aria-busy="true">
+                {Array.from({ length: SKELETON_ROW_COUNT }).map((_, i) => (
+                  <Skeleton key={i} className="h-8 w-full" />
                 ))}
-              {!isLoading && results.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="px-6 py-10 text-center">
-                    <UsersThree size={28} weight="regular" className="mx-auto mb-2 text-slate-300" aria-hidden="true" />
-                    <p className="text-sm text-slate-400">
-                      {hasQuery ? 'Không tìm thấy khách hàng nào khớp.' : 'Chưa có khách hàng nào trong hệ thống.'}
-                    </p>
-                  </td>
-                </tr>
-              )}
-              {!isLoading &&
-                results.map((patient) => (
-                  <tr key={patient.id} className="border-b border-slate-100">
-                    <td className="px-4 py-2.5 font-medium text-slate-900">{patient.fullName}</td>
-                    <td className="px-4 py-2.5 text-center font-medium text-slate-600">{patient.nationalIdUnreadable ? <span className="text-rose-700">{UNREADABLE_LABEL}</span> : (patient.nationalIdMasked ?? '—')}</td>
-                    <td className="px-4 py-2.5 text-center font-medium text-slate-600">{patient.phone}</td>
-                    <td className="px-4 py-2.5 font-medium text-slate-600">{formatAddressLine(patient.address, provinceNameByCode, wardNameByCode) || '—'}</td>
-                    <td className="px-4 py-2.5 text-center">
-                      <Button type="button" variant="secondary" onClick={() => onPick(patient)} className="px-2.5 py-1 text-xs">
-                        Chọn
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </div>
+              </div>
+            )
+          }
+        />
       </div>
     </div>
   );

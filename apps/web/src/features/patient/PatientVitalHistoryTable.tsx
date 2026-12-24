@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { Heartbeat } from '@phosphor-icons/react';
 import type { PatientVitalSignHistoryItem } from '@nexamed/shared';
 import { classifyBmi } from '../encounter/clinical-display';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
+import { StatusBadge } from '../../shared/ui/StatusBadge';
 
 const TEMPERATURE_WARNING_C = 38.5;
 
@@ -21,9 +23,34 @@ function computeBmi(weightGram: number | null, heightMm: number | null): number 
   return weightGram / 1000 / (heightMm / 1000) ** 2;
 }
 
-function Cell({ children, tone = 'default' }: { children: React.ReactNode; tone?: 'default' | 'muted' }) {
-  return <td className={`px-3 py-2.5 text-center font-medium ${tone === 'muted' ? 'text-slate-400' : 'text-slate-700'}`}>{children}</td>;
-}
+/** Bảy cột số để so sánh qua các lượt khám nên dùng bảng kẻ ô (ui-guidelines 9i). */
+const COLUMNS: DataTableColumn<PatientVitalSignHistoryItem>[] = [
+  { key: 'date', header: 'Ngày khám', align: 'center', nowrap: true, cell: (v) => formatVisitDate(v.measuredAt) },
+  { key: 'weight', header: 'Cân nặng', align: 'right', nowrap: true, cell: (v) => (v.weightGram !== null ? `${(v.weightGram / 1000).toFixed(1)} kg` : '—') },
+  { key: 'height', header: 'Chiều cao', align: 'right', nowrap: true, cell: (v) => (v.heightMm !== null ? `${Math.round(v.heightMm / 10)} cm` : '—') },
+  {
+    key: 'bmi',
+    header: 'BMI',
+    align: 'center',
+    nowrap: true,
+    cell: (v) => {
+      const bmi = computeBmi(v.weightGram, v.heightMm);
+      if (bmi === null) return '—';
+      const bmiClass = classifyBmi(bmi);
+      return <StatusBadge tone={bmiClass.tier === 'danger' ? 'danger' : bmiClass.tier === 'caution' ? 'warning' : 'success'}>{`${bmi.toFixed(1)} · ${bmiClass.label}`}</StatusBadge>;
+    },
+  },
+  { key: 'bp', header: 'Huyết áp', align: 'right', nowrap: true, cell: (v) => (v.bpSystolic !== null && v.bpDiastolic !== null ? `${v.bpSystolic}/${v.bpDiastolic}` : '—') },
+  {
+    key: 'temperature',
+    header: 'Nhiệt độ',
+    align: 'right',
+    nowrap: true,
+    cell: (v) => (v.temperatureC === null ? '—' : v.temperatureC >= TEMPERATURE_WARNING_C ? <StatusBadge tone="warning">{`${v.temperatureC}°C`}</StatusBadge> : `${v.temperatureC}°C`),
+  },
+  { key: 'pulse', header: 'Mạch', align: 'right', nowrap: true, cell: (v) => (v.pulse !== null ? `${v.pulse} lần/p` : '—') },
+  { key: 'spo2', header: 'SpO2', align: 'right', nowrap: true, cell: (v) => (v.spo2 !== null ? `${v.spo2}%` : '—') },
+];
 
 /**
  * Bảng "Sinh hiệu theo lượt khám" (trang "Hồ sơ bệnh nhân") — CHỈ XEM, dùng lại đúng
@@ -56,62 +83,7 @@ export function PatientVitalHistoryTable({
       ) : vitalSigns.length === 0 ? (
         <p className="px-5 py-6 text-sm text-slate-400">Chưa có sinh hiệu nào được ghi nhận.</p>
       ) : (
-        <div className="scroll-hover overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-slate-200 bg-slate-50">
-                <th className="px-3 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-slate-600">Ngày khám</th>
-                <th className="px-3 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-slate-600">Cân nặng</th>
-                <th className="px-3 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-slate-600">Chiều cao</th>
-                <th className="px-3 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-slate-600">BMI</th>
-                <th className="px-3 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-slate-600">Huyết áp</th>
-                <th className="px-3 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-slate-600">Nhiệt độ</th>
-                <th className="px-3 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-slate-600">Mạch</th>
-                <th className="px-3 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-slate-600">SpO2</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {vitalSigns.map((v) => {
-                const bmi = computeBmi(v.weightGram, v.heightMm);
-                const bmiClass = bmi !== null ? classifyBmi(bmi) : null;
-                const bmiBadgeClass = bmiClass?.tier === 'danger' ? 'bg-rose-600' : bmiClass?.tier === 'caution' ? 'bg-amber-500' : 'bg-emerald-500';
-                const feverish = v.temperatureC !== null && v.temperatureC >= TEMPERATURE_WARNING_C;
-                return (
-                  <tr key={v.id}>
-                    <td className="px-3 py-2.5 text-center font-medium text-slate-900">{formatVisitDate(v.measuredAt)}</td>
-                    <Cell tone={v.weightGram === null ? 'muted' : 'default'}>{v.weightGram !== null ? `${(v.weightGram / 1000).toFixed(1)} kg` : '—'}</Cell>
-                    <Cell tone={v.heightMm === null ? 'muted' : 'default'}>{v.heightMm !== null ? `${Math.round(v.heightMm / 10)} cm` : '—'}</Cell>
-                    <td className="px-3 py-2.5 text-center">
-                      {bmi !== null && bmiClass ? (
-                        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold text-white ${bmiBadgeClass}`}>
-                          {bmi.toFixed(1)} · {bmiClass.label}
-                        </span>
-                      ) : (
-                        <span className="text-slate-400">—</span>
-                      )}
-                    </td>
-                    <Cell tone={v.bpSystolic === null || v.bpDiastolic === null ? 'muted' : 'default'}>
-                      {v.bpSystolic !== null && v.bpDiastolic !== null ? `${v.bpSystolic}/${v.bpDiastolic}` : '—'}
-                    </Cell>
-                    <td className="px-3 py-2.5 text-center">
-                      {v.temperatureC !== null ? (
-                        feverish ? (
-                          <span className="rounded-full bg-amber-500 px-2.5 py-0.5 text-xs font-semibold text-white">{v.temperatureC}°C</span>
-                        ) : (
-                          <span className="font-medium text-slate-700">{v.temperatureC}°C</span>
-                        )
-                      ) : (
-                        <span className="text-slate-400">—</span>
-                      )}
-                    </td>
-                    <Cell tone={v.pulse === null ? 'muted' : 'default'}>{v.pulse !== null ? `${v.pulse} lần/p` : '—'}</Cell>
-                    <Cell tone={v.spo2 === null ? 'muted' : 'default'}>{v.spo2 !== null ? `${v.spo2}%` : '—'}</Cell>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <DataTable ariaLabel="Sinh hiệu theo lượt khám" entry bare columns={COLUMNS} rows={vitalSigns} getRowKey={(v) => v.id} />
       )}
     </section>
   );

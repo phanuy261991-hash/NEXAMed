@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Eye, Heartbeat } from '@phosphor-icons/react';
 import type { PatientVitalTrendResponse } from '@nexamed/shared';
 import { EmptyState } from '../../shared/ui/EmptyState';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { FlagArrow } from '../../shared/ui/FlagArrow';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
@@ -56,8 +57,33 @@ export function VitalProgressTab({
 
   const def = selected.def;
   const isBp = selectedKey === 'bp';
-  const gridCols = isBp ? '96px 90px 90px 120px minmax(120px,1fr) 56px' : '96px 100px 130px minmax(120px,1fr) 56px';
-  const heads = isBp ? ['Ngày khám', 'Tâm thu', 'Tâm trương', 'Đánh giá', 'Bác sĩ', ''] : ['Ngày khám', 'Giá trị', 'Đánh giá', 'Bác sĩ', ''];
+  type Row = (typeof chart.rows)[number];
+  const outOfRange = (flag: VitalFlag | null | undefined) => (flag === 'HIGH' || flag === 'LOW' ? 'font-semibold text-rose-600' : 'font-semibold');
+  const valueColumns: DataTableColumn<Row>[] = isBp
+    ? [
+        { key: 'systolic', header: 'Tâm thu', align: 'right', cell: (r) => <span className={outOfRange(r.flagMain)}>{r.sample.value}</span> },
+        { key: 'diastolic', header: 'Tâm trương', align: 'right', nowrap: true, cell: (r) => <span className={outOfRange(r.flag2)}>{r.sample.value2}</span> },
+      ]
+    : [
+        {
+          key: 'value',
+          header: 'Giá trị',
+          align: 'right',
+          nowrap: true,
+          cell: (r) => (
+            <span className={`font-semibold ${r.flag ? FLAG_TEXT_CLASS[r.flag] : 'text-slate-900'}`}>
+              {formatVitalValue(selectedKey, r.sample)} <span className="font-medium text-slate-600">{def.unit}</span>
+            </span>
+          ),
+        },
+      ];
+  const columns: DataTableColumn<Row>[] = [
+    { key: 'date', header: 'Ngày khám', align: 'center', nowrap: true, cell: (r) => <span className="font-semibold tabular-nums text-brand-teal">{formatDateStringVi(r.sample.date)}</span> },
+    ...valueColumns,
+    { key: 'flag', header: 'Đánh giá', align: 'center', nowrap: true, cell: (r) => <VitalFlagCell metric={selectedKey} sample={r.sample} flag={r.flag} /> },
+    { key: 'doctor', header: 'Bác sĩ', truncate: true, widthClassName: 'w-[30%]', cell: (r) => r.sample.doctorName ?? '—' },
+    { key: 'actions', header: 'Thao tác', align: 'right', nowrap: true, cell: (r) => <RowActionButton icon={Eye} label="Xem lượt khám" tone="primary" onClick={() => onOpenEncounter(r.sample.encounterId, r.sample.doctorName)} /> },
+  ];
   const bandText =
     selectedKey === 'bp' && data.ranges
       ? `Bình thường: tâm thu ${data.ranges.bpSystolic.low} – ${data.ranges.bpSystolic.high}, tâm trương ${data.ranges.bpDiastolic.low} – ${data.ranges.bpDiastolic.high}`
@@ -144,40 +170,8 @@ export function VitalProgressTab({
                 ariaLabel={`Biểu đồ diễn biến ${def.label} qua ${visible.length} lần đo`}
               />
             </div>
-            <div className="scroll-hover max-h-[260px] overflow-auto border-t border-slate-200">
-              <div role="table" aria-label={`Các lần đo ${def.label}`} style={{ minWidth: 560 }}>
-                <div role="row" className="sticky top-0 z-10 grid items-center gap-x-2 border-b-2 border-blue-600 bg-slate-100 px-3.5 text-xs font-semibold uppercase tracking-wide text-slate-800" style={{ gridTemplateColumns: gridCols, minHeight: 36 }}>
-                  {heads.map((h, i) => (
-                    <div key={i} role="columnheader" className={i === 0 || h === 'Bác sĩ' ? 'text-left' : 'text-center'}>
-                      {h}
-                    </div>
-                  ))}
-                </div>
-                {chart.rows.map(({ sample, flag, flagMain, flag2 }) => (
-                  <div key={sample.id} role="row" className="grid items-center gap-x-2 border-b border-slate-100 px-3.5 text-sm hover:bg-slate-50" style={{ gridTemplateColumns: gridCols, minHeight: 42 }}>
-                    <div className="font-semibold tabular-nums text-brand-teal">{formatDateStringVi(sample.date)}</div>
-                    {isBp ? (
-                      <>
-                        <div className={`text-center font-semibold tabular-nums ${flagMain === 'HIGH' || flagMain === 'LOW' ? 'text-rose-600' : 'text-slate-900'}`}>{sample.value}</div>
-                        <div className={`text-center font-semibold tabular-nums ${flag2 === 'HIGH' || flag2 === 'LOW' ? 'text-rose-600' : 'text-slate-900'}`}>{sample.value2}</div>
-                      </>
-                    ) : (
-                      <div className={`text-center font-semibold tabular-nums ${flag ? FLAG_TEXT_CLASS[flag] : 'text-slate-900'}`}>
-                        {formatVitalValue(selectedKey, sample)} <span className="font-medium text-slate-500">{def.unit}</span>
-                      </div>
-                    )}
-                    <div className="text-center">
-                      <VitalFlagCell metric={selectedKey} sample={sample} flag={flag} />
-                    </div>
-                    <div className="min-w-0 truncate text-slate-700" title={sample.doctorName ?? undefined}>
-                      {sample.doctorName ?? '—'}
-                    </div>
-                    <div className="flex justify-center">
-                      <RowActionButton icon={Eye} label="Xem lượt khám" tone="primary" onClick={() => onOpenEncounter(sample.encounterId, sample.doctorName)} />
-                    </div>
-                  </div>
-                ))}
-              </div>
+            <div className="border-t border-slate-200">
+              <DataTable ariaLabel={`Các lần đo ${def.label}`} bare minWidth={560} scrollClassName="max-h-[260px]" columns={columns} rows={chart.rows} getRowKey={(r) => r.sample.id} />
             </div>
           </>
         )}
