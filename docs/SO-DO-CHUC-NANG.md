@@ -44,7 +44,7 @@ Danh mục, phân quyền và cấu hình áp dụng cho mọi nhóm trên.
 | NC | [Nhà cung cấp và công nợ](#nc-nhà-cung-cấp-và-công-nợ) | 5 | Kế toán, thủ kho |
 | LV | [Lịch làm việc](#lv-lịch-làm-việc) | 6 | Nhân viên, quản lý |
 | GI | [Bảng giá và gói dịch vụ](#gi-bảng-giá-và-gói-dịch-vụ) | 4 | Quản lý |
-| BC | [Báo cáo](#bc-báo-cáo) | 10 | Quản lý, bác sĩ |
+| BC | [Báo cáo](#bc-báo-cáo) | 10 | Quản lý |
 | DM | [Danh mục](#dm-danh-mục) | 6 | Quản trị |
 | QT | [Quản trị và an toàn dữ liệu](#qt-quản-trị-và-an-toàn-dữ-liệu) | 13 | Quản trị |
 | HT | [Triển khai và nhiều công ty](#ht-triển-khai-và-nhiều-công-ty) | 4 | Kỹ thuật, nhà vận hành |
@@ -327,7 +327,7 @@ Menu: Báo cáo › Trung tâm báo cáo (`/reports`). Mọi báo cáo đều xu
 |---|---|---|---|
 | BC-01 | Báo cáo ngày (`/reports/daily`) | Lượt khám, tiền thu theo phương thức, phiếu chưa thu, các ca | |
 | BC-02 | Doanh thu (`/reports/revenue`) | Theo kỳ; theo nhóm và dịch vụ; theo phương thức; phiếu chưa thu; theo thu ngân và chốt ca | |
-| BC-03 | Bác sĩ (`/reports/doctors`) | Hiệu suất; cơ cấu kê đơn và chỉ định; giờ làm việc. Bác sĩ chỉ thấy số của mình | |
+| BC-03 | Bác sĩ (`/reports/doctors`) | Hiệu suất; cơ cấu kê đơn và chỉ định; giờ làm việc. Xem được số của mọi bác sĩ nên mặc định chỉ quản lý có quyền | |
 | BC-04 | Bệnh nhân (`/reports/patients`) | Mới và cũ; tuổi, giới, địa bàn; không quay lại | |
 | BC-05 | Chuyên môn (`/reports/clinical`) | Cơ cấu chẩn đoán ICD-10; cận lâm sàng | |
 | BC-06 | Tiêm chủng (`/reports/vaccination`) | Mũi đã tiêm; sổ tiêm chi tiết; không tiêm và phản ứng; gói và mũi đến hạn | Gói Tiêm chủng |
@@ -436,6 +436,7 @@ Hai thứ này khác nhau: **gói** áp cho cả công ty và là thứ tính ti
 - Chữ ký số có chứng thư (hiện ký bằng tài khoản đăng nhập).
 - Nối máy xét nghiệm (LIS), kho ảnh PACS, nối thẳng máy chụp.
 - Bảng giá theo nhiều đối tượng, trả góp hoặc công nợ của bệnh nhân.
+- Báo cáo riêng để bác sĩ tự xem số của mình (Tổng quan bác sĩ đang ghi "Sắp có").
 - Báo cáo lãi lỗ toàn diện (mới có lãi gộp thuốc và vật tư).
 - Mẫu bệnh án Nhi riêng và hồ sơ quản lý dài hạn: đã có kế hoạch, chờ duyệt mockup.
 
