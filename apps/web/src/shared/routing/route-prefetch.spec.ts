@@ -1,4 +1,5 @@
-import { createElement, type ReactNode } from 'react';
+import { createElement, Suspense, type ReactNode } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { lazyRoute } from './lazy-route';
 import { idlePrefetchAllowed, preloadersFor, prefetchRoute, queueIdlePrefetch, registerRouteTable, resetRoutePrefetchForTest } from './route-prefetch';
@@ -109,5 +110,17 @@ describe('queueIdlePrefetch', () => {
     expect(idlePrefetchAllowed()).toBe(true);
     vi.stubGlobal('navigator', {});
     expect(idlePrefetchAllowed()).toBe(true);
+  });
+});
+
+describe('trang đã tải trước', () => {
+  const render = (page: ReturnType<typeof lazyRoute>) => renderToStaticMarkup(createElement(Suspense, { fallback: 'khung chờ' }, createElement(page)));
+
+  it('dựng ngay, không đi qua khung chờ; trang chưa tải thì vẫn hiện khung chờ', async () => {
+    const factory = async () => ({ default: () => createElement('p', null, 'nội dung') });
+    const ready = lazyRoute(factory);
+    await ready.preload();
+    expect(render(ready)).toBe('<p>nội dung</p>');
+    expect(render(lazyRoute(factory))).toContain('khung chờ');
   });
 });

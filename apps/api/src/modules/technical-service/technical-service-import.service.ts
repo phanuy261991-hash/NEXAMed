@@ -115,19 +115,20 @@ export class TechnicalServiceImportService {
   ) {}
 
   async buildTemplate(tenantId: string): Promise<Buffer> {
-    return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
+    const build = await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const rows = await this.referenceCatalogService.listAllForImport(tx, tenantId, [...TECHNICAL_SERVICE_IMPORT_CATEGORIES]);
       const names = { TECH_SERVICE_CATEGORY: [], SPECIMEN_TYPE: [], UNIT: [], DEPARTMENT: [] } as Record<TechnicalServiceImportCategory | 'DEPARTMENT', string[]>;
       for (const r of rows) {
         if (r.isActive) names[r.category as TechnicalServiceImportCategory].push(r.name);
       }
       names.DEPARTMENT = (await this.technicalServiceRepository.listActiveDepartmentOptions(tx, tenantId)).map((d) => d.name);
-      return buildServiceImportTemplate(names);
-    });
+      return () => buildServiceImportTemplate(names);
+    }, { timeoutMs: IMPORT_TRANSACTION_TIMEOUT_MS });
+    return build();
   }
 
   async buildExport(tenantId: string, actorId: string, meta: RequestMeta): Promise<Buffer> {
-    return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
+    const build = await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const services = await this.technicalServiceService.listAllInTx(tx, tenantId);
       const catalogRows = await this.referenceCatalogService.listAllForImport(tx, tenantId, [...TECHNICAL_SERVICE_IMPORT_CATEGORIES]);
       const nameByCode = new Map(catalogRows.map((r) => [`${r.category}|${r.code}`, r.name]));
@@ -154,7 +155,6 @@ export class TechnicalServiceImportService {
         };
       });
 
-      const buffer = await buildServiceExportWorkbook(records);
       await writeAuditLog(tx, tenantId, {
         actorId,
         action: 'technical_service.exported',
@@ -164,8 +164,9 @@ export class TechnicalServiceImportService {
         ip: meta.ip,
         userAgent: meta.userAgent,
       });
-      return buffer;
-    });
+      return () => buildServiceExportWorkbook(records);
+    }, { timeoutMs: IMPORT_TRANSACTION_TIMEOUT_MS });
+    return build();
   }
 
   /** Bước 1 của hộp thoại nhập: liệt kê sheet + nhận diện cột (chỉ đọc file, không chạm CSDL). */

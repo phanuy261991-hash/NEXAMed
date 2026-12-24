@@ -145,6 +145,12 @@ runTableAudit({
       await page.locator('main tbody tr').first().getByRole('button', { name: 'Sửa', exact: true }).click();
       await page.getByText('Lịch sử đăng nhập', { exact: true }).first().click();
       await check('Tài khoản › Lịch sử đăng nhập');
+      await page.route(/\/api\/v1\/system\/update\/status/, async (r) => {
+        const res = await r.fetch();
+        const body = await res.json();
+        const history = ['update_available', 'up_to_date', 'error'].map((result, i) => ({ at: `${DATE}T0${i + 1}:15:00.000Z`, byName: i ? LONG.patient : null, result, latestVersion: i === 2 ? null : '0.10.3' }));
+        await r.fulfill({ response: res, json: { ...body, data: { ...body.data, state: 'up_to_date', configured: true, releaseServerUrl: 'https://capnhat.example.vn', lastCheckedAt: history[0].at, history } } });
+      });
       await walk(t, '/admin/system-config', ['Tầng phòng', 'Ca làm việc', 'Chi nhánh', 'Cấu hình mẫu mã phát sinh', 'Loại đơn thuốc', 'Cập nhật phần mềm']);
     },
     import: async ({ page, open, settle, check }) => {

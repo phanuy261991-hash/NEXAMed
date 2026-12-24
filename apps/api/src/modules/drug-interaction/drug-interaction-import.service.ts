@@ -107,16 +107,17 @@ export class DrugInteractionImportService {
   ) {}
 
   async buildTemplate(tenantId: string): Promise<Buffer> {
-    return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
+    const build = await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const ingredients = await this.referenceCatalogRepository.listByCategory(tx, tenantId, 'ACTIVE_INGREDIENT', false);
       const groups = await this.referenceCatalogRepository.listByCategory(tx, tenantId, 'CROSS_ALLERGY_GROUP', false);
-      return buildInteractionImportTemplate({ ingredients: ingredients.map((i) => i.name), groups: groups.map((g) => `${g.name} ${DRUG_INTERACTION_GROUP_SUFFIX}`) });
-    });
+      return () => buildInteractionImportTemplate({ ingredients: ingredients.map((i) => i.name), groups: groups.map((g) => `${g.name} ${DRUG_INTERACTION_GROUP_SUFFIX}`) });
+    }, { timeoutMs: IMPORT_TRANSACTION_TIMEOUT_MS });
+    return build();
   }
 
   /** Xuất MỌI cặp (cả Bộ Y tế, cả cặp đã tắt) cùng định dạng file mẫu; ghi nhật ký. */
   async buildExport(tenantId: string, actorId: string, meta: RequestMeta): Promise<Buffer> {
-    return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
+    const build = await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const rows = await this.repository.list(tx, tenantId);
       const groups = await this.referenceCatalogRepository.listByCategory(tx, tenantId, 'CROSS_ALLERGY_GROUP', true);
       const groupName = new Map(groups.map((g) => [g.code, g.name]));
@@ -129,7 +130,6 @@ export class DrugInteractionImportService {
         '__Nguồn': r.tier === 'BYT' ? 'Bộ Y tế' : 'Phòng khám tự thêm',
         '__Trạng thái': r.isActive ? 'Đang dùng' : 'Đã tắt',
       }));
-      const buffer = await buildInteractionExportWorkbook(records);
       await writeAuditLog(tx, tenantId, {
         actorId,
         action: 'drug_interaction.exported',
@@ -139,8 +139,9 @@ export class DrugInteractionImportService {
         ip: meta.ip,
         userAgent: meta.userAgent,
       });
-      return buffer;
-    });
+      return () => buildInteractionExportWorkbook(records);
+    }, { timeoutMs: IMPORT_TRANSACTION_TIMEOUT_MS });
+    return build();
   }
 
   /** Bước 1 của hộp thoại nhập: liệt kê sheet + nhận diện cột (chỉ đọc file, không chạm CSDL). */

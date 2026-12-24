@@ -183,7 +183,7 @@ export class WorkShiftAssignmentImportService {
   }
 
   async buildExport(tenantId: string, branchId: string, month: string): Promise<Buffer> {
-    return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
+    const build = await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const dayCount = daysInScheduleMonth(month);
       const from = `${month}-01`;
       const to = `${month}-${pad2(dayCount)}`;
@@ -201,25 +201,28 @@ export class WorkShiftAssignmentImportService {
       }
       const userIdsWithData = [...new Set(rows.map((r) => r.userId))];
 
-      const workbook = new ExcelJS.Workbook();
-      const sheet = workbook.addWorksheet(SHEET_SCHEDULE);
-      const headerRow = ['Mã nhân viên', 'Họ tên', ...Array.from({ length: dayCount }, (_, i) => `${i + 1} (${weekdayAbbrOf(month, i + 1)})`)];
-      sheet.addRow([`Tháng ${month.slice(5)}/${month.slice(0, 4)}`]);
-      sheet.getRow(1).font = { bold: true };
-      sheet.addRow(headerRow);
-      sheet.getRow(2).font = { bold: true };
-      sheet.getColumn(1).width = 18;
-      sheet.getColumn(2).width = 26;
-      for (let i = 3; i <= headerRow.length; i++) sheet.getColumn(i).width = 9;
-      for (let i = 1; i <= headerRow.length; i++) sheet.getColumn(i).numFmt = '@';
+      return async () => {
+        const workbook = new ExcelJS.Workbook();
+        const sheet = workbook.addWorksheet(SHEET_SCHEDULE);
+        const headerRow = ['Mã nhân viên', 'Họ tên', ...Array.from({ length: dayCount }, (_, i) => `${i + 1} (${weekdayAbbrOf(month, i + 1)})`)];
+        sheet.addRow([`Tháng ${month.slice(5)}/${month.slice(0, 4)}`]);
+        sheet.getRow(1).font = { bold: true };
+        sheet.addRow(headerRow);
+        sheet.getRow(2).font = { bold: true };
+        sheet.getColumn(1).width = 18;
+        sheet.getColumn(2).width = 26;
+        for (let i = 3; i <= headerRow.length; i++) sheet.getColumn(i).width = 9;
+        for (let i = 1; i <= headerRow.length; i++) sheet.getColumn(i).numFmt = '@';
 
-      for (const userId of userIdsWithData) {
-        const user = userById.get(userId);
-        sheet.addRow([user?.employeeCode ?? '', user?.displayName ?? user?.fullName ?? userId, ...Array.from({ length: dayCount }, (_, i) => (byUserDay.get(`${userId}|${i + 1}`) ?? []).join(','))]);
-      }
+        for (const userId of userIdsWithData) {
+          const user = userById.get(userId);
+          sheet.addRow([user?.employeeCode ?? '', user?.displayName ?? user?.fullName ?? userId, ...Array.from({ length: dayCount }, (_, i) => (byUserDay.get(`${userId}|${i + 1}`) ?? []).join(','))]);
+        }
 
-      return Buffer.from(await workbook.xlsx.writeBuffer());
-    });
+        return Buffer.from(await workbook.xlsx.writeBuffer());
+      };
+    }, { timeoutMs: IMPORT_TRANSACTION_TIMEOUT_MS });
+    return build();
   }
 
   /** Bước 1 của hộp nhập: liệt kê sheet (mỗi sheet là một tháng), nhận diện cột của sheet đang xem và đoán tháng. Chỉ đọc file, không chạm CSDL. */

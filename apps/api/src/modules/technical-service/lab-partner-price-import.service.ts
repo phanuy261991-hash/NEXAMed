@@ -136,7 +136,7 @@ export class LabPartnerPriceImportService {
 
   private async buildWorkbook(tenantId: string, withExample: boolean): Promise<Buffer> {
     await this.assertEnabled(tenantId);
-    return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
+    const build = await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const { partners, services, prices } = await this.loadContext(tx, tenantId);
       const columns = this.columnsFor(partners);
       const partnerName = new Map(partners.map((p) => [p.id, p.name]));
@@ -150,20 +150,23 @@ export class LabPartnerPriceImportService {
         return record;
       });
 
-      const workbook = new ExcelJS.Workbook();
-      const sheet = addDataSheet(workbook, SHEET_PRICES, columns, records, { example: false, headerText: (c) => (c.required ? `${c.label} *` : c.label) });
-      if (withExample) {
-        const first = partners[0];
-        const example = sheet.insertRow(2, [IMPORT_SERVICE_KIND_LABELS.LAB, `${TECHNICAL_SERVICE_IMPORT_EXAMPLE_PREFIX}Công thức máu`, first?.name ?? '', ...partners.map((p, i) => (i === 0 ? 45000 : ''))]);
-        example.font = { italic: true, color: { argb: 'FF94A3B8' } };
-      }
-      this.addGuideSheet(workbook, partners);
-      addCatalogSheet(workbook, SHEET_CATALOG, ['partner', 'service'] as const, { partner: 'Đối tác đang dùng (mã · tên)', service: 'Dịch vụ gửi đối tác (Loại · Tên)' }, {
-        partner: partners.map((p) => `${p.code} · ${p.name}`),
-        service: services.map((s) => `${IMPORT_SERVICE_KIND_LABELS[s.serviceKind]} · ${s.name}`),
-      });
-      return workbookToBuffer(workbook);
-    });
+      return () => {
+        const workbook = new ExcelJS.Workbook();
+        const sheet = addDataSheet(workbook, SHEET_PRICES, columns, records, { example: false, headerText: (c) => (c.required ? `${c.label} *` : c.label) });
+        if (withExample) {
+          const first = partners[0];
+          const example = sheet.insertRow(2, [IMPORT_SERVICE_KIND_LABELS.LAB, `${TECHNICAL_SERVICE_IMPORT_EXAMPLE_PREFIX}Công thức máu`, first?.name ?? '', ...partners.map((p, i) => (i === 0 ? 45000 : ''))]);
+          example.font = { italic: true, color: { argb: 'FF94A3B8' } };
+        }
+        this.addGuideSheet(workbook, partners);
+        addCatalogSheet(workbook, SHEET_CATALOG, ['partner', 'service'] as const, { partner: 'Đối tác đang dùng (mã · tên)', service: 'Dịch vụ gửi đối tác (Loại · Tên)' }, {
+          partner: partners.map((p) => `${p.code} · ${p.name}`),
+          service: services.map((s) => `${IMPORT_SERVICE_KIND_LABELS[s.serviceKind]} · ${s.name}`),
+        });
+        return workbookToBuffer(workbook);
+      };
+    }, { timeoutMs: IMPORT_TRANSACTION_TIMEOUT_MS });
+    return build();
   }
 
   private addGuideSheet(workbook: ExcelJS.Workbook, partners: readonly Partner[]): void {

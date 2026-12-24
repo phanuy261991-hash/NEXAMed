@@ -180,18 +180,19 @@ export class DrugImportService {
   ) {}
 
   async buildTemplate(tenantId: string): Promise<Buffer> {
-    return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
+    const build = await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const rows = await this.referenceCatalogService.listAllForImport(tx, tenantId, [...DRUG_IMPORT_CATEGORIES]);
       const names = Object.fromEntries(DRUG_IMPORT_CATEGORIES.map((c) => [c, [] as string[]])) as Record<DrugImportCategory, string[]>;
       for (const r of rows) {
         if (r.isActive) names[r.category as DrugImportCategory].push(r.name);
       }
-      return buildDrugImportTemplate(names);
-    });
+      return () => buildDrugImportTemplate(names);
+    }, { timeoutMs: IMPORT_TRANSACTION_TIMEOUT_MS });
+    return build();
   }
 
   async buildExport(tenantId: string, actorId: string, meta: RequestMeta): Promise<Buffer> {
-    return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
+    const build = await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const drugs = await this.drugRepository.list(tx, tenantId, { includeInactive: true, itemType: ['MEDICINE', 'SUPPLY'] }); // vắc-xin có bản xuất riêng, không nằm trong mẫu nhập thuốc/vật tư
       const catalogRows = await this.referenceCatalogService.listAllForImport(tx, tenantId, [...DRUG_IMPORT_CATEGORIES]);
       const nameByCode = new Map(catalogRows.map((r) => [`${r.category}|${r.code}`, r.name]));
@@ -282,7 +283,6 @@ export class DrugImportService {
         }
       }
 
-      const buffer = await buildDrugExportWorkbook(items, ingredients, units, dosePresets, doseRules);
       await writeAuditLog(tx, tenantId, {
         actorId,
         action: 'drug.exported',
@@ -292,8 +292,9 @@ export class DrugImportService {
         ip: meta.ip,
         userAgent: meta.userAgent,
       });
-      return buffer;
-    });
+      return () => buildDrugExportWorkbook(items, ingredients, units, dosePresets, doseRules);
+    }, { timeoutMs: IMPORT_TRANSACTION_TIMEOUT_MS });
+    return build();
   }
 
   /** Bước 1 của hộp thoại nhập: liệt kê sheet + nhận diện cột (chỉ đọc file, không chạm CSDL). */

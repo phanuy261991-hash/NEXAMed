@@ -133,6 +133,7 @@ async function apiSendAll(user, pass) {
     const fileRes = await page.request.get(WEB + src);
     check('PDF mở được qua đường dẫn ký (200, application/pdf)', fileRes.status() === 200 && (fileRes.headers()['content-type'] || '').includes('application/pdf'), `HTTP ${fileRes.status()}`);
     check('hộp duyệt có nút "Duyệt & xem kết quả kế tiếp" khi còn ca chờ', (await rd.getByRole('button', { name: 'Duyệt & xem kết quả kế tiếp' }).count()) === 1);
+    await page.waitForTimeout(600); // khung PDF đổi bề ngang khi tải xong danh sách chỉ số
     const box = await rd.locator('iframe').boundingBox();
     const dbox = await rd.locator('div.rounded-lg').first().boundingBox();
     check('khung PDF đủ lớn: cao ≥ 550px và chiếm ≥ 60% bề ngang hộp', !!box && !!dbox && box.height >= 550 && box.width / dbox.width >= 0.6, box ? `${Math.round(box.width)}×${Math.round(box.height)} trong hộp ${Math.round(dbox.width)}px` : '');

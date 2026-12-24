@@ -13,14 +13,22 @@ export type PreloadableComponent<T extends ComponentType<any>> = LazyExoticCompo
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function lazyRoute<T extends ComponentType<any>>(factory: () => Promise<{ default: T }>): PreloadableComponent<T> {
   let loading: Promise<{ default: T }> | null = null;
+  let loaded: { default: T } | null = null;
   const load = (): Promise<{ default: T }> => {
-    loading ??= factory().catch((error: unknown) => {
-      loading = null;
-      throw error;
-    });
+    loading ??= factory().then(
+      (module) => (loaded = module),
+      (error: unknown) => {
+        loading = null;
+        throw error;
+      },
+    );
     return loading;
   };
-  const component = lazy(load) as PreloadableComponent<T>;
+  // Mã đã tải xong thì trả kết quả ngay (thenable đồng bộ): `React.lazy` dựng trang luôn, không chớp khung chờ và không bị React giữ khung chờ thêm ~0,5 giây.
+  const component = lazy(() => {
+    const module = loaded;
+    return module ? ({ then: (resolve: (value: { default: T }) => void) => resolve(module) } as unknown as Promise<{ default: T }>) : load();
+  }) as PreloadableComponent<T>;
   component.preload = async () => {
     try {
       await load();

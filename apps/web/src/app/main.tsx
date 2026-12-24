@@ -7,6 +7,7 @@ import { CompanyMovedPage } from './CompanyMovedPage';
 import { buildMovedTarget, resolveBootstrap } from './config';
 import { configureApiClient } from '../shared/api/client';
 import { logAppError } from '../shared/errors/app-error';
+import { prefetchRoute } from '../shared/routing/route-prefetch';
 import { AppErrorBoundary } from '../shared/ui/AppErrorBoundary';
 import { AppErrorScreen } from '../shared/ui/AppErrorScreen';
 
@@ -48,6 +49,8 @@ async function bootstrap(root: HTMLElement) {
     }
 
     configureApiClient(result.config);
+    // Tải mã của trang đang mở song song với bước khôi phục phiên: trang không phải qua khung chờ (React giữ khung chờ thêm ~0,5 giây).
+    prefetchRoute(window.location.pathname);
     createRoot(root).render(
       <StrictMode>
         <App config={result.config} />

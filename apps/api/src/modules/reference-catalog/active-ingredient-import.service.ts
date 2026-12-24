@@ -60,11 +60,12 @@ export class ActiveIngredientImportService {
     private readonly referenceCatalogRepository: ReferenceCatalogRepository,
   ) {}
 
-  buildTemplate(tenantId: string): Promise<Buffer> {
-    return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
+  async buildTemplate(tenantId: string): Promise<Buffer> {
+    const build = await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const groups = await this.referenceCatalogRepository.listByCategory(tx, tenantId, 'CROSS_ALLERGY_GROUP', false);
-      return buildIngredientImportTemplate(groups.map((g) => g.name));
-    });
+      return () => buildIngredientImportTemplate(groups.map((g) => g.name));
+    }, { timeoutMs: IMPORT_TRANSACTION_TIMEOUT_MS });
+    return build();
   }
 
   /** Bước 1 của hộp thoại nhập: liệt kê sheet + nhận diện cột (chỉ đọc file, không chạm CSDL). */

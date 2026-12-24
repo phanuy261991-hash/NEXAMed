@@ -62,6 +62,7 @@ async function apiToken() {
 
     await page.goto(WEB + '/admin/catalog-pharmacy');
     await page.getByRole('button', { name: /Thêm mặt hàng/ }).waitFor({ timeout: 20000 });
+    await page.locator('thead th').first().waitFor({ timeout: 20000 });
     const headers = await page.locator('thead th').allInnerTexts();
     check('danh sách có cột "Phân nhóm" và "Tính chất"', headers.some((h) => /Phân nhóm/i.test(h)) && headers.some((h) => /Tính chất/i.test(h)), headers.join(' | '));
     await page.screenshot({ path: path.join(OUT, '01-danh-sach.png') });
@@ -146,18 +147,29 @@ async function apiToken() {
     const head = sheet.getRow(1).values.slice(1).map(String);
     check('file xuất có cột Chỉ dùng nội bộ / Phân nhóm VTYT *(vật tư) / Tính chất sử dụng (vật tư)', ['Chỉ dùng nội bộ', 'Phân nhóm VTYT *(vật tư)', 'Tính chất sử dụng (vật tư)'].every((h) => head.includes(h)), head.join(' | '));
     let found = null;
+    let foundAt = 0;
     sheet.eachRow((r, n) => {
-      if (n > 1 && String(r.getCell(1).value) === CODE) found = r.values.slice(1).map(String);
+      if (n > 1 && String(r.getCell(1).value) === CODE) [found, foundAt] = [r.values.slice(1).map(String), n];
     });
     check('dòng vật tư thử trong file xuất: tên nhóm, "Tái sử dụng", "Có"', !!found && found.includes(GROUP) && found.includes('Tái sử dụng') && found.includes('Có'));
+
+    // Mỗi lần nhập tối đa 2.000 mặt hàng: chỉ giữ dòng vật tư thử (vẫn đúng định dạng file xuất) để chạy được cả khi công ty thử có danh mục lớn.
+    const small = new ExcelJS.Workbook();
+    for (const from of wb.worksheets) {
+      const to = small.addWorksheet(from.name);
+      to.addRow(from.getRow(1).values.slice(1));
+      if (from === sheet) to.addRow(sheet.getRow(foundAt).values.slice(1));
+    }
+    await small.xlsx.writeFile(xlsxPath);
 
     await page.getByRole('button', { name: 'Nhập Excel' }).click();
     const dlg = page.getByRole('dialog').filter({ hasText: /Nhập Thuốc & Vật tư/ });
     await dlg.waitFor({ timeout: 10000 });
     await dlg.locator('input[type=file]').setInputFiles(xlsxPath);
+    await dlg.getByRole('button', { name: /Tiếp tục/ }).click();
     await dlg.getByText(/Đã có sẵn/i).first().waitFor({ timeout: 40000 });
     const dlgText = await dlg.innerText();
-    check('nhập lại chính file xuất: không có dòng lỗi, mọi mã là "Đã có sẵn"', !/dòng lỗi|Lỗi\s*[1-9]/i.test(dlgText.replace(/\n/g, ' ')) && /Đã có sẵn/i.test(dlgText), dlgText.replace(/\s+/g, ' ').slice(0, 200));
+    check('nhập lại chính file xuất: không có dòng lỗi, mọi mã là "Đã có sẵn"', /(^|\s)0 Dòng lỗi/i.test(dlgText.replace(/\s+/g, ' ')) && /[1-9]\d* Đã có sẵn/i.test(dlgText.replace(/\s+/g, ' ')), dlgText.replace(/\s+/g, ' ').slice(0, 200));
     await page.screenshot({ path: path.join(OUT, '07-nhap-lai.png') });
 
     check('không có lỗi JS trong trang', jsErrors.length === 0, jsErrors.slice(0, 2).join(' | '));

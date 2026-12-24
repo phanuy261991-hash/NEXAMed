@@ -108,6 +108,13 @@ interface Pending {
   raw: Record<ColumnKey, Cell>;
 }
 
+/** Dữ liệu sheet "Danh mục hiện có" của file mẫu: dòng [loại, mã, tên] và tên Loại giá, Đơn vị. */
+interface TemplateCatalog {
+  lines: [string, string, string][];
+  priceTypes: string[];
+  units: string[];
+}
+
 /**
  * Nhập Excel vào bảng giá (docs/DECISIONS.md #212, #306 GĐ5). KHÔNG ghi giá/bảng giá nào: `preview` chỉ đọc file, đối chiếu mặt hàng/Loại giá/Đơn vị với danh mục và trả dòng hợp lệ + lỗi từng dòng
  * + bước "Ghép tên" (tên mặt hàng, Loại giá, Đơn vị chưa khớp). `commit` đọc lại ĐÚNG file, nhớ các lựa chọn ghép tên (`import_alias`) rồi trả dòng hợp lệ; web gộp vào danh sách ĐANG SOẠN
@@ -127,62 +134,55 @@ export class PriceListImportService {
 
   /** File mẫu: sheet nhập có 2 dòng ví dụ (mã/tên "VD-…" tự bị bỏ qua), sheet Hướng dẫn, sheet Danh mục hiện có để tra mã. */
   async buildTemplate(tenantId: string): Promise<Buffer> {
-    return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
-      const workbook = new ExcelJS.Workbook();
+    const catalog = await this.unitOfWork.runInTenantScope(tenantId, (tx) => this.loadCatalog(tx, tenantId), { timeoutMs: IMPORT_TRANSACTION_TIMEOUT_MS });
+    const workbook = new ExcelJS.Workbook();
 
-      const sheet = workbook.addWorksheet(SHEET_ITEMS, { views: [{ state: 'frozen', ySplit: 1 }] });
-      COLUMNS.forEach((c, i) => {
-        const col = sheet.getColumn(i + 1);
-        col.width = c.width;
-        col.numFmt = '@';
-      });
-      const header = sheet.addRow(COLUMNS.map(headerText));
-      header.font = { bold: true };
-      header.alignment = { vertical: 'middle', wrapText: true };
-      header.eachCell((cell) => {
-        cell.fill = HEADER_FILL;
-      });
-      const examples = [
-        [KIND_LABELS.EXAM_TYPE, `${PRICE_LIST_IMPORT_EXAMPLE_CODE_PREFIX}KHAM01`, '', 'Mọi loại giá', MODE_PERCENT, '20'],
-        [KIND_LABELS.DRUG, '', `${PRICE_LIST_IMPORT_EXAMPLE_CODE_PREFIX}Paracetamol 500mg`, 'Viên', MODE_NEW_PRICE, '2500'],
-      ];
-      for (const e of examples) sheet.addRow(e).font = EXAMPLE_FONT;
-      for (let r = 2; r <= PRICE_LIST_IMPORT_MAX_ROWS + 1; r++) {
-        sheet.getCell(r, 1).dataValidation = { type: 'list', allowBlank: true, formulae: [`"${Object.values(KIND_LABELS).join(',')}"`], showErrorMessage: false };
-        sheet.getCell(r, 5).dataValidation = { type: 'list', allowBlank: true, formulae: [`"${MODE_PERCENT},${MODE_NEW_PRICE}"`], showErrorMessage: false };
-      }
-
-      const guide = workbook.addWorksheet(SHEET_GUIDE);
-      guide.getColumn(1).width = 26;
-      guide.getColumn(2).width = 100;
-      const guideRows: [string, string][] = [
-        ['Mục đích', 'Thêm số lượng lớn mặt hàng vào bảng giá. Sau khi nhập, các dòng được đưa vào danh sách đang soạn — kiểm tra lại rồi bấm "Lưu bảng giá".'],
-        ['Loại mặt hàng (*)', `Một trong: ${Object.values(KIND_LABELS).join(', ')}.`],
-        ['Mã mặt hàng / Tên mặt hàng', 'Ghi MỘT trong hai (có cả hai thì dùng Mã). Mã đúng như trong danh mục (xem sheet "Danh mục hiện có"), không phân biệt hoa/thường. Ghi Tên chưa đúng hẳn tên trong danh mục thì ở bước "Ghép tên" bạn chọn mặt hàng tương ứng, hệ thống nhớ cho lần sau. Mã hoặc tên bắt đầu bằng "VD-" là dòng ví dụ, tự bị bỏ qua.'],
-        ['Loại giá / Đơn vị', 'Dịch vụ khám: tên Loại giá dịch vụ (VD "Dịch vụ"); dịch vụ kỹ thuật: để trống (chỉ có một giá gốc); thuốc/vật tư: tên Đơn vị (VD "Hộp", "Viên"); gói dịch vụ: để trống. "Giảm %" có thể để trống (áp mọi Loại giá/mọi bậc đơn vị). "Giá mới" bắt buộc khi mặt hàng có nhiều Loại giá/bậc đơn vị; chỉ có một mức thì có thể để trống.'],
-        ['Cách tính (*)', `"${MODE_PERCENT}" hoặc "${MODE_NEW_PRICE}".`],
-        ['Giá trị (*)', `${MODE_PERCENT}: số nguyên từ 1 đến 100. ${MODE_NEW_PRICE}: số tiền đồng (VD 150000 hoặc 150.000).`],
-        ['Mặt hàng đã có trong bảng', 'File THẮNG: dòng của mặt hàng đó trong danh sách đang soạn được thay bằng dòng trong file.'],
-        ['Giới hạn', `Tối đa ${PRICE_LIST_IMPORT_MAX_ROWS.toLocaleString('vi-VN')} dòng mỗi lần nhập, file .xlsx dưới 5 MB.`],
-      ];
-      guide.addRow(['Mục', 'Giải thích']).font = { bold: true };
-      for (const row of guideRows) guide.addRow(row);
-      guide.eachRow((row) => {
-        row.alignment = { vertical: 'top', wrapText: true };
-      });
-
-      await this.addCatalogSheet(workbook, tx, tenantId);
-      return Buffer.from(await workbook.xlsx.writeBuffer());
+    const sheet = workbook.addWorksheet(SHEET_ITEMS, { views: [{ state: 'frozen', ySplit: 1 }] });
+    COLUMNS.forEach((c, i) => {
+      const col = sheet.getColumn(i + 1);
+      col.width = c.width;
+      col.numFmt = '@';
     });
+    const header = sheet.addRow(COLUMNS.map(headerText));
+    header.font = { bold: true };
+    header.alignment = { vertical: 'middle', wrapText: true };
+    header.eachCell((cell) => {
+      cell.fill = HEADER_FILL;
+    });
+    const examples = [
+      [KIND_LABELS.EXAM_TYPE, `${PRICE_LIST_IMPORT_EXAMPLE_CODE_PREFIX}KHAM01`, '', 'Mọi loại giá', MODE_PERCENT, '20'],
+      [KIND_LABELS.DRUG, '', `${PRICE_LIST_IMPORT_EXAMPLE_CODE_PREFIX}Paracetamol 500mg`, 'Viên', MODE_NEW_PRICE, '2500'],
+    ];
+    for (const e of examples) sheet.addRow(e).font = EXAMPLE_FONT;
+    for (let r = 2; r <= PRICE_LIST_IMPORT_MAX_ROWS + 1; r++) {
+      sheet.getCell(r, 1).dataValidation = { type: 'list', allowBlank: true, formulae: [`"${Object.values(KIND_LABELS).join(',')}"`], showErrorMessage: false };
+      sheet.getCell(r, 5).dataValidation = { type: 'list', allowBlank: true, formulae: [`"${MODE_PERCENT},${MODE_NEW_PRICE}"`], showErrorMessage: false };
+    }
+
+    const guide = workbook.addWorksheet(SHEET_GUIDE);
+    guide.getColumn(1).width = 26;
+    guide.getColumn(2).width = 100;
+    const guideRows: [string, string][] = [
+      ['Mục đích', 'Thêm số lượng lớn mặt hàng vào bảng giá. Sau khi nhập, các dòng được đưa vào danh sách đang soạn — kiểm tra lại rồi bấm "Lưu bảng giá".'],
+      ['Loại mặt hàng (*)', `Một trong: ${Object.values(KIND_LABELS).join(', ')}.`],
+      ['Mã mặt hàng / Tên mặt hàng', 'Ghi MỘT trong hai (có cả hai thì dùng Mã). Mã đúng như trong danh mục (xem sheet "Danh mục hiện có"), không phân biệt hoa/thường. Ghi Tên chưa đúng hẳn tên trong danh mục thì ở bước "Ghép tên" bạn chọn mặt hàng tương ứng, hệ thống nhớ cho lần sau. Mã hoặc tên bắt đầu bằng "VD-" là dòng ví dụ, tự bị bỏ qua.'],
+      ['Loại giá / Đơn vị', 'Dịch vụ khám: tên Loại giá dịch vụ (VD "Dịch vụ"); dịch vụ kỹ thuật: để trống (chỉ có một giá gốc); thuốc/vật tư: tên Đơn vị (VD "Hộp", "Viên"); gói dịch vụ: để trống. "Giảm %" có thể để trống (áp mọi Loại giá/mọi bậc đơn vị). "Giá mới" bắt buộc khi mặt hàng có nhiều Loại giá/bậc đơn vị; chỉ có một mức thì có thể để trống.'],
+      ['Cách tính (*)', `"${MODE_PERCENT}" hoặc "${MODE_NEW_PRICE}".`],
+      ['Giá trị (*)', `${MODE_PERCENT}: số nguyên từ 1 đến 100. ${MODE_NEW_PRICE}: số tiền đồng (VD 150000 hoặc 150.000).`],
+      ['Mặt hàng đã có trong bảng', 'File THẮNG: dòng của mặt hàng đó trong danh sách đang soạn được thay bằng dòng trong file.'],
+      ['Giới hạn', `Tối đa ${PRICE_LIST_IMPORT_MAX_ROWS.toLocaleString('vi-VN')} dòng mỗi lần nhập, file .xlsx dưới 5 MB.`],
+    ];
+    guide.addRow(['Mục', 'Giải thích']).font = { bold: true };
+    for (const row of guideRows) guide.addRow(row);
+    guide.eachRow((row) => {
+      row.alignment = { vertical: 'top', wrapText: true };
+    });
+
+    this.addCatalogSheet(workbook, catalog);
+    return Buffer.from(await workbook.xlsx.writeBuffer());
   }
 
-  private async addCatalogSheet(workbook: ExcelJS.Workbook, tx: Prisma.TransactionClient, tenantId: string): Promise<void> {
-    const sheet = workbook.addWorksheet(SHEET_CATALOG, { views: [{ state: 'frozen', ySplit: 1 }] });
-    [14, 22, 50, 4, 24, 24].forEach((w, i) => {
-      sheet.getColumn(i + 1).width = w;
-    });
-    sheet.addRow(['Loại', 'Mã', 'Tên', '', 'Loại giá dịch vụ', 'Đơn vị']).font = { bold: true };
-
+  private async loadCatalog(tx: Prisma.TransactionClient, tenantId: string): Promise<TemplateCatalog> {
     const lines: [string, string, string][] = [];
     for (const row of await this.referenceCatalogRepository.listByCategory(tx, tenantId, 'EXAM_TYPE', false)) lines.push([KIND_LABELS.EXAM_TYPE, row.code, row.name]);
     for (const row of await this.technicalServiceRepository.list(tx, tenantId, { includeInactive: false })) lines.push([KIND_LABELS.TECHNICAL_SERVICE, row.code, row.name]);
@@ -190,6 +190,15 @@ export class PriceListImportService {
     for (const row of await this.drugRepository.list(tx, tenantId, { includeInactive: false })) lines.push([row.itemType === 'SUPPLY' ? KIND_LABELS.MEDICAL_SUPPLY : KIND_LABELS.DRUG, row.code, row.name]);
     const priceTypes = (await this.referenceCatalogRepository.listByCategory(tx, tenantId, 'PRICE_TYPE', false)).map((r) => r.name);
     const units = (await this.referenceCatalogRepository.listByCategory(tx, tenantId, 'UNIT', false)).map((r) => r.name);
+    return { lines, priceTypes, units };
+  }
+
+  private addCatalogSheet(workbook: ExcelJS.Workbook, { lines, priceTypes, units }: TemplateCatalog): void {
+    const sheet = workbook.addWorksheet(SHEET_CATALOG, { views: [{ state: 'frozen', ySplit: 1 }] });
+    [14, 22, 50, 4, 24, 24].forEach((w, i) => {
+      sheet.getColumn(i + 1).width = w;
+    });
+    sheet.addRow(['Loại', 'Mã', 'Tên', '', 'Loại giá dịch vụ', 'Đơn vị']).font = { bold: true };
 
     const total = Math.max(lines.length, priceTypes.length, units.length);
     for (let i = 0; i < total; i++) {

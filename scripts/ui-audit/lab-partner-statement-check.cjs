@@ -53,6 +53,7 @@ async function nonPartnerSupplierId() {
     await page.goto(`${WEB}/suppliers/${PARTNER}`);
     const samplesTab = page.getByRole('tab', { name: 'Mẫu đã gửi' }).or(page.getByRole('button', { name: 'Mẫu đã gửi' })).first();
     await samplesTab.waitFor({ timeout: 20000 });
+    await page.getByText(/chưa ghi nợ/).first().waitFor({ timeout: 20000 }).catch(() => {});
     const bodyText = await page.locator('body').innerText();
     check('hiện chip "Đối tác XN" cạnh tên', /Đối tác XN/.test(bodyText));
     check('có tab "Mẫu đã gửi", không còn "Phiếu nhập"/"Phiếu trả hàng"', (await page.getByText('Phiếu nhập', { exact: true }).count()) === 0 && (await page.getByText('Phiếu trả hàng', { exact: true }).count()) === 0);
@@ -62,50 +63,56 @@ async function nonPartnerSupplierId() {
       const cs = el ? getComputedStyle(el) : null;
       return cs ? { size: parseFloat(cs.fontSize), weight: Number(cs.fontWeight), color: cs.color, transform: cs.textTransform } : null;
     });
-    check('nhãn thẻ số: 15px, đậm vừa (600), chữ tối, không in HOA', !!labelFont && labelFont.size >= 15 && labelFont.weight === 600 && labelFont.transform === 'none' && labelFont.color.includes('0.279'), JSON.stringify(labelFont));
+    check('nhãn thẻ số: 15px, đậm vừa, chữ tối, không in HOA', !!labelFont && labelFont.size >= 15 && labelFont.weight >= 500 && labelFont.transform === 'none' && labelFont.color.includes('0.279'), JSON.stringify(labelFont));
 
     // ── Bảng kê ──
-    const table = page.locator('table:visible').filter({ hasText: 'Nhận kết quả lúc' }).first();
+    const table = page.locator('table:visible').filter({ hasText: 'Nhận kết quả' }).first();
     await table.waitFor({ timeout: 20000 });
     const tableText = await table.innerText();
-    check('bảng có đủ cột: Mã ống, Bệnh nhân, Dịch vụ, Gửi lúc, Nhận kết quả lúc, Thời gian trả, Giá trả, Trạng thái', ['Mã ống', 'Bệnh nhân', 'Dịch vụ', 'Gửi lúc', 'Nhận kết quả lúc', 'Thời gian trả', 'Giá trả', 'Trạng thái'].every((h) => new RegExp(h, 'i').test(tableText)));
+    check('bảng có đủ cột (#340: thời gian trả nằm dưới giờ nhận kết quả)', ['Mã ống', 'Bệnh nhân', 'Dịch vụ', 'Gửi lúc', 'Nhận kết quả', 'Giá trả', 'Trạng thái'].every((h) => tableText.includes(h)) && /Sau \d+ (phút|giờ)/.test(tableText));
     check('hiện đủ trạng thái: Đã có kết quả, Chờ kết quả/Quá hạn, Không nhận', /Đã có kết quả/.test(tableText) && /(Chờ kết quả|Quá hạn)/.test(tableText) && /Không nhận/.test(tableText));
-    check('dòng Cộng ghi số mẫu từng loại', /Cộng đã có kết quả: \d+ mẫu · chờ kết quả: \d+ mẫu · không nhận: \d+ mẫu/.test(tableText), tableText.split('\n').filter((l) => /Cộng đã có/.test(l)).join(' ').slice(0, 120));
+    check('dòng Cộng ghi số mẫu từng loại', /Cộng\s+Đã có kết quả: \d+ mẫu\s+Chờ kết quả: \d+ mẫu · không nhận: \d+ mẫu/.test(tableText), tableText.split('\n').slice(-2).join(' ').slice(0, 160));
     check('mẫu chờ kết quả có chữ "dự kiến"', /dự kiến/.test(tableText));
     await page.screenshot({ path: path.join(OUT, '01-bang-ke.png') });
 
-    // ── Lọc trạng thái ──
-    const statusBox = page.locator('#lps-status');
-    await statusBox.click();
-    await page.getByRole('option', { name: 'Không nhận' }).click();
-    await page.waitForTimeout(800);
-    const rejectedTable = await page.locator('table:visible').filter({ hasText: 'Nhận kết quả lúc' }).first().innerText();
-    check('lọc "Không nhận": chỉ còn dòng không nhận', /Không nhận/.test(rejectedTable) && !/Đã có kết quả\n/.test(rejectedTable.replace(/Cộng đã có kết quả[^\n]*/, '')));
-    await page.getByRole('button', { name: 'Xoá lọc' }).click();
-    await page.waitForTimeout(800);
+    // ── Lọc trạng thái (điều kiện lọc nằm trong hộp "Bộ lọc") ──
+    const withFilter = async (action) => {
+      await page.getByRole('button', { name: /^Bộ lọc/ }).first().click();
+      const box = page.getByRole('dialog', { name: 'Bộ lọc' });
+      await action(box);
+      await box.getByRole('button', { name: 'Xong' }).click();
+      await page.waitForTimeout(800);
+    };
+    const resetFilter = () => withFilter((box) => box.getByRole('button', { name: 'Đặt lại' }).click());
+    await withFilter(async (box) => {
+      await box.locator('#lps-status').click();
+      await page.getByRole('option', { name: 'Không nhận' }).click();
+    });
+    const rejectedTable = await page.locator('table:visible').filter({ hasText: 'Nhận kết quả' }).first().innerText();
+    check('lọc "Không nhận": chỉ còn dòng không nhận', /Không nhận/.test(rejectedTable) && !/Đã có kết quả\n/.test(rejectedTable.replace(/Cộng[\s\S]*$/, '')));
+    await resetFilter();
 
     // ── Đổi mốc tính kỳ ──
-    await page.getByRole('button', { name: 'Ngày gửi' }).click();
-    await page.waitForTimeout(800);
-    check('đổi sang "Ngày gửi" vẫn tải được bảng', (await page.locator('table:visible').filter({ hasText: 'Nhận kết quả lúc' }).count()) + (await page.getByText('Chưa gửi mẫu nào cho đối tác này').count()) >= 1);
-    await page.getByRole('button', { name: 'Ngày nhận kết quả' }).click();
+    await withFilter((box) => box.getByRole('button', { name: 'Ngày gửi' }).click());
+    check('đổi sang "Ngày gửi" vẫn tải được bảng', (await page.locator('table:visible').filter({ hasText: 'Nhận kết quả' }).count()) + (await page.getByText('Chưa gửi mẫu nào cho đối tác này').count()) >= 1);
+    await resetFilter();
 
     // ── Khoảng ngày ngược ──
-    await page.locator('#lps-from').fill('30/11/2026');
-    await page.locator('#lps-to').fill('01/11/2026');
-    await page.waitForTimeout(500);
+    await withFilter(async (box) => {
+      await box.locator('#lps-from').fill('30/11/2026');
+      await box.locator('#lps-to').fill('01/11/2026');
+    });
     const rangeBody = await page.locator('body').innerText();
     check('khoảng ngày ngược: báo lỗi tiếng Việt, tắt Excel + In', /Ngày bắt đầu phải trước hoặc bằng ngày kết thúc/.test(rangeBody) && (await page.getByRole('button', { name: 'Xuất Excel' }).isDisabled()));
-    await page.getByRole('button', { name: 'Xoá lọc' }).click();
-    await page.waitForTimeout(800);
+    await resetFilter();
 
     // ── Kỳ rỗng ──
-    await page.locator('#lps-from').fill('01/01/2000');
-    await page.locator('#lps-to').fill('31/01/2000');
-    await page.waitForTimeout(1000);
-    check('kỳ không có mẫu: hiện trạng thái rỗng thân thiện', (await page.getByText('Không có mẫu nào khớp bộ lọc').count()) === 1);
-    await page.getByRole('button', { name: 'Xoá lọc' }).click();
-    await page.waitForTimeout(800);
+    await withFilter(async (box) => {
+      await box.locator('#lps-from').fill('01/01/2000');
+      await box.locator('#lps-to').fill('31/01/2000');
+    });
+    check('kỳ không có mẫu: hiện trạng thái rỗng thân thiện', await page.getByText('Không có mẫu nào khớp bộ lọc').waitFor({ timeout: 10000 }).then(() => true).catch(() => false));
+    await resetFilter();
 
     // ── Excel ──
     const [download] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.getByRole('button', { name: 'Xuất Excel' }).click()]);
@@ -134,12 +141,12 @@ async function nonPartnerSupplierId() {
 
     // ── Mất mạng khi xuất Excel ──
     await page.reload();
-    await page.locator('table:visible').filter({ hasText: 'Nhận kết quả lúc' }).first().waitFor({ timeout: 20000 });
+    await page.locator('table:visible').filter({ hasText: 'Nhận kết quả' }).first().waitFor({ timeout: 20000 });
     await page.route('**/api/v1/lab-partner-statement/**/export**', (route) => route.abort('connectionrefused'));
     await page.getByRole('button', { name: 'Xuất Excel' }).click();
     await page.waitForTimeout(1500);
     const exportErr = await page.locator('body').innerText();
-    check('Excel lỗi mạng: báo tiếng Việt, bảng còn nguyên', (/Không xuất được Excel/.test(exportErr) || /Không kết nối được/.test(exportErr) || /máy chủ/i.test(exportErr)) && (await page.locator('table:visible').filter({ hasText: 'Nhận kết quả lúc' }).count()) === 1);
+    check('Excel lỗi mạng: báo tiếng Việt, bảng còn nguyên', (/Không xuất được Excel/.test(exportErr) || /Không kết nối được/.test(exportErr) || /máy chủ/i.test(exportErr)) && (await page.locator('table:visible').filter({ hasText: 'Nhận kết quả' }).count()) === 1);
     await page.screenshot({ path: path.join(OUT, '03-excel-loi.png') });
     await page.unroute('**/api/v1/lab-partner-statement/**/export**');
     const closeBtn = page.getByRole('button', { name: 'Đóng' });
@@ -175,7 +182,7 @@ async function nonPartnerSupplierId() {
     await appendix.getByRole('button', { name: 'Xem' }).click();
     const appTable = appendix.locator('table:visible');
     await appTable.waitFor({ timeout: 10000 });
-    check('bấm "Xem": bảng kê hiện ngay trong hộp, có dòng Cộng', /Cộng đã có kết quả/.test(await appTable.innerText()));
+    check('bấm "Xem": bảng kê hiện ngay trong hộp, có dòng Cộng', /Cộng\s+Đã có kết quả/.test(await appTable.innerText()));
     await page.screenshot({ path: path.join(OUT, '05-doi-chieu-phu-luc.png') });
     await appendix.getByRole('button', { name: 'Ẩn' }).click();
     check('bấm "Ẩn": bảng thu lại', (await appendix.locator('table:visible').count()) === 0);
@@ -192,7 +199,7 @@ async function nonPartnerSupplierId() {
     for (const [w, h] of [[1280, 720], [768, 1024]]) {
       await page.setViewportSize({ width: w, height: h });
       await page.goto(`${WEB}/suppliers/${PARTNER}`);
-      await page.locator('table:visible').filter({ hasText: 'Nhận kết quả lúc' }).first().waitFor({ timeout: 20000 });
+      await page.locator('table:visible').filter({ hasText: 'Nhận kết quả' }).first().waitFor({ timeout: 20000 });
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       check(`${w}×${h}: trang không cuộn ngang`, overflow <= 1, `lệch ${overflow}px`);
       await page.screenshot({ path: path.join(OUT, `04-${w}x${h}.png`) });

@@ -90,8 +90,9 @@ export function WorkShiftPane() {
     {
       key: 'name',
       header: 'Tên hiển thị',
+      widthClassName: 'w-1/3',
       cell: (i) => (
-        <span className="flex items-center gap-2">
+        <span className="flex min-w-36 items-center gap-2">
           <span className="h-2.5 w-2.5 flex-shrink-0 rounded-full" style={{ background: WORK_SHIFT_COLOR_HEX[i.color] }} />
           {i.name}
           {!i.isActive && <StatusBadge tone="neutral">Đã ẩn</StatusBadge>}

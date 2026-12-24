@@ -114,7 +114,7 @@ async function openDialog(page) {
     await openDialog(page);
     const dlg = dialogOf(page);
     const head = await dlg.innerText();
-    check('mở từ icon cạnh dải sinh hiệu: hộp "Diễn biến · <tên>" có mã BN, giới, tuổi', /Diễn biến · Nguyễn Văn Hùng/.test(head) && /BN\d+/.test(head) && /Nam/.test(head) && /58 tuổi/.test(head), head.split('\n').slice(0, 3).join(' | '));
+    check('mở từ icon cạnh dải sinh hiệu: hộp "Diễn biến · <tên>" có mã BN, giới, tuổi', /Diễn biến · (KIEM )?Nguyễn Văn Hùng/.test(head) && /BN\d+/.test(head) && /Nam/.test(head) && /58 tuổi/.test(head), head.split('\n').slice(0, 3).join(' | '));
     const tabs = dlg.getByRole('tab');
     check('có đúng 2 tab: Chỉ số xét nghiệm, Sinh hiệu; mở đúng tab Sinh hiệu', (await tabs.count()) === 2 && (await dlg.getByRole('tab', { name: /Sinh hiệu/ }).getAttribute('aria-selected')) === 'true', await tabs.allInnerTexts());
     check('khoảng thời gian mặc định 12 tháng', (await dlg.getByRole('radio', { name: '12 tháng' }).getAttribute('aria-checked').catch(() => null)) === 'true' || (await dlg.getByRole('button', { name: '12 tháng' }).getAttribute('aria-pressed').catch(() => null)) === 'true' || /12 tháng/.test(await dlg.innerText()));

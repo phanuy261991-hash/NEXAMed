@@ -1,6 +1,6 @@
 /* global require, process, console, window, document, fetch, FormData, Blob */
 // KIỂM khối "Kết quả đối tác chờ duyệt" ở màn khám và Tổng quan bác sĩ (docs/DECISIONS.md #291 bổ sung 6) trên Chrome thật qua IP LAN (HTTP — #257).
-// Cần dữ liệu thử KIEM-GM mới do seed tạo (bác sĩ của các lượt khám = tài khoản đăng nhập): UI_AUDIT_RUN=<mã>, UI_AUDIT_ENC_NGOC / UI_AUDIT_ENC_KHOI = id lượt khám.
+// Cần dữ liệu thử KIEM-GM mới do seed tạo (`audit-seed.cjs partner`; bác sĩ của các lượt khám = tài khoản đăng nhập, ở công ty thử là UI_AUDIT_USER=rl.doctor): UI_AUDIT_RUN=<mã>, UI_AUDIT_ENC_NGOC / UI_AUDIT_ENC_KHOI = id lượt khám.
 //   PLAYWRIGHT_CORE=<..> UI_AUDIT_WEB=http://<IP>:5174 UI_AUDIT_RUN=<mã> UI_AUDIT_ENC_NGOC=<id> UI_AUDIT_ENC_KHOI=<id> UI_AUDIT_OUT=<thư mục tạm> node scripts/ui-audit/lab-partner-awaiting-check.cjs
 const fs = require('fs');
 const os = require('os');
@@ -81,7 +81,7 @@ async function prepare() {
     const dlg = page.getByRole('dialog', { name: 'Kết quả của đối tác' });
     await dlg.waitFor({ timeout: 10000 });
     await dlg.getByRole('button', { name: 'Duyệt kết quả' }).click();
-    await page.waitForTimeout(1500);
+    await list.locator('li', { hasText: N('Trương Bích Ngọc') }).waitFor({ state: 'detached', timeout: 10000 }).catch(() => {});
     check('duyệt từ Tổng quan: hộp đóng, bệnh nhân rời khối', !(await dlg.isVisible().catch(() => false)) && !(await list.innerText().catch(() => '')).includes(N('Trương Bích Ngọc')));
 
     // lỗi tải khối: thông báo + Thử lại
@@ -121,7 +121,7 @@ async function prepare() {
     await page.getByRole('tab', { name: /Chỉ định cận lâm sàng/ }).or(page.getByRole('button', { name: /Chỉ định cận lâm sàng/ })).first().click();
     await page.waitForTimeout(4000);
     const encErr = await page.locator('body').innerText();
-    check('màn khám: mất mạng khi tải khối → không vỡ trang, không lộ mã lỗi', !FORBIDDEN.test(encErr.replace(/Chỉ định cận lâm sàng/g, '')) && /Chỉ định cận lâm sàng/.test(encErr));
+    check('màn khám: mất mạng khi tải khối → không vỡ trang, không lộ mã lỗi', !FORBIDDEN.test(encErr.replace(/Chỉ định cận lâm sàng/g, '')) && /Chỉ định (cận lâm sàng|CLS)/.test(encErr));
     await page.unroute('**/api/v1/lab-partner-dispatch/awaiting**');
 
     check('không có lỗi JavaScript', jsErrors.length === 0, jsErrors.slice(0, 2).join(' | '));

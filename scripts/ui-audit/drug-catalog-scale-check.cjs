@@ -68,7 +68,8 @@ async function scrollToEnd(page) {
   const last = all[all.length - 1];
   check('có đủ dữ liệu lớn để kiểm (≥ 2.000 mặt hàng)', total >= 2000, `${total} mặt hàng, ${supplies} vật tư`);
 
-  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+  const launch = () => chromium.launch({ executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+  const browser = await launch();
   try {
     // ===== 1–3. Tải lần đầu, cuộn tải thêm tới hết =====
     const { ctx, page, errors } = await openPage(browser);
@@ -192,20 +193,26 @@ async function scrollToEnd(page) {
     await b.ctx.close();
 
     // ===== 10. Hiệu năng ở CPU ×4 =====
-    const p = await openPage(browser, { cpu: 4 });
-    await p.page.addInitScript(() => {
-      window.__long = 0;
-      new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__long += e.duration; }).observe({ entryTypes: ['longtask'] });
-    });
-    const t0 = Date.now();
-    await p.page.goto(WEB + '/admin/catalog-pharmacy');
-    await p.page.waitForSelector('tbody tr', { timeout: 30000 });
-    const firstRows = Date.now() - t0;
-    const longTask = await p.page.evaluate(() => Math.round(window.__long));
-    const dom = await p.page.evaluate(() => document.querySelectorAll('*').length);
-    console.log(`     (CPU x4: ${firstRows} ms đến dòng đầu, long task ${longTask} ms, ${fmt(dom)} phần tử DOM)`);
-    check('CPU ×4: dòng đầu hiện < 2.500 ms kể cả tải trang + đăng nhập lại phiên', firstRows < 2500, `${firstRows} ms`);
-    await p.ctx.close();
+    // Ba lượt, mỗi lượt một trình duyệt mới, lấy trung vị: đo một lần trong trình duyệt vừa chạy các bước nặng ở trên cho số dao động cả giây.
+    const samples = [];
+    for (let i = 0; i < 3; i++) {
+      const fresh = await launch();
+      const p = await openPage(fresh, { cpu: 4 });
+      await p.page.addInitScript(() => {
+        window.__long = 0;
+        new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__long += e.duration; }).observe({ entryTypes: ['longtask'] });
+      });
+      const t0 = Date.now();
+      await p.page.goto(WEB + '/admin/catalog-pharmacy');
+      await p.page.waitForSelector('tbody tr', { timeout: 30000 });
+      const ms = Date.now() - t0;
+      samples.push({ ms, longTask: await p.page.evaluate(() => Math.round(window.__long)), dom: await p.page.evaluate(() => document.querySelectorAll('*').length) });
+      await fresh.close();
+    }
+    samples.sort((a, b2) => a.ms - b2.ms);
+    const { ms: firstRows, longTask, dom } = samples[1];
+    console.log(`     (CPU x4: ${samples.map((s) => s.ms).join(' / ')} ms đến dòng đầu, trung vị long task ${longTask} ms, ${fmt(dom)} phần tử DOM)`);
+    check('CPU ×4: dòng đầu hiện < 2.500 ms kể cả tải trang + đăng nhập lại phiên (trung vị 3 lượt)', firstRows < 2500, `${firstRows} ms`);
   } catch (e) {
     check('script chạy không văng lỗi', false, e && e.message);
   } finally {

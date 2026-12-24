@@ -180,8 +180,11 @@ const rowOf = (page, text) => page.locator('tr', { hasText: text }).first();
 
     // ── Tab "Đã có kết quả" ──
     await page.getByRole('button', { name: /^Đã có kết quả/ }).click();
+    // Công ty thử có thể còn kết quả của lượt chạy trước: khi đó tab hiện danh sách, miễn không lẫn mẫu vừa gửi của lượt này.
+    const emptyDone = page.getByText(/Chưa có kết quả nào từ đối tác|Không có kết quả nào chờ duyệt/).first();
+    await emptyDone.or(page.getByRole('button', { name: /Xem|Duyệt/ }).first()).first().waitFor({ timeout: 10000 }).catch(() => {});
     const doneText = await page.locator('main').innerText();
-    check('tab "Đã có kết quả" có trạng thái rỗng dễ hiểu', /Chưa có kết quả nào từ đối tác/.test(doneText));
+    check('tab "Đã có kết quả": trạng thái rỗng dễ hiểu, hoặc danh sách không lẫn mẫu đang chờ', (await emptyDone.isVisible()) || (/Đã có kết quả/.test(doneText) && (await rowOf(page, N('Trương Bích Ngọc')).count()) === 0), doneText.replace(/\s+/g, ' ').slice(-200));
 
     // ── Lỗi tải danh sách: ErrorBanner + Thử lại ──
     await page.route('**/api/v1/lab-partner-dispatch/pending**', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: { code: 'INTERNAL', message: 'Internal Server Error' } }) }));

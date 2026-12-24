@@ -2,6 +2,15 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 24/12/2026 (phần 3) — Đo nốt phần còn nợ của #340, sửa lỗi xuất Excel khi máy bận
+
+- **Sửa lỗi xuất Excel báo 500 khi máy bận.** Nguyên nhân: transaction dùng hạn mặc định 5 giây của Prisma mà vừa đọc cả danh mục vừa dựng file. Đo với 2.148 mặt hàng: 9 lượt xuất cùng lúc hỏng cả 9. Nay transaction chỉ đọc dữ liệu và ghi nhật ký, có hạn 120 giây như đường nhập; file dựng sau khi đóng. 14 lượt cùng lúc đều đạt; khi máy đang chạy nặng việc khác, 9 lượt cùng lúc cũng đạt (chờ khoảng 31 giây). Sửa ở xuất/file mẫu của Thuốc & Vật tư, Tương tác thuốc, Dịch vụ kỹ thuật, Giá trả đối tác, Bảng giá, Bệnh nhân, Hoạt chất, Lịch làm việc. Test chặn tái phạm: `excel-build-outside-transaction.spec.ts`.
+- **Mở trang nhanh hơn trên máy yếu**: mã của trang đang mở được tải song song với khôi phục phiên, và trang đã tải thì hiện ngay, không chớp khung chờ. Danh sách hơn 2.000 thuốc ở CPU chậm 4 lần: 1.647–3.281 ms còn khoảng 1.700–2.450 ms.
+- Sửa hiển thị: tên bệnh nhân bị cắt ở Gửi mẫu đối tác; nhãn chỉ số bất thường đè sang cột bên ở Kết quả cận lâm sàng của bệnh nhân; cột tên ở Ca làm việc bị ép hẹp ở màn 768px.
+- Đã đo bằng dữ liệu thật ở công ty thử (dựng bằng `audit-seed.cjs` mới): danh mục thuốc 26/26, vật tư 18/18, nhập Excel bảng giá 29/29, gửi mẫu đối tác (gửi 30/30, nhận kết quả 36/36, chờ duyệt 13/13, giá 33/33, bảng kê 28/28, PDF 9/9, cấu hình 40/40), tiền gói tiêm 90/90, Diễn biến 40/40, biểu đồ sinh hiệu 26/26; Kết quả CĐHA, Mẫu lời dặn, Ca làm việc, Cập nhật phần mềm 0 lỗi.
+- Test: API 2.938 đạt, web 1.155 đạt, typecheck và lint 0 lỗi.
+- Giới hạn còn lại: mỗi lần nhập tối đa 2.000 mặt hàng, nên phòng khám có nhiều hơn không nhập lại nguyên file xuất ra được, phải chia nhỏ. Không migration, chưa có trong `0.10.3`.
+
 ## 24/12/2026 (phần 2) — Bảng kiểu mới, đợt 7 (cuối): Giá, Lịch làm việc, Báo cáo, Tiêm chủng, Liên thông (#340)
 
 - Bảng giá (danh sách, chi tiết), Gói dịch vụ, Đăng ký ca, Đơn xin nghỉ, Đổi ca, Liên thông đơn thuốc, Sổ khám bệnh, Sổ tiêm chủng, tab Chỉ định tiêm, Gói tiêm, bảng đếm tờ tiền và khu quản trị nền tảng sang kiểu mới. #340 xong toàn app.

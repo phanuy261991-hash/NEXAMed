@@ -129,14 +129,15 @@ export class PatientImportService {
   ) {}
 
   async buildTemplate(tenantId: string): Promise<Buffer> {
-    return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
+    const build = await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const rows = await this.referenceCatalogService.listAllForImport(tx, tenantId, [...PATIENT_IMPORT_CATEGORIES]);
       const names = { ETHNICITY: [], NATIONALITY: [], OCCUPATION: [] } as Record<PatientImportCategory, string[]>;
       for (const r of rows) {
         if (r.isActive) names[r.category as PatientImportCategory].push(r.name);
       }
-      return buildPatientImportTemplate(names);
-    });
+      return () => buildPatientImportTemplate(names);
+    }, { timeoutMs: IMPORT_TRANSACTION_TIMEOUT_MS });
+    return build();
   }
 
   /** Bước 1 của hộp thoại nhập: liệt kê sheet + nhận diện cột (chỉ đọc file, không chạm CSDL). */

@@ -217,8 +217,8 @@ export function LabPartnerQueuePage() {
       key: 'patient',
       header: 'Bệnh nhân',
       cell: (row) => (
-        <div className="w-36">
-          <TwoLineCell main={row.patientName} sub={row.patientCode} />
+        <div className="w-36 xl:w-40 2xl:w-56">
+          <TwoLineCell truncate={false} main={row.patientName} sub={row.patientCode} />
         </div>
       ),
     },
@@ -275,8 +275,8 @@ export function LabPartnerQueuePage() {
       key: 'patient',
       header: 'Bệnh nhân',
       cell: (row) => (
-        <div className="w-36">
-          <TwoLineCell main={row.patientName} sub={row.patientCode} />
+        <div className="w-36 xl:w-40 2xl:w-56">
+          <TwoLineCell truncate={false} main={row.patientName} sub={row.patientCode} />
         </div>
       ),
     },
@@ -331,8 +331,8 @@ export function LabPartnerQueuePage() {
       key: 'patient',
       header: 'Bệnh nhân',
       cell: (row) => (
-        <div className="w-28">
-          <TwoLineCell main={row.patientName} sub={row.patientCode} />
+        <div className="w-28 xl:w-40 2xl:w-56">
+          <TwoLineCell truncate={false} main={row.patientName} sub={row.patientCode} />
         </div>
       ),
     },

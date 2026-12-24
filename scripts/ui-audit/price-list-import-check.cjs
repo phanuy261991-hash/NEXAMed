@@ -217,7 +217,8 @@ async function buildFile(file, rows) {
     await dialog().getByRole('button', { name: 'Xem danh sách' }).click();
     await page.waitForTimeout(500);
     const row = flat(await page.getByRole('row').filter({ hasText: drug.name }).first().innerText());
-    check('danh sách đang soạn: dòng thuốc đã thay bằng Giảm 25% (giá 2.500 → 1.875 đ, file thắng), không nhân đôi dòng', (await page.getByRole('row').filter({ hasText: drug.name }).count()) === 1 && /1\.875/.test(row), row.slice(0, 160));
+    const listPrice = Number((/(\d[\d.]*) đ/.exec(row)?.[1] ?? '').replace(/\./g, ''));
+    check('danh sách đang soạn: dòng thuốc đã thay bằng Giảm 25% (giá sau giảm đúng, file thắng), không nhân đôi dòng', (await page.getByRole('row').filter({ hasText: drug.name }).count()) === 1 && listPrice > 0 && row.includes(`${Math.round(listPrice * 0.75).toLocaleString('vi-VN')} đ`), row.slice(0, 160));
     check('không có lỗi JS trong suốt kịch bản', jsErrors.length === 0, jsErrors.slice(0, 2).join(' | '));
   } catch (err) {
     check('kịch bản chạy hết không ngoại lệ', false, String(err && err.stack ? err.stack : err).slice(0, 400));
