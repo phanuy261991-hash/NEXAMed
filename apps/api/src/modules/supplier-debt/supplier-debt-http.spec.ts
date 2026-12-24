@@ -596,7 +596,8 @@ describe('HTTP e2e — /api/v1/supplier-debt (Công nợ nhà cung cấp, Phần
       const ledger = await request(app.getHttpServer()).get(`/api/v1/supplier-debt/${supplierId}/ledger`).set(authed(clinicAdminToken));
       expect(ledger.body.data.items.at(-1)).toMatchObject({ entryType: 'REFUND_RECEIVED', amountChange: 40_000, balanceAfter: -60_000 });
 
-      const payments = await request(app.getHttpServer()).get(`/api/v1/supplier-debt/payments?supplierId=${supplierId}`).set(authed(clinicAdminToken));
+      // Truyền rõ khoảng ngày: bỏ trống thì API chỉ lấy 90 ngày gần nhất, phiếu ghi ngày cố định sẽ rơi ra ngoài khi thời gian trôi.
+      const payments = await request(app.getHttpServer()).get(`/api/v1/supplier-debt/payments?supplierId=${supplierId}&from=2026-09-24&to=2026-09-24`).set(authed(clinicAdminToken));
       const refundRow = payments.body.data.items.find((i: { direction: string }) => i.direction === 'INCOME');
       expect(refundRow).toMatchObject({ status: 'POSTED', amount: 40_000, supplierId });
     });
