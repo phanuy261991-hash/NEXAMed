@@ -5,10 +5,12 @@ import { ApiError } from '../../shared/api/client';
 import { BoxedSection } from '../../shared/ui/BoxedSection';
 import { Button } from '../../shared/ui/Button';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { TwoOptionToggle } from '../../shared/ui/TwoOptionToggle';
 import { useAuthStore } from '../auth/auth.store';
 import { useHasPermission } from '../auth/usePermission';
@@ -169,6 +171,101 @@ export function PrescriptionInteropPane() {
   const testFacility = facilities.find((f) => f.branchId === currentBranch?.id) ?? facilities.find((f) => f.isDefault) ?? facilities[0];
   const testLabel = showBranch && testFacility ? `Chi nhánh đang làm (${testFacility.branchName})` : 'cơ sở khám chữa bệnh';
 
+  const passwordBadge = (hasPassword: boolean) => (hasPassword ? <StatusBadge tone="success">Đã lưu</StatusBadge> : <StatusBadge tone="neutral">Chưa có</StatusBadge>);
+  const facilityToken = (f: (typeof facilities)[number]) => describeFacilityToken(f.token, f.code !== null && f.hasPassword);
+  const facilityColumns: DataTableColumn<(typeof facilities)[number]>[] = [
+    ...(showBranch ? [{ key: 'branch', header: 'Chi nhánh', cell: (f: (typeof facilities)[number]) => <span className="font-semibold">{f.branchName}</span> }] : []),
+    { key: 'code', header: 'Mã liên thông cơ sở', align: 'center', nowrap: true, cell: (f) => f.code ?? <StatusBadge tone="neutral">Chưa nhập</StatusBadge> },
+    { key: 'password', header: 'Mật khẩu', align: 'center', nowrap: true, cell: (f) => passwordBadge(f.hasPassword) },
+    {
+      key: 'token',
+      header: 'Token',
+      cell: (f) => {
+        const view = facilityToken(f);
+        return view.primary ? <TwoLineCell truncate={false} strong={false} main={view.primary} sub={view.secondary} /> : <span className="text-slate-500">—</span>;
+      },
+    },
+    {
+      key: 'status',
+      header: 'Trạng thái',
+      align: 'center',
+      nowrap: true,
+      cell: (f) => {
+        const { badge } = facilityToken(f);
+        return <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>;
+      },
+    },
+    {
+      key: 'actions',
+      header: 'Thao tác',
+      align: 'right',
+      cell: (f) =>
+        canManage && (
+          <div className="flex flex-wrap items-center justify-end gap-1.5 whitespace-nowrap">
+            <Button type="button" variant="secondary" className="px-3 py-1 text-xs" disabled={busyKey !== null} onClick={() => setDialog({ kind: 'facility', row: f })}>
+              {f.code ? 'Sửa mã/mật khẩu' : 'Nhập mã/mật khẩu'}
+            </Button>
+            {f.code && f.hasPassword && (
+              <Button
+                type="button"
+                variant="secondary"
+                className="px-3 py-1 text-xs"
+                loading={busyKey === `fac-${f.branchId}`}
+                disabled={busyKey !== null}
+                onClick={() => void runAction(`fac-${f.branchId}`, 'facility', () => loginFacility.mutateAsync(f.branchId))}
+              >
+                Đăng nhập lại
+              </Button>
+            )}
+          </div>
+        ),
+    },
+  ];
+
+  const doctorColumns: DataTableColumn<(typeof doctors)[number]>[] = [
+    { key: 'name', header: 'Bác sĩ', cell: (d) => <TwoLineCell truncate={false} main={d.fullName} sub={d.licenseNo ? `CCHN ${d.licenseNo}` : null} /> },
+    { key: 'code', header: 'Mã liên thông bác sĩ', align: 'center', nowrap: true, cell: (d) => d.code ?? <StatusBadge tone="neutral">Chưa nhập</StatusBadge> },
+    { key: 'password', header: 'Mật khẩu', align: 'center', nowrap: true, cell: (d) => passwordBadge(d.hasPassword) },
+    {
+      key: 'gateway',
+      header: 'Trên cổng',
+      align: 'center',
+      nowrap: true,
+      cell: (d) => (d.onGateway ? <StatusBadge tone="success">Đã thêm</StatusBadge> : d.code !== null && d.hasPassword ? <StatusBadge tone="warning">Chưa thêm</StatusBadge> : <span className="text-slate-500">—</span>),
+    },
+    { key: 'token', header: 'Token', cell: (d) => <span className="text-[13px] text-slate-700">{describeDoctorToken(d.token)}</span> },
+    {
+      key: 'actions',
+      header: 'Thao tác',
+      align: 'right',
+      cell: (d) =>
+        canManage && (
+          <div className="flex flex-wrap items-center justify-end gap-1.5 whitespace-nowrap">
+            <Button type="button" variant="secondary" className="px-3 py-1 text-xs" disabled={busyKey !== null} onClick={() => setDialog({ kind: 'doctor', row: d })}>
+              {d.code ? 'Sửa mã/mật khẩu' : 'Nhập mã/mật khẩu'}
+            </Button>
+            {d.code !== null && d.hasPassword && !d.onGateway && (
+              <Button
+                type="button"
+                variant="secondary"
+                className="px-3 py-1 text-xs"
+                loading={busyKey === `add-${d.userId}`}
+                disabled={busyKey !== null}
+                onClick={() => void runAction(`add-${d.userId}`, 'doctor', () => addDoctor.mutateAsync(d.userId))}
+              >
+                Thêm vào cơ sở
+              </Button>
+            )}
+            {d.onGateway && (
+              <Button type="button" variant="dangerGhost" className="px-3 py-1 text-xs" disabled={busyKey !== null} onClick={() => setRemoveTarget(d)}>
+                Xoá khỏi cơ sở
+              </Button>
+            )}
+          </div>
+        ),
+    },
+  ];
+
   return (
     <div className="flex h-full flex-col">
       <form className="flex min-h-0 flex-1 flex-col" onSubmit={handleSubmit}>
@@ -294,72 +391,7 @@ export function PrescriptionInteropPane() {
                   {facilitiesQuery.isError && <ErrorBanner message="Không tải được danh sách cơ sở." onRetry={() => void facilitiesQuery.refetch()} />}
                   {facilitiesQuery.isLoading && <Skeleton className="h-16 w-full" />}
                   {facilitiesQuery.data && (
-                    <div className="overflow-x-auto rounded-lg border border-slate-200">
-                      <table className="w-full border-collapse text-sm">
-                        <thead>
-                          <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                            {showBranch && <th className="px-4 py-2.5 text-left">Chi nhánh</th>}
-                            <th className="px-4 py-2.5 text-center">Mã liên thông cơ sở</th>
-                            <th className="px-4 py-2.5 text-center">Mật khẩu</th>
-                            <th className="px-4 py-2.5 text-center">Token</th>
-                            <th className="px-4 py-2.5 text-center">Trạng thái</th>
-                            <th className="px-4 py-2.5 text-center">Thao tác</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {facilities.map((f) => {
-                            const view = describeFacilityToken(f.token, f.code !== null && f.hasPassword);
-                            return (
-                              <tr key={f.branchId} className="border-b border-slate-200 last:border-0">
-                                {showBranch && (
-                                  <td className="max-w-[240px] px-4 py-2 text-left font-semibold text-slate-900">
-                                    <div className="truncate" title={f.branchName}>
-                                      {f.branchName}
-                                    </div>
-                                  </td>
-                                )}
-                                <td className="px-4 py-2 text-center font-medium text-slate-700">{f.code ?? <StatusBadge tone="neutral">Chưa nhập</StatusBadge>}</td>
-                                <td className="px-4 py-2 text-center">{f.hasPassword ? <StatusBadge tone="success">Đã lưu</StatusBadge> : <StatusBadge tone="neutral">Chưa có</StatusBadge>}</td>
-                                <td className="px-4 py-2 text-center text-slate-700">
-                                  {view.primary ? (
-                                    <>
-                                      <div>{view.primary}</div>
-                                      <div className="text-xs text-slate-500">{view.secondary}</div>
-                                    </>
-                                  ) : (
-                                    <span className="text-slate-500">—</span>
-                                  )}
-                                </td>
-                                <td className="px-4 py-2 text-center">
-                                  <StatusBadge tone={view.badge.tone}>{view.badge.label}</StatusBadge>
-                                </td>
-                                <td className="px-4 py-2 text-center">
-                                  {canManage && (
-                                    <div className="flex flex-wrap items-center justify-center gap-1.5">
-                                      <Button type="button" variant="secondary" className="px-3 py-1 text-xs" disabled={busyKey !== null} onClick={() => setDialog({ kind: 'facility', row: f })}>
-                                        {f.code ? 'Sửa mã/mật khẩu' : 'Nhập mã/mật khẩu'}
-                                      </Button>
-                                      {f.code && f.hasPassword && (
-                                        <Button
-                                          type="button"
-                                          variant="secondary"
-                                          className="px-3 py-1 text-xs"
-                                          loading={busyKey === `fac-${f.branchId}`}
-                                          disabled={busyKey !== null}
-                                          onClick={() => void runAction(`fac-${f.branchId}`, 'facility', () => loginFacility.mutateAsync(f.branchId))}
-                                        >
-                                          Đăng nhập lại
-                                        </Button>
-                                      )}
-                                    </div>
-                                  )}
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
+                    <DataTable ariaLabel="Mã liên thông cơ sở" columns={facilityColumns} rows={facilities} getRowKey={(f) => f.branchId} />
                   )}
                   {notice?.scope === 'facility' && <ResultAlert result={notice.result} />}
                   <p className="mt-2 text-xs text-slate-500">
@@ -374,67 +406,7 @@ export function PrescriptionInteropPane() {
                   {doctorsQuery.isLoading && <Skeleton className="h-24 w-full" />}
                   {doctorsQuery.data && doctors.length === 0 && <EmptyState icon={Stethoscope} title="Chưa có bác sĩ nào" description="Chưa có tài khoản bác sĩ đang hoạt động ở chi nhánh này." />}
                   {doctorsQuery.data && doctors.length > 0 && (
-                    <div className="overflow-x-auto rounded-lg border border-slate-200">
-                      <table className="w-full border-collapse text-sm">
-                        <thead>
-                          <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                            <th className="px-4 py-2.5 text-left">Bác sĩ</th>
-                            <th className="px-4 py-2.5 text-center">Mã liên thông bác sĩ</th>
-                            <th className="px-4 py-2.5 text-center">Mật khẩu</th>
-                            <th className="px-4 py-2.5 text-center">Trên cổng</th>
-                            <th className="px-4 py-2.5 text-center">Token</th>
-                            <th className="px-4 py-2.5 text-center">Thao tác</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {doctors.map((d) => {
-                            const ready = d.code !== null && d.hasPassword;
-                            return (
-                              <tr key={d.userId} className="border-b border-slate-200 last:border-0">
-                                <td className="max-w-[260px] px-4 py-2 text-left">
-                                  <div className="truncate font-semibold text-slate-900" title={d.fullName}>
-                                    {d.fullName}
-                                  </div>
-                                  {d.licenseNo && <div className="truncate text-xs text-slate-500">CCHN {d.licenseNo}</div>}
-                                </td>
-                                <td className="px-4 py-2 text-center font-medium text-slate-700">{d.code ?? <StatusBadge tone="neutral">Chưa nhập</StatusBadge>}</td>
-                                <td className="px-4 py-2 text-center">{d.hasPassword ? <StatusBadge tone="success">Đã lưu</StatusBadge> : <StatusBadge tone="neutral">Chưa có</StatusBadge>}</td>
-                                <td className="px-4 py-2 text-center">
-                                  {d.onGateway ? <StatusBadge tone="success">Đã thêm</StatusBadge> : ready ? <StatusBadge tone="warning">Chưa thêm</StatusBadge> : <span className="text-slate-500">—</span>}
-                                </td>
-                                <td className="px-4 py-2 text-center text-xs text-slate-600">{describeDoctorToken(d.token)}</td>
-                                <td className="px-4 py-2 text-center">
-                                  {canManage && (
-                                    <div className="flex flex-wrap items-center justify-center gap-1.5">
-                                      <Button type="button" variant="secondary" className="px-3 py-1 text-xs" disabled={busyKey !== null} onClick={() => setDialog({ kind: 'doctor', row: d })}>
-                                        {d.code ? 'Sửa mã/mật khẩu' : 'Nhập mã/mật khẩu'}
-                                      </Button>
-                                      {ready && !d.onGateway && (
-                                        <Button
-                                          type="button"
-                                          variant="secondary"
-                                          className="px-3 py-1 text-xs"
-                                          loading={busyKey === `add-${d.userId}`}
-                                          disabled={busyKey !== null}
-                                          onClick={() => void runAction(`add-${d.userId}`, 'doctor', () => addDoctor.mutateAsync(d.userId))}
-                                        >
-                                          Thêm vào cơ sở
-                                        </Button>
-                                      )}
-                                      {d.onGateway && (
-                                        <Button type="button" variant="dangerGhost" className="px-3 py-1 text-xs" disabled={busyKey !== null} onClick={() => setRemoveTarget(d)}>
-                                          Xoá khỏi cơ sở
-                                        </Button>
-                                      )}
-                                    </div>
-                                  )}
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
+                    <DataTable ariaLabel="Mã liên thông bác sĩ" columns={doctorColumns} rows={doctors} getRowKey={(d) => d.userId} />
                   )}
                   {notice?.scope === 'doctor' && <ResultAlert result={notice.result} />}
                   <p className="mt-2 text-xs text-slate-500">

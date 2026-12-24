@@ -43,7 +43,7 @@ export function TwoOptionToggle<T extends string>({
   }, [activeIndex, options[0].label, options[1].label]);
 
   return (
-    <div ref={containerRef} className={`relative inline-flex items-stretch rounded-full border border-slate-300 bg-slate-100 p-0.5 ${disabled ? 'opacity-40' : ''}`}>
+    <div ref={containerRef} className={`relative isolate inline-flex items-stretch rounded-full border border-slate-300 bg-slate-100 p-0.5 ${disabled ? 'opacity-40' : ''}`}>
       {indicator && (
         <div
           aria-hidden="true"

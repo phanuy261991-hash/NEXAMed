@@ -3,11 +3,13 @@ import { CalendarX, Plus } from '@phosphor-icons/react';
 import type { LeaveRequestItem, LeaveRequestStatus } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
 import { Button } from '../../shared/ui/Button';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { ReasonConfirmDialog } from '../../shared/ui/ReasonConfirmDialog';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge, type StatusBadgeTone } from '../../shared/ui/StatusBadge';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { formatShortDateTimeVn } from '../../shared/format/time';
 import { useAuthStore } from '../auth/auth.store';
 import { useHasPermission } from '../auth/usePermission';
@@ -80,6 +82,94 @@ export function LeaveRequestsPane() {
     setTimeout(() => setToast(null), 4000);
   }
 
+  const columns: DataTableColumn<(typeof items)[number]>[] = [
+    { key: 'user', header: 'Nhân viên', cell: (item) => <div className="w-[7.5rem]"><TwoLineCell truncate={false} main={item.userFullName} sub={item.departmentName} /></div> },
+    {
+      key: 'date',
+      header: 'Ngày nghỉ · Ca',
+      nowrap: true,
+      cell: (item) => (
+        <TwoLineCell
+          truncate={false}
+          main={
+            <>
+              <span className="tabular-nums text-brand-teal">{formatDdMmYyyy(item.leaveDate)}</span> · {item.workShiftName ?? 'Cả ngày'}
+            </>
+          }
+          sub={[WEEKDAY_LONG[new Date(`${item.leaveDate}T00:00:00.000Z`).getUTCDay()], item.isWholeDay ? null : formatLeaveWindow(item)].filter(Boolean).join(' · ')}
+        />
+      ),
+    },
+    {
+      key: 'reason',
+      header: 'Lý do',
+      cell: (item) => (
+        <div className="min-w-[125px]">
+          <div className="line-clamp-2" title={item.reason}>
+            {item.reason}
+          </div>
+          {item.decisionReason && (
+            <div className="line-clamp-2 text-[13px] text-slate-600" title={item.decisionReason}>
+              {STATUS_BADGE[item.status].label}: {item.decisionReason}
+            </div>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'affected',
+      header: <div className="w-20">Lịch hẹn bị ảnh hưởng</div>,
+      align: 'center',
+      cell: (item) => (item.affectedAppointmentCount > 0 ? <StatusBadge tone="warning">{item.affectedAppointmentCount} lịch hẹn</StatusBadge> : <span className="text-slate-500">Không có</span>),
+    },
+    ...(showStatusColumn
+      ? [
+          {
+            key: 'status',
+            header: 'Trạng thái',
+            align: 'center' as const,
+            nowrap: true,
+            cell: (item: (typeof items)[number]) => (
+              <>
+                <StatusBadge tone={STATUS_BADGE[item.status].tone}>{STATUS_BADGE[item.status].label}</StatusBadge>
+                {item.filedOnBehalf && <div className="mt-0.5 text-[13px] text-slate-600">Ghi hộ</div>}
+              </>
+            ),
+          },
+        ]
+      : []),
+    { key: 'createdAt', header: 'Gửi lúc', align: 'center', nowrap: true, cell: (item) => <span className="tabular-nums text-slate-700">{formatShortDateTimeVn(item.createdAt).replace(' ', ' · ')}</span> },
+    {
+      key: 'actions',
+      header: 'Thao tác',
+      align: 'right',
+      nowrap: true,
+      cell: (item) => {
+        const own = item.userId === ownUserId;
+        return (
+          <div className="flex justify-end gap-1.5">
+            {canApprove && item.status === 'PENDING' && !own && (
+              <>
+                <Button type="button" variant="success" className="px-3 py-1.5 text-xs" onClick={() => setApproving(item)}>
+                  Duyệt
+                </Button>
+                <Button type="button" variant="secondary" className="px-3 py-1.5 text-xs" onClick={() => setRejecting(item)}>
+                  Từ chối
+                </Button>
+              </>
+            )}
+            {item.status === 'PENDING' && own && <span className="text-[13px] text-slate-500">Đơn của bạn</span>}
+            {canApprove && item.status === 'APPROVED' && (
+              <Button type="button" variant="dangerGhost" className="px-3 py-1.5 text-xs" onClick={() => setCancelling(item)}>
+                Huỷ đơn
+              </Button>
+            )}
+          </div>
+        );
+      },
+    },
+  ];
+
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex flex-shrink-0 flex-wrap items-center gap-2 px-1">
@@ -124,88 +214,7 @@ export function LeaveRequestsPane() {
         />
       )}
       {listQuery.isSuccess && items.length > 0 && (
-        <div className="scroll-hover min-h-0 flex-1 overflow-auto rounded-lg border border-slate-200 bg-white shadow-sm">
-          <table className="w-full min-w-[960px] text-sm">
-            <thead className="sticky top-0 z-10">
-              <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                <th className="px-3 py-2.5 text-center">Nhân viên</th>
-                <th className="px-3 py-2.5 text-center">Ngày nghỉ</th>
-                <th className="px-3 py-2.5 text-center">Ca</th>
-                <th className="px-3 py-2.5 text-center">Lý do</th>
-                <th className="px-3 py-2.5 text-center">Lịch hẹn bị ảnh hưởng</th>
-                {showStatusColumn && <th className="px-3 py-2.5 text-center">Trạng thái</th>}
-                <th className="px-3 py-2.5 text-center">Gửi lúc</th>
-                <th className="px-3 py-2.5 text-center">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {items.map((item) => {
-                const weekday = WEEKDAY_LONG[new Date(`${item.leaveDate}T00:00:00.000Z`).getUTCDay()];
-                const own = item.userId === ownUserId;
-                return (
-                  <tr key={item.id}>
-                    <td className="px-3 py-2.5 text-center font-medium">
-                      {item.userFullName}
-                      {item.departmentName && <div className="text-xs text-slate-500">{item.departmentName}</div>}
-                    </td>
-                    <td className="px-3 py-2.5 text-center">
-                      <div className="font-semibold tabular-nums text-brand-teal">{formatDdMmYyyy(item.leaveDate)}</div>
-                      <div className="text-xs text-slate-500">{weekday}</div>
-                    </td>
-                    <td className="px-3 py-2.5 text-center font-medium">
-                      {item.workShiftName ?? 'Cả ngày'}
-                      {!item.isWholeDay && <div className="text-xs text-slate-500">{formatLeaveWindow(item)}</div>}
-                    </td>
-                    <td className="max-w-[260px] px-3 py-2.5 text-center font-medium text-slate-700">
-                      <div className="truncate" title={item.reason}>
-                        {item.reason}
-                      </div>
-                      {item.decisionReason && (
-                        <div className="truncate text-xs text-slate-500" title={item.decisionReason}>
-                          {STATUS_BADGE[item.status].label}: {item.decisionReason}
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-3 py-2.5 text-center">
-                      {item.affectedAppointmentCount > 0 ? (
-                        <span className="rounded-full bg-amber-500 px-2.5 py-0.5 text-[11px] font-semibold text-white">{item.affectedAppointmentCount} lịch hẹn</span>
-                      ) : (
-                        <span className="text-slate-400">Không có</span>
-                      )}
-                    </td>
-                    {showStatusColumn && (
-                      <td className="px-3 py-2.5 text-center">
-                        <StatusBadge tone={STATUS_BADGE[item.status].tone}>{STATUS_BADGE[item.status].label}</StatusBadge>
-                        {item.filedOnBehalf && <div className="mt-0.5 text-[11px] text-slate-500">Ghi hộ</div>}
-                      </td>
-                    )}
-                    <td className="px-3 py-2.5 text-center text-xs font-medium tabular-nums text-slate-600">{formatShortDateTimeVn(item.createdAt).replace(' ', ' · ')}</td>
-                    <td className="px-3 py-2.5 text-center">
-                      <div className="flex justify-center gap-1.5">
-                        {canApprove && item.status === 'PENDING' && !own && (
-                          <>
-                            <Button type="button" variant="success" className="px-3 py-1.5 text-xs" onClick={() => setApproving(item)}>
-                              Duyệt
-                            </Button>
-                            <Button type="button" variant="secondary" className="px-3 py-1.5 text-xs" onClick={() => setRejecting(item)}>
-                              Từ chối
-                            </Button>
-                          </>
-                        )}
-                        {item.status === 'PENDING' && own && <span className="text-xs text-slate-400">Đơn của bạn</span>}
-                        {canApprove && item.status === 'APPROVED' && (
-                          <Button type="button" variant="dangerGhost" className="px-3 py-1.5 text-xs" onClick={() => setCancelling(item)}>
-                            Huỷ đơn
-                          </Button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <DataTable fill ariaLabel="Đơn xin nghỉ" columns={columns} rows={items} getRowKey={(item) => item.id} minWidth={880} />
       )}
 
       {approving && (

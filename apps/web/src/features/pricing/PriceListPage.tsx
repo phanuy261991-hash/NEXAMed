@@ -1,23 +1,33 @@
 import { useState } from 'react';
 import { Eye, Plus, Tag } from '@phosphor-icons/react';
 import { useNavigate } from 'react-router-dom';
-import type { GeneralPriceList, PriceListStatus, PriceListSummary } from '@nexamed/shared';
+import type { PriceListStatus } from '@nexamed/shared';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { Button } from '../../shared/ui/Button';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { Skeleton } from '../../shared/ui/Skeleton';
-import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { StatusBadge, type StatusBadgeTone } from '../../shared/ui/StatusBadge';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { useHasPermission } from '../auth/usePermission';
 import { formatDateVn, PRICE_LIST_STATUS_META } from './pricing-labels';
 import { PriceLookupPanel } from './PriceLookupPanel';
 import { usePriceListsQuery } from './pricing.queries';
 
-// Tổng cột cố định + tên tối thiểu 140px ≈ 760px — vừa khung còn lại sau khung "Tra thử giá" 360px ở màn 1440px (mã BG dài 12 ký tự cần ≥128px).
-const GRID_COLUMNS = '128px minmax(140px,1fr) 176px 64px 72px 116px 64px';
-const TABLE_MIN_WIDTH_PX = 760;
-const ROW_HEIGHT_PX = 60;
+/** Một dòng của danh sách: bảng giá có thời hạn, hoặc dòng "Bảng giá chung" (không có `id`, không mở được). */
+interface PriceListRow {
+  id: string | null;
+  code: string;
+  name: string;
+  note: string | null;
+  from: string | null;
+  to: string | null;
+  priority: number;
+  itemCount: number;
+  badge: { tone: StatusBadgeTone; label: string };
+}
 
 type StatusFilter = PriceListStatus | 'ALL';
 
@@ -42,7 +52,23 @@ export function PriceListPage() {
   const query = usePriceListsQuery({ status: filter === 'ALL' ? undefined : filter });
   const counts = query.data?.counts;
   const items = query.data?.items ?? [];
-  const showGeneral = filter === 'ALL';
+  const general = filter === 'ALL' ? query.data?.general : undefined;
+  const rows: PriceListRow[] = [
+    ...(general ? [{ id: null, code: general.code, name: general.name, note: 'Giá nhập trực tiếp trên dịch vụ, thuốc, vật tư', from: null, to: null, priority: general.priority, itemCount: general.itemCount, badge: { tone: 'info' as const, label: 'Mặc định' } }] : []),
+    ...items.map((item) => ({ id: item.id, code: item.code, name: item.name, note: item.description, from: item.effectiveFrom, to: item.effectiveTo, priority: item.priority, itemCount: item.itemCount, badge: PRICE_LIST_STATUS_META[item.status] })),
+  ];
+  const columns: DataTableColumn<PriceListRow>[] = [
+    { key: 'name', header: <div className="min-w-[180px]">Bảng giá</div>, widthClassName: 'w-full', cell: (row) => <TwoLineCell truncate={false} main={row.name} sub={[row.code, `${row.itemCount.toLocaleString('vi-VN')} mặt hàng`, row.note].filter(Boolean).join(' · ')} /> },
+    {
+      key: 'effective',
+      header: 'Hiệu lực',
+      nowrap: true,
+      cell: (row) => (row.from && row.to ? <TwoLineCell truncate={false} strong={false} main={`Từ ${formatDateVn(row.from)}`} sub={`đến ${formatDateVn(row.to)}`} /> : 'Không thời hạn'),
+    },
+    { key: 'priority', header: 'Ưu tiên', align: 'right', nowrap: true, cell: (row) => row.priority },
+    { key: 'status', header: 'Trạng thái', align: 'center', nowrap: true, cell: (row) => <StatusBadge tone={row.badge.tone}>{row.badge.label}</StatusBadge> },
+    { key: 'actions', header: 'Thao tác', align: 'right', nowrap: true, cell: (row) => row.id && <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => navigate(`/admin/price-lists/${row.id}`)} /> },
+  ];
 
   const countOf = (key: StatusFilter) => (counts === undefined ? undefined : key === 'ALL' ? counts.all : counts[key]);
 
@@ -69,7 +95,7 @@ export function PriceListPage() {
           })}
         </div>
         {canCreate && (
-          <Button type="button" onClick={() => navigate('/admin/price-lists/new')}>
+          <Button type="button" className="flex-shrink-0 whitespace-nowrap" onClick={() => navigate('/admin/price-lists/new')}>
             <Plus size={15} weight="bold" aria-hidden="true" />
             Tạo bảng giá
           </Button>
@@ -83,120 +109,49 @@ export function PriceListPage() {
       <div className="flex min-h-0 flex-1 gap-3.5">
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           {query.isError && <ErrorBanner message="Không tải được danh sách bảng giá." onRetry={() => query.refetch()} />}
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white">
-            <div className="scroll-hover min-h-0 flex-1 overflow-x-auto overflow-y-hidden">
-              <div className="flex h-full flex-col" style={{ minWidth: TABLE_MIN_WIDTH_PX }}>
-                <div
-                  role="row"
-                  className="grid flex-shrink-0 border-b-2 border-blue-600 bg-slate-100 text-center text-xs font-semibold uppercase tracking-wide text-slate-800"
-                  style={{ gridTemplateColumns: GRID_COLUMNS }}
-                >
-                  {['Mã', 'Tên bảng giá', 'Hiệu lực', 'Ưu tiên', 'Mặt hàng', 'Trạng thái', 'Thao tác'].map((h) => (
-                    <div key={h} role="columnheader" className="px-2 py-3">
-                      {h}
-                    </div>
-                  ))}
-                </div>
-
-                <div role="table" aria-label="Danh sách bảng giá" className="scroll-hover min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-                  {query.isLoading && (
-                    <div className="space-y-2 p-3">
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <Skeleton key={i} className="h-12 w-full" />
-                      ))}
-                    </div>
-                  )}
-                  {query.data && showGeneral && <GeneralRow general={query.data.general} />}
-                  {!query.isLoading && items.length === 0 && !query.isError && (
-                    <div className="p-6">
-                      <EmptyState
-                        icon={Tag}
-                        title={filter === 'ALL' ? 'Chưa có bảng giá có thời hạn nào' : 'Không có bảng giá nào ở trạng thái này'}
-                        description={
-                          filter === 'ALL'
-                            ? 'Tạo bảng giá để áp giá khuyến mại hoặc giá ưu đãi theo khoảng ngày. Chưa có bảng nào thì hệ thống dùng Bảng giá chung.'
-                            : 'Chọn trạng thái khác để xem các bảng giá còn lại.'
-                        }
-                        action={
-                          canCreate && filter === 'ALL' ? (
-                            <Button type="button" onClick={() => navigate('/admin/price-lists/new')}>
-                              <Plus size={15} weight="bold" aria-hidden="true" />
-                              Tạo bảng giá
-                            </Button>
-                          ) : undefined
-                        }
-                      />
-                    </div>
-                  )}
-                  {items.map((item) => (
-                    <PriceListRow key={item.id} item={item} onView={() => navigate(`/admin/price-lists/${item.id}`)} />
-                  ))}
-                </div>
-              </div>
+          {query.isLoading && (
+            <div className="space-y-2 rounded-lg border border-slate-300 bg-white p-3">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <Skeleton key={i} className="h-12 w-full" />
+              ))}
             </div>
-          </div>
+          )}
+          {query.data && (
+            <DataTable
+              fill
+              ariaLabel="Danh sách bảng giá"
+              columns={columns}
+              rows={rows}
+              getRowKey={(row) => row.id ?? row.code}
+              rowClassName={(row) => (row.id === null ? 'bg-slate-50' : undefined)}
+              tail={
+                items.length === 0 && (
+                  <div className="p-6">
+                    <EmptyState
+                      icon={Tag}
+                      title={filter === 'ALL' ? 'Chưa có bảng giá có thời hạn nào' : 'Không có bảng giá nào ở trạng thái này'}
+                      description={
+                        filter === 'ALL'
+                          ? 'Tạo bảng giá để áp giá khuyến mại hoặc giá ưu đãi theo khoảng ngày. Chưa có bảng nào thì hệ thống dùng Bảng giá chung.'
+                          : 'Chọn trạng thái khác để xem các bảng giá còn lại.'
+                      }
+                      action={
+                        canCreate && filter === 'ALL' ? (
+                          <Button type="button" onClick={() => navigate('/admin/price-lists/new')}>
+                            <Plus size={15} weight="bold" aria-hidden="true" />
+                            Tạo bảng giá
+                          </Button>
+                        ) : undefined
+                      }
+                    />
+                  </div>
+                )
+              }
+            />
+          )}
         </div>
 
         <PriceLookupPanel />
-      </div>
-    </div>
-  );
-}
-
-function GeneralRow({ general }: { general: GeneralPriceList }) {
-  return (
-    <div role="row" className="grid items-center border-b border-slate-200 bg-slate-50 text-center text-sm" style={{ gridTemplateColumns: GRID_COLUMNS, height: ROW_HEIGHT_PX }}>
-      <div role="cell" className="px-2 font-semibold text-slate-800">
-        {general.code}
-      </div>
-      <div role="cell" className="min-w-0 px-2.5 text-left">
-        <div className="truncate font-semibold text-slate-900">{general.name}</div>
-        <div className="truncate text-xs text-slate-500">Giá nhập trực tiếp trên dịch vụ, thuốc, vật tư — tự thêm khi tạo mặt hàng mới</div>
-      </div>
-      <div role="cell" className="px-2 font-medium text-slate-600">
-        Không thời hạn
-      </div>
-      <div role="cell" className="px-2 font-semibold text-slate-900">
-        {general.priority}
-      </div>
-      <div role="cell" className="px-2 font-medium text-slate-600">
-        {general.itemCount}
-      </div>
-      <div role="cell" className="px-2">
-        <StatusBadge tone="info">Mặc định</StatusBadge>
-      </div>
-      <div role="cell" />
-    </div>
-  );
-}
-
-function PriceListRow({ item, onView }: { item: PriceListSummary; onView: () => void }) {
-  const status = PRICE_LIST_STATUS_META[item.status];
-  return (
-    <div role="row" className="grid items-center border-b border-slate-200 text-center text-sm" style={{ gridTemplateColumns: GRID_COLUMNS, height: ROW_HEIGHT_PX }}>
-      <div role="cell" className="px-2 font-semibold text-slate-800">
-        {item.code}
-      </div>
-      <div role="cell" className="min-w-0 px-2.5 text-left">
-        <div className="truncate font-semibold text-slate-900" title={item.name}>
-          {item.name}
-        </div>
-        {item.description && <div className="truncate text-xs text-slate-500">{item.description}</div>}
-      </div>
-      <div role="cell" className="px-2 text-[13px] font-medium text-slate-600">
-        {formatDateVn(item.effectiveFrom)} – {formatDateVn(item.effectiveTo)}
-      </div>
-      <div role="cell" className="px-2 font-semibold text-slate-900">
-        {item.priority}
-      </div>
-      <div role="cell" className="px-2 font-medium text-slate-600">
-        {item.itemCount}
-      </div>
-      <div role="cell" className="px-2">
-        <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
-      </div>
-      <div role="cell" className="flex items-center justify-center px-2">
-        <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={onView} />
       </div>
     </div>
   );

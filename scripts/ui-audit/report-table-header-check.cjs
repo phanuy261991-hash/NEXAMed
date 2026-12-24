@@ -11,7 +11,7 @@ const PAGES = process.env.REPORT_PAGES?.split(',') ?? ['', '/revenue', '/doctors
 
 function measure() {
   const root = [...document.querySelectorAll('main')].at(-1);
-  const heads = [...root.querySelectorAll('[role="columnheader"]')].filter((e) => e.offsetParent && !e.closest('.print-area') && e.textContent.trim());
+  const heads = [...root.querySelectorAll('[role="columnheader"], th')].filter((e) => e.offsetParent && !e.closest('.print-area') && e.textContent.trim());
   const bad = [];
   for (const e of heads) {
     const cs = getComputedStyle(e);

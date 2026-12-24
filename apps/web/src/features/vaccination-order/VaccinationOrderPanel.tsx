@@ -16,6 +16,7 @@ import { ReasonConfirmDialog } from '../../shared/ui/ReasonConfirmDialog';
 import { RecordFormNotice } from '../../shared/ui/RecordFormNotice';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { ENTRY_TABLE_FRAME_CLASS, ENTRY_TABLE_HEAD_ROW_CLASS, TABLE_BODY_ROW_CLASS, TABLE_FRAME_CLASS, TABLE_HEAD_ROW_CLASS, entryCellClass, headCellClass } from '../../shared/ui/table-style';
 import { useHasPermission } from '../auth/usePermission';
 import { useProductNameLookup, type ProductNameLookup } from '../vaccine/useProductNameLookup';
 import { productLabel } from '../vaccine/vaccine-pack-form';
@@ -47,9 +48,9 @@ import {
 import { useCancelVaccinationItemMutation, usePrintVaccinationOrderMutation, useSaveAndSignVaccinationMutation, useSaveVaccinationDraftMutation, useVaccinationOrdersQuery } from './vaccination-order.queries';
 import { VaccinationOrderPrintView, type VaccinationPrintPatient } from './VaccinationOrderPrintView';
 
-const TH = 'px-2 py-2.5 text-center';
-const TD = 'px-2 py-2 text-center align-middle';
-const HEAD_ROW = 'border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800';
+/** Ô bảng danh sách (9f) và bảng nhập liệu (9i) của tab này: chữ trái, mã mũi/ngày/trạng thái giữa, tiền/thao tác phải. */
+const LIST = { left: headCellClass('left'), center: headCellClass('center'), right: headCellClass('right') };
+const ENTRY = { left: entryCellClass('left'), center: entryCellClass('center'), right: entryCellClass('right') };
 const INPUT = 'w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-50';
 
 export interface VaccinationOrderPatient extends VaccinationPrintPatient {
@@ -319,15 +320,15 @@ function DueDosesView({
     <>
       <p className="text-sm font-semibold text-slate-700">Có mũi đến ngày dự kiến hôm nay</p>
       <BoxedSection badge={`Hôm nay · theo ${packNames}`} className="bg-white !p-4 !pt-7">
-        <div className="overflow-hidden rounded-lg border border-slate-200">
+        <div className={TABLE_FRAME_CLASS}>
           <table className="w-full border-collapse text-sm">
             <thead>
-              <tr className={HEAD_ROW}>
-                <th className={`${TH} w-16`}>Tiêm</th>
-                <th className={TH}>Vắc-xin</th>
-                <th className={TH}>Sản phẩm (hãng · nước SX)</th>
-                <th className={`${TH} w-20`}>Mũi</th>
-                <th className={`${TH} w-44`}>Thanh toán</th>
+              <tr className={TABLE_HEAD_ROW_CLASS}>
+                <th className={`${LIST.center} w-16`}>Tiêm</th>
+                <th className={LIST.left}>Vắc-xin</th>
+                <th className={LIST.left}>Sản phẩm (hãng · nước SX)</th>
+                <th className={`${LIST.center} w-20`}>Mũi</th>
+                <th className={`${LIST.center} w-48`}>Thanh toán</th>
               </tr>
             </thead>
             <tbody>
@@ -336,19 +337,19 @@ function DueDosesView({
                 const reason = draft.skipped[dose.packItemId];
                 return (
                   <Fragment key={dose.packItemId}>
-                    <tr className="border-b border-slate-100">
-                      <td className={TD}>
+                    <tr className={TABLE_BODY_ROW_CLASS}>
+                      <td className={LIST.center}>
                         <input type="checkbox" checked={on} onChange={(e) => onToggle(dose, e.target.checked)} aria-label={`Tiêm ${dose.vaccineName} hôm nay`} className="h-4 w-4 accent-blue-600" />
                       </td>
-                      <td className={`${TD} font-medium text-slate-900`}>{dose.vaccineName}</td>
-                      <td className={TD}>{dose.product ? productLabel(dose.product, productNames) : '—'}</td>
-                      <td className={`${TD} tabular-nums`}>{`${dose.doseNo}/${dose.doseCount}`}</td>
-                      <td className={TD}>{dose.pack.status === 'PAID' ? <StatusBadge tone="success">Đã trả trong gói</StatusBadge> : <StatusBadge tone="warning">Gói chờ thanh toán</StatusBadge>}</td>
+                      <td className={`${LIST.left} font-medium text-slate-900`}>{dose.vaccineName}</td>
+                      <td className={LIST.left}>{dose.product ? productLabel(dose.product, productNames) : '—'}</td>
+                      <td className={`${LIST.center} tabular-nums`}>{`${dose.doseNo}/${dose.doseCount}`}</td>
+                      <td className={LIST.center}>{dose.pack.status === 'PAID' ? <StatusBadge tone="success">Đã trả trong gói</StatusBadge> : <StatusBadge tone="warning">Gói chờ thanh toán</StatusBadge>}</td>
                     </tr>
                     {!on && reason !== undefined && (
-                      <tr className="border-b border-slate-100 bg-amber-50/60">
+                      <tr className="border-b border-slate-200 bg-amber-50/60">
                         <td />
-                        <td colSpan={4} className="px-2 py-2">
+                        <td colSpan={4} className="px-4 py-2">
                           <label className="flex items-center gap-2 text-[13px] font-semibold text-slate-800">
                             <span className="flex-none">Lý do không tiêm hôm nay <span className="text-rose-500">*</span></span>
                             <input value={reason} maxLength={VACCINATION_REASON_MAX} onChange={(e) => onReason(dose.packItemId, e.target.value)} placeholder="VD: bé đang sốt" className={INPUT} />
@@ -367,16 +368,16 @@ function DueDosesView({
 
       {next.length > 0 && (
         <BoxedSection badge="Lần tiêm kế tiếp" className="bg-white !p-4 !pt-7">
-          <div className="overflow-hidden rounded-lg border border-slate-200">
+          <div className={TABLE_FRAME_CLASS}>
             <table className="w-full border-collapse text-sm">
               <tbody>
                 {next.map((d) => (
-                  <tr key={d.packItemId} className="border-b border-slate-100 last:border-0">
-                    <td className={`${TD} w-32 font-semibold tabular-nums`}>{d.plannedDate ? formatDobDisplay(d.plannedDate) : '—'}</td>
-                    <td className={TD}>{d.vaccineName}</td>
-                    <td className={TD}>{d.product ? productLabel(d.product, productNames) : '—'}</td>
-                    <td className={`${TD} w-20 tabular-nums`}>{`${d.doseNo}/${d.doseCount}`}</td>
-                    <td className={`${TD} text-slate-500`}>Dự kiến</td>
+                  <tr key={d.packItemId} className={TABLE_BODY_ROW_CLASS}>
+                    <td className={`${LIST.center} w-32 font-semibold tabular-nums`}>{d.plannedDate ? formatDobDisplay(d.plannedDate) : '—'}</td>
+                    <td className={`${LIST.left} font-medium text-slate-900`}>{d.vaccineName}</td>
+                    <td className={LIST.left}>{d.product ? productLabel(d.product, productNames) : '—'}</td>
+                    <td className={`${LIST.center} w-20 tabular-nums`}>{`${d.doseNo}/${d.doseCount}`}</td>
+                    <td className={`${LIST.center} w-28 text-slate-600`}>Dự kiến</td>
                   </tr>
                 ))}
               </tbody>
@@ -442,17 +443,18 @@ function OrderEditor({
         </div>
       ))}
 
-      <div className="overflow-x-auto rounded-lg border border-slate-200">
+      <div className={ENTRY_TABLE_FRAME_CLASS}>
+        <div className="scroll-hover overflow-x-auto">
         <table className="w-full min-w-[840px] border-collapse text-sm">
           <thead>
-            <tr className={HEAD_ROW}>
-              <th className={TH}>Vắc-xin · sản phẩm (hãng · nước SX)</th>
-              <th className={`${TH} w-20`}>Mũi</th>
-              <th className={`${TH} w-36`}>Hình thức</th>
-              <th className={`${TH} w-24`}>Theo lịch</th>
-              <th className={`${TH} w-28`}>Thu thêm</th>
-              <th className={`${TH} w-40`}>Ghi chú cho điều dưỡng</th>
-              <th className={`${TH} w-[4.5rem]`}>Thao tác</th>
+            <tr className={ENTRY_TABLE_HEAD_ROW_CLASS}>
+              <th className={ENTRY.left}>Vắc-xin · sản phẩm (hãng · nước SX)</th>
+              <th className={`${ENTRY.center} w-24`}>Mũi</th>
+              <th className={`${ENTRY.left} w-44`}>Hình thức</th>
+              <th className={`${ENTRY.center} w-24`}>Theo lịch</th>
+              <th className={`${ENTRY.right} w-28`}>Thu thêm</th>
+              <th className={`${ENTRY.left} w-44`}>Ghi chú cho điều dưỡng</th>
+              <th className={`${ENTRY.right} w-20`}>Thao tác</th>
             </tr>
           </thead>
           <tbody>
@@ -476,6 +478,7 @@ function OrderEditor({
             )}
           </tbody>
         </table>
+        </div>
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -584,10 +587,10 @@ function DraftRowView({
   const productOptions: ComboboxOption[] = (catalog?.products ?? []).map((p) => ({ value: p.drugId, label: `${productLabel(p, productNames)}${p.unitPrice === null ? ' · chưa có giá' : ''}` }));
   const doseOptions: ComboboxOption[] = Array.from({ length: Math.max(row.doseCount, 1) }, (_, i) => ({ value: String(i + 1), label: `${i + 1}/${row.doseCount}` }));
   return (
-    <tr className="border-b border-slate-100 last:border-0">
-      <td className={`${TD} min-w-[13rem]`}>
+    <tr className={TABLE_BODY_ROW_CLASS}>
+      <td className={`${ENTRY.left} min-w-[13rem]`}>
         <span className="font-semibold text-slate-900">{row.vaccineName}</span>
-        <div className="mx-auto mt-1 max-w-xs">
+        <div className="mt-1 max-w-xs">
           {row.kind === 'SINGLE' ? (
             <Combobox id={`vax-${row.key}-product`} value={row.drugId} options={productOptions} placeholder="Chọn sản phẩm" dense floating onChange={(v) => onChange({ drugId: v })} />
           ) : (
@@ -605,14 +608,14 @@ function DraftRowView({
           />
         )}
       </td>
-      <td className={TD}>
+      <td className={ENTRY.center}>
         {row.kind === 'SINGLE' ? (
           <Combobox id={`vax-${row.key}-dose`} value={String(row.doseNo)} options={doseOptions} dense floating onChange={(v) => onChange({ doseNo: Number(v) })} />
         ) : (
           <span className="tabular-nums">{`${row.doseNo}/${row.doseCount}`}</span>
         )}
       </td>
-      <td className={TD}>
+      <td className={ENTRY.left}>
         {row.kind === 'PACK' && row.pack ? (
           <>
             <VaccinationKindBadge kind="PACK" />
@@ -625,10 +628,10 @@ function DraftRowView({
           </>
         )}
       </td>
-      <td className={TD}>
+      <td className={ENTRY.center}>
         <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>
       </td>
-      <td className={TD}>
+      <td className={ENTRY.right}>
         {row.kind === 'PACK' ? (
           <>
             <span className="font-semibold">{formatVnd(0)}</span>
@@ -640,10 +643,10 @@ function DraftRowView({
           <span className="text-amber-700">Chưa có giá</span>
         )}
       </td>
-      <td className={TD}>
+      <td className={ENTRY.left}>
         <input aria-label={`Ghi chú cho điều dưỡng — ${row.vaccineName}`} value={row.note} maxLength={VACCINATION_NOTE_MAX} onChange={(e) => onChange({ note: e.target.value })} placeholder="VD: tiêm đùi trái" className={INPUT} />
       </td>
-      <td className={TD}>
+      <td className={ENTRY.right}>
         <button type="button" onClick={onRemove} className="text-sm font-semibold text-blue-700 hover:underline">
           Bỏ
         </button>
@@ -768,14 +771,14 @@ function SignedOrderBlock({
       </div>
       <table className="w-full border-collapse text-sm">
         <thead>
-          <tr className={HEAD_ROW}>
-            <th className={TH}>Vắc-xin · sản phẩm</th>
-            <th className={`${TH} w-20`}>Mũi</th>
-            <th className={`${TH} w-44`}>Hình thức</th>
-            <th className={`${TH} w-32`}>Thu thêm</th>
-            <th className={`${TH} w-[20%]`}>Ghi chú</th>
-            <th className={`${TH} w-36`}>Tình trạng</th>
-            <th className={`${TH} w-32`}>Thao tác</th>
+          <tr className={TABLE_HEAD_ROW_CLASS}>
+            <th className={LIST.left}>Vắc-xin · sản phẩm</th>
+            <th className={`${LIST.center} w-20`}>Mũi</th>
+            <th className={`${LIST.left} w-44`}>Hình thức</th>
+            <th className={`${LIST.right} w-32`}>Thu thêm</th>
+            <th className={`${LIST.left} w-[20%]`}>Ghi chú</th>
+            <th className={`${LIST.center} w-36`}>Tình trạng</th>
+            <th className={`${LIST.right} w-32`}>Thao tác</th>
           </tr>
         </thead>
         <tbody>
@@ -783,26 +786,26 @@ function SignedOrderBlock({
             const st = ITEM_STATUS(item);
             const paidSingle = item.kind === 'SINGLE' && item.invoiceStatus === 'PAID';
             return (
-              <tr key={item.id} className={`border-b border-slate-100 last:border-0 ${item.status === 'CANCELLED' ? 'text-slate-400' : ''}`}>
-                <td className={TD}>
+              <tr key={item.id} className={`${TABLE_BODY_ROW_CLASS} ${item.status === 'CANCELLED' ? 'text-slate-400' : ''}`}>
+                <td className={LIST.left}>
                   <span className="font-semibold">{item.vaccineName}</span>
                   <div className="text-[13px]">{productLabel(item.product, productNames)}</div>
                 </td>
-                <td className={`${TD} tabular-nums`}>{`${item.doseNo}/${item.doseCount}`}</td>
-                <td className={TD}>
+                <td className={`${LIST.center} tabular-nums`}>{`${item.doseNo}/${item.doseCount}`}</td>
+                <td className={LIST.left}>
                   <VaccinationKindBadge kind={item.kind} />
                   {item.pack && <div className="mt-0.5 text-xs">{`${item.pack.name} · mũi ${item.pack.position}/${item.pack.itemCount}`}</div>}
                 </td>
-                <td className={`${TD} tabular-nums`}>{item.kind === 'PACK' ? formatVnd(0) : item.unitPrice === null ? '—' : formatVnd(item.unitPrice)}</td>
-                <td className={`${TD} text-[13px]`}>{item.note ?? '—'}</td>
-                <td className={TD}>
+                <td className={LIST.right}>{item.kind === 'PACK' ? formatVnd(0) : item.unitPrice === null ? '—' : formatVnd(item.unitPrice)}</td>
+                <td className={`${LIST.left} text-[13px]`}>{item.note ?? '—'}</td>
+                <td className={LIST.center}>
                   <StatusBadge tone={st.tone}>{st.label}</StatusBadge>
                   {item.status === 'CANCELLED' && item.cancelReason && <div className="mt-0.5 text-xs">{item.cancelReason}</div>}
                   {item.status === 'NOT_GIVEN' && item.notGivenReason && (
                     <div className="mt-0.5 text-xs text-slate-600">{[VACCINATION_NOT_GIVEN_REASON_LABELS[item.notGivenReason], item.notGivenNote].filter(Boolean).join(' · ')}</div>
                   )}
                 </td>
-                <td className={TD}>
+                <td className={LIST.right}>
                   {item.status === 'ORDERED' && canCancel && !paidSingle && (
                     <button type="button" onClick={() => setCancelItem(item)} className="text-sm font-semibold text-rose-700 hover:underline">
                       Huỷ chỉ định

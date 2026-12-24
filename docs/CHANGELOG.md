@@ -2,6 +2,15 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 24/12/2026 (phần 2) — Bảng kiểu mới, đợt 7 (cuối): Giá, Lịch làm việc, Báo cáo, Tiêm chủng, Liên thông (#340)
+
+- Bảng giá (danh sách, chi tiết), Gói dịch vụ, Đăng ký ca, Đơn xin nghỉ, Đổi ca, Liên thông đơn thuốc, Sổ khám bệnh, Sổ tiêm chủng, tab Chỉ định tiêm, Gói tiêm, bảng đếm tờ tiền và khu quản trị nền tảng sang kiểu mới. #340 xong toàn app.
+- Cột thay đổi (không bỏ thông tin): Sổ khám bệnh từ 12–13 cột còn 7, hết cuộn ngang ở màn 1280 (bản in và Excel vẫn đủ từng cột); Bảng giá gộp mã, số mặt hàng, ghi chú dưới tên; Gói dịch vụ còn 7 cột; Đơn xin nghỉ gộp "Ngày nghỉ · Ca"; danh sách công ty gộp "Quy mô".
+- Bảng lưới của báo cáo giữ tiêu đề nền trắng, kẻ hàng và dòng cộng rõ hơn. Trang Tổng quan giữ phong cách riêng (`ui-guidelines.md` mục 18), không đổi.
+- Sửa lỗi có sẵn: chữ của nút gạt hai lựa chọn đè lên tiêu đề bảng khi cuộn; nút bị xuống dòng ở màn 768px tại Bảng giá, Gói tiêm, Liên thông.
+- Kịch bản kiểm: `app-table-check.cjs` thêm phần `pricing`, `schedule`, `misc` (dữ liệu giả lập); `operations-report-check.cjs` theo hộp Bộ lọc hiện tại và chọn được công ty; `vaccine-pack-template-check.cjs` đổi tên gói tạo ra để không lẫn với gói mẫu của các kịch bản khác.
+- Test: web 1154/1154; Chrome LAN: 17 màn 0 lỗi, tiêu đề 21 tab báo cáo 0 lỗi, báo cáo vận hành 57/57, báo cáo tiêm chủng 61/61, chỉ định tiêm 33/33, bán gói tiêm 57/57. Chưa chạy được `price-list-import-check.cjs`: công ty thử không có dịch vụ khám để dựng tệp Excel, nên bảng kết quả nhập Excel bảng giá chưa được đo lại. Chi tiết bảng giá ở màn 1280 vẫn cuộn ngang trong khung (bảng nhập liệu, như trước). Chỉ đổi web, không migration, chưa có trong `0.10.3`.
+
 ## 24/12/2026 — Bảng kiểu mới, đợt 6 nhóm Bệnh nhân, Khám, Tiếp nhận, Lịch hẹn (#340)
 
 - Danh sách bệnh nhân, Lịch sử khám, Kết quả CLS, sinh hiệu, tăng trưởng, bảng tệp, Bệnh án, đơn thuốc ở màn khám, Tiếp nhận, Bệnh nhân trong ngày, Lịch hẹn, Hẹn tái khám, thẻ BHYT và hộp đóng lượt khám ngày cũ sang kiểu mới.

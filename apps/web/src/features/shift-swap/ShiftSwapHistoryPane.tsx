@@ -3,6 +3,7 @@ import { ArrowsLeftRight } from '@phosphor-icons/react';
 import type { ShiftSwapItem } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
 import { EmptyState } from '../../shared/ui/EmptyState';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge, type StatusBadgeTone } from '../../shared/ui/StatusBadge';
@@ -44,6 +45,47 @@ export function ShiftSwapHistoryPane() {
 
   const items = listQuery.data?.items ?? [];
 
+  const shiftCell = (assignment: (typeof items)[number]['requesterAssignment']) => (
+    <>
+      <span className="font-semibold tabular-nums text-brand-teal">{ddmm(assignment.workDate)}</span> · {assignment.workShiftName}
+    </>
+  );
+  const columns: DataTableColumn<(typeof items)[number]>[] = [
+    {
+      key: 'createdAt',
+      header: 'Gửi lúc',
+      align: 'center',
+      nowrap: true,
+      cell: (item) => (
+        <>
+          <span className="tabular-nums text-slate-700">{formatShortDateTimeVn(item.createdAt).replace(' ', ' · ')}</span>
+          {newIds.current?.has(item.id) && <span className="ml-1.5 rounded-full bg-blue-600 px-1.5 py-0.5 text-[11px] font-semibold text-white">Mới</span>}
+        </>
+      ),
+    },
+    { key: 'requester', header: 'Người gửi', cell: (item) => item.requesterName },
+    { key: 'give', header: 'Ca đưa', cell: (item) => shiftCell(item.requesterAssignment) },
+    { key: 'counterpart', header: 'Người nhận', cell: (item) => item.counterpartName },
+    { key: 'take', header: 'Ca nhận lại', cell: (item) => shiftCell(item.counterpartAssignment) },
+    {
+      key: 'status',
+      header: 'Trạng thái',
+      align: 'center',
+      cell: (item) => (
+        <>
+          <StatusBadge tone={STATUS[item.status].tone}>{STATUS[item.status].label}</StatusBadge>
+          {item.status === 'ACCEPTED' && item.respondedAt && <div className="mt-0.5 text-[13px] text-slate-600">xác nhận {formatShortDateTimeVn(item.respondedAt).replace(' ', ' · ')}</div>}
+          {item.status === 'DECLINED' && item.declineReason && (
+            <div className="mx-auto mt-0.5 max-w-[200px] truncate text-[13px] text-slate-600" title={item.declineReason}>
+              &quot;{item.declineReason}&quot;
+            </div>
+          )}
+          {item.status === 'CANCELLED' && <div className="mt-0.5 text-[13px] text-slate-600">người gửi huỷ</div>}
+        </>
+      ),
+    },
+  ];
+
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       {listQuery.isPending && <Skeleton className="h-40 w-full" />}
@@ -55,58 +97,7 @@ export function ShiftSwapHistoryPane() {
       )}
       {listQuery.isSuccess && items.length > 0 && (
         <>
-          <div className="scroll-hover min-h-0 flex-1 overflow-auto rounded-lg border border-slate-200 bg-white shadow-sm">
-            <table className="w-full min-w-[900px] text-sm">
-              <thead className="sticky top-0 z-10">
-                <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                  <th className="px-3 py-2.5 text-center">Gửi lúc</th>
-                  <th className="px-3 py-2.5 text-center">Người gửi</th>
-                  <th className="px-3 py-2.5 text-center">Ca đưa</th>
-                  <th className="px-3 py-2.5 text-center">Người nhận</th>
-                  <th className="px-3 py-2.5 text-center">Ca nhận lại</th>
-                  <th className="px-3 py-2.5 text-center">Trạng thái</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {items.map((item) => {
-                  const badge = STATUS[item.status];
-                  const isNew = newIds.current?.has(item.id) ?? false;
-                  return (
-                    <tr key={item.id}>
-                      <td className="px-3 py-2.5 text-center text-xs font-medium tabular-nums text-slate-600">
-                        {formatShortDateTimeVn(item.createdAt).replace(' ', ' · ')}
-                        {isNew && (
-                          <div className="mt-0.5">
-                            <span className="rounded-full bg-blue-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">Mới</span>
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-3 py-2.5 text-center font-medium">{item.requesterName}</td>
-                      <td className="px-3 py-2.5 text-center">
-                        <span className="font-semibold tabular-nums text-brand-teal">{ddmm(item.requesterAssignment.workDate)}</span> · {item.requesterAssignment.workShiftName}
-                      </td>
-                      <td className="px-3 py-2.5 text-center font-medium">{item.counterpartName}</td>
-                      <td className="px-3 py-2.5 text-center">
-                        <span className="font-semibold tabular-nums text-brand-teal">{ddmm(item.counterpartAssignment.workDate)}</span> · {item.counterpartAssignment.workShiftName}
-                      </td>
-                      <td className="px-3 py-2.5 text-center">
-                        <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>
-                        {item.status === 'ACCEPTED' && item.respondedAt && (
-                          <div className="mt-0.5 text-[11px] text-slate-500">xác nhận {formatShortDateTimeVn(item.respondedAt).replace(' ', ' · ')}</div>
-                        )}
-                        {item.status === 'DECLINED' && item.declineReason && (
-                          <div className="mx-auto mt-0.5 max-w-[200px] truncate text-[11px] text-slate-500" title={item.declineReason}>
-                            &quot;{item.declineReason}&quot;
-                          </div>
-                        )}
-                        {item.status === 'CANCELLED' && <div className="mt-0.5 text-[11px] text-slate-500">người gửi huỷ</div>}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <DataTable fill ariaLabel="Lịch sử đổi ca" columns={columns} rows={items} getRowKey={(item) => item.id} minWidth={820} />
           <p className="text-xs text-slate-500">Chỉ xem. Quản lý không duyệt hoặc sửa ở đây; muốn đổi lại thì dùng quyền &quot;Sửa lịch đã khoá&quot; ở lịch tháng.</p>
         </>
       )}

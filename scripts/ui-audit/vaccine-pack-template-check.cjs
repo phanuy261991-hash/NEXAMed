@@ -20,7 +20,7 @@ const USER = process.env.UI_AUDIT_USER || 'dev.admin';
 const PASS = process.env.UI_AUDIT_PASS || 'Dev@12345';
 const PACK_OFF = process.env.VACCINE_PACK === 'off';
 const PILL = 'Gói tiêm';
-const NAME = `KIEM Gói 0 – 11 tháng ${Date.now().toString().slice(-5)}`;
+const NAME = `KIEM Kiểm mẫu gói ${Date.now().toString().slice(-5)}`;
 const RAW = /ECONNREFUSED|prisma|SERVICE_UNAVAILABLE|VACCINE_PACK_TEMPLATE|TypeError|Cannot read|INTERNAL/;
 let failed = 0;
 function check(label, ok, extra = '') {

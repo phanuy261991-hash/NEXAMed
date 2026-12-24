@@ -9,6 +9,7 @@ import { loadAllByCursor, PRINT_LOAD_PAGE_SIZE } from '../../../shared/print/loa
 import { ReportPrintAction } from '../../../shared/print/ReportPrintAction';
 import { REPORT_PRINT_ROW_CAP, type ReportPrintSpec } from '../../../shared/print/report-print-spec';
 import { Combobox } from '../../../shared/ui/Combobox';
+import { DataTable, type DataTableColumn } from '../../../shared/ui/DataTable';
 import { EmptyState } from '../../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../../shared/ui/ErrorBanner';
 import { dateRangeChip, FilterChips, FilterField, FilterPopover } from '../../../shared/ui/FilterPopover';
@@ -29,24 +30,24 @@ import { useExportVaccinationRegisterMutation, useVaccinationRegisterQuery } fro
 import { TwoLineCell } from '../../../shared/ui/TwoLineCell';
 import { BadgeCell, VaccineFilterField, vaccineChips, type VaccineFilterState } from './VaccinationReportParts';
 
-const HEADERS = ['Ngày giờ', 'Bệnh nhân', 'Vắc-xin và mũi', 'Số lô, hạn dùng', 'Hình thức', 'Điều dưỡng, chi\u00a0nhánh', 'Sau tiêm'];
-const TEMPLATE = 'minmax(84px, 0.8fr) minmax(164px, 1.4fr) minmax(156px, 1.5fr) minmax(122px, 1fr) minmax(90px, 0.7fr) minmax(124px, 1fr) minmax(122px, 0.8fr)';
+const COLUMNS: DataTableColumn<VaccinationRegisterRow>[] = [
+  {
+    key: 'time',
+    header: 'Ngày giờ',
+    nowrap: true,
+    cell: (row) => {
+      const at = toVnDateAndTime(row.administeredAt);
+      return <TwoLineCell truncate={false} main={formatDobDisplay(at.date)} sub={at.time} />;
+    },
+  },
+  { key: 'patient', header: 'Bệnh nhân', cell: (row) => <TwoLineCell truncate={false} main={row.patientName} sub={`${row.patientCode} · ${formatDobDisplay(row.patientDob)}`} /> },
+  { key: 'vaccine', header: 'Vắc-xin và mũi', cell: (row) => <TwoLineCell truncate={false} main={vaccineDose(row.vaccineName, row.doseNo)} sub={row.productName} /> },
+  { key: 'batch', header: 'Số lô, hạn dùng', nowrap: true, cell: (row) => <TwoLineCell truncate={false} main={row.batchNo ?? '–'} sub={row.expiryDate ? `HSD ${formatDobDisplay(row.expiryDate)}` : null} /> },
+  { key: 'kind', header: 'Hình thức', align: 'center', nowrap: true, cell: (row) => <BadgeCell badge={KIND_BADGE[row.kind]} /> },
+  { key: 'nurse', header: 'Điều dưỡng, chi nhánh', cell: (row) => <TwoLineCell truncate={false} main={row.nurseName ?? '–'} sub={row.branchName} strong={false} /> },
+  { key: 'reaction', header: 'Sau tiêm', align: 'center', nowrap: true, cell: (row) => <BadgeCell badge={reactionBadge(row.reaction)} /> },
+];
 const KIND_OPTIONS = [{ value: '', label: 'Tất cả' }, ...(['PACK', 'SINGLE'] as const).map((k) => ({ value: k, label: KIND_BADGE[k].label }))];
-
-function Row({ row }: { row: VaccinationRegisterRow }) {
-  const at = toVnDateAndTime(row.administeredAt);
-  return (
-    <div role="row" style={{ gridTemplateColumns: TEMPLATE }} className="grid items-center gap-x-3 border-b border-slate-50 px-4 py-2.5 text-sm text-slate-800">
-      <div role="cell"><TwoLineCell truncate={false} main={formatDobDisplay(at.date)} sub={at.time} /></div>
-      <div role="cell" className="min-w-0"><TwoLineCell truncate={false} main={row.patientName} sub={`${row.patientCode} · ${formatDobDisplay(row.patientDob)}`} /></div>
-      <div role="cell" className="min-w-0"><TwoLineCell truncate={false} main={vaccineDose(row.vaccineName, row.doseNo)} sub={row.productName} /></div>
-      <div role="cell" className="min-w-0"><TwoLineCell truncate={false} main={row.batchNo ?? '–'} sub={row.expiryDate ? `HSD ${formatDobDisplay(row.expiryDate)}` : null} /></div>
-      <div role="cell"><BadgeCell badge={KIND_BADGE[row.kind]} /></div>
-      <div role="cell" className="min-w-0"><TwoLineCell truncate={false} main={row.nurseName ?? '–'} sub={row.branchName} strong={false} /></div>
-      <div role="cell"><BadgeCell badge={reactionBadge(row.reaction)} /></div>
-    </div>
-  );
-}
 
 /** Tab "Sổ tiêm chi tiết": từng mũi tiêm trong kỳ, mới nhất trước, tìm số lô/tên/mã, cuộn tải thêm. Excel và In theo đúng bộ lọc (bản in A4 ngang, tối đa 5.000 dòng). */
 export function VaccinationRegisterTab({ period, scope, vaccine, onReset }: { period: ReportPeriodState; scope: ReportScopeState; vaccine: VaccineFilterState; onReset: () => void }) {
@@ -140,25 +141,22 @@ export function VaccinationRegisterTab({ period, scope, vaccine, onReset }: { pe
       ) : items.length === 0 ? (
         <EmptyState icon={BookOpen} title={hasFilter ? 'Không có mũi tiêm nào khớp bộ lọc' : 'Chưa có mũi tiêm nào trong kỳ'} description={hasFilter ? 'Đổi hoặc bỏ bớt bộ lọc.' : 'Đổi kỳ hoặc phạm vi chi nhánh.'} />
       ) : (
-        <section aria-label="Sổ tiêm chủng" className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+        <section aria-label="Sổ tiêm chủng" className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-slate-300 bg-white">
           <div className="flex flex-shrink-0 items-center justify-between gap-3 border-b border-slate-100 bg-slate-50 px-4 py-2.5">
             <h2 className="text-[15px] font-semibold text-slate-900">Sổ tiêm chủng</h2>
             <span className="text-[13px] text-slate-600">{formatCount(total)} mũi</span>
           </div>
-          <div className="scroll-hover min-h-0 flex-1 overflow-auto">
-            <div role="table" aria-label="Sổ tiêm chủng" style={{ minWidth: 966 }}>
-              <div role="row" style={{ gridTemplateColumns: TEMPLATE }} className="sticky top-0 z-10 grid items-end gap-x-3 border-b border-slate-100 bg-white px-4 py-2.5 text-[13px] font-semibold text-slate-800">
-                {HEADERS.map((h) => (
-                  <div key={h} role="columnheader">{h}</div>
-                ))}
-              </div>
-              {items.map((r) => (
-                <Row key={r.recordId} row={r} />
-              ))}
-              <InfiniteScrollTail sentinelRef={sentinelRef} hasNextPage={query.hasNextPage ?? false} isFetchingNextPage={query.isFetchingNextPage} />
-            </div>
-          </div>
-          <InfiniteListFooter loaded={items.length} total={total} hasNextPage={query.hasNextPage ?? false} isFetchingNextPage={query.isFetchingNextPage} isLoadMoreError={query.isFetchNextPageError} onRetry={fetchMore} />
+          <DataTable
+            bare
+            fill
+            ariaLabel="Sổ tiêm chủng"
+            columns={COLUMNS}
+            rows={items}
+            getRowKey={(r) => r.recordId}
+            minWidth={940}
+            tail={<InfiniteScrollTail sentinelRef={sentinelRef} hasNextPage={query.hasNextPage ?? false} isFetchingNextPage={query.isFetchingNextPage} />}
+            bottomBar={<InfiniteListFooter loaded={items.length} total={total} hasNextPage={query.hasNextPage ?? false} isFetchingNextPage={query.isFetchingNextPage} isLoadMoreError={query.isFetchNextPageError} onRetry={fetchMore} />}
+          />
         </section>
       )}
     </div>

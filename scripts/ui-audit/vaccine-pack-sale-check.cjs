@@ -160,7 +160,7 @@ async function pick(page, locator, text) {
     check('nút "Về đúng gói mẫu" bật khi gói khác mẫu', await page.getByRole('button', { name: 'Về đúng gói mẫu' }).isEnabled());
     await row1.getByRole('checkbox').check();
     // Đổi sản phẩm cố định ở mũi viêm gan B 1 → "(đổi từ mẫu)"
-    await pick(page, bodyRows().nth(0).getByRole('combobox'), /KIEM Engerix 31353/);
+    await pick(page, bodyRows().nth(0).getByRole('combobox'), /KIEM Engerix 16127/);
     check('đổi sản phẩm cố định của mẫu → "(đổi từ mẫu)" + nền vàng', flat(await bodyRows().nth(0).innerText()).includes('(đổi từ mẫu)') && /bg-yellow-50/.test((await bodyRows().nth(0).getAttribute('class')) ?? ''));
     const stockTable = page.getByRole('table', { name: 'Tồn vắc-xin cho gói đang bán' });
     await stockTable.waitFor({ timeout: 10000 }).catch(() => {});

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Minus, Plus } from '@phosphor-icons/react';
 import { formatVnd } from '../format/currency';
+import { TABLE_HEAD_ROW_CLASS } from './table-style';
 
 /** Mệnh giá tiền giấy VNĐ đang lưu hành, từ lớn tới nhỏ — dùng chung với `CashTenderPad.tsx`. */
 export const DENOMINATIONS = [500_000, 200_000, 100_000, 50_000, 20_000, 10_000, 5_000, 2_000, 1_000];
@@ -23,16 +24,16 @@ export function DenominationCounter({ value, onChange }: { value: number; onChan
 
   return (
     <div className="rounded-lg border border-slate-200 overflow-hidden">
-      <div className="grid grid-cols-3 bg-slate-100 border-b-2 border-blue-600 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-slate-800">
+      <div className={`grid grid-cols-3 px-4 py-2 ${TABLE_HEAD_ROW_CLASS}`}>
         <div>Mệnh giá</div>
-        <div className="text-center text-blue-600">Số tờ</div>
+        <div className="text-center">Số tờ</div>
         <div className="text-right">Thành tiền</div>
       </div>
       <div className="scroll-hover max-h-64 overflow-y-auto">
         {DENOMINATIONS.map((denom) => {
           const qty = quantities[denom] ?? 0;
           return (
-            <div key={denom} className="grid grid-cols-3 items-center px-4 py-2.5 border-b border-slate-100 last:border-0 hover:bg-slate-50">
+            <div key={denom} className="grid grid-cols-3 items-center px-4 py-2.5 border-b border-slate-200 last:border-0 hover:bg-slate-50">
               <div className="text-sm font-semibold text-slate-800">{formatVnd(denom)}</div>
               {/* Control tăng/giảm giá trị (thuần đổi số lượng, không phải "hành động" nghiệp vụ)
                   — viết `<button>` tay thay vì `Button` dùng chung: `Button` có sẵn `px-4` từ

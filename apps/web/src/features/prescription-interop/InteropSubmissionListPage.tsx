@@ -6,6 +6,7 @@ import { ApiError } from '../../shared/api/client';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { Button } from '../../shared/ui/Button';
 import { Combobox } from '../../shared/ui/Combobox';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { DateInput } from '../../shared/ui/DateInput';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
@@ -82,6 +83,73 @@ export function InteropSubmissionListPage() {
     );
   }
 
+  const columns: DataTableColumn<(typeof items)[number]>[] = [
+    {
+      key: 'code',
+      header: 'Mã đơn',
+      nowrap: true,
+      cell: (row) => (
+        <span className="inline-flex items-center gap-2">
+          <PrescriptionKindChip kind={row.kind} />
+          <PrescriptionNationalCode code={row.nationalCode} />
+        </span>
+      ),
+    },
+    { key: 'doctor', header: 'Bác sĩ', cell: (row) => row.doctorName ?? '—' },
+    { key: 'signedAt', header: 'Thời điểm ký', align: 'center', nowrap: true, cell: (row) => <span className="tabular-nums text-slate-700">{formatDateTimeVn(row.signedAt)}</span> },
+    {
+      key: 'data',
+      header: 'Dữ liệu',
+      align: 'center',
+      nowrap: true,
+      cell: (row) =>
+        row.missingCount === null ? <span className="text-slate-500">—</span> : row.missingCount === 0 ? <StatusBadge tone="success">Đủ</StatusBadge> : <StatusBadge tone="warning">Thiếu {row.missingCount} mục</StatusBadge>,
+    },
+    {
+      key: 'status',
+      header: 'Trạng thái gửi',
+      align: 'center',
+      cell: (row) => (
+        <>
+          <StatusBadge tone={SUBMISSION_STATUS_TONE[row.status]}>{SUBMISSION_STATUS_LABEL[row.status]}</StatusBadge>
+          {row.status === 'SENT' && row.sentAt && <p className="mt-0.5 text-[13px] text-slate-600">cổng nhận {formatDateTimeVn(row.sentAt)}</p>}
+          {row.status === 'FAILED' && <p className="mt-0.5 text-[13px] text-slate-600">thử {row.attempts}/{row.maxRetries} lần</p>}
+          {row.status === 'PENDING' && row.attempts > 0 && (
+            <p className="mt-0.5 text-[13px] text-slate-600">
+              thử {row.attempts}/{row.maxRetries} lần{row.nextAttemptAt ? ` · thử lại ${formatDateTimeVn(row.nextAttemptAt)}` : ''}
+            </p>
+          )}
+          {row.status === 'PENDING' && row.attempts === 0 && row.errors.length > 0 && (
+            <p className="mx-auto mt-0.5 max-w-[240px] truncate text-[13px] text-slate-600" title={row.errors[0]}>
+              {row.errors[0]}
+            </p>
+          )}
+        </>
+      ),
+    },
+    {
+      key: 'actions',
+      header: 'Thao tác',
+      align: 'right',
+      nowrap: true,
+      cell: (row) => (
+        <span className="inline-flex items-center justify-end gap-1.5">
+          <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => setDetail(row)} />
+          {row.status === 'FAILED' && <RowActionButton icon={WarningCircle} label="Xem lỗi" tone="danger" onClick={() => setErrorDialog(row)} />}
+          {canAct && (row.status === 'PENDING' || row.status === 'FAILED') && (
+            <RowActionButton
+              icon={PaperPlaneTilt}
+              label={!sendEnabled ? 'Bật "Gửi đơn lên cổng" ở Cấu hình hệ thống để dùng' : row.status === 'FAILED' ? 'Gửi lại' : 'Gửi ngay'}
+              tone="primary"
+              disabled={!sendEnabled || busyId === row.id}
+              onClick={() => act(row, row.status === 'FAILED' ? 'retry' : 'send')}
+            />
+          )}
+        </span>
+      ),
+    },
+  ];
+
   return (
     <div className="flex h-full flex-col gap-2.5 p-3">
       <h1 className="sr-only">Đơn thuốc liên thông</h1>
@@ -141,67 +209,9 @@ export function InteropSubmissionListPage() {
       )}
 
       {listQuery.isSuccess && items.length > 0 && (
-        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-300 bg-white">
           <div className="scroll-hover h-full overflow-auto">
-            <table className="w-full min-w-[860px] border-collapse text-sm">
-              <thead className="sticky top-0 z-10">
-                <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                  <th className="px-4 py-2.5 text-center">Mã đơn</th>
-                  <th className="px-4 py-2.5 text-left">Bác sĩ</th>
-                  <th className="px-4 py-2.5 text-center">Thời điểm ký</th>
-                  <th className="px-4 py-2.5 text-center">Dữ liệu</th>
-                  <th className="px-4 py-2.5 text-center">Trạng thái gửi</th>
-                  <th className="w-36 px-4 py-2.5 text-center">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((row) => (
-                  <tr key={row.id} className="border-b border-slate-200 last:border-0">
-                    <td className="px-4 py-2 text-center">
-                      <span className="inline-flex items-center gap-2">
-                        <PrescriptionKindChip kind={row.kind} />
-                        <PrescriptionNationalCode code={row.nationalCode} />
-                      </span>
-                    </td>
-                    <td className="px-4 py-2 text-left font-medium text-slate-900">{row.doctorName ?? '—'}</td>
-                    <td className="px-4 py-2 text-center text-slate-600">{formatDateTimeVn(row.signedAt)}</td>
-                    <td className="px-4 py-2 text-center">
-                      {row.missingCount === null ? <span className="text-slate-400">—</span> : row.missingCount === 0 ? <StatusBadge tone="success">Đủ</StatusBadge> : <StatusBadge tone="warning">Thiếu {row.missingCount} mục</StatusBadge>}
-                    </td>
-                    <td className="px-4 py-2 text-center">
-                      <StatusBadge tone={SUBMISSION_STATUS_TONE[row.status]}>{SUBMISSION_STATUS_LABEL[row.status]}</StatusBadge>
-                      {row.status === 'SENT' && row.sentAt && <p className="mt-0.5 text-xs text-slate-500">cổng nhận {formatDateTimeVn(row.sentAt)}</p>}
-                      {row.status === 'FAILED' && <p className="mt-0.5 text-xs text-slate-500">thử {row.attempts}/{row.maxRetries} lần</p>}
-                      {row.status === 'PENDING' && row.attempts > 0 && (
-                        <p className="mt-0.5 text-xs text-slate-500">
-                          thử {row.attempts}/{row.maxRetries} lần{row.nextAttemptAt ? ` · thử lại ${formatDateTimeVn(row.nextAttemptAt)}` : ''}
-                        </p>
-                      )}
-                      {row.status === 'PENDING' && row.attempts === 0 && row.errors.length > 0 && (
-                        <p className="mx-auto mt-0.5 max-w-[240px] truncate text-xs text-slate-500" title={row.errors[0]}>
-                          {row.errors[0]}
-                        </p>
-                      )}
-                    </td>
-                    <td className="px-4 py-2 text-center">
-                      <span className="inline-flex items-center justify-center gap-1.5">
-                        <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => setDetail(row)} />
-                        {row.status === 'FAILED' && <RowActionButton icon={WarningCircle} label="Xem lỗi" tone="danger" onClick={() => setErrorDialog(row)} />}
-                        {canAct && (row.status === 'PENDING' || row.status === 'FAILED') && (
-                          <RowActionButton
-                            icon={PaperPlaneTilt}
-                            label={!sendEnabled ? 'Bật "Gửi đơn lên cổng" ở Cấu hình hệ thống để dùng' : row.status === 'FAILED' ? 'Gửi lại' : 'Gửi ngay'}
-                            tone="primary"
-                            disabled={!sendEnabled || busyId === row.id}
-                            onClick={() => act(row, row.status === 'FAILED' ? 'retry' : 'send')}
-                          />
-                        )}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <DataTable bare ariaLabel="Đơn thuốc gửi cổng quốc gia" columns={columns} rows={items} getRowKey={(row) => row.id} minWidth={860} />
             {listQuery.data && listQuery.data.total > items.length && (
               <div className="flex items-center justify-center gap-3 border-t border-slate-200 px-4 py-3 text-sm text-slate-600">
                 Đang xem {items.length} trên tổng số {listQuery.data.total} đơn

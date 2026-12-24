@@ -10,12 +10,14 @@ import { loadAllByCursor, PRINT_LOAD_PAGE_SIZE } from '../../../shared/print/loa
 import { REPORT_PRINT_ROW_CAP, type ReportPrintSpec } from '../../../shared/print/report-print-spec';
 import { Combobox } from '../../../shared/ui/Combobox';
 import { CollapsibleSearch } from '../../../shared/ui/CollapsibleSearch';
+import { DataTable, type DataTableColumn } from '../../../shared/ui/DataTable';
 import { dateRangeChip, DateRangeFilter, FilterChips, FilterField, FilterPopover } from '../../../shared/ui/FilterPopover';
 import { EmptyState } from '../../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../../shared/ui/ErrorBanner';
 import { InfiniteListFooter, InfiniteScrollTail } from '../../../shared/ui/InfiniteListFooter';
 import { ListLoadError } from '../../../shared/ui/ListLoadError';
 import { Skeleton } from '../../../shared/ui/Skeleton';
+import { TwoLineCell } from '../../../shared/ui/TwoLineCell';
 import { useDoctorsQuery } from '../../appointment/appointment.queries';
 import { ReportScopeControl } from '../../branch/ReportScopeControl';
 import type { ReportScopeState } from '../../branch/useReportScope';
@@ -30,14 +32,41 @@ import { getVietnamTodayDateString } from '../../appointment/schedule-grid.utils
 import { scopeText } from './PeriodReportTab';
 import { ReportActionBar } from '../ReportActionBar';
 
-/** Bảng theo mockup: STT, Ngày khám, Số lượt khám, Mã BN, Họ tên, Tuổi, Giới, [Chi nhánh], Chẩn đoán chính, Bác sĩ, Dịch vụ, Thành tiền, Xem. */
-function gridTemplate(multiBranch: boolean): string {
-  return ['44px', '84px', '130px', '120px', 'minmax(150px, 1.1fr)', '56px', '56px', ...(multiBranch ? ['minmax(110px, 0.7fr)'] : []), 'minmax(220px, 1.5fr)', 'minmax(130px, 0.9fr)', 'minmax(170px, 1.1fr)', '100px', '48px'].join(' ');
-}
+type VisitBookRow = Awaited<ReturnType<typeof getVisitBook>>['items'][number];
 
-const HEADERS_BEFORE_BRANCH = ['STT', 'Ngày khám', 'Số lượt khám', 'Mã bệnh nhân', 'Họ tên', 'Tuổi', 'Giới'];
-const HEADERS_AFTER_BRANCH = ['Chẩn đoán chính', 'Bác sĩ', 'Dịch vụ', 'Thành tiền', ''];
-const CENTER_COLUMNS = new Set(['STT', 'Ngày khám', 'Số lượt khám', 'Mã bệnh nhân', 'Tuổi', 'Giới']);
+/** Bảng trên màn hình gộp ô hai dòng cho vừa 1280px (#340); bản in và Excel vẫn đủ từng cột như sổ giấy. */
+function visitBookColumns(items: readonly VisitBookRow[], multiBranch: boolean): DataTableColumn<VisitBookRow>[] {
+  const order = new Map(items.map((r, i) => [r.encounterId, i + 1]));
+  return [
+    { key: 'index', header: 'STT', align: 'center', nowrap: true, cell: (r) => order.get(r.encounterId) },
+    { key: 'visit', header: 'Lượt khám', nowrap: true, cell: (r) => <TwoLineCell truncate={false} main={r.encounterNo} sub={`Ngày ${formatDayMonth(r.visitDate)}`} /> },
+    {
+      key: 'patient',
+      header: 'Bệnh nhân',
+      cell: (r) => <div className="w-40"><TwoLineCell truncate={false} main={r.patientName} sub={`${r.patientCode} · ${r.ageLabel} · ${GENDER_LABEL[r.gender] ?? r.gender}`} /></div>,
+    },
+    {
+      key: 'diagnosis',
+      header: 'Chẩn đoán chính · Bác sĩ',
+      widthClassName: 'w-[27%]',
+      truncate: true,
+      cell: (r) => <TwoLineCell strong={false} main={r.diagnosisCode ? `${r.diagnosisCode} ${r.diagnosisName ?? ''}` : '—'} sub={[r.doctorName, multiBranch ? r.branchName : null].filter(Boolean).join(' · ')} />,
+    },
+    { key: 'services', header: 'Dịch vụ', widthClassName: 'w-[17%]', truncate: true, cell: (r) => r.services.join('; ') },
+    { key: 'amount', header: 'Thành tiền', align: 'right', nowrap: true, cell: (r) => <span className="font-semibold">{formatVndPlain(r.amount)}</span> },
+    {
+      key: 'actions',
+      header: 'Thao tác',
+      align: 'right',
+      nowrap: true,
+      cell: (r) => (
+        <Link to={`/encounters/${r.encounterId}`} className="font-medium text-blue-700 hover:underline" aria-label={`Xem lượt khám ${r.encounterNo}`}>
+          Xem
+        </Link>
+      ),
+    },
+  ];
+}
 
 function DoctorFilter({ value, onChange }: { value: string; onChange: (id: string) => void }) {
   const doctors = useDoctorsQuery();
@@ -82,9 +111,6 @@ export function VisitBookTab({ scope }: { scope: ReportScopeState }) {
   const nextPageFailed = query.isFetchNextPageError;
   const fetchMore = () => void query.fetchNextPage();
   const sentinelRef = useInfiniteScrollSentinel({ enabled: (query.hasNextPage ?? false) && !query.isFetchingNextPage && !query.isError, onReach: fetchMore, watchKey: items.length });
-  const template = gridTemplate(multiBranch);
-  const headers = [...HEADERS_BEFORE_BRANCH, ...(multiBranch ? ['Chi nhánh'] : []), ...HEADERS_AFTER_BRANCH];
-  const minWidth = multiBranch ? 1440 : 1320;
 
   async function handleExport() {
     setExportError(null);
@@ -170,48 +196,16 @@ export function VisitBookTab({ scope }: { scope: ReportScopeState }) {
           description={hasFilter ? 'Đổi hoặc bỏ bớt bộ lọc, hoặc mở rộng khoảng ngày.' : 'Sổ khám chỉ gồm các lượt khám đã hoàn tất. Đổi khoảng ngày hoặc phạm vi chi nhánh.'}
         />
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-          <div className="scroll-hover min-h-0 flex-1 overflow-auto">
-            <div role="table" aria-label="Sổ khám bệnh" style={{ minWidth }}>
-              <div role="row" style={{ gridTemplateColumns: template }} className="sticky top-0 z-10 grid gap-x-3 border-b border-slate-100 bg-white px-4 py-2.5 text-[13px] font-semibold text-slate-600">
-                {headers.map((h, i) => (
-                  <div key={`${h}-${i}`} role="columnheader" className={h === 'Thành tiền' ? 'text-right' : CENTER_COLUMNS.has(h) ? 'text-center' : undefined}>
-                    {h}
-                  </div>
-                ))}
-              </div>
-              {items.map((r, i) => (
-                <div key={r.encounterId} role="row" style={{ gridTemplateColumns: template }} className="grid items-center gap-x-3 border-b border-slate-50 px-4 py-2.5 text-sm text-slate-800 hover:bg-slate-50">
-                  <div role="cell" className="text-center text-slate-600 tabular-nums">{i + 1}</div>
-                  <div role="cell" className="text-center font-medium">{formatDayMonth(r.visitDate)}</div>
-                  <div role="cell" className="text-center font-semibold text-slate-800">{r.encounterNo}</div>
-                  <div role="cell" className="text-center font-semibold text-slate-800">{r.patientCode}</div>
-                  <div role="cell" className="min-w-0 truncate font-semibold text-slate-900" title={r.patientName}>{r.patientName}</div>
-                  <div role="cell" className="text-center tabular-nums">{r.ageLabel}</div>
-                  <div role="cell" className="text-center">{GENDER_LABEL[r.gender] ?? r.gender}</div>
-                  {multiBranch && <div role="cell" className="min-w-0 truncate text-slate-700" title={r.branchName}>{r.branchName}</div>}
-                  <div role="cell" className="min-w-0 truncate" title={r.diagnosisCode ? `${r.diagnosisCode} ${r.diagnosisName ?? ''}` : undefined}>
-                    {r.diagnosisCode && (
-                      <>
-                        <span className="font-semibold">{r.diagnosisCode}</span> <span className="text-slate-700">{r.diagnosisName}</span>
-                      </>
-                    )}
-                  </div>
-                  <div role="cell" className="min-w-0 truncate text-slate-700" title={r.doctorName ?? undefined}>{r.doctorName ?? ''}</div>
-                  <div role="cell" className="min-w-0 truncate text-slate-700" title={r.services.join('; ')}>{r.services.join('; ')}</div>
-                  <div role="cell" className="text-right font-semibold tabular-nums text-slate-900">{formatVndPlain(r.amount)}</div>
-                  <div role="cell">
-                    <Link to={`/encounters/${r.encounterId}`} className="font-medium text-blue-700 hover:underline" aria-label={`Xem lượt khám ${r.encounterNo}`}>
-                      Xem
-                    </Link>
-                  </div>
-                </div>
-              ))}
-              <InfiniteScrollTail sentinelRef={sentinelRef} hasNextPage={query.hasNextPage ?? false} isFetchingNextPage={query.isFetchingNextPage} />
-            </div>
-          </div>
-          <InfiniteListFooter loaded={items.length} total={total} hasNextPage={query.hasNextPage ?? false} isFetchingNextPage={query.isFetchingNextPage} isLoadMoreError={nextPageFailed} onRetry={fetchMore} />
-        </div>
+        <DataTable
+          fill
+          ariaLabel="Sổ khám bệnh"
+          columns={visitBookColumns(items, multiBranch)}
+          rows={items}
+          getRowKey={(r) => r.encounterId}
+          minWidth={960}
+          tail={<InfiniteScrollTail sentinelRef={sentinelRef} hasNextPage={query.hasNextPage ?? false} isFetchingNextPage={query.isFetchingNextPage} />}
+          bottomBar={<InfiniteListFooter loaded={items.length} total={total} hasNextPage={query.hasNextPage ?? false} isFetchingNextPage={query.isFetchingNextPage} isLoadMoreError={nextPageFailed} onRetry={fetchMore} />}
+        />
       )}
     </div>
   );

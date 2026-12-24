@@ -11,11 +11,14 @@ import type {
 import { BoxedSection } from '../../shared/ui/BoxedSection';
 import { Button } from '../../shared/ui/Button';
 import { Combobox } from '../../shared/ui/Combobox';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { DateInput } from '../../shared/ui/DateInput';
 import { MoneyInput } from '../../shared/ui/MoneyInput';
 import { RecordFormNotice } from '../../shared/ui/RecordFormNotice';
+import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { TwoOptionToggle } from '../../shared/ui/TwoOptionToggle';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
 import { useSaveAttempt } from '../../shared/hooks/useSaveAttempt';
 import { formatVnd, percentOff } from '../../shared/format/currency';
@@ -256,6 +259,41 @@ function PackageForm({
     if (ok) onClose();
   }
 
+  const columns: DataTableColumn<(typeof rows)[number]>[] = [
+    { key: 'index', header: 'TT', align: 'center', widthClassName: 'w-12', cell: (row) => rows.indexOf(row) + 1 },
+    { key: 'name', header: 'Dịch vụ', cell: (row) => <TwoLineCell truncate={false} main={row.name} sub={[row.code, row.groupName].filter(Boolean).join(' · ')} /> },
+    { key: 'kind', header: 'Loại', nowrap: true, cell: (row) => (row.itemKind === 'EXAM_TYPE' ? 'Dịch vụ khám' : 'Dịch vụ KT') },
+    {
+      key: 'quantity',
+      header: 'SL',
+      align: 'center',
+      cell: (row) =>
+        readOnly ? (
+          row.quantity
+        ) : (
+          <input
+            aria-label={`Số lượng ${row.name}`}
+            inputMode="numeric"
+            value={row.quantity}
+            onChange={(e) => updateQuantity(rows.indexOf(row), Number(e.target.value.replace(/\D/g, '')))}
+            className="w-16 rounded-md border border-slate-300 px-2 py-1.5 text-center text-sm font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+          />
+        ),
+    },
+    { key: 'price', header: 'Giá lẻ', align: 'right', nowrap: true, cell: (row) => (row.unitPrice === null ? <span className="text-slate-500">Chưa có giá</span> : formatVnd(row.unitPrice)) },
+    ...(readOnly
+      ? []
+      : [
+          {
+            key: 'actions',
+            header: 'Thao tác',
+            align: 'right' as const,
+            nowrap: true,
+            cell: (row: (typeof rows)[number]) => <RowActionButton icon={Trash} label={`Xoá ${row.name} khỏi gói`} tone="danger" onClick={() => setRows((prev) => prev.filter((r) => r !== row))} />,
+          },
+        ]),
+  ];
+
   return (
     <form onSubmit={handleSubmit}>
       <fieldset disabled={readOnly} className="flex max-h-[72vh] min-w-0 flex-col gap-7 overflow-y-auto border-0 p-6 pt-7">
@@ -420,71 +458,16 @@ function PackageForm({
           )}
           <p className="mt-2 text-xs text-slate-500">Gói nhận Dịch vụ khám và Dịch vụ kỹ thuật. Không nhận thuốc/vật tư — những thứ đó trừ kho theo lô và phải có y lệnh của bác sĩ.</p>
 
-          <div className="mt-3 overflow-hidden rounded-lg border border-slate-200">
-            <div className="scroll-hover overflow-x-auto">
-              <table className="w-full min-w-[820px] border-collapse text-sm">
-                <thead>
-                  <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                    <th className="w-12 px-2 py-2.5 text-center">TT</th>
-                    <th className="w-32 px-2 py-2.5 text-center">Loại</th>
-                    <th className="w-28 px-2 py-2.5 text-center">Mã</th>
-                    <th className="px-2 py-2.5 text-center">Tên dịch vụ</th>
-                    <th className="w-36 px-2 py-2.5 text-center">Nhóm</th>
-                    <th className="w-20 px-2 py-2.5 text-center">SL</th>
-                    <th className="w-32 px-2 py-2.5 text-center">Giá lẻ</th>
-                    <th className="w-12 px-2 py-2.5" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.length === 0 && (
-                    <tr>
-                      <td colSpan={8} className="px-4 py-6 text-center font-medium italic text-slate-400">
-                        Chưa có dịch vụ nào trong gói
-                      </td>
-                    </tr>
-                  )}
-                  {rows.map((row, index) => (
-                    <tr key={`${row.itemKind}:${row.ref}`} className="border-b border-slate-100 last:border-0">
-                      <td className="px-2 py-2.5 text-center font-medium text-slate-600">{index + 1}</td>
-                      <td className="px-2 py-2.5 text-center">
-                        <span className="inline-block rounded bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">{row.itemKind === 'EXAM_TYPE' ? 'Dịch vụ khám' : 'Dịch vụ KT'}</span>
-                      </td>
-                      <td className="px-2 py-2.5 text-center font-semibold text-slate-800">{row.code}</td>
-                      <td className="px-2.5 py-2.5 text-left font-medium text-slate-900">{row.name}</td>
-                      <td className="px-2 py-2.5 text-center font-medium text-slate-600">{row.groupName ?? '—'}</td>
-                      <td className="px-2 py-1.5 text-center">
-                        {readOnly ? (
-                          <span className="font-medium text-slate-700">{row.quantity}</span>
-                        ) : (
-                          <input
-                            aria-label={`Số lượng ${row.name}`}
-                            inputMode="numeric"
-                            value={row.quantity}
-                            onChange={(e) => updateQuantity(index, Number(e.target.value.replace(/\D/g, '')))}
-                            className="w-14 rounded-md border border-slate-300 px-2 py-1.5 text-center text-sm font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                          />
-                        )}
-                      </td>
-                      <td className="px-2.5 py-2.5 text-right font-semibold tabular-nums text-slate-900">
-                        {row.unitPrice === null ? <span className="font-normal text-slate-400">Chưa có giá</span> : formatVnd(row.unitPrice)}
-                      </td>
-                      <td className="px-2 py-2.5 text-center">
-                        {!readOnly && (
-                          <button
-                            type="button"
-                            onClick={() => setRows((prev) => prev.filter((_, i) => i !== index))}
-                            aria-label={`Xoá ${row.name} khỏi gói`}
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-rose-50 text-rose-600 hover:bg-rose-100"
-                          >
-                            <Trash size={14} aria-hidden="true" />
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+          <div className="mt-3 overflow-hidden rounded-lg border border-slate-400">
+            <DataTable
+              bare
+              entry
+              ariaLabel="Dịch vụ trong gói"
+              columns={columns}
+              rows={rows}
+              getRowKey={(row) => `${row.itemKind}:${row.ref}`}
+              empty="Chưa có dịch vụ nào trong gói"
+            />
             <div className="flex items-center justify-end gap-7 border-t border-slate-200 bg-slate-50 px-4 py-2.5">
               <span className="text-[13px] font-semibold text-slate-700">Tổng {rows.length} dịch vụ</span>
               <span className="text-[15px] font-semibold tabular-nums text-slate-900">{formatVnd(retailTotal)}</span>

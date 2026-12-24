@@ -84,6 +84,10 @@ async function overflowX(page) {
   return page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 }
 
+/** Công ty để kiểm: UI_AUDIT_TENANT, mặc định công ty thử (không phụ thuộc `config.json` đang trỏ đâu). */
+const useTenant = (page) =>
+  page.route(/\/config\.json/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ apiBaseUrl: '', tenantId: process.env.UI_AUDIT_TENANT || '01a269a1-afaa-725a-af13-567938a5b813' }) }));
+
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
@@ -94,6 +98,7 @@ async function overflowX(page) {
     };
   });
   const page = await ctx.newPage();
+  await useTenant(page);
   const jsErrors = [];
   page.on('pageerror', (e) => jsErrors.push(e.message));
 
@@ -117,27 +122,30 @@ async function overflowX(page) {
 
     // ── Sổ khám bệnh ──
     // Mở rộng khoảng ngày để có dữ liệu thật của tenant dev.
-    await page.fill('#visit-book-from', '06/11/2025');
-    await page.fill('#visit-book-to', '05/11/2026');
+    const openFilter = () => page.getByRole('button', { name: /^Bộ lọc/ }).first().click();
+    await openFilter();
+    await page.fill('#visit-book-from', '01/01/2026');
+    await page.fill('#visit-book-to', '24/12/2026');
+    await page.getByRole('button', { name: 'Xong', exact: true }).click();
     await page.waitForLoadState('networkidle');
-    await page.locator('[role="table"][aria-label="Sổ khám bệnh"]').or(page.getByText(/Không có lượt khám nào/)).first().waitFor({ timeout: 20000 });
-    const hasRows = (await page.locator('[role="table"][aria-label="Sổ khám bệnh"] [role="row"]').count()) > 1;
+    await page.locator('table[aria-label="Sổ khám bệnh"]').or(page.getByText(/Không có lượt khám nào/)).first().waitFor({ timeout: 20000 });
+    const hasRows = (await page.locator('table[aria-label="Sổ khám bệnh"] tr').count()) > 1;
     check('Sổ khám bệnh có dữ liệu thật của tenant dev', hasRows);
     if (hasRows) {
-      const headers = (await page.locator('[role="table"][aria-label="Sổ khám bệnh"] [role="columnheader"]').allInnerTexts()).map((t) => t.trim());
-      check('cột bảng đúng mockup', ['STT', 'Ngày khám', 'Số lượt khám', 'Mã bệnh nhân', 'Họ tên', 'Tuổi', 'Giới'].every((h, i) => headers[i]?.toUpperCase() === h.toUpperCase()) && headers.some((h) => /Chẩn đoán chính/i.test(h)) && headers.some((h) => /Thành tiền/i.test(h)), headers.join(' | '));
+      const headers = (await page.locator('table[aria-label="Sổ khám bệnh"] th').allInnerTexts()).map((t) => t.trim());
+      check('bảng 7 cột ô hai dòng (#340)', ['STT', 'Lượt khám', 'Bệnh nhân', 'Chẩn đoán chính · Bác sĩ', 'Dịch vụ', 'Thành tiền', 'Thao tác'].every((h, i) => headers[i]?.toUpperCase() === h.toUpperCase()) && headers.some((h) => /Chẩn đoán chính/i.test(h)) && headers.some((h) => /Thành tiền/i.test(h)), headers.join(' | '));
       const footer = (await page.locator('text=/Đang hiển thị/').first().innerText()).replace(/\s+/g, ' ');
       check('chân bảng "Đang hiển thị X / Y dòng"', /Đang hiển thị \d[\d.]* \/ \d[\d.]* dòng/.test(footer), footer);
       const excelLabel = (await page.getByRole('button', { name: /Xuất Excel/ }).first().innerText()).replace(/\s+/g, ' ');
       check('nút Xuất Excel ghi số dòng như mockup', /Xuất Excel \(\d[\d.]* dòng\)/.test(excelLabel), excelLabel);
-      const firstRowLink = await page.locator('[role="table"][aria-label="Sổ khám bệnh"] a:has-text("Xem")').first().getAttribute('href');
+      const firstRowLink = await page.locator('table[aria-label="Sổ khám bệnh"] a:has-text("Xem")').first().getAttribute('href');
       check('link "Xem" trỏ tới lượt khám', /^\/encounters\/[0-9a-f-]{36}$/.test(firstRowLink || ''), firstRowLink);
       check('không có dòng chú thích duyệt mockup ("Cuộn để tải thêm")', (await page.locator('text=Cuộn để tải thêm').count()) === 0);
 
       const [download] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.getByRole('button', { name: /Xuất Excel/ }).first().click()]);
       const file = path.join(OUT, 'so-kham-benh.xlsx');
       await download.saveAs(file);
-      check('tải Excel Sổ khám bệnh thật', fs.statSync(file).size > 2000 && /so-kham-benh-2025-11-06-2026-11-05\.xlsx$/.test(download.suggestedFilename()), download.suggestedFilename());
+      check('tải Excel Sổ khám bệnh thật', fs.statSync(file).size > 2000 && /so-kham-benh-2026-01-01-2026-12-24\.xlsx$/.test(download.suggestedFilename()), download.suggestedFilename());
 
       await page.getByRole('button', { name: 'In' }).first().click();
       await page.waitForFunction(() => window.__printCalls > 0, null, { timeout: 30000 });
@@ -147,13 +155,16 @@ async function overflowX(page) {
       await page.screenshot({ path: path.join(OUT, 'so-kham-benh.png'), fullPage: false });
 
       // Lọc bác sĩ + tìm kiếm
-      await page.fill('#visit-book-q', 'zzzzkhongco');
+      const search = page.getByLabel('Tìm theo tên, mã bệnh nhân hoặc số điện thoại');
+      await search.first().click();
+      await page.locator('main input[type="search"], main input[type="text"]').first().fill('zzzzkhongco');
       await page.getByText('Không có lượt khám nào khớp bộ lọc').waitFor({ timeout: 15000 });
       check('lọc không khớp → trạng thái trống có hướng dẫn', true);
-      await page.fill('#visit-book-q', '');
-      await page.locator('[role="table"][aria-label="Sổ khám bệnh"]').first().waitFor({ timeout: 15000 });
+      await page.locator('main input[type="search"], main input[type="text"]').first().fill('');
+      await page.locator('table[aria-label="Sổ khám bệnh"]').first().waitFor({ timeout: 15000 });
 
       // Bộ lọc chẩn đoán: mở, tìm, chọn, bỏ lọc
+      await openFilter();
       await page.click('#visit-book-icd');
       await page.getByPlaceholder('Gõ mã ICD-10 hoặc tên bệnh...').fill('J06');
       await page.waitForSelector('button:has-text("J06")', { timeout: 15000 });
@@ -161,9 +172,10 @@ async function overflowX(page) {
       await page.waitForLoadState('networkidle');
       const icdLabel = (await page.locator('#visit-book-icd').innerText()).trim();
       check('chọn mã ICD-10 từ danh mục', /^J06/.test(icdLabel), icdLabel);
-      await page.getByRole('button', { name: 'Bỏ lọc chẩn đoán' }).click();
+      await page.getByRole('button', { name: 'Bỏ lọc chẩn đoán', exact: true }).click();
       await page.waitForLoadState('networkidle');
       check('bỏ lọc chẩn đoán về "Tất cả mã ICD-10"', (await page.locator('#visit-book-icd').innerText()).includes('Tất cả mã ICD-10'));
+      await page.getByRole('button', { name: 'Xong', exact: true }).click();
     }
 
     // ── Giờ cao điểm: dữ liệu giả lập đúng mockup ──
@@ -205,6 +217,7 @@ async function overflowX(page) {
     page.on('request', (r) => {
       if (/reports\/operations\/peak-hours\?/.test(r.url())) peakCalls += 1;
     });
+    await openFilter();
     await page.getByRole('button', { name: 'Tuỳ chọn' }).click();
     check('kỳ Tuỳ chọn hiện hai ô ngày', (await page.locator('#report-period-from').count()) === 1 && (await page.locator('#report-period-to').count()) === 1);
     await page.fill('#report-period-from', '30/09/2026');
@@ -273,6 +286,7 @@ async function overflowX(page) {
   // ── Phân quyền: lễ tân và bác sĩ không có quyền ──
   for (const user of ['rl.receptionist', 'rl.doctor']) {
     const p = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+    await useTenant(p);
     try {
       await login(p, user, '12345678');
       await p.goto(WEB + '/reports/operations');

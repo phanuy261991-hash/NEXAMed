@@ -3,12 +3,14 @@ import { Buildings, CalendarPlus, CheckCircle, PauseCircle, Plus } from '@phosph
 import { useNavigate } from 'react-router-dom';
 import { formatDateTimeVn } from '../../shared/format/time';
 import { Button } from '../../shared/ui/Button';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { SegmentedToggle } from '../../shared/ui/SegmentedToggle';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatCardRow } from '../../shared/ui/StatCard';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { formatDateVn, loginHostOf } from './platform-format';
 import { useTenantsQuery } from './platform.queries';
 
@@ -20,7 +22,6 @@ const STATUS_ITEMS = [
   { id: 'suspended', label: 'Tạm ngưng' },
 ] as const;
 
-const COLUMN_HEADERS = ['Công ty', 'Tên miền phụ', 'Liên hệ', 'Trạng thái', 'Tài khoản', 'Chi nhánh', 'Đăng nhập gần nhất', 'Thao tác'];
 
 /** Danh sách công ty khách hàng của khu quản trị nền tảng (docs/DECISIONS.md #237) — dải số đếm, tìm theo tên/mã/người liên hệ, lọc trạng thái. Chỉ số đếm vận hành, không có dữ liệu bệnh nhân. */
 export function TenantListPage() {
@@ -36,6 +37,40 @@ export function TenantListPage() {
 
   const query = useTenantsQuery({ q: debouncedQ, status });
   const data = query.data;
+
+  const columns: DataTableColumn<NonNullable<typeof data>['items'][number]>[] = [
+    { key: 'name', header: 'Công ty', cell: (tenant) => <TwoLineCell truncate={false} main={tenant.name} sub={`Mã ${tenant.code ?? '—'} · từ ${formatDateVn(tenant.createdAt)}`} /> },
+    { key: 'host', header: 'Tên miền phụ', cell: (tenant) => <span className="font-semibold text-blue-700">{loginHostOf(tenant.loginUrl) ?? '—'}</span> },
+    { key: 'contact', header: 'Liên hệ', cell: (tenant) => <TwoLineCell truncate={false} strong={false} main={tenant.contactName ?? '—'} sub={tenant.contactPhone} /> },
+    {
+      key: 'status',
+      header: 'Trạng thái',
+      align: 'center',
+      nowrap: true,
+      cell: (tenant) => <StatusBadge tone={tenant.status === 'active' ? 'success' : 'neutral'}>{tenant.status === 'active' ? 'Đang hoạt động' : 'Tạm ngưng'}</StatusBadge>,
+    },
+    { key: 'size', header: 'Quy mô', nowrap: true, cell: (tenant) => <TwoLineCell truncate={false} strong={false} main={`${tenant.activeUserCount} tài khoản`} sub={`${tenant.branchCount} chi nhánh`} /> },
+    { key: 'lastLogin', header: 'Đăng nhập gần nhất', align: 'center', nowrap: true, cell: (tenant) => <span className="tabular-nums">{tenant.lastLoginAt ? formatDateTimeVn(tenant.lastLoginAt) : '—'}</span> },
+    {
+      key: 'actions',
+      header: 'Thao tác',
+      align: 'right',
+      nowrap: true,
+      cell: (tenant) => (
+        <Button
+          type="button"
+          variant="secondary"
+          className="px-3 py-1"
+          onClick={(e) => {
+            e.stopPropagation();
+            navigate(`/tenants/${tenant.id}`);
+          }}
+        >
+          Xem
+        </Button>
+      ),
+    },
+  ];
 
   return (
     <div className="space-y-4">
@@ -86,55 +121,7 @@ export function TenantListPage() {
           description={debouncedQ || status !== 'all' ? 'Đổi từ khoá hoặc bộ lọc trạng thái.' : 'Chưa có công ty nào. Bấm "Thêm công ty" để tạo công ty đầu tiên.'}
         />
       ) : (
-        <div className="scroll-hover overflow-x-auto rounded-lg border border-slate-200 bg-white">
-          <table className="w-full min-w-[980px] text-sm">
-            <thead className="border-b-2 border-blue-600 bg-slate-100">
-              <tr>
-                {COLUMN_HEADERS.map((header) => (
-                  <th key={header} className="whitespace-nowrap px-3 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-slate-700">
-                    {header}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {data?.items.map((tenant) => (
-                <tr key={tenant.id} onClick={() => navigate(`/tenants/${tenant.id}`)} className="cursor-pointer hover:bg-slate-50">
-                  <td className="px-3 py-2.5 text-left">
-                    <p className="font-semibold text-slate-900">{tenant.name}</p>
-                    <p className="text-xs font-medium text-slate-500">
-                      Mã: <span className="font-semibold text-slate-800">{tenant.code ?? '—'}</span> · từ {formatDateVn(tenant.createdAt)}
-                    </p>
-                  </td>
-                  <td className="px-3 py-2.5 text-center font-semibold text-blue-700">{loginHostOf(tenant.loginUrl) ?? '—'}</td>
-                  <td className="px-3 py-2.5 text-left font-medium text-slate-900">
-                    {tenant.contactName ?? '—'}
-                    {tenant.contactPhone && <p className="text-xs font-medium text-slate-500">{tenant.contactPhone}</p>}
-                  </td>
-                  <td className="px-3 py-2.5 text-center">
-                    <StatusBadge tone={tenant.status === 'active' ? 'success' : 'neutral'}>{tenant.status === 'active' ? 'Đang hoạt động' : 'Tạm ngưng'}</StatusBadge>
-                  </td>
-                  <td className="px-3 py-2.5 text-center font-medium tabular-nums text-slate-900">{tenant.activeUserCount}</td>
-                  <td className="px-3 py-2.5 text-center font-medium tabular-nums text-slate-900">{tenant.branchCount}</td>
-                  <td className="whitespace-nowrap px-3 py-2.5 text-center font-medium tabular-nums text-slate-900">{tenant.lastLoginAt ? formatDateTimeVn(tenant.lastLoginAt) : '—'}</td>
-                  <td className="px-3 py-2.5 text-center">
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      className="px-3 py-1"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        navigate(`/tenants/${tenant.id}`);
-                      }}
-                    >
-                      Xem
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataTable ariaLabel="Danh sách công ty" columns={columns} rows={data?.items ?? []} getRowKey={(tenant) => tenant.id} onRowClick={(tenant) => navigate(`/tenants/${tenant.id}`)} minWidth={900} />
       )}
     </div>
   );

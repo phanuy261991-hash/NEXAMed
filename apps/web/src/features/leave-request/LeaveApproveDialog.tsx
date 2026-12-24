@@ -3,6 +3,7 @@ import { CalendarCheck } from '@phosphor-icons/react';
 import type { LeaveRequestItem } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
 import { Button } from '../../shared/ui/Button';
+import { DataTable } from '../../shared/ui/DataTable';
 import { ModalHeader } from '../../shared/ui/ModalHeader';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { formatClockTime } from '../../shared/format/time';
@@ -65,26 +66,26 @@ export function LeaveApproveDialog({ item, onClose, onDone }: { item: LeaveReque
                 <div className="text-sm font-semibold text-slate-800">
                   {affected.length} lịch hẹn trong khung nghỉ — sau khi duyệt sẽ chuyển sang &quot;Cần xử lý&quot; ở Lịch hẹn:
                 </div>
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase text-slate-800">
-                      <th className="px-3 py-2 text-center">Giờ</th>
-                      <th className="px-3 py-2 text-center">Bệnh nhân</th>
-                      <th className="px-3 py-2 text-center">SĐT</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {affected.map((a) => (
-                      <tr key={a.id}>
-                        <td className="px-3 py-2 text-center font-semibold tabular-nums text-brand-teal">
+                <DataTable
+                  ariaLabel="Lịch hẹn trong khung nghỉ"
+                  rows={affected}
+                  getRowKey={(a) => a.id}
+                  columns={[
+                    {
+                      key: 'time',
+                      header: 'Giờ',
+                      align: 'center',
+                      nowrap: true,
+                      cell: (a) => (
+                        <span className="font-semibold tabular-nums text-brand-teal">
                           {formatClockTime(a.scheduledAt)} – {formatClockTime(new Date(new Date(a.scheduledAt).getTime() + a.durationMinutes * 60_000).toISOString())}
-                        </td>
-                        <td className="px-3 py-2 font-medium">{a.fullName}</td>
-                        <td className="px-3 py-2 text-center tabular-nums">{a.phone}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                        </span>
+                      ),
+                    },
+                    { key: 'name', header: 'Bệnh nhân', cell: (a) => a.fullName },
+                    { key: 'phone', header: 'SĐT', align: 'center', nowrap: true, cell: (a) => <span className="tabular-nums">{a.phone}</span> },
+                  ]}
+                />
               </>
             ))}
           <p className="text-xs text-slate-500">Duyệt xong: không đặt lịch mới vào bác sĩ này trong khung nghỉ. Lịch đã có không tự huỷ.</p>

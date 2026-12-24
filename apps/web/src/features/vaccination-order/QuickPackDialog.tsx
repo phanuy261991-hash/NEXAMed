@@ -12,9 +12,10 @@ import { ModalHeader } from '../../shared/ui/ModalHeader';
 import { RecordFormNotice } from '../../shared/ui/RecordFormNotice';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { ENTRY_TABLE_HEAD_ROW_CLASS, entryCellClass } from '../../shared/ui/table-style';
 import { getVietnamTodayDateString } from '../appointment/schedule-grid.utils';
 import type { ProductNameLookup } from '../vaccine/useProductNameLookup';
-import { PriceLine, SALE_TH, SaleRowView } from '../vaccine/VaccinePackConsultTab';
+import { PriceLine, SaleRowView } from '../vaccine/VaccinePackConsultTab';
 import { buildSaleRequest, computeSalePrice, emptySaleForm, packRows, planSaleDates, rowsFromTemplate, templateFitsAge, validateSale, type SaleForm, type SaleRow } from '../vaccine/vaccine-pack-sale-form';
 import { useVaccinePackOtherDosesQuery, useVaccinePackSaleCatalogQuery } from '../vaccine/vaccine-pack-sale.queries';
 import { useQuickVaccinationPackMutation } from './vaccination-order.queries';
@@ -134,13 +135,13 @@ export function QuickPackDialog({
             <div className="scroll-hover max-h-[46vh] overflow-auto rounded-lg border border-slate-400">
               <table className="w-full min-w-[880px] border-collapse text-sm" aria-label="Các mũi trong gói tạo nhanh">
                 <thead>
-                  <tr className="border-b-2 border-blue-600 bg-slate-200 text-[13px] font-semibold text-slate-700">
-                    <th scope="col" className={`${SALE_TH} w-14 text-center`}>Chọn</th>
-                    <th scope="col" className={`${SALE_TH} w-[26%] text-left`}>Vắc-xin</th>
-                    <th scope="col" className={`${SALE_TH} text-left`}>Sản phẩm (hãng · nước SX)</th>
-                    <th scope="col" className={`${SALE_TH} w-24 text-center`}>Mũi</th>
-                    <th scope="col" className={`${SALE_TH} w-28 text-center`}>Lịch dự kiến</th>
-                    <th scope="col" className={`${SALE_TH} w-32 text-right`}>Đơn giá</th>
+                  <tr className={ENTRY_TABLE_HEAD_ROW_CLASS}>
+                    <th scope="col" className={entryCellClass('center', 'w-14')}>Chọn</th>
+                    <th scope="col" className={entryCellClass('left', 'w-[26%]')}>Vắc-xin</th>
+                    <th scope="col" className={entryCellClass('left')}>Sản phẩm (hãng · nước SX)</th>
+                    <th scope="col" className={entryCellClass('center', 'w-24')}>Mũi</th>
+                    <th scope="col" className={entryCellClass('center', 'w-28')}>Lịch dự kiến</th>
+                    <th scope="col" className={entryCellClass('right', 'w-32')}>Đơn giá</th>
                   </tr>
                 </thead>
                 <tbody>

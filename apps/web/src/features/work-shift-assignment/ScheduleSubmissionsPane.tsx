@@ -3,12 +3,14 @@ import { CalendarCheck, CaretLeft, CaretRight } from '@phosphor-icons/react';
 import type { ScheduleSubmissionItem } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
 import { Button } from '../../shared/ui/Button';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { ModalHeader } from '../../shared/ui/ModalHeader';
 import { ReasonConfirmDialog } from '../../shared/ui/ReasonConfirmDialog';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge, type StatusBadgeTone } from '../../shared/ui/StatusBadge';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { formatShortDateTimeVn } from '../../shared/format/time';
 import { ScheduleMonthGrid } from './ScheduleMonthGrid';
 import { addMonthsToMonthString, formatMinutesAsHours, formatMonthLabel } from './schedule-month';
@@ -113,6 +115,65 @@ export function ScheduleSubmissionsPane() {
     }
   }
 
+  const columns: DataTableColumn<(typeof items)[number]>[] = [
+    { key: 'user', header: 'Nhân viên', cell: (item) => <TwoLineCell truncate={false} main={item.userFullName} sub={item.departmentName} /> },
+    { key: 'month', header: 'Tháng', align: 'center', nowrap: true, cell: (item) => <span className="font-semibold tabular-nums text-brand-teal">{`${item.month.slice(5)}/${item.month.slice(0, 4)}`}</span> },
+    { key: 'shiftCount', header: 'Số ca', align: 'right', nowrap: true, cell: (item) => item.shiftCount },
+    { key: 'hours', header: 'Số giờ', align: 'right', nowrap: true, cell: (item) => formatMinutesAsHours(item.totalMinutes) },
+    ...(showStatusColumn
+      ? [
+          {
+            key: 'status',
+            header: 'Trạng thái',
+            align: 'center' as const,
+            cell: (item: (typeof items)[number]) => {
+              const badge = statusBadge(item);
+              return (
+                <>
+                  <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>
+                  {item.returnReason && (
+                    <div className="mx-auto mt-0.5 max-w-[200px] truncate text-[13px] text-slate-600" title={item.returnReason}>
+                      &quot;{item.returnReason}&quot;
+                    </div>
+                  )}
+                </>
+              );
+            },
+          },
+        ]
+      : []),
+    {
+      key: 'submittedAt',
+      header: 'Gửi lúc',
+      align: 'center',
+      nowrap: true,
+      cell: (item) => <span className="tabular-nums text-slate-700">{item.submittedAt ? formatShortDateTimeVn(item.submittedAt).replace(' ', ' · ') : '—'}</span>,
+    },
+    {
+      key: 'actions',
+      header: 'Thao tác',
+      align: 'right',
+      nowrap: true,
+      cell: (item) => (
+        <div className="flex justify-end gap-1.5">
+          <Button type="button" variant="secondary" className="px-3 py-1.5 text-xs" onClick={() => setViewing(item)}>
+            Xem lịch
+          </Button>
+          {item.status === 'SUBMITTED' && (
+            <>
+              <Button type="button" variant="success" className="px-3 py-1.5 text-xs" loading={approveMutation.isPending} onClick={() => void handleApprove(item)}>
+                Duyệt
+              </Button>
+              <Button type="button" variant="secondary" className="px-3 py-1.5 text-xs" onClick={() => setReturning(item)}>
+                Trả lại
+              </Button>
+            </>
+          )}
+        </div>
+      ),
+    },
+  ];
+
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex flex-shrink-0 flex-wrap items-center gap-2 px-1">
@@ -166,67 +227,7 @@ export function ScheduleSubmissionsPane() {
         />
       )}
       {listQuery.isSuccess && items.length > 0 && (
-        <div className="scroll-hover min-h-0 flex-1 overflow-auto rounded-lg border border-slate-200 bg-white shadow-sm">
-          <table className="w-full min-w-[820px] text-sm">
-            <thead className="sticky top-0 z-10">
-              <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                <th className="px-3 py-2.5 text-center">Nhân viên</th>
-                <th className="px-3 py-2.5 text-center">Tháng</th>
-                <th className="px-3 py-2.5 text-center">Số ca</th>
-                <th className="px-3 py-2.5 text-center">Số giờ</th>
-                {showStatusColumn && <th className="px-3 py-2.5 text-center">Trạng thái</th>}
-                <th className="px-3 py-2.5 text-center">Gửi lúc</th>
-                <th className="px-3 py-2.5 text-center">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {items.map((item) => {
-                const badge = statusBadge(item);
-                return (
-                  <tr key={item.id}>
-                    <td className="px-3 py-2.5 text-center font-medium">
-                      {item.userFullName}
-                      {item.departmentName && <div className="text-xs text-slate-500">{item.departmentName}</div>}
-                    </td>
-                    <td className="px-3 py-2.5 text-center font-semibold tabular-nums text-brand-teal">{item.month.slice(5)}/{item.month.slice(0, 4)}</td>
-                    <td className="px-3 py-2.5 text-center tabular-nums">{item.shiftCount}</td>
-                    <td className="px-3 py-2.5 text-center tabular-nums">{formatMinutesAsHours(item.totalMinutes)}</td>
-                    {showStatusColumn && (
-                      <td className="px-3 py-2.5 text-center">
-                        <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>
-                        {item.returnReason && (
-                          <div className="mx-auto mt-0.5 max-w-[200px] truncate text-[11px] text-slate-500" title={item.returnReason}>
-                            &quot;{item.returnReason}&quot;
-                          </div>
-                        )}
-                      </td>
-                    )}
-                    <td className="px-3 py-2.5 text-center text-xs font-medium tabular-nums text-slate-600">
-                      {item.submittedAt ? formatShortDateTimeVn(item.submittedAt).replace(' ', ' · ') : '—'}
-                    </td>
-                    <td className="px-3 py-2.5 text-center">
-                      <div className="flex justify-center gap-1.5">
-                        <Button type="button" variant="secondary" className="px-3 py-1.5 text-xs" onClick={() => setViewing(item)}>
-                          Xem lịch
-                        </Button>
-                        {item.status === 'SUBMITTED' && (
-                          <>
-                            <Button type="button" variant="success" className="px-3 py-1.5 text-xs" loading={approveMutation.isPending} onClick={() => void handleApprove(item)}>
-                              Duyệt
-                            </Button>
-                            <Button type="button" variant="secondary" className="px-3 py-1.5 text-xs" onClick={() => setReturning(item)}>
-                              Trả lại
-                            </Button>
-                          </>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <DataTable fill ariaLabel="Lịch nhân viên gửi" columns={columns} rows={items} getRowKey={(item) => item.id} minWidth={820} />
       )}
 
       {viewing && (

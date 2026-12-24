@@ -193,7 +193,7 @@ const PACKS = {
     check('Sổ tiêm: dòng đủ cột và badge', ['121 mũi', '22/12/2026 08:42', 'BN000412 · 14/06/2026', 'Phế cầu, mũi 1 Prevenar 13', 'PC26-0400 HSD 31/08/2027', 'Trong gói', 'Tiêm lẻ', 'Trần Thu Hà Quận 1', 'Đang theo dõi', 'Bình thường', 'Phản ứng nhẹ', 'Cần xử lý'].every((s) => t.includes(s)), t.slice(0, 600));
     await shot('mock-2');
     await sweep('mock-2', 'Sổ tiêm');
-    const scroller = page.locator('[role="table"][aria-label="Sổ tiêm chủng"]').locator('..');
+    const scroller = page.locator('table[aria-label="Sổ tiêm chủng"]').locator('..');
     failMore = true;
     await scroller.evaluate((e) => e.scrollTo(0, e.scrollHeight));
     await page.getByText('Không tải thêm được').waitFor({ timeout: 30000 });
@@ -205,7 +205,7 @@ const PACKS = {
       await page.waitForTimeout(400);
       await scroller.evaluate((e) => e.scrollTo(0, e.scrollHeight));
     }
-    check('Sổ tiêm: cuộn tải đủ 121 dòng', (await page.locator('[role="table"][aria-label="Sổ tiêm chủng"] [role="row"]').count()) === 122);
+    check('Sổ tiêm: cuộn tải đủ 121 dòng', (await page.locator('table[aria-label="Sổ tiêm chủng"] tr').count()) === 122);
     p = await print('in-2');
     check('In Sổ tiêm: A4 ngang, đủ 121 mũi, đủ cột', p.landscape === true && ['Sổ tiêm chủng', 'STTNgày giờBệnh nhânNgày sinhVắc-xin và mũiSố lôHạn dùngHình thứcĐiều dưỡngSau tiêm', 'Nguyễn Bảo An 120', 'Tổng 121 mũi'].every((s) => p.text.includes(s)), `${p.landscape} ${p.text.slice(0, 300)}`);
     await page.getByLabel('Tìm số lô, tên hoặc mã bệnh nhân').fill('PC26-0405');
@@ -262,7 +262,7 @@ const PACKS = {
         await tab(name);
         const m = await page.evaluate(() => {
           const root = document.querySelector('main:last-of-type') ?? document.body;
-          const cut = [...root.querySelectorAll('[role="cell"],[role="columnheader"]')].filter((e) => e.offsetParent && !e.closest('.print-area') && e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent.slice(0, 30));
+          const cut = [...root.querySelectorAll('[role="cell"],[role="columnheader"],td,th')].filter((e) => e.offsetParent && !e.closest('.print-area') && e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent.slice(0, 30));
           const bold = [...root.querySelectorAll('*')].filter((e) => e.offsetParent && !e.closest('.print-area') && Number(getComputedStyle(e).fontWeight) > 600).length;
           return { over: document.documentElement.scrollWidth - window.innerWidth, cut: cut.slice(0, 4), bold };
         });

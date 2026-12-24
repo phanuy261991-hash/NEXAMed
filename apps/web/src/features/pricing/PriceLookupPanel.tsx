@@ -66,7 +66,7 @@ export function PriceLookupPanel() {
 
   const data = lookup.data;
   return (
-    <section aria-label="Tra thử giá" className="flex w-[360px] flex-shrink-0 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white">
+    <section aria-label="Tra thử giá" className="flex w-[300px] flex-shrink-0 min-[1440px]:w-[360px] flex-col overflow-hidden rounded-lg border border-slate-200 bg-white">
       <div className="border-b border-slate-100 px-4 py-3">
         <h2 className="text-[14.5px] font-semibold text-slate-900">Tra thử giá</h2>
         <p className="mt-0.5 text-xs text-slate-500">Xem một mặt hàng vào một ngày sẽ được tính giá nào.</p>

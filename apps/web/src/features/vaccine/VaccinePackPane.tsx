@@ -18,6 +18,7 @@ import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { SaveFlashBanner } from '../../shared/ui/SaveFlashBanner';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { ENTRY_TABLE_HEAD_ROW_CLASS, entryCellClass } from '../../shared/ui/table-style';
 import { ToggleSwitch } from '../../shared/ui/ToggleSwitch';
 import { useHasPermission } from '../auth/usePermission';
 import { useProductNameLookup } from './useProductNameLookup';
@@ -49,8 +50,10 @@ const LABEL = 'mb-1.5 block text-sm font-semibold text-slate-800';
 const READONLY_BOX = 'flex min-h-[42px] items-center rounded-md border border-slate-200 bg-slate-50 px-3 text-[15px] tabular-nums text-slate-800';
 const numberInput = `${vaccineInputClassName} !w-20 flex-none text-center tabular-nums`;
 /** Bảng nhập liệu kẻ ô đầy đủ (`ui-guidelines.md` 9i). */
-const TH = 'border-r border-slate-300 px-3 py-2 text-left align-middle last:border-r-0';
-const TD = 'border-r border-slate-200 px-3 py-2 align-top last:border-r-0';
+const TH = entryCellClass('left');
+const TH_RIGHT = entryCellClass('right');
+const TD = entryCellClass('left', 'align-top');
+const TD_RIGHT = entryCellClass('right', 'align-top');
 
 type Selection = { kind: 'template'; id: string } | { kind: 'new' } | null;
 
@@ -353,13 +356,13 @@ function PackEditor({
         <div className="scroll-hover overflow-x-auto rounded-lg border border-slate-400">
           <table className="w-full min-w-[960px] border-collapse text-sm" aria-label="Các mũi trong gói">
             <thead>
-              <tr className="border-b-2 border-blue-600 bg-slate-200 text-[13px] font-semibold text-slate-700">
+              <tr className={ENTRY_TABLE_HEAD_ROW_CLASS}>
                 <th scope="col" className={TH}>Vắc-xin</th>
                 <th scope="col" className={TH}>Sản phẩm mặc định</th>
                 <th scope="col" className={`${TH} w-32`}>Mũi</th>
                 <th scope="col" className={`${TH} w-40`}>Mốc tiêm</th>
-                <th scope="col" className={`${TH} w-40 text-right`}>Đơn giá</th>
-                {canManage && <th scope="col" className={`${TH} w-14 text-right`}><span className="sr-only">Bỏ</span></th>}
+                <th scope="col" className={`${TH_RIGHT} w-40`}>Đơn giá</th>
+                {canManage && <th scope="col" className={`${TH_RIGHT} w-14`}><span className="sr-only">Bỏ</span></th>}
               </tr>
             </thead>
             <tbody>
@@ -405,11 +408,11 @@ function PackEditor({
                         '—'
                       )}
                     </td>
-                    <td className={`${TD} pt-4 text-right tabular-nums`}>
+                    <td className={`${TD_RIGHT} pt-4`}>
                       {!vaccine ? '—' : price.unitPrice === null ? <span className="text-amber-700">Chưa có giá</span> : `${price.priceIsFrom ? 'từ ' : ''}${formatVnd(price.unitPrice)}`}
                     </td>
                     {canManage && (
-                      <td className={`${TD} pt-3 text-right`}>
+                      <td className={`${TD_RIGHT} pt-3`}>
                         <RowActionButton icon={Trash} label={`Bỏ dòng ${index + 1} khỏi gói`} tone="danger" onClick={() => setForm((f) => ({ ...f, items: f.items.filter((r) => r.key !== row.key) }))} />
                       </td>
                     )}
@@ -439,7 +442,7 @@ function PackEditor({
             {summary.isEstimate && <span className="ml-1.5 font-normal text-slate-500">(tạm tính)</span>}
           </span>
           {canManage && (
-            <span className="flex flex-wrap gap-2">
+            <span className="flex flex-wrap gap-2 whitespace-nowrap">
               <Button type="button" variant="secondary" disabled={form.items.length >= MAX_VACCINE_PACK_ITEMS} onClick={() => setForm((f) => ({ ...f, items: [...f.items, emptyPackItemRow()] }))}>
                 <Plus size={16} weight="bold" aria-hidden="true" />
                 Thêm mũi vào gói

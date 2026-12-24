@@ -16,6 +16,8 @@ const WEB = process.env.UI_AUDIT_WEB || 'http://localhost:5173';
 const USER = process.env.UI_AUDIT_USER || 'dev.admin';
 const PASS = process.env.UI_AUDIT_PASS || 'Dev@12345';
 const OUT = process.env.UI_AUDIT_OUT || path.join(os.tmpdir(), 'price-list-import-check');
+/** Công ty để kiểm (kịch bản có ghi sổ nhớ ghép tên): mặc định công ty thử, không theo `config.json`. */
+const TENANT = process.env.UI_AUDIT_TENANT || '01a269a1-afaa-725a-af13-567938a5b813';
 const PSQL = process.env.PSQL || 'docker exec nexamed-postgres-1 psql -U nexamed -d nexamed -At -c';
 fs.mkdirSync(OUT, { recursive: true });
 const tag = Math.random().toString(36).slice(2, 7).toUpperCase();
@@ -45,13 +47,13 @@ async function buildFile(file, rows) {
 }
 
 (async () => {
-  const cfg = await (await fetch(WEB + '/config.json')).json().catch(() => ({}));
+  const cfg = { apiBaseUrl: '', tenantId: TENANT };
   const login = await api('/auth/login', { method: 'POST', json: { tenantId: cfg.tenantId, username: USER, password: PASS } });
   const token = login.data.accessToken;
   const tenant = cfg.tenantId;
 
-  const search = async (kind) => (await api(`/price-lists/items/search?q=a&kind=${kind}&limit=50`, { token })).data.items;
-  const exam = (await search('EXAM_TYPE'))[0];
+  const search = async (kind, q = 'a') => (await api(`/price-lists/items/search?q=${encodeURIComponent(q)}&kind=${kind}&limit=50`, { token })).data.items;
+  const exam = (await search('EXAM_TYPE'))[0] ?? (await search('EXAM_TYPE', 'khám'))[0];
   const drugs = await search('DRUG');
   const drug = drugs.find((d) => drugs.filter((x) => x.name === d.name).length === 1);
   check('có sẵn dịch vụ khám và thuốc ở công ty thử để dựng file', !!exam && !!drug, `${exam?.name} | ${drug?.name}`);
@@ -75,6 +77,7 @@ async function buildFile(file, rows) {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
   const page = await ctx.newPage();
+  await page.route(/\/config\.json/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ apiBaseUrl: '', tenantId: TENANT }) }));
   const jsErrors = [];
   page.on('pageerror', (e) => jsErrors.push(e.message));
   const dialog = () => page.locator('[role=dialog][aria-labelledby="excel-import-title"]');

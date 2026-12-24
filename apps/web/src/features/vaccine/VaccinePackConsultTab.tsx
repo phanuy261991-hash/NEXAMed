@@ -15,6 +15,7 @@ import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import { DateInput } from '../../shared/ui/DateInput';
 import { RecordFormNotice } from '../../shared/ui/RecordFormNotice';
 import { SegmentedToggle } from '../../shared/ui/SegmentedToggle';
+import { ENTRY_TABLE_HEAD_ROW_CLASS, entryCellClass } from '../../shared/ui/table-style';
 import { PrintButton } from '../../shared/print/PrintButton';
 import { getVietnamTodayDateString } from '../appointment/schedule-grid.utils';
 import { useAuthStore } from '../auth/auth.store';
@@ -54,8 +55,9 @@ import type { QuoteData } from './VaccinePackQuotePrintView';
 const LABEL = 'mb-1.5 block text-sm font-semibold text-slate-800';
 const HINT = 'mt-1 text-[13px] text-slate-500';
 /** Bảng nhập liệu kẻ ô đầy đủ (`ui-guidelines.md` 9i). */
-export const SALE_TH = 'border-r border-slate-300 px-3 py-2 align-middle last:border-r-0';
-const TD = 'border-r border-slate-200 px-3 py-2 align-middle last:border-r-0';
+const TD = entryCellClass('left');
+const TD_CENTER = entryCellClass('center');
+const TD_RIGHT = entryCellClass('right');
 const BUYER_MODES = [
   { id: 'PATIENT' as const, label: 'Đã có hồ sơ' },
   { id: 'NEW' as const, label: 'Khách mới (tạo hồ sơ)' },
@@ -290,13 +292,13 @@ export function VaccinePackConsultTab({
           <div className="scroll-hover overflow-x-auto rounded-lg border border-slate-400">
             <table className="w-full min-w-[880px] border-collapse text-sm" aria-label="Các mũi trong gói đang tư vấn">
               <thead>
-                <tr className="border-b-2 border-blue-600 bg-slate-200 text-[13px] font-semibold text-slate-700">
-                  <th scope="col" className={`${SALE_TH} w-14 text-center`}>Chọn</th>
-                  <th scope="col" className={`${SALE_TH} w-[26%] text-left`}>Vắc-xin</th>
-                  <th scope="col" className={`${SALE_TH} text-left`}>Sản phẩm (hãng · nước SX)</th>
-                  <th scope="col" className={`${SALE_TH} w-24 text-center`}>Mũi</th>
-                  <th scope="col" className={`${SALE_TH} w-28 text-center`}>Lịch dự kiến</th>
-                  <th scope="col" className={`${SALE_TH} w-32 text-right`}>Đơn giá</th>
+                <tr className={ENTRY_TABLE_HEAD_ROW_CLASS}>
+                  <th scope="col" className={entryCellClass('center', 'w-14')}>Chọn</th>
+                  <th scope="col" className={entryCellClass('left', 'w-[26%]')}>Vắc-xin</th>
+                  <th scope="col" className={entryCellClass('left')}>Sản phẩm (hãng · nước SX)</th>
+                  <th scope="col" className={entryCellClass('center', 'w-24')}>Mũi</th>
+                  <th scope="col" className={entryCellClass('center', 'w-28')}>Lịch dự kiến</th>
+                  <th scope="col" className={entryCellClass('right', 'w-32')}>Đơn giá</th>
                 </tr>
               </thead>
               <tbody>
@@ -446,16 +448,16 @@ export function SaleRowView({
   if (!row.selected) {
     return (
       <tr className={`${rowClass} text-slate-400`}>
-        <td className={`${TD} text-center`}>
+        <td className={TD_CENTER}>
           <input type="checkbox" checked={false} onChange={() => onChange({ selected: true })} aria-label={`Chọn lại ${vaccineName} mũi ${row.doseNo}`} className="h-4 w-4 accent-blue-600" />
         </td>
         <td className={TD}>
           <s>{vaccineName}</s>
         </td>
         <td className={TD}>Bỏ khỏi gói riêng</td>
-        <td className={`${TD} text-center`}>—</td>
-        <td className={`${TD} text-center`}>—</td>
-        <td className={`${TD} text-right tabular-nums`}>{formatVnd(0)}</td>
+        <td className={TD_CENTER}>—</td>
+        <td className={TD_CENTER}>—</td>
+        <td className={TD_RIGHT}>{formatVnd(0)}</td>
       </tr>
     );
   }
@@ -468,7 +470,7 @@ export function SaleRowView({
 
   return (
     <tr className={rowClass}>
-      <td className={`${TD} text-center`}>
+      <td className={TD_CENTER}>
         <input
           type="checkbox"
           checked
@@ -506,15 +508,15 @@ export function SaleRowView({
         <Combobox id={`sale-${row.key}-product`} value={row.drugId} options={productOptions} placeholder="Chọn sản phẩm" disabled={!vaccine} dense onChange={(v) => onChange({ drugId: v })} />
         {rowProductChanged(row, template) && <span className="mt-0.5 block text-[13px] text-amber-800">(đổi từ mẫu)</span>}
       </td>
-      <td className={`${TD} text-center`}>
+      <td className={TD_CENTER}>
         {row.fromTemplate ? (
           <span className="font-medium tabular-nums">{`${row.doseNo}/${doseCount || row.doseNo}`}</span>
         ) : (
           <Combobox id={`sale-${row.key}-dose`} value={row.doseNo === null ? '' : String(row.doseNo)} options={doseOptions} placeholder="Mũi" disabled={!vaccine} dense onChange={(v) => onChange({ doseNo: Number(v) })} />
         )}
       </td>
-      <td className={`${TD} text-center font-medium tabular-nums`}>{plannedDate ? formatDobDisplay(plannedDate) : '—'}</td>
-      <td className={`${TD} text-right font-medium tabular-nums`}>
+      <td className={`${TD_CENTER} font-medium tabular-nums`}>{plannedDate ? formatDobDisplay(plannedDate) : '—'}</td>
+      <td className={`${TD_RIGHT} font-medium`}>
         {product ? (
           product.unitPrice === null ? <span className="text-amber-700">Chưa có giá</span> : formatVnd(product.unitPrice)
         ) : from !== null ? (

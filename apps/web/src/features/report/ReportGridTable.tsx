@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useWindowedRows } from '../../shared/hooks/useWindowedRows';
+import { TABLE_FOOT_ROW_CLASS } from '../../shared/ui/table-style';
 
 /**
  * Bảng dài tự CUỘN ẢO (chỉ dựng các dòng đang nhìn thấy) khi vượt ngưỡng này, và phần dòng cuộn trong khung cao tối đa 65% màn hình nếu nơi gọi chưa giới hạn chiều cao.
@@ -10,7 +11,7 @@ const WINDOW_DEFAULT_HEIGHT_CLASS = 'max-h-[65vh]';
 const ROW_ESTIMATE_PX = 44;
 
 /**
- * Bảng lưới của báo cáo điều hành (mockup đã duyệt): đầu bảng chữ 13px đậm vừa, KHÔNG viết hoa (ui-guidelines mục 9f), nền trắng, dòng cách nhau bằng đường kẻ rất mảnh, dòng cộng nền xám nhạt. Đầu bảng và mọi dòng dùng CÙNG
+ * Bảng lưới của báo cáo điều hành (mockup đã duyệt): đầu bảng chữ 13px đậm vừa, KHÔNG viết hoa (ui-guidelines mục 9f), nền trắng, kẻ hàng `slate-200`, dòng cộng kẻ đậm phía trên (#340). Đầu bảng và mọi dòng dùng CÙNG
  * `gridTemplateColumns` và CÙNG khoảng cách cột nên luôn thẳng hàng (ui-guidelines mục 9). Hẹp hơn `minWidth` thì cuộn ngang trong khung. Nhận ô dạng `ReactNode` để nơi gọi tự tô màu/thanh tỉ lệ.
  */
 export interface ReportGridColumn {
@@ -62,7 +63,7 @@ export function ReportGridTable({
   const cell = (c: ReportGridColumn) => `${ALIGN_CLASS[c.align ?? 'left']}${c.indent ? ' pl-5' : ''}`;
   const windowed = rows.length > WINDOW_MIN_ROWS;
   const win = useWindowedRows(windowed ? rows.length : 0, ROW_ESTIMATE_PX);
-  const rowClass = 'grid items-center gap-x-3 border-b border-slate-50 px-4 py-2.5 text-sm text-slate-800';
+  const rowClass = 'grid items-center gap-x-3 border-b border-slate-200 px-4 py-2.5 text-sm text-slate-800';
   const cells = (row: ReactNode[]) =>
     row.map((value, i) => (
       <div key={i} role="cell" className={`min-w-0 ${cell(columns[i]!)}`}>
@@ -84,7 +85,7 @@ export function ReportGridTable({
             ))}
           </div>
         )}
-        <div role="row" style={{ gridTemplateColumns: template }} className="grid gap-x-3 border-b border-slate-100 px-4 py-2.5 text-[13px] font-semibold text-slate-800">
+        <div role="row" style={{ gridTemplateColumns: template }} className="grid gap-x-3 border-b border-slate-300 px-4 py-2.5 text-[13px] font-semibold text-slate-700">
           {columns.map((c) => (
             <div key={c.header} role="columnheader" className={cell(c)}>
               {c.headerNode ?? c.header}
@@ -112,7 +113,7 @@ export function ReportGridTable({
           )}
         </div>
         {footer && (
-          <div role="row" style={{ gridTemplateColumns: template }} className="grid items-center gap-x-3 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-900">
+          <div role="row" style={{ gridTemplateColumns: template }} className={`grid items-center gap-x-3 px-4 py-2.5 text-sm ${TABLE_FOOT_ROW_CLASS}`}>
             {footer.map((value, i) => (
               <div key={i} role="cell" className={cell(columns[i]!)}>
                 {value}
