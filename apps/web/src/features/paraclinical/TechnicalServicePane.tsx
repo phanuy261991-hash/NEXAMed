@@ -3,11 +3,13 @@ import { DownloadSimple, Eye, Flask, MagnifyingGlass, PencilSimple, Plus, Upload
 import type { TechnicalServiceItem, TechnicalServiceKind } from '@nexamed/shared';
 import { Button } from '../../shared/ui/Button';
 import { Combobox, type ComboboxOption } from '../../shared/ui/Combobox';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
 import { formatVnd } from '../../shared/format/currency';
 import { describeSaveError } from '../../shared/api/save-error';
@@ -18,11 +20,6 @@ import { exportTechnicalServices } from './paraclinical.api';
 import { useTechnicalServicesQuery } from './paraclinical.queries';
 import { TechnicalServiceFormDialog } from './TechnicalServiceFormDialog';
 import { TechnicalServiceImportDialog } from './TechnicalServiceImportDialog';
-
-// Tổng cột cố định + tên tối thiểu 150px ≈ 890px — vừa khung 1440px (trừ sidebar + khung nhóm) để cột Trạng thái/Thao tác không bị đẩy ra ngoài.
-const GRID_COLUMNS = '112px minmax(150px,1fr) 96px 112px 92px 100px 52px 96px 76px';
-const TABLE_MIN_WIDTH_PX = 890;
-const ROW_HEIGHT_PX = 60;
 
 const KIND_FILTERS: { key: TechnicalServiceKind | 'ALL'; label: string }[] = [
   { key: 'ALL', label: 'Tất cả' },
@@ -87,10 +84,71 @@ export function TechnicalServicePane() {
   const counts = query.data?.counts;
   const countOf = (key: TechnicalServiceKind | 'ALL') => (counts === undefined ? undefined : key === 'ALL' ? counts.total : counts[key]);
 
+  const columns: DataTableColumn<TechnicalServiceItem>[] = [
+    { key: 'code', header: 'Mã', align: 'center', nowrap: true, cell: (item) => <span className="font-semibold">{item.code}</span> },
+    {
+      key: 'name',
+      header: 'Tên dịch vụ',
+      widthClassName: 'w-[36%]',
+      cell: (item) => (
+        <TwoLineCell
+          truncate={false}
+          main={item.name}
+          sub={[item.categoryCode && (categoryName.get(item.categoryCode) ?? item.categoryCode), item.specimenTypeCode && `Mẫu: ${specimenName.get(item.specimenTypeCode) ?? item.specimenTypeCode}`].filter(Boolean).join(' · ')}
+        />
+      ),
+    },
+    {
+      key: 'place',
+      header: 'Nơi thực hiện',
+      cell: (item) => {
+        if (!item.isPerformedInHouse) return <StatusBadge tone="warning">Gửi ra ngoài</StatusBadge>;
+        return (
+          item.departmentName ?? (
+            <span title="Dịch vụ tự thực hiện nhưng chưa khai Khoa/Phòng — tài khoản giới hạn theo phòng sẽ không thấy dịch vụ này ở hàng đợi cận lâm sàng">
+              <StatusBadge tone="warning">Chưa khai phòng</StatusBadge>
+            </span>
+          )
+        );
+      },
+    },
+    {
+      key: 'price',
+      header: 'Giá hiện hành',
+      align: 'right',
+      nowrap: true,
+      cell: (item) => {
+        const first = item.currentPrices[0];
+        const extra = item.currentPrices.length - 1;
+        if (!first) return '—';
+        return (
+          <span className="font-semibold">
+            {formatVnd(first.amount)}
+            {extra > 0 && <span className="ml-1 text-xs text-slate-500">+{extra}</span>}
+          </span>
+        );
+      },
+    },
+    { key: 'indicators', header: 'Chỉ số', align: 'right', nowrap: true, cell: (item) => (item.indicatorCount > 0 ? item.indicatorCount : '—') },
+    { key: 'status', header: 'Trạng thái', align: 'center', nowrap: true, cell: (item) => <StatusBadge tone={item.isActive ? 'success' : 'neutral'}>{item.isActive ? 'Đang dùng' : 'Ngưng dùng'}</StatusBadge> },
+    {
+      key: 'actions',
+      header: 'Thao tác',
+      align: 'right',
+      nowrap: true,
+      cell: (item) => (
+        <div className="flex items-center justify-end gap-1.5">
+          <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={() => setDialog({ mode: 'view', id: item.id })} />
+          {canUpdate && <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={() => setDialog({ mode: 'edit', id: item.id })} />}
+        </div>
+      ),
+    },
+  ];
+
   return (
     <div className="flex h-full min-h-0 gap-3.5">
       <aside aria-label="Loại dịch vụ" className="flex w-52 flex-shrink-0 flex-col gap-0.5 rounded-lg border border-slate-200 bg-slate-50 p-2">
-        <h2 className="px-2 pb-2 pt-1 text-[10.5px] font-semibold uppercase tracking-wider text-slate-700">Loại dịch vụ</h2>
+        <h2 className="px-2 pb-2 pt-1 text-[13px] font-semibold text-slate-700">Loại dịch vụ</h2>
         {KIND_FILTERS.map((f) => {
           const active = kind === f.key;
           return (
@@ -111,8 +169,8 @@ export function TechnicalServicePane() {
       </aside>
 
       <section className="flex min-w-0 flex-1 flex-col gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="relative flex-1">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="relative min-w-40 flex-1">
             <MagnifyingGlass size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
             <input
               type="search"
@@ -124,7 +182,7 @@ export function TechnicalServicePane() {
             />
           </div>
           {hasCategories && (
-            <div className="w-52 flex-shrink-0">
+            <div className="w-44 flex-shrink-0">
               <label htmlFor="ts-filter-category" className="sr-only">
                 Lọc theo nhóm dịch vụ
               </label>
@@ -153,66 +211,48 @@ export function TechnicalServicePane() {
         {query.isError && <ErrorBanner message="Không tải được danh mục dịch vụ kỹ thuật." onRetry={() => query.refetch()} />}
         {categoryQuery.isError && <ErrorBanner message="Không tải được danh sách nhóm dịch vụ." onRetry={() => categoryQuery.refetch()} />}
 
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white">
-          <div className="scroll-hover min-h-0 flex-1 overflow-x-auto overflow-y-hidden">
-            <div className="flex h-full flex-col" style={{ minWidth: TABLE_MIN_WIDTH_PX }}>
-              <div
-                role="row"
-                className="grid flex-shrink-0 border-b-2 border-blue-600 bg-slate-100 text-center text-xs font-semibold uppercase tracking-wide text-slate-800"
-                style={{ gridTemplateColumns: GRID_COLUMNS }}
-              >
-                {['Mã', 'Tên dịch vụ', 'Nhóm', 'Nơi thực hiện', 'Mẫu bệnh phẩm', 'Giá hiện hành', 'Chỉ số', 'Trạng thái', 'Thao tác'].map((h) => (
-                  <div key={h} role="columnheader" className="whitespace-nowrap px-2 py-3">
-                    {h}
-                  </div>
-                ))}
+        <DataTable
+          ariaLabel="Danh sách dịch vụ kỹ thuật"
+          fill
+          columns={columns}
+          rows={items}
+          getRowKey={(item) => item.id}
+          tail={
+            <>
+              {query.isLoading && (
+                <div className="space-y-2 p-3">
+                  {Array.from({ length: 6 }).map((_, i) => (
+                    <Skeleton key={i} className="h-12 w-full" />
+                  ))}
+                </div>
+              )}
+              {!query.isLoading && items.length === 0 && !query.isError && (
+                <div className="p-6">
+                <EmptyState
+                  icon={Flask}
+                  title={isFiltering ? 'Không tìm thấy dịch vụ nào' : 'Chưa có dịch vụ kỹ thuật nào'}
+                  description={isFiltering ? 'Thử từ khoá khác hoặc bỏ lọc loại/nhóm dịch vụ.' : 'Thêm xét nghiệm, chẩn đoán hình ảnh hoặc thăm dò chức năng để bác sĩ chỉ định.'}
+                  action={
+                    canCreate && !isFiltering ? (
+                      <Button type="button" onClick={() => setDialog({ mode: 'create' })}>
+                        <Plus size={15} weight="bold" aria-hidden="true" />
+                        Thêm dịch vụ
+                      </Button>
+                    ) : undefined
+                  }
+                />
+                </div>
+              )}
+            </>
+          }
+          bottomBar={
+            counts !== undefined && items.length > 0 && (
+              <div className="flex-shrink-0 border-t border-slate-200 px-4 py-2 text-center text-xs text-slate-600">
+                Hiển thị {items.length} / {counts.total} dịch vụ
               </div>
-
-              <div role="table" aria-label="Danh sách dịch vụ kỹ thuật" className="scroll-hover min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-                {query.isLoading && (
-                  <div className="space-y-2 p-3">
-                    {Array.from({ length: 6 }).map((_, i) => (
-                      <Skeleton key={i} className="h-12 w-full" />
-                    ))}
-                  </div>
-                )}
-                {!query.isLoading && items.length === 0 && !query.isError && (
-                  <div className="p-6">
-                    <EmptyState
-                      icon={Flask}
-                      title={isFiltering ? 'Không tìm thấy dịch vụ nào' : 'Chưa có dịch vụ kỹ thuật nào'}
-                      description={isFiltering ? 'Thử từ khoá khác hoặc bỏ lọc loại/nhóm dịch vụ.' : 'Thêm xét nghiệm, chẩn đoán hình ảnh hoặc thăm dò chức năng để bác sĩ chỉ định.'}
-                      action={
-                        canCreate && !isFiltering ? (
-                          <Button type="button" onClick={() => setDialog({ mode: 'create' })}>
-                            <Plus size={15} weight="bold" aria-hidden="true" />
-                            Thêm dịch vụ
-                          </Button>
-                        ) : undefined
-                      }
-                    />
-                  </div>
-                )}
-                {items.map((item) => (
-                  <ServiceRow
-                    key={item.id}
-                    item={item}
-                    categoryName={item.categoryCode ? (categoryName.get(item.categoryCode) ?? item.categoryCode) : '—'}
-                    specimenName={item.specimenTypeCode ? (specimenName.get(item.specimenTypeCode) ?? item.specimenTypeCode) : '—'}
-                    canUpdate={canUpdate}
-                    onView={() => setDialog({ mode: 'view', id: item.id })}
-                    onEdit={() => setDialog({ mode: 'edit', id: item.id })}
-                  />
-                ))}
-              </div>
-            </div>
-          </div>
-          {counts !== undefined && items.length > 0 && (
-            <div className="flex-shrink-0 border-t border-slate-100 px-4 py-2 text-center text-xs text-slate-400">
-              Hiển thị {items.length} / {counts.total} dịch vụ
-            </div>
-          )}
-        </div>
+            )
+          }
+        />
       </section>
 
       {importOpen && <TechnicalServiceImportDialog onClose={() => setImportOpen(false)} />}
@@ -225,76 +265,6 @@ export function TechnicalServicePane() {
           onSwitchToEdit={(id) => setDialog({ mode: 'edit', id })}
         />
       )}
-    </div>
-  );
-}
-
-function ServiceRow({
-  item,
-  categoryName,
-  specimenName,
-  canUpdate,
-  onView,
-  onEdit,
-}: {
-  item: TechnicalServiceItem;
-  categoryName: string;
-  specimenName: string;
-  canUpdate: boolean;
-  onView: () => void;
-  onEdit: () => void;
-}) {
-  const first = item.currentPrices[0];
-  const extra = item.currentPrices.length - 1;
-  return (
-    <div
-      role="row"
-      className="grid items-center border-b border-slate-200 text-center text-sm"
-      style={{ gridTemplateColumns: GRID_COLUMNS, height: ROW_HEIGHT_PX }}
-    >
-      <div role="cell" className="px-2 font-semibold text-slate-800">
-        {item.code}
-      </div>
-      <div role="cell" className="min-w-0 truncate px-2.5 text-left font-medium text-slate-900" title={item.name}>
-        {item.name}
-      </div>
-      <div role="cell" className="px-2 font-medium text-slate-600">
-        {categoryName}
-      </div>
-      <div role="cell" className="px-2 font-medium text-slate-600">
-        {item.isPerformedInHouse ? (
-          (item.departmentName ?? (
-            <span title="Dịch vụ tự thực hiện nhưng chưa khai Khoa/Phòng — tài khoản giới hạn theo phòng sẽ không thấy dịch vụ này ở hàng đợi cận lâm sàng">
-              <StatusBadge tone="warning">Chưa khai phòng</StatusBadge>
-            </span>
-          ))
-        ) : (
-          <StatusBadge tone="warning">Gửi ra ngoài</StatusBadge>
-        )}
-      </div>
-      <div role="cell" className="px-2 font-medium text-slate-600">
-        {specimenName}
-      </div>
-      <div role="cell" className="px-2.5 text-right font-semibold text-slate-900">
-        {first ? (
-          <>
-            {formatVnd(first.amount)}
-            {extra > 0 && <span className="ml-1 text-[11px] font-semibold text-slate-400">+{extra}</span>}
-          </>
-        ) : (
-          <span className="font-normal text-slate-400">—</span>
-        )}
-      </div>
-      <div role="cell" className="px-2 font-medium text-slate-600">
-        {item.indicatorCount > 0 ? item.indicatorCount : '—'}
-      </div>
-      <div role="cell" className="px-2">
-        <StatusBadge tone={item.isActive ? 'success' : 'neutral'}>{item.isActive ? 'Đang dùng' : 'Ngưng dùng'}</StatusBadge>
-      </div>
-      <div role="cell" className="flex items-center justify-center gap-1.5 px-2">
-        <RowActionButton icon={Eye} label="Xem" tone="neutral" onClick={onView} />
-        {canUpdate && <RowActionButton icon={PencilSimple} label="Sửa" tone="primary" onClick={onEdit} />}
-      </div>
     </div>
   );
 }

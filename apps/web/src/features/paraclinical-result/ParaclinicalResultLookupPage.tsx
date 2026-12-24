@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Eye, Printer, ListMagnifyingGlass } from '@phosphor-icons/react';
 import type { ParaclinicalLookupRow, ParaclinicalLookupStatus } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
+import { useInfiniteScrollSentinel } from '../../shared/hooks/useInfiniteScrollSentinel';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { formatClockTime } from '../../shared/format/time';
 import { PrintButton } from '../../shared/print/PrintButton';
 import { Combobox } from '../../shared/ui/Combobox';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { DateInput } from '../../shared/ui/DateInput';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
@@ -14,6 +16,7 @@ import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { SegmentedToggle } from '../../shared/ui/SegmentedToggle';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { useAuthStore } from '../auth/auth.store';
 import { useHasPermission } from '../auth/usePermission';
 import { findCurrentBranch, hasMultipleBranches } from '../branch/branch-visibility';
@@ -25,12 +28,8 @@ import { useParaclinicalLookupQuery } from './paraclinical-result.queries';
 import { ParaclinicalResultQuickPrint } from './ParaclinicalResultQuickPrint';
 import { ParaclinicalResultViewDialog } from './ParaclinicalResultViewDialog';
 import { useCanViewResultContent } from './useCanViewResultContent';
-import { fixedTableMinWidth } from '../../shared/ui/grid-columns';
 import { CollapsibleSearch } from '../../shared/ui/CollapsibleSearch';
 import { FilterChips, FilterPopover } from '../../shared/ui/FilterPopover';
-
-const COLUMN_WIDTHS = [120, 190, null, 110, 140, 110, 150, 90] as const;
-const TABLE_MIN_WIDTH = fixedTableMinWidth(COLUMN_WIDTHS, 200); // cột Dịch vụ giữ tối thiểu 200px
 
 /**
  * Menu "Cận lâm sàng › Tra cứu kết quả" (docs/DECISIONS.md #232, mockup 14c đã duyệt): kết quả ĐÃ DUYỆT theo khoảng ngày (mặc định 7 ngày gần nhất), xem + in lại. Hai tab theo quyền — có
@@ -74,22 +73,8 @@ export function ParaclinicalResultLookupPage() {
   );
   const items = query.data?.pages.flatMap((p) => p.items) ?? [];
 
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const sentinelRef = useRef<HTMLDivElement>(null);
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = query;
-  useEffect(() => {
-    const root = scrollRef.current;
-    const sentinel = sentinelRef.current;
-    if (!root || !sentinel || !hasNextPage) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting) && !isFetchingNextPage) void fetchNextPage();
-      },
-      { root, rootMargin: '120px' },
-    );
-    observer.observe(sentinel);
-    return () => observer.disconnect();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage, items.length]);
+  const sentinelRef = useInfiniteScrollSentinel({ enabled: Boolean(hasNextPage) && !isFetchingNextPage, onReach: () => void fetchNextPage(), watchKey: items.length });
 
   const startPrint = useCallback((row: ParaclinicalLookupRow) => {
     setPrintError(null);
@@ -112,6 +97,57 @@ export function ParaclinicalResultLookupPage() {
   }
 
   const hasFilter = q !== '' || status !== '' || abnormalOnly;
+
+  const columns: DataTableColumn<ParaclinicalLookupRow>[] = [
+    { key: 'orderNo', header: 'Mã phiếu', align: 'center', nowrap: true, cell: (row) => <span className="font-semibold">{row.orderNo}</span> },
+    { key: 'patient', header: 'Bệnh nhân', widthClassName: 'w-[22%]', truncate: true, cell: (row) => <TwoLineCell main={row.patientName} sub={`${row.patientCode} · ${row.ageLabel || '—'} · ${genderShort(row.gender)}`} /> },
+    { key: 'services', header: 'Dịch vụ', widthClassName: 'w-[26%]', truncate: true, cell: (row) => <TwoLineCell strong={false} main={row.serviceNames.join(', ')} sub={`${row.serviceCount} dịch vụ ${group === 'lab' ? 'xét nghiệm' : 'CĐHA & thăm dò'}`} /> },
+    {
+      key: 'signed',
+      header: 'Thực hiện · Người duyệt',
+      cell: (row) => (
+        <div className="w-36">
+          <TwoLineCell strong={false} main={`${formatClockTime(row.signedAt)} ${formatDateStringVi(toVietnamDateString(row.signedAt))}`} sub={row.signedByName ?? '—'} />
+        </div>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Trạng thái',
+      align: 'center',
+      nowrap: true,
+      cell: (row) => {
+        const badge = lookupStatusBadge(row.status);
+        return <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>;
+      },
+    },
+    {
+      key: 'summary',
+      header: 'Kết quả',
+      align: 'center',
+      nowrap: true,
+      cell: (row) => {
+        const summary = lookupSummaryBadge(row.summary, row.abnormalCount);
+        return summary ? <StatusBadge tone={summary.tone}>{summary.label}</StatusBadge> : <span className="text-slate-400">—</span>;
+      },
+    },
+    {
+      key: 'actions',
+      header: 'Thao tác',
+      align: 'right',
+      nowrap: true,
+      cell: (row) => (
+        <div className="flex items-center justify-end gap-1.5">
+          {canViewContent && <RowActionButton icon={Eye} label="Xem kết quả" tone="primary" onClick={() => setViewing(row)} />}
+          <PrintButton
+            documentType={group === 'lab' ? 'LAB_RESULT' : 'IMAGING_RESULT'}
+            onPrint={() => startPrint(row)}
+            renderTrigger={({ onClick, disabled }) => <RowActionButton icon={Printer} label="In kết quả" tone="neutral" onClick={onClick} disabled={disabled} />}
+          />
+        </div>
+      ),
+    },
+  ];
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3 p-5">
@@ -171,74 +207,14 @@ export function ParaclinicalResultLookupPage() {
 
       {printError && <ErrorBanner message={printError} />}
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white">
-        <div ref={scrollRef} className="scroll-hover min-h-0 flex-1 overflow-auto">
-          <table className="w-full text-sm" style={{ minWidth: TABLE_MIN_WIDTH, tableLayout: 'fixed' }}>
-            <colgroup>
-              {COLUMN_WIDTHS.map((w, i) => (
-                <col key={i} style={w ? { width: w } : undefined} />
-              ))}
-            </colgroup>
-            <thead className="sticky top-0 z-10">
-              <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                <th className="px-3 py-2.5 text-center">Mã phiếu</th>
-                <th className="px-3 py-2.5 text-left">Bệnh nhân</th>
-                <th className="px-3 py-2.5 text-left">Dịch vụ</th>
-                <th className="px-3 py-2.5 text-center">Thực hiện lúc</th>
-                <th className="px-3 py-2.5 text-center">Người duyệt</th>
-                <th className="px-3 py-2.5 text-center">Trạng thái</th>
-                <th className="px-3 py-2.5 text-center">Kết quả</th>
-                <th className="px-3 py-2.5 text-center">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((row) => {
-                const statusBadge = lookupStatusBadge(row.status);
-                const summary = lookupSummaryBadge(row.summary, row.abnormalCount);
-                return (
-                  <tr key={row.key} className="h-[60px] border-b border-slate-100 hover:bg-slate-50">
-                    <td className="px-3 text-center font-semibold text-slate-800">{row.orderNo}</td>
-                    <td className="px-3 text-left">
-                      <div className="truncate font-semibold text-slate-900">{row.patientName}</div>
-                      <div className="truncate text-xs font-medium text-slate-500">
-                        {row.patientCode} · {row.ageLabel || '—'} · {genderShort(row.gender)}
-                      </div>
-                    </td>
-                    <td className="px-3 text-left">
-                      <div className="truncate font-medium text-slate-800" title={row.serviceNames.join(', ')}>
-                        {row.serviceNames.join(', ')}
-                      </div>
-                      <div className="text-xs font-medium text-slate-500">
-                        {row.serviceCount} dịch vụ {group === 'lab' ? 'xét nghiệm' : 'CĐHA & thăm dò'}
-                      </div>
-                    </td>
-                    <td className="px-3 text-center">
-                      <div className="font-medium tabular-nums text-slate-700">{formatClockTime(row.signedAt)}</div>
-                      <div className="text-xs font-medium tabular-nums text-slate-500">{formatDateStringVi(toVietnamDateString(row.signedAt))}</div>
-                    </td>
-                    <td className="px-3 text-center font-medium text-slate-700">
-                      <div className="truncate">{row.signedByName ?? '—'}</div>
-                    </td>
-                    <td className="px-3 text-center">
-                      <StatusBadge tone={statusBadge.tone}>{statusBadge.label}</StatusBadge>
-                    </td>
-                    <td className="px-3 text-center">{summary ? <StatusBadge tone={summary.tone}>{summary.label}</StatusBadge> : <span className="text-slate-400">—</span>}</td>
-                    <td className="px-3 text-center">
-                      <div className="flex items-center justify-center gap-1.5">
-                        {canViewContent && <RowActionButton icon={Eye} label="Xem kết quả" tone="primary" onClick={() => setViewing(row)} />}
-                        <PrintButton
-                          documentType={group === 'lab' ? 'LAB_RESULT' : 'IMAGING_RESULT'}
-                          onPrint={() => startPrint(row)}
-                          renderTrigger={({ onClick, disabled }) => <RowActionButton icon={Printer} label="In kết quả" tone="neutral" onClick={onClick} disabled={disabled} />}
-                        />
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-
+      <DataTable
+        ariaLabel="Danh sách kết quả cận lâm sàng"
+        fill
+        columns={columns}
+        rows={items}
+        getRowKey={(row) => row.key}
+        tail={
+          <>
           {query.isPending && (
             <div className="space-y-2 p-4">
               {Array.from({ length: 6 }).map((_, i) => (
@@ -265,9 +241,12 @@ export function ParaclinicalResultLookupPage() {
               {isFetchingNextPage ? 'Đang tải thêm…' : ' '}
             </div>
           )}
-        </div>
-        <div className="border-t border-slate-100 py-2.5 text-center text-xs font-medium text-slate-500">Cuộn xuống tự tải thêm · Mặc định 7 ngày gần nhất</div>
-      </div>
+          </>
+        }
+        bottomBar={
+          <div className="border-t border-slate-200 py-2.5 text-center text-xs font-medium text-slate-500">Cuộn xuống tự tải thêm · Mặc định 7 ngày gần nhất</div>
+        }
+      />
 
       <p className="text-xs font-medium text-slate-500">
         {branchName ? `Chỉ hiện kết quả của chi nhánh đang làm việc (${branchName}). ` : ''}Muốn xem kết quả bệnh nhân đã làm ở chi nhánh khác: mở hồ sơ bệnh nhân đó (tab Lịch sử khám, khối “Kết quả đã có”).

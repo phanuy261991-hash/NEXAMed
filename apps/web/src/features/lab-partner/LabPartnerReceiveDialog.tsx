@@ -6,11 +6,13 @@ import { formatVnd } from '../../shared/format/currency';
 import { formatShortDateTimeVn, toVnDateAndTime, vnDateAndTimeToIso } from '../../shared/format/time';
 import { Button } from '../../shared/ui/Button';
 import { DateInput } from '../../shared/ui/DateInput';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { ModalHeader } from '../../shared/ui/ModalHeader';
 import { ReasonConfirmDialog } from '../../shared/ui/ReasonConfirmDialog';
 import { SelectionCheckbox } from '../../shared/ui/SelectionCheckbox';
 import { TimeInput } from '../../shared/ui/TimeInput';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { useAuthStore } from '../auth/auth.store';
 import { validatePdfFile } from './lab-partner-send-model';
 import { useReceiveLabPartnerResultMutation, useRejectLabPartnerItemMutation } from './lab-partner.queries';
@@ -61,7 +63,6 @@ export function LabPartnerReceiveDialog({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose, rejecting]);
 
-  const grid = costVisible ? '34px 110px minmax(150px,1.3fr) minmax(170px,1.4fr) 120px 110px' : '34px 110px minmax(150px,1.3fr) minmax(170px,1.4fr) 120px';
   const allChecked = partnerRows.length > 0 && partnerRows.every((r) => checked.has(r.itemId));
 
   function toggle(id: string) {
@@ -117,9 +118,26 @@ export function LabPartnerReceiveDialog({
     for (const id of checked) await rejectMutation.mutateAsync({ itemId: id, body: { reason } });
   }
 
+  const columns: DataTableColumn<LabPartnerSentRow>[] = [
+    {
+      key: 'select',
+      header: <SelectionCheckbox checked={allChecked} onChange={() => setChecked(allChecked ? new Set() : new Set(partnerRows.map((r) => r.itemId)))} ariaLabel="Chọn tất cả mẫu của đối tác" />,
+      align: 'center',
+      widthClassName: 'w-12',
+      cell: (row) => <SelectionCheckbox checked={checked.has(row.itemId)} onChange={() => toggle(row.itemId)} ariaLabel={`Chọn mẫu ${row.tubeSid ?? row.orderNo}`} />,
+    },
+    { key: 'tube', header: 'Mã ống', align: 'center', nowrap: true, cell: (row) => <span className="font-semibold">{row.tubeSid ?? row.orderNo}</span> },
+    { key: 'patient', header: 'Bệnh nhân', widthClassName: 'w-[26%]', truncate: true, cell: (row) => <TwoLineCell main={row.patientName} sub={row.patientCode} /> },
+    { key: 'service', header: 'Dịch vụ', cell: (row) => row.serviceName },
+    { key: 'sentAt', header: 'Gửi lúc', align: 'center', nowrap: true, cell: (row) => formatShortDateTimeVn(row.sentAt) },
+    ...(costVisible
+      ? [{ key: 'cost', header: 'Giá trả', align: 'right', nowrap: true, cell: (row) => <span className="font-semibold">{row.unitCost !== null ? formatVnd(row.unitCost) : '—'}</span> } satisfies DataTableColumn<LabPartnerSentRow>]
+      : []),
+  ];
+
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/45 p-4" role="dialog" aria-modal="true" aria-label="Nhận kết quả từ đối tác">
-      <form onSubmit={(e) => void handleSubmit(e)} className="my-6 w-full max-w-205 rounded-lg bg-white p-5 shadow-xl">
+      <form onSubmit={(e) => void handleSubmit(e)} className="scroll-hover max-h-[calc(100vh-2rem)] w-full max-w-205 overflow-y-auto rounded-lg bg-white p-5 shadow-xl">
         <ModalHeader icon={DownloadSimple} title="Nhận kết quả từ đối tác" subtitle={first?.supplierName} onClose={onClose} />
 
         <input ref={fileRef} type="file" accept="application/pdf,.pdf" className="sr-only" aria-label="Tệp PDF kết quả" onChange={(e) => pickFile(e.target.files?.[0])} />
@@ -182,53 +200,14 @@ export function LabPartnerReceiveDialog({
 
         <div className="mt-4">
           <div className="mb-1 text-sm font-semibold text-slate-800">Tệp này là kết quả của</div>
-          <div className="overflow-x-auto rounded-lg border border-slate-200">
-            <div style={{ minWidth: costVisible ? 700 : 600 }}>
-              <div role="row" className="grid gap-x-2 border-b-2 border-blue-600 bg-slate-100 text-center text-xs font-semibold uppercase tracking-wide text-slate-800" style={{ gridTemplateColumns: grid }}>
-                <div role="columnheader" className="px-1 py-2.5">
-                  <SelectionCheckbox checked={allChecked} onChange={() => setChecked(allChecked ? new Set() : new Set(partnerRows.map((r) => r.itemId)))} ariaLabel="Chọn tất cả mẫu của đối tác" />
-                </div>
-                <div role="columnheader" className="px-1 py-2.5">
-                  Mã ống
-                </div>
-                <div role="columnheader" className="px-1 py-2.5">
-                  Bệnh nhân
-                </div>
-                <div role="columnheader" className="px-1 py-2.5">
-                  Dịch vụ
-                </div>
-                <div role="columnheader" className="px-1 py-2.5">
-                  Gửi lúc
-                </div>
-                {costVisible && (
-                  <div role="columnheader" className="px-1 py-2.5">
-                    Giá trả
-                  </div>
-                )}
-              </div>
-              <div role="table" aria-label="Các mẫu đã gửi cho đối tác">
-                {partnerRows.map((row) => (
-                  <div key={row.itemId} role="row" className="grid items-center gap-x-2 border-b border-slate-100 text-sm" style={{ gridTemplateColumns: grid }}>
-                    <div className="px-1 py-2 text-center">
-                      <SelectionCheckbox checked={checked.has(row.itemId)} onChange={() => toggle(row.itemId)} ariaLabel={`Chọn mẫu ${row.tubeSid ?? row.orderNo}`} />
-                    </div>
-                    <div className="px-1 py-2 text-center font-semibold tabular-nums text-slate-800">{row.tubeSid ?? row.orderNo}</div>
-                    <div className="min-w-0 px-1 py-2 text-left">
-                      <div className="truncate font-semibold text-slate-900" title={row.patientName}>
-                        {row.patientName}
-                      </div>
-                      <div className="text-[11.5px] text-slate-500">{row.patientCode}</div>
-                    </div>
-                    <div className="min-w-0 truncate px-1 py-2 text-left" title={row.serviceName}>
-                      {row.serviceName}
-                    </div>
-                    <div className="px-1 py-2 text-center tabular-nums text-slate-700">{formatShortDateTimeVn(row.sentAt)}</div>
-                    {costVisible && <div className="px-1 py-2 text-right font-semibold tabular-nums text-slate-900">{row.unitCost !== null ? formatVnd(row.unitCost) : '—'}</div>}
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+          <DataTable
+            ariaLabel="Các mẫu đã gửi cho đối tác"
+            columns={columns}
+            rows={partnerRows}
+            getRowKey={(row) => row.itemId}
+            minWidth={costVisible ? 700 : 600}
+          scrollClassName="max-h-[45vh]"
+          />
         </div>
 
         {error && (

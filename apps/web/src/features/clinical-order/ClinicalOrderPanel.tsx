@@ -8,6 +8,7 @@ import { RecordFormNotice } from '../../shared/ui/RecordFormNotice';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { NoticeRow } from '../../shared/ui/NoticeRow';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { ENTRY_TABLE_HEAD_ROW_CLASS, TABLE_HEAD_ROW_CLASS, bodyCellClass, bodyRowClass, entryCellClass, headCellClass } from '../../shared/ui/table-style';
 import { TwoOptionToggle } from '../../shared/ui/TwoOptionToggle';
 import { useSaveAttempt } from '../../shared/hooks/useSaveAttempt';
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
@@ -434,32 +435,31 @@ export function ClinicalOrderPanel({
           </div>
           <table className="w-full border-collapse text-sm">
             <thead>
-              <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                <th className="w-12 px-2 py-2.5 text-center">TT</th>
-                <th className="w-28 px-2 py-2.5 text-center">Mã</th>
-                <th className="px-2 py-2.5 text-center">Tên dịch vụ</th>
-                <th className="w-40 px-2 py-2.5 text-center">Nơi thực hiện</th>
-                <th className="w-20 px-2 py-2.5 text-center">SL</th>
-                <th className="w-32 px-2 py-2.5 text-center">Đơn giá</th>
-                <th className="w-32 px-2 py-2.5 text-center">Thành tiền</th>
-                <th className="w-12 px-2 py-2.5" />
+              <tr className={ENTRY_TABLE_HEAD_ROW_CLASS}>
+                <th scope="col" className={entryCellClass('center', 'w-12')}>TT</th>
+                <th scope="col" className={entryCellClass('left')}>Tên dịch vụ</th>
+                <th scope="col" className={entryCellClass('left', 'w-36')}>Nơi thực hiện</th>
+                <th scope="col" className={entryCellClass('center', 'w-20')}>SL</th>
+                <th scope="col" className={entryCellClass('right', 'w-28')}>Đơn giá</th>
+                <th scope="col" className={entryCellClass('right', 'w-28')}>Thành tiền</th>
+                <th className={entryCellClass('center', 'w-12')} />
               </tr>
             </thead>
             <tbody>
               {inHouseItems.map((item, index) => (
-                <tr key={item.key} className="border-b border-slate-100">
-                  <td className="px-2 py-2.5 text-center font-medium text-slate-600">{index + 1}</td>
-                  <td className="px-2 py-2.5 text-center font-semibold text-slate-800">{item.code}</td>
-                  <td className="px-2 py-2.5 text-left font-medium text-slate-900">
+                <tr key={item.key} className="border-b border-slate-200 last:border-0">
+                  <td className={entryCellClass('center', 'font-medium text-slate-600')}>{index + 1}</td>
+                  <td className={entryCellClass('left', 'font-medium text-slate-900')}>
                     {item.name}
                     {item.cancelled && (
                       <span className="ml-2 align-middle">
                         <StatusBadge tone="neutral">Đã huỷ</StatusBadge>
                       </span>
                     )}
+                    {item.code && <div className="text-[13px] text-slate-600">{item.code}</div>}
                   </td>
-                  <td className="px-2 py-2.5 text-center font-medium text-slate-600">{item.placeName ?? '—'}</td>
-                  <td className="px-2 py-1.5 text-center">
+                  <td className={entryCellClass('left', 'font-medium text-slate-600')}>{item.placeName ?? '—'}</td>
+                  <td className={entryCellClass('center')}>
                     {canEdit && !item.locked ? (
                       <input
                         aria-label={`Số lượng ${item.name}`}
@@ -472,9 +472,9 @@ export function ClinicalOrderPanel({
                       <span className="font-medium text-slate-700">{item.quantity}</span>
                     )}
                   </td>
-                  <td className="px-2.5 py-2.5 text-right font-medium tabular-nums text-slate-700">{item.unitPrice === null ? '—' : formatVnd(item.unitPrice)}</td>
-                  <td className="px-2.5 py-2.5 text-right font-semibold tabular-nums text-slate-900">{item.unitPrice === null ? '—' : formatVnd(item.unitPrice * item.quantity)}</td>
-                  <td className="px-2 py-2.5 text-center">
+                  <td className={entryCellClass('right', 'font-medium text-slate-700')}>{item.unitPrice === null ? '—' : formatVnd(item.unitPrice)}</td>
+                  <td className={entryCellClass('right', 'font-semibold text-slate-900')}>{item.unitPrice === null ? '—' : formatVnd(item.unitPrice * item.quantity)}</td>
+                  <td className={entryCellClass('center')}>
                     <RowTail locked={item.locked} canEdit={canEdit} label={item.name} onRemove={() => setDraft((p) => ({ ...p, items: p.items.filter((i) => i.key !== item.key) }))} />
                   </td>
                 </tr>
@@ -501,22 +501,22 @@ export function ClinicalOrderPanel({
           </div>
           <table className="w-full border-collapse text-sm">
             <thead>
-              <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                <th className="w-12 px-2 py-2.5 text-center">TT</th>
-                <th className="w-28 px-2 py-2.5 text-center">Mã</th>
-                <th className="px-2 py-2.5 text-center">Tên dịch vụ</th>
-                <th className="w-80 px-2 py-2.5 text-center">Ghi chú cho bệnh nhân</th>
-                <th className="w-12 px-2 py-2.5" />
+              <tr className={ENTRY_TABLE_HEAD_ROW_CLASS}>
+                <th scope="col" className={entryCellClass('center', 'w-12')}>TT</th>
+                <th scope="col" className={entryCellClass('center', 'w-28')}>Mã</th>
+                <th scope="col" className={entryCellClass('left')}>Tên dịch vụ</th>
+                <th scope="col" className={entryCellClass('left', 'w-80')}>Ghi chú cho bệnh nhân</th>
+                <th className={entryCellClass('center', 'w-12')} />
               </tr>
             </thead>
             <tbody>
               {externalItems.map((item, index) => (
-                <tr key={item.key} className="border-b border-slate-100">
-                  <td className="px-2 py-2.5 text-center font-medium text-slate-600">{index + 1}</td>
-                  <td className="px-2 py-2.5 text-center">
-                    {item.code ? <span className="font-semibold text-slate-800">{item.code}</span> : <span className="inline-block rounded bg-slate-100 px-2 py-0.5 text-[10.5px] font-semibold text-slate-600">Tự do</span>}
+                <tr key={item.key} className="border-b border-slate-200 last:border-0">
+                  <td className={entryCellClass('center', 'font-medium text-slate-600')}>{index + 1}</td>
+                  <td className={entryCellClass('center')}>
+                    {item.code ? <span className="font-semibold text-slate-800">{item.code}</span> : <span className="inline-block rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">Tự do</span>}
                   </td>
-                  <td className="px-2 py-2.5 text-left font-medium text-slate-900">
+                  <td className={entryCellClass('left', 'font-medium text-slate-900')}>
                     {item.name}
                     {item.cancelled && (
                       <span className="ml-2 align-middle">
@@ -524,7 +524,7 @@ export function ClinicalOrderPanel({
                       </span>
                     )}
                   </td>
-                  <td className="px-2 py-1.5">
+                  <td className={entryCellClass('left')}>
                     <input
                       aria-label={`Ghi chú cho bệnh nhân — ${item.name}`}
                       value={item.note}
@@ -535,7 +535,7 @@ export function ClinicalOrderPanel({
                       className={inputClassName}
                     />
                   </td>
-                  <td className="px-2 py-2.5 text-center">
+                  <td className={entryCellClass('center')}>
                     <RowTail locked={false} canEdit={canEdit} label={item.name} onRemove={() => setDraft((p) => ({ ...p, items: p.items.filter((i) => i.key !== item.key) }))} />
                   </td>
                 </tr>
@@ -559,28 +559,28 @@ export function ClinicalOrderPanel({
           </div>
           <table className="w-full border-collapse text-sm">
             <thead>
-              <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                <th className="px-2 py-2.5 text-center">Dịch vụ</th>
-                <th className="w-64 px-2 py-2.5 text-center">Lý do</th>
-                <th className="w-44 px-2 py-2.5 text-center">Người xác nhận</th>
-                <th className="w-36 px-2 py-2.5 text-center">Thời điểm</th>
-                <th className="w-32 px-2 py-2.5 text-center">Giá lúc chỉ định</th>
+              <tr className={TABLE_HEAD_ROW_CLASS}>
+                <th scope="col" className={headCellClass('left')}>Dịch vụ</th>
+                <th scope="col" className={headCellClass('left', 'w-64')}>Lý do</th>
+                <th scope="col" className={headCellClass('left', 'w-44')}>Người xác nhận</th>
+                <th scope="col" className={headCellClass('center', 'w-36')}>Thời điểm</th>
+                <th scope="col" className={headCellClass('right', 'w-32')}>Giá lúc chỉ định</th>
               </tr>
             </thead>
             <tbody>
               {declinedItems.map((item) => (
-                <tr key={item.id} className="border-b border-slate-100 text-slate-700">
-                  <td className="px-2 py-2.5 text-left font-medium text-slate-900">
+                <tr key={item.id} className={bodyRowClass({})}>
+                  <td className={bodyCellClass('left', 'font-medium text-slate-900')}>
                     {item.name}
                     {item.packageId !== null && <div className="text-[11.5px] font-semibold text-violet-700">Thuộc gói</div>}
                   </td>
-                  <td className="px-2 py-2.5 text-left">
+                  <td className={bodyCellClass('left')}>
                     <span className="font-medium text-slate-800">{item.declineReasonLabel ?? '—'}</span>
                     {item.declineNote && <div className="text-xs text-slate-500">{item.declineNote}</div>}
                   </td>
-                  <td className="px-2 py-2.5 text-center">{item.declinedByName ?? '—'}</td>
-                  <td className="px-2 py-2.5 text-center tabular-nums">{item.declinedAt ? formatShortDateTimeVn(item.declinedAt) : '—'}</td>
-                  <td className="px-2.5 py-2.5 text-right tabular-nums">{item.unitPrice === null ? '—' : formatVnd(item.unitPrice * item.quantity)}</td>
+                  <td className={bodyCellClass('left')}>{item.declinedByName ?? '—'}</td>
+                  <td className={bodyCellClass('center')}>{item.declinedAt ? formatShortDateTimeVn(item.declinedAt) : '—'}</td>
+                  <td className={bodyCellClass('right')}>{item.unitPrice === null ? '—' : formatVnd(item.unitPrice * item.quantity)}</td>
                 </tr>
               ))}
             </tbody>
@@ -658,31 +658,33 @@ function RowTail({ locked, canEdit, label, onRemove }: { locked: boolean; canEdi
 function PackageRowsView({ pkg, canEdit, onRemove }: { pkg: DraftPackage; canEdit: boolean; onRemove: () => void }) {
   return (
     <>
-      <tr className="border-b border-slate-100 bg-violet-50/40">
-        <td className="px-2 py-2.5 text-center">
+      <tr className="border-b border-slate-200 last:border-0 bg-violet-50/40">
+        <td className={entryCellClass('center')}>
           <Package size={15} weight="fill" className="mx-auto text-violet-600" aria-hidden="true" />
         </td>
-        <td className="px-2 py-2.5 text-center font-semibold text-slate-800">{pkg.code}</td>
-        <td className="px-2 py-2.5 text-left font-semibold text-slate-900">Gói: {pkg.name}</td>
-        <td className="px-2 py-2.5" />
-        <td className="px-2 py-2.5 text-center font-medium text-slate-700">1</td>
-        <td className="px-2.5 py-2.5 text-right font-medium tabular-nums text-slate-700">{formatVnd(pkg.unitPrice)}</td>
-        <td className="px-2.5 py-2.5 text-right font-semibold tabular-nums text-slate-900">{formatVnd(pkg.unitPrice)}</td>
-        <td className="px-2 py-2.5 text-center">
+        <td className={entryCellClass('left', 'font-semibold text-slate-900')}>
+          Gói: {pkg.name}
+          <div className="text-[13px] font-medium text-slate-600">{pkg.code}</div>
+        </td>
+        <td className={entryCellClass('left')} />
+        <td className={entryCellClass('center', 'font-medium text-slate-700')}>1</td>
+        <td className={entryCellClass('right', 'font-medium text-slate-700')}>{formatVnd(pkg.unitPrice)}</td>
+        <td className={entryCellClass('right', 'font-semibold text-slate-900')}>{formatVnd(pkg.unitPrice)}</td>
+        <td className={entryCellClass('center')}>
           <RowTail locked={pkg.locked} canEdit={canEdit} label={pkg.name} onRemove={onRemove} />
         </td>
       </tr>
       {pkg.children.map((child, i) => (
-        <tr key={`${pkg.key}-${i}`} className="border-b border-slate-100 text-slate-700">
-          <td className="px-2 py-1.5" />
-          <td className="px-2 py-1.5 text-center text-[13px]">{child.code ?? ''}</td>
-          <td className="px-2 py-1.5 pl-6 text-left text-[13px]">
+        <tr key={`${pkg.key}-${i}`} className="border-b border-slate-200 last:border-0 text-slate-700">
+          <td className={entryCellClass('left')} />
+          <td className={entryCellClass('left', 'pl-6 text-[13px]')}>
             {child.name}
+            {child.code && <span className="ml-1.5 text-slate-600">({child.code})</span>}
             <div className="text-[11.5px] font-semibold text-violet-700">Thuộc gói: {pkg.name}</div>
           </td>
-          <td className="px-2 py-1.5 text-center text-[13px]">{child.placeName ?? '—'}</td>
-          <td className="px-2 py-1.5 text-center text-[13px]">{child.quantity}</td>
-          <td colSpan={3} className="px-2 py-1.5 text-center text-xs text-slate-400">
+          <td className={entryCellClass('left', 'text-[13px]')}>{child.placeName ?? '—'}</td>
+          <td className={entryCellClass('center', 'text-[13px]')}>{child.quantity}</td>
+          <td colSpan={3} className={entryCellClass('center', 'text-[13px] text-slate-600')}>
             trong giá gói
           </td>
         </tr>

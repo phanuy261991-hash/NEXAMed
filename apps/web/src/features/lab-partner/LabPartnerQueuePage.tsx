@@ -8,12 +8,14 @@ import { formatShortDateTimeVn } from '../../shared/format/time';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { Button } from '../../shared/ui/Button';
 import { Combobox } from '../../shared/ui/Combobox';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { RowActionMenu } from '../../shared/ui/RowActionMenu';
 import { SelectionCheckbox } from '../../shared/ui/SelectionCheckbox';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { useHasPermission } from '../auth/usePermission';
 import { useLabPartnerEnabledQuery } from '../clinic/clinic.queries';
 import { formatWaitDuration, isLongWait } from '../paraclinical-result/paraclinical-result-labels';
@@ -38,16 +40,10 @@ const DONE_FILTERS: Array<{ key: DoneFilter; label: string }> = [
   { key: 'ALL', label: 'Tất cả' },
 ];
 
-const ROW_MIN_HEIGHT = 56;
-
-const pendingGrid = (selectable: boolean, cost: boolean) => `${selectable ? '34px ' : ''}120px minmax(150px,1.2fr) minmax(150px,1.2fr) 110px 120px ${cost ? 'minmax(190px,1.2fr)' : 'minmax(170px,1.2fr)'} 90px`;
-const sentGrid = (selectable: boolean, cost: boolean) => `${selectable ? '34px ' : ''}120px minmax(150px,1.2fr) minmax(150px,1.2fr) minmax(150px,1fr) 130px 130px 120px${cost ? ' 110px' : ''} 190px`;
-const doneGrid = (cost: boolean) => `120px minmax(150px,1.2fr) minmax(150px,1.2fr) minmax(140px,1fr) 120px 120px 110px 120px${cost ? ' 110px' : ''} 130px 150px`;
-
 /**
  * Hàng đợi "Gửi mẫu đối tác" (menu Cận lâm sàng, mockup màn 2–5, docs/DECISIONS.md #291): mẫu xét nghiệm đã lấy của dịch vụ cấu hình "Gửi đối tác" → chọn đối tác, áp giá trả → theo dõi hạn trả
  * → NHẬN kết quả PDF (một tệp cho nhiều dịch vụ, ghi nợ đối tác) → bác sĩ xem PDF và DUYỆT. Tab "Đã có kết quả" mặc định lọc "Chờ duyệt" để bác sĩ thấy việc cần làm trước.
- * Tự làm mới 30 giây. Bảng dạng lưới: dòng tiêu đề và dòng dữ liệu dùng CÙNG cột và CÙNG khoảng cách (ui-guidelines mục 14).
+ * Tự làm mới 30 giây.
  */
 export function LabPartnerQueuePage() {
   useBreadcrumb([{ label: 'Cận lâm sàng' }, { label: 'Gửi mẫu đối tác' }]);
@@ -131,7 +127,6 @@ export function LabPartnerQueuePage() {
       return next;
     });
 
-  const selectable = canSend;
   const selectableIds = pendingRows.filter((r) => r.options.length > 0).map((r) => r.itemId);
   const allSelected = selectableIds.length > 0 && selectableIds.every((id) => selected.has(id));
   const someSelected = selectableIds.some((id) => selected.has(id));
@@ -147,17 +142,243 @@ export function LabPartnerQueuePage() {
   }
 
   const activeQuery = tab === 'pending' ? pendingQuery : tab === 'sent' ? sentQuery : doneQuery;
-  const gridCost = costVisible;
-  const sentSelectable = canReceive;
-  const grid = tab === 'pending' ? pendingGrid(selectable, gridCost) : tab === 'sent' ? sentGrid(sentSelectable, gridCost) : doneGrid(gridCost);
-  const headers =
-    tab === 'pending'
-      ? [...(selectable ? [''] : []), 'Mã ống', 'Bệnh nhân', 'Dịch vụ', 'Loại mẫu', 'Lấy mẫu lúc', gridCost ? 'Đối tác gợi ý · giá trả' : 'Đối tác gợi ý', 'Chờ']
-      : tab === 'sent'
-        ? [...(sentSelectable ? [''] : []), 'Mã ống', 'Bệnh nhân', 'Dịch vụ', 'Đối tác', 'Gửi lúc', 'Hạn trả', 'Tình trạng', ...(gridCost ? ['Giá trả'] : []), 'Thao tác']
-        : ['Mã ống', 'Bệnh nhân', 'Dịch vụ', 'Đối tác', 'Gửi lúc', 'Nhận kết quả lúc', 'Thời gian trả', 'Chỉ số', ...(gridCost ? ['Giá trả'] : []), 'Duyệt', 'Thao tác'];
-  const minWidth = tab === 'pending' ? 1000 : tab === 'sent' ? (gridCost ? 1250 : 1130) : gridCost ? 1450 : 1340;
   const tabCount = (t: Tab): string => (counts ? String(counts[t]) : '');
+
+  const tail = (
+    <>
+      {activeQuery.isLoading && (
+        <div className="space-y-2 p-3">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Skeleton key={i} className="h-12 w-full" />
+          ))}
+        </div>
+      )}
+      {tab === 'pending' && !pendingQuery.isLoading && pendingRows.length === 0 && !pendingQuery.isError && (
+        <div className="p-6">
+          <EmptyState icon={Flask} title="Không có mẫu nào chờ gửi" description="Mẫu của dịch vụ “Gửi đối tác” sẽ tự xuất hiện ở đây sau khi kỹ thuật viên lấy mẫu." />
+        </div>
+      )}
+      {tab === 'sent' && !sentQuery.isLoading && sentRows.length === 0 && !sentQuery.isError && (
+        <div className="p-6">
+          <EmptyState icon={Flask} title="Chưa có mẫu nào đang chờ kết quả" description="Mẫu đã gửi cho đối tác sẽ hiện ở đây cho tới khi nhận được kết quả." />
+        </div>
+      )}
+      {tab === 'done' && !doneQuery.isLoading && doneRows.length === 0 && !doneQuery.isError && (
+        <div className="p-6">
+          <EmptyState
+            icon={Flask}
+            title={doneFilter === 'PENDING' ? 'Không có kết quả nào chờ duyệt' : 'Chưa có kết quả nào từ đối tác'}
+            description={doneFilter === 'PENDING' ? 'Kết quả đối tác gửi về sẽ hiện ở đây để bác sĩ xem và duyệt.' : 'Kết quả đã nhận từ đối tác sẽ hiện ở đây.'}
+          />
+        </div>
+      )}
+    </>
+  );
+  const bottomBar = (
+    <>
+      {tab === 'pending' && canSend && (
+        <div className="flex flex-shrink-0 flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-2.5">
+          <span className="text-sm text-slate-600">{selected.size > 0 ? `Đã chọn ${selected.size} mẫu.` : 'Tích các mẫu cần gửi rồi bấm “Gửi mẫu đi”.'}</span>
+          <Button type="button" disabled={selected.size === 0} onClick={() => setSendRows(pendingRows.filter((r) => selected.has(r.itemId)))}>
+            <PaperPlaneTiltIcon size={16} weight="bold" aria-hidden="true" />
+            Gửi mẫu đi ({selected.size})
+          </Button>
+        </div>
+      )}
+      {tab === 'sent' && canReceive && (
+        <div className="flex flex-shrink-0 flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-2.5">
+          <span className="text-sm text-slate-600">{selectedSent.size > 0 ? `Đã chọn ${selectedSent.size} mẫu.` : 'Tích các mẫu cùng đối tác để nhận chung một tệp kết quả.'}</span>
+          <Button type="button" disabled={selectedSent.size === 0} onClick={() => setReceiveRows({ rows: sentRows, ids: new Set(selectedSent) })}>
+            <DownloadSimple size={16} weight="bold" aria-hidden="true" />
+            Nhận kết quả ({selectedSent.size})
+          </Button>
+        </div>
+      )}
+      {tab === 'done' && (
+        <div className="flex-shrink-0 border-t border-slate-200 px-4 py-2 text-center text-xs text-slate-600">{doneRows.length > 0 ? `${doneRows.length} kết quả` : ''}</div>
+      )}
+    </>
+  );
+
+  const pendingColumns: DataTableColumn<LabPartnerPendingRow>[] = [
+    ...(canSend
+      ? [
+          {
+            key: 'select',
+            header: <SelectionCheckbox checked={allSelected} indeterminate={!allSelected && someSelected} onChange={() => setSelected(allSelected ? new Set() : new Set(selectableIds))} ariaLabel="Chọn tất cả mẫu chờ gửi" />,
+            align: 'center',
+            widthClassName: 'w-12',
+            cell: (row) => row.options.length > 0 && <SelectionCheckbox checked={selected.has(row.itemId)} onChange={() => toggleIn(setSelected, row.itemId)} ariaLabel={`Chọn mẫu ${row.tubeSid ?? row.orderNo}`} />,
+          } satisfies DataTableColumn<LabPartnerPendingRow>,
+        ]
+      : []),
+    { key: 'tube', header: 'Mã ống', align: 'center', nowrap: true, cell: (row) => <TwoLineCell main={row.tubeSid ?? '—'} sub={row.orderNo} /> },
+    {
+      key: 'patient',
+      header: 'Bệnh nhân',
+      cell: (row) => (
+        <div className="w-36">
+          <TwoLineCell main={row.patientName} sub={row.patientCode} />
+        </div>
+      ),
+    },
+    { key: 'service', header: 'Dịch vụ · Loại mẫu', cell: (row) => <TwoLineCell truncate={false} strong={false} main={row.serviceName} sub={row.specimenName} /> },
+    {
+      key: 'collected',
+      header: 'Lấy mẫu lúc',
+      cell: (row) => (
+        <div className="w-28">
+          <TwoLineCell strong={false} main={row.collectedAt ? formatShortDateTimeVn(row.collectedAt) : '—'} sub={row.collectedByName} />
+        </div>
+      ),
+    },
+    {
+      key: 'partner',
+      header: costVisible ? 'Đối tác gợi ý · Giá trả' : 'Đối tác gợi ý',
+      widthClassName: 'w-[20%]',
+      truncate: true,
+      cell: (row) => {
+        const suggested = defaultOptionOf(row);
+        if (!suggested) {
+          return (
+            <span className="flex items-center gap-1 text-[13px] font-semibold text-amber-700">
+              <Warning size={14} weight="fill" aria-hidden="true" />
+              Chưa cấu hình đối tác
+            </span>
+          );
+        }
+        return <TwoLineCell strong={false} main={suggested.supplierName} sub={`${row.options.length > 1 ? `${row.options.length} đối tác có giá` : 'Một đối tác'}${costVisible && suggested.amount !== null ? ` · ${formatVnd(suggested.amount)}` : ''}`} />;
+      },
+    },
+    {
+      key: 'wait',
+      header: 'Chờ',
+      align: 'center',
+      nowrap: true,
+      cell: (row) => (!row.collectedAt ? '—' : isLongWait(row.collectedAt) ? <StatusBadge tone="danger">{formatWaitDuration(row.collectedAt)}</StatusBadge> : formatWaitDuration(row.collectedAt)),
+    },
+  ];
+  const sentColumns: DataTableColumn<LabPartnerSentRow>[] = [
+    ...(canReceive
+      ? [
+          {
+            key: 'select',
+            header: <SelectionCheckbox checked={allSentSelected} onChange={() => setSelectedSent(allSentSelected ? new Set() : new Set(sentIds))} ariaLabel="Chọn tất cả mẫu đã gửi" />,
+            align: 'center',
+            widthClassName: 'w-12',
+            cell: (row) => <SelectionCheckbox checked={selectedSent.has(row.itemId)} onChange={() => toggleIn(setSelectedSent, row.itemId)} ariaLabel={`Chọn mẫu ${row.tubeSid ?? row.orderNo}`} />,
+          } satisfies DataTableColumn<LabPartnerSentRow>,
+        ]
+      : []),
+    { key: 'tube', header: 'Mã ống', align: 'center', nowrap: true, cell: (row) => <TwoLineCell main={row.tubeSid ?? row.orderNo} sub={row.dispatchNo} /> },
+    {
+      key: 'patient',
+      header: 'Bệnh nhân',
+      cell: (row) => (
+        <div className="w-36">
+          <TwoLineCell main={row.patientName} sub={row.patientCode} />
+        </div>
+      ),
+    },
+    {
+      key: 'service',
+      header: costVisible ? 'Dịch vụ · Đối tác · Giá trả' : 'Dịch vụ · Đối tác',
+      cell: (row) => <TwoLineCell truncate={false} strong={false} main={row.serviceName} sub={`${row.supplierName}${costVisible && row.unitCost !== null ? ` · ${formatVnd(row.unitCost)}` : ''}`} />,
+    },
+    {
+      key: 'sentAt',
+      header: 'Gửi lúc',
+      cell: (row) => (
+        <div className="w-28">
+          <TwoLineCell strong={false} main={formatShortDateTimeVn(row.sentAt)} sub={row.sentByName} />
+        </div>
+      ),
+    },
+    {
+      key: 'due',
+      header: 'Hạn trả',
+      align: 'center',
+      nowrap: true,
+      cell: (row) => (
+        <>
+          {row.overdue ? <StatusBadge tone="danger">Quá hạn</StatusBadge> : <StatusBadge tone="warning">Chờ kết quả</StatusBadge>}
+          <div className={`mt-0.5 text-[13px] ${row.overdue ? 'font-semibold text-rose-600' : 'text-slate-600'}`}>{row.dueAt ? formatShortDateTimeVn(row.dueAt) : '—'}</div>
+        </>
+      ),
+    },
+    {
+      key: 'actions',
+      header: 'Thao tác',
+      align: 'right',
+      nowrap: true,
+      cell: (row) =>
+        canReceive && (
+          <div className="flex items-center justify-end gap-1.5">
+            <Button type="button" className="whitespace-nowrap px-3" onClick={() => setReceiveRows({ rows: sentRows, ids: new Set([row.itemId]) })}>
+              Nhận kết quả
+            </Button>
+            <RowActionMenu
+              label={`Thao tác khác của mẫu ${row.tubeSid ?? row.orderNo}`}
+              items={[{ key: 'reject', label: 'Đối tác không nhận mẫu', description: 'Mẫu về “Chờ gửi”, lần gửi này không tính tiền', icon: <Prohibit size={15} weight="bold" aria-hidden="true" />, danger: true, onClick: () => setRejectRow(row) }]}
+            />
+          </div>
+        ),
+    },
+  ];
+  const doneColumns: DataTableColumn<LabPartnerDoneRow>[] = [
+    { key: 'tube', header: 'Mã ống', align: 'center', nowrap: true, cell: (row) => <TwoLineCell main={row.tubeSid ?? row.orderNo} sub={row.dispatchNo} /> },
+    {
+      key: 'patient',
+      header: 'Bệnh nhân',
+      cell: (row) => (
+        <div className="w-28">
+          <TwoLineCell main={row.patientName} sub={row.patientCode} />
+        </div>
+      ),
+    },
+    {
+      key: 'service',
+      header: costVisible ? 'Dịch vụ · Đối tác · Giá trả' : 'Dịch vụ · Đối tác',
+      cell: (row) => <TwoLineCell truncate={false} strong={false} main={row.serviceName} sub={`${row.supplierName}${costVisible && row.unitCost !== null ? ` · ${formatVnd(row.unitCost)}` : ''}`} />,
+    },
+    {
+      key: 'receivedAt',
+      header: 'Gửi · Nhận kết quả',
+      cell: (row) => (
+        <div className="w-44">
+          Nhận {formatShortDateTimeVn(row.receivedAt)}
+          <div className="truncate text-[13px] text-slate-600" title={row.receivedByName ?? undefined}>
+            {row.receivedByName}
+          </div>
+          <div className="text-[13px] text-slate-600">Gửi {formatShortDateTimeVn(row.sentAt)}</div>
+          <div className={`text-[13px] ${row.late ? 'font-semibold text-rose-600' : 'text-slate-600'}`}>{`Trả sau ${formatWaitDuration(row.sentAt, new Date(row.receivedAt).getTime())}${row.late ? ' · Quá hạn' : ''}`}</div>
+        </div>
+      ),
+    },
+    {
+      key: 'state',
+      header: 'Chỉ số · Duyệt',
+      align: 'center',
+      nowrap: true,
+      cell: (row) => (
+        <div className="flex flex-col items-center gap-1">
+          <StatusBadge tone={indicatorSummaryBadge(row.indicators).tone}>{indicatorSummaryBadge(row.indicators).label}</StatusBadge>
+          {row.approval === 'APPROVED' ? <StatusBadge tone="success">Đã duyệt</StatusBadge> : <StatusBadge tone="warning">Chờ duyệt</StatusBadge>}
+        </div>
+      ),
+    },
+    {
+      key: 'actions',
+      header: 'Thao tác',
+      align: 'right',
+      nowrap: true,
+      cell: (row) => (
+        <Button type="button" variant={row.approval === 'PENDING' && canApprove ? 'primary' : 'secondary'} className="whitespace-nowrap px-3" onClick={() => setResultItemId(row.itemId)}>
+          {row.approval === 'PENDING' && canApprove ? 'Xem và duyệt' : 'Xem PDF'}
+        </Button>
+      ),
+    },
+  ];
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3 px-6 pb-5 pt-4">
@@ -177,7 +398,7 @@ export function LabPartnerQueuePage() {
               >
                 {t.label} {tabCount(t.key)}
                 {t.key === 'done' && canApprove && (counts?.awaitingApproval ?? 0) > 0 && (
-                  <span className="ml-1.5 rounded-full bg-emerald-500 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">{counts?.awaitingApproval} chờ duyệt</span>
+                  <span className="ml-1.5 rounded-full bg-emerald-500 px-1.5 py-0.5 text-[11px] font-semibold leading-none text-white">{counts?.awaitingApproval} chờ duyệt</span>
                 )}
               </button>
             );
@@ -237,169 +458,15 @@ export function LabPartnerQueuePage() {
       )}
       {activeQuery.isError && <ErrorBanner message="Không tải được danh sách gửi mẫu đối tác." onRetry={() => void activeQuery.refetch()} />}
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-        <div className="scroll-hover min-h-0 flex-1 overflow-auto">
-          <div className="flex min-h-full flex-col" style={{ minWidth }}>
-            <div role="row" className="sticky top-0 z-10 grid flex-shrink-0 gap-x-2 border-b-2 border-blue-600 bg-slate-100 text-center text-xs font-semibold uppercase tracking-wide text-slate-800" style={{ gridTemplateColumns: grid }}>
-              {headers.map((h, i) => (
-                <div key={`${h}-${i}`} role="columnheader" className="px-2 py-3">
-                  {tab === 'pending' && selectable && i === 0 ? (
-                    <SelectionCheckbox checked={allSelected} indeterminate={!allSelected && someSelected} onChange={() => setSelected(allSelected ? new Set() : new Set(selectableIds))} ariaLabel="Chọn tất cả mẫu chờ gửi" />
-                  ) : tab === 'sent' && sentSelectable && i === 0 ? (
-                    <SelectionCheckbox checked={allSentSelected} onChange={() => setSelectedSent(allSentSelected ? new Set() : new Set(sentIds))} ariaLabel="Chọn tất cả mẫu đã gửi" />
-                  ) : (
-                    h
-                  )}
-                </div>
-              ))}
-            </div>
-
-            <div role="table" aria-label="Gửi mẫu đối tác">
-              {activeQuery.isLoading && (
-                <div className="space-y-2 p-3">
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <Skeleton key={i} className="h-12 w-full" />
-                  ))}
-                </div>
-              )}
-
-              {tab === 'pending' && !pendingQuery.isLoading && pendingRows.length === 0 && !pendingQuery.isError && (
-                <div className="p-6">
-                  <EmptyState icon={Flask} title="Không có mẫu nào chờ gửi" description="Mẫu của dịch vụ “Gửi đối tác” sẽ tự xuất hiện ở đây sau khi kỹ thuật viên lấy mẫu." />
-                </div>
-              )}
-              {tab === 'pending' &&
-                pendingRows.map((row) => (
-                  <PendingRow key={row.itemId} row={row} grid={grid} selectable={selectable} costVisible={gridCost} checked={selected.has(row.itemId)} onToggle={() => toggleIn(setSelected, row.itemId)} />
-                ))}
-
-              {tab === 'sent' && !sentQuery.isLoading && sentRows.length === 0 && !sentQuery.isError && (
-                <div className="p-6">
-                  <EmptyState icon={Flask} title="Chưa có mẫu nào đang chờ kết quả" description="Mẫu đã gửi cho đối tác sẽ hiện ở đây cho tới khi nhận được kết quả." />
-                </div>
-              )}
-              {tab === 'sent' &&
-                sentRows.map((row) => (
-                  <div key={row.itemId} role="row" className="grid items-center gap-x-2 border-b border-slate-100 text-center text-sm" style={{ gridTemplateColumns: grid, minHeight: ROW_MIN_HEIGHT }}>
-                    {sentSelectable && (
-                      <div className="px-2">
-                        <SelectionCheckbox checked={selectedSent.has(row.itemId)} onChange={() => toggleIn(setSelectedSent, row.itemId)} ariaLabel={`Chọn mẫu ${row.tubeSid ?? row.orderNo}`} />
-                      </div>
-                    )}
-                    <div className="px-2 font-semibold tabular-nums text-slate-800">
-                      {row.tubeSid ?? row.orderNo}
-                      <div className="text-[11.5px] font-normal text-slate-500">{row.dispatchNo}</div>
-                    </div>
-                    <PatientCell name={row.patientName} code={row.patientCode} />
-                    <div className="min-w-0 px-2 text-left font-medium text-slate-900" title={row.serviceName}>
-                      <span className="line-clamp-2">{row.serviceName}</span>
-                    </div>
-                    <div className="min-w-0 px-2 text-left text-slate-800" title={row.supplierName}>
-                      <span className="line-clamp-2">{row.supplierName}</span>
-                    </div>
-                    <div className="px-2 tabular-nums text-slate-800">
-                      {formatShortDateTimeVn(row.sentAt)}
-                      <div className="truncate text-[11.5px] text-slate-500" title={row.sentByName ?? undefined}>
-                        {row.sentByName ?? ''}
-                      </div>
-                    </div>
-                    <div className={`px-2 tabular-nums ${row.overdue ? 'font-semibold text-rose-600' : 'text-slate-800'}`}>{row.dueAt ? formatShortDateTimeVn(row.dueAt) : '—'}</div>
-                    <div className="px-2">{row.overdue ? <StatusBadge tone="danger">Quá hạn</StatusBadge> : <StatusBadge tone="warning">Chờ kết quả</StatusBadge>}</div>
-                    {gridCost && <div className="px-2 text-right font-semibold tabular-nums text-slate-900">{row.unitCost !== null ? formatVnd(row.unitCost) : '—'}</div>}
-                    <div className="flex items-center justify-center gap-1.5 px-2">
-                      {canReceive && (
-                        <>
-                          <Button type="button" className="whitespace-nowrap px-3" onClick={() => setReceiveRows({ rows: sentRows, ids: new Set([row.itemId]) })}>
-                            Nhận kết quả
-                          </Button>
-                          <RowActionMenu
-                            label={`Thao tác khác của mẫu ${row.tubeSid ?? row.orderNo}`}
-                            items={[{ key: 'reject', label: 'Đối tác không nhận mẫu', description: 'Mẫu về “Chờ gửi”, lần gửi này không tính tiền', icon: <Prohibit size={15} weight="bold" aria-hidden="true" />, danger: true, onClick: () => setRejectRow(row) }]}
-                          />
-                        </>
-                      )}
-                    </div>
-                  </div>
-                ))}
-
-              {tab === 'done' && !doneQuery.isLoading && doneRows.length === 0 && !doneQuery.isError && (
-                <div className="p-6">
-                  <EmptyState
-                    icon={Flask}
-                    title={doneFilter === 'PENDING' ? 'Không có kết quả nào chờ duyệt' : 'Chưa có kết quả nào từ đối tác'}
-                    description={doneFilter === 'PENDING' ? 'Kết quả đối tác gửi về sẽ hiện ở đây để bác sĩ xem và duyệt.' : 'Kết quả đã nhận từ đối tác sẽ hiện ở đây.'}
-                  />
-                </div>
-              )}
-              {tab === 'done' &&
-                doneRows.map((row) => (
-                  <div key={row.itemId} role="row" className="grid items-center gap-x-2 border-b border-slate-100 text-center text-sm" style={{ gridTemplateColumns: grid, minHeight: ROW_MIN_HEIGHT }}>
-                    <div className="px-2 font-semibold tabular-nums text-slate-800">
-                      {row.tubeSid ?? row.orderNo}
-                      <div className="text-[11.5px] font-normal text-slate-500">{row.dispatchNo}</div>
-                    </div>
-                    <PatientCell name={row.patientName} code={row.patientCode} />
-                    <div className="min-w-0 px-2 text-left font-medium text-slate-900" title={row.serviceName}>
-                      <span className="line-clamp-2">{row.serviceName}</span>
-                    </div>
-                    <div className="min-w-0 px-2 text-left text-slate-800" title={row.supplierName}>
-                      <span className="line-clamp-2">{row.supplierName}</span>
-                    </div>
-                    <div className="px-2 tabular-nums text-slate-800">{formatShortDateTimeVn(row.sentAt)}</div>
-                    <div className="px-2 tabular-nums text-slate-800">
-                      {formatShortDateTimeVn(row.receivedAt)}
-                      <div className="truncate text-[11.5px] text-slate-500" title={row.receivedByName ?? undefined}>
-                        {row.receivedByName ?? ''}
-                      </div>
-                    </div>
-                    <div className={`px-2 ${row.late ? 'font-semibold text-rose-600' : 'text-slate-800'}`}>
-                      {formatWaitDuration(row.sentAt, new Date(row.receivedAt).getTime())}
-                      {row.late && <div className="text-[11.5px]">Quá hạn</div>}
-                    </div>
-                    <div className="px-2">
-                      <StatusBadge tone={indicatorSummaryBadge(row.indicators).tone}>{indicatorSummaryBadge(row.indicators).label}</StatusBadge>
-                    </div>
-                    {gridCost && <div className="px-2 text-right font-semibold tabular-nums text-slate-900">{row.unitCost !== null ? formatVnd(row.unitCost) : '—'}</div>}
-                    <div className="px-2">{row.approval === 'APPROVED' ? <StatusBadge tone="success">Đã duyệt</StatusBadge> : <StatusBadge tone="warning">Chờ duyệt</StatusBadge>}</div>
-                    <div className="flex items-center justify-center px-2">
-                      <Button type="button" variant={row.approval === 'PENDING' && canApprove ? 'primary' : 'secondary'} className="whitespace-nowrap px-3" onClick={() => setResultItemId(row.itemId)}>
-                        {row.approval === 'PENDING' && canApprove ? 'Xem và duyệt' : 'Xem PDF'}
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-            </div>
-          </div>
-        </div>
-
-        {tab === 'pending' && canSend && (
-          <div className="flex flex-shrink-0 flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-4 py-2.5">
-            <span className="text-sm text-slate-600">{selected.size > 0 ? `Đã chọn ${selected.size} mẫu.` : 'Tích các mẫu cần gửi rồi bấm “Gửi mẫu đi”.'}</span>
-            <Button type="button" disabled={selected.size === 0} onClick={() => setSendRows(pendingRows.filter((r) => selected.has(r.itemId)))}>
-              <PaperPlaneTiltIcon size={16} weight="bold" aria-hidden="true" />
-              Gửi mẫu đi ({selected.size})
-            </Button>
-          </div>
-        )}
-        {tab === 'sent' && canReceive && (
-          <div className="flex flex-shrink-0 flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-4 py-2.5">
-            <span className="text-sm text-slate-600">{selectedSent.size > 0 ? `Đã chọn ${selectedSent.size} mẫu.` : 'Tích các mẫu cùng đối tác để nhận chung một tệp kết quả.'}</span>
-            <Button type="button" disabled={selectedSent.size === 0} onClick={() => setReceiveRows({ rows: sentRows, ids: new Set(selectedSent) })}>
-              <DownloadSimple size={16} weight="bold" aria-hidden="true" />
-              Nhận kết quả ({selectedSent.size})
-            </Button>
-          </div>
-        )}
-        {tab === 'done' && (
-          <div className="flex-shrink-0 border-t border-slate-100 px-4 py-2 text-center text-xs text-slate-500">{doneRows.length > 0 ? `${doneRows.length} kết quả` : ''}</div>
-        )}
-      </div>
+      {tab === 'pending' && <DataTable ariaLabel="Gửi mẫu đối tác" fill columns={pendingColumns} rows={pendingRows} getRowKey={(row) => row.itemId} tail={tail} bottomBar={bottomBar} />}
+      {tab === 'sent' && <DataTable ariaLabel="Gửi mẫu đối tác" fill columns={sentColumns} rows={sentRows} getRowKey={(row) => row.itemId} tail={tail} bottomBar={bottomBar} />}
+      {tab === 'done' && <DataTable ariaLabel="Gửi mẫu đối tác" fill columns={doneColumns} rows={doneRows} getRowKey={(row) => row.itemId} tail={tail} bottomBar={bottomBar} />}
 
       {sendRows && (
         <LabPartnerSendDialog
           rows={sendRows}
           initialSelectedIds={new Set(sendRows.map((r) => r.itemId))}
-          costVisible={gridCost}
+          costVisible={costVisible}
           onClose={() => setSendRows(null)}
           onDone={(result: SendLabPartnerSamplesResponse) => {
             setSendRows(null);
@@ -412,7 +479,7 @@ export function LabPartnerQueuePage() {
         <LabPartnerReceiveDialog
           rows={receiveRows.rows}
           initialSelectedIds={receiveRows.ids}
-          costVisible={gridCost}
+          costVisible={costVisible}
           onClose={() => setReceiveRows(null)}
           onDone={(result: ReceiveLabPartnerResultResponse) => {
             setReceiveRows(null);
@@ -466,65 +533,6 @@ export function LabPartnerQueuePage() {
           }}
         />
       )}
-    </div>
-  );
-}
-
-function PatientCell({ name, code }: { name: string; code: string }) {
-  return (
-    <div className="min-w-0 px-2 py-1.5 text-left">
-      <div className="truncate font-semibold text-slate-900" title={name}>
-        {name}
-      </div>
-      <div className="text-[11.5px] text-slate-500">{code}</div>
-    </div>
-  );
-}
-
-function PendingRow({ row, grid, selectable, costVisible, checked, onToggle }: { row: LabPartnerPendingRow; grid: string; selectable: boolean; costVisible: boolean; checked: boolean; onToggle: () => void }) {
-  const suggested = defaultOptionOf(row);
-  const long = row.collectedAt ? isLongWait(row.collectedAt) : false;
-  return (
-    <div role="row" className="grid items-center gap-x-2 border-b border-slate-100 text-center text-sm" style={{ gridTemplateColumns: grid, minHeight: ROW_MIN_HEIGHT }}>
-      {selectable && (
-        <div className="px-2">
-          {row.options.length > 0 ? <SelectionCheckbox checked={checked} onChange={onToggle} ariaLabel={`Chọn mẫu ${row.tubeSid ?? row.orderNo}`} /> : <span aria-hidden="true" />}
-        </div>
-      )}
-      <div className="px-2 font-semibold tabular-nums text-slate-800">
-        {row.tubeSid ?? '—'}
-        <div className="text-[11.5px] font-normal text-slate-500">{row.orderNo}</div>
-      </div>
-      <PatientCell name={row.patientName} code={row.patientCode} />
-      <div className="min-w-0 px-2 text-left font-medium text-slate-900" title={row.serviceName}>
-        <span className="line-clamp-2">{row.serviceName}</span>
-      </div>
-      <div className="min-w-0 px-2 text-slate-700">{row.specimenName ?? '—'}</div>
-      <div className="px-2 tabular-nums text-slate-800">
-        {row.collectedAt ? formatShortDateTimeVn(row.collectedAt) : '—'}
-        <div className="truncate text-[11.5px] text-slate-500" title={row.collectedByName ?? undefined}>
-          {row.collectedByName ?? ''}
-        </div>
-      </div>
-      <div className="min-w-0 px-2 text-left">
-        {suggested ? (
-          <>
-            <div className="truncate font-medium text-slate-900" title={suggested.supplierName}>
-              {suggested.supplierName}
-            </div>
-            <div className="text-[11.5px] text-slate-500">
-              {row.options.length > 1 ? `${row.options.length} đối tác có giá` : 'Một đối tác'}
-              {costVisible && suggested.amount !== null ? ` · ${formatVnd(suggested.amount)}` : ''}
-            </div>
-          </>
-        ) : (
-          <span className="flex items-center gap-1 text-[12.5px] font-semibold text-amber-700">
-            <Warning size={14} weight="fill" aria-hidden="true" />
-            Chưa cấu hình đối tác
-          </span>
-        )}
-      </div>
-      <div className="px-2 font-semibold">{row.collectedAt ? long ? <StatusBadge tone="danger">{formatWaitDuration(row.collectedAt)}</StatusBadge> : <span className="text-slate-600">{formatWaitDuration(row.collectedAt)}</span> : '—'}</div>
     </div>
   );
 }

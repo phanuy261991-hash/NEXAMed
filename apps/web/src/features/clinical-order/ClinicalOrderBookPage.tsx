@@ -1,13 +1,15 @@
 import { computeAgeLabel } from '../patient/patient-form.utils';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { ClipboardText, Eye, Printer } from '@phosphor-icons/react';
 import type { ClinicalOrderListGroup, ClinicalOrderListProgress, ClinicalOrderListRow } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
+import { useInfiniteScrollSentinel } from '../../shared/hooks/useInfiniteScrollSentinel';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { formatClockTime } from '../../shared/format/time';
 import { PrintButton } from '../../shared/print/PrintButton';
 import { Combobox } from '../../shared/ui/Combobox';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { DateInput } from '../../shared/ui/DateInput';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
@@ -15,6 +17,7 @@ import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { SegmentedToggle } from '../../shared/ui/SegmentedToggle';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { useDoctorsQuery } from '../appointment/appointment.queries';
 import { useAuthStore } from '../auth/auth.store';
 import { findCurrentBranch, hasMultipleBranches } from '../branch/branch-visibility';
@@ -24,13 +27,8 @@ import { ClinicalOrderDetailDialog } from './ClinicalOrderDetailDialog';
 import { ClinicalOrderQuickPrint } from './ClinicalOrderQuickPrint';
 import { ORDER_GROUP_TABS, ORDER_PAYMENT_BADGE, ORDER_PROGRESS_FILTERS, orderGroupCountLabel, orderProgressBadge } from './clinical-order-book-labels';
 import { useClinicalOrderBookQuery } from './clinical-order.queries';
-import { fixedTableMinWidth } from '../../shared/ui/grid-columns';
 import { CollapsibleSearch } from '../../shared/ui/CollapsibleSearch';
 import { FilterChips, FilterPopover } from '../../shared/ui/FilterPopover';
-
-/** Cột cố định (px) — `table-layout: fixed` để cột không bị bóp theo nội dung; cột "Dịch vụ chỉ định" nhận phần rộng còn lại. */
-const COLUMN_WIDTHS = [120, 190, null, 140, 100, 130, 110, 90] as const;
-const TABLE_MIN_WIDTH = fixedTableMinWidth(COLUMN_WIDTHS, 200); // cột Dịch vụ chỉ định giữ tối thiểu 200px
 
 /**
  * Menu "Cận lâm sàng › Phiếu chỉ định" (docs/DECISIONS.md #232, mockup 14a đã duyệt): sổ tra cứu MỌI phiếu chỉ định theo ngày, chia 3 nhóm — Xét nghiệm / CĐHA & Thăm dò chức năng / Chỉ định ra ngoài.
@@ -73,22 +71,8 @@ export function ClinicalOrderBookPage() {
   const items = query.data?.pages.flatMap((p) => p.items) ?? [];
 
   // Cuộn tới đâu tự tải thêm tới đó: phần tử đệm cuối bảng, quan sát trong chính khung cuộn.
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const sentinelRef = useRef<HTMLDivElement>(null);
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = query;
-  useEffect(() => {
-    const root = scrollRef.current;
-    const sentinel = sentinelRef.current;
-    if (!root || !sentinel || !hasNextPage) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting) && !isFetchingNextPage) void fetchNextPage();
-      },
-      { root, rootMargin: '120px' },
-    );
-    observer.observe(sentinel);
-    return () => observer.disconnect();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage, items.length]);
+  const sentinelRef = useInfiniteScrollSentinel({ enabled: Boolean(hasNextPage) && !isFetchingNextPage, onReach: () => void fetchNextPage(), watchKey: items.length });
 
   const startPrint = useCallback((row: ClinicalOrderListRow) => {
     setPrintError(null);
@@ -102,6 +86,51 @@ export function ClinicalOrderBookPage() {
   }, []);
 
   const hasFilter = q !== '' || doctorId !== '' || progress !== '';
+
+  const columns: DataTableColumn<ClinicalOrderListRow>[] = [
+    { key: 'orderNo', header: 'Phiếu', align: 'center', nowrap: true, cell: (row) => <TwoLineCell main={row.orderNo} sub={`${formatClockTime(row.orderedAt)} ${formatDateStringVi(toVietnamDateString(row.orderedAt))}`} /> },
+    {
+      key: 'patient',
+      header: 'Bệnh nhân',
+      widthClassName: 'w-[22%]',
+      truncate: true,
+      cell: (row) => (
+        <TwoLineCell
+          main={row.patientName}
+          sub={`${row.patientCode} · ${computeAgeLabel(row.patientDob) || '—'} · ${genderShort(row.patientGender === 'male' || row.patientGender === 'female' || row.patientGender === 'other' ? row.patientGender : null)}`}
+        />
+      ),
+    },
+    { key: 'services', header: 'Dịch vụ chỉ định', widthClassName: 'w-[28%]', truncate: true, cell: (row) => <TwoLineCell strong={false} main={row.serviceNames.join(', ')} sub={orderGroupCountLabel(group, row.serviceCount)} /> },
+    { key: 'doctor', header: 'Bác sĩ chỉ định', widthClassName: 'w-[16%]', truncate: true, cell: (row) => row.doctorName ?? '—' },
+    {
+      key: 'progress',
+      header: 'Tiến độ',
+      align: 'center',
+      nowrap: true,
+      cell: (row) => {
+        const badge = orderProgressBadge(row.progress);
+        return <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>;
+      },
+    },
+    { key: 'payment', header: 'Thanh toán', align: 'center', nowrap: true, cell: (row) => <StatusBadge tone={ORDER_PAYMENT_BADGE[row.payment].tone}>{ORDER_PAYMENT_BADGE[row.payment].label}</StatusBadge> },
+    {
+      key: 'actions',
+      header: 'Thao tác',
+      align: 'right',
+      nowrap: true,
+      cell: (row) => (
+        <div className="flex items-center justify-end gap-1.5">
+          <RowActionButton icon={Eye} label="Xem phiếu chỉ định" tone="primary" onClick={() => setViewing(row)} />
+          <PrintButton
+            documentType="CLINICAL_ORDER"
+            onPrint={() => startPrint(row)}
+            renderTrigger={({ onClick, disabled }) => <RowActionButton icon={Printer} label="In phiếu chỉ định" tone="neutral" onClick={onClick} disabled={disabled} />}
+          />
+        </div>
+      ),
+    },
+  ];
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3 p-5">
@@ -173,74 +202,14 @@ export function ClinicalOrderBookPage() {
 
       {printError && <ErrorBanner message={printError} />}
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white">
-        <div ref={scrollRef} className="scroll-hover min-h-0 flex-1 overflow-auto">
-          <table className="w-full text-sm" style={{ minWidth: TABLE_MIN_WIDTH, tableLayout: 'fixed' }}>
-            <colgroup>
-              {COLUMN_WIDTHS.map((w, i) => (
-                <col key={i} style={w ? { width: w } : undefined} />
-              ))}
-            </colgroup>
-            <thead className="sticky top-0 z-10">
-              <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                <th className="px-3 py-2.5 text-center">Mã phiếu</th>
-                <th className="px-3 py-2.5 text-left">Bệnh nhân</th>
-                <th className="px-3 py-2.5 text-left">Dịch vụ chỉ định</th>
-                <th className="px-3 py-2.5 text-left">Bác sĩ chỉ định</th>
-                <th className="px-3 py-2.5 text-center">Thời gian</th>
-                <th className="px-3 py-2.5 text-center">Tiến độ</th>
-                <th className="px-3 py-2.5 text-center">Thanh toán</th>
-                <th className="px-3 py-2.5 text-center">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((row) => {
-                const progressBadge = orderProgressBadge(row.progress);
-                const payment = ORDER_PAYMENT_BADGE[row.payment];
-                return (
-                  <tr key={row.orderId} className="h-[60px] border-b border-slate-100 hover:bg-slate-50">
-                    <td className="px-3 text-center font-semibold text-slate-800">{row.orderNo}</td>
-                    <td className="px-3 text-left">
-                      <div className="truncate font-semibold text-slate-900">{row.patientName}</div>
-                      <div className="truncate text-xs font-medium text-slate-500">
-                        {row.patientCode} · {computeAgeLabel(row.patientDob) || '—'} · {genderShort(row.patientGender === 'male' || row.patientGender === 'female' || row.patientGender === 'other' ? row.patientGender : null)}
-                      </div>
-                    </td>
-                    <td className="px-3 text-left">
-                      <div className="truncate font-medium text-slate-800" title={row.serviceNames.join(', ')}>
-                        {row.serviceNames.join(', ')}
-                      </div>
-                      <div className="text-xs font-medium text-slate-500">{orderGroupCountLabel(group, row.serviceCount)}</div>
-                    </td>
-                    <td className="px-3 text-left font-medium text-slate-700">
-                      <div className="truncate">{row.doctorName ?? '—'}</div>
-                    </td>
-                    <td className="px-3 text-center">
-                      <div className="font-medium tabular-nums text-slate-700">{formatClockTime(row.orderedAt)}</div>
-                      <div className="text-xs font-medium tabular-nums text-slate-500">{formatDateStringVi(toVietnamDateString(row.orderedAt))}</div>
-                    </td>
-                    <td className="px-3 text-center">
-                      <StatusBadge tone={progressBadge.tone}>{progressBadge.label}</StatusBadge>
-                    </td>
-                    <td className="px-3 text-center">
-                      <StatusBadge tone={payment.tone}>{payment.label}</StatusBadge>
-                    </td>
-                    <td className="px-3 text-center">
-                      <div className="flex items-center justify-center gap-1.5">
-                        <RowActionButton icon={Eye} label="Xem phiếu chỉ định" tone="primary" onClick={() => setViewing(row)} />
-                        <PrintButton
-                          documentType="CLINICAL_ORDER"
-                          onPrint={() => startPrint(row)}
-                          renderTrigger={({ onClick, disabled }) => <RowActionButton icon={Printer} label="In phiếu chỉ định" tone="neutral" onClick={onClick} disabled={disabled} />}
-                        />
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-
+      <DataTable
+        ariaLabel="Danh sách phiếu chỉ định"
+        fill
+        columns={columns}
+        rows={items}
+        getRowKey={(row) => row.orderId}
+        tail={
+          <>
           {query.isPending && (
             <div className="space-y-2 p-4">
               {Array.from({ length: 6 }).map((_, i) => (
@@ -267,11 +236,14 @@ export function ClinicalOrderBookPage() {
               {isFetchingNextPage ? 'Đang tải thêm…' : ' '}
             </div>
           )}
-        </div>
-        <div className="border-t border-slate-100 py-2.5 text-center text-xs font-medium text-slate-500">
-          Cuộn xuống tự tải thêm · Mặc định hiện phiếu của hôm nay, đổi khoảng ngày để tra phiếu cũ
-        </div>
-      </div>
+          </>
+        }
+        bottomBar={
+          <div className="border-t border-slate-200 py-2.5 text-center text-xs font-medium text-slate-500">
+            Cuộn xuống tự tải thêm · Mặc định hiện phiếu của hôm nay, đổi khoảng ngày để tra phiếu cũ
+          </div>
+        }
+      />
 
       {branchName && <p className="text-xs font-medium text-slate-500">Chỉ hiện phiếu của chi nhánh đang làm việc ({branchName}). Đổi chi nhánh ở thanh trên để xem phiếu của nơi khác.</p>}
 

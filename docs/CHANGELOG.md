@@ -2,6 +2,14 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 23/12/2026 (phần 8) — Bảng kiểu mới, đợt 5 nhóm Cận lâm sàng (#340)
+
+- Hàng đợi Xét nghiệm và CĐHA, trang nhập kết quả, hộp lấy mẫu, Phiếu chỉ định, Tra cứu kết quả, Gửi mẫu đối tác (ba tab, ba hộp thoại, bảng đối chiếu), tab Chỉ định và Kết quả ở màn khám, Dịch vụ kỹ thuật, Chỉ số xét nghiệm, Mẫu kết quả sang kiểu mới.
+- Bảng quá nhiều cột được gộp thành ô hai dòng, không bỏ thông tin. Gửi mẫu đối tác trước đây phải cuộn ngang (1.000–1.450px), nay vừa màn 1280.
+- Sửa lỗi có sẵn: danh sách Chỉ số xét nghiệm có mã đè lên tên; ô tuổi ở khoảng tham chiếu tràn sang ô bên cạnh; ba hộp thoại đối tác cao hơn màn hình thấp nên mất nút cuối; chi tiết Chỉ số xét nghiệm ở máy tính bảng dọc bị ép cột và cắt nút Lưu (nay danh sách nằm trên, chi tiết nằm dưới).
+- Kịch bản kiểm: `app-table-check.cjs` thêm phần `paraclinical`, `orders`, `labPartner`; `lib-screen-sweep.cjs` nay bắt cả nút, ô nhập bị khung cha cắt mất mép phải.
+- Chưa chạy lại được các kịch bản `lab-partner-*-check.cjs` (chỉ sửa bộ chọn dòng) vì không còn dữ liệu mẫu gửi đối tác; phần này đo bằng phản hồi giả lập. Chỉ đổi web, không migration, chưa có trong `0.10.3`.
+
 ## 23/12/2026 (phần 7) — Bảng kiểu mới, đợt 4 nhóm Quản trị (#340)
 
 - Nhật ký kiểm toán, Tài khoản, Lịch sử đăng nhập, Vai trò & Phân quyền, Chi nhánh, Khoa, Phòng, Ca làm việc, Mã nghiệp vụ, Loại đơn thuốc, Mẫu lời dặn, Dị nguyên, ICD-10, Địa danh, Cập nhật phần mềm và bảng trong mọi hộp Nhập Excel sang kiểu mới.

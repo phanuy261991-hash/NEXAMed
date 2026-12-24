@@ -1,7 +1,9 @@
 import type { LabPartnerStatementRow, LabPartnerStatementSummary } from '@nexamed/shared';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
+import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { formatVnd } from '../../shared/format/currency';
 import { formatDateTimeVn } from '../../shared/format/time';
-import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { formatTurnaround, statementStateView } from './lab-partner-statement-model';
 
 /**
@@ -17,63 +19,67 @@ export function LabPartnerStatementTable({
   summary: Pick<LabPartnerStatementSummary, 'doneCount' | 'doneAmount' | 'waitingCount' | 'rejectedCount'>;
   showBranch: boolean;
 }) {
+  const columns: DataTableColumn<(typeof items)[number]>[] = [
+    { key: 'tube', header: 'Mã ống', align: 'center', nowrap: true, cell: (r) => <span className="font-semibold">{r.tubeSid ?? '—'}</span> },
+    { key: 'patient', header: 'Bệnh nhân', cell: (r) => <TwoLineCell truncate={false} main={r.patientName} sub={r.patientCode} /> },
+    { key: 'service', header: showBranch ? 'Dịch vụ · Chi nhánh' : 'Dịch vụ', cell: (r) => <TwoLineCell truncate={false} strong={false} main={r.serviceName} sub={showBranch ? (r.branchName ?? '—') : undefined} /> },
+    { key: 'sentAt', header: 'Gửi lúc', align: 'center', nowrap: true, cell: (r) => formatDateTimeVn(r.sentAt) },
+    {
+      key: 'receivedAt',
+      header: 'Nhận kết quả',
+      align: 'center',
+      nowrap: true,
+      cell: (r) => {
+        const late = r.late && r.state === 'DONE';
+        return (
+          <>
+            {r.receivedAt ? formatDateTimeVn(r.receivedAt) : '—'}
+            {r.receivedAt && <div className={`text-[13px] ${late ? 'font-semibold text-rose-700' : 'text-slate-600'}`}>{`Sau ${formatTurnaround(r.turnaroundMinutes)}${late ? ' · Quá hạn' : ''}`}</div>}
+          </>
+        );
+      },
+    },
+    {
+      key: 'amount',
+      header: 'Giá trả (đ)',
+      align: 'right',
+      nowrap: true,
+      cell: (r) => (
+        <>
+          <span className={`font-semibold ${r.state === 'DONE' ? '' : 'text-slate-500'}`}>{formatVnd(r.amount)}</span>
+          {r.state === 'WAITING' && <div className="text-[13px] text-slate-600">dự kiến</div>}
+        </>
+      ),
+    },
+    {
+      key: 'state',
+      header: 'Trạng thái',
+      align: 'center',
+      nowrap: true,
+      cell: (r) => {
+        const view = statementStateView(r);
+        return (
+          <span title={r.rejectReason ?? undefined}>
+            <StatusBadge tone={view.tone}>{view.label}</StatusBadge>
+          </span>
+        );
+      },
+    },
+  ];
+
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200">
-      <table className="w-full border-collapse text-sm">
-        <thead>
-          <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-            <th className="px-3 py-2.5 text-center">Mã ống</th>
-            <th className="px-3 py-2.5 text-left">Bệnh nhân</th>
-            <th className="px-3 py-2.5 text-left">Dịch vụ</th>
-            {showBranch && <th className="px-3 py-2.5 text-center">Chi nhánh</th>}
-            <th className="px-3 py-2.5 text-center">Gửi lúc</th>
-            <th className="px-3 py-2.5 text-center">Nhận kết quả lúc</th>
-            <th className="px-3 py-2.5 text-center">Thời gian trả</th>
-            <th className="px-3 py-2.5 text-right">Giá trả (đ)</th>
-            <th className="px-3 py-2.5 text-center">Trạng thái</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((r) => {
-            const view = statementStateView(r);
-            const rejected = r.state === 'REJECTED';
-            return (
-              <tr key={r.itemId} className={`border-b border-slate-200 ${rejected ? 'bg-slate-50 text-slate-500' : ''}`}>
-                <td className="px-3 py-2 text-center text-xs font-semibold text-slate-700">{r.tubeSid ?? '—'}</td>
-                <td className="px-3 py-2 text-left">
-                  <div className="font-semibold text-slate-900">{r.patientName}</div>
-                  <div className="text-xs text-slate-500">{r.patientCode}</div>
-                </td>
-                <td className="px-3 py-2 text-left font-medium text-slate-700">{r.serviceName}</td>
-                {showBranch && <td className="px-3 py-2 text-center text-xs font-medium text-slate-600">{r.branchName ?? '—'}</td>}
-                <td className="px-3 py-2 text-center text-xs font-medium tabular-nums text-slate-700">{formatDateTimeVn(r.sentAt)}</td>
-                <td className="px-3 py-2 text-center text-xs font-medium tabular-nums text-slate-700">{r.receivedAt ? formatDateTimeVn(r.receivedAt) : '—'}</td>
-                <td className={`px-3 py-2 text-center text-xs font-medium ${r.late && r.state === 'DONE' ? 'font-semibold text-rose-700' : 'text-slate-700'}`}>
-                  {formatTurnaround(r.turnaroundMinutes)}
-                  {r.late && r.state === 'DONE' && <div className="text-[11px] font-semibold text-rose-700">Quá hạn</div>}
-                </td>
-                <td className={`px-3 py-2 text-right font-semibold tabular-nums ${r.state === 'DONE' ? 'text-slate-900' : 'text-slate-400'}`}>
-                  {formatVnd(r.amount)}
-                  {r.state === 'WAITING' && <div className="text-[11px] font-medium text-slate-500">dự kiến</div>}
-                </td>
-                <td className="px-3 py-2 text-center" title={r.rejectReason ?? undefined}>
-                  <StatusBadge tone={view.tone}>{view.label}</StatusBadge>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-        <tfoot>
-          <tr className="border-t-2 border-slate-300 bg-slate-100 text-sm font-semibold text-slate-800">
-            <td className="px-3 py-2.5 text-left" colSpan={showBranch ? 6 : 5}>
-              Cộng đã có kết quả: {summary.doneCount} mẫu · chờ kết quả: {summary.waitingCount} mẫu · không nhận: {summary.rejectedCount} mẫu
-            </td>
-            <td className="px-3 py-2.5" />
-            <td className="px-3 py-2.5 text-right tabular-nums">{formatVnd(summary.doneAmount)}</td>
-            <td className="px-3 py-2.5" />
-          </tr>
-        </tfoot>
-      </table>
-    </div>
+    <DataTable
+      ariaLabel="Bảng đối chiếu mẫu gửi đối tác"
+      columns={columns}
+      rows={items}
+      getRowKey={(r) => r.itemId}
+      rowClassName={(r) => (r.state === 'REJECTED' ? 'bg-slate-50 opacity-70' : undefined)}
+      footer={{
+        tube: 'Cộng',
+        patient: `Đã có kết quả: ${summary.doneCount} mẫu`,
+        service: `Chờ kết quả: ${summary.waitingCount} mẫu · không nhận: ${summary.rejectedCount} mẫu`,
+        amount: formatVnd(summary.doneAmount),
+      }}
+    />
   );
 }

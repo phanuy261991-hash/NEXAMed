@@ -6,6 +6,7 @@ import { EmptyState } from '../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { RecordFormNotice } from '../../shared/ui/RecordFormNotice';
 import { Skeleton } from '../../shared/ui/Skeleton';
+import { TABLE_HEAD_ROW_CLASS } from '../../shared/ui/table-style';
 import { Textarea } from '../../shared/ui/Textarea';
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
 import { useSaveAttempt } from '../../shared/hooks/useSaveAttempt';
@@ -66,7 +67,7 @@ export function ResultTemplatePane() {
         </div>
         {servicesQuery.isError && <ErrorBanner message="Không tải được danh sách dịch vụ." onRetry={() => servicesQuery.refetch()} />}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white">
-          <div className="flex-shrink-0 border-b-2 border-blue-600 bg-slate-100 px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-slate-800">Dịch vụ kỹ thuật</div>
+          <div className={`flex-shrink-0 px-3 py-2.5 ${TABLE_HEAD_ROW_CLASS}`}>Dịch vụ kỹ thuật</div>
           <div className="scroll-hover min-h-0 flex-1 overflow-y-auto">
             {servicesQuery.isLoading && (
               <div className="space-y-2 p-3">
@@ -100,7 +101,7 @@ export function ResultTemplatePane() {
           </Button>
         )}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white">
-          <div className="flex-shrink-0 truncate border-b-2 border-blue-600 bg-slate-100 px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-slate-800">
+          <div className={`flex-shrink-0 truncate px-3 py-2.5 ${TABLE_HEAD_ROW_CLASS}`}>
             {selectedService ? `Mẫu của ${selectedService.name}` : 'Mẫu của dịch vụ'}
           </div>
           <div className="scroll-hover min-h-0 flex-1 overflow-y-auto">
@@ -119,8 +120,8 @@ export function ResultTemplatePane() {
                 >
                   <span className="flex items-center gap-2">
                     <span className={`min-w-0 truncate text-[13px] ${active ? 'font-semibold text-blue-700' : 'font-medium text-slate-900'}`}>{t.name}</span>
-                    {t.isDefault && <span className="flex-shrink-0 rounded-md bg-emerald-500 px-1.5 py-0.5 text-[10px] font-semibold text-white">Mặc định</span>}
-                    {!t.isActive && <span className="flex-shrink-0 rounded-md bg-slate-300 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">Đã ẩn</span>}
+                    {t.isDefault && <span className="flex-shrink-0 rounded-md bg-emerald-500 px-1.5 py-0.5 text-[11px] font-semibold text-white">Mặc định</span>}
+                    {!t.isActive && <span className="flex-shrink-0 rounded-md bg-slate-300 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600">Đã ẩn</span>}
                   </span>
                   <span className="mt-0.5 block truncate text-[11.5px] text-slate-400">{preview}</span>
                 </button>

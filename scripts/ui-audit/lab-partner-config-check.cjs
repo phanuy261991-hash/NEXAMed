@@ -159,7 +159,7 @@ async function openCatalog(page) {
     check('hai đối tác trong bảng giá trả', (await priceInputs.count()) === 2);
     await page.getByRole('button', { name: 'Đặt mặc định' }).click();
     await page.waitForTimeout(200);
-    const rows2 = page.getByRole('dialog').locator('[role="row"]').filter({ has: page.locator('input[id^="ts-partner-"]:not(#ts-partner-add)') });
+    const rows2 = page.getByRole('dialog').locator('tr').filter({ has: page.locator('input[id^="ts-partner-"]:not(#ts-partner-add)') });
     check('đặt đối tác thứ hai làm mặc định: nhãn "Mặc định" chuyển sang dòng 2', /Mặc định/.test(await rows2.nth(1).innerText()) && !/Mặc định/.test((await rows2.nth(0).innerText()).replace(/Đặt mặc định/g, '')));
     await page.waitForTimeout(300);
     const marginText = (await page.getByRole('dialog').innerText()).replace(/\s+/g, ' ');
@@ -200,7 +200,7 @@ async function openCatalog(page) {
     const saved = page.locator('input[id^="ts-partner-"]:not(#ts-partner-add)');
     const savedPrices = [await saved.nth(0).inputValue(), await saved.nth(1).inputValue()].sort();
     check('mở lại: giữ cả hai giá trả (135.000 và 150.000)', JSON.stringify(savedPrices) === JSON.stringify(['135.000', '150.000']), savedPrices.join(' | '));
-    const savedRows = page.getByRole('dialog').locator('[role="row"]').filter({ has: page.locator('input[id^="ts-partner-"]:not(#ts-partner-add)') });
+    const savedRows = page.getByRole('dialog').locator('tr').filter({ has: page.locator('input[id^="ts-partner-"]:not(#ts-partner-add)') });
     check('mở lại: đối tác mặc định vẫn là đối tác thứ hai', /Mặc định/.test((await savedRows.filter({ hasText: PARTNER2_NAME }).innerText()).replace(/Đặt mặc định/g, '')));
     check('mở lại: thời gian trả 24 giờ hiện đúng (không phải 1440 phút)', (await page.inputValue('#ts-tat')) === '24');
     await page.getByRole('button', { name: 'Đóng' }).first().click().catch(() => undefined);

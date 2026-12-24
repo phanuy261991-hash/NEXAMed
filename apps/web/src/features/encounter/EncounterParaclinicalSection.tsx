@@ -3,6 +3,7 @@ import { Flask } from '@phosphor-icons/react';
 import type { ClinicalOrderItemView } from '@nexamed/shared';
 import { formatShortDateTimeVn } from '../../shared/format/time';
 import { Button } from '../../shared/ui/Button';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
@@ -34,6 +35,48 @@ export function EncounterParaclinicalSection({ encounterId }: { encounterId: str
   const rows = selectParaclinicalRows(query.data?.order?.items ?? []);
   if (query.isSuccess && rows.length === 0) return null;
 
+  const columns: DataTableColumn<(typeof rows)[number]>[] = [
+    {
+      key: 'name',
+      header: 'Dịch vụ',
+      cell: (item) => (
+        <>
+          {item.name}
+          {item.performance === 'EXTERNAL' && <span className="ml-1.5 rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">Ra ngoài</span>}
+        </>
+      ),
+    },
+    { key: 'kind', header: 'Nhóm', cell: (item) => (item.serviceKind ? TECHNICAL_SERVICE_KIND_LABELS[item.serviceKind] : '—') },
+    {
+      key: 'status',
+      header: 'Trạng thái',
+      align: 'center',
+      nowrap: true,
+      cell: (item) => {
+        if (item.performance === 'EXTERNAL') return <StatusBadge tone="neutral">Chỉ định ra ngoài</StatusBadge>;
+        const status = resultStatusOf(item);
+        return <StatusBadge tone={status.tone}>{status.label}</StatusBadge>;
+      },
+    },
+    { key: 'returnedAt', header: 'Trả kết quả', align: 'center', nowrap: true, cell: (item) => (item.resultReturnedAt && item.performance !== 'EXTERNAL' ? formatShortDateTimeVn(item.resultReturnedAt) : '—') },
+    {
+      key: 'actions',
+      header: 'Thao tác',
+      align: 'right',
+      nowrap: true,
+      cell: (item) => {
+        const group = item.serviceKind ? groupOfServiceKind(item.serviceKind) : null;
+        const canView = group === 'lab' ? canViewLab : group === 'imaging' ? canViewImaging : false;
+        if (item.performance === 'EXTERNAL' || item.resultReturnedAt === null || group === null || !canView) return <span className="text-slate-400">—</span>;
+        return (
+          <Button type="button" variant="secondary" className="px-2.5 py-1 text-xs" onClick={() => setViewing({ group, itemId: item.id })}>
+            Xem
+          </Button>
+        );
+      },
+    },
+  ];
+
   return (
     <div className="relative rounded-lg border border-slate-200 bg-white p-5 pt-8 shadow-sm">
       <span className="absolute -top-3 left-4 flex items-center gap-1.5 rounded-md bg-blue-600 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-white">
@@ -43,48 +86,7 @@ export function EncounterParaclinicalSection({ encounterId }: { encounterId: str
       {query.isPending && <Skeleton className="h-24 w-full" />}
       {query.isError && <ErrorBanner message="Không tải được kết quả cận lâm sàng." onRetry={() => void query.refetch()} />}
       {query.isSuccess && (
-        <div className="scroll-hover overflow-x-auto">
-          <table className="w-full min-w-[560px] text-sm">
-            <thead>
-              <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                <th scope="col" className="px-3 py-2 text-center">Dịch vụ</th>
-                <th scope="col" className="px-3 py-2 text-center">Nhóm</th>
-                <th scope="col" className="px-3 py-2 text-center">Trạng thái</th>
-                <th scope="col" className="px-3 py-2 text-center">Trả kết quả</th>
-                <th scope="col" className="px-3 py-2 text-center">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {rows.map((item) => {
-                const outside = item.performance === 'EXTERNAL';
-                const status = resultStatusOf(item);
-                const group = item.serviceKind ? groupOfServiceKind(item.serviceKind) : null;
-                const canView = group === 'lab' ? canViewLab : group === 'imaging' ? canViewImaging : false;
-                const viewable = !outside && item.resultReturnedAt !== null && group !== null && canView;
-                return (
-                  <tr key={item.id}>
-                    <td className="px-3 py-2.5 text-left font-medium text-slate-900">
-                      {item.name}
-                      {outside && <span className="ml-1.5 rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">Ra ngoài</span>}
-                    </td>
-                    <td className="px-3 py-2.5 text-center font-medium text-slate-600">{item.serviceKind ? TECHNICAL_SERVICE_KIND_LABELS[item.serviceKind] : '—'}</td>
-                    <td className="px-3 py-2.5 text-center">{outside ? <StatusBadge tone="neutral">Chỉ định ra ngoài</StatusBadge> : <StatusBadge tone={status.tone}>{status.label}</StatusBadge>}</td>
-                    <td className="px-3 py-2.5 text-center font-medium tabular-nums text-slate-600">{item.resultReturnedAt && !outside ? formatShortDateTimeVn(item.resultReturnedAt) : <span className="text-slate-400">—</span>}</td>
-                    <td className="px-3 py-2.5 text-center">
-                      {viewable && group ? (
-                        <Button type="button" variant="secondary" className="px-2.5 py-1 text-xs" onClick={() => setViewing({ group, itemId: item.id })}>
-                          Xem
-                        </Button>
-                      ) : (
-                        <span className="text-slate-400">—</span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <DataTable ariaLabel="Kết quả cận lâm sàng" columns={columns} rows={rows} getRowKey={(item) => item.id} minWidth={560} />
       )}
       {viewing && <ParaclinicalResultViewDialog group={viewing.group} itemId={viewing.itemId} onClose={() => setViewing(null)} />}
     </div>

@@ -6,6 +6,7 @@ import { formatClockTime, formatDateTimeVn } from '../../shared/format/time';
 import { Button } from '../../shared/ui/Button';
 import { Combobox } from '../../shared/ui/Combobox';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { ModalHeader } from '../../shared/ui/ModalHeader';
 import { ReasonConfirmDialog } from '../../shared/ui/ReasonConfirmDialog';
@@ -14,9 +15,6 @@ import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { formatWaitDuration, previewFlag } from '../paraclinical-result/paraclinical-result-labels';
 import { buildIndicatorChanges, collectIndicatorErrors, initialIndicatorDrafts } from './lab-partner-indicators-model';
 import { useApproveLabPartnerResultMutation, useLabPartnerIndicatorsQuery, useReturnLabPartnerResultMutation, useSaveLabPartnerIndicatorsMutation } from './lab-partner.queries';
-
-/** Cột bảng chỉ số: Chỉ số | Kết quả | Đơn vị | Tham chiếu | Đánh giá (tiêu đề và dòng dữ liệu dùng CÙNG khuôn cột). */
-const INDICATOR_GRID = 'minmax(120px,1.2fr) 112px 70px 104px 104px';
 
 /**
  * Xem, NHẬP SỐ CHỈ SỐ và DUYỆT kết quả đối tác (mockup màn 5 của #291; mockup "Nhập chỉ số từ PDF đối tác" màn 2–4, docs/DECISIONS.md #316): bên trái là tệp PDF, bên phải thông tin, bảng chỉ số
@@ -181,6 +179,51 @@ export function LabPartnerResultDialog({
     return <span className="text-slate-400">—</span>;
   };
 
+  const rawOf = (ind: ParaclinicalResultValueView) => values?.[ind.indicatorId] ?? ind.valueText ?? '';
+  const indicatorColumns: DataTableColumn<ParaclinicalResultValueView>[] = [
+    { key: 'name', header: 'Chỉ số', cell: (ind) => <span className="font-semibold">{ind.name}</span> },
+    {
+      key: 'value',
+      header: 'Kết quả',
+      align: 'right',
+      widthClassName: 'w-32',
+      cell: (ind) => {
+        const raw = rawOf(ind);
+        const message = fieldErrors[ind.indicatorId];
+        return ind.valueType === 'CHOICE' ? (
+            <Combobox
+              id={`lrd-v-${ind.indicatorId}`}
+              value={raw}
+              onChange={(v) => setValue(ind.indicatorId, v)}
+              options={[{ value: '', label: '—' }, ...ind.choiceOptions.map((o) => ({ value: o, label: o }))]}
+              disabled={!canEditIndicators}
+              dense
+              floating
+            />
+          ) : (
+            <>
+              <input
+                id={`lrd-v-${ind.indicatorId}`}
+                data-result-field=""
+                aria-label={`Kết quả ${ind.name}`}
+                aria-invalid={message ? true : undefined}
+                value={raw}
+                readOnly={!canEditIndicators}
+                inputMode={ind.valueType === 'NUMBER' ? 'decimal' : 'text'}
+                onChange={(e) => setValue(ind.indicatorId, e.target.value)}
+                onKeyDown={onFieldKeyDown}
+                className={`w-full rounded-md border px-2 py-1.5 text-right text-[15px] font-normal text-slate-900 read-only:bg-slate-50 focus:outline-none focus:ring-2 ${message ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/20' : 'border-slate-300 focus:border-blue-500 focus:ring-blue-500/20'}`}
+              />
+              {message && <p className="mt-0.5 text-right text-xs text-rose-600">{message}</p>}
+            </>
+          );
+      },
+    },
+    { key: 'unit', header: 'Đơn vị', align: 'center', cell: (ind) => ind.unit ?? '' },
+    { key: 'reference', header: 'Tham chiếu', align: 'center', cell: (ind) => <span className="whitespace-pre-line text-[13px]">{ind.referenceText || '—'}</span> },
+    { key: 'flag', header: 'Đánh giá', align: 'center', nowrap: true, cell: (ind) => flagCell(ind, rawOf(ind)) },
+  ];
+
   const indicatorSection = showIndicatorSection && (
     <section aria-label="Chỉ số" className="mt-3">
       <div className="mb-1.5 flex items-baseline justify-between gap-2">
@@ -202,64 +245,14 @@ export function LabPartnerResultDialog({
           Khai ở Danh mục Cận lâm sàng để nhập số và vẽ biểu đồ.
         </div>
       ) : (
-        <div className="overflow-hidden rounded-md border border-slate-200">
-          <div role="row" className="grid items-center gap-x-1.5 border-b-2 border-blue-600 bg-slate-100 px-2 text-xs font-semibold uppercase tracking-wide text-slate-800" style={{ gridTemplateColumns: INDICATOR_GRID, minHeight: 36 }}>
-            <div role="columnheader">Chỉ số</div>
-            {['Kết quả', 'Đơn vị', 'Tham chiếu', 'Đánh giá'].map((h) => (
-              <div key={h} role="columnheader" className="text-center">
-                {h}
-              </div>
-            ))}
-          </div>
-          {indicators.map((ind) => {
-            const raw = values?.[ind.indicatorId] ?? ind.valueText ?? '';
-            const message = fieldErrors[ind.indicatorId];
-            return (
-              <div key={ind.indicatorId} role="row" className="grid items-center gap-x-1.5 border-b border-slate-100 px-2 text-sm last:border-b-0" style={{ gridTemplateColumns: INDICATOR_GRID, minHeight: 52 }}>
-                <div className="min-w-0 py-1 font-semibold text-slate-900">{ind.name}</div>
-                <div className="py-1">
-                  {ind.valueType === 'CHOICE' ? (
-                    <Combobox
-                      id={`lrd-v-${ind.indicatorId}`}
-                      value={raw}
-                      onChange={(v) => setValue(ind.indicatorId, v)}
-                      options={[{ value: '', label: '—' }, ...ind.choiceOptions.map((o) => ({ value: o, label: o }))]}
-                      disabled={!canEditIndicators}
-                      dense
-                      floating
-                    />
-                  ) : (
-                    <>
-                      <input
-                        id={`lrd-v-${ind.indicatorId}`}
-                        data-result-field=""
-                        aria-label={`Kết quả ${ind.name}`}
-                        aria-invalid={message ? true : undefined}
-                        value={raw}
-                        readOnly={!canEditIndicators}
-                        inputMode={ind.valueType === 'NUMBER' ? 'decimal' : 'text'}
-                        onChange={(e) => setValue(ind.indicatorId, e.target.value)}
-                        onKeyDown={onFieldKeyDown}
-                        className={`w-full rounded-md border px-2 py-1.5 text-right text-[15px] font-normal text-slate-900 read-only:bg-slate-50 focus:outline-none focus:ring-2 ${message ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/20' : 'border-slate-300 focus:border-blue-500 focus:ring-blue-500/20'}`}
-                      />
-                      {message && <p className="mt-0.5 text-right text-xs text-rose-600">{message}</p>}
-                    </>
-                  )}
-                </div>
-                <div className="text-center font-medium text-slate-600">{ind.unit ?? ''}</div>
-                <div className="whitespace-pre-line text-center text-[13px] font-medium text-slate-600">{ind.referenceText || '—'}</div>
-                <div className="text-center">{flagCell(ind, raw)}</div>
-              </div>
-            );
-          })}
-        </div>
+        <DataTable entry ariaLabel="Chỉ số" columns={indicatorColumns} rows={indicators} getRowKey={(ind) => ind.indicatorId} minWidth={520} />
       )}
     </section>
   );
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/45 p-4" role="dialog" aria-modal="true" aria-label="Kết quả của đối tác">
-      <div className="my-4 w-full max-w-7xl rounded-lg bg-white p-5 shadow-xl">
+      <div className="scroll-hover max-h-[calc(100vh-2rem)] w-full max-w-7xl overflow-y-auto rounded-lg bg-white p-5 shadow-xl">
         <ModalHeader
           icon={CheckCircle}
           title={pending && canApprove ? `Duyệt kết quả · ${row.patientName}` : `Kết quả · ${row.patientName}`}

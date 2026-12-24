@@ -23,7 +23,7 @@ function check(name, ok, detail) {
   console.log(`${ok ? 'ĐẠT ' : 'LỖI '} ${name}${detail ? '  → ' + detail : ''}`);
 }
 const N = (label) => (RUN ? `${label} ${RUN}` : label);
-const rowOf = (page, text) => page.locator('[role=row]', { hasText: text }).first();
+const rowOf = (page, text) => page.locator('tr', { hasText: text }).first();
 
 async function login(page, user, pass) {
   await page.goto(WEB + '/login');
@@ -64,7 +64,7 @@ async function apiSendAll(user, pass) {
     await page.getByRole('button', { name: /^Đã gửi chờ kết quả/ }).click();
     await rowOf(page, N('Trương Bích Ngọc')).waitFor({ timeout: 20000 });
     await page.waitForLoadState('networkidle');
-    const sentHeader = await page.locator('[role=row]').first().innerText();
+    const sentHeader = await page.locator('tr').first().innerText();
     check('tab "Đã gửi": có cột Thao tác và ô tích chọn', /THAO TÁC/i.test(sentHeader) && (await rowOf(page, N('Trương Bích Ngọc')).getByRole('checkbox').count()) === 1);
     await page.screenshot({ path: path.join(OUT, '01-da-gui.png') });
 
@@ -79,7 +79,7 @@ async function apiSendAll(user, pass) {
     await dlg.locator('input[type=file]').setInputFiles(PDF_PATH);
     check('chọn PDF: hiện tên tệp và dung lượng', /KQ_BinhMinh\.pdf/.test(await dlg.innerText()) && /KB/.test(await dlg.innerText()));
     // tích thêm mẫu của Cao Minh Khôi (cùng đối tác) để một tệp gắn hai dịch vụ
-    await dlg.locator('[role=row]', { hasText: N('Cao Minh Khôi') }).getByRole('checkbox').check();
+    await dlg.locator('tr', { hasText: N('Cao Minh Khôi') }).getByRole('checkbox').check();
     check('nút lưu đếm đủ 2 mẫu', /\(2\)/.test(await dlg.getByRole('button', { name: /^Lưu kết quả/ }).innerText()));
     await page.screenshot({ path: path.join(OUT, '02-hop-nhan.png') });
 
@@ -111,7 +111,7 @@ async function apiSendAll(user, pass) {
     await page.waitForLoadState('networkidle');
     const notice = await page.getByRole('status').first().innerText().catch(() => '');
     check('thông báo: đã nhận 2 mẫu, chờ bác sĩ duyệt', /Đã nhận kết quả 2 mẫu/.test(notice) && /chờ bác sĩ duyệt/.test(notice), notice);
-    check('hai mẫu rời tab "Đã gửi" (danh sách tự làm mới)', await page.locator('[role=row]', { hasText: N('Trương Bích Ngọc') }).first().waitFor({ state: 'detached', timeout: 10000 }).then(() => true).catch(() => false));
+    check('hai mẫu rời tab "Đã gửi" (danh sách tự làm mới)', await page.locator('tr', { hasText: N('Trương Bích Ngọc') }).first().waitFor({ state: 'detached', timeout: 10000 }).then(() => true).catch(() => false));
 
     // ── Chấm số ở menu + tab "Đã có kết quả" mặc định "Chờ duyệt" ──
     await page.waitForTimeout(500);
@@ -154,11 +154,11 @@ async function apiSendAll(user, pass) {
     await page.getByRole('button', { name: /^Đã duyệt/ }).click();
     await rowOf(page, N('Trương Bích Ngọc')).waitFor({ timeout: 10000 });
     const approvedText = await rowOf(page, N('Trương Bích Ngọc')).innerText();
-    check('lọc "Đã duyệt": hai ca đã duyệt, nút đổi thành "Xem PDF"', /Đã duyệt/.test(approvedText) && /Xem PDF/.test(approvedText) && (await page.locator('[role=row]', { hasText: N('Cao Minh Khôi') }).count()) >= 1);
+    check('lọc "Đã duyệt": hai ca đã duyệt, nút đổi thành "Xem PDF"', /Đã duyệt/.test(approvedText) && /Xem PDF/.test(approvedText) && (await page.locator('tr', { hasText: N('Cao Minh Khôi') }).count()) >= 1);
 
     // ── Nhận rồi TRẢ LẠI kỹ thuật viên (mẫu HbA1c của Ngô Văn Tín) ──
     await page.getByRole('button', { name: /^Đã gửi chờ kết quả/ }).click();
-    const tinHb = page.locator('[role=row]', { hasText: N('Ngô Văn Tín') }).filter({ hasText: 'HbA1c' }).first();
+    const tinHb = page.locator('tr', { hasText: N('Ngô Văn Tín') }).filter({ hasText: 'HbA1c' }).first();
     await tinHb.waitFor({ timeout: 15000 });
     await tinHb.getByRole('button', { name: 'Nhận kết quả' }).click();
     await dlg.waitFor({ timeout: 10000 });
@@ -166,7 +166,7 @@ async function apiSendAll(user, pass) {
     await dlg.getByRole('button', { name: /^Lưu kết quả/ }).click();
     await page.getByRole('button', { name: /^Đã có kết quả/ }).click();
     await page.getByRole('button', { name: /^Chờ duyệt/ }).click();
-    const tinDone = page.locator('[role=row]', { hasText: N('Ngô Văn Tín') }).first();
+    const tinDone = page.locator('tr', { hasText: N('Ngô Văn Tín') }).first();
     await tinDone.waitFor({ timeout: 15000 });
     await tinDone.getByRole('button', { name: 'Xem và duyệt' }).click();
     await rd.waitFor({ timeout: 10000 });
@@ -177,24 +177,24 @@ async function apiSendAll(user, pass) {
     await page.waitForTimeout(1200);
     check('trả lại KTV: thông báo, mẫu về "Đã gửi chờ kết quả"', /Đã trả kết quả lại kỹ thuật viên/.test(await page.getByRole('status').first().innerText().catch(() => '')));
     await page.getByRole('button', { name: /^Đã gửi chờ kết quả/ }).click();
-    await page.locator('[role=row]', { hasText: N('Ngô Văn Tín') }).filter({ hasText: 'HbA1c' }).first().waitFor({ timeout: 15000 });
+    await page.locator('tr', { hasText: N('Ngô Văn Tín') }).filter({ hasText: 'HbA1c' }).first().waitFor({ timeout: 15000 });
     check('mẫu đã trả lại hiện lại ở tab "Đã gửi"', true);
 
     // ── Đối tác KHÔNG NHẬN mẫu (TSH của Ngô Văn Tín) ──
-    const tinTsh = page.locator('[role=row]', { hasText: N('Ngô Văn Tín') }).filter({ hasText: 'TSH' }).first();
+    const tinTsh = page.locator('tr', { hasText: N('Ngô Văn Tín') }).filter({ hasText: 'TSH' }).first();
     await tinTsh.getByRole('button', { name: /Thao tác khác/ }).click({ force: true });
     await page.getByRole('menuitem', { name: /Đối tác không nhận mẫu/ }).click();
     const rej = page.getByRole('dialog').filter({ hasText: 'Đối tác không nhận mẫu' }).last();
     await rej.getByRole('textbox').fill('Mẫu tán huyết, đối tác yêu cầu lấy lại');
     await rej.getByRole('button', { name: 'Trả về chờ gửi' }).click();
     await page.waitForTimeout(1200);
-    check('đối tác không nhận: thông báo và mẫu rời tab "Đã gửi"', /Đã trả mẫu về/.test(await page.getByRole('status').first().innerText().catch(() => '')) && (await page.locator('[role=row]', { hasText: N('Ngô Văn Tín') }).filter({ hasText: 'TSH' }).count()) === 0);
+    check('đối tác không nhận: thông báo và mẫu rời tab "Đã gửi"', /Đã trả mẫu về/.test(await page.getByRole('status').first().innerText().catch(() => '')) && (await page.locator('tr', { hasText: N('Ngô Văn Tín') }).filter({ hasText: 'TSH' }).count()) === 0);
     await page.getByRole('button', { name: /^Chờ gửi/ }).click();
-    await page.locator('[role=row]', { hasText: N('Ngô Văn Tín') }).filter({ hasText: 'TSH' }).first().waitFor({ timeout: 15000 });
+    await page.locator('tr', { hasText: N('Ngô Văn Tín') }).filter({ hasText: 'TSH' }).first().waitFor({ timeout: 15000 });
     check('mẫu bị từ chối quay lại "Chờ gửi"', true);
 
     // ── Phiếu giao mẫu trong hộp "Gửi mẫu đi" ──
-    await page.locator('[role=row]', { hasText: N('Ngô Văn Tín') }).filter({ hasText: 'TSH' }).first().getByRole('checkbox').check();
+    await page.locator('tr', { hasText: N('Ngô Văn Tín') }).filter({ hasText: 'TSH' }).first().getByRole('checkbox').check();
     await page.getByRole('button', { name: /^Gửi mẫu đi \(/ }).click();
     const sd = page.getByRole('dialog', { name: 'Gửi mẫu đi' });
     await sd.waitFor({ timeout: 10000 });

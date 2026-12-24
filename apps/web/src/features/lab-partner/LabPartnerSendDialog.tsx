@@ -7,10 +7,12 @@ import { toVnDateAndTime, vnDateAndTimeToIso } from '../../shared/format/time';
 import { Button } from '../../shared/ui/Button';
 import { Combobox } from '../../shared/ui/Combobox';
 import { DateInput } from '../../shared/ui/DateInput';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { ModalHeader } from '../../shared/ui/ModalHeader';
 import { SelectionCheckbox } from '../../shared/ui/SelectionCheckbox';
 import { TimeInput } from '../../shared/ui/TimeInput';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { useAuthStore } from '../auth/auth.store';
 import { ReportPrintAction } from '../../shared/print/ReportPrintAction';
 import { buildDeliverySlipSpec } from './lab-partner-send-model';
@@ -18,6 +20,8 @@ import { useSendLabPartnerSamplesMutation } from './lab-partner.queries';
 import { defaultOptionOf, initialPartnerId, keepEligible, optionFor, partnerChoicesOf, totalCost, validateSentAt } from './lab-partner-send-model';
 
 const inputClassName = 'w-full rounded-md border border-slate-300 px-3 py-2 text-[15px] font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20';
+
+const formatCost = (amount: number | null | undefined): string => (amount === null || amount === undefined ? '—' : formatVnd(amount));
 
 /**
  * Hộp "Gửi mẫu đi" (mockup màn 3, docs/DECISIONS.md #291): chọn MỘT đối tác cho cả đợt, mỗi mẫu hiện ĐÚNG giá của cặp (dịch vụ × đối tác) đã chọn.
@@ -67,7 +71,6 @@ export function LabPartnerSendDialog({
     () => buildDeliverySlipSpec({ partnerName, sentAtText: `${date.split('-').reverse().join('/')} ${time}`, senderName: userName, note, rows: rows.filter((r) => checked.has(r.itemId)) }),
     [partnerName, date, time, userName, note, rows, checked],
   );
-  const grid = costVisible ? '34px 110px minmax(150px,1.3fr) minmax(170px,1.4fr) 120px 120px' : '34px 110px minmax(150px,1.3fr) minmax(170px,1.4fr) 120px';
 
   function changePartner(next: string) {
     setSupplierId(next);
@@ -112,9 +115,42 @@ export function LabPartnerSendDialog({
     }
   }
 
+  const columns: DataTableColumn<LabPartnerPendingRow>[] = [
+    {
+      key: 'select',
+      header: '',
+      align: 'center',
+      widthClassName: 'w-12',
+      cell: (row) => <SelectionCheckbox checked={optionFor(row, supplierId) !== undefined && checked.has(row.itemId)} onChange={() => toggle(row.itemId)} ariaLabel={`Chọn mẫu ${row.tubeSid ?? row.orderNo}`} indeterminate={false} />,
+    },
+    { key: 'tube', header: 'Mã ống', align: 'center', nowrap: true, cell: (row) => <span className="font-semibold">{row.tubeSid ?? row.orderNo}</span> },
+    { key: 'patient', header: 'Bệnh nhân', widthClassName: 'w-[26%]', truncate: true, cell: (row) => <TwoLineCell main={row.patientName} sub={row.patientCode} /> },
+    {
+      key: 'service',
+      header: 'Dịch vụ',
+      cell: (row) => {
+        const own = defaultOptionOf(row);
+        return (
+          <>
+            {row.serviceName}
+            {optionFor(row, supplierId) === undefined && (
+              <div className="text-[13px] font-semibold text-amber-700" title={own ? `Đối tác mặc định của dịch vụ: ${own.supplierName}` : undefined}>
+                {own ? 'Chưa có giá trả cho đối tác này' : 'Dịch vụ chưa cấu hình đối tác'}
+              </div>
+            )}
+          </>
+        );
+      },
+    },
+    { key: 'specimen', header: 'Loại mẫu', cell: (row) => row.specimenName ?? '—' },
+    ...(costVisible
+      ? [{ key: 'cost', header: 'Giá trả', align: 'right', nowrap: true, cell: (row) => <span className="font-semibold">{formatCost(optionFor(row, supplierId)?.amount)}</span> } satisfies DataTableColumn<LabPartnerPendingRow>]
+      : []),
+  ];
+
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/45 p-4" role="dialog" aria-modal="true" aria-label="Gửi mẫu đi">
-      <form onSubmit={handleSubmit} className="my-6 w-full max-w-[820px] rounded-lg bg-white p-5 shadow-xl">
+      <form onSubmit={handleSubmit} className="scroll-hover max-h-[calc(100vh-2rem)] w-full max-w-[820px] overflow-y-auto rounded-lg bg-white p-5 shadow-xl">
         <ModalHeader icon={PaperPlaneTiltIcon} title="Gửi mẫu đi" subtitle={partnerName || undefined} onClose={onClose} />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1.5fr)_minmax(0,1fr)]">
@@ -158,63 +194,17 @@ export function LabPartnerSendDialog({
           </div>
         </div>
 
-        <div className="mt-4 overflow-x-auto rounded-lg border border-slate-200">
-          <div style={{ minWidth: costVisible ? 700 : 600 }}>
-            <div role="row" className="grid gap-x-2 border-b-2 border-blue-600 bg-slate-100 text-center text-xs font-semibold uppercase tracking-wide text-slate-800" style={{ gridTemplateColumns: grid }}>
-              <div role="columnheader" className="px-1 py-2.5" />
-              <div role="columnheader" className="px-1 py-2.5">
-                Mã ống
-              </div>
-              <div role="columnheader" className="px-1 py-2.5">
-                Bệnh nhân
-              </div>
-              <div role="columnheader" className="px-1 py-2.5">
-                Dịch vụ
-              </div>
-              <div role="columnheader" className="px-1 py-2.5">
-                Loại mẫu
-              </div>
-              {costVisible && (
-                <div role="columnheader" className="px-1 py-2.5">
-                  Giá trả
-                </div>
-              )}
-            </div>
-            <div role="table" aria-label="Các mẫu chờ gửi">
-              {rows.map((row) => {
-                const opt = optionFor(row, supplierId);
-                const own = defaultOptionOf(row);
-                const eligible = opt !== undefined;
-                return (
-                  <div key={row.itemId} role="row" className={`grid items-center gap-x-2 border-b border-slate-100 text-sm ${eligible ? '' : 'bg-slate-50 text-slate-400'}`} style={{ gridTemplateColumns: grid }}>
-                    <div className="px-1 py-2 text-center">
-                      <SelectionCheckbox checked={eligible && checked.has(row.itemId)} onChange={() => toggle(row.itemId)} ariaLabel={`Chọn mẫu ${row.tubeSid ?? row.orderNo}`} indeterminate={false} />
-                    </div>
-                    <div className="px-1 py-2 text-center font-semibold tabular-nums text-slate-800">{row.tubeSid ?? row.orderNo}</div>
-                    <div className="min-w-0 px-1 py-2 text-left">
-                      <div className="truncate font-semibold text-slate-900" title={row.patientName}>
-                        {row.patientName}
-                      </div>
-                      <div className="text-[11.5px] text-slate-500">{row.patientCode}</div>
-                    </div>
-                    <div className="min-w-0 px-1 py-2 text-left">
-                      <div className="truncate" title={row.serviceName}>
-                        {row.serviceName}
-                      </div>
-                      {!eligible && (
-                        <div className="text-[11.5px] font-semibold text-amber-700" title={own ? `Đối tác mặc định của dịch vụ: ${own.supplierName}` : undefined}>
-                          {own ? 'Chưa có giá trả cho đối tác này' : 'Dịch vụ chưa cấu hình đối tác'}
-                        </div>
-                      )}
-                    </div>
-                    <div className="truncate px-1 py-2 text-center text-slate-700">{row.specimenName ?? '—'}</div>
-                    {costVisible && <div className="px-1 py-2 text-right font-semibold tabular-nums text-slate-900">{eligible && opt.amount !== null ? formatVnd(opt.amount) : '—'}</div>}
-                  </div>
-                );
-              })}
-              {rows.length === 0 && <div className="px-3 py-4 text-center text-sm text-slate-500">Không có mẫu nào chờ gửi.</div>}
-            </div>
-          </div>
+        <div className="mt-4">
+          <DataTable
+            ariaLabel="Các mẫu chờ gửi"
+            columns={columns}
+            rows={rows}
+            getRowKey={(row) => row.itemId}
+            minWidth={costVisible ? 700 : 600}
+          scrollClassName="max-h-[45vh]"
+            rowClassName={(row) => (optionFor(row, supplierId) === undefined ? 'bg-slate-50' : undefined)}
+            empty="Không có mẫu nào chờ gửi."
+          />
         </div>
         {total !== null && (
           <p className="mt-2 text-right text-sm font-semibold text-slate-800">

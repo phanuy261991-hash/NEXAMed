@@ -8,6 +8,7 @@ import { EmptyState } from '../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { RecordFormNotice } from '../../shared/ui/RecordFormNotice';
 import { Skeleton } from '../../shared/ui/Skeleton';
+import { ENTRY_TABLE_FRAME_CLASS, ENTRY_TABLE_HEAD_ROW_CLASS, TABLE_HEAD_ROW_CLASS, entryCellClass } from '../../shared/ui/table-style';
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
 import { useSaveAttempt } from '../../shared/hooks/useSaveAttempt';
 import { makeDraftId } from '../../shared/make-draft-id';
@@ -81,8 +82,8 @@ export function LabIndicatorPane() {
   const items = listQuery.data?.items ?? [];
 
   return (
-    <div className="flex h-full min-h-0 gap-3.5">
-      <section className="flex w-[306px] flex-shrink-0 flex-col gap-2.5" aria-label="Danh sách chỉ số xét nghiệm">
+    <div className="flex h-full min-h-0 flex-col gap-3.5 lg:flex-row">
+      <section className="flex max-h-[38%] w-full flex-shrink-0 flex-col gap-2.5 lg:max-h-none lg:w-[306px]" aria-label="Danh sách chỉ số xét nghiệm">
         <div className="relative">
           <MagnifyingGlass size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
           <input
@@ -96,9 +97,8 @@ export function LabIndicatorPane() {
         </div>
         {listQuery.isError && <ErrorBanner message="Không tải được danh sách chỉ số." onRetry={() => listQuery.refetch()} />}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white">
-          <div className="grid flex-shrink-0 grid-cols-[92px_minmax(0,1fr)_72px] border-b-2 border-blue-600 bg-slate-100 text-center text-xs font-semibold uppercase tracking-wide text-slate-800">
-            <div className="px-1.5 py-2.5">Mã</div>
-            <div className="px-1.5 py-2.5">Tên chỉ số</div>
+          <div className={`grid flex-shrink-0 grid-cols-[minmax(0,1fr)_72px] text-center ${TABLE_HEAD_ROW_CLASS}`}>
+            <div className="px-3 py-2.5 text-left">Tên chỉ số</div>
             <div className="px-1.5 py-2.5">Đơn vị</div>
           </div>
           <div className="scroll-hover min-h-0 flex-1 overflow-y-auto">
@@ -118,11 +118,11 @@ export function LabIndicatorPane() {
                   type="button"
                   onClick={() => setSelection({ kind: 'existing', id: item.id })}
                   aria-pressed={active}
-                  className={`grid h-12 w-full grid-cols-[92px_minmax(0,1fr)_72px] items-center border-b border-slate-100 text-center text-[13px] ${active ? 'bg-blue-50' : 'hover:bg-slate-50'} ${item.isActive ? '' : 'opacity-50'}`}
+                  className={`grid h-12 w-full grid-cols-[minmax(0,1fr)_72px] items-center border-b border-slate-200 text-center text-[13px] ${active ? 'bg-blue-50' : 'hover:bg-slate-50'} ${item.isActive ? '' : 'opacity-50'}`}
                 >
-                  <span className="px-1.5 font-semibold text-slate-800">{item.code}</span>
-                  <span className={`min-w-0 truncate px-2 text-left ${active ? 'font-semibold text-blue-700' : 'font-medium text-slate-900'}`} title={item.name}>
-                    {item.name}
+                  <span className={`min-w-0 px-3 text-left ${active ? 'font-semibold text-blue-700' : 'font-medium text-slate-900'}`} title={item.name}>
+                    <span className="block truncate">{item.name}</span>
+                    <span className="block text-xs font-medium text-slate-600">{item.code}</span>
                   </span>
                   <span className="px-1.5 font-medium text-slate-600">{item.unit ?? '—'}</span>
                 </button>
@@ -422,38 +422,37 @@ function IndicatorForm({
           <p className="mb-3 text-[12.5px] text-slate-600">
             Khi nhập kết quả, hệ thống chọn dòng khớp <strong className="text-slate-900">giới tính</strong> và <strong className="text-slate-900">tuổi</strong> của bệnh nhân để gắn cờ Cao/Thấp. Mỗi mốc tuổi chọn Ngày, Tháng hoặc Năm; mốc “đến” tính trọn (0–28 ngày gồm cả ngày thứ 28). Dòng “Chung” dùng cho cả hai giới; dòng cụ thể hơn được ưu tiên.
           </p>
-          <div className="overflow-hidden rounded-lg border border-slate-200">
+          <div className={ENTRY_TABLE_FRAME_CLASS}>
             <div className="scroll-hover overflow-x-auto">
-              <table className="w-full min-w-[700px] border-collapse text-sm">
+              <table className="w-full min-w-[820px] border-collapse text-sm">
                 <thead>
-                  <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                    <th className="w-28 px-1.5 py-2.5 text-center">Giới tính</th>
-                    <th className="w-44 px-1.5 py-2.5 text-center">Tuổi từ</th>
-                    <th className="w-44 px-1.5 py-2.5 text-center">Tuổi đến</th>
+                  <tr className={ENTRY_TABLE_HEAD_ROW_CLASS}>
+                    <th scope="col" className={entryCellClass('left', 'w-28')}>Giới tính</th>
+                    <th scope="col" className={entryCellClass('left', 'w-44')}>Tuổi từ</th>
+                    <th scope="col" className={entryCellClass('left', 'w-44')}>Tuổi đến</th>
                     {numeric ? (
                       <>
-                        <th className="w-36 px-1.5 py-2.5 text-center">Ngưỡng thấp</th>
-                        <th className="w-36 px-1.5 py-2.5 text-center">Ngưỡng cao</th>
+                        <th scope="col" className={entryCellClass('right', 'w-36')}>Ngưỡng thấp</th>
+                        <th scope="col" className={entryCellClass('right', 'w-36')}>Ngưỡng cao</th>
                       </>
                     ) : (
-                      <th className="w-72 px-1.5 py-2.5 text-center">Giá trị bình thường</th>
+                      <th scope="col" className={entryCellClass('left', 'w-72')}>Giá trị bình thường</th>
                     )}
-                    <th className="px-1.5 py-2.5 text-center">Ghi chú</th>
-                    <th className="w-12 px-1.5 py-2.5" />
+                    <th className={entryCellClass('center', 'w-12')} />
                   </tr>
                 </thead>
                 <tbody>
                   {rows.length === 0 && (
                     <tr>
-                      <td colSpan={7} className="px-4 py-6 text-center font-medium italic text-slate-400">
+                      <td colSpan={6} className="px-4 py-6 text-center font-medium italic text-slate-500">
                         Chưa khai khoảng tham chiếu — kết quả sẽ không được gắn cờ Cao/Thấp
                       </td>
                     </tr>
                   )}
                   {rows.map((r) => (
                     <Fragment key={r.draftId}>
-                    <tr className="border-t border-slate-100">
-                      <td className="px-1.5 py-2">
+                    <tr className="border-t border-slate-300 first:border-t-0">
+                      <td className={entryCellClass('left')}>
                         <select aria-label="Giới tính" value={r.sex} onChange={(e) => patchRow(r.draftId, { sex: e.target.value as LabReferenceSex })} className={cellInputClassName}>
                           {(['MALE', 'FEMALE', 'ANY'] as const).map((s) => (
                             <option key={s} value={s}>
@@ -462,10 +461,10 @@ function IndicatorForm({
                           ))}
                         </select>
                       </td>
-                      <td className="px-1.5 py-2">
+                      <td className={entryCellClass('left')}>
                         <div className="flex items-center gap-1">
-                          <input aria-label="Tuổi từ" inputMode="numeric" value={r.ageFrom} onChange={(e) => patchRow(r.draftId, { ageFrom: e.target.value.replace(/\D/g, '') })} className={`${cellInputClassName} w-16 shrink-0`} />
-                          <select aria-label="Đơn vị tuổi từ" value={r.ageFromUnit} onChange={(e) => patchRow(r.draftId, { ageFromUnit: e.target.value as LabReferenceAgeUnit })} className={cellInputClassName}>
+                          <input aria-label="Tuổi từ" inputMode="numeric" value={r.ageFrom} onChange={(e) => patchRow(r.draftId, { ageFrom: e.target.value.replace(/\D/g, '') })} className={`${cellInputClassName} !w-16 shrink-0`} />
+                          <select aria-label="Đơn vị tuổi từ" value={r.ageFromUnit} onChange={(e) => patchRow(r.draftId, { ageFromUnit: e.target.value as LabReferenceAgeUnit })} className={`${cellInputClassName} min-w-20`}>
                             {AGE_UNITS.map((u) => (
                               <option key={u} value={u}>
                                 {AGE_UNIT_LABELS[u]}
@@ -474,10 +473,10 @@ function IndicatorForm({
                           </select>
                         </div>
                       </td>
-                      <td className="px-1.5 py-2">
+                      <td className={entryCellClass('left')}>
                         <div className="flex items-center gap-1">
-                          <input aria-label="Tuổi đến" inputMode="numeric" placeholder="∞" value={r.ageTo} onChange={(e) => patchRow(r.draftId, { ageTo: e.target.value.replace(/\D/g, '') })} className={`${cellInputClassName} w-16 shrink-0`} />
-                          <select aria-label="Đơn vị tuổi đến" value={r.ageToUnit} onChange={(e) => patchRow(r.draftId, { ageToUnit: e.target.value as LabReferenceAgeUnit })} className={cellInputClassName}>
+                          <input aria-label="Tuổi đến" inputMode="numeric" placeholder="∞" value={r.ageTo} onChange={(e) => patchRow(r.draftId, { ageTo: e.target.value.replace(/\D/g, '') })} className={`${cellInputClassName} !w-16 shrink-0`} />
+                          <select aria-label="Đơn vị tuổi đến" value={r.ageToUnit} onChange={(e) => patchRow(r.draftId, { ageToUnit: e.target.value as LabReferenceAgeUnit })} className={`${cellInputClassName} min-w-20`}>
                             {AGE_UNITS.map((u) => (
                               <option key={u} value={u}>
                                 {AGE_UNIT_LABELS[u]}
@@ -488,18 +487,18 @@ function IndicatorForm({
                       </td>
                       {numeric ? (
                         <>
-                          <td className="px-1.5 py-2">
+                          <td className={entryCellClass('right')}>
                             <div className="flex items-center gap-1">
-                              <select aria-label="Bao gồm ngưỡng thấp" value={r.lowInclusive ? '1' : '0'} onChange={(e) => patchRow(r.draftId, { lowInclusive: e.target.value === '1' })} className="w-12 rounded-md border border-slate-300 px-1 py-1.5 text-center text-sm font-semibold text-slate-700">
+                              <select aria-label="Bao gồm ngưỡng thấp" value={r.lowInclusive ? '1' : '0'} onChange={(e) => patchRow(r.draftId, { lowInclusive: e.target.value === '1' })} className="w-14 shrink-0 rounded-md border border-slate-300 px-1 py-1.5 text-center text-sm font-semibold text-slate-700">
                                 <option value="1">≥</option>
                                 <option value="0">&gt;</option>
                               </select>
                               <input aria-label="Ngưỡng thấp" inputMode="decimal" value={r.low} onChange={(e) => patchRow(r.draftId, { low: e.target.value })} className={`${cellInputClassName} text-right`} />
                             </div>
                           </td>
-                          <td className="px-1.5 py-2">
+                          <td className={entryCellClass('right')}>
                             <div className="flex items-center gap-1">
-                              <select aria-label="Bao gồm ngưỡng cao" value={r.highInclusive ? '1' : '0'} onChange={(e) => patchRow(r.draftId, { highInclusive: e.target.value === '1' })} className="w-12 rounded-md border border-slate-300 px-1 py-1.5 text-center text-sm font-semibold text-slate-700">
+                              <select aria-label="Bao gồm ngưỡng cao" value={r.highInclusive ? '1' : '0'} onChange={(e) => patchRow(r.draftId, { highInclusive: e.target.value === '1' })} className="w-14 shrink-0 rounded-md border border-slate-300 px-1 py-1.5 text-center text-sm font-semibold text-slate-700">
                                 <option value="1">≤</option>
                                 <option value="0">&lt;</option>
                               </select>
@@ -508,14 +507,11 @@ function IndicatorForm({
                           </td>
                         </>
                       ) : (
-                        <td className="px-1.5 py-2">
+                        <td className={entryCellClass('left')}>
                           <input aria-label="Giá trị bình thường" value={r.normalText} onChange={(e) => patchRow(r.draftId, { normalText: e.target.value })} placeholder="Ví dụ: Âm tính" className={`${cellInputClassName} text-left`} />
                         </td>
                       )}
-                      <td className="px-1.5 py-2">
-                        <input aria-label="Ghi chú" value={r.note} onChange={(e) => patchRow(r.draftId, { note: e.target.value })} className={`${cellInputClassName} text-left font-normal`} />
-                      </td>
-                      <td className="px-1.5 py-2 text-center">
+                      <td className={entryCellClass('center')}>
                         <button
                           type="button"
                           onClick={() => setRows((prev) => prev.filter((x) => x.draftId !== r.draftId))}
@@ -527,14 +523,19 @@ function IndicatorForm({
                       </td>
                     </tr>
                     <tr>
-                      <td colSpan={7} className="px-1.5 pb-2">
+                      <td colSpan={6} className="border-t border-slate-200 px-3 py-2">
+                        <div className="flex gap-2">
                         <input
                           aria-label="Chữ in trên phiếu"
                           value={r.displayText}
                           onChange={(e) => patchRow(r.draftId, { displayText: e.target.value })}
                           placeholder="Chữ in trên phiếu (tuỳ chọn) — để trống = tự sinh từ ngưỡng, ví dụ “< 0.03” hoặc nhiều dòng kiểu HbA1c"
-                          className="w-full rounded-md border border-dashed border-slate-300 px-2.5 py-1.5 text-left text-[13px] font-normal text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-50"
+                          className="min-w-0 flex-1 rounded-md border border-dashed border-slate-300 px-2.5 py-1.5 text-left text-[13px] font-normal text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-50"
                         />
+                          <div className="w-64 shrink-0">
+                            <input aria-label="Ghi chú" placeholder="Ghi chú" value={r.note} onChange={(e) => patchRow(r.draftId, { note: e.target.value })} className={`${cellInputClassName} text-left font-normal`} />
+                          </div>
+                        </div>
                       </td>
                     </tr>
                     </Fragment>
@@ -543,7 +544,7 @@ function IndicatorForm({
               </table>
             </div>
           </div>
-          <Button type="button" variant="secondary" className="mt-2.5" onClick={() => setRows((prev) => [...prev, emptyReference()])}>
+          <Button type="button" variant="secondary" className="mt-2.5 whitespace-nowrap" onClick={() => setRows((prev) => [...prev, emptyReference()])}>
             <Plus size={14} weight="bold" aria-hidden="true" />
             Thêm khoảng tham chiếu
           </Button>

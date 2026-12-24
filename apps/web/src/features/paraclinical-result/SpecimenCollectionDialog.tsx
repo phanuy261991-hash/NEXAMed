@@ -8,6 +8,7 @@ import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { ModalHeader } from '../../shared/ui/ModalHeader';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { TABLE_FRAME_CLASS, TABLE_HEAD_ROW_CLASS, bodyCellClass, headCellClass } from '../../shared/ui/table-style';
 import { genderShort } from './paraclinical-result-labels';
 import { CapColorDot } from '../../shared/ui/SpecimenCapColor';
 import { SpecimenLabelSheet, type SpecimenLabelData } from './SpecimenLabelSheet';
@@ -193,7 +194,6 @@ export function SpecimenCollectionDialog({ orderId, initialSid, onClose }: { ord
   }
 
   const printable = activeTubes;
-  const gridCols = hasActionsColumn ? 'grid-cols-[72px_40px_150px_190px_minmax(0,1fr)_126px_104px_140px]' : 'grid-cols-[72px_40px_150px_190px_minmax(0,1fr)_126px_104px]';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4" role="dialog" aria-modal="true" aria-label="Lấy mẫu xét nghiệm">
@@ -300,37 +300,24 @@ export function SpecimenCollectionDialog({ orderId, initialSid, onClose }: { ord
                     Tự gộp xét nghiệm cùng loại mẫu vào 1 ống · bấm <strong className="text-slate-700">Tách</strong> để đưa 1 xét nghiệm sang ống riêng (trước khi in tem)
                   </div>
                 </div>
-                <div className="overflow-x-auto rounded-lg border border-slate-200">
-                  <div role="table" aria-label="Các ống mẫu cần lấy" style={{ minWidth: hasActionsColumn ? 1070 : 940 }}>
-                    <div role="row" className={`grid ${gridCols} border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800`}>
-                      <div role="columnheader" className="px-2 py-2.5 text-center">
-                        Đã lấy
-                      </div>
-                      <div role="columnheader" className="px-1 py-2.5 text-center">
-                        STT
-                      </div>
-                      <div role="columnheader" className="px-2 py-2.5">
-                        Ống / màu nắp
-                      </div>
-                      <div role="columnheader" className="px-2 py-2.5">
-                        Loại mẫu
-                      </div>
-                      <div role="columnheader" className="px-2 py-2.5">
-                        Xét nghiệm trong ống
-                      </div>
-                      <div role="columnheader" className="px-2 py-2.5 text-center">
-                        Mã ống (SID)
-                      </div>
-                      <div role="columnheader" className="px-2 py-2.5 text-center">
-                        Tem
-                      </div>
-                      {hasActionsColumn && (
-                        <div role="columnheader" className="px-2 py-2.5 text-center">
-                          Thao tác
-                        </div>
-                      )}
-                    </div>
-
+                <div className={TABLE_FRAME_CLASS}>
+                  <div className="scroll-hover overflow-x-auto">
+                  <table className="w-full border-collapse text-sm" aria-label="Các ống mẫu cần lấy" style={{ minWidth: 860 }}>
+                    <thead>
+                      <tr className={TABLE_HEAD_ROW_CLASS}>
+                        <th scope="col" className={headCellClass('center', 'whitespace-nowrap')}>Đã lấy</th>
+                        <th scope="col" className={headCellClass('center')}>STT</th>
+                        <th scope="col" className={headCellClass('left')}>Ống · Loại mẫu</th>
+                        <th scope="col" className={headCellClass('left')}>Xét nghiệm trong ống</th>
+                        <th scope="col" className={headCellClass('center', 'whitespace-nowrap')}>Mã ống (SID)</th>
+                        <th scope="col" className={headCellClass('center')}>Tem</th>
+                        {hasActionsColumn && (
+                          <th scope="col" className={headCellClass('right', 'whitespace-nowrap')}>
+                            Thao tác
+                          </th>
+                        )}
+                      </tr>
+                    </thead>
                     {tubes.map((tube) => {
                       const cancelled = tube.status === 'CANCELLED';
                       const collected = tube.status === 'COLLECTED';
@@ -338,9 +325,10 @@ export function SpecimenCollectionDialog({ orderId, initialSid, onClose }: { ord
                       const stt = cancelled ? '—' : String(activeTubes.indexOf(tube) + 1);
                       const via = collected ? tube.collectedVia : ticked.get(tube.id);
                       return (
-                        <div key={tube.id} role="rowgroup">
-                          <div role="row" className={`grid ${gridCols} items-center border-b border-slate-100 text-sm ${cancelled ? 'bg-slate-50 text-slate-400' : isTicked ? 'bg-blue-50' : ''} ${recollectId === tube.id ? 'bg-rose-50' : ''}`} style={{ minHeight: 58 }}>
-                            <div className="flex flex-col items-center gap-0.5 px-2">
+                        <tbody key={tube.id}>
+                          <tr className={`border-b border-slate-200 ${cancelled ? 'bg-slate-50 text-slate-400' : isTicked ? 'bg-blue-50' : ''} ${recollectId === tube.id ? 'bg-rose-50' : ''}`}>
+                            <td className={bodyCellClass('center')}>
+                              <div className="flex flex-col items-center gap-0.5">
                               {!cancelled && (
                                 <>
                                   <input
@@ -351,19 +339,25 @@ export function SpecimenCollectionDialog({ orderId, initialSid, onClose }: { ord
                                     aria-label={`Đã lấy ống ${tube.sid}`}
                                     className="h-[18px] w-[18px] accent-blue-600"
                                   />
-                                  <span className="text-[10.5px] font-semibold text-blue-600">{via === 'SCAN' ? 'đã quét' : ''}</span>
+                                  <span className="text-xs whitespace-nowrap font-semibold text-blue-600">{via === 'SCAN' ? 'đã quét' : ''}</span>
                                 </>
                               )}
-                            </div>
-                            <div className="px-1 text-center font-semibold text-slate-600">{stt}</div>
-                            <div className="flex items-center gap-2 px-2">
+                              </div>
+                            </td>
+                            <td className={bodyCellClass('center', 'font-semibold')}>{stt}</td>
+                            <td className={bodyCellClass('left')}>
+                              <div className="flex items-center gap-2">
                               <span className={cancelled ? 'opacity-40' : ''}>
                                 <CapColorDot color={tube.capColor} size={18} />
                               </span>
-                              <span className="font-semibold">{tube.capLabel ?? 'Chưa khai màu'}</span>
-                            </div>
-                            <div className="px-2 font-medium">{tube.specimenName ?? 'Chưa khai loại mẫu'}</div>
-                            <div className="flex flex-wrap items-center gap-1.5 px-2 py-1.5">
+                              <div>
+                                <div className="font-semibold">{tube.capLabel ?? 'Chưa khai màu'}</div>
+                                <div className="text-[13px]">{tube.specimenName ?? 'Chưa khai loại mẫu'}</div>
+                              </div>
+                              </div>
+                            </td>
+                            <td className={bodyCellClass('left')}>
+                              <div className="flex flex-wrap items-center gap-1.5">
                               {cancelled ? (
                                 <span className="font-medium">
                                   {tube.cancelledAt ? `Huỷ lúc ${formatClockTime(tube.cancelledAt)}` : 'Đã huỷ'} · Lý do: {tube.cancelReason ?? '—'}
@@ -388,13 +382,15 @@ export function SpecimenCollectionDialog({ orderId, initialSid, onClose }: { ord
                                   {tube.replacesSid && <StatusBadge tone="warning">Lấy lại · thay {tube.replacesSid}</StatusBadge>}
                                 </>
                               )}
-                            </div>
-                            <div className={`px-2 text-center font-semibold tabular-nums ${cancelled ? 'line-through' : 'text-slate-900'}`}>{tube.sid}</div>
-                            <div className="px-2 text-center">
+                              </div>
+                            </td>
+                            <td className={bodyCellClass('center', `font-semibold tabular-nums ${cancelled ? 'line-through' : 'text-slate-900'}`)}>{tube.sid}</td>
+                            <td className={bodyCellClass('center', 'whitespace-nowrap')}>
                               {cancelled ? <StatusBadge tone="neutral">Đã huỷ</StatusBadge> : tube.printCount > 0 ? <StatusBadge tone="success">{`Đã in · ${tube.printCount} lần`}</StatusBadge> : <StatusBadge tone="neutral">Chưa in</StatusBadge>}
-                            </div>
+                            </td>
                             {hasActionsColumn && (
-                              <div className="flex items-center justify-center gap-1.5 px-2">
+                              <td className={bodyCellClass('right')}>
+                                <div className="flex items-center justify-end gap-1.5">
                                 {!cancelled && (
                                   <>
                                     <Button type="button" variant="secondary" className="px-2" aria-label={`In lại tem ống ${tube.sid}`} title="In lại tem (giữ nguyên mã ống)" onClick={() => void handlePrint([tube])}>
@@ -414,12 +410,14 @@ export function SpecimenCollectionDialog({ orderId, initialSid, onClose }: { ord
                                     )}
                                   </>
                                 )}
-                              </div>
+                                </div>
+                              </td>
                             )}
-                          </div>
+                          </tr>
 
                           {recollectId === tube.id && (
-                            <div className="border-b border-dashed border-rose-300 bg-rose-50 px-4 py-3 sm:pl-16">
+                            <tr>
+                              <td colSpan={hasActionsColumn ? 7 : 6} className="border-b border-dashed border-rose-300 bg-rose-50 px-4 py-3 text-left">
                               <div className="mb-2 text-sm font-semibold text-rose-800">Huỷ ống {tube.sid} và lấy lại mẫu — ống mới sẽ có mã mới, ống cũ giữ lại ở trạng thái “Đã huỷ”</div>
                               <div className="mb-1.5 text-sm font-semibold text-slate-800">
                                 Lý do <span className="text-rose-600">*</span>
@@ -464,11 +462,13 @@ export function SpecimenCollectionDialog({ orderId, initialSid, onClose }: { ord
                                   Huỷ ống &amp; in tem mới
                                 </Button>
                               </div>
-                            </div>
+                              </td>
+                            </tr>
                           )}
-                        </div>
+                        </tbody>
                       );
                     })}
+                  </table>
                   </div>
                 </div>
               </div>

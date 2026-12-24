@@ -25,6 +25,15 @@ function measure() {
     for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) if (/(auto|scroll)/.test(getComputedStyle(p).overflowX) && p.scrollWidth > p.clientWidth + 1) return p;
     return null;
   };
+  /** Khung `overflow: hidden` gần nhất cắt mất mép phải của nút/ô nhập (bỏ qua khung cuộn được). */
+  const clipped = (el, r) => {
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const o = getComputedStyle(p).overflowX;
+      if (/(auto|scroll)/.test(o)) return false;
+      if (/(hidden|clip)/.test(o)) return r.right > p.getBoundingClientRect().right + 2;
+    }
+    return false;
+  };
   for (const el of root.querySelectorAll('*')) {
     const cs = getComputedStyle(el);
     const r = el.getBoundingClientRect();
@@ -40,6 +49,7 @@ function measure() {
     if (own && cs.overflowX === 'hidden' && el.scrollWidth > el.clientWidth + 1 && !el.closest('[title]')) out.push(`chữ bị cắt, không tooltip: "${name(el)}"`);
     if (/^(cell|columnheader)$/.test(el.getAttribute('role') ?? '') && cs.overflowX === 'visible' && el.scrollWidth > el.clientWidth + 1) out.push(`chữ tràn ô ${el.scrollWidth - el.clientWidth}px: "${name(el)}"`);
     if (/^(BUTTON|INPUT|A)$/.test(el.tagName) && (r.right > w + 1 || r.left < -1) && !scroller(el)) out.push(`${el.tagName.toLowerCase()} ra ngoài màn: "${name(el)}"`);
+    if (/^(BUTTON|INPUT|SELECT)$/.test(el.tagName) && clipped(el, r)) out.push(`${el.tagName.toLowerCase()} bị khung cắt mất mép phải: "${name(el)}"`);
     if (el.tagName === 'BUTTON' && own && cs.whiteSpace !== 'nowrap' && r.height > 60 && !el.closest('[role="cell"]')) out.push(`nút bị xuống dòng: "${name(el)}"`);
     if (el.getAttribute('role') === 'table' && w >= 1280 && el.parentElement.scrollWidth > el.parentElement.clientWidth + 1) out.push(`bảng "${el.getAttribute('aria-label')}" phải cuộn ngang ở màn ≥ 1280`);
   }

@@ -33,7 +33,7 @@ async function login(page, user, pass) {
 // Mã lần tạo dữ liệu thử (seed in ra "RUN=..."); tên bệnh nhân thử là "KIEM-GM <tên> <RUN>" nên mỗi lần seed lại không lẫn với dữ liệu cũ.
 const RUN = process.env.UI_AUDIT_RUN || '';
 const N = (label) => (RUN ? `${label} ${RUN}` : label);
-const rowOf = (page, text) => page.locator('[role=row]', { hasText: text }).first();
+const rowOf = (page, text) => page.locator('tr', { hasText: text }).first();
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
@@ -54,13 +54,13 @@ const rowOf = (page, text) => page.locator('[role=row]', { hasText: text }).firs
     await menu.click();
     await page.waitForURL(/\/paraclinical\/partner$/);
     await page.getByRole('button', { name: /^Chờ gửi/ }).waitFor({ timeout: 20000 });
-    await page.locator('[role=row]', { hasText: 'KIEM-GM' }).first().waitFor({ timeout: 20000 });
+    await page.locator('tr', { hasText: 'KIEM-GM' }).first().waitFor({ timeout: 20000 });
     await page.waitForLoadState('networkidle');
     const pills = await page.getByRole('group', { name: 'Lọc theo trạng thái' }).innerText();
     check('3 tab hiện đủ kèm số', /Chờ gửi\s*\d+/.test(pills) && /Đã gửi chờ kết quả\s*\d+/.test(pills) && /Đã có kết quả\s*\d+/.test(pills), pills.replace(/\n/g, ' | '));
-    const headerText = await page.locator('[role=row]').first().innerText();
+    const headerText = await page.locator('tr').first().innerText();
     check('đầu cột tab "Chờ gửi" đủ', /MÃ ỐNG/i.test(headerText) && /LOẠI MẪU/i.test(headerText) && /GIÁ TRẢ/i.test(headerText), headerText.replace(/\s+/g, ' '));
-    const kiemRows = page.locator('[role=row]', { hasText: 'KIEM-GM' });
+    const kiemRows = page.locator('tr', { hasText: 'KIEM-GM' });
     const nRows = await kiemRows.count();
     check('có mẫu thử KIEM-GM ở "Chờ gửi"', nRows >= 4, `${nRows} dòng`);
     await page.screenshot({ path: path.join(OUT, '01-cho-gui.png') });
@@ -86,7 +86,7 @@ const rowOf = (page, text) => page.locator('[role=row]', { hasText: text }).firs
     const dlgText1 = await dlg.innerText();
     check('sang Nam Việt: HbA1c đổi giá 135.000, tổng 135.000', /135\.000/.test(dlgText1) && !/240\.000/.test(dlgText1), dlgText1.replace(/\s+/g, ' ').slice(0, 300));
     check('dòng TSH (chỉ Bình Minh) bị nhắc "Chưa có giá trả" và không còn được tích', /Chưa có giá trả/.test(dlgText1));
-    const tshBox = dlg.locator('[role=row]', { hasText: N('Cao Minh Khôi') }).getByRole('checkbox');
+    const tshBox = dlg.locator('tr', { hasText: N('Cao Minh Khôi') }).getByRole('checkbox');
     check('ô tích của dòng TSH đã bỏ', (await tshBox.isChecked()) === false);
     check('nút gửi đếm lại còn (1)', /\(1\)/.test(await dlg.getByRole('button', { name: /^Đã gửi mẫu đi/ }).innerText()));
     await page.screenshot({ path: path.join(OUT, '03-hop-gui-nam-viet.png') });
@@ -117,7 +117,7 @@ const rowOf = (page, text) => page.locator('[role=row]', { hasText: text }).firs
     await dlg.getByRole('button', { name: /^Đã gửi mẫu đi/ }).click();
     await page.waitForTimeout(600);
     const err422 = await dlg.innerText();
-    check('lỗi 422 hiện tại chỗ bằng tiếng Việt, hộp còn mở, lựa chọn còn nguyên', /chưa có giá trả/i.test(err422) && !FORBIDDEN.test(err422.replace(/Đã gửi mẫu đi/g, '')) && (await dlg.locator('[role=row]', { hasText: N('Trương Bích Ngọc') }).getByRole('checkbox').isChecked()));
+    check('lỗi 422 hiện tại chỗ bằng tiếng Việt, hộp còn mở, lựa chọn còn nguyên', /chưa có giá trả/i.test(err422) && !FORBIDDEN.test(err422.replace(/Đã gửi mẫu đi/g, '')) && (await dlg.locator('tr', { hasText: N('Trương Bích Ngọc') }).getByRole('checkbox').isChecked()));
     await page.unroute('**/api/v1/lab-partner-dispatch');
     await page.route('**/api/v1/lab-partner-dispatch', (route) => (route.request().method() === 'POST' ? route.abort('connectionreset') : route.continue()));
     await dlg.getByRole('button', { name: /^Đã gửi mẫu đi/ }).click();
@@ -164,7 +164,7 @@ const rowOf = (page, text) => page.locator('[role=row]', { hasText: text }).firs
     await page.waitForLoadState('networkidle');
     const noticeText = await page.getByRole('status').first().innerText().catch(() => '');
     check('thông báo thành công nêu số mẫu, đối tác và mã đợt', /Đã gửi 1 mẫu cho .*Nam Việt.* \(đợt GM/.test(noticeText), noticeText);
-    const gone = await page.locator('[role=row]', { hasText: N('Trương Bích Ngọc') }).first().waitFor({ state: 'detached', timeout: 10000 }).then(() => true).catch(() => false);
+    const gone = await page.locator('tr', { hasText: N('Trương Bích Ngọc') }).first().waitFor({ state: 'detached', timeout: 10000 }).then(() => true).catch(() => false);
     check('hộp thoại đã đóng và mẫu rời "Chờ gửi" (danh sách tự làm mới)', !(await dlg.isVisible().catch(() => false)) && gone);
     await page.screenshot({ path: path.join(OUT, '05-sau-khi-gui.png') });
 
@@ -207,8 +207,8 @@ const rowOf = (page, text) => page.locator('[role=row]', { hasText: text }).firs
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.getByRole('button', { name: /^Chờ gửi/ }).click();
     await page.waitForTimeout(400);
-    if ((await page.locator('[role=row]', { hasText: 'KIEM-GM' }).count()) > 0) {
-      await page.locator('[role=row]', { hasText: 'KIEM-GM' }).first().getByRole('checkbox').check();
+    if ((await page.locator('tr', { hasText: 'KIEM-GM' }).count()) > 0) {
+      await page.locator('tr', { hasText: 'KIEM-GM' }).first().getByRole('checkbox').check();
       await page.getByRole('button', { name: /^Gửi mẫu đi \(/ }).click();
       await page.getByRole('dialog', { name: 'Gửi mẫu đi' }).waitFor({ timeout: 10000 });
       const fits = await page.evaluate(() => { const d = document.querySelector('[role=dialog]'); const r = d.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; });

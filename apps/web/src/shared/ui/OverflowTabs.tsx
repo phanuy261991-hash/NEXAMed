@@ -136,7 +136,7 @@ export function OverflowTabs<T extends string>({
         {text}
         {t.badge !== undefined && t.badge > 0 && (
           <span
-            className={`rounded-full px-1.5 text-[10.5px] font-semibold ${
+            className={`rounded-full px-1.5 text-[11px] font-semibold ${
               isActive ? (t.badgeTone === 'green' ? 'bg-white text-emerald-700' : 'bg-white text-blue-700') : t.badgeTone === 'green' ? 'bg-emerald-500 text-white' : 'bg-blue-600 text-white'
             }`}
           >
@@ -188,7 +188,7 @@ export function OverflowTabs<T extends string>({
                     >
                       {t.label}
                       {t.badge !== undefined && t.badge > 0 && (
-                        <span className={`ml-auto rounded-full px-1.5 text-[10.5px] font-semibold text-white ${t.badgeTone === 'green' ? 'bg-emerald-500' : 'bg-blue-600'}`}>{t.badge}</span>
+                        <span className={`ml-auto rounded-full px-1.5 text-[11px] font-semibold text-white ${t.badgeTone === 'green' ? 'bg-emerald-500' : 'bg-blue-600'}`}>{t.badge}</span>
                       )}
                     </button>
                   );

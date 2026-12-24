@@ -11,10 +11,12 @@ import { BoxedSection } from '../../shared/ui/BoxedSection';
 import { Button } from '../../shared/ui/Button';
 import { Combobox, type ComboboxOption } from '../../shared/ui/Combobox';
 import { DateInput } from '../../shared/ui/DateInput';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { MoneyInput } from '../../shared/ui/MoneyInput';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { RecordFormNotice } from '../../shared/ui/RecordFormNotice';
 import { Skeleton } from '../../shared/ui/Skeleton';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { useSaveAttempt } from '../../shared/hooks/useSaveAttempt';
 import { formatVnd } from '../../shared/format/currency';
 import { getVietnamTodayDateString } from '../appointment/schedule-grid.utils';
@@ -351,6 +353,95 @@ function ServiceForm({
     if (ok) onClose();
   }
 
+  const partnerColumns: DataTableColumn<(typeof partnerRows)[number]>[] = [
+    { key: 'name', header: 'Đối tác', cell: (row) => <TwoLineCell truncate={false} main={row.name} sub={row.code} /> },
+    {
+      key: 'amount',
+      header: 'Giá trả (đ)',
+      align: 'right',
+      widthClassName: 'w-44',
+      cell: (row) => (
+        <div className="relative">
+          <MoneyInput id={`ts-partner-${row.supplierId}`} value={row.amount} onChange={(v) => setPartnerRows((prev) => setPartnerAmount(prev, row.supplierId, v))} disabled={!partnerEditable} className={`${inputClassName} pr-8 text-right tabular-nums`} />
+          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-500" aria-hidden="true">đ</span>
+        </div>
+      ),
+    },
+    {
+      key: 'price',
+      header: 'Giá niêm yết',
+      align: 'right',
+      nowrap: true,
+      cell: (row) => {
+        const margin = partnerMargin(priceInput.amount, row.amount);
+        return (
+          <>
+            {priceInput.amount === undefined ? '—' : formatVnd(priceInput.amount)}
+            {margin !== null && <div className={`text-[13px] font-semibold ${margin < 0 ? 'text-rose-600' : 'text-slate-600'}`}>Lãi {formatVnd(margin)}</div>}
+          </>
+        );
+      },
+    },
+    {
+      key: 'default',
+      header: 'Mặc định',
+      align: 'center',
+      nowrap: true,
+      cell: (row) =>
+        row.isDefault ? (
+          <span className="inline-block rounded bg-blue-600 px-2 py-0.5 text-[11px] font-semibold text-white">Mặc định</span>
+        ) : partnerEditable ? (
+          <button type="button" onClick={() => setPartnerRows((prev) => setDefaultPartner(prev, row.supplierId))} className="text-[13px] font-semibold text-blue-600 hover:text-blue-700">Đặt mặc định</button>
+        ) : (
+          <span className="text-slate-400">—</span>
+        ),
+    },
+    {
+      key: 'remove',
+      header: '',
+      align: 'center',
+      widthClassName: 'w-12',
+      cell: (row) =>
+        partnerEditable && (
+          <button type="button" onClick={() => setPartnerRows((prev) => removePartnerRow(prev, row.supplierId))} aria-label={`Gỡ ${row.name}`} className="rounded p-1.5 text-slate-400 hover:bg-slate-100 hover:text-rose-600">
+            <Trash size={16} aria-hidden="true" />
+          </button>
+        ),
+    },
+  ];
+  const indicatorColumns: DataTableColumn<(typeof indicators)[number]>[] = [
+    { key: 'code', header: 'Mã', align: 'center', nowrap: true, cell: (row) => <span className="font-semibold">{row.code}</span> },
+    { key: 'name', header: 'Tên chỉ số', cell: (row) => row.name },
+    { key: 'unit', header: 'Đơn vị', align: 'center', cell: (row) => row.unit ?? '—' },
+    {
+      key: 'reference',
+      header: 'Tham chiếu',
+      align: 'center',
+      nowrap: true,
+      cell: (row) => {
+        const refCount = referenceCountById.get(row.indicatorId);
+        return refCount === undefined ? '—' : refCount === 0 ? 'Chưa khai' : `${refCount} khoảng`;
+      },
+    },
+    {
+      key: 'remove',
+      header: '',
+      align: 'center',
+      widthClassName: 'w-12',
+      cell: (row) =>
+        !readOnly && (
+          <button
+            type="button"
+            onClick={() => setIndicators((prev) => prev.filter((i) => i.indicatorId !== row.indicatorId))}
+            aria-label="Gỡ chỉ số khỏi dịch vụ"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-rose-50 text-rose-600 hover:bg-rose-100"
+          >
+            <Trash size={14} aria-hidden="true" />
+          </button>
+        ),
+    },
+  ];
+
   return (
     <form onSubmit={handleSubmit}>
       <fieldset disabled={readOnly} className="flex max-h-[72vh] min-w-0 flex-col gap-7 overflow-y-auto border-0 p-6 pt-7">
@@ -478,53 +569,7 @@ function ServiceForm({
               {canSeePartnerCost && (sentToPartner || partnerRows.length > 0) && (
                 <div>
                   <span className={`${labelClassName} mb-1.5 block`}>Giá trả bên thứ ba theo từng đối tác</span>
-                  <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-                    <div className="min-w-[640px]">
-                      <div role="row" className="grid items-center gap-x-3 border-b-2 border-blue-600 bg-slate-100 px-3 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-slate-800" style={{ gridTemplateColumns: 'minmax(200px,1.6fr) 170px 150px 120px 56px' }}>
-                        <div className="text-left">Đối tác</div>
-                        <div>Giá trả (đ)</div>
-                        <div>Giá niêm yết</div>
-                        <div>Mặc định</div>
-                        <div />
-                      </div>
-                      {partnerRows.length === 0 && <p className="px-3 py-3 text-[13px] text-slate-500">Chưa có đối tác nào. Chọn đối tác bên dưới rồi nhập giá trả.</p>}
-                      {partnerRows.map((row) => {
-                        const margin = partnerMargin(priceInput.amount, row.amount);
-                        return (
-                          <div key={row.supplierId} role="row" className="grid items-center gap-x-3 border-b border-slate-100 px-3 py-2 text-sm last:border-0" style={{ gridTemplateColumns: 'minmax(200px,1.6fr) 170px 150px 120px 56px' }}>
-                            <div className="min-w-0">
-                              <div className="truncate font-semibold text-slate-900" title={row.name}>{row.name}</div>
-                              <div className="text-xs text-slate-500">{row.code}</div>
-                            </div>
-                            <div className="relative">
-                              <MoneyInput id={`ts-partner-${row.supplierId}`} value={row.amount} onChange={(v) => setPartnerRows((prev) => setPartnerAmount(prev, row.supplierId, v))} disabled={!partnerEditable} className={`${inputClassName} pr-8 text-right tabular-nums`} />
-                              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-500" aria-hidden="true">đ</span>
-                            </div>
-                            <div className="text-right tabular-nums">
-                              {priceInput.amount === undefined ? <span className="text-slate-400">—</span> : formatVnd(priceInput.amount)}
-                              {margin !== null && <div className={`text-[11.5px] font-semibold ${margin < 0 ? 'text-rose-600' : 'text-slate-500'}`}>Lãi {formatVnd(margin)}</div>}
-                            </div>
-                            <div className="text-center">
-                              {row.isDefault ? (
-                                <span className="inline-block rounded bg-blue-600 px-2 py-0.5 text-[11px] font-semibold text-white">Mặc định</span>
-                              ) : partnerEditable ? (
-                                <button type="button" onClick={() => setPartnerRows((prev) => setDefaultPartner(prev, row.supplierId))} className="text-[13px] font-semibold text-blue-600 hover:text-blue-700">Đặt mặc định</button>
-                              ) : (
-                                <span className="text-slate-400">—</span>
-                              )}
-                            </div>
-                            <div className="text-center">
-                              {partnerEditable && (
-                                <button type="button" onClick={() => setPartnerRows((prev) => removePartnerRow(prev, row.supplierId))} aria-label={`Gỡ ${row.name}`} className="rounded p-1.5 text-slate-400 hover:bg-slate-100 hover:text-rose-600">
-                                  <Trash size={16} aria-hidden="true" />
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
+                  <DataTable entry ariaLabel="Giá trả theo đối tác" columns={partnerColumns} rows={partnerRows} getRowKey={(row) => row.supplierId} minWidth={640} empty="Chưa có đối tác nào. Chọn đối tác bên dưới rồi nhập giá trả." />
                   {partnerEditable && (
                     <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3">
                       <div className="flex w-72 flex-col gap-1.5">
@@ -737,52 +782,8 @@ function ServiceForm({
                 )}
               </div>
             )}
-            <div className="mt-3 overflow-hidden rounded-lg border border-slate-200">
-              <table className="w-full border-collapse text-sm">
-                <thead>
-                  <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                    <th className="w-14 px-2 py-2.5 text-center">TT</th>
-                    <th className="w-32 px-2 py-2.5 text-center">Mã</th>
-                    <th className="px-2 py-2.5 text-center">Tên chỉ số</th>
-                    <th className="w-28 px-2 py-2.5 text-center">Đơn vị</th>
-                    <th className="w-48 px-2 py-2.5 text-center">Tham chiếu</th>
-                    <th className="w-12 px-2 py-2.5" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {indicators.length === 0 && (
-                    <tr>
-                      <td colSpan={6} className="px-4 py-6 text-center font-medium italic text-slate-400">
-                        Chưa gắn chỉ số nào
-                      </td>
-                    </tr>
-                  )}
-                  {indicators.map((row, index) => {
-                    const refCount = referenceCountById.get(row.indicatorId);
-                    return (
-                      <tr key={row.indicatorId} className="border-b border-slate-100 last:border-0">
-                        <td className="px-2 py-2.5 text-center font-medium text-slate-600">{index + 1}</td>
-                        <td className="px-2 py-2.5 text-center font-semibold text-slate-800">{row.code}</td>
-                        <td className="px-2.5 py-2.5 text-left font-medium text-slate-900">{row.name}</td>
-                        <td className="px-2 py-2.5 text-center font-medium text-slate-600">{row.unit ?? '—'}</td>
-                        <td className="px-2 py-2.5 text-center font-medium text-slate-600">{refCount === undefined ? '—' : refCount === 0 ? 'Chưa khai' : `${refCount} khoảng`}</td>
-                        <td className="px-2 py-2.5 text-center">
-                          {!readOnly && (
-                            <button
-                              type="button"
-                              onClick={() => setIndicators((prev) => prev.filter((i) => i.indicatorId !== row.indicatorId))}
-                              aria-label="Gỡ chỉ số khỏi dịch vụ"
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-rose-50 text-rose-600 hover:bg-rose-100"
-                            >
-                              <Trash size={14} aria-hidden="true" />
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+            <div className="mt-3">
+              <DataTable ariaLabel="Chỉ số của dịch vụ" columns={indicatorColumns} rows={indicators} getRowKey={(row) => row.indicatorId} empty="Chưa gắn chỉ số nào" />
             </div>
           </BoxedSection>
         )}

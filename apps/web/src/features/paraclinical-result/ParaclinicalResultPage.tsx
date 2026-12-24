@@ -8,6 +8,7 @@ import { formatClockTime } from '../../shared/format/time';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { Button } from '../../shared/ui/Button';
 import { Combobox } from '../../shared/ui/Combobox';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { DateInput } from '../../shared/ui/DateInput';
 import { RecordLoadError } from '../../shared/ui/RecordLoadError';
 import { Skeleton } from '../../shared/ui/Skeleton';
@@ -474,7 +475,6 @@ function InfoBlock({ label, primary, secondary }: { label: string; primary: stri
   );
 }
 
-const INDICATOR_COLUMNS = '40px 100px minmax(160px,1fr) 150px 84px 170px 104px minmax(140px,220px)';
 
 function SectionCard({
   section,
@@ -548,6 +548,88 @@ function SectionCard({
     }
   }
 
+  const indicatorColumns: DataTableColumn<(typeof section.indicators)[number]>[] = [
+    { key: 'code', header: 'Mã', align: 'center', nowrap: true, cell: (ind) => <span className="font-semibold">{ind.code}</span> },
+    {
+      key: 'name',
+      header: 'Tên chỉ số',
+      cell: (ind) => (
+        <>
+          {ind.name}
+          {ind.abbreviation && <span className="ml-1.5 text-xs font-semibold text-slate-500">({ind.abbreviation})</span>}
+        </>
+      ),
+    },
+    {
+      key: 'value',
+      header: 'Kết quả',
+      align: 'right',
+      widthClassName: 'w-40',
+      cell: (ind) => {
+        const value = draft.values[ind.indicatorId]!;
+        return ind.valueType === 'CHOICE' ? (
+            <Combobox
+              id={`pr-v-${ind.indicatorId}`}
+              value={value.valueText}
+              onChange={(v) => onValue(section, ind.indicatorId, { valueText: v })}
+              options={[{ value: '', label: '—' }, ...ind.choiceOptions.map((o) => ({ value: o, label: o }))]}
+              disabled={!editable}
+              dense
+              floating
+            />
+          ) : (
+            <input
+              data-result-field=""
+              aria-label={`Kết quả ${ind.name}`}
+              value={value.valueText}
+              disabled={!editable}
+              inputMode={ind.valueType === 'NUMBER' ? 'decimal' : 'text'}
+              onChange={(e) => onValue(section, ind.indicatorId, { valueText: e.target.value })}
+              onKeyDown={focusNext}
+              className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-right text-[15px] font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-50"
+            />
+          );
+      },
+    },
+    { key: 'unit', header: 'Đơn vị', align: 'center', cell: (ind) => ind.unit ?? '' },
+    { key: 'reference', header: 'Khoảng tham chiếu', align: 'center', cell: (ind) => <span className="whitespace-pre-line text-[13px]">{ind.referenceText || '—'}</span> },
+    {
+      key: 'flag',
+      header: 'Đánh giá',
+      align: 'center',
+      nowrap: true,
+      cell: (ind) => {
+        const flag = previewFlag(ind.valueType, draft.values[ind.indicatorId]!.valueText, ind.reference);
+        return (
+          <>
+            {flag === 'HIGH' && <StatusBadge tone="danger">▲ Cao</StatusBadge>}
+            {flag === 'LOW' && <StatusBadge tone="info">▼ Thấp</StatusBadge>}
+            {flag === 'ABNORMAL' && <StatusBadge tone="danger">Bất thường</StatusBadge>}
+            {flag === 'NORMAL' && <span className="text-[13px] font-semibold text-emerald-700">Bình thường</span>}
+          </>
+        );
+      },
+    },
+    {
+      key: 'note',
+      header: 'Ghi chú',
+      widthClassName: 'w-[20%]',
+      cell: (ind) => {
+        const value = draft.values[ind.indicatorId]!;
+        return (
+          <input
+          aria-label={`Ghi chú ${ind.name}`}
+          value={value.note}
+          disabled={!editable}
+          placeholder="—"
+          onChange={(e) => onValue(section, ind.indicatorId, { note: e.target.value })}
+          className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-[13px] font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-50"
+        />
+        );
+      },
+    },
+  ];
+
   return (
     <section aria-label={section.name} className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2.5">
@@ -561,74 +643,16 @@ function SectionCard({
       </div>
 
       {wantsIndicators && (
-        <div className="scroll-hover overflow-x-auto">
-          <div style={{ minWidth: 900 }}>
-            <div role="row" className="grid border-b-2 border-blue-600 bg-slate-100 px-2 text-center text-xs font-semibold uppercase tracking-wide text-slate-800" style={{ gridTemplateColumns: INDICATOR_COLUMNS }}>
-              {['TT', 'Mã', 'Tên chỉ số', 'Kết quả', 'Đơn vị', 'Khoảng tham chiếu', 'Đánh giá', 'Ghi chú'].map((h) => (
-                <div key={h} role="columnheader" className="px-2 py-2.5">
-                  {h}
-                </div>
-              ))}
-            </div>
-            {section.indicators.length === 0 && <p className="px-4 py-6 text-center text-sm italic text-slate-400">Dịch vụ này chưa gắn chỉ số nào — khai ở Danh mục Cận lâm sàng.</p>}
-            {section.indicators.map((ind, index) => {
-              const value = draft.values[ind.indicatorId]!;
-              const flag = previewFlag(ind.valueType, value.valueText, ind.reference);
-              return (
-                <div key={ind.indicatorId} role="row" className="grid items-center border-b border-slate-100 px-2 text-center text-sm" style={{ gridTemplateColumns: INDICATOR_COLUMNS, minHeight: 52 }}>
-                  <div className="font-medium text-slate-600">{index + 1}</div>
-                  <div className="font-semibold text-slate-800">{ind.code}</div>
-                  <div className="px-2 text-left font-medium text-slate-900">
-                    {ind.name}
-                    {ind.abbreviation && <span className="ml-1.5 text-xs font-semibold text-slate-500">({ind.abbreviation})</span>}
-                  </div>
-                  <div className="px-2">
-                    {ind.valueType === 'CHOICE' ? (
-                      <Combobox
-                        id={`pr-v-${ind.indicatorId}`}
-                        value={value.valueText}
-                        onChange={(v) => onValue(section, ind.indicatorId, { valueText: v })}
-                        options={[{ value: '', label: '—' }, ...ind.choiceOptions.map((o) => ({ value: o, label: o }))]}
-                        disabled={!editable}
-                        dense
-                        floating
-                      />
-                    ) : (
-                      <input
-                        data-result-field=""
-                        aria-label={`Kết quả ${ind.name}`}
-                        value={value.valueText}
-                        disabled={!editable}
-                        inputMode={ind.valueType === 'NUMBER' ? 'decimal' : 'text'}
-                        onChange={(e) => onValue(section, ind.indicatorId, { valueText: e.target.value })}
-                        onKeyDown={focusNext}
-                        className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-right text-[15px] font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-50"
-                      />
-                    )}
-                  </div>
-                  <div className="font-medium text-slate-600">{ind.unit ?? ''}</div>
-                  <div className="whitespace-pre-line px-2 text-[13px] font-medium text-slate-600">{ind.referenceText || '—'}</div>
-                  <div className="px-1">
-                    {flag === 'HIGH' && <StatusBadge tone="danger">▲ Cao</StatusBadge>}
-                    {flag === 'LOW' && <StatusBadge tone="info">▼ Thấp</StatusBadge>}
-                    {flag === 'ABNORMAL' && <StatusBadge tone="danger">Bất thường</StatusBadge>}
-                    {flag === 'NORMAL' && <span className="text-[13px] font-semibold text-emerald-700">Bình thường</span>}
-                  </div>
-                  <div className="px-2">
-                    <input
-                      aria-label={`Ghi chú ${ind.name}`}
-                      value={value.note}
-                      disabled={!editable}
-                      placeholder="—"
-                      onChange={(e) => onValue(section, ind.indicatorId, { note: e.target.value })}
-                      className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-[13px] font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-50"
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        <DataTable
+          bare
+          entry
+          ariaLabel={`Chỉ số của ${section.name}`}
+          columns={indicatorColumns}
+          rows={section.indicators}
+          getRowKey={(ind) => ind.indicatorId}
+          minWidth={900}
+          empty="Dịch vụ này chưa gắn chỉ số nào. Khai ở Danh mục Cận lâm sàng."
+        />
       )}
 
       <div className={section.serviceKind === 'LAB' ? 'p-4' : 'flex flex-col gap-4 p-4 lg:flex-row'}>

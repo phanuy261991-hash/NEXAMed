@@ -8,6 +8,7 @@ import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { ModalHeader } from '../../shared/ui/ModalHeader';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge, type StatusBadgeTone } from '../../shared/ui/StatusBadge';
+import { TABLE_FRAME_CLASS, TABLE_HEAD_ROW_CLASS, bodyCellClass, bodyRowClass, headCellClass } from '../../shared/ui/table-style';
 import { PrintButton } from '../../shared/print/PrintButton';
 import { useAuthStore } from '../auth/auth.store';
 import { findCurrentBranch, hasMultipleBranches } from '../branch/branch-visibility';
@@ -115,17 +116,17 @@ export function ClinicalOrderDetailDialog({ row, onClose }: { row: ClinicalOrder
           {query.isSuccess && order === null && <ErrorBanner message="Lượt khám này hiện không còn phiếu chỉ định." />}
 
           {order && (
-            <div className="overflow-hidden rounded-lg border border-slate-200">
+            <div className={TABLE_FRAME_CLASS}>
               <div className="scroll-hover overflow-x-auto">
                 <table className="w-full text-sm" style={{ minWidth: 720 }}>
                   <thead>
-                    <tr className="border-b-2 border-blue-600 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-800">
-                      <th className="px-3 py-2.5 text-left">Dịch vụ</th>
-                      <th className="px-3 py-2.5 text-center">Loại</th>
-                      <th className="px-3 py-2.5 text-center">Nơi thực hiện</th>
-                      <th className="px-3 py-2.5 text-center">Đơn giá</th>
-                      <th className="px-3 py-2.5 text-center">Trạng thái</th>
-                      <th className="px-3 py-2.5 text-center">Kết quả</th>
+                    <tr className={TABLE_HEAD_ROW_CLASS}>
+                      <th scope="col" className={headCellClass('left', 'whitespace-nowrap')}>Dịch vụ</th>
+                      <th scope="col" className={headCellClass('left', 'whitespace-nowrap')}>Loại</th>
+                      <th scope="col" className={headCellClass('left', 'whitespace-nowrap')}>Nơi thực hiện</th>
+                      <th scope="col" className={headCellClass('right', 'whitespace-nowrap')}>Đơn giá</th>
+                      <th scope="col" className={headCellClass('center', 'whitespace-nowrap')}>Trạng thái</th>
+                      <th scope="col" className={headCellClass('right', 'whitespace-nowrap')}>Kết quả</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -135,18 +136,18 @@ export function ClinicalOrderDetailDialog({ row, onClose }: { row: ClinicalOrder
                       const resultGroup = item.status === 'COMPLETED' ? groupOfKind(item.serviceKind) : null;
                       const canView = resultGroup === 'lab' ? canViewLab : resultGroup === 'imaging' ? canViewImaging : false;
                       return (
-                        <tr key={item.id} className="h-[60px] border-b border-slate-100 last:border-b-0">
-                          <td className="px-3 py-2 text-left">
+                        <tr key={item.id} className={bodyRowClass({})}>
+                          <td className={bodyCellClass('left')}>
                             <div className="font-semibold text-slate-900">{item.name}</div>
                             {item.packageId && <div className="text-xs font-medium text-slate-500">Thuộc gói</div>}
                           </td>
-                          <td className="px-3 py-2 text-center font-medium text-slate-700">{external ? 'Ra ngoài' : item.serviceKind ? SERVICE_KIND_LABELS[item.serviceKind] : '—'}</td>
-                          <td className="px-3 py-2 text-center font-medium text-slate-700">{external ? 'Ngoài phòng khám' : (item.placeName ?? '—')}</td>
-                          <td className="px-3 py-2 text-center font-semibold tabular-nums text-slate-900">
+                          <td className={bodyCellClass('left', 'font-medium text-slate-700')}>{external ? 'Ra ngoài' : item.serviceKind ? SERVICE_KIND_LABELS[item.serviceKind] : '—'}</td>
+                          <td className={bodyCellClass('left', 'font-medium text-slate-700')}>{external ? 'Ngoài phòng khám' : (item.placeName ?? '—')}</td>
+                          <td className={bodyCellClass('right', 'whitespace-nowrap font-semibold text-slate-900')}>
                             {item.lineTotal !== null ? formatVnd(item.lineTotal) : item.packageId ? <span className="font-medium text-slate-500">Trong gói</span> : <span className="text-slate-400">—</span>}
                           </td>
-                          <td className="px-3 py-2 text-center">{external ? <StatusBadge tone="accent">Chỉ định ra ngoài</StatusBadge> : <StatusBadge tone={status.tone}>{status.label}</StatusBadge>}</td>
-                          <td className="px-3 py-2 text-center">
+                          <td className={bodyCellClass('center')}>{external ? <StatusBadge tone="accent">Chỉ định ra ngoài</StatusBadge> : <StatusBadge tone={status.tone}>{status.label}</StatusBadge>}</td>
+                          <td className={bodyCellClass('right')}>
                             {resultGroup && canView ? (
                               <button type="button" onClick={() => setViewing({ group: resultGroup, itemId: item.id })} className="text-sm font-semibold text-blue-600 hover:text-blue-700">
                                 Xem kết quả
@@ -159,11 +160,11 @@ export function ClinicalOrderDetailDialog({ row, onClose }: { row: ClinicalOrder
                       );
                     })}
                     {order.packages.map((pkg) => (
-                      <tr key={pkg.id} className="h-[48px] border-b border-slate-100 bg-slate-50 last:border-b-0">
-                        <td className="px-3 py-2 text-left font-semibold text-slate-900" colSpan={3}>
+                      <tr key={pkg.id} className="border-b border-slate-200 bg-slate-50 last:border-0">
+                        <td className={bodyCellClass('left', 'font-semibold text-slate-900')} colSpan={3}>
                           Gói: {pkg.name}
                         </td>
-                        <td className="px-3 py-2 text-center font-semibold tabular-nums text-slate-900">{formatVnd(pkg.unitPrice)}</td>
+                        <td className={bodyCellClass('right', 'whitespace-nowrap font-semibold text-slate-900')}>{formatVnd(pkg.unitPrice)}</td>
                         <td colSpan={2} />
                       </tr>
                     ))}
