@@ -2,6 +2,10 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 24/12/2026 (phần 7) — Sơ đồ chức năng
+
+- Thêm `docs/SO-DO-CHUC-NANG.md`: chức năng hiện có theo nhóm, đường đi của bệnh nhân, công tắc, gói và giới hạn, rà từ mã nguồn. `CLAUDE.md` thêm quy tắc cập nhật file này khi thêm, bỏ hoặc đổi chức năng.
+
 ## 24/12/2026 (phần 6) — Sửa số Khám mới, Tái khám và chỗ lộ tiền mặt khi chốt ca
 
 - Báo cáo ngày và Tổng quan lễ tân luôn ghi "Khám mới 0, Tái khám 0". Nguyên nhân: báo cáo đếm theo mã `RT_NEW`/`RT_RETURN`, trong khi danh mục Loại tiếp nhận dùng `KHAM_MOI`/`TAI_KHAM`; test cũ cũng dùng mã sai nên không bắt được. Nay hai bên dùng chung hằng số ở `packages/core/src/reference-catalog/system-codes.ts`, có test chặn lệch mã với danh mục khởi tạo.
