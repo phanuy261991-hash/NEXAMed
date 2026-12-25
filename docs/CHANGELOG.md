@@ -2,6 +2,12 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 25/12/2026 (phần 7) — "Xuất toàn bộ bệnh án" theo mẫu của Bộ Y tế, quét lại quyền
+
+- "Xuất toàn bộ bệnh án" bỏ bố cục tự đặt: mỗi lượt khám đã hoàn tất ra một bộ đúng mẫu MS 15/BV-01 như khi in từng lượt, xếp cũ đến mới, kèm phiếu kết quả và đơn thuốc theo Quản lý mẫu in. Thêm ô chọn khoảng ngày; không có lượt nào thì báo rõ, không ra tệp trống (#354).
+- Quản lý mẫu in, bản mẫu Bệnh án: bỏ ô "Tiêu đề chứng từ" vì không còn bản in nào dùng.
+- Quét quyền đủ mọi màn với 7 vai trò mặc định và 70 vai trò tuỳ biến, tìm chỗ vào được màn nhưng bị từ chối dữ liệu. Bổ sung gợi ý quyền đi kèm còn thiếu cho Lịch hẹn, Hàng đợi tiêm, Yêu cầu cấp hàng và Đơn đặt hàng.
+
 ## 25/12/2026 (phần 6) — Chốt ca tách "Hoàn tiền khách" và "Chi khác"
 
 - Bước tổng kết, màn vừa chốt xong và phiếu bàn giao ca tách dòng "Hoàn tiền mặt" thành "Hoàn tiền khách" (khám, thuốc, tiêm chủng) và "Chi khác" (trả nhà cung cấp, chi tại quầy, tất toán ví). Trước đây trả nợ nhà cung cấp hiện thành hoàn tiền, lệch với báo cáo ngày. Tiền dự kiến trong két và cách tính không đổi; ca đã chốt in lại cũng hiện đúng hai dòng.

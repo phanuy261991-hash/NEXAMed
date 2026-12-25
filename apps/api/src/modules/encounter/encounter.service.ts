@@ -21,6 +21,7 @@ import {
   type WorkShiftAssignmentReaderPort,
   EncounterAlreadyClaimedError,
   EncounterNotCompletedError,
+  MedicalRecordNothingToExportError,
   EncounterNotInConsultationError,
   EncounterNotReassignableError,
   EncounterPaymentRequiredError,
@@ -45,8 +46,7 @@ import {
   PrescriptionRequiresDiagnosisError,
   PrescriptionStockInsufficientError,
   PrescriptionWarningNotAcknowledgeableError,
-  renderPatientMedicalRecordHtml,
-  renderEncounterMedicalRecordHtml,
+  renderMedicalRecordHtml,
   REFERENCE_CATALOG_READER_PORT,
   type ReferenceCatalogReaderPort,
   type EncounterMedicalRecordDocument,
@@ -73,9 +73,8 @@ import {
   resolveDoctorDepartmentRouting,
   type ClinicConfigReaderPort,
   type DoctorDirectoryPort,
-  type MedicalRecordEncounterEntry,
   type MedicalRecordInsurance,
-  type PatientMedicalRecordDocument,
+  type MedicalRecordVaccineCount,
   type ClinicalOrderCancellationPort,
   type VaccinationOrderEncounterPort,
   type EncounterBillingReaderPort,
@@ -107,6 +106,8 @@ import type {
   DataScope,
   DiagnosisItem,
   EncounterSummary,
+  ExportAllMedicalRecordsRequest,
+  PatientDetail,
   Prescription as PrescriptionDto,
   PrescriptionDocument as PrescriptionDocumentDto,
   PrescriptionItem as PrescriptionItemDto,
@@ -135,7 +136,8 @@ import type {
   TreatmentPlanInput,
   VitalSignResponse,
 } from '@nexamed/shared';
-import type { ClinicalNote, EncounterTreatmentPlan, Prisma, VitalSign } from '@prisma/client';
+import { PDFDocument } from 'pdf-lib';
+import type { ClinicalNote, Encounter, EncounterTreatmentPlan, Prisma, VitalSign } from '@prisma/client';
 import { PrintTemplateService } from '../print-template/print-template.service';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
@@ -169,17 +171,8 @@ const TEMPERATURE_DECI_PER_CELSIUS = 10;
 const CONSULTATION_HISTORY_LIMIT = 20;
 /** Số dòng sinh hiệu gần nhất hiện ở trang "Hồ sơ bệnh nhân" (dải KPI + bảng). */
 const PATIENT_VITALS_HISTORY_LIMIT = 5;
-/** "Xuất bệnh án PDF" (S6-06) — nhãn tiếng Việt 6 mục SOAP theo đúng thứ tự hiển thị màn khám. Lặp
- * lại nhỏ so với `CLINICAL_SECTION_LABEL` (`apps/web/.../clinical-display.tsx`) — không trích xuất
- * dùng chung, xem comment đầu `render-patient-medical-record-html.ts`. */
-const CLINICAL_NOTE_SECTION_LABELS: [Exclude<keyof ClinicalNoteResponse, 'treatmentPlan'>, string][] = [
-  ['reasonForVisit', 'Lý do khám'],
-  ['illnessProgress', 'Quá trình bệnh lý'],
-  ['preliminaryDiagnosis', 'Chẩn đoán'],
-  ['generalExam', 'Kết quả khám toàn thân'],
-  ['regionalExam', 'Kết quả khám bộ phận'],
-  ['conclusion', 'Kết luận'],
-];
+/** Số lượt khám dựng trong một lần in PDF: thời gian in tăng nhanh theo số trang (đo 200 lượt một lần: 47 giây, quá hạn 30 giây của Chromium) nên chia đợt rồi ghép (#354). */
+const MEDICAL_RECORD_VISITS_PER_RENDER = 25;
 /** Nhãn giới tính — lặp lại nhỏ so với `GENDER_LABEL` (`apps/web/.../patient-form.utils.ts`), cùng lý do trên. */
 const GENDER_LABEL: Record<string, string> = { male: 'Nam', female: 'Nữ', other: 'Khác' };
 
@@ -948,117 +941,21 @@ export class EncounterService {
   }
 
   /**
-   * "Xuất bệnh án PDF" (S6-06, ADM-05) — gộp thông tin hành chính + tiền sử (qua `PatientService.
-   * getPatient()`, đã giải mã CCCD sẵn) + TOÀN BỘ lượt khám `COMPLETED` (không cap, khác panel tiền
-   * sử màn khám) thành 1 chuỗi HTML (`renderPatientMedicalRecordHtml()`, `packages/core`, thuần) rồi
-   * đưa qua `PdfRendererPort` (Puppeteer/Chromium) ra buffer PDF thật. Gate quyền
-   * `patient.export_medical_record` ở controller — KHÁC `patient.read` (chỉ xem KPI/tiền sử tóm
-   * tắt), vì bản PDF chứa TRỌN VẸN nội dung đã ký (SOAP/chẩn đoán/đơn thuốc).
+   * "Xuất toàn bộ bệnh án" (S6-06, ADM-05, #354): mọi lượt khám `COMPLETED` của bệnh nhân ở MỌI chi nhánh (hồ sơ đi theo người bệnh), cũ → mới, mỗi lượt đúng mẫu MS 15/BV-01 như
+   * "In bộ hồ sơ" một lượt. Quyền `patient.export_medical_record` ở controller, KHÁC `patient.read`, vì bản PDF chứa trọn vẹn nội dung đã ký.
    */
-  async exportMedicalRecordPdf(tenantId: string, patientId: string, reason: string): Promise<{ pdf: Buffer; patientCode: string; encounterCount: number }> {
-    // Ngoài transaction chính — cùng lý do `doctorDirectory.getUserFullNames()` ở `getConsultationDetail()`
-    // (mỗi port/service tự mở transaction riêng, tránh `$transaction` lồng nhau).
+  async exportMedicalRecordPdf(tenantId: string, patientId: string, request: ExportAllMedicalRecordsRequest): Promise<{ pdf: Buffer; patientCode: string; encounterCount: number }> {
+    const { from, to, reason } = request;
     const patient = await this.patientService.getPatient(tenantId, patientId);
-    // Bệnh án PDF gộp lượt khám của MỌI chi nhánh (hồ sơ đi theo người bệnh) → đầu trang của CÔNG TY, không gắn một chi nhánh nào (#233).
-    const clinicHeader = await this.clinicProfileService.getPrintHeader(tenantId, null);
-    // "Áp dụng BHYT" (#243) — đọc TRƯỚC transaction (port tự mở transaction riêng); tắt thì không in dòng BHYT nào.
-    const insuranceEnabled = await this.clinicConfigReader.getInsuranceEnabled(tenantId);
-    // Tên đơn vị tính của thuốc ('VIEN' → 'viên') — cũng là port tự mở transaction, nên đọc TRƯỚC transaction.
-    const unitNames = await this.listUnitNames(tenantId);
-
-    const provinceCode = patient.address?.province;
-    const wardCode = patient.address?.ward;
-    const { provinces, wards, encounterRows, diagnosesByEncounter, notesByEncounter, treatmentPlanByEncounter, prescriptionByEncounter, vitalsByEncounter } =
-      await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
-        const [provinces, wards, encounterRows] = await Promise.all([
-          this.geoRepository.findProvincesByCodes(tx, provinceCode ? [provinceCode] : []),
-          this.geoRepository.findWardsByCodes(tx, wardCode ? [wardCode] : []),
-          this.encounterRepository.listAllCompletedForPatient(tx, tenantId, patientId),
-        ]);
-        const encounterIds = encounterRows.map((e) => e.id);
-        const [diagnosesByEncounter, notesByEncounter, treatmentPlanByEncounter, prescriptionByEncounter, vitalsByEncounter] = await Promise.all([
-          this.diagnosisRepository.listForEncounters(tx, tenantId, encounterIds),
-          this.clinicalNoteRepository.listForEncounters(tx, tenantId, encounterIds),
-          this.treatmentPlanRepository.findActiveForEncounters(tx, tenantId, encounterIds),
-          this.prescriptionRepository.findActiveForEncounters(tx, tenantId, encounterIds),
-          this.encounterRepository.listLatestVitalSignsForEncounters(tx, tenantId, encounterIds),
-        ]);
-        return { provinces, wards, encounterRows, diagnosesByEncounter, notesByEncounter, treatmentPlanByEncounter, prescriptionByEncounter, vitalsByEncounter };
-      });
-    const addressLine =
-      [patient.address?.street, patient.address?.neighborhood, wards[0]?.name ?? wardCode, provinces[0]?.name ?? provinceCode].filter(Boolean).join(', ') || null;
-
-    const doctorIds = [...new Set(encounterRows.map((e) => e.doctorId).filter((v): v is string => v !== null))];
-    const doctorNames = doctorIds.length > 0 ? await this.doctorDirectory.getUserFullNames(tenantId, doctorIds) : new Map<string, string>();
-    // Kết quả cận lâm sàng ĐÃ DUYỆT của từng lượt khám — qua port (không import module `paraclinical-result`), mỗi lần tự mở transaction riêng như `doctorDirectory`.
-    const paraclinicalByEncounter = await this.paraclinicalResultsReader.listSignedForEncounters(
-      tenantId,
-      encounterRows.map((e) => e.id),
+    const heads = await this.unitOfWork.runInTenantScope(tenantId, (tx) =>
+      this.encounterRepository.listAllCompletedForPatient(tx, tenantId, patientId, {
+        from: from ? vietnamDayRange(from).startUtc : undefined,
+        before: to ? vietnamDayRange(to).endUtc : undefined,
+      }),
     );
-    // Dịch vụ khách không làm (#280) — cùng cổng, cũng tự mở transaction riêng nên đọc ở đây (ngoài transaction chính).
-    const declinedByEncounter = await this.paraclinicalResultsReader.listDeclinedForEncounters(
-      tenantId,
-      encounterRows.map((e) => e.id),
-    );
-
-    const encounters: MedicalRecordEncounterEntry[] = encounterRows.map((e) => {
-      const noteRows = notesByEncounter.get(e.id) ?? [];
-      const planRow = treatmentPlanByEncounter.get(e.id) ?? null;
-      const noteResponse = this.toClinicalNoteResponse(noteRows, planRow);
-      const prescriptionRow = prescriptionByEncounter.get(e.id);
-      const vitalSign = vitalsByEncounter.get(e.id);
-      return {
-        encounterNo: e.encounterNo,
-        checkedInAt: e.checkedInAt.toISOString(),
-        doctorName: e.doctorId ? (doctorNames.get(e.doctorId) ?? null) : null,
-        chiefComplaint: e.chiefComplaint,
-        vitalSigns: this.toMedicalRecordVitals(vitalSign),
-        diagnoses: (diagnosesByEncounter.get(e.id) ?? []).map((d) => ({ icd10Code: d.icd10Code, icd10Name: d.icd10.nameVi, type: d.type, note: d.note })),
-        clinicalNoteSections: CLINICAL_NOTE_SECTION_LABELS.map(([key, label]) => ({ label, content: noteResponse[key]?.content ?? '' })),
-        treatment: this.toMedicalRecordTreatment(noteResponse),
-        paraclinicalResults: paraclinicalByEncounter[e.id] ?? [],
-        declinedOrderItems: declinedByEncounter[e.id] ?? [],
-        prescriptionItems: this.toMedicalRecordRxItems(prescriptionRow, unitNames),
-        prescriptionDocuments: (prescriptionRow?.documents ?? []).map((d) => ({ kind: d.kind, nationalCode: d.nationalCode })),
-        insurance: this.toMedicalRecordInsurance(e.insuranceSnapshot, insuranceEnabled),
-        signedAt: prescriptionRow?.signedAt ? prescriptionRow.signedAt.toISOString() : (noteRows[0]?.signedAt?.toISOString() ?? null),
-      };
-    });
-
-    const document: PatientMedicalRecordDocument = {
-      clinic: { name: clinicHeader.name, address: clinicHeader.address, phone: clinicHeader.phone, taxCode: clinicHeader.taxCode },
-      patient: {
-        patientCode: patient.patientCode,
-        fullName: patient.fullName,
-        dob: patient.dob,
-        genderLabel: GENDER_LABEL[patient.gender] ?? patient.gender,
-        phone: patient.phone,
-        address: addressLine,
-        nationalId: patient.nationalId,
-        occupation: patient.occupation,
-        ethnicity: patient.ethnicity,
-        nationality: patient.nationality,
-        personalHistory: patient.personalHistory,
-        allergenNames: patient.allergens.map((a) => a.name),
-        conditionNames: patient.conditions.map((c) => c.icd10Name),
-        familyHistoryLines: patient.familyHistoryRows.map(
-          (f) => `${f.relationLabel}: ${f.icd10Name}${f.ageOfOnsetYears != null ? ` (${f.ageOfOnsetYears} tuổi)` : ''}`,
-        ),
-      },
-      encounters,
-      generatedAt: new Date().toISOString(),
-      reason,
-    };
-
-    // Bản mẫu in `MEDICAL_RECORD` ("Quản lý mẫu in", #211): đầu trang/tiêu đề/ghi chú cuối/lề do phòng khám cấu hình;
-    // chưa cấu hình thì dùng bản dựng sẵn (cùng bố cục cũ).
-    const template = await this.printTemplateService.resolveOne(tenantId, 'MEDICAL_RECORD');
-    const { printOptions, margins } = this.toMedicalRecordPrintOptions(template, insuranceEnabled);
-    // Logo nhúng sẵn vào PDF — chỉ đọc file khi bản mẫu bật "Hiện logo" (đọc kho lưu trữ, ngoài transaction).
-    if (template.config.header.showLogo) document.clinic.logoDataUri = await this.clinicProfileService.getPrintLogoDataUri(tenantId);
-    const html = renderPatientMedicalRecordHtml(document, printOptions);
-    const pdf = await this.pdfRenderer.renderHtmlToPdf(html, { marginsMm: { top: margins.topMm, right: margins.rightMm, bottom: margins.bottomMm, left: margins.leftMm } });
-    return { pdf, patientCode: patient.patientCode, encounterCount: encounters.length };
+    if (heads.length === 0) throw new MedicalRecordNothingToExportError(Boolean(from || to));
+    const pdf = await this.renderMedicalRecordPdf(tenantId, patient, heads, reason);
+    return { pdf, patientCode: patient.patientCode, encounterCount: heads.length };
   }
 
   /** Thẻ BHYT đã chụp của một lượt khám → dạng in trong bệnh án PDF (số thẻ đã giải mã); công tắc tắt → `null`. */
@@ -1085,19 +982,18 @@ export class EncounterService {
     const { header, margins } = template.config;
     const printOptions: MedicalRecordPrintOptions = {
       header: { showLogo: header.showLogo, showClinicName: header.showClinicName, showAddress: header.showAddress, showPhone: header.showPhone, showTaxCode: header.showTaxCode, showDivider: header.showDivider },
-      title: template.config.title.text.trim() || null,
       footerNote: template.config.footer.note.trim() || null,
       // Ô tích "Số thẻ BHYT" của bản mẫu in Bệnh án (S2-04, #243) — công tắc tổng tắt thì không in.
       ...(insuranceEnabled && template.config.insurance ? { insurance: template.config.insurance } : {}),
-      // Phần kèm theo của "In bộ hồ sơ" một lượt khám (#272): chỉ "In bộ hồ sơ"/"Xuất PDF" một lượt đọc; bệnh án gộp nhiều lượt bỏ qua.
+      // Phần kèm theo của từng lượt khám (#272).
       ...(template.config.recordBundle ? { bundle: template.config.recordBundle } : {}),
-      // Tên Sở Y tế + vai trò người ký trên mẫu MS 15/BV-01 (#348) — cũng chỉ bản in một lượt khám đọc.
+      // Tên Sở Y tế + vai trò người ký trên mẫu MS 15/BV-01 (#348).
       ...(template.config.recordForm ? { form: template.config.recordForm } : {}),
     };
     return { printOptions, margins };
   }
 
-  private toMedicalRecordVitals(vitalSign: VitalSign | undefined): MedicalRecordEncounterEntry['vitalSigns'] {
+  private toMedicalRecordVitals(vitalSign: VitalSign | undefined): EncounterMedicalRecordDocument['vitalSigns'] {
     if (!vitalSign) return null;
     return {
       measuredAt: vitalSign.measuredAt.toISOString(),
@@ -1122,7 +1018,7 @@ export class EncounterService {
   private toMedicalRecordRxItems(
     row: { items: Array<Parameters<typeof formatPrescriptionDose>[0] & { drugName: string; durationDays: number | null; quantity: number; unitCode: string | null; instruction: string | null }> } | undefined,
     unitNames: Map<string, string>,
-  ): MedicalRecordEncounterEntry['prescriptionItems'] {
+  ): EncounterMedicalRecordDocument['prescriptionItems'] {
     return (row?.items ?? []).map((i) => ({
       drugName: i.drugName,
       doseSummary: formatPrescriptionDose(i),
@@ -1136,7 +1032,6 @@ export class EncounterService {
   /**
    * "In bộ hồ sơ" của MỘT lượt khám đã hoàn tất (docs/DECISIONS.md #269, #348): một tệp PDF gồm hai trang ĐÚNG mẫu MS 15/BV-01 của Bộ Y tế đã điền dữ liệu, từng phiếu kết quả cận lâm sàng ĐÃ DUYỆT và đơn thuốc ĐÃ KÝ.
    * Quy tắc nhìn thấy lượt khám giống `getConsultationDetail()` (ngoài scope `personal`, hoặc lượt chưa hoàn tất ở chi nhánh khác → 404); lượt chưa hoàn tất của chính chi nhánh → 409.
-   * Đầu phiếu theo CHI NHÁNH của lượt khám (#233). Mọi cổng (`*Port`/`*Service` tự mở transaction riêng) gọi NGOÀI transaction đọc dữ liệu — một request chỉ có MỘT transaction đang giữ kết nối.
    */
   async exportEncounterMedicalRecordPdf(
     tenantId: string,
@@ -1154,16 +1049,28 @@ export class EncounterService {
       return e;
     });
 
+    const patient = await this.patientService.getPatient(tenantId, head.patientId);
+    const pdf = await this.renderMedicalRecordPdf(tenantId, patient, [head], reason);
+    return { pdf, patientId: head.patientId, fileLabel: head.archiveNo ?? head.encounterNo };
+  }
+
+  /**
+   * Dựng PDF bộ hồ sơ của các lượt khám ĐÃ hoàn tất của MỘT bệnh nhân (nơi gọi đã kiểm quyền nhìn thấy từng lượt). Đầu phiếu theo CHI NHÁNH của từng lượt (#233).
+   * Mọi cổng tự mở transaction riêng nên gọi NGOÀI transaction đọc dữ liệu.
+   */
+  private async renderMedicalRecordPdf(tenantId: string, patient: PatientDetail, heads: Encounter[], reason: string): Promise<Buffer> {
+    const encounterIds = heads.map((h) => h.id);
     const insuranceEnabled = await this.clinicConfigReader.getInsuranceEnabled(tenantId);
-    const [patient, clinicHeader, template, paraclinicalByEncounter, declinedByEncounter] = await Promise.all([
-      this.patientService.getPatient(tenantId, head.patientId),
-      this.clinicProfileService.getPrintHeader(tenantId, head.branchId),
+    const branchIds = [...new Set(heads.map((h) => h.branchId))];
+    const [clinicHeaders, template, paraclinicalByEncounter, declinedByEncounter, pdfRefsByEncounter] = await Promise.all([
+      Promise.all(branchIds.map(async (id) => [id, await this.clinicProfileService.getPrintHeader(tenantId, id)] as const)).then((entries) => new Map(entries)),
       this.printTemplateService.resolveOne(tenantId, 'MEDICAL_RECORD'),
-      this.paraclinicalResultsReader.listSignedForEncounters(tenantId, [encounterId]),
-      this.paraclinicalResultsReader.listDeclinedForEncounters(tenantId, [encounterId]),
+      this.paraclinicalResultsReader.listSignedForEncounters(tenantId, encounterIds),
+      this.paraclinicalResultsReader.listDeclinedForEncounters(tenantId, encounterIds),
+      this.paraclinicalResultsReader.listSignedPdfFilesForEncounters(tenantId, encounterIds),
     ]);
     // Tệp PDF kết quả của đối tác (#291): đọc + mở TRƯỚC khi dựng bản in để bản in ghi đúng số tệp sẽ được ghép vào cuối bộ hồ sơ. Tệp hỏng/có mật khẩu bị bỏ qua, không làm hỏng lần xuất.
-    const pdfRefs = (await this.paraclinicalResultsReader.listSignedPdfFilesForEncounters(tenantId, [encounterId]))[encounterId] ?? [];
+    const pdfRefs = encounterIds.flatMap((id) => pdfRefsByEncounter[id] ?? []);
     const loadedPdfs = await loadPdfDocuments(
       pdfRefs.map((r) => r.storageKey),
       (key) => this.storage.read(tenantId, key),
@@ -1174,23 +1081,26 @@ export class EncounterService {
       if (!loadedKeys.has(ref.storageKey)) continue;
       for (const itemId of ref.itemIds) attachedCountByItem.set(itemId, (attachedCountByItem.get(itemId) ?? 0) + 1);
     }
+    const doctorIds = [...new Set(heads.map((h) => h.doctorId).filter((v): v is string => v !== null))];
     const [doctorNames, departmentNames, branchNames, multiBranch] = await Promise.all([
-      head.doctorId ? this.doctorDirectory.getUserFullNames(tenantId, [head.doctorId]) : Promise.resolve(new Map<string, string>()),
+      doctorIds.length > 0 ? this.doctorDirectory.getUserFullNames(tenantId, doctorIds) : Promise.resolve(new Map<string, string>()),
       this.doctorDirectory.getDepartmentNames(tenantId),
       this.branchDirectory.getBranchNames(tenantId),
       this.branchDirectory.isMultiBranch(tenantId),
     ]);
     // Bệnh nhân dưới 16 tuổi lúc khám: nối tiền sử sinh và số mũi đã tiêm (tính hết ngày khám) vào "Tiền sử bản thân" (#348). Hai nguồn đều chung cả công ty, tự mở transaction riêng.
-    const pediatric = isPediatricAt(patient.dob, head.checkedInAt.toISOString());
-    const visitDayEnd = vietnamDayRange(getVietnamDateString(head.checkedInAt)).endUtc;
-    const [ethnicities, nationalities, occupations, unitNames, birthHistory, vaccineCounts] = await Promise.all([
+    const pediatricHeads = heads.filter((h) => isPediatricAt(patient.dob, h.checkedInAt.toISOString()));
+    const [ethnicities, nationalities, occupations, unitNames, birthHistory] = await Promise.all([
       this.referenceCatalogReader.listByCategory(tenantId, 'ETHNICITY'),
       this.referenceCatalogReader.listByCategory(tenantId, 'NATIONALITY'),
       this.referenceCatalogReader.listByCategory(tenantId, 'OCCUPATION'),
       this.listUnitNames(tenantId),
-      pediatric ? this.birthHistoryService.getForPatient(tenantId, head.patientId, null).then((r) => r.item) : null,
-      pediatric ? this.vaccinationBook.countDosesBefore(tenantId, head.patientId, visitDayEnd) : [],
+      pediatricHeads.length > 0 ? this.birthHistoryService.getForPatient(tenantId, patient.id, null).then((r) => r.item) : null,
     ]);
+    const vaccineCounts = new Map<string, MedicalRecordVaccineCount[]>();
+    for (const h of pediatricHeads) {
+      vaccineCounts.set(h.id, await this.vaccinationBook.countDosesBefore(tenantId, patient.id, vietnamDayRange(getVietnamDateString(h.checkedInAt)).endUtc));
+    }
     const nameOf = (items: { code: string; name: string }[], code: string | null): string | null => (code ? (items.find((i) => i.code === code)?.name ?? code) : null);
 
     const provinceCode = patient.address?.province;
@@ -1199,95 +1109,99 @@ export class EncounterService {
       const [provinces, wards, diagnoses, notes, plans, prescriptions, vitals] = await Promise.all([
         this.geoRepository.findProvincesByCodes(tx, provinceCode ? [provinceCode] : []),
         this.geoRepository.findWardsByCodes(tx, wardCode ? [wardCode] : []),
-        this.diagnosisRepository.listForEncounters(tx, tenantId, [encounterId]),
-        this.clinicalNoteRepository.listForEncounters(tx, tenantId, [encounterId]),
-        this.treatmentPlanRepository.findActiveForEncounters(tx, tenantId, [encounterId]),
-        this.prescriptionRepository.findActiveForEncounters(tx, tenantId, [encounterId]),
-        this.encounterRepository.listLatestVitalSignsForEncounters(tx, tenantId, [encounterId]),
+        this.diagnosisRepository.listForEncounters(tx, tenantId, encounterIds),
+        this.clinicalNoteRepository.listForEncounters(tx, tenantId, encounterIds),
+        this.treatmentPlanRepository.findActiveForEncounters(tx, tenantId, encounterIds),
+        this.prescriptionRepository.findActiveForEncounters(tx, tenantId, encounterIds),
+        this.encounterRepository.listLatestVitalSignsForEncounters(tx, tenantId, encounterIds),
       ]);
       return { provinces, wards, diagnoses, notes, plans, prescriptions, vitals };
     });
 
-    const addressLine = [patient.address?.street, patient.address?.neighborhood, data.wards[0]?.name ?? wardCode, data.provinces[0]?.name ?? provinceCode].filter(Boolean).join(', ') || null;
-    const noteResponse = this.toClinicalNoteResponse(data.notes.get(encounterId) ?? [], data.plans.get(encounterId) ?? null);
-    const prescriptionRow = data.prescriptions.get(encounterId);
-    const signedPrescription = prescriptionRow && prescriptionRow.signedAt ? prescriptionRow : undefined;
+    const wardName = data.wards[0]?.name ?? wardCode ?? null;
+    const provinceName = data.provinces[0]?.name ?? provinceCode ?? null;
     const relativeName = [patient.relativeFullName, patient.relativeRelationship ? `(${patient.relativeRelationship})` : ''].filter(Boolean).join(' ');
-    const relative = [relativeName, patient.relativeAddress].filter(Boolean).join(', ') || null;
+    const patientInfo: EncounterMedicalRecordDocument['patient'] = {
+      patientCode: patient.patientCode,
+      fullName: patient.fullName,
+      dob: patient.dob,
+      genderLabel: GENDER_LABEL[patient.gender] ?? patient.gender,
+      phone: patient.phone,
+      address: [patient.address?.street, patient.address?.neighborhood, wardName, provinceName].filter(Boolean).join(', ') || null,
+      nationalId: patient.nationalId,
+      occupation: nameOf(occupations, patient.occupation),
+      ethnicity: nameOf(ethnicities, patient.ethnicity),
+      nationality: nameOf(nationalities, patient.nationality),
+      personalHistory: patient.personalHistory,
+      allergenNames: patient.allergens.map((a) => a.name),
+      conditionNames: patient.conditions.map((c) => c.icd10Name),
+      familyHistoryLines: patient.familyHistoryRows.map((f) => `${f.relationLabel}: ${f.icd10Name}${f.ageOfOnsetYears != null ? ` (${f.ageOfOnsetYears} tuổi)` : ''}`),
+      relative: [relativeName, patient.relativeAddress].filter(Boolean).join(', ') || null,
+      relativePhone: patient.relativePhone,
+      addressParts: {
+        street: patient.address?.street ?? null,
+        neighborhood: patient.address?.neighborhood ?? null,
+        ward: wardName,
+        province: provinceName,
+        provinceCode: provinceCode ?? null,
+      },
+      ethnicityCode: patient.ethnicity,
+      foreignNationality: patient.nationality === VIETNAM_NATIONALITY_CODE ? null : nameOf(nationalities, patient.nationality),
+      birthHistory: birthHistory ? { ...birthHistory, deliveryMethodLabel: birthHistory.deliveryMethodName } : null,
+    };
+    const { printOptions, margins } = this.toMedicalRecordPrintOptions(template, insuranceEnabled);
+    const logoDataUri = template.config.header.showLogo ? await this.clinicProfileService.getPrintLogoDataUri(tenantId) : undefined;
+    const generatedAt = new Date().toISOString();
     const text = (section: { content: string } | null | undefined): string => section?.content.trim() ?? '';
 
-    const document: EncounterMedicalRecordDocument = {
-      clinic: { name: clinicHeader.name, address: clinicHeader.address, phone: clinicHeader.phone, taxCode: clinicHeader.taxCode },
-      patient: {
-        patientCode: patient.patientCode,
-        fullName: patient.fullName,
-        dob: patient.dob,
-        genderLabel: GENDER_LABEL[patient.gender] ?? patient.gender,
-        phone: patient.phone,
-        address: addressLine,
-        nationalId: patient.nationalId,
-        occupation: nameOf(occupations, patient.occupation),
-        ethnicity: nameOf(ethnicities, patient.ethnicity),
-        nationality: nameOf(nationalities, patient.nationality),
-        personalHistory: patient.personalHistory,
-        allergenNames: patient.allergens.map((a) => a.name),
-        conditionNames: patient.conditions.map((c) => c.icd10Name),
-        familyHistoryLines: patient.familyHistoryRows.map((f) => `${f.relationLabel}: ${f.icd10Name}${f.ageOfOnsetYears != null ? ` (${f.ageOfOnsetYears} tuổi)` : ''}`),
-        relative,
-        relativePhone: patient.relativePhone,
-        addressParts: {
-          street: patient.address?.street ?? null,
-          neighborhood: patient.address?.neighborhood ?? null,
-          ward: data.wards[0]?.name ?? wardCode ?? null,
-          province: data.provinces[0]?.name ?? provinceCode ?? null,
-          provinceCode: provinceCode ?? null,
+    const documents = heads.map((head): EncounterMedicalRecordDocument => {
+      const clinicHeader = clinicHeaders.get(head.branchId)!;
+      const noteResponse = this.toClinicalNoteResponse(data.notes.get(head.id) ?? [], data.plans.get(head.id) ?? null);
+      const prescriptionRow = data.prescriptions.get(head.id);
+      const signedPrescription = prescriptionRow?.signedAt ? prescriptionRow : undefined;
+      return {
+        clinic: { name: clinicHeader.name, address: clinicHeader.address, phone: clinicHeader.phone, taxCode: clinicHeader.taxCode, logoDataUri },
+        patient: { ...patientInfo, vaccineCounts: vaccineCounts.get(head.id) ?? [] },
+        record: {
+          archiveNo: head.archiveNo,
+          encounterNo: head.encounterNo,
+          checkedInAt: head.checkedInAt.toISOString(),
+          doctorName: head.doctorId ? (doctorNames.get(head.doctorId) ?? null) : null,
+          departmentName: departmentNames.get(head.departmentId) ?? null,
+          branchName: multiBranch ? (branchNames.get(head.branchId) ?? null) : null,
+          signedAt: head.completedAt ? head.completedAt.toISOString() : null,
         },
-        ethnicityCode: patient.ethnicity,
-        foreignNationality: patient.nationality === VIETNAM_NATIONALITY_CODE ? null : nameOf(nationalities, patient.nationality),
-        birthHistory: birthHistory ? { ...birthHistory, deliveryMethodLabel: birthHistory.deliveryMethodName } : null,
-        vaccineCounts,
-      },
-      record: {
-        archiveNo: head.archiveNo,
-        encounterNo: head.encounterNo,
-        checkedInAt: head.checkedInAt.toISOString(),
-        doctorName: head.doctorId ? (doctorNames.get(head.doctorId) ?? null) : null,
-        departmentName: departmentNames.get(head.departmentId) ?? null,
-        branchName: multiBranch ? (branchNames.get(head.branchId) ?? null) : null,
-        signedAt: head.completedAt ? head.completedAt.toISOString() : null,
-      },
-      insurance: this.toMedicalRecordInsurance(head.insuranceSnapshot, insuranceEnabled),
-      vitalSigns: this.toMedicalRecordVitals(data.vitals.get(encounterId)),
-      diagnoses: (data.diagnoses.get(encounterId) ?? []).map((d) => ({ icd10Code: d.icd10Code, icd10Name: d.icd10.nameVi, type: d.type, note: d.note })),
-      notes: {
-        reason: text(noteResponse.reasonForVisit) || (head.chiefComplaint ?? '').trim(),
-        illness: text(noteResponse.illnessProgress),
-        preliminaryDiagnosis: text(noteResponse.preliminaryDiagnosis),
-        generalExam: text(noteResponse.generalExam),
-        regionalExam: text(noteResponse.regionalExam),
-        summary: text(noteResponse.summary),
-        prognosis: text(noteResponse.prognosis),
-        advice: text(noteResponse.doctorAdvice),
-      },
-      treatment: this.toMedicalRecordTreatment(noteResponse),
-      paraclinicalResults: (paraclinicalByEncounter[encounterId] ?? []).map((r) => ({ ...r, pdfAttachedCount: r.itemId ? (attachedCountByItem.get(r.itemId) ?? 0) : 0 })),
-      declinedOrderItems: declinedByEncounter[encounterId] ?? [],
-      prescriptionItems: this.toMedicalRecordRxItems(signedPrescription, unitNames),
-      prescriptionDocuments: (signedPrescription?.documents ?? []).map((d) => ({ kind: d.kind, nationalCode: d.nationalCode })),
-      generatedAt: new Date().toISOString(),
-      reason,
-    };
+        insurance: this.toMedicalRecordInsurance(head.insuranceSnapshot, insuranceEnabled),
+        vitalSigns: this.toMedicalRecordVitals(data.vitals.get(head.id)),
+        diagnoses: (data.diagnoses.get(head.id) ?? []).map((d) => ({ icd10Code: d.icd10Code, icd10Name: d.icd10.nameVi, type: d.type, note: d.note })),
+        notes: {
+          reason: text(noteResponse.reasonForVisit) || (head.chiefComplaint ?? '').trim(),
+          illness: text(noteResponse.illnessProgress),
+          preliminaryDiagnosis: text(noteResponse.preliminaryDiagnosis),
+          generalExam: text(noteResponse.generalExam),
+          regionalExam: text(noteResponse.regionalExam),
+          summary: text(noteResponse.summary),
+          prognosis: text(noteResponse.prognosis),
+          advice: text(noteResponse.doctorAdvice),
+        },
+        treatment: this.toMedicalRecordTreatment(noteResponse),
+        paraclinicalResults: (paraclinicalByEncounter[head.id] ?? []).map((r) => ({ ...r, pdfAttachedCount: r.itemId ? (attachedCountByItem.get(r.itemId) ?? 0) : 0 })),
+        declinedOrderItems: declinedByEncounter[head.id] ?? [],
+        prescriptionItems: this.toMedicalRecordRxItems(signedPrescription, unitNames),
+        prescriptionDocuments: (signedPrescription?.documents ?? []).map((d) => ({ kind: d.kind, nationalCode: d.nationalCode })),
+        generatedAt,
+        reason,
+      };
+    });
 
-    const { printOptions, margins } = this.toMedicalRecordPrintOptions(template, insuranceEnabled);
-    if (template.config.header.showLogo) document.clinic.logoDataUri = await this.clinicProfileService.getPrintLogoDataUri(tenantId);
-    const html = renderEncounterMedicalRecordHtml(document, printOptions);
-    const rendered = await this.pdfRenderer.renderHtmlToPdf(html, { marginsMm: { top: margins.topMm, right: margins.rightMm, bottom: margins.bottomMm, left: margins.leftMm } });
-    // Ghép nguyên các trang PDF của đối tác vào cuối bộ hồ sơ (theo thứ tự chỉ định).
-    const pdf = await appendPdfDocuments(
-      rendered,
-      loadedPdfs.map((l) => l.document),
-    );
-    return { pdf, patientId: head.patientId, fileLabel: head.archiveNo ?? head.encounterNo };
+    const marginsMm = { top: margins.topMm, right: margins.rightMm, bottom: margins.bottomMm, left: margins.leftMm };
+    const parts: Buffer[] = [];
+    for (let i = 0; i < documents.length; i += MEDICAL_RECORD_VISITS_PER_RENDER) {
+      parts.push(await this.pdfRenderer.renderHtmlToPdf(renderMedicalRecordHtml(documents.slice(i, i + MEDICAL_RECORD_VISITS_PER_RENDER), printOptions), { marginsMm }));
+    }
+    const [firstPart, ...restParts] = parts;
+    // Ghép nguyên các trang PDF của đối tác vào cuối bộ hồ sơ (theo thứ tự lượt khám, rồi thứ tự chỉ định).
+    return appendPdfDocuments(firstPart!, [...(await Promise.all(restParts.map((part) => PDFDocument.load(part)))), ...loadedPdfs.map((l) => l.document)]);
   }
 
   /** Ghi audit cho "In bộ hồ sơ" một lượt khám — gọi SAU khi render thành công (cùng khuôn `recordMedicalRecordExportAudit`). Ghi lý do + số bệnh án, KHÔNG ghi nội dung lâm sàng. */
@@ -1312,14 +1226,14 @@ export class EncounterService {
    * bản ghi và lý do export" (khác các export Excel #142 không thu thập lý do vì UI khi đó không
    * có ô nhập nào).
    */
-  async recordMedicalRecordExportAudit(tenantId: string, actorId: string, patientId: string, reason: string, encounterCount: number, meta: RequestMeta): Promise<void> {
+  async recordMedicalRecordExportAudit(tenantId: string, actorId: string, patientId: string, { reason, from, to }: ExportAllMedicalRecordsRequest, encounterCount: number, meta: RequestMeta): Promise<void> {
     await this.unitOfWork.runInTenantScope(tenantId, (tx) =>
       writeAuditLog(tx, tenantId, {
         actorId,
         action: 'patient.medical_record_exported',
         entityType: 'patient',
         entityId: patientId,
-        afterJson: { reason, encounterCount },
+        afterJson: { reason, encounterCount, ...(from ? { from } : {}), ...(to ? { to } : {}) },
         ip: meta.ip,
         userAgent: meta.userAgent,
       }),
@@ -2685,7 +2599,7 @@ export class EncounterService {
   }
 
   /** Mục "Điều trị" của bệnh án PDF (#222): hướng điều trị + nội dung điều trị + lời dặn + hẹn tái khám. */
-  private toMedicalRecordTreatment(note: ClinicalNoteResponse): NonNullable<MedicalRecordEncounterEntry['treatment']> {
+  private toMedicalRecordTreatment(note: ClinicalNoteResponse): NonNullable<EncounterMedicalRecordDocument['treatment']> {
     const followUp = note.treatmentPlan?.followUpDate ?? null;
     return {
       directionLabels: (note.treatmentPlan?.directions ?? []).map((d) => TREATMENT_DIRECTION_LABELS[d]),

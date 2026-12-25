@@ -74,6 +74,15 @@ export class EncounterNotCompletedError extends DomainError {
   }
 }
 
+/** "Xuất toàn bộ bệnh án" khi không có lượt khám đã hoàn tất nào để in (chưa khám, hoặc khoảng ngày đã chọn không có lượt nào). */
+export class MedicalRecordNothingToExportError extends DomainError {
+  readonly code = 'MEDICAL_RECORD_NOTHING_TO_EXPORT';
+
+  constructor(ranged: boolean) {
+    super(ranged ? 'Không có lượt khám đã hoàn tất nào trong khoảng ngày đã chọn.' : 'Bệnh nhân chưa có lượt khám nào đã hoàn tất.');
+  }
+}
+
 export class EncounterAlreadyClaimedError extends DomainError {
   readonly code = 'ENCOUNTER_ALREADY_CLAIMED';
 

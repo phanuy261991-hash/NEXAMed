@@ -439,9 +439,9 @@ export class EncounterRepository {
    * `checkedInAt asc` — đọc như nhật ký theo thời gian (cũ → mới), khác `listHistoryForPatient()`
    * (mới → cũ, panel tiền sử ưu tiên hiện gần nhất trước).
    */
-  listAllCompletedForPatient(tx: Prisma.TransactionClient, tenantId: string, patientId: string): Promise<Encounter[]> {
+  listAllCompletedForPatient(tx: Prisma.TransactionClient, tenantId: string, patientId: string, range: { from?: Date; before?: Date } = {}): Promise<Encounter[]> {
     return tx.encounter.findMany({
-      where: { tenantId, patientId, status: 'COMPLETED', deletedAt: null },
+      where: { tenantId, patientId, status: 'COMPLETED', deletedAt: null, checkedInAt: { gte: range.from, lt: range.before } },
       orderBy: { checkedInAt: 'asc' },
     });
   }

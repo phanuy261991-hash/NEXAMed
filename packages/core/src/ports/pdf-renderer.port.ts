@@ -3,7 +3,7 @@
  * bảng Port/adapter. `packages/core` không phụ thuộc trình duyệt/Chromium (thuần, không framework)
  * nên chỉ khai interface ở đây; adapter thật (`puppeteer-core` + Chromium hệ thống) đặt ở
  * `apps/api/src/infrastructure/pdf/`. Nhận vào HTML đã dựng sẵn (bởi hàm thuần
- * `renderPatientMedicalRecordHtml()`, cùng package) — port không biết gì về hình dạng dữ liệu
+ * `renderMedicalRecordHtml()`, cùng package) — port không biết gì về hình dạng dữ liệu
  * nghiệp vụ, chỉ làm đúng một việc "HTML string → PDF buffer".
  */
 export interface PdfRendererPort {

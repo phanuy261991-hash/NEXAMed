@@ -3,6 +3,7 @@ import { FilePdf, Printer } from '@phosphor-icons/react';
 import { ApiError } from '../../shared/api/client';
 import { Button } from '../../shared/ui/Button';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
+import { DateInput } from '../../shared/ui/DateInput';
 import { useExportEncounterMedicalRecordMutation } from '../medical-record/medical-record.queries';
 import { useExportPatientMedicalRecordMutation } from './patient.queries';
 
@@ -19,6 +20,8 @@ export interface EncounterExportTarget {
  */
 export function MedicalRecordExportDialog({ patientId, encounter, onClose }: { patientId: string; encounter?: EncounterExportTarget; onClose: () => void }) {
   const [reason, setReason] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
   const [error, setError] = useState<string | null>(null);
   const patientMutation = useExportPatientMedicalRecordMutation(patientId);
   const encounterMutation = useExportEncounterMedicalRecordMutation(encounter?.encounterId ?? '');
@@ -29,13 +32,17 @@ export function MedicalRecordExportDialog({ patientId, encounter, onClose }: { p
     e.preventDefault();
     setError(null);
     if (!reason.trim()) return;
+    if (from && to && from > to) {
+      setError('Đến ngày phải từ Từ ngày trở đi.');
+      return;
+    }
     // Mở tab in NGAY trong thao tác bấm (trước khi chờ máy chủ) để trình duyệt không chặn như cửa sổ bật lên tự động.
     const printWindow = printing ? window.open('', '_blank') : null;
     try {
       if (encounter) {
         await encounterMutation.mutateAsync({ reason, target: printing ? { mode: 'print', printWindow } : { mode: 'download' } });
       } else {
-        await patientMutation.mutateAsync(reason);
+        await patientMutation.mutateAsync({ reason, from: from || undefined, to: to || undefined });
       }
       onClose();
     } catch (err) {
@@ -48,7 +55,7 @@ export function MedicalRecordExportDialog({ patientId, encounter, onClose }: { p
       <ConfirmDialog
         icon={printing ? Printer : FilePdf}
         title={encounter ? (printing ? 'In bộ hồ sơ' : 'Xuất PDF hồ sơ bệnh án') : 'Xuất toàn bộ bệnh án'}
-        note={encounter ? encounter.note : 'Gồm thông tin hành chính, tiền sử và mọi lượt khám đã hoàn tất của bệnh nhân.'}
+        note={encounter ? encounter.note : 'Mỗi lượt khám đã hoàn tất in thành một bộ theo mẫu MS 15/BV-01.'}
         error={error}
         onClose={onClose}
         actions={
@@ -62,6 +69,25 @@ export function MedicalRecordExportDialog({ patientId, encounter, onClose }: { p
           </>
         }
       >
+        {!encounter && (
+          <div className="mb-3">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="export-medical-record-from" className="mb-1 block text-sm font-semibold text-slate-800">
+                  Từ ngày
+                </label>
+                <DateInput id="export-medical-record-from" value={from} onChange={setFrom} />
+              </div>
+              <div>
+                <label htmlFor="export-medical-record-to" className="mb-1 block text-sm font-semibold text-slate-800">
+                  Đến ngày
+                </label>
+                <DateInput id="export-medical-record-to" value={to} onChange={setTo} />
+              </div>
+            </div>
+            <p className="mt-1 text-[12px] text-slate-500">Bỏ trống để xuất mọi lượt khám.</p>
+          </div>
+        )}
         <label htmlFor="export-medical-record-reason" className="mb-1 block text-sm font-semibold text-slate-800">
           Lý do xuất <span className="text-rose-500">*</span>
         </label>

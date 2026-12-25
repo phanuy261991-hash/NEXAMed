@@ -6,7 +6,8 @@ import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import cookieParser from 'cookie-parser';
 import request from 'supertest';
-import { PrismaClient } from '@prisma/client';
+import { PDFDocument } from 'pdf-lib';
+import { PrismaClient, type Prisma } from '@prisma/client';
 import * as argon2 from 'argon2';
 import { AppModule } from '../../app.module';
 import { ResponseInterceptor } from '../../common/response.interceptor';
@@ -656,6 +657,132 @@ describe('HTTP e2e — Hồ sơ bệnh án: Số lưu trữ + Tóm tắt/Tình t
       expect((await http().post(exportUrl(id)).set(authed(tenantBDoctorToken)).send({ reason: 'Thử cách ly' })).status).toBe(404);
       expect((await http().post(exportUrl(randomUUID())).set(authed(doctorToken)).send({ reason: 'Không tồn tại' })).status).toBe(404);
       expect((await http().post(exportUrl('khong-phai-uuid')).set(authed(doctorToken)).send({ reason: 'Sai định dạng' })).status).toBe(400);
+    });
+
+    describe('"Xuất toàn bộ bệnh án": mỗi lượt một bộ mẫu MS 15/BV-01 (#354)', () => {
+      const exportAll = (patientId: string, body: Record<string, unknown> = {}, token = doctorToken) =>
+        http().post('/api/v1/encounters/patient-medical-record/export').query({ patientId }).set(authed(token)).send({ reason: 'Chuyển viện', ...body });
+      const visitsOf = (html: string): string[] => html.split('<div class="visit">').slice(1).map(textOf);
+      /** Một lượt đã hoàn tất, ngày khám dời về `checkedInAt` (UTC). */
+      async function completedVisit(checkedInAt: string, summary: string, patientId?: string) {
+        const visit = await prepareEncounter(receptionistToken, doctorToken, doctorUserId, patientId);
+        await saveNote(visit.id, baseNote({ summary: { content: summary } }));
+        await complete(visit.id);
+        const row = await privileged.encounter.update({ where: { id: visit.id }, data: { checkedInAt: new Date(checkedInAt) } });
+        return { ...visit, encounterNo: row.encounterNo };
+      }
+
+      it('gộp đúng các lượt đã hoàn tất, cũ → mới; không có lượt đang khám, lượt của bệnh nhân khác; khoảng ngày tính theo giờ Việt Nam, cả hai đầu; ghi nhật ký kèm khoảng ngày', async () => {
+        // 17:00 UTC = 00:00 hôm sau giờ Việt Nam.
+        const newer = await completedVisit('2026-03-10T17:00:00.000Z', 'Tóm tắt lượt mới');
+        const { patientId } = newer;
+        const older = await completedVisit('2026-03-10T16:59:00.000Z', 'Tóm tắt lượt cũ', patientId);
+        const open = await prepareEncounter(receptionistToken, doctorToken, doctorUserId, patientId);
+        const openNo = (await privileged.encounter.findUniqueOrThrow({ where: { id: open.id } })).encounterNo;
+        const other = await completedVisit('2026-03-10T10:00:00.000Z', 'Tóm tắt người khác');
+
+        const capture = captureHtml();
+        try {
+          const all = await exportAll(patientId);
+          expect(all.status, JSON.stringify(all.body)).toBe(200);
+          expect(all.headers['content-type']).toBe('application/pdf');
+          const visits = visitsOf(capture.html());
+          expect(visits).toHaveLength(2);
+          expect(visits[0]).toContain(older.encounterNo);
+          expect(visits[0]).toContain('Tóm tắt lượt cũ');
+          expect(visits[0]).not.toContain('Tóm tắt lượt mới');
+          expect(visits[1]).toContain(newer.encounterNo);
+          expect(visits.every((v) => v.includes('MS: 15/BV-01') && v.includes('TỔNG KẾT BỆNH ÁN'))).toBe(true);
+          expect(capture.html()).not.toContain(openNo);
+          expect(capture.html()).not.toContain(other.encounterNo);
+
+          expect((await exportAll(patientId, { to: '2026-03-10' })).status).toBe(200);
+          expect(visitsOf(capture.html())).toHaveLength(1);
+          expect(capture.html()).toContain(older.encounterNo);
+          expect((await exportAll(patientId, { from: '2026-03-11', to: '2026-03-11' })).status).toBe(200);
+          expect(visitsOf(capture.html())).toHaveLength(1);
+          expect(capture.html()).toContain(newer.encounterNo);
+        } finally {
+          capture.restore();
+        }
+        const audit = await privileged.auditLog.findFirstOrThrow({ where: { tenantId: fixture.tenantA.id, action: 'patient.medical_record_exported', entityId: patientId }, orderBy: { occurredAt: 'desc' } });
+        expect(audit.afterJson).toEqual({ reason: 'Chuyển viện', encounterCount: 1, from: '2026-03-11', to: '2026-03-11' });
+
+        const empty = await exportAll(patientId, { from: '2025-01-01', to: '2025-01-31' });
+        expect(empty.status).toBe(409);
+        expect(empty.body.error.message).toBe('Không có lượt khám đã hoàn tất nào trong khoảng ngày đã chọn.');
+        expect((await exportAll(patientId, { from: '2026-03-11', to: '2026-03-10' })).status).toBe(400);
+        expect((await exportAll(patientId, { from: '11/03/2026' })).status).toBe(400);
+      }, 60_000);
+
+      it('bệnh nhân khám nhiều lượt: dựng PDF theo đợt rồi ghép, đủ lượt, không lặp, đúng thứ tự', async () => {
+        const visit = await completedVisit('2026-02-01T02:00:00.000Z', 'Lượt gốc');
+        const row = await privileged.encounter.findUniqueOrThrow({ where: { id: visit.id } });
+        const day = (n: number) => new Date(row.checkedInAt.getTime() + n * 86_400_000);
+        await privileged.encounter.createMany({ data: Array.from({ length: 26 }, (_, i) => ({ ...row, insuranceSnapshot: row.insuranceSnapshot as Prisma.InputJsonValue, id: randomUUID(), encounterNo: `LOT-${String(i).padStart(2, '0')}-${visit.id.slice(-6)}`, archiveNo: null, checkedInAt: day(i + 1) })) });
+        const spy = vi.spyOn(app.get<PdfRendererPort>(PDF_RENDERER_PORT), 'renderHtmlToPdf');
+        try {
+          const res = await exportAll(visit.patientId).buffer(true).parse((r, done) => {
+            const chunks: Buffer[] = [];
+            r.on('data', (c: Buffer) => chunks.push(c));
+            r.on('end', () => done(null, Buffer.concat(chunks)));
+          });
+          expect(res.status).toBe(200);
+          const batches = spy.mock.calls.map(([html]) => visitsOf(html));
+          expect(batches.map((b) => b.length)).toEqual([25, 2]);
+          const numbers = batches.flat().map((v) => /LOT-\d\d|LK\d+/.exec(v)?.[0]);
+          expect(numbers).toEqual([visit.encounterNo, ...Array.from({ length: 26 }, (_, i) => `LOT-${String(i).padStart(2, '0')}`)]);
+          expect((await PDFDocument.load(res.body as Buffer)).getPageCount()).toBe(27 * 2);
+        } finally {
+          spy.mockRestore();
+        }
+      }, 60_000);
+
+      it('hai chi nhánh cùng công ty: hồ sơ theo người bệnh nên có đủ lượt, mỗi lượt mang tên chi nhánh của mình', async () => {
+        const first = await completedVisit('2026-04-01T02:00:00.000Z', 'Lượt chi nhánh chính');
+        const second = await completedVisit('2026-04-02T02:00:00.000Z', 'Lượt chi nhánh hai', first.patientId);
+        const branch = await privileged.branch.create({ data: { tenantId: fixture.tenantA.id, code: `CN-${randomUUID().slice(0, 6)}`, name: 'Chi nhánh Thử Hai', createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR } });
+        await privileged.encounter.update({ where: { id: second.id }, data: { branchId: branch.id } });
+        const capture = captureHtml();
+        try {
+          expect((await exportAll(first.patientId)).status).toBe(200);
+          const visits = visitsOf(capture.html());
+          expect(visits).toHaveLength(2);
+          expect(visits[0]).not.toContain('Chi nhánh Thử Hai');
+          expect(visits[1]).toContain('Chi nhánh Thử Hai');
+        } finally {
+          capture.restore();
+          await privileged.encounter.update({ where: { id: second.id }, data: { branchId: (await privileged.encounter.findUniqueOrThrow({ where: { id: first.id } })).branchId } });
+          await privileged.branch.update({ where: { id: branch.id }, data: { isActive: false, deletedAt: new Date() } });
+        }
+      }, 60_000);
+
+      it('phân quyền áp THẬT: công ty khác → 404, lễ tân → 403; quản trị BỎ quyền của vai trò Bác sĩ thì bác sĩ hết xuất được cả hai kiểu, bật lại thì được; lần bị chặn không dựng PDF', async () => {
+        const visit = await completedVisit('2026-05-01T02:00:00.000Z', 'Kiểm quyền');
+        const capture = captureHtml();
+        const roles = (await http().get('/api/v1/roles').set(authed(adminToken))).body.data.items as { id: string; name: string }[];
+        const roleUrl = `/api/v1/roles/${roles.find((r) => r.name === 'doctor')!.id}/permissions`;
+        type Matrix = { role: { version: number }; permissions: { permissionId: string; module: string; action: string; dataScope: string }[] };
+        const matrix = async () => (await http().get(roleUrl).set(authed(adminToken))).body.data as Matrix;
+        const original = (await matrix()).permissions;
+        const put = async (list: Matrix['permissions']) => {
+          const res = await http().put(roleUrl).set(authed(adminToken)).send({ version: (await matrix()).role.version, entries: list.map((p) => ({ permissionId: p.permissionId, dataScope: p.dataScope })) });
+          expect(res.status, JSON.stringify(res.body)).toBe(200);
+        };
+        try {
+          expect((await exportAll(visit.patientId, {}, tenantBDoctorToken)).status).toBe(404);
+          expect((await exportAll(visit.patientId, {}, receptionistToken)).status).toBe(403);
+          // Như màn "Vai trò & Phân quyền": quyền bị bỏ được gửi là `none` (dòng không gửi thì giữ nguyên).
+          await put(original.map((p) => (p.module === 'patient' && p.action === 'export_medical_record' ? { ...p, dataScope: 'none' } : p)));
+          expect((await exportAll(visit.patientId)).status).toBe(403);
+          expect((await http().post(exportUrl(visit.id)).set(authed(doctorToken)).send({ reason: 'Thử quyền' })).status).toBe(403);
+          expect(capture.html()).toBe('');
+          await put(original);
+          expect((await exportAll(visit.patientId)).status).toBe(200);
+        } finally {
+          capture.restore();
+        }
+      }, 60_000);
     });
   });
 });

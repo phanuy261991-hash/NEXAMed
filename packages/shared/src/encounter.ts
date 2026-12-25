@@ -368,6 +368,13 @@ export const exportPatientMedicalRecordRequestSchema = z.object({
 });
 export type ExportPatientMedicalRecordRequest = z.infer<typeof exportPatientMedicalRecordRequestSchema>;
 
+const exportDaySchema = z.string().date('Ngày không hợp lệ').optional();
+/** "Xuất toàn bộ bệnh án" (#354): khoảng ngày khám theo giờ Việt Nam, tính cả hai đầu; bỏ trống = không giới hạn phía đó. */
+export const exportAllMedicalRecordsRequestSchema = exportPatientMedicalRecordRequestSchema
+  .extend({ from: exportDaySchema, to: exportDaySchema })
+  .refine((v) => !v.from || !v.to || v.from <= v.to, { path: ['to'], message: 'Đến ngày phải từ Từ ngày trở đi' });
+export type ExportAllMedicalRecordsRequest = z.infer<typeof exportAllMedicalRecordsRequestSchema>;
+
 /**
  * Danh sách Tiếp nhận (`GET /reception/list`) — CHỈ hồ sơ ĐÃ được tiếp nhận (đã có `encounter`),
  * theo dõi trạng thái từ lúc vào tới lúc khám xong trong ngày: "Đã tiếp nhận" (`CHECKED_IN`) →

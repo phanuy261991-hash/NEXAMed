@@ -170,17 +170,17 @@ export const INSURANCE_PRINT_DOCUMENT_TYPES: PrintDocumentType[] = ['PRESCRIPTIO
 
 /**
  * Bộ hồ sơ khi "In bộ hồ sơ" MỘT lượt khám (bản mẫu `MEDICAL_RECORD`, mockup đã duyệt 31/10/2026, docs/DECISIONS.md #272): tờ bệnh án MS 15/BV-01 và "Tổng kết bệnh án" LUÔN in;
- * phòng khám chọn có kèm các phiếu kết quả cận lâm sàng / đơn thuốc không. Mặc định BẬT hết (giữ hành vi trước đó). Không áp cho "Xuất toàn bộ bệnh án" (gộp mọi lượt).
+ * phòng khám chọn có kèm các phiếu kết quả cận lâm sàng / đơn thuốc không. Mặc định BẬT hết (giữ hành vi trước đó). Áp cho cả "Xuất toàn bộ bệnh án" (#354).
  */
 // `includeDeclined` (#280) là trường MỚI nên để TUỲ CHỌN: cấu hình bản mẫu đã lưu của các phòng khám hiện có không có nó và vẫn phải đọc được (thiếu = bật), không cần migration.
 export const recordBundleConfigSchema = z.object({ includeParaclinical: z.boolean(), includePrescriptions: z.boolean(), includeDeclined: z.boolean().optional() });
 export type RecordBundleConfig = z.infer<typeof recordBundleConfigSchema>;
 export const DEFAULT_RECORD_BUNDLE_CONFIG: RecordBundleConfig = { includeParaclinical: true, includePrescriptions: true, includeDeclined: true };
-/** Chứng từ có khối "Bộ hồ sơ khi in một lượt khám". */
+/** Chứng từ có khối "Bộ hồ sơ của mỗi lượt khám". */
 export const RECORD_BUNDLE_DOCUMENT_TYPES: PrintDocumentType[] = ['MEDICAL_RECORD'];
 
 /**
- * Phần phòng khám khai cho hai trang mẫu MS 15/BV-01 khi in một lượt khám (docs/DECISIONS.md #348): tên Sở Y tế và vai trò người ký. Mẫu gốc ghi "Giám đốc bệnh viện"; phòng khám
+ * Phần phòng khám khai cho hai trang mẫu MS 15/BV-01 (docs/DECISIONS.md #348): tên Sở Y tế và vai trò người ký. Mẫu gốc ghi "Giám đốc bệnh viện"; phòng khám
  * không có giám đốc bệnh viện thì đổi vai trò, hoặc để trống để không in ô ký bên trái. Tên người ký bên phải luôn là bác sĩ của lượt khám.
  */
 export const recordFormConfigSchema = z.object({

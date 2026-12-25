@@ -1620,7 +1620,7 @@ describe('HTTP e2e — /api/v1/encounters', () => {
       expect((auditRow?.afterJson as { reason?: string; encounterCount?: number })?.encounterCount).toBe(1);
     });
 
-    it('bệnh nhân chưa có lượt khám hoàn tất nào vẫn xuất được (chỉ thông tin hành chính + tiền sử)', async () => {
+    it('bệnh nhân chưa có lượt khám hoàn tất nào → 409 kèm thông báo rõ (#354), không ra tệp trống', async () => {
       const patientRes = await request(app.getHttpServer())
         .post('/api/v1/patients')
         .set(authed(receptionistToken))
@@ -1633,8 +1633,8 @@ describe('HTTP e2e — /api/v1/encounters', () => {
         .set(authed(doctorAToken))
         .send({ reason: 'Kiểm tra hồ sơ' });
 
-      expect(res.status).toBe(200);
-      expect(res.headers['content-type']).toBe('application/pdf');
+      expect(res.status).toBe(409);
+      expect(res.body.error.code).toBe('MEDICAL_RECORD_NOTHING_TO_EXPORT');
     });
 
     it('thiếu reason → 400', async () => {

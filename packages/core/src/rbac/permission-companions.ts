@@ -10,6 +10,9 @@
  */
 export const PERMISSION_COMPANIONS: Readonly<Record<string, readonly string[]>> = {
   'patient.create': ['patient.read', 'allergen_catalog.read', 'reference_catalog.read'],
+  // Quét vai trò tuỳ biến 25/12/2026: Lịch hẹn cần danh mục "Loại lịch hẹn"; Hàng đợi tiêm và Theo dõi sau tiêm cần tên hãng, nước sản xuất.
+  'appointment.read': ['reference_catalog.read'],
+  'vaccination.administer': ['reference_catalog.read'],
   'encounter.read': ['appointment.read', 'reference_catalog.read'],
   // Quét vai trò tuỳ biến 27/10/2026: màn khám cần danh mục loại tiếp nhận; chỉ định cận lâm sàng cần danh sách bác sĩ (`GET /appointments/doctors` gắn `appointment.read`).
   'encounter.read_clinical': ['reference_catalog.read'],
@@ -66,11 +69,12 @@ export const PERMISSION_COMPANIONS: Readonly<Record<string, readonly string[]>> 
   'stock_transfer.create': ['stock_receipt.read', 'drug.read'],
   // Yêu cầu cấp hàng (#298): trang chọn mặt hàng + xem phiếu điều chuyển liên kết; kho cấp còn mở phiếu điều chuyển để Duyệt xuất.
   'stock_request.read': ['stock_receipt.read', 'stock_transfer.read', 'drug.read'],
-  'stock_request.create': ['stock_receipt.read', 'stock_transfer.read', 'drug.read'],
+  // Lập hoặc sửa phiếu phải mở lại được phiếu đã lập (quét 25/12/2026).
+  'stock_request.create': ['stock_request.read', 'stock_receipt.read', 'stock_transfer.read', 'drug.read'],
   'stock_request.approve': ['stock_receipt.read', 'stock_transfer.read', 'drug.read'],
   // Đơn đặt hàng NCC (#298 giai đoạn 2): chọn NCC/mặt hàng/kho + mở Phiếu nhập kho liên kết.
   'purchase_order.read': ['stock_receipt.read', 'supplier.read', 'drug.read'],
-  'purchase_order.create': ['stock_receipt.read', 'supplier.read', 'drug.read'],
+  'purchase_order.create': ['purchase_order.read', 'stock_receipt.read', 'supplier.read', 'drug.read', 'reference_catalog.read'],
   'purchase_order.approve': ['stock_receipt.read', 'supplier.read', 'drug.read'],
   'system_backup.manage': ['system_backup.read'],
   'lab_result.enter': ['result_template.read'],

@@ -1,5 +1,5 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { CreatePatientRequest, UpdatePatientRequest } from '@nexamed/shared';
+import type { CreatePatientRequest, ExportAllMedicalRecordsRequest, UpdatePatientRequest } from '@nexamed/shared';
 import { useAppConfig } from '../../app/AppConfigProvider';
 import { queryKey } from '../../shared/api/query-keys';
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
@@ -135,7 +135,7 @@ export function usePatientByNationalIdQuery(nationalId: string, excludePatientId
 /** "Xuất bệnh án PDF" (S6-06, ADM-05) — không invalidate cache nào (thuần tải file). */
 export function useExportPatientMedicalRecordMutation(patientId: string) {
   return useMutation({
-    mutationFn: (reason: string) => exportPatientMedicalRecord(patientId, reason),
+    mutationFn: (request: ExportAllMedicalRecordsRequest) => exportPatientMedicalRecord(patientId, request),
   });
 }
 

@@ -6,7 +6,7 @@ export const DEFAULT_RECORD_BUNDLE: RecordBundleConfig = { includeParaclinical: 
 /** Khớp `DEFAULT_RECORD_FORM_CONFIG` của `@nexamed/shared` (docs/DECISIONS.md #348). */
 export const DEFAULT_RECORD_FORM: RecordFormConfig = { healthDepartment: '', leftSignerRole: 'Giám đốc bệnh viện', leftSignerName: '', rightSignerRole: 'Bác sỹ khám bệnh' };
 
-/** Chứng từ có khối "Bộ hồ sơ khi in một lượt khám" — khớp `RECORD_BUNDLE_DOCUMENT_TYPES` của `@nexamed/shared`. */
+/** Chứng từ có khối "Bộ hồ sơ của mỗi lượt khám" — khớp `RECORD_BUNDLE_DOCUMENT_TYPES` của `@nexamed/shared`. */
 export const RECORD_BUNDLE_DOCUMENT_TYPES: readonly string[] = ['MEDICAL_RECORD'];
 
 /**

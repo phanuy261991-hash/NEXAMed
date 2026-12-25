@@ -157,7 +157,7 @@ Menu: Hồ sơ Bệnh nhân › Danh sách bệnh nhân (`/patients`)
 | BN-06 | Lịch sử khám | Xem lại từng lần khám, kể cả ở chi nhánh khác | |
 | BN-07 | Kết quả cận lâm sàng | Xem mọi kết quả và biểu đồ diễn biến chỉ số | |
 | BN-08 | Diễn biến sinh hiệu | Bảng và biểu đồ qua các lần khám, in được | |
-| BN-09 | Hồ sơ bệnh án | Xem và in, xuất PDF đúng mẫu bệnh án ngoại trú MS 15/BV-01 của Bộ Y tế; bệnh nhi tự có tiền sử sinh và mũi đã tiêm | |
+| BN-09 | Hồ sơ bệnh án | Xem và in, xuất PDF đúng mẫu bệnh án ngoại trú MS 15/BV-01 của Bộ Y tế, từng lượt hoặc toàn bộ lượt khám theo khoảng ngày; bệnh nhi tự có tiền sử sinh và mũi đã tiêm | |
 | BN-10 | Hình ảnh và tài liệu | Lưu phim, ảnh, giấy tờ, hợp đồng theo thư mục, gom sẵn ảnh từ cận lâm sàng | Công tắc |
 | BN-11 | Tiền sử sinh | Tuần thai, cân nặng lúc sinh, cách sinh | Chi nhánh Nhi |
 | BN-12 | Biểu đồ tăng trưởng WHO | Cân nặng, chiều cao, vòng đầu theo tuổi, có Z-score, in được | Chi nhánh Nhi |

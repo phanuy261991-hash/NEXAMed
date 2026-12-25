@@ -73,7 +73,6 @@ const HEADER = { showLogo: true, showClinicName: true, showAddress: true, showPh
 
 const pagesOf = (showInsurance: boolean, includeDeclined: boolean, leftSignerRole: string): [string, string] => {
   const html = renderMs15FormPages(SAMPLE, {
-    title: '',
     footerNote: '',
     header: HEADER,
     insurance: { show: showInsurance, whenSelfPay: 'hide' },

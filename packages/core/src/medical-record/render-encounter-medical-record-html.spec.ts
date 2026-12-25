@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { countRecordSheets, formatBirthHistoryText } from './render-ms15-form-html';
-import { renderEncounterMedicalRecordHtml, type EncounterMedicalRecordDocument, type MedicalRecordPrintOptions } from './render-patient-medical-record-html';
+import { renderMedicalRecordHtml, type EncounterMedicalRecordDocument, type MedicalRecordPrintOptions } from './render-patient-medical-record-html';
 
 const base = (over: Partial<EncounterMedicalRecordDocument> = {}): EncounterMedicalRecordDocument => ({
   clinic: { name: 'Phòng khám Sao Mai', address: '12 Lê Lợi, Quận 1', phone: '0281234567', taxCode: '0312345678' },
@@ -48,6 +48,8 @@ const base = (over: Partial<EncounterMedicalRecordDocument> = {}): EncounterMedi
   reason: 'Giao hồ sơ cho bệnh nhân',
   ...over,
 });
+
+const renderEncounterMedicalRecordHtml = (doc: EncounterMedicalRecordDocument, options?: MedicalRecordPrintOptions): string => renderMedicalRecordHtml([doc], options);
 
 const cls = (name: string, abnormal = false) => ({
   itemId: `i-${name}`,
@@ -270,7 +272,7 @@ describe('renderEncounterMedicalRecordHtml — hai trang đúng mẫu MS 15/BV-0
   });
 
   it('logo, đầu trang, ghi chú cuối, lý do xuất chỉ ở trang kèm theo; hai trang mẫu giữ nguyên chữ của mẫu', () => {
-    const options: MedicalRecordPrintOptions = { ...defaultOptions(), title: 'Hồ sơ khám bệnh', footerNote: 'Giữ phiếu này khi tái khám' };
+    const options: MedicalRecordPrintOptions = { ...defaultOptions(), footerNote: 'Giữ phiếu này khi tái khám' };
     const only = textOf(render({}, options));
     for (const s of ['Hồ sơ khám bệnh', 'Giữ phiếu này', 'Lý do xuất', '0281234567']) expect(only).not.toContain(s);
     const withRx = render({ prescriptionItems: rx }, options);
@@ -360,7 +362,7 @@ describe('renderEncounterMedicalRecordHtml — bộ hồ sơ: tờ khám + phi�
 
 describe('renderEncounterMedicalRecordHtml — bộ hồ sơ theo bản mẫu in Bệnh án (#272)', () => {
   const header = { showClinicName: true, showAddress: true, showPhone: true, showTaxCode: false, showDivider: true };
-  const options = (bundle: { includeParaclinical: boolean; includePrescriptions: boolean }): MedicalRecordPrintOptions => ({ header, title: null, footerNote: null, bundle });
+  const options = (bundle: { includeParaclinical: boolean; includePrescriptions: boolean }): MedicalRecordPrintOptions => ({ header, footerNote: null, bundle });
   const full = () => base({ paraclinicalResults: [cls('Công thức máu'), cls('Sinh hoá máu')], prescriptionItems: rx });
 
   it('không có tuỳ chọn bundle (hoặc bật hết) → kèm hết: 2 phiếu + đơn = 3 trang kèm', () => {
@@ -464,7 +466,36 @@ describe('renderEncounterMedicalRecordHtml — logo ở các trang kèm theo', (
 function defaultOptions(): MedicalRecordPrintOptions {
   return {
     header: { showClinicName: true, showAddress: true, showPhone: true, showTaxCode: false, showDivider: true },
-    title: null,
     footerNote: null,
   };
 }
+
+describe('renderMedicalRecordHtml — nhiều lượt khám trong một tệp (#354)', () => {
+  const visit = (no: string, over: Partial<EncounterMedicalRecordDocument> = {}) => base({ ...over, record: { ...base().record, encounterNo: no, archiveNo: null } });
+  const visits = (html: string): string[] => html.split('<div class="visit">').slice(1);
+
+  it('mỗi lượt đủ hai trang mẫu và phiếu kèm của CHÍNH lượt đó, đúng thứ tự truyền vào; một kịch bản dàn trang dùng chung', () => {
+    const html = renderMedicalRecordHtml([visit('LK-A', { paraclinicalResults: [cls('Công thức máu')] }), visit('LK-B', { prescriptionItems: rx }), visit('LK-C')]);
+    const parts = visits(html);
+    expect(parts).toHaveLength(3);
+    expect(parts.map((p) => formPages(p).length)).toEqual([2, 2, 2]);
+    expect(parts.map(attachedPages)).toEqual([1, 1, 0]);
+    expect(parts[0]).toContain('LK-A');
+    expect(parts[1]).toContain('LK-B');
+    expect(parts[1]).not.toContain('Công thức máu');
+    expect(parts[2]).not.toContain('Paracetamol');
+    expect(html.match(/<script>/g)).toHaveLength(1);
+  });
+
+  it('không còn bố cục tự đặt cũ', () => {
+    const html = renderMedicalRecordHtml([visit('LK-A'), visit('LK-B')]);
+    expect(html).not.toContain('Bệnh án bệnh nhân');
+    expect(html).not.toContain('Lượt khám #');
+  });
+
+  it('ô tích của Quản lý mẫu in áp cho mọi lượt', () => {
+    const doc = visit('LK-A', { paraclinicalResults: [cls('Công thức máu')], prescriptionItems: rx });
+    const html = renderMedicalRecordHtml([doc, doc], { header: { showClinicName: true, showAddress: true, showPhone: true, showTaxCode: false, showDivider: true }, footerNote: null, bundle: { includeParaclinical: false, includePrescriptions: false } });
+    expect(attachedPages(html)).toBe(0);
+  });
+});

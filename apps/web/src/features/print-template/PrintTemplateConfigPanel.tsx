@@ -175,7 +175,7 @@ function Check({ id, label, checked, onChange, disabled }: { id: string; label: 
 }
 
 /**
- * Một dòng của khối "Bộ hồ sơ khi in một lượt khám" (#272): có `onChange` = ô tích chọn được; không có = phần LUÔN in (ô tích khoá, kèm nhãn "Luôn in").
+ * Một dòng của khối "Bộ hồ sơ của mỗi lượt khám" (#272): có `onChange` = ô tích chọn được; không có = phần LUÔN in (ô tích khoá, kèm nhãn "Luôn in").
  */
 function BundleRow({ id, label, hint, checked, onChange }: { id?: string; label: string; hint?: string; checked?: boolean; onChange?: (value: boolean) => void }) {
   const fixed = onChange === undefined;
@@ -289,7 +289,7 @@ export function PrintTemplateConfigPanel({
   const hasInsuranceRow = INSURANCE_PRINT_DOCUMENT_TYPES.includes(documentType as (typeof INSURANCE_PRINT_DOCUMENT_TYPES)[number]);
   const insurancePrint = config.insurance ?? DEFAULT_INSURANCE_PRINT;
   const setInsurancePrint = (value: NonNullable<PrintTemplateConfig['insurance']>) => onConfigChange({ ...config, insurance: value });
-  // Khối "Bộ hồ sơ khi in một lượt khám" (#272): chỉ bản mẫu Bệnh án; cấu hình chưa có khối (vd. sau "Khôi phục mặc định") coi như kèm hết, ghi đủ khối khi người dùng đổi một ô.
+  // Khối "Bộ hồ sơ của mỗi lượt khám" (#272): chỉ bản mẫu Bệnh án; cấu hình chưa có khối (vd. sau "Khôi phục mặc định") coi như kèm hết, ghi đủ khối khi người dùng đổi một ô.
   const hasRecordBundle = RECORD_BUNDLE_DOCUMENT_TYPES.includes(documentType);
   const recordBundle = config.recordBundle ?? DEFAULT_RECORD_BUNDLE;
   const setRecordBundle = (patch: Partial<typeof recordBundle>) => onConfigChange({ ...config, recordBundle: { ...recordBundle, ...patch } });
@@ -376,23 +376,28 @@ export function PrintTemplateConfigPanel({
 
       {!isLabel && (
         <>
-      <Block title="Đầu trang & tiêu đề">
+      <Block title={hasRecordBundle ? 'Đầu trang' : 'Đầu trang & tiêu đề'}>
         <div className="grid grid-cols-2 gap-x-3 gap-y-2">
           {headerToggles.map((t) => (
             <Check key={t.key} id={`pt-header-${t.key}`} label={t.label} checked={config.header[t.key]} onChange={(v) => setHeader(t.key, v)} />
           ))}
         </div>
-        <label htmlFor="pt-title" className="mb-1 mt-3 block text-sm font-semibold text-slate-800">
-          Tiêu đề chứng từ
-        </label>
-        <input
-          id="pt-title"
-          value={config.title.text}
-          onChange={(e) => onConfigChange({ ...config, title: { text: e.target.value } })}
-          maxLength={60}
-          placeholder={defaultTitle ? `Mặc định: ${defaultTitle}` : 'Mặc định theo loại phiếu (Phiếu thu / Phiếu chi)'}
-          className={inputClassName}
-        />
+        {/* Bệnh án: tiêu đề cố định theo mẫu của Bộ Y tế, các phiếu kèm cũng có tiêu đề riêng (#354). */}
+        {!hasRecordBundle && (
+          <>
+            <label htmlFor="pt-title" className="mb-1 mt-3 block text-sm font-semibold text-slate-800">
+              Tiêu đề chứng từ
+            </label>
+            <input
+              id="pt-title"
+              value={config.title.text}
+              onChange={(e) => onConfigChange({ ...config, title: { text: e.target.value } })}
+              maxLength={60}
+              placeholder={defaultTitle ? `Mặc định: ${defaultTitle}` : 'Mặc định theo loại phiếu (Phiếu thu / Phiếu chi)'}
+              className={inputClassName}
+            />
+          </>
+        )}
       </Block>
 
       {isGuide && (
@@ -486,12 +491,12 @@ export function PrintTemplateConfigPanel({
               </div>
             ))}
           </div>
-          <p className="mt-3 text-[11px] leading-snug text-slate-500">Lề, đầu trang, tiêu đề và ghi chú cuối trang không áp cho hai trang này, chỉ áp cho phiếu kết quả và đơn thuốc kèm theo.</p>
+          <p className="mt-3 text-[11px] leading-snug text-slate-500">Lề, đầu trang và ghi chú cuối trang không áp cho hai trang này, chỉ áp cho phiếu kết quả và đơn thuốc kèm theo.</p>
         </Block>
       )}
 
       {hasRecordBundle && (
-        <Block title="Bộ hồ sơ khi in một lượt khám">
+        <Block title="Bộ hồ sơ của mỗi lượt khám">
           <div className="flex flex-col">
             <BundleRow label="Tờ bệnh án ngoại trú" hint="Theo mẫu MS 15/BV-01" />
             <BundleRow label="Tổng kết bệnh án" />

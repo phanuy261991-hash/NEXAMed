@@ -1,18 +1,9 @@
 /**
- * S6-06 (ADM-05) — sinh chuỗi HTML cho "Xuất bệnh án PDF" của MỘT bệnh nhân, gồm thông tin hành
- * chính + tiền sử + toàn bộ lượt khám COMPLETED theo thời gian. Hàm THUẦN (không I/O, không
- * Prisma/NestJS) — `apps/api` gọi hàm này rồi đưa chuỗi HTML qua `PdfRendererPort` để in ra PDF
- * thật (Puppeteer/Chromium). Không dùng lại các component React của `apps/web` (những component
- * đó render trong TRÌNH DUYỆT NGƯỜI DÙNG qua `window.print()`; ở đây HTML chạy trong Chromium nội
- * bộ không tải Tailwind, nên phải tự chứa toàn bộ CSS).
- *
- * Nhãn/phân loại lặp lại một phần nhỏ so với `apps/web/src/features/encounter/clinical-display.tsx`
- * (loại chẩn đoán, tên 6 mục SOAP, phân loại BMI) — CỐ Ý không trích xuất dùng chung: hai nơi render
- * hoàn toàn khác công nghệ (JSX/Tailwind chạy trong trình duyệt người dùng vs. chuỗi HTML tĩnh chạy
- * trong Chromium nội bộ của server), không phải cùng một "component" theo nghĩa CLAUDE.md.
+ * Bộ hồ sơ bệnh án in ra PDF (docs/DECISIONS.md #269, #348, #354): mỗi lượt khám là hai trang đúng mẫu MS 15/BV-01 (`render-ms15-form-html.ts`), rồi từng phiếu kết quả cận lâm sàng đã duyệt,
+ * rồi đơn thuốc. "In bộ hồ sơ" một lượt khám và "Xuất toàn bộ bệnh án" dùng CHUNG hàm này. Hàm thuần: `apps/api` đưa chuỗi HTML qua `PdfRendererPort`, nên HTML tự chứa toàn bộ CSS.
  */
 
-import { escapeHtml, formatDate, formatDateTime } from './medical-record-html-utils';
+import { escapeHtml, formatDateTime } from './medical-record-html-utils';
 import { MS15_CSS, MS15_FIT_SCRIPT, renderMs15FormPages, type MedicalRecordBirthHistory, type MedicalRecordFormOptions, type MedicalRecordVaccineCount } from './render-ms15-form-html';
 
 export type MedicalRecordDiagnosisType = 'PRIMARY' | 'SECONDARY';
@@ -43,11 +34,6 @@ export interface MedicalRecordDiagnosis {
   icd10Name: string;
   type: MedicalRecordDiagnosisType;
   note: string | null;
-}
-
-export interface MedicalRecordClinicalNoteSection {
-  label: string;
-  content: string;
 }
 
 export interface MedicalRecordPrescriptionItem {
@@ -133,28 +119,6 @@ export interface MedicalRecordInsurance {
   facilityName: string | null;
 }
 
-export interface MedicalRecordEncounterEntry {
-  encounterNo: string;
-  checkedInAt: string;
-  doctorName: string | null;
-  chiefComplaint: string | null;
-  vitalSigns: MedicalRecordVitalSigns | null;
-  diagnoses: MedicalRecordDiagnosis[];
-  clinicalNoteSections: MedicalRecordClinicalNoteSection[];
-  /** Hướng điều trị, nội dung điều trị, lời dặn, hẹn tái khám (bỏ trống = không in mục này). */
-  treatment?: MedicalRecordTreatment;
-  /** Kết quả cận lâm sàng đã duyệt của lượt khám (bỏ trống/rỗng = không in mục này). */
-  paraclinicalResults?: MedicalRecordParaclinicalResult[];
-  /** Dịch vụ đã chỉ định nhưng khách không làm (#280) — bỏ trống/rỗng = không in mục này. */
-  declinedOrderItems?: MedicalRecordDeclinedItem[];
-  prescriptionItems: MedicalRecordPrescriptionItem[];
-  /** Các đơn pháp lý đã cấp mã chuẩn Bộ Y tế (#242) — bỏ trống/rỗng = không in dòng "Mã đơn" (đơn ký trước ngày bật chế độ chuẩn). */
-  prescriptionDocuments?: MedicalRecordPrescriptionDocument[];
-  /** Thẻ BHYT đã chụp lúc khám (S2-04, #243) — `null`/bỏ trống = công tắc "Áp dụng BHYT" tắt, không in dòng nào. */
-  insurance?: MedicalRecordInsurance | null;
-  signedAt: string | null;
-}
-
 export interface MedicalRecordPatientInfo {
   patientCode: string;
   fullName: string;
@@ -179,34 +143,20 @@ export interface MedicalRecordPatientInfo {
 export interface MedicalRecordPrintOptions {
   /** `showLogo` vắng = hiện (nếu có ảnh logo trong `clinic.logoDataUri`). */
   header: { showLogo?: boolean; showClinicName: boolean; showAddress: boolean; showPhone: boolean; showTaxCode: boolean; showDivider: boolean };
-  /** Tiêu đề thay cho "Bệnh án bệnh nhân" — `null`/rỗng = giữ mặc định. Chỉ áp cho bệnh án gộp nhiều lượt (mẫu MS 15/BV-01 có tiêu đề cố định). */
-  title: string | null;
   /** Dòng ghi chú cuối bệnh án — `null`/rỗng = không in. */
   footerNote: string | null;
-  /** Dòng "Thẻ BHYT" từng lượt khám (ô tích của bản mẫu `MEDICAL_RECORD`, S2-04) — vắng = không in. */
+  /** Số thẻ BHYT (ô tích của bản mẫu `MEDICAL_RECORD`, S2-04) — vắng = không in. */
   insurance?: { show: boolean; whenSelfPay: 'hide' | 'selfPay' };
   /** Tên Sở Y tế và vai trò người ký trên hai trang mẫu MS 15/BV-01 (#348) — vắng = giá trị mặc định của mẫu. */
   form?: Partial<MedicalRecordFormOptions>;
-  /** Phần kèm theo của "In bộ hồ sơ" một lượt khám (#272): tờ khám và Tổng kết luôn in. Vắng = kèm hết. Không áp cho bệnh án gộp nhiều lượt. */
+  /** Phần kèm theo của từng lượt khám (#272): tờ khám và Tổng kết luôn in. Vắng = kèm hết. */
   bundle?: { includeParaclinical: boolean; includePrescriptions: boolean; includeDeclined?: boolean };
 }
 
 const DEFAULT_PRINT_OPTIONS: MedicalRecordPrintOptions = {
   header: { showLogo: true, showClinicName: true, showAddress: true, showPhone: true, showTaxCode: false, showDivider: true },
-  title: null,
   footerNote: null,
 };
-
-export interface PatientMedicalRecordDocument {
-  /** `logoDataUri`: logo mẫu in nhúng sẵn dạng `data:image/...;base64,...` (bản PDF dựng bằng Chromium không gọi được địa chỉ ảnh có chữ ký của API). */
-  clinic: { name: string; address: string | null; phone: string | null; taxCode?: string | null; logoDataUri?: string | null };
-  patient: MedicalRecordPatientInfo;
-  encounters: MedicalRecordEncounterEntry[];
-  generatedAt: string;
-  reason: string;
-}
-
-const DIAGNOSIS_TYPE_LABEL: Record<MedicalRecordDiagnosisType, string> = { PRIMARY: 'Bệnh chính', SECONDARY: 'Bệnh kèm theo' };
 
 /** Logo ở đầu bệnh án — chỉ khi bản mẫu bật "Hiện logo" và có ảnh; chỉ nhận `data:image/png|jpeg;base64` (không chèn địa chỉ ngoài vào PDF). */
 function renderClinicLogo(clinic: { logoDataUri?: string | null }, header: { showLogo?: boolean }): string {
@@ -215,57 +165,11 @@ function renderClinicLogo(clinic: { logoDataUri?: string | null }, header: { sho
   return `<img class="clinic-logo" src="${uri}" alt="" />`;
 }
 
-function renderVitalSigns(v: MedicalRecordVitalSigns | null): string {
-  if (!v) return '<p class="muted">Chưa có sinh hiệu ghi nhận cho lượt khám này.</p>';
-  const bmi =
-    v.weightGram && v.heightMm ? v.weightGram / 1000 / ((v.heightMm / 1000) * (v.heightMm / 1000)) : null;
-  const cells = [
-    ['Mạch', v.pulse != null ? `${v.pulse} lần/phút` : '—'],
-    ['Nhiệt độ', v.temperatureC != null ? `${v.temperatureC.toFixed(1)} °C` : '—'],
-    ['Huyết áp', v.bpSystolic != null && v.bpDiastolic != null ? `${v.bpSystolic}/${v.bpDiastolic} mmHg` : '—'],
-    ['Nhịp thở', v.respiratoryRate != null ? `${v.respiratoryRate} lần/phút` : '—'],
-    ['SpO2', v.spo2 != null ? `${v.spo2}%` : '—'],
-    ['Cân nặng', v.weightGram != null ? `${(v.weightGram / 1000).toFixed(1)} kg` : '—'],
-    ['Chiều cao', v.heightMm != null ? `${(v.heightMm / 10).toFixed(1)} cm` : '—'],
-    ['BMI', bmi != null ? bmi.toFixed(1) : '—'],
-  ];
-  return `<table class="vitals"><tbody>${cells
-    .map(([label, value]) => `<tr><td class="vitals-label">${label}</td><td class="vitals-value">${value}</td></tr>`)
-    .join('')}</tbody></table>`;
-}
-
-function renderDiagnoses(items: MedicalRecordDiagnosis[]): string {
-  if (items.length === 0) return '<p class="muted">Không có chẩn đoán.</p>';
-  return `<table class="data-table"><thead><tr><th>Loại</th><th>Mã ICD-10</th><th>Tên bệnh</th><th>Ghi chú</th></tr></thead><tbody>${items
-    .map(
-      (d) =>
-        `<tr><td>${DIAGNOSIS_TYPE_LABEL[d.type]}</td><td>${escapeHtml(d.icd10Code)}</td><td>${escapeHtml(d.icd10Name)}</td><td>${d.note ? escapeHtml(d.note) : '—'}</td></tr>`,
-    )
-    .join('')}</tbody></table>`;
-}
-
-function renderClinicalNote(sections: MedicalRecordClinicalNoteSection[]): string {
-  const withContent = sections.filter((s) => s.content.trim().length > 0);
-  if (withContent.length === 0) return '<p class="muted">Chưa có ghi chú khám.</p>';
-  return withContent.map((s) => `<p class="note-section"><strong>${escapeHtml(s.label)}:</strong> ${escapeHtml(s.content)}</p>`).join('');
-}
-
 const PARACLINICAL_KIND_LABEL: Record<MedicalRecordParaclinicalResult['serviceKind'], string> = {
   LAB: 'Xét nghiệm',
   IMAGING: 'Chẩn đoán hình ảnh',
   FUNCTIONAL: 'Thăm dò chức năng',
 };
-
-function renderTreatment(t: MedicalRecordTreatment | undefined): string {
-  if (!t) return '';
-  const lines = [
-    t.directionLabels.length > 0 ? `<p class="note-section"><strong>Hướng điều trị:</strong> ${t.directionLabels.map(escapeHtml).join('; ')}</p>` : '',
-    t.content.trim() ? `<p class="note-section"><strong>Nội dung điều trị:</strong> ${escapeHtml(t.content)}</p>` : '',
-    t.advice.trim() ? `<p class="note-section"><strong>Lời dặn bác sĩ:</strong> ${escapeHtml(t.advice)}</p>` : '',
-    t.followUpDateLabel ? `<p class="note-section"><strong>Hẹn tái khám:</strong> ${escapeHtml(t.followUpDateLabel)}</p>` : '',
-  ].join('');
-  return lines ? `<h3>Điều trị</h3>${lines}` : '';
-}
 
 /** Dòng ghi chú tệp PDF kết quả của đối tác: đã ghép vào cuối bộ hồ sơ thì chỉ đường tới đó, chưa thì báo xem trong hệ thống. */
 export function partnerPdfNote(r: Pick<MedicalRecordParaclinicalResult, 'pdfCount' | 'pdfAttachedCount'>): string {
@@ -295,26 +199,6 @@ function renderParaclinicalResult(r: MedicalRecordParaclinicalResult): string {
   return `<div class="paraclinical-result"><p class="meta"><strong>${escapeHtml(r.serviceName)}</strong> (${PARACLINICAL_KIND_LABEL[r.serviceKind]}) · Duyệt lúc ${formatDateTime(r.signedAt)}</p>${indicators}${narrative}</div>`;
 }
 
-function declinedItemsTable(items: MedicalRecordDeclinedItem[]): string {
-  return `<table class="data-table"><thead><tr><th>Dịch vụ</th><th>Lý do không thực hiện</th><th>Người xác nhận</th><th>Thời điểm</th></tr></thead><tbody>${items
-    .map(
-      (i) =>
-        `<tr><td>${escapeHtml(i.serviceName)}</td><td>${escapeHtml(i.reasonLabel)}${i.note ? ` — ${escapeHtml(i.note)}` : ''}</td><td>${i.declinedByName ? escapeHtml(i.declinedByName) : '—'}</td><td>${formatDateTime(i.declinedAt)}</td></tr>`,
-    )
-    .join('')}</tbody></table>`;
-}
-
-/** Bệnh án gộp nhiều lượt: tiêu đề `h3` ngay sau "Cận lâm sàng", trước "Hướng điều trị". Không có dòng nào thì không in gì. */
-function renderDeclinedOrderItems(items: MedicalRecordDeclinedItem[] | undefined): string {
-  if (!items || items.length === 0) return '';
-  return `<h3>Đã chỉ định nhưng không thực hiện</h3>${declinedItemsTable(items)}`;
-}
-
-function renderParaclinicalResults(results: MedicalRecordParaclinicalResult[] | undefined): string {
-  if (!results || results.length === 0) return '';
-  return `<h3>Cận lâm sàng</h3>${results.map(renderParaclinicalResult).join('')}`;
-}
-
 function renderPrescription(items: MedicalRecordPrescriptionItem[], documents: MedicalRecordPrescriptionDocument[] = []): string {
   if (items.length === 0) return '<p class="muted">Không kê đơn thuốc.</p>';
   const codes =
@@ -328,134 +212,6 @@ function renderPrescription(items: MedicalRecordPrescriptionItem[], documents: M
     )
     .join('')}</tbody></table>`;
 }
-
-function formatInsuranceLine(insurance: MedicalRecordInsurance | null | undefined, whenSelfPay: 'hide' | 'selfPay'): string | null {
-  if (!insurance) return null;
-  if (insurance.cardNoUnreadable) return null;
-  if (insurance.selfPay || !insurance.cardNo) return whenSelfPay === 'selfPay' ? 'Số thẻ BHYT: Tự chi trả' : null;
-  const kindText = insurance.kind === 'NEW_12' ? ' (thẻ mới)' : insurance.kind === 'OLD_15' ? ' (thẻ cũ)' : '';
-  const parts = [`Số thẻ BHYT: ${insurance.cardNo}${kindText}`];
-  if (insurance.validFrom && insurance.validTo) parts.push(`hiệu lực ${formatDate(insurance.validFrom)} – ${formatDate(insurance.validTo)}`);
-  else if (insurance.validTo) parts.push(`đến ${formatDate(insurance.validTo)}`);
-  else if (insurance.validFrom) parts.push(`từ ${formatDate(insurance.validFrom)}, chưa rõ hạn`);
-  if (insurance.benefitRate !== null) parts.push(`hưởng ${insurance.benefitRate}%`);
-  if (insurance.facilityName) parts.push(`nơi ĐK KCB: ${insurance.facilityName}`);
-  return parts.join(' · ');
-}
-
-function renderEncounter(entry: MedicalRecordEncounterEntry, index: number, insuranceOption: MedicalRecordPrintOptions['insurance']): string {
-  const insuranceLine = insuranceOption?.show ? formatInsuranceLine(entry.insurance, insuranceOption.whenSelfPay) : null;
-  return `
-    <section class="encounter${index > 0 ? ' page-break' : ''}">
-      <h2>Lượt khám #${index + 1} — ${formatDateTime(entry.checkedInAt)}</h2>
-      <p class="meta">Mã lượt khám: ${escapeHtml(entry.encounterNo)} · Bác sĩ: ${entry.doctorName ? escapeHtml(entry.doctorName) : '—'}${
-        entry.signedAt ? ` · Đã ký lúc ${formatDateTime(entry.signedAt)}` : ''
-      }</p>
-      <p class="meta">Lý do khám: ${entry.chiefComplaint ? escapeHtml(entry.chiefComplaint) : '—'}</p>
-      ${insuranceLine ? `<p class="meta">${escapeHtml(insuranceLine)}</p>` : ''}
-      <h3>Sinh hiệu</h3>
-      ${renderVitalSigns(entry.vitalSigns)}
-      <h3>Chẩn đoán</h3>
-      ${renderDiagnoses(entry.diagnoses)}
-      <h3>Ghi chú khám</h3>
-      ${renderClinicalNote(entry.clinicalNoteSections)}
-      ${renderParaclinicalResults(entry.paraclinicalResults)}
-      ${renderDeclinedOrderItems(entry.declinedOrderItems)}
-      ${renderTreatment(entry.treatment)}
-      <h3>Đơn thuốc</h3>
-      ${renderPrescription(entry.prescriptionItems, entry.prescriptionDocuments)}
-    </section>`;
-}
-
-export function renderPatientMedicalRecordHtml(doc: PatientMedicalRecordDocument, options: MedicalRecordPrintOptions = DEFAULT_PRINT_OPTIONS): string {
-  const { header } = options;
-  const clinicMeta = [
-    header.showAddress ? doc.clinic.address : null,
-    header.showPhone ? doc.clinic.phone : null,
-    header.showTaxCode && doc.clinic.taxCode ? `MST: ${doc.clinic.taxCode}` : null,
-  ].filter((v): v is string => Boolean(v));
-  const history: [string, string][] = [
-    ['Tiền sử dị ứng', doc.patient.allergenNames.length > 0 ? doc.patient.allergenNames.join(', ') : 'Không ghi nhận'],
-    ['Bệnh lý nền', doc.patient.conditionNames.length > 0 ? doc.patient.conditionNames.join(', ') : 'Không ghi nhận'],
-    ['Tiền sử gia đình', doc.patient.familyHistoryLines.length > 0 ? doc.patient.familyHistoryLines.join('; ') : 'Không ghi nhận'],
-    ['Tiền sử bản thân', doc.patient.personalHistory ?? 'Không ghi nhận'],
-  ];
-
-  return `<!doctype html>
-<html lang="vi">
-<head>
-<meta charset="utf-8" />
-<title>Bệnh án — ${escapeHtml(doc.patient.fullName)}</title>
-<style>
-  * { box-sizing: border-box; }
-  body { font-family: 'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif; font-size: 12px; color: #0f172a; margin: 0; padding: 24px; }
-  h1 { font-size: 18px; margin: 0 0 4px; }
-  h2 { font-size: 14px; margin: 20px 0 6px; border-bottom: 2px solid #1d4ed8; padding-bottom: 4px; }
-  h3 { font-size: 12px; margin: 10px 0 4px; color: #1e3a8a; }
-  .clinic-header { text-align: center; margin-bottom: 16px; border-bottom: 1px solid #cbd5e1; padding-bottom: 10px; }
-  .clinic-header .clinic-name { font-size: 15px; font-weight: 700; }
-  .clinic-header .clinic-meta { font-size: 11px; color: #475569; }
-  .clinic-header .clinic-logo { display: block; margin: 0 auto 4px; max-height: 48px; max-width: 45%; object-fit: contain; }
-  .doc-title { text-align: center; font-size: 16px; font-weight: 700; margin: 12px 0; text-transform: uppercase; }
-  .patient-info { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
-  .patient-info td { padding: 3px 6px; vertical-align: top; }
-  .patient-info td.label { font-weight: 600; width: 140px; color: #334155; }
-  .history-list td.label { font-weight: 600; width: 160px; color: #334155; vertical-align: top; }
-  .history-list td { padding: 3px 6px; }
-  table.vitals, table.data-table, table.history-list, table.patient-info { width: 100%; border-collapse: collapse; }
-  table.vitals td, table.data-table th, table.data-table td { border: 1px solid #cbd5e1; padding: 4px 6px; font-size: 11px; }
-  table.data-table th { background: #eff6ff; text-align: left; }
-  .vitals-label { font-weight: 600; background: #f8fafc; width: 90px; }
-  .note-section { margin: 2px 0; white-space: pre-line; }
-  .paraclinical-result { margin: 4px 0 8px; page-break-inside: avoid; }
-  td.abnormal { font-weight: 700; text-decoration: underline; }
-  .meta { color: #475569; font-size: 11px; margin: 2px 0; }
-  .muted { color: #94a3b8; font-style: italic; }
-  .encounter { margin-top: 14px; }
-  .page-break { page-break-before: always; }
-  .footer-note { margin-top: 18px; font-style: italic; border-left: 2px solid #94a3b8; padding-left: 8px; }
-  .footer { margin-top: 24px; font-size: 10px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 6px; }
-</style>
-</head>
-<body>
-  <div class="clinic-header"${header.showDivider ? '' : ' style="border-bottom: none;"'}>
-    ${renderClinicLogo(doc.clinic, header)}
-    ${header.showClinicName ? `<div class="clinic-name">${escapeHtml(doc.clinic.name)}</div>` : ''}
-    <div class="clinic-meta">${clinicMeta.map(escapeHtml).join(' · ')}</div>
-  </div>
-  <div class="doc-title">${escapeHtml(options.title?.trim() || 'Bệnh án bệnh nhân')}</div>
-
-  <table class="patient-info">
-    <tbody>
-      <tr><td class="label">Họ và tên</td><td>${escapeHtml(doc.patient.fullName)}</td><td class="label">Mã bệnh nhân</td><td>${escapeHtml(doc.patient.patientCode)}</td></tr>
-      <tr><td class="label">Ngày sinh</td><td>${formatDate(doc.patient.dob)}</td><td class="label">Giới tính</td><td>${escapeHtml(doc.patient.genderLabel)}</td></tr>
-      <tr><td class="label">Điện thoại</td><td>${escapeHtml(doc.patient.phone)}</td><td class="label">CCCD</td><td>${doc.patient.nationalId ? escapeHtml(doc.patient.nationalId) : '—'}</td></tr>
-      <tr><td class="label">Địa chỉ</td><td colspan="3">${doc.patient.address ? escapeHtml(doc.patient.address) : '—'}</td></tr>
-      <tr><td class="label">Nghề nghiệp</td><td>${doc.patient.occupation ? escapeHtml(doc.patient.occupation) : '—'}</td><td class="label">Dân tộc / Quốc tịch</td><td>${[doc.patient.ethnicity, doc.patient.nationality].filter((v): v is string => Boolean(v)).map(escapeHtml).join(' / ') || '—'}</td></tr>
-    </tbody>
-  </table>
-
-  <h2>Tiền sử</h2>
-  <table class="history-list"><tbody>
-    ${history.map(([label, value]) => `<tr><td class="label">${label}</td><td>${escapeHtml(value)}</td></tr>`).join('')}
-  </tbody></table>
-
-  ${
-    doc.encounters.length > 0
-      ? doc.encounters.map((e, i) => renderEncounter(e, i, options.insurance)).join('')
-      : '<p class="muted" style="margin-top:16px;">Bệnh nhân chưa có lượt khám nào đã hoàn tất.</p>'
-  }
-
-  ${options.footerNote?.trim() ? `<p class="footer-note">${escapeHtml(options.footerNote.trim())}</p>` : ''}
-  <div class="footer">Xuất lúc ${formatDateTime(doc.generatedAt)} · Lý do xuất: ${escapeHtml(doc.reason)}</div>
-</body>
-</html>`;
-}
-
-// ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-// Bộ hồ sơ bệnh án của MỘT LƯỢT KHÁM (docs/DECISIONS.md #269) — "In bộ hồ sơ" ở tab "Hồ sơ bệnh án": hai trang đúng mẫu MS 15/BV-01 (`render-ms15-form-html.ts`, #348), rồi từng phiếu
-// kết quả cận lâm sàng đã duyệt, rồi đơn thuốc, trong MỘT tệp PDF. Khác `renderPatientMedicalRecordHtml` (gộp MỌI lượt khám của bệnh nhân, "Xuất toàn bộ bệnh án").
-// ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export interface EncounterMedicalRecordDocument {
   /** `logoDataUri`: logo mẫu in nhúng sẵn dạng `data:image/...;base64,...` (bản PDF dựng bằng Chromium không gọi được địa chỉ ảnh có chữ ký của API). */
@@ -501,7 +257,8 @@ export interface EncounterMedicalRecordDocument {
   reason: string;
 }
 
-export function renderEncounterMedicalRecordHtml(doc: EncounterMedicalRecordDocument, options: MedicalRecordPrintOptions = DEFAULT_PRINT_OPTIONS): string {
+/** Một lượt khám: hai trang mẫu, rồi các trang kèm theo. */
+function renderVisit(doc: EncounterMedicalRecordDocument, options: MedicalRecordPrintOptions): string {
   const { header } = options;
   const bundle = options.bundle ?? { includeParaclinical: true, includePrescriptions: true };
   const clinicMeta = [
@@ -544,11 +301,19 @@ export function renderEncounterMedicalRecordHtml(doc: EncounterMedicalRecordDocu
   const attached = `${clsSheets}${prescriptionSheet}`;
   const attachedFooter = `${options.footerNote?.trim() ? `<p class="footer-note">${escapeHtml(options.footerNote.trim())}</p>` : ''}<div class="footer">Xuất lúc ${formatDateTime(doc.generatedAt)} · Lý do xuất: ${escapeHtml(doc.reason)}</div>`;
 
+  return `<div class="visit">
+  ${renderMs15FormPages(doc, options)}
+  ${attached ? `${attached}${attachedFooter}` : ''}
+</div>`;
+}
+
+/** `docs`: các lượt khám của MỘT bệnh nhân theo thứ tự in (cũ → mới); mỗi lượt bắt đầu ở tờ mới. */
+export function renderMedicalRecordHtml(docs: EncounterMedicalRecordDocument[], options: MedicalRecordPrintOptions = DEFAULT_PRINT_OPTIONS): string {
   return `<!doctype html>
 <html lang="vi">
 <head>
 <meta charset="utf-8" />
-<title>Hồ sơ bệnh án — ${escapeHtml(doc.patient.fullName)}</title>
+<title>Hồ sơ bệnh án — ${escapeHtml(docs[0]?.patient.fullName ?? '')}</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: 'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif; font-size: 11.5px; line-height: 1.3; color: #0f172a; margin: 0; }
@@ -564,6 +329,7 @@ export function renderEncounterMedicalRecordHtml(doc: EncounterMedicalRecordDocu
   .paraclinical-result { margin: 4px 0 8px; page-break-inside: avoid; }
   td.abnormal { font-weight: 700; text-decoration: underline; }
   .meta { color: #475569; font-size: 11px; margin: 2px 0; }
+  .visit + .visit { break-before: page; }
   .attached { break-before: page; padding: 8px 14px; }
   .footer-note { margin-top: 18px; font-style: italic; border-left: 2px solid #94a3b8; padding-left: 8px; }
   .footer { margin-top: 24px; font-size: 10px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 6px; }
@@ -571,8 +337,7 @@ ${MS15_CSS}
 </style>
 </head>
 <body>
-  ${renderMs15FormPages(doc, options)}
-  ${attached ? `${attached}${attachedFooter}` : ''}
+  ${docs.map((doc) => renderVisit(doc, options)).join('\n')}
   <script>${MS15_FIT_SCRIPT}</script>
 </body>
 </html>`;

@@ -406,3 +406,13 @@ Mockup đã duyệt ("duyệt N9 và nhóm liên thông"): https://claude.ai/art
 - **Không lưu gói dữ liệu bệnh nhân** trong hàng chờ, dựng lại mỗi lần gửi. Nhật ký chỉ ghi id và kết quả.
 - **Bốn câu hỏi chi nhánh**: tài khoản và hàng gửi theo chi nhánh nơi tiêm, dòng của chi nhánh khác trả 404; cấu hình chung, thông tin bổ sung của bệnh nhân và hai ô của vắc-xin dùng chung công ty; công ty một chi nhánh thì khối ghi "Tài khoản", không nhắc chi nhánh. Có ca kiểm công ty khác và chi nhánh khác.
 - **Khác mockup**: ghi "thử N lần" thay "1/5"; ô đếm "Đính chính" chỉ hiện khi có; mũi chỉ thiếu thông tin vắc-xin thì hộp chỉ sang danh mục Vắc-xin; hai ô liên thông nằm trong khối chi tiết vắc-xin và hộp Thêm vắc-xin; nơi ở hiện tại thiếu thì chỉ sang sửa hồ sơ; nút thao tác có biểu tượng; tiêu đề khối và công tắc theo thành phần chung.
+
+## 354 — "Xuất toàn bộ bệnh án" in theo mẫu MS 15/BV-01 (25/12/2026, chủ dự án chốt: "làm đi")
+
+Thay phần "giữ nguyên bố cục cũ" của #348.
+
+- **Hai nút in dùng chung một hàm** (`renderMedicalRecordHtml`, `EncounterService.renderMedicalRecordPdf`): mỗi lượt khám đã hoàn tất là một bộ mẫu, cũ → mới. Chỉ đơn thuốc đã ký mới in.
+- **Khoảng ngày** (tuỳ chọn, giờ Việt Nam, tính cả hai đầu), ghi vào nhật ký cùng lý do. Không có lượt nào → 409 `MEDICAL_RECORD_NOTHING_TO_EXPORT`.
+- **Chia đợt 25 lượt rồi ghép tệp**: in 200 lượt một lần mất 47 giây, quá hạn 30 giây của Chromium.
+- **Chi nhánh**: hồ sơ theo người bệnh nên gồm lượt ở mọi chi nhánh, mỗi lượt mang tên chi nhánh của mình.
+- **Quyền**: giữ `patient.export_medical_record`. Test bỏ quyền này khỏi vai trò Bác sĩ rồi gọi thật, cả hai nút đều bị chặn. Lưu ý khi viết test: API lưu ma trận chỉ đổi những dòng được gửi; bỏ quyền phải gửi `none`, không gửi thì giữ nguyên.

@@ -1,6 +1,7 @@
 import type {
   CheckPatientDuplicateResponse,
   CreatePatientRequest,
+  ExportAllMedicalRecordsRequest,
   ImportInspectResponse,
   ListPatientsResponse,
   PatientByNationalIdResponse,
@@ -55,13 +56,13 @@ export async function getPatientClinicalSummary(patientId: string): Promise<Pati
  * rộng `downloadFile()`/`client.ts` để không đè thêm byte vào chunk khởi động, chỉ chunk lazy của
  * trang "Hồ sơ bệnh nhân" phải tải thêm).
  */
-export async function exportPatientMedicalRecord(patientId: string, reason: string): Promise<void> {
+export async function exportPatientMedicalRecord(patientId: string, request: ExportAllMedicalRecordsRequest): Promise<void> {
   const token = getAccessToken();
   const response = await fetch(`${resolveApiUrl('/api/v1/encounters/patient-medical-record/export')}?patientId=${patientId}`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-    body: JSON.stringify({ reason }),
+    body: JSON.stringify(request),
   });
   if (!response.ok) throw await apiErrorFromResponse(response, 'Không xuất được bệnh án.');
   const disposition = response.headers.get('Content-Disposition') ?? '';

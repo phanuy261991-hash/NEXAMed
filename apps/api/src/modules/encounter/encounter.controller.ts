@@ -10,6 +10,7 @@ import {
   completeConsultationRequestSchema,
   diagnosisSuggestionRequestSchema,
   exportPatientMedicalRecordQuerySchema,
+  exportAllMedicalRecordsRequestSchema,
   exportPatientMedicalRecordRequestSchema,
   listPatientEncounterHistoryQuerySchema,
   patientClinicalSummaryQuerySchema,
@@ -105,10 +106,10 @@ export class EncounterController {
   @RequirePermission('patient', 'export_medical_record')
   async exportPatientMedicalRecord(@Query() query: unknown, @Body() body: unknown, @Req() req: Request, @Res() res: Response): Promise<void> {
     const { patientId } = exportPatientMedicalRecordQuerySchema.parse(query);
-    const { reason } = exportPatientMedicalRecordRequestSchema.parse(body);
+    const dto = exportAllMedicalRecordsRequestSchema.parse(body);
     const { tenantId, userId } = req.user!;
-    const { pdf, patientCode, encounterCount } = await this.encounterService.exportMedicalRecordPdf(tenantId, patientId, reason);
-    await this.encounterService.recordMedicalRecordExportAudit(tenantId, userId, patientId, reason, encounterCount, extractRequestMeta(req));
+    const { pdf, patientCode, encounterCount } = await this.encounterService.exportMedicalRecordPdf(tenantId, patientId, dto);
+    await this.encounterService.recordMedicalRecordExportAudit(tenantId, userId, patientId, dto, encounterCount, extractRequestMeta(req));
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="benh-an-${patientCode}.pdf"`);
     res.send(pdf);
