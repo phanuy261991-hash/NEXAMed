@@ -47,6 +47,7 @@ export function PeriodReportTab<T extends { generatedAt: string; branchCount: nu
   periodControl,
   extraParams,
   onResetFilters,
+  filterWidth,
   useReport,
   buildPrint,
   errorMessage,
@@ -61,7 +62,7 @@ export function PeriodReportTab<T extends { generatedAt: string; branchCount: nu
   kinds?: readonly PeriodKind[];
   /** Bộ lọc riêng của báo cáo (ví dụ "Gom theo"), đặt ngay sau bộ chọn Kỳ. */
   controls?: ReactNode;
-  /** Chip của bộ lọc riêng trong `controls` (chỉ những bộ lọc ĐANG BẬT, khác mặc định): hiện dưới thanh công cụ và tính vào số trên nút "Bộ lọc". */
+  /** Chip của bộ lọc riêng trong `controls`, hiện dưới thanh công cụ. Chip bỏ được (`onRemove`) là bộ lọc ĐANG BẬT, tính vào số trên nút "Bộ lọc"; chip không bỏ được chỉ để báo. */
   extraChips?: FilterChip[];
   /** Thay bộ chọn Kỳ mặc định bằng bộ chọn riêng (ví dụ chọn theo tháng); `period` khi đó phải mang khoảng ngày tương ứng. */
   periodControl?: ReactNode;
@@ -69,6 +70,8 @@ export function PeriodReportTab<T extends { generatedAt: string; branchCount: nu
   extraParams?: Omit<P, keyof OperationsPeriodParams>;
   /** Có thì hộp "Bộ lọc" hiện nút "Đặt lại". */
   onResetFilters?: () => void;
+  /** Bề ngang hộp "Bộ lọc" khi các nút kỳ dài hơn mặc định. */
+  filterWidth?: number;
   useReport: (params: P, enabled: boolean) => UseQueryResult<T>;
   buildPrint: (report: T, ctx: PrintContext) => ReportPrintSpec;
   errorMessage: string;
@@ -99,7 +102,7 @@ export function PeriodReportTab<T extends { generatedAt: string; branchCount: nu
       <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* Bộ lọc ẩn vào nút (docs/DECISIONS.md #314): Phạm vi, Kỳ và bộ lọc riêng của báo cáo nằm trong hộp xổ; chip bên dưới luôn cho biết số liệu thuộc kỳ nào. */}
-        <FilterPopover activeCount={(scope.canChoose && scope.selection.scope !== 'current' ? 1 : 0) + extraChips.length} onReset={onResetFilters}>
+        <FilterPopover activeCount={(scope.canChoose && scope.selection.scope !== 'current' ? 1 : 0) + extraChips.filter((c) => c.onRemove).length} onReset={onResetFilters} width={filterWidth}>
           <ReportScopeControl scope={scope} />
           {periodControl ?? <ReportPeriodControl period={period} kinds={kinds} />}
           {controls}

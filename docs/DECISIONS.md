@@ -374,3 +374,17 @@ Mockup đã duyệt ("Duyệt N8, viết mã luôn"): https://claude.ai/artifact
 - **Bốn câu hỏi chi nhánh**: đơn theo chi nhánh của lượt khám, đơn của chi nhánh khác trả 404; bản mẫu in và công tắc là chung công ty; công ty một chi nhánh không đổi gì.
 - **Khác mockup**: nút dùng nút in chung (bấm mở hộp chọn khổ) thay mũi tên ▾; phiếu in thêm logo nếu phòng khám bật; bản mẫu vẫn có các khối chung (lề, đầu trang, ghi chú, số liên).
 - **Kỹ thuật**: hai tờ in cùng nằm trên trang sẽ chồng lên nhau khi in, nên màn khám gỡ tờ đơn thuốc trong lúc in phiếu hoặc lúc hộp phát thuốc đang mở.
+
+## 352 — Báo cáo Mùa bệnh và Tỷ lệ quay lại (N7, 25/12/2026)
+
+Mockup đã duyệt ("Duyệt, viết mã luôn"): https://claude.ai/artifact/LVriGjdo74E7gs4Mucc9cX.
+
+- **Vị trí**: tab "Mùa bệnh" trong báo cáo Chuyên môn, tab "Tỷ lệ quay lại" trong báo cáo Bệnh nhân. Dùng quyền sẵn có của hai trang (`clinical_report.read`, `patient_report.read`), không thêm menu. Mọi phòng khám xem được; chi nhánh Nhi mở sẵn "Dưới 16 tuổi" (khả năng `childReports` ở bảng loại phòng khám).
+- **Mùa bệnh**: đếm lượt đã hoàn tất có chẩn đoán chính, theo tháng tiếp nhận (giờ Việt Nam). Gom theo khối ICD-10, đổi được sang từng mã. Lượt chưa ghi chẩn đoán đếm riêng ở ghi chú dưới bảng.
+- **So cùng kỳ**: cùng khoảng ngày của năm trước. Nếu phòng khám chưa có dữ liệu đủ cả cùng kỳ thì vẫn hiện số nhưng không tính % và có ghi chú, tránh báo tăng giả. Ô "tăng nhiều nhất" chỉ xét nhóm có từ 10 lượt ở cùng kỳ.
+- **Tỷ lệ quay lại**: mỗi người tính một lần, từ lượt khám đầu tiên trong kỳ; quay lại trong 30, 90, 180 hoặc 365 ngày (mặc định 90). Người chưa qua trọn số ngày đó đứng riêng, không vào mẫu số. Khám thêm trong cùng ngày không tính. Lượt quay lại ở chi nhánh khác của công ty vẫn tính.
+- **Theo hẹn hay tự quay lại**: theo hẹn là đến trong khoảng 3 ngày trước hoặc sau ngày hẹn tái khám; còn lại là tự quay lại.
+- **Tuổi** tính tại ngày khám, không phải tuổi hiện nay.
+- **Bốn câu hỏi chi nhánh**: theo chi nhánh của lượt khám; xem gộp cần `company_report.read`; công ty một chi nhánh không đổi gì. Có ca kiểm công ty khác và chi nhánh khác.
+- **Khác mockup**: Bộ lọc dùng nút phễu chung; hai tab cũ giữ tên cũ; màn hẹp hơn 1400px thì hai bảng quay lại xếp dọc; thêm ghi chú lượt chưa có chẩn đoán; chip nhóm tuổi bỏ được bằng dấu ×; bản in chỉ có bảng, không có biểu đồ.
+- **Kỹ thuật**: nhóm tuổi dùng chung ở `report-age-group.ts`, có spec canh khớp giữa web, shared và SQL. Phép tính ở `packages/core/src/report/`. Biểu đồ vẽ theo bề rộng thật của khung (`useElementWidth`) để chữ không co giãn theo màn hình.

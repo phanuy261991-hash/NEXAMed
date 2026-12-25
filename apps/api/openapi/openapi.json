@@ -99370,6 +99370,666 @@
         }
       }
     },
+    "/api/v1/reports/patients/return-rate": {
+      "get": {
+        "tags": [
+          "report"
+        ],
+        "summary": "Tỷ lệ bệnh nhân khám lại trong 30/90/180/365 ngày sau lượt khám đầu tiên trong kỳ, tách theo hẹn tái khám và tự quay lại; theo tháng, nhóm tuổi, nhóm bệnh (#352) (quyền patient_report.read, #287; scope=all|pick cần thêm company_report.read)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "required": true,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "required": true,
+            "name": "to",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ALL",
+                "UNDER_16Y",
+                "UNDER_2M",
+                "M2_TO_12M",
+                "Y1_TO_6Y",
+                "Y6_TO_12Y",
+                "Y12_TO_16Y",
+                "FROM_16Y"
+              ],
+              "default": "ALL"
+            },
+            "required": false,
+            "name": "ageGroup",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "default": 90
+            },
+            "required": false,
+            "name": "windowDays",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "current",
+                "all",
+                "pick"
+              ],
+              "default": "current"
+            },
+            "required": false,
+            "name": "scope",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "branchIds",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "generatedAt": {
+                          "type": "string"
+                        },
+                        "from": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                        },
+                        "to": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                        },
+                        "branchCount": {
+                          "type": "integer"
+                        },
+                        "ageGroup": {
+                          "type": "string",
+                          "enum": [
+                            "ALL",
+                            "UNDER_16Y",
+                            "UNDER_2M",
+                            "M2_TO_12M",
+                            "Y1_TO_6Y",
+                            "Y6_TO_12Y",
+                            "Y12_TO_16Y",
+                            "FROM_16Y"
+                          ]
+                        },
+                        "windowDays": {
+                          "type": "integer"
+                        },
+                        "summary": {
+                          "type": "object",
+                          "properties": {
+                            "patients": {
+                              "type": "integer"
+                            },
+                            "matured": {
+                              "type": "integer"
+                            },
+                            "returned": {
+                              "type": "integer"
+                            },
+                            "scheduled": {
+                              "type": "integer"
+                            },
+                            "self": {
+                              "type": "integer"
+                            },
+                            "returnedPercent": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "scheduledPercent": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "selfPercent": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "patients",
+                            "matured",
+                            "returned",
+                            "scheduled",
+                            "self",
+                            "returnedPercent",
+                            "scheduledPercent",
+                            "selfPercent"
+                          ]
+                        },
+                        "byMonth": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "month": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}$"
+                              },
+                              "patients": {
+                                "type": "integer"
+                              },
+                              "matured": {
+                                "type": "integer"
+                              },
+                              "returned": {
+                                "type": "integer"
+                              },
+                              "scheduled": {
+                                "type": "integer"
+                              },
+                              "self": {
+                                "type": "integer"
+                              },
+                              "returnedPercent": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "scheduledPercent": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "selfPercent": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "month",
+                              "patients",
+                              "matured",
+                              "returned",
+                              "scheduled",
+                              "self",
+                              "returnedPercent",
+                              "scheduledPercent",
+                              "selfPercent"
+                            ]
+                          }
+                        },
+                        "byAge": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "patients": {
+                                "type": "integer"
+                              },
+                              "matured": {
+                                "type": "integer"
+                              },
+                              "returned": {
+                                "type": "integer"
+                              },
+                              "scheduled": {
+                                "type": "integer"
+                              },
+                              "self": {
+                                "type": "integer"
+                              },
+                              "returnedPercent": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "scheduledPercent": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "selfPercent": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "name",
+                              "patients",
+                              "matured",
+                              "returned",
+                              "scheduled",
+                              "self",
+                              "returnedPercent",
+                              "scheduledPercent",
+                              "selfPercent"
+                            ]
+                          }
+                        },
+                        "byDisease": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "patients": {
+                                "type": "integer"
+                              },
+                              "matured": {
+                                "type": "integer"
+                              },
+                              "returned": {
+                                "type": "integer"
+                              },
+                              "scheduled": {
+                                "type": "integer"
+                              },
+                              "self": {
+                                "type": "integer"
+                              },
+                              "returnedPercent": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "scheduledPercent": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "selfPercent": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "name",
+                              "patients",
+                              "matured",
+                              "returned",
+                              "scheduled",
+                              "self",
+                              "returnedPercent",
+                              "scheduledPercent",
+                              "selfPercent"
+                            ]
+                          }
+                        },
+                        "diseaseGroupCount": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "generatedAt",
+                        "from",
+                        "to",
+                        "branchCount",
+                        "ageGroup",
+                        "windowDays",
+                        "summary",
+                        "byMonth",
+                        "byAge",
+                        "byDisease",
+                        "diseaseGroupCount"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền patient_report.read hoặc company_report.read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Chi nhánh không thuộc công ty",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/patients/return-rate/export": {
+      "get": {
+        "tags": [
+          "report"
+        ],
+        "summary": "Xuất Excel Tỷ lệ quay lại (cùng tham số và số liệu với màn hình; ghi nhật ký kiểm toán)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "required": true,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "required": true,
+            "name": "to",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ALL",
+                "UNDER_16Y",
+                "UNDER_2M",
+                "M2_TO_12M",
+                "Y1_TO_6Y",
+                "Y6_TO_12Y",
+                "Y12_TO_16Y",
+                "FROM_16Y"
+              ],
+              "default": "ALL"
+            },
+            "required": false,
+            "name": "ageGroup",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "default": 90
+            },
+            "required": false,
+            "name": "windowDays",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "current",
+                "all",
+                "pick"
+              ],
+              "default": "current"
+            },
+            "required": false,
+            "name": "scope",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "branchIds",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tệp .xlsx",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền patient_report.read hoặc company_report.read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/reports/patients/demographics": {
       "get": {
         "tags": [
@@ -100656,6 +101316,727 @@
             },
             "required": true,
             "name": "to",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "current",
+                "all",
+                "pick"
+              ],
+              "default": "current"
+            },
+            "required": false,
+            "name": "scope",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "branchIds",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tệp .xlsx",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền clinical_report.read hoặc company_report.read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/clinical/season": {
+      "get": {
+        "tags": [
+          "report"
+        ],
+        "summary": "Mùa bệnh — lượt khám theo nhóm bệnh ICD-10 (hoặc từng mã) và từng tháng, so cùng kỳ năm trước, lọc theo nhóm tuổi (#352) (quyền clinical_report.read, #287; scope=all|pick cần thêm company_report.read)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "required": true,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "required": true,
+            "name": "to",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ALL",
+                "UNDER_16Y",
+                "UNDER_2M",
+                "M2_TO_12M",
+                "Y1_TO_6Y",
+                "Y6_TO_12Y",
+                "Y12_TO_16Y",
+                "FROM_16Y"
+              ],
+              "default": "ALL"
+            },
+            "required": false,
+            "name": "ageGroup",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "BLOCK",
+                "CODE"
+              ],
+              "default": "BLOCK"
+            },
+            "required": false,
+            "name": "groupBy",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "current",
+                "all",
+                "pick"
+              ],
+              "default": "current"
+            },
+            "required": false,
+            "name": "scope",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "branchIds",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "generatedAt": {
+                          "type": "string"
+                        },
+                        "from": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                        },
+                        "to": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                        },
+                        "branchCount": {
+                          "type": "integer"
+                        },
+                        "ageGroup": {
+                          "type": "string",
+                          "enum": [
+                            "ALL",
+                            "UNDER_16Y",
+                            "UNDER_2M",
+                            "M2_TO_12M",
+                            "Y1_TO_6Y",
+                            "Y6_TO_12Y",
+                            "Y12_TO_16Y",
+                            "FROM_16Y"
+                          ]
+                        },
+                        "groupBy": {
+                          "type": "string",
+                          "enum": [
+                            "BLOCK",
+                            "CODE"
+                          ]
+                        },
+                        "months": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "previous": {
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "type": "string",
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                            },
+                            "to": {
+                              "type": "string",
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "FULL",
+                                "PARTIAL",
+                                "NONE"
+                              ]
+                            },
+                            "firstVisitDate": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                            }
+                          },
+                          "required": [
+                            "from",
+                            "to",
+                            "state",
+                            "firstVisitDate"
+                          ]
+                        },
+                        "summary": {
+                          "type": "object",
+                          "properties": {
+                            "visits": {
+                              "type": "integer"
+                            },
+                            "previousVisits": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "changePercent": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "withoutDiagnosis": {
+                              "type": "integer"
+                            },
+                            "peakMonth": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "month": {
+                                  "type": "string"
+                                },
+                                "visits": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "month",
+                                "visits"
+                              ]
+                            },
+                            "topGroup": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "percent": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "percent"
+                              ]
+                            },
+                            "fastestGroup": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "changePercent": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "changePercent"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "visits",
+                            "previousVisits",
+                            "changePercent",
+                            "withoutDiagnosis",
+                            "peakMonth",
+                            "topGroup",
+                            "fastestGroup"
+                          ]
+                        },
+                        "rows": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "months": {
+                                "type": "array",
+                                "items": {
+                                  "type": "integer"
+                                }
+                              },
+                              "previousMonths": {
+                                "type": [
+                                  "array",
+                                  "null"
+                                ],
+                                "items": {
+                                  "type": "integer"
+                                }
+                              },
+                              "total": {
+                                "type": "integer"
+                              },
+                              "previousTotal": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "changePercent": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "name",
+                              "months",
+                              "previousMonths",
+                              "total",
+                              "previousTotal",
+                              "changePercent"
+                            ]
+                          }
+                        },
+                        "other": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "groupCount": {
+                              "type": "integer"
+                            },
+                            "months": {
+                              "type": "array",
+                              "items": {
+                                "type": "integer"
+                              }
+                            },
+                            "previousMonths": {
+                              "type": [
+                                "array",
+                                "null"
+                              ],
+                              "items": {
+                                "type": "integer"
+                              }
+                            },
+                            "total": {
+                              "type": "integer"
+                            },
+                            "previousTotal": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "changePercent": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "groupCount",
+                            "months",
+                            "previousMonths",
+                            "total",
+                            "previousTotal",
+                            "changePercent"
+                          ]
+                        },
+                        "totals": {
+                          "type": "object",
+                          "properties": {
+                            "months": {
+                              "type": "array",
+                              "items": {
+                                "type": "integer"
+                              }
+                            },
+                            "previousMonths": {
+                              "type": [
+                                "array",
+                                "null"
+                              ],
+                              "items": {
+                                "type": "integer"
+                              }
+                            },
+                            "total": {
+                              "type": "integer"
+                            },
+                            "previousTotal": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "changePercent": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "months",
+                            "previousMonths",
+                            "total",
+                            "previousTotal",
+                            "changePercent"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "generatedAt",
+                        "from",
+                        "to",
+                        "branchCount",
+                        "ageGroup",
+                        "groupBy",
+                        "months",
+                        "previous",
+                        "summary",
+                        "rows",
+                        "other",
+                        "totals"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền clinical_report.read hoặc company_report.read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Chi nhánh không thuộc công ty",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/clinical/season/export": {
+      "get": {
+        "tags": [
+          "report"
+        ],
+        "summary": "Xuất Excel Mùa bệnh (cùng tham số và số liệu với màn hình; ghi nhật ký kiểm toán)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "required": true,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "required": true,
+            "name": "to",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ALL",
+                "UNDER_16Y",
+                "UNDER_2M",
+                "M2_TO_12M",
+                "Y1_TO_6Y",
+                "Y6_TO_12Y",
+                "Y12_TO_16Y",
+                "FROM_16Y"
+              ],
+              "default": "ALL"
+            },
+            "required": false,
+            "name": "ageGroup",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "BLOCK",
+                "CODE"
+              ],
+              "default": "BLOCK"
+            },
+            "required": false,
+            "name": "groupBy",
             "in": "query"
           },
           {

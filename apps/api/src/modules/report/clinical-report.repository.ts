@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { clsKindOf, type ChapterRaw, type ClsKind, type ClsKindRaw, type DiagnosisRaw } from '@nexamed/core';
+import { clsKindOf, icdBlockDisplayName, type ChapterRaw, type ClsKind, type ClsKindRaw, type DiagnosisRaw, type SeasonRaw } from '@nexamed/core';
+import type { ClinicalSeasonGroupBy, ReportAgeGroup } from '@nexamed/shared';
+import { ageGroupCondition, vnLocal } from '../../common/report-sql';
 
 /**
  * Truy vấn của trang báo cáo "Chuyên môn" (docs/DECISIONS.md #287). SQL phẳng, CHỈ ĐỌC, mọi truy vấn lọc `tenant_id` và `branch_id IN (phạm vi chi nhánh)` (hướng chi nhánh #231; phạm vi do
@@ -63,6 +65,47 @@ const MEASURED = Prisma.sql`(status = 'COMPLETED' AND done_at IS NOT NULL)`;
 
 @Injectable()
 export class ClinicalReportRepository {
+  // ---- Mùa bệnh (#352) ----
+
+  /** Lượt đã hoàn tất có chẩn đoán chính, theo (tháng tiếp nhận giờ Việt Nam, khối ICD-10 hoặc mã bệnh), đúng nhóm tuổi tại ngày khám. */
+  async seasonRows(tx: Prisma.TransactionClient, p: ClinicalPeriod, ageGroup: ReportAgeGroup, groupBy: ClinicalSeasonGroupBy): Promise<SeasonRaw[]> {
+    const [code, name] = groupBy === 'CODE' ? [Prisma.sql`d.icd10_code`, Prisma.sql`c.name_vi`] : [Prisma.sql`c.block_code`, Prisma.sql`c.block_name`];
+    const rows = await tx.$queryRaw<Array<{ m: string; code: string; name: string; visits: number }>>`
+      SELECT to_char(${vnLocal('e.checked_in_at')}, 'YYYY-MM') AS m, ${code} AS code, MAX(${name}) AS name, COUNT(DISTINCT e.id)::int AS visits
+        FROM diagnosis d
+        JOIN encounter e ON e.tenant_id = d.tenant_id AND e.id = d.encounter_id
+        JOIN patient pt ON pt.tenant_id = e.tenant_id AND pt.id = e.patient_id
+        JOIN icd10_catalog c ON c.code = d.icd10_code
+       WHERE d.tenant_id = ${p.tenantId}::uuid AND d.deleted_at IS NULL AND d.type::text = 'PRIMARY'
+         AND e.branch_id = ANY(${p.branchIds}::uuid[]) AND e.deleted_at IS NULL AND e.status::text = 'COMPLETED'
+         AND e.checked_in_at >= ${p.start} AND e.checked_in_at < ${p.end}
+         AND ${ageGroupCondition(ageGroup, 'pt.dob', `((e.checked_in_at AT TIME ZONE 'UTC') + interval '7 hours')::date`)}
+       GROUP BY 1, 2`;
+    return rows.map((r) => ({ month: r.m, code: r.code, name: groupBy === 'BLOCK' ? icdBlockDisplayName(r.name) : r.name, visits: r.visits }));
+  }
+
+  /** Lượt đã hoàn tất chưa ghi chẩn đoán chính trong kỳ, đúng nhóm tuổi. */
+  async seasonWithoutDiagnosis(tx: Prisma.TransactionClient, p: ClinicalPeriod, ageGroup: ReportAgeGroup): Promise<number> {
+    const rows = await tx.$queryRaw<Array<{ n: number }>>`
+      SELECT COUNT(*)::int AS n
+        FROM encounter e
+        JOIN patient pt ON pt.tenant_id = e.tenant_id AND pt.id = e.patient_id
+       WHERE e.tenant_id = ${p.tenantId}::uuid AND e.branch_id = ANY(${p.branchIds}::uuid[]) AND e.deleted_at IS NULL AND e.status::text = 'COMPLETED'
+         AND e.checked_in_at >= ${p.start} AND e.checked_in_at < ${p.end}
+         AND ${ageGroupCondition(ageGroup, 'pt.dob', `((e.checked_in_at AT TIME ZONE 'UTC') + interval '7 hours')::date`)}
+         AND NOT EXISTS (SELECT 1 FROM diagnosis d WHERE d.tenant_id = e.tenant_id AND d.encounter_id = e.id AND d.deleted_at IS NULL AND d.type::text = 'PRIMARY')`;
+    return rows[0]?.n ?? 0;
+  }
+
+  /** Ngày (giờ Việt Nam) có lượt khám hoàn tất đầu tiên ở các chi nhánh của phạm vi: để biết cùng kỳ năm trước có đủ số liệu không. */
+  async firstCompletedVisitDate(tx: Prisma.TransactionClient, tenantId: string, branchIds: string[]): Promise<string | null> {
+    const rows = await tx.$queryRaw<Array<{ d: string | null }>>`
+      SELECT to_char(MIN(${vnLocal('e.checked_in_at')}), 'YYYY-MM-DD') AS d
+        FROM encounter e
+       WHERE e.tenant_id = ${tenantId}::uuid AND e.branch_id = ANY(${branchIds}::uuid[]) AND e.deleted_at IS NULL AND e.status::text = 'COMPLETED'`;
+    return rows[0]?.d ?? null;
+  }
+
   // ---- Cơ cấu chẩn đoán ----
 
   /** Số lượt đã hoàn tất, số lượt có chẩn đoán chính và số mã khác nhau. */

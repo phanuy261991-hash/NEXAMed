@@ -6,11 +6,12 @@ import { useReportScope } from '../../branch/useReportScope';
 import { useReportPeriod } from '../useReportPeriod';
 import { ClinicalDiagnosisTab } from './ClinicalDiagnosisTab';
 import { ClinicalParaclinicalTab } from './ClinicalParaclinicalTab';
+import { ClinicalSeasonTab } from './ClinicalSeasonTab';
 import { CLINICAL_DEFAULT_TAB, CLINICAL_TABS, parseClinicalTab } from './clinical-model';
 
 /**
- * Trang "Chuyên môn" (docs/DECISIONS.md #287): 3 tab — Cơ cấu chẩn đoán ICD-10, Dịch vụ đã dùng, Cận lâm sàng. "Dịch vụ đã dùng" là báo cáo đã có ở trang Doanh thu ("Theo nhóm và dịch vụ", cùng số
- * liệu) nên bấm tab là chuyển sang trang đó, chỉ hiện khi người xem có quyền xem Doanh thu; hai tab còn lại nhớ trong `?tab=`. Kỳ và phạm vi chi nhánh được giữ chung giữa các tab. Quyền của trang:
+ * Trang "Chuyên môn" (docs/DECISIONS.md #287, #352): 4 tab — Cơ cấu chẩn đoán ICD-10, Mùa bệnh, Dịch vụ đã dùng, Cận lâm sàng. "Dịch vụ đã dùng" là báo cáo đã có ở trang Doanh thu ("Theo nhóm và dịch vụ", cùng số
+ * liệu) nên bấm tab là chuyển sang trang đó, chỉ hiện khi người xem có quyền xem Doanh thu; các tab còn lại nhớ trong `?tab=`. Phạm vi chi nhánh giữ chung giữa các tab; kỳ cũng vậy, trừ "Mùa bệnh" có kỳ riêng (tính theo năm). Quyền của trang:
  * `clinical_report.read` (mặc định chỉ quản lý phòng khám).
  */
 export function ClinicalReportPage() {
@@ -21,6 +22,7 @@ export function ClinicalReportPage() {
   useBreadcrumb([{ label: 'Báo cáo' }, { label: 'Chuyên môn' }, { label: CLINICAL_TABS.find((x) => x.id === tab)?.label ?? '' }]);
   const scope = useReportScope();
   const period = useReportPeriod('thisMonth');
+  const seasonPeriod = useReportPeriod('year', 'last12Months');
 
   // Tab dẫn sang trang khác chỉ hiện khi có quyền của trang đích (cùng quyền route).
   const visibleTabs = useFilterByPermission(CLINICAL_TABS.map((t) => ({ ...t, permission: 'permission' in t ? t.permission : undefined })));
@@ -40,6 +42,7 @@ export function ClinicalReportPage() {
       <h1 className="flex-shrink-0 text-[22px] font-semibold text-slate-900">Chuyên môn</h1>
       <TabBar tabs={tabs} active={tab} onChange={onChangeTab} variant="underline" className="flex-shrink-0" />
       {tab === 'diagnoses' && <ClinicalDiagnosisTab period={period} scope={scope} />}
+      {tab === 'season' && <ClinicalSeasonTab period={seasonPeriod} scope={scope} />}
       {tab === 'paraclinical' && <ClinicalParaclinicalTab period={period} scope={scope} />}
     </div>
   );

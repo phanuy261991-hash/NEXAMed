@@ -203,8 +203,8 @@ describe('HTTP e2e — Chuyên môn (/api/v1/reports/clinical)', () => {
   });
 
   describe('phân quyền và kiểm tra đầu vào', () => {
-    it('chưa đăng nhập → 401; lễ tân và bác sĩ → 403; quản trị và vai trò có clinical_report.read → 200, cho cả 2 báo cáo', async () => {
-      for (const path of ['diagnoses', 'paraclinical']) {
+    it('chưa đăng nhập → 401; lễ tân và bác sĩ → 403; quản trị và vai trò có clinical_report.read → 200, cho cả 3 báo cáo', async () => {
+      for (const path of ['diagnoses', 'season', 'paraclinical']) {
         expect((await http().get(`/api/v1/reports/clinical/${path}?${SEP}`)).status, path).toBe(401);
         expect((await get(receptionistToken, path)).status, path).toBe(403);
         expect((await get(doctorToken, path)).status, path).toBe(403);
@@ -215,7 +215,7 @@ describe('HTTP e2e — Chuyên môn (/api/v1/reports/clinical)', () => {
 
     it('khoảng ngày sai → lỗi kiểm tra đầu vào, không phải 500', async () => {
       for (const q of ['from=2026-09-30&to=2026-09-01', 'from=2025-01-01&to=2026-09-01', 'from=2026-02-31&to=2026-03-01', 'from=2026-09-01']) {
-        for (const path of ['diagnoses', 'paraclinical']) expect([400, 422], `${path} ${q}`).toContain((await get(adminToken, path, q)).status);
+        for (const path of ['diagnoses', 'season', 'paraclinical']) expect([400, 422], `${path} ${q}`).toContain((await get(adminToken, path, q)).status);
       }
     });
   });
@@ -243,6 +243,79 @@ describe('HTTP e2e — Chuyên môn (/api/v1/reports/clinical)', () => {
       expect(d.summary).toEqual({ completedVisits: 0, withDiagnosis: 0, withoutDiagnosis: 0, distinctCodes: 0, topCode: null, topCodeName: '' });
       expect(d.rows).toEqual([]);
       expect(d.chapters).toEqual([]);
+    });
+  });
+
+  describe('Mùa bệnh (#352)', () => {
+    /** Bệnh nhân riêng của các ca này: sinh 15/06/2020 nên ngày 14/06/2026 còn 5 tuổi, đúng ngày 15/06/2026 tròn 6 tuổi. */
+    let child = '';
+    const code = (row: IcdRow) => row.blockCode;
+    const season = async (query: string, token = adminToken) => {
+      const res = await get(token, 'season', query);
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      return res.body.data;
+    };
+
+    beforeAll(async () => {
+      child = (
+        await privileged.patient.create({
+          data: { tenantId: fixture.tenantA.id, patientCode: `BN-MUA-${randomUUID().slice(0, 8)}`, fullName: 'Bé mùa bệnh', dob: new Date('2020-06-15'), gender: 'male', phone: '0900000352', createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR },
+        })
+      ).id;
+      const visit = async (when: Date, icd: string, branchId?: string) => diagnose((await makeEncounter({ patientId: child, at: when, branchId })).id, icd, 'PRIMARY');
+      await visit(at('2026-06-14', '09:00'), x1.code);
+      await visit(at('2026-06-15', '09:00'), x1.code);
+      await visit(at('2026-06-30', '23:50'), x1.code); // 16:50 UTC cùng ngày: thuộc tháng 6
+      await visit(at('2026-07-01', '00:10'), x2.code); // 17:10 UTC ngày 30/06: thuộc tháng 7
+      await visit(at('2025-06-10', '09:00'), x1.code); // cùng kỳ năm trước
+      await visit(at('2025-08-10', '09:00'), x1.code); // năm trước nhưng ngoài cùng kỳ của tháng 6–7
+      await visit(at('2026-06-20', '09:00'), x2.code, branchB);
+    });
+
+    it('đếm theo khối ICD-10 và tháng giờ Việt Nam; cùng kỳ chỉ lấy đúng khoảng ngày năm trước', async () => {
+      const d = await season('from=2026-06-01&to=2026-07-31');
+      expect(d.months).toEqual(['2026-06', '2026-07']);
+      expect(d).toMatchObject({ ageGroup: 'ALL', groupBy: 'BLOCK', branchCount: 1 });
+      expect(d.rows).toEqual([
+        { code: code(x1), name: x1.blockName, months: [3, 0], previousMonths: [1, 0], total: 3, previousTotal: 1, changePercent: 200 },
+        { code: code(x2), name: x2.blockName, months: [0, 1], previousMonths: [0, 0], total: 1, previousTotal: 0, changePercent: null },
+      ]);
+      // Lượt đầu tiên của phòng khám là 10/06/2025, trong 14 ngày đầu của cùng kỳ (từ 01/06/2025): coi là đủ kỳ.
+      expect(d.previous).toEqual({ from: '2025-06-01', to: '2025-07-31', state: 'FULL', firstVisitDate: '2025-06-10' });
+    });
+
+    it('phòng khám bắt đầu giữa cùng kỳ → không tính thay đổi; trước khi có số liệu → "chưa có"', async () => {
+      const partial = await season('from=2026-01-01&to=2026-07-31');
+      expect(partial.previous.state).toBe('PARTIAL');
+      expect(partial.totals).toMatchObject({ total: 4, previousTotal: 1, changePercent: null });
+      const none = await season('from=2026-01-01&to=2026-05-31');
+      expect(none.previous.state).toBe('NONE');
+      expect(none.totals).toMatchObject({ total: 0, previousTotal: null, previousMonths: null });
+      expect(none.rows).toEqual([]);
+    });
+
+    it('lọc tuổi theo NGÀY KHÁM: đúng sinh nhật 6 tuổi sang nhóm trên', async () => {
+      const q = 'from=2026-06-01&to=2026-06-30';
+      expect((await season(`${q}&ageGroup=Y1_TO_6Y`)).totals.total).toBe(1);
+      expect((await season(`${q}&ageGroup=Y6_TO_12Y`)).totals.total).toBe(2);
+      expect((await season(`${q}&ageGroup=UNDER_16Y`)).totals.total).toBe(3);
+      expect((await season(`${q}&ageGroup=FROM_16Y`)).totals.total).toBe(0);
+    });
+
+    it('gom theo từng mã bệnh dùng tên trong danh mục; mã phụ, lượt huỷ, mã đã đính chính không tính; lượt chưa có chẩn đoán đếm riêng', async () => {
+      const d = await season(`${SEP}&groupBy=CODE`);
+      expect(d.rows.map((r: { code: string; name: string; total: number }) => [r.code, r.name, r.total])).toEqual([[x1.code, x1.nameVi, 3], [x2.code, x2.nameVi, 2]]);
+      expect(d.summary).toMatchObject({ visits: 5, withoutDiagnosis: 1, peakMonth: { month: '2026-09', visits: 5 }, topGroup: { name: x1.nameVi, percent: 60 } });
+    });
+
+    it('chi nhánh khác chỉ thấy khi gộp; công ty khác thấy số 0; tham số lạ bị từ chối', async () => {
+      const q = 'from=2026-06-01&to=2026-06-30';
+      expect((await season(q)).totals.total).toBe(3);
+      expect((await season(`${q}&scope=all`)).totals.total).toBe(4);
+      expect((await season(`${q}&scope=pick&branchIds=${branchB}`)).totals.total).toBe(1);
+      const other = await season(q, tenantBAdminToken);
+      expect(other).toMatchObject({ rows: [], other: null, summary: { visits: 0, withoutDiagnosis: 0 }, previous: { state: 'NONE', firstVisitDate: null } });
+      for (const bad of ['ageGroup=TRE_EM', 'groupBy=CHAPTER']) expect([400, 422], bad).toContain((await get(adminToken, 'season', `${q}&${bad}`)).status);
     });
   });
 
@@ -295,7 +368,7 @@ describe('HTTP e2e — Chuyên môn (/api/v1/reports/clinical)', () => {
     });
 
     it('thiếu company_report.read: scope=all và scope=pick đều 403 dù tự gửi tham số', async () => {
-      for (const path of ['diagnoses', 'paraclinical']) {
+      for (const path of ['diagnoses', 'season', 'paraclinical']) {
         expect((await get(viewerToken, path, `${SEP}&scope=all`)).status, path).toBe(403);
         expect((await get(viewerToken, path, `${SEP}&scope=pick&branchIds=${branchB}`)).status, path).toBe(403);
       }
@@ -323,9 +396,10 @@ describe('HTTP e2e — Chuyên môn (/api/v1/reports/clinical)', () => {
       return { names: wb.worksheets.map((s) => s.name), text };
     }
 
-    it('2 báo cáo xuất được, tên sheet đúng, số khớp màn hình', async () => {
+    it('3 báo cáo xuất được, tên sheet đúng, số khớp màn hình', async () => {
       const cases: Array<[string, string, string[]]> = [
         ['diagnoses', 'Cơ cấu chẩn đoán ICD-10', [x1.code, x2.code, 'THEO CHƯƠNG ICD-10']],
+        ['season', 'Mùa bệnh', [x1.blockCode, x2.blockName, '09/2026', 'Nhóm tuổi (tại ngày khám): Mọi tuổi', 'CÙNG KỲ NĂM TRƯỚC THEO THÁNG']],
         ['paraclinical', 'Cận lâm sàng', ['Công thức máu thử', 'Xét nghiệm', 'Chẩn đoán hình ảnh', 'ĐANG CHỜ VÀ ĐÃ QUÁ HẠN']],
       ];
       for (const [path, sheetName, expected] of cases) {

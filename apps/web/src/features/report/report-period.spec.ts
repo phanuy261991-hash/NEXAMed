@@ -53,6 +53,15 @@ describe('ngày', () => {
   });
 });
 
+describe('kỳ theo năm (#352)', () => {
+  it('năm trước trọn năm; 12 tháng gần nhất đúng 12 tháng lịch, không vượt giới hạn máy chủ', () => {
+    expect(resolvePeriod('lastYear', '2026-12-25')).toEqual({ from: '2025-01-01', to: '2025-12-31' });
+    expect(resolvePeriod('last12Months', '2026-12-25')).toEqual({ from: '2026-01-01', to: '2026-12-25' });
+    expect(resolvePeriod('last12Months', '2027-03-05')).toEqual({ from: '2026-04-01', to: '2027-03-05' });
+    expect(periodError(resolvePeriod('last12Months', '2028-02-29'))).toBeNull();
+  });
+});
+
 describe('periodError', () => {
   it('hợp lệ → null', () => {
     expect(periodError({ from: '2026-09-01', to: '2026-09-30' })).toBeNull();

@@ -1,12 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { vnLocal } from '../../common/report-sql';
 import type { InteropDoctorCount, InteropStatusCount } from '@nexamed/core';
 
 /**
  * Truy vấn của trang báo cáo "Chất lượng và tuân thủ" (docs/DECISIONS.md #290). SQL phẳng, CHỈ ĐỌC, mọi truy vấn lọc `tenant_id` và `branch_id IN (phạm vi chi nhánh)` (hướng chi nhánh #231; phạm vi do
  * `ReportBranchScopeService` giải quyết ở service). "Từ các ngày trước" = trước 00:00 hôm nay giờ Việt Nam (`todayStart`). KHÔNG tính tiền ở đây.
  */
-const vnLocal = (column: string) => Prisma.raw(`((${column} AT TIME ZONE 'UTC') + interval '7 hours')`);
 
 export interface QualityScope {
   tenantId: string;

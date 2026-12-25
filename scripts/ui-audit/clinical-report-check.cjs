@@ -1,6 +1,6 @@
 /* global require, process, console, window, document */
 // KIỂM trang báo cáo "Chuyên môn" (docs/DECISIONS.md #287) trên Chrome thật qua địa chỉ IP LAN (HTTP thường, ngữ cảnh KHÔNG bảo mật — #257).
-// Gồm: menu, 3 tab đúng thứ tự (tab "Dịch vụ đã dùng" dẫn sang Doanh thu), từng tab với dữ liệu thật, tab Cận lâm sàng với dữ liệu giả lập (bảng chờ quá hạn, cột chi nhánh khi nhiều chi nhánh),
+// Gồm: menu, 4 tab đúng thứ tự (tab "Mùa bệnh" kiểm ở season-return-check.cjs, tab "Dịch vụ đã dùng" dẫn sang Doanh thu), từng tab với dữ liệu thật, tab Cận lâm sàng với dữ liệu giả lập (bảng chờ quá hạn, cột chi nhánh khi nhiều chi nhánh),
 // Excel thật + In từng tab, kỳ Tuỳ chọn nhập sai, trạng thái lỗi (500 → khung báo lỗi có "Thử lại"), phân quyền (lễ tân/bác sĩ bị chặn), vài cỡ màn hình.
 // Chạy: PLAYWRIGHT_CORE=<tmp>/node_modules/playwright-core UI_AUDIT_WEB=http://<IP>:5174 UI_AUDIT_OUT=<thư mục tạm> node scripts/ui-audit/clinical-report-check.cjs
 // Chuẩn bị như `lan-http-check.cjs` (README.md cùng thư mục): `pnpm dev` + `pnpm dev:lan`, đã `db:seed`. Ảnh chụp lưu ở UI_AUDIT_OUT — KHÔNG để trong repo.
@@ -15,7 +15,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const FORBIDDEN = /TypeError|undefined|Unexpected|Failed to fetch|Bad Request|Bad Gateway|Internal Server|NOT_FOUND|SERVICE_UNAVAILABLE|ECONN|\b50[0-4]\b|\b404\b|stack/;
 /** Bỏ các nhóm số để mã lỗi HTTP không khớp nhầm vào số liệu ("1.500"). */
 const noDigits = (text) => text.replace(/\d[\d.,]*/g, '#');
-const TABS = ['Cơ cấu chẩn đoán ICD-10', 'Dịch vụ đã dùng', 'Cận lâm sàng'];
+const TABS = ['Cơ cấu chẩn đoán ICD-10', 'Mùa bệnh', 'Dịch vụ đã dùng', 'Cận lâm sàng'];
 
 const results = [];
 function check(name, ok, detail) {
@@ -95,7 +95,7 @@ function mockParaclinical(multi) {
     await login(page, process.env.UI_AUDIT_USER || 'dev.admin', process.env.UI_AUDIT_PASS || 'Dev@12345');
     check('ngữ cảnh KHÔNG bảo mật (mô hình on-prem LAN HTTP)', (await page.evaluate(() => window.isSecureContext)) === false, WEB);
 
-    // ── Menu và 3 tab ──
+    // ── Menu và 4 tab ──
     await page.goto(WEB + '/');
     await page.waitForLoadState('networkidle');
     const group = page.getByRole('button', { name: 'Báo cáo', exact: true });
@@ -107,13 +107,17 @@ function mockParaclinical(multi) {
     check('mở đúng trang', page.url().includes('/reports/clinical'), page.url());
     check('tiêu đề "Chuyên môn"', (await page.getByRole('heading', { name: 'Chuyên môn', level: 1, exact: true }).count()) === 1);
     const tabNames = (await page.getByRole('tab').allInnerTexts()).map((t) => t.trim());
-    check('đủ 3 tab đúng thứ tự', JSON.stringify(tabNames) === JSON.stringify(TABS), tabNames.join(' | '));
+    check('đủ 4 tab đúng thứ tự', JSON.stringify(tabNames) === JSON.stringify(TABS), tabNames.join(' | '));
+    // Bộ chọn Kỳ nằm trong hộp Bộ lọc (#314): mở hộp trước khi đọc hay chọn kỳ
+    const openFilter = () => page.getByRole('button', { name: /^Bộ lọc/ }).first().click();
+    await openFilter();
     const kinds = (await page.getByRole('group', { name: 'Kỳ của báo cáo' }).getByRole('button').allInnerTexts()).map((t) => t.trim());
     check('bộ chọn Kỳ: 7 ngày, Tháng này, Tháng trước, Quý, Tuỳ chọn', JSON.stringify(kinds) === JSON.stringify(['7 ngày', 'Tháng này', 'Tháng trước', 'Quý', 'Tuỳ chọn']), kinds.join(' | '));
     check('không có chú thích duyệt mockup trong giao diện', (await page.locator('text=/TRƯỜNG MỚI|mockup|hint-placeholder/i').count()) === 0);
 
     // ── Tab 1: dữ liệu thật ──
     await page.getByRole('group', { name: 'Kỳ của báo cáo' }).getByRole('button', { name: 'Quý', exact: true }).click();
+    await page.keyboard.press('Escape');
     const ok1 = await waitReport(page, 'Số liệu cơ cấu chẩn đoán ICD-10');
     check('Cơ cấu chẩn đoán: có số liệu hoặc trạng thái trống rõ ràng', ok1);
     const kpi1 = page.getByRole('group', { name: 'Số liệu cơ cấu chẩn đoán ICD-10' });
@@ -126,7 +130,7 @@ function mockParaclinical(multi) {
     check('không lộ chữ kỹ thuật', !FORBIDDEN.test(noDigits(await page.locator('main, body').first().innerText())));
 
     // ── Tab "Dịch vụ đã dùng" dẫn sang Doanh thu ──
-    await page.getByRole('tab', { name: TABS[1], exact: true }).click();
+    await page.getByRole('tab', { name: TABS[2], exact: true }).click();
     await page.waitForURL((u) => u.pathname.startsWith('/reports/revenue'), { timeout: 15000 });
     await page.waitForLoadState('networkidle');
     check('tab "Dịch vụ đã dùng" mở Doanh thu → Theo nhóm và dịch vụ', page.url().includes('/reports/revenue') && page.url().includes('tab=by-service'), page.url());
@@ -136,7 +140,7 @@ function mockParaclinical(multi) {
     // ── Excel + In: từng tab có nội dung riêng ──
     for (const [tab, groupName, fileRe] of [
       [TABS[0], 'Số liệu cơ cấu chẩn đoán ICD-10', /^co-cau-chan-doan-icd10-/],
-      [TABS[2], 'Số liệu cận lâm sàng', /^can-lam-sang-/],
+      [TABS[3], 'Số liệu cận lâm sàng', /^can-lam-sang-/],
     ]) {
       await openTab(page, tab);
       await waitReport(page, groupName);
@@ -159,7 +163,7 @@ function mockParaclinical(multi) {
     }
 
     // ── Cận lâm sàng: dữ liệu giả lập ──
-    await openTab(page, TABS[2]);
+    await openTab(page, TABS[3]);
     for (const multi of [false, true]) {
       await page.route('**/api/v1/reports/clinical/paraclinical?*', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: mockParaclinical(multi) }) }));
       await Promise.all([page.waitForResponse((r) => /reports\/clinical\/paraclinical\?/.test(r.url()), { timeout: 15000 }), page.getByRole('button', { name: 'Làm mới' }).click()]);
@@ -186,6 +190,7 @@ function mockParaclinical(multi) {
     page.on('request', (r) => {
       if (/reports\/clinical\/diagnoses\?/.test(r.url())) calls += 1;
     });
+    await openFilter();
     await page.getByRole('button', { name: 'Tuỳ chọn' }).click();
     await page.fill('#report-period-from', '30/09/2026');
     await page.fill('#report-period-to', '01/09/2026');
@@ -195,6 +200,7 @@ function mockParaclinical(multi) {
     const errText = await page.getByRole('alert').first().innerText();
     check('khoảng ngày ngược báo lỗi tiếng Việt và không gọi máy chủ', /trước hoặc bằng/.test(errText) && calls === before, errText);
     await page.getByRole('button', { name: 'Tháng này' }).click();
+    await page.keyboard.press('Escape');
 
     // ── Trạng thái lỗi ──
     await page.route('**/api/v1/reports/clinical/diagnoses?*', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: { code: 'INTERNAL', message: 'Internal Server Error TypeError' } }) }));
@@ -209,7 +215,7 @@ function mockParaclinical(multi) {
     // ── Cỡ màn hình ──
     for (const [w, h] of [[1280, 720], [768, 1024], [1920, 1080]]) {
       await page.setViewportSize({ width: w, height: h });
-      for (const tab of [TABS[0], TABS[2]]) {
+      for (const tab of [TABS[0], TABS[3]]) {
         await openTab(page, tab);
         await page.waitForTimeout(500);
         const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

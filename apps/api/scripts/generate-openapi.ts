@@ -67,9 +67,13 @@ import {
   qualityIncompleteReportSchema,
   qualityInteropReportSchema,
   clinicalDiagnosisReportSchema,
+  clinicalSeasonQuerySchema,
+  clinicalSeasonReportSchema,
   clinicalParaclinicalReportSchema,
   patientNewReturningReportSchema,
   patientDemographicsReportSchema,
+  patientReturnRateQuerySchema,
+  patientReturnRateReportSchema,
   patientNotReturningReportSchema,
   pharmacyReportQuerySchema,
   systemPeriodQuerySchema,
@@ -5174,8 +5178,9 @@ for (const r of doctorReports) {
 
 // Trang báo cáo "Bệnh nhân" (#287): 3 báo cáo, mỗi báo cáo một route xem và một route xuất Excel.
 const PATIENT_FORBIDDEN = 'Không có quyền patient_report.read hoặc company_report.read';
-const patientReports: Array<{ path: string; label: string; summary: string; schema: Parameters<typeof envelope>[0] }> = [
+const patientReports: Array<{ path: string; label: string; summary: string; schema: Parameters<typeof envelope>[0]; query?: typeof patientReturnRateQuerySchema }> = [
   { path: 'new-returning', label: 'Bệnh nhân mới và cũ', summary: 'Bệnh nhân mới và cũ — số bệnh nhân có khám, mới/cũ trên toàn công ty, số lượt khám mỗi bệnh nhân, khoảng cách từ lượt liền trước, theo tháng', schema: patientNewReturningReportSchema },
+  { path: 'return-rate', label: 'Tỷ lệ quay lại', summary: 'Tỷ lệ bệnh nhân khám lại trong 30/90/180/365 ngày sau lượt khám đầu tiên trong kỳ, tách theo hẹn tái khám và tự quay lại; theo tháng, nhóm tuổi, nhóm bệnh (#352)', schema: patientReturnRateReportSchema, query: patientReturnRateQuerySchema },
   { path: 'demographics', label: 'Tuổi, giới và địa bàn', summary: 'Phân bố bệnh nhân có khám theo khoảng tuổi và giới, tỉnh/thành, phường/xã', schema: patientDemographicsReportSchema },
   { path: 'not-returning', label: 'Bệnh nhân không quay lại', summary: 'Bệnh nhân đã hẹn tái khám, quá hạn mà chưa quay lại — quá hạn lâu nhất trước, kèm số lần nhắc', schema: patientNotReturningReportSchema },
 ];
@@ -5186,7 +5191,7 @@ for (const r of patientReports) {
     tags: ['report'],
     summary: `${r.summary} (quyền patient_report.read, #287; scope=all|pick cần thêm company_report.read)`,
     security: [{ bearerAuth: [] }],
-    request: { query: patientReportQuerySchema },
+    request: { query: r.query ?? patientReportQuerySchema },
     responses: {
       200: jsonResponse('Thành công', envelope(r.schema)),
       400: errorResponse('Tham số không hợp lệ'),
@@ -5201,7 +5206,7 @@ for (const r of patientReports) {
     tags: ['report'],
     summary: `Xuất Excel ${r.label} (cùng tham số và số liệu với màn hình; ghi nhật ký kiểm toán)`,
     security: [{ bearerAuth: [] }],
-    request: { query: patientReportQuerySchema },
+    request: { query: r.query ?? patientReportQuerySchema },
     responses: {
       200: { description: 'Tệp .xlsx', content: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': { schema: { type: 'string', format: 'binary' } } } },
       401: errorResponse('Thiếu hoặc sai access token'),
@@ -5212,8 +5217,9 @@ for (const r of patientReports) {
 
 // Trang báo cáo "Chuyên môn" (#287): 2 báo cáo (tab "Dịch vụ đã dùng" dẫn sang báo cáo Doanh thu), mỗi báo cáo một route xem và một route xuất Excel.
 const CLINICAL_FORBIDDEN = 'Không có quyền clinical_report.read hoặc company_report.read';
-const clinicalReports: Array<{ path: string; label: string; summary: string; schema: Parameters<typeof envelope>[0] }> = [
+const clinicalReports: Array<{ path: string; label: string; summary: string; schema: Parameters<typeof envelope>[0]; query?: typeof clinicalSeasonQuerySchema }> = [
   { path: 'diagnoses', label: 'Cơ cấu chẩn đoán ICD-10', summary: 'Cơ cấu chẩn đoán ICD-10 — bệnh hay gặp (mã chính của lượt đã hoàn tất) và theo chương ICD-10', schema: clinicalDiagnosisReportSchema },
+  { path: 'season', label: 'Mùa bệnh', summary: 'Mùa bệnh — lượt khám theo nhóm bệnh ICD-10 (hoặc từng mã) và từng tháng, so cùng kỳ năm trước, lọc theo nhóm tuổi (#352)', schema: clinicalSeasonReportSchema, query: clinicalSeasonQuerySchema },
   { path: 'paraclinical', label: 'Cận lâm sàng', summary: 'Cận lâm sàng — số chỉ định, thời gian trả kết quả, số quá hạn theo nhóm dịch vụ; dịch vụ nhiều nhất; chỉ định đang chờ quá hạn', schema: clinicalParaclinicalReportSchema },
 ];
 for (const r of clinicalReports) {
@@ -5223,7 +5229,7 @@ for (const r of clinicalReports) {
     tags: ['report'],
     summary: `${r.summary} (quyền clinical_report.read, #287; scope=all|pick cần thêm company_report.read)`,
     security: [{ bearerAuth: [] }],
-    request: { query: clinicalReportQuerySchema },
+    request: { query: r.query ?? clinicalReportQuerySchema },
     responses: {
       200: jsonResponse('Thành công', envelope(r.schema)),
       400: errorResponse('Tham số không hợp lệ'),
@@ -5238,7 +5244,7 @@ for (const r of clinicalReports) {
     tags: ['report'],
     summary: `Xuất Excel ${r.label} (cùng tham số và số liệu với màn hình; ghi nhật ký kiểm toán)`,
     security: [{ bearerAuth: [] }],
-    request: { query: clinicalReportQuerySchema },
+    request: { query: r.query ?? clinicalReportQuerySchema },
     responses: {
       200: { description: 'Tệp .xlsx', content: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': { schema: { type: 'string', format: 'binary' } } } },
       401: errorResponse('Thiếu hoặc sai access token'),

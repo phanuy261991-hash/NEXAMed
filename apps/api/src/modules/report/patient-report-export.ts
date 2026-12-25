@@ -1,4 +1,4 @@
-import type { PatientDemographicsReport, PatientNewReturningReport, PatientNotReturningReport } from '@nexamed/shared';
+import { PATIENT_RETURN_SCHEDULED_TOLERANCE_DAYS, REPORT_AGE_GROUPS, type PatientDemographicsReport, type PatientNewReturningReport, type PatientNotReturningReport, type PatientReturnGroupRow, type PatientReturnRateReport } from '@nexamed/shared';
 import type { ReportExcelHeader } from '../../common/report-excel-header';
 import type { ReportExportContext } from '../../common/report-export-support';
 import { buildTableReportExcel } from '../../common/report-table-excel';
@@ -51,6 +51,38 @@ export function buildPatientNewReturningExcel(report: PatientNewReturningReport,
           columns: [{ header: 'Khoảng', width: 18 }, { header: 'Số bệnh nhân', width: 16, numeric: true }, { header: 'Tỉ lệ', width: 10 }],
           rows: report.gap.map((g) => [g.label, g.patients, share(g.patients, s.returningPatients)]),
         },
+      ],
+    },
+  ]);
+}
+
+/** Tỷ lệ quay lại (#352): theo tháng, nhóm tuổi và đủ mọi nhóm bệnh của lượt khám đầu. */
+export function buildPatientReturnRateExcel(report: PatientReturnRateReport, ctx: ReportExportContext): Promise<Buffer> {
+  const s = report.summary;
+  const days = report.windowDays;
+  const columns = (first: string, width: number) => [
+    { header: first, width },
+    { header: 'Bệnh nhân', width: 12, numeric: true },
+    { header: `Đủ ${days} ngày`, width: 14, numeric: true },
+    { header: 'Quay lại', width: 12, numeric: true },
+    { header: 'Tỷ lệ', width: 10 },
+    { header: 'Theo hẹn', width: 12, numeric: true },
+    { header: 'Tự quay lại', width: 13, numeric: true },
+  ];
+  const cells = (r: Omit<PatientReturnGroupRow, 'code' | 'name'>) => [r.patients, r.matured, r.returned, pct(r.returnedPercent), r.scheduled, r.self];
+  return buildTableReportExcel([
+    {
+      name: 'Tỷ lệ quay lại',
+      header: header(ctx, 'Tỷ lệ quay lại', report.from, report.to),
+      infoLines: [
+        `Mỗi bệnh nhân tính một lần, từ lượt khám đầu tiên trong kỳ; quay lại: khám lại trong ${days} ngày sau đó, ở bất kỳ chi nhánh nào. Người chưa đủ ${days} ngày không nằm trong tỷ lệ.`,
+        `Theo hẹn: lượt khám đầu có hẹn tái khám và bệnh nhân đến trong khoảng ${PATIENT_RETURN_SCHEDULED_TOLERANCE_DAYS} ngày trước hoặc sau ngày hẹn; còn lại là tự quay lại.`,
+        `Nhóm tuổi (ở lượt khám đầu): ${REPORT_AGE_GROUPS[report.ageGroup].label} · Bệnh nhân có khám: ${s.patients} · Đủ ${days} ngày: ${s.matured} · Quay lại: ${s.returned} (${pct(s.returnedPercent)}) · Tự quay lại: ${s.self} (${pct(s.selfPercent)}) · Theo hẹn: ${s.scheduled} (${pct(s.scheduledPercent)})`,
+      ],
+      sections: [
+        { title: 'Theo tháng của lượt khám đầu', columns: columns('Tháng', 52), rows: report.byMonth.map((m) => [monthLabel(m.month), ...cells(m)]), totalRows: [['Cộng', ...cells(s)]], emptyText: 'Chưa có dữ liệu.' },
+        { title: 'Theo nhóm tuổi', columns: columns('Nhóm tuổi', 52), rows: report.byAge.map((r) => [r.name, ...cells(r)]), emptyText: 'Chưa có dữ liệu.' },
+        { title: 'Theo bệnh của lượt khám đầu', columns: columns('Nhóm bệnh', 52), rows: report.byDisease.map((r) => [`${r.name} (${r.code})`, ...cells(r)]), emptyText: 'Chưa có lượt khám đầu nào ghi chẩn đoán.' },
       ],
     },
   ]);

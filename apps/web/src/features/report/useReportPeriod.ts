@@ -19,10 +19,10 @@ export interface ReportPeriodState {
  * Trạng thái "Kỳ" của các báo cáo điều hành (docs/DECISIONS.md #287): chọn kỳ có sẵn hoặc "Tuỳ chọn". Dùng chung cho mọi báo cáo có bộ chọn kỳ. Kỳ tuỳ chọn lỗi (ngược, quá 366 ngày)
  * giữ `range` ở khoảng hợp lệ gần nhất để màn hình không nháy, và `error` báo rõ để trang không gọi máy chủ.
  */
-export function useReportPeriod(initial: PeriodKind): ReportPeriodState {
+export function useReportPeriod(initial: PeriodKind, customInitial: PeriodKind = 'thisMonth'): ReportPeriodState {
   const today = getVietnamTodayDateString();
   const [kind, setKindState] = useState<PeriodKind>(initial);
-  const [custom, setCustomState] = useState<PeriodRange>(() => resolvePeriod('thisMonth', today));
+  const [custom, setCustomState] = useState<PeriodRange>(() => resolvePeriod(customInitial, today));
 
   const setKind = useCallback((next: PeriodKind) => setKindState(next), []);
   const setCustom = useCallback((range: PeriodRange) => setCustomState(range), []);

@@ -3,7 +3,7 @@
  * từ `@nexamed/core` nên bản này tách riêng; máy chủ nhận sẵn `from`/`to` và tự kiểm khoảng ngày, nên hai bên không cần dùng chung hàm. Các kỳ "đến nay" (tháng này, quý, năm) chạy
  * từ ngày đầu kỳ đến HÔM NAY (không lấy cả kỳ tương lai); "tháng trước" là cả tháng trước.
  */
-export type PeriodKind = 'today' | 'last7' | 'thisMonth' | 'lastMonth' | 'quarter' | 'year' | 'custom';
+export type PeriodKind = 'today' | 'last7' | 'thisMonth' | 'lastMonth' | 'quarter' | 'year' | 'lastYear' | 'last12Months' | 'custom';
 
 export interface PeriodRange {
   from: string;
@@ -55,6 +55,13 @@ export function resolvePeriod(kind: PeriodKind, today: string, custom?: PeriodRa
       return { from: format(y, Math.floor((m - 1) / 3) * 3 + 1, 1), to: today };
     case 'year':
       return { from: format(y, 1, 1), to: today };
+    case 'lastYear':
+      return { from: format(y - 1, 1, 1), to: format(y - 1, 12, 31) };
+    case 'last12Months': {
+      // Đúng 12 cột tháng: từ ngày 1 của tháng thứ 11 trước đây đến hôm nay.
+      const first = new Date(Date.UTC(y, m - 12, 1));
+      return { from: format(first.getUTCFullYear(), first.getUTCMonth() + 1, 1), to: today };
+    }
     case 'custom':
       return custom ?? { from: today, to: today };
   }
@@ -74,6 +81,10 @@ export function periodLabel(kind: PeriodKind, today: string): string {
       return 'Quý';
     case 'year':
       return `Năm ${parts(today).y}`;
+    case 'lastYear':
+      return 'Năm trước';
+    case 'last12Months':
+      return '12 tháng gần nhất';
     case 'custom':
       return 'Tuỳ chọn';
   }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { PatientDemographicsReport, PatientNewReturningReport, PatientNotReturningReport } from '@nexamed/shared';
+import type { PatientDemographicsReport, PatientNewReturningReport, PatientNotReturningReport, PatientReturnRateReport } from '@nexamed/shared';
 import { formatDecimal, formatMonth, patientProfileLink, reminderLabel, reminderToneClass, shareOf } from './patients-model';
-import { buildPatientDemographicsPrintSpec, buildPatientNewReturningPrintSpec, buildPatientNotReturningPrintSpec } from './patients-print-builders';
+import { buildPatientDemographicsPrintSpec, buildPatientNewReturningPrintSpec, buildPatientNotReturningPrintSpec, buildPatientReturnRatePrintSpec } from './patients-print-builders';
 
 const header = { generatedAt: '2026-11-06T08:00:00.000Z', from: '2026-09-01', to: '2026-09-30', branchCount: 1 };
 const ctx = { from: '2026-09-01', to: '2026-09-30', scopeLabel: null };
@@ -26,6 +26,26 @@ describe('mô hình trang Bệnh nhân', () => {
 });
 
 describe('bản in Bệnh nhân', () => {
+  it('Tỷ lệ quay lại (#352): ghi rõ số ngày theo dõi, tháng chưa đủ ngày có gạch, mỗi dòng đủ số cột', () => {
+    const counts = { patients: 10, matured: 8, returned: 4, scheduled: 1, self: 3, returnedPercent: 50, scheduledPercent: 12.5, selfPercent: 37.5 };
+    const waiting = { patients: 5, matured: 0, returned: 0, scheduled: 0, self: 0, returnedPercent: null, scheduledPercent: null, selfPercent: null };
+    const report: PatientReturnRateReport = {
+      ...header,
+      ageGroup: 'ALL',
+      windowDays: 90,
+      summary: counts,
+      byMonth: [{ month: '2026-08', ...counts }, { month: '2026-09', ...waiting }],
+      byAge: [{ code: 'UNDER_2M', name: 'Dưới 2 tháng', ...counts }],
+      byDisease: [{ code: 'J00-J06', name: 'Hô hấp trên', ...counts }],
+      diseaseGroupCount: 7,
+    };
+    const spec = buildPatientReturnRatePrintSpec(report, ctx);
+    expect(spec.subtitleLines).toContain('Nhóm tuổi: Mọi tuổi · Quay lại trong 90 ngày');
+    expect(spec.sections[0]!.rows[1]).toEqual(['09/2026', '5', '0', '0', '—', '0', '0']);
+    expect(spec.sections[2]!.title).toBe('Theo bệnh của lượt khám đầu (1 nhóm nhiều nhất)');
+    for (const s of spec.sections) for (const row of s.rows) expect(row).toHaveLength(s.columns.length);
+  });
+
   it('Mới và cũ: tiêu đề, kỳ, phạm vi, ba khối và tỉ lệ', () => {
     const report: PatientNewReturningReport = {
       ...header,

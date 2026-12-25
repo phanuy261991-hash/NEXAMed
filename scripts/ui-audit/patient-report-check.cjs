@@ -1,6 +1,6 @@
 /* global require, process, console, window, document */
 // KIỂM trang báo cáo "Bệnh nhân" (docs/DECISIONS.md #287) trên Chrome thật qua địa chỉ IP LAN (HTTP thường, ngữ cảnh KHÔNG bảo mật — #257).
-// Gồm: menu, 3 tab đúng thứ tự, từng tab với dữ liệu thật (KPI, khung, nhãn), tab "Bệnh nhân không quay lại" với dữ liệu giả lập (bảng, cột chi nhánh khi nhiều chi nhánh, link "Xem"),
+// Gồm: menu, 4 tab đúng thứ tự (tab "Tỷ lệ quay lại" kiểm ở season-return-check.cjs), từng tab với dữ liệu thật (KPI, khung, nhãn), tab "Bệnh nhân không quay lại" với dữ liệu giả lập (bảng, cột chi nhánh khi nhiều chi nhánh, link "Xem"),
 // Excel thật + In từng tab, kỳ Tuỳ chọn nhập sai, trạng thái lỗi (500 → khung báo lỗi có "Thử lại"), phân quyền (lễ tân/bác sĩ bị chặn), vài cỡ màn hình.
 // Chạy: PLAYWRIGHT_CORE=<tmp>/node_modules/playwright-core UI_AUDIT_WEB=http://<IP>:5174 UI_AUDIT_OUT=<thư mục tạm> node scripts/ui-audit/patient-report-check.cjs
 // Chuẩn bị như `lan-http-check.cjs` (README.md cùng thư mục): `pnpm dev` + `pnpm dev:lan`, đã `db:seed`. Ảnh chụp lưu ở UI_AUDIT_OUT — KHÔNG để trong repo.
@@ -15,7 +15,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const FORBIDDEN = /TypeError|undefined|Unexpected|Failed to fetch|Bad Request|Bad Gateway|Internal Server|NOT_FOUND|SERVICE_UNAVAILABLE|ECONN|\b50[0-4]\b|\b404\b|stack/;
 /** Bỏ các nhóm số để mã lỗi HTTP không khớp nhầm vào số liệu ("1.500"). */
 const noDigits = (text) => text.replace(/\d[\d.,]*/g, '#');
-const TABS = ['Bệnh nhân mới và cũ', 'Tuổi, giới và địa bàn', 'Bệnh nhân không quay lại'];
+const TABS = ['Bệnh nhân mới và cũ', 'Tỷ lệ quay lại', 'Tuổi, giới và địa bàn', 'Bệnh nhân không quay lại'];
 
 const results = [];
 function check(name, ok, detail) {
@@ -88,7 +88,7 @@ function mockNotReturning(multi) {
     await login(page, process.env.UI_AUDIT_USER || 'dev.admin', process.env.UI_AUDIT_PASS || 'Dev@12345');
     check('ngữ cảnh KHÔNG bảo mật (mô hình on-prem LAN HTTP)', (await page.evaluate(() => window.isSecureContext)) === false, WEB);
 
-    // ── Menu và 3 tab ──
+    // ── Menu và 4 tab ──
     await page.goto(WEB + '/');
     await page.waitForLoadState('networkidle');
     const group = page.getByRole('button', { name: 'Báo cáo', exact: true });
@@ -100,13 +100,17 @@ function mockNotReturning(multi) {
     check('mở đúng trang', page.url().includes('/reports/patients'), page.url());
     check('tiêu đề "Bệnh nhân"', (await page.getByRole('heading', { name: 'Bệnh nhân', level: 1, exact: true }).count()) === 1);
     const tabNames = (await page.getByRole('tab').allInnerTexts()).map((t) => t.trim());
-    check('đủ 3 tab đúng thứ tự', JSON.stringify(tabNames) === JSON.stringify(TABS), tabNames.join(' | '));
+    check('đủ 4 tab đúng thứ tự', JSON.stringify(tabNames) === JSON.stringify(TABS), tabNames.join(' | '));
+    // Bộ chọn Kỳ nằm trong hộp Bộ lọc (#314): mở hộp trước khi đọc hay chọn kỳ
+    const openFilter = () => page.getByRole('button', { name: /^Bộ lọc/ }).first().click();
+    await openFilter();
     const kinds = (await page.getByRole('group', { name: 'Kỳ của báo cáo' }).getByRole('button').allInnerTexts()).map((t) => t.trim());
     check('bộ chọn Kỳ: 7 ngày, Tháng này, Tháng trước, Quý, Tuỳ chọn', JSON.stringify(kinds) === JSON.stringify(['7 ngày', 'Tháng này', 'Tháng trước', 'Quý', 'Tuỳ chọn']), kinds.join(' | '));
     check('không có chú thích duyệt mockup trong giao diện', (await page.locator('text=/TRƯỜNG MỚI|mockup|hint-placeholder/i').count()) === 0);
 
     // ── Tab 1: dữ liệu thật ──
     await page.getByRole('group', { name: 'Kỳ của báo cáo' }).getByRole('button', { name: 'Quý', exact: true }).click();
+    await page.keyboard.press('Escape');
     const ok1 = await waitReport(page, 'Số liệu bệnh nhân mới và cũ');
     check('Bệnh nhân mới và cũ: có số liệu hoặc trạng thái trống rõ ràng', ok1);
     const kpi1 = page.getByRole('group', { name: 'Số liệu bệnh nhân mới và cũ' });
@@ -126,8 +130,8 @@ function mockNotReturning(multi) {
     // ── Tab 2 và Tab 3: dữ liệu thật ──
     for (const [tab, groupName, label, fileRe] of [
       [TABS[0], 'Số liệu bệnh nhân mới và cũ', 'Bệnh nhân mới', /^benh-nhan-moi-va-cu-/],
-      [TABS[1], 'Số liệu tuổi, giới và địa bàn', 'Chưa ghi tỉnh/thành', /^tuoi-gioi-dia-ban-/],
-      [TABS[2], 'Số liệu bệnh nhân không quay lại', 'Quá hạn chưa quay lại', /^benh-nhan-khong-quay-lai-/],
+      [TABS[2], 'Số liệu tuổi, giới và địa bàn', 'Chưa ghi tỉnh/thành', /^tuoi-gioi-dia-ban-/],
+      [TABS[3], 'Số liệu bệnh nhân không quay lại', 'Quá hạn chưa quay lại', /^benh-nhan-khong-quay-lai-/],
     ]) {
       await openTab(page, tab);
       await waitReport(page, groupName);
@@ -150,7 +154,7 @@ function mockNotReturning(multi) {
       await page.screenshot({ path: path.join(OUT, `tab-${tab.replace(/[\s,]+/g, '-')}.png`), fullPage: true });
     }
     {
-      await openTab(page, TABS[1]);
+      await openTab(page, TABS[2]);
       await waitReport(page, 'Số liệu tuổi, giới và địa bàn');
       const titles = (await page.locator('section h2').allInnerTexts()).map((s) => s.trim());
       const expectBlocks = ['Theo khoảng tuổi và giới', 'Theo tỉnh/thành', 'Phường/xã có nhiều bệnh nhân nhất'];
@@ -160,7 +164,7 @@ function mockNotReturning(multi) {
     }
 
     // ── Tab 3: dữ liệu giả lập (bảng, cột chi nhánh, link Xem) ──
-    await openTab(page, TABS[2]);
+    await openTab(page, TABS[3]);
     for (const multi of [false, true]) {
       await page.route('**/api/v1/reports/patients/not-returning?*', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: mockNotReturning(multi) }) }));
       await Promise.all([page.waitForResponse((r) => /reports\/patients\/not-returning\?/.test(r.url()), { timeout: 15000 }), page.getByRole('button', { name: 'Làm mới' }).click()]);
@@ -188,6 +192,7 @@ function mockNotReturning(multi) {
     page.on('request', (r) => {
       if (/reports\/patients\/new-returning\?/.test(r.url())) calls += 1;
     });
+    await openFilter();
     await page.getByRole('button', { name: 'Tuỳ chọn' }).click();
     await page.fill('#report-period-from', '30/09/2026');
     await page.fill('#report-period-to', '01/09/2026');
@@ -197,6 +202,7 @@ function mockNotReturning(multi) {
     const errText = await page.getByRole('alert').first().innerText();
     check('khoảng ngày ngược báo lỗi tiếng Việt và không gọi máy chủ', /trước hoặc bằng/.test(errText) && calls === before, errText);
     await page.getByRole('button', { name: 'Tháng này' }).click();
+    await page.keyboard.press('Escape');
 
     // ── Trạng thái lỗi ──
     await page.route('**/api/v1/reports/patients/new-returning?*', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: { code: 'INTERNAL', message: 'Internal Server Error TypeError' } }) }));

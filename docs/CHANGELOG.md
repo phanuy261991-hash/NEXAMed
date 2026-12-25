@@ -2,6 +2,12 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 25/12/2026 (phần 4) — Báo cáo Mùa bệnh và Tỷ lệ quay lại (N7)
+
+- Báo cáo Chuyên môn có tab "Mùa bệnh": lượt khám theo tháng và nhóm bệnh ICD-10, so cùng kỳ năm trước. Báo cáo Bệnh nhân có tab "Tỷ lệ quay lại" trong 30, 90, 180 hoặc 365 ngày, tách theo hẹn và tự quay lại (#352).
+- Cả hai lọc được theo nhóm tuổi, có Excel và In. Chi nhánh Nhi mở sẵn "Dưới 16 tuổi". Bộ chọn kỳ của hai tab này có thêm "Năm trước" và "12 tháng gần nhất".
+- Kiểm bằng `scripts/ui-audit/season-return-check.cjs`; sửa hai kịch bản `clinical-report-check.cjs`, `patient-report-check.cjs` đã lỗi thời từ khi bộ chọn kỳ vào hộp Bộ lọc.
+
 ## 25/12/2026 (phần 3) — Phiếu hướng dẫn dùng thuốc (N8)
 
 - In phiếu chữ lớn cho người nhà từ đơn đã ký: mỗi thuốc một khung bốn buổi, thuốc chỉ dùng khi cần nằm riêng, kèm lời dặn và ngày khám lại. Khổ A5 hoặc A4 (#351).

@@ -1,5 +1,5 @@
 import { CLS_KIND_LABEL } from '@nexamed/core';
-import type { ClinicalDiagnosisReport, ClinicalParaclinicalReport } from '@nexamed/shared';
+import { REPORT_AGE_GROUPS, type ClinicalDiagnosisReport, type ClinicalParaclinicalReport, type ClinicalSeasonReport } from '@nexamed/shared';
 import type { ReportExcelHeader } from '../../common/report-excel-header';
 import type { ReportExportContext } from '../../common/report-export-support';
 import { buildTableReportExcel } from '../../common/report-table-excel';
@@ -43,6 +43,51 @@ export function buildClinicalDiagnosisExcel(report: ClinicalDiagnosisReport, ctx
           rows: report.chapters.map((c) => [c.chapterCode, c.chapterName, c.visits, pct(c.percent)]),
           emptyText: 'Chưa có dữ liệu.',
         },
+      ],
+    },
+  ]);
+}
+
+const dmy = (date: string): string => date.split('-').reverse().join('/');
+const monthLabel = (month: string): string => `${month.slice(5)}/${month.slice(0, 4)}`;
+
+/** Mùa bệnh (#352): đủ mọi nhóm bệnh, thêm bảng cùng kỳ năm trước theo tháng. */
+export function buildClinicalSeasonExcel(report: ClinicalSeasonReport, ctx: ReportExportContext): Promise<Buffer> {
+  const { summary: s, totals: t, previous: prev } = report;
+  const group = report.groupBy === 'CODE' ? 'Mã bệnh' : 'Nhóm bệnh';
+  const monthColumns = (months: readonly string[]) => months.map((m) => ({ header: monthLabel(m), width: 10, numeric: true }));
+  const previousMonths = report.months.map((m) => `${Number(m.slice(0, 4)) - 1}${m.slice(4)}`);
+  const previousNote =
+    prev.state === 'NONE'
+      ? ['Chưa có số liệu cùng kỳ năm trước.']
+      : [`Cùng kỳ năm trước: ${dmy(prev.from)} đến ${dmy(prev.to)}.${prev.state === 'PARTIAL' ? ` Phòng khám có lượt khám đầu tiên ngày ${dmy(prev.firstVisitDate!)} nên chưa đủ cùng kỳ, không tính thay đổi.` : ''}`];
+  return buildTableReportExcel([
+    {
+      name: 'Mùa bệnh',
+      header: header(ctx, 'Mùa bệnh', report.from, report.to),
+      infoLines: [
+        'Lượt khám đã hoàn tất theo tháng tiếp nhận, gom theo chẩn đoán chính hiện hành (ICD-10).',
+        `Nhóm tuổi (tại ngày khám): ${REPORT_AGE_GROUPS[report.ageGroup].label} · Lượt khám: ${s.visits} · Chưa ghi chẩn đoán, không tính: ${s.withoutDiagnosis}`,
+        ...previousNote,
+      ],
+      sections: [
+        {
+          title: 'Lượt khám theo tháng',
+          columns: [{ header: 'Mã ICD-10', width: 12 }, { header: group, width: 52 }, ...monthColumns(report.months), { header: 'Cả kỳ', width: 11, numeric: true }, { header: 'Cùng kỳ', width: 11, numeric: true }, { header: 'Thay đổi', width: 11 }],
+          rows: report.rows.map((r) => [r.code, r.name, ...r.months, r.total, r.previousTotal, pct(r.changePercent)]),
+          totalRows: report.rows.length > 0 ? [['', 'Cộng', ...t.months, t.total, t.previousTotal, pct(t.changePercent)]] : undefined,
+          emptyText: 'Không có lượt khám nào có chẩn đoán trong kỳ đã chọn.',
+        },
+        ...(t.previousMonths && report.rows.length > 0
+          ? [
+              {
+                title: 'Cùng kỳ năm trước theo tháng',
+                columns: [{ header: 'Mã ICD-10', width: 12 }, { header: group, width: 52 }, ...monthColumns(previousMonths), { header: 'Cả kỳ', width: 11, numeric: true }],
+                rows: report.rows.map((r) => [r.code, r.name, ...(r.previousMonths ?? []), r.previousTotal]),
+                totalRows: [['', 'Cộng', ...t.previousMonths, t.previousTotal]],
+              },
+            ]
+          : []),
       ],
     },
   ]);

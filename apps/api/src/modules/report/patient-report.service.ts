@@ -8,6 +8,7 @@ import {
   overdueDays,
   summarizeDemographics,
   summarizeNewReturning,
+  summarizeReturnRate,
   vietnamDateRangeHalfOpenUtc,
   type DoctorDirectoryPort,
 } from '@nexamed/core';
@@ -18,6 +19,8 @@ import {
   type PatientNewReturningReport,
   type PatientNotReturningReport,
   type PatientReportQuery,
+  type PatientReturnRateQuery,
+  type PatientReturnRateReport,
 } from '@nexamed/shared';
 import { ReportBranchScopeService, type ReportBranchScope } from '../../common/report-branch-scope.service';
 import { buildReportExportContext, writeReportExportAudit } from '../../common/report-export-support';
@@ -37,7 +40,7 @@ const TOP_PROVINCES = 15;
 const TOP_WARDS = 20;
 
 /**
- * Trang báo cáo "Bệnh nhân" (docs/DECISIONS.md #287): Bệnh nhân mới và cũ, Tuổi giới và địa bàn, Bệnh nhân không quay lại. Quyền `patient_report.read` (mặc định chỉ quản lý phòng khám).
+ * Trang báo cáo "Bệnh nhân" (docs/DECISIONS.md #287, #352): Bệnh nhân mới và cũ, Tỷ lệ quay lại, Tuổi giới và địa bàn, Bệnh nhân không quay lại. Quyền `patient_report.read` (mặc định chỉ quản lý phòng khám).
  * Phạm vi chi nhánh từ `ReportBranchScopeService` (#235: `all`/`pick` cần `company_report.read`, id lạ → 404). Một request = MỘT transaction: phạm vi, tên phòng khám và người xuất đọc
  * qua service/port TRƯỚC khi mở transaction (các port tự mở kết nối riêng, #264). Ngày theo lịch Việt Nam.
  */
@@ -80,6 +83,16 @@ export class PatientReportService {
       return { month, patients: m?.patients ?? 0, newPatients: m?.newPatients ?? 0, returningPatients: (m?.patients ?? 0) - (m?.newPatients ?? 0), visits: m?.visits ?? 0 };
     });
     return { report: { ...this.header(scope, query, now), summary, frequency, gap, byMonth }, scope };
+  }
+
+  // ---- Tỷ lệ quay lại (#352) ----
+
+  /** `diseaseLimit`: số nhóm bệnh hiện (màn hình, bản in); `null` = đủ mọi nhóm (Excel). */
+  async getReturnRate(actor: Actor, query: PatientReturnRateQuery, diseaseLimit: number | null, now: Date = new Date()): Promise<{ report: PatientReturnRateReport; scope: ReportBranchScope }> {
+    const { period, scope } = await this.resolve(actor, query);
+    const rows = await this.unitOfWork.runInTenantScope(actor.tenantId, (tx) => this.repository.returnRateGroups(tx, period, { ageGroup: query.ageGroup, windowDays: query.windowDays, today: getVietnamDateString(now) }));
+    const report: PatientReturnRateReport = { ...this.header(scope, query, now), ageGroup: query.ageGroup, windowDays: query.windowDays, ...summarizeReturnRate(rows, listMonthKeys(query.from, query.to), diseaseLimit) };
+    return { report, scope };
   }
 
   // ---- Tuổi, giới và địa bàn ----

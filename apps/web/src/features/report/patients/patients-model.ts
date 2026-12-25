@@ -3,6 +3,12 @@
  * Web không import giá trị từ `@nexamed/shared`/`core` nên các nhãn khai báo cục bộ.
  */
 
+/** Số ngày theo dõi chọn được ở "Tỷ lệ quay lại" (#352). */
+export const RETURN_WINDOW_DAYS = [30, 90, 180, 365] as const;
+export const RETURN_DEFAULT_WINDOW_DAYS = 90;
+/** Đến lệch ngày hẹn không quá ngần này ngày thì tính là "theo hẹn tái khám". */
+export const RETURN_SCHEDULED_TOLERANCE_DAYS = 3;
+
 /** "09/2026" từ `2026-09`. */
 export function formatMonth(month: string): string {
   const m = /^(\d{4})-(\d{2})$/.exec(month);

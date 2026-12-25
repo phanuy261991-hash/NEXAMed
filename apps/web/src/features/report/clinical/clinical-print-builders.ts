@@ -1,8 +1,9 @@
-import type { ClinicalDiagnosisReport, ClinicalParaclinicalReport } from '@nexamed/shared';
+import type { ClinicalDiagnosisReport, ClinicalParaclinicalReport, ClinicalSeasonReport } from '@nexamed/shared';
 import { formatDobDisplay } from '../../../shared/format/date';
 import type { ReportPrintSpec } from '../../../shared/print/report-print-spec';
 import { formatPercent } from '../operations/operations-model';
-import { formatDuration, formatWait, kindLabel } from './clinical-model';
+import { REPORT_AGE_GROUP_LABEL } from '../report-age-group';
+import { formatChange, formatDuration, formatWait, kindLabel, monthColumnLabels } from './clinical-model';
 
 /**
  * Hàm THUẦN đổi báo cáo Chuyên môn (đã tải trên màn hình) thành bản in A4 (docs/DECISIONS.md #287: mọi báo cáo phải in được trực tiếp). Không gọi API; `ReportTablePrintView` vẽ ra giấy qua loại
@@ -47,6 +48,30 @@ export function buildClinicalDiagnosisPrintSpec(report: ClinicalDiagnosisReport,
         columns: [{ header: 'Chương' }, { header: 'Tên chương' }, { header: 'Lượt khám', align: 'right' }, { header: 'Tỉ lệ', align: 'right' }],
         rows: report.chapters.map((c) => [c.chapterCode, c.chapterName, n(c.visits), formatPercent(c.percent)]),
         emptyText: 'Chưa có dữ liệu.',
+      },
+    ],
+  };
+}
+
+/** Mùa bệnh (#352): bảng nhóm bệnh × tháng, giấy ngang vì tới 13 cột tháng. */
+export function buildClinicalSeasonPrintSpec(report: ClinicalSeasonReport, ctx: ClinicalPrintContext): ReportPrintSpec {
+  const s = report.summary;
+  const prev = report.previous;
+  const cells = (r: { months: number[]; total: number; previousTotal: number | null; changePercent: number | null }) => [...r.months.map((v) => n(v)), n(r.total), n(r.previousTotal), formatChange(r.changePercent)];
+  return {
+    title: 'Mùa bệnh',
+    subtitleLines: [...subtitle(ctx), `Nhóm tuổi: ${REPORT_AGE_GROUP_LABEL[report.ageGroup]}`],
+    infoLines: [
+      `Lượt khám: ${n(s.visits)} (${s.changePercent === null ? 'chưa so được với cùng kỳ' : `${formatChange(s.changePercent)} so với cùng kỳ năm trước`}) · Chưa ghi chẩn đoán, không tính: ${n(s.withoutDiagnosis)}`,
+      `Lượt khám đã hoàn tất theo tháng tiếp nhận, theo chẩn đoán chính.${prev.state === 'PARTIAL' ? ` Phòng khám có lượt khám đầu tiên ngày ${formatDobDisplay(prev.firstVisitDate!)} nên chưa đủ cùng kỳ để so sánh.` : ''}`,
+    ],
+    landscape: true,
+    sections: [
+      {
+        columns: [{ header: report.groupBy === 'CODE' ? 'Mã bệnh' : 'Nhóm bệnh' }, ...monthColumnLabels(report.months).map((header) => ({ header, align: 'right' as const })), { header: 'Cả kỳ', align: 'right' }, { header: 'Cùng kỳ', align: 'right' }, { header: 'Thay đổi', align: 'right' }],
+        rows: [...report.rows.map((r) => [`${r.name} (${r.code})`, ...cells(r)]), ...(report.other ? [[`Nhóm khác (${report.other.groupCount} ${report.groupBy === 'CODE' ? 'mã' : 'nhóm'})`, ...cells(report.other)]] : [])],
+        totalRows: report.rows.length > 0 ? [['Cộng', ...cells(report.totals)]] : undefined,
+        emptyText: 'Không có lượt khám nào có chẩn đoán trong kỳ đã chọn.',
       },
     ],
   };

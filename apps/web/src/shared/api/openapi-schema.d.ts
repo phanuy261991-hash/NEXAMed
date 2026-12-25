@@ -37123,6 +37123,239 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/patients/return-rate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tỷ lệ bệnh nhân khám lại trong 30/90/180/365 ngày sau lượt khám đầu tiên trong kỳ, tách theo hẹn tái khám và tự quay lại; theo tháng, nhóm tuổi, nhóm bệnh (#352) (quyền patient_report.read, #287; scope=all|pick cần thêm company_report.read) */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                    ageGroup?: "ALL" | "UNDER_16Y" | "UNDER_2M" | "M2_TO_12M" | "Y1_TO_6Y" | "Y6_TO_12Y" | "Y12_TO_16Y" | "FROM_16Y";
+                    windowDays?: number;
+                    scope?: "current" | "all" | "pick";
+                    branchIds?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                generatedAt: string;
+                                from: string;
+                                to: string;
+                                branchCount: number;
+                                /** @enum {string} */
+                                ageGroup: "ALL" | "UNDER_16Y" | "UNDER_2M" | "M2_TO_12M" | "Y1_TO_6Y" | "Y6_TO_12Y" | "Y12_TO_16Y" | "FROM_16Y";
+                                windowDays: number;
+                                summary: {
+                                    patients: number;
+                                    matured: number;
+                                    returned: number;
+                                    scheduled: number;
+                                    self: number;
+                                    returnedPercent: number | null;
+                                    scheduledPercent: number | null;
+                                    selfPercent: number | null;
+                                };
+                                byMonth: {
+                                    month: string;
+                                    patients: number;
+                                    matured: number;
+                                    returned: number;
+                                    scheduled: number;
+                                    self: number;
+                                    returnedPercent: number | null;
+                                    scheduledPercent: number | null;
+                                    selfPercent: number | null;
+                                }[];
+                                byAge: {
+                                    code: string;
+                                    name: string;
+                                    patients: number;
+                                    matured: number;
+                                    returned: number;
+                                    scheduled: number;
+                                    self: number;
+                                    returnedPercent: number | null;
+                                    scheduledPercent: number | null;
+                                    selfPercent: number | null;
+                                }[];
+                                byDisease: {
+                                    code: string;
+                                    name: string;
+                                    patients: number;
+                                    matured: number;
+                                    returned: number;
+                                    scheduled: number;
+                                    self: number;
+                                    returnedPercent: number | null;
+                                    scheduledPercent: number | null;
+                                    selfPercent: number | null;
+                                }[];
+                                diseaseGroupCount: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Tham số không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền patient_report.read hoặc company_report.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chi nhánh không thuộc công ty */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/patients/return-rate/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Xuất Excel Tỷ lệ quay lại (cùng tham số và số liệu với màn hình; ghi nhật ký kiểm toán) */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                    ageGroup?: "ALL" | "UNDER_16Y" | "UNDER_2M" | "M2_TO_12M" | "Y1_TO_6Y" | "Y6_TO_12Y" | "Y12_TO_16Y" | "FROM_16Y";
+                    windowDays?: number;
+                    scope?: "current" | "all" | "pick";
+                    branchIds?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tệp .xlsx */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền patient_report.read hoặc company_report.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/patients/demographics": {
         parameters: {
             query?: never;
@@ -37677,6 +37910,244 @@ export interface paths {
                 query: {
                     from: string;
                     to: string;
+                    scope?: "current" | "all" | "pick";
+                    branchIds?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tệp .xlsx */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền clinical_report.read hoặc company_report.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/clinical/season": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mùa bệnh — lượt khám theo nhóm bệnh ICD-10 (hoặc từng mã) và từng tháng, so cùng kỳ năm trước, lọc theo nhóm tuổi (#352) (quyền clinical_report.read, #287; scope=all|pick cần thêm company_report.read) */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                    ageGroup?: "ALL" | "UNDER_16Y" | "UNDER_2M" | "M2_TO_12M" | "Y1_TO_6Y" | "Y6_TO_12Y" | "Y12_TO_16Y" | "FROM_16Y";
+                    groupBy?: "BLOCK" | "CODE";
+                    scope?: "current" | "all" | "pick";
+                    branchIds?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                generatedAt: string;
+                                from: string;
+                                to: string;
+                                branchCount: number;
+                                /** @enum {string} */
+                                ageGroup: "ALL" | "UNDER_16Y" | "UNDER_2M" | "M2_TO_12M" | "Y1_TO_6Y" | "Y6_TO_12Y" | "Y12_TO_16Y" | "FROM_16Y";
+                                /** @enum {string} */
+                                groupBy: "BLOCK" | "CODE";
+                                months: string[];
+                                previous: {
+                                    from: string;
+                                    to: string;
+                                    /** @enum {string} */
+                                    state: "FULL" | "PARTIAL" | "NONE";
+                                    firstVisitDate: string | null;
+                                };
+                                summary: {
+                                    visits: number;
+                                    previousVisits: number | null;
+                                    changePercent: number | null;
+                                    withoutDiagnosis: number;
+                                    peakMonth: {
+                                        month: string;
+                                        visits: number;
+                                    } | null;
+                                    topGroup: {
+                                        name: string;
+                                        percent: number | null;
+                                    } | null;
+                                    fastestGroup: {
+                                        name: string;
+                                        changePercent: number;
+                                    } | null;
+                                };
+                                rows: {
+                                    code: string;
+                                    name: string;
+                                    months: number[];
+                                    previousMonths: number[] | null;
+                                    total: number;
+                                    previousTotal: number | null;
+                                    changePercent: number | null;
+                                }[];
+                                other: {
+                                    groupCount: number;
+                                    months: number[];
+                                    previousMonths: number[] | null;
+                                    total: number;
+                                    previousTotal: number | null;
+                                    changePercent: number | null;
+                                } | null;
+                                totals: {
+                                    months: number[];
+                                    previousMonths: number[] | null;
+                                    total: number;
+                                    previousTotal: number | null;
+                                    changePercent: number | null;
+                                };
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Tham số không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền clinical_report.read hoặc company_report.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chi nhánh không thuộc công ty */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/clinical/season/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Xuất Excel Mùa bệnh (cùng tham số và số liệu với màn hình; ghi nhật ký kiểm toán) */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                    ageGroup?: "ALL" | "UNDER_16Y" | "UNDER_2M" | "M2_TO_12M" | "Y1_TO_6Y" | "Y6_TO_12Y" | "Y12_TO_16Y" | "FROM_16Y";
+                    groupBy?: "BLOCK" | "CODE";
                     scope?: "current" | "all" | "pick";
                     branchIds?: string;
                 };

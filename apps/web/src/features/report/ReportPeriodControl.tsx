@@ -7,8 +7,8 @@ import type { ReportPeriodState } from './useReportPeriod';
  * Bộ chọn "Kỳ" DÙNG CHUNG cho báo cáo điều hành (mockup đã duyệt 05/11/2026): các nút kỳ có sẵn; chọn "Tuỳ chọn" thì hiện thêm hai ô ngày. `kinds` là các kỳ báo cáo đó cho phép
  * (ví dụ Giờ cao điểm chỉ có Tháng này / Tháng trước / Quý / Tuỳ chọn).
  */
-export function ReportPeriodControl({ period, kinds }: { period: ReportPeriodState; kinds: readonly PeriodKind[] }) {
-  const items = kinds.map((id) => ({ id, label: periodLabel(id, period.today) }));
+export function ReportPeriodControl({ period, kinds, labels }: { period: ReportPeriodState; kinds: readonly PeriodKind[]; /** Nhãn riêng thay nhãn mặc định của kỳ (ví dụ "Năm nay"). */ labels?: Partial<Record<PeriodKind, string>> }) {
+  const items = kinds.map((id) => ({ id, label: labels?.[id] ?? periodLabel(id, period.today) }));
   return (
     <>
       <div className="flex flex-col gap-1.5">

@@ -123,6 +123,8 @@ export * from './doctor-shift/pending-closure';
 export * from './technical-service-import/parse-cells';
 export * from './report/patient-report-math';
 export * from './report/clinical-report-math';
+export * from './report/clinical-season-math';
+export * from './report/patient-return-math';
 export * from './report/quality-report-math';
 export * from './report/vaccination-report-math';
 export * from './vaccine/vaccine-plan';

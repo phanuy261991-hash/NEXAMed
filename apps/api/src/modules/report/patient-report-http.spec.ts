@@ -201,8 +201,8 @@ describe('HTTP e2e — Bệnh nhân (/api/v1/reports/patients)', () => {
   });
 
   describe('phân quyền và kiểm tra đầu vào', () => {
-    it('chưa đăng nhập → 401; lễ tân và bác sĩ → 403; quản trị và vai trò có patient_report.read → 200, cho cả 3 báo cáo', async () => {
-      for (const path of ['new-returning', 'demographics', 'not-returning']) {
+    it('chưa đăng nhập → 401; lễ tân và bác sĩ → 403; quản trị và vai trò có patient_report.read → 200, cho cả 4 báo cáo', async () => {
+      for (const path of ['new-returning', 'return-rate', 'demographics', 'not-returning']) {
         expect((await http().get(`/api/v1/reports/patients/${path}?${SEP}`)).status, path).toBe(401);
         expect((await get(receptionistToken, path)).status, path).toBe(403);
         expect((await get(doctorToken, path)).status, path).toBe(403);
@@ -213,7 +213,7 @@ describe('HTTP e2e — Bệnh nhân (/api/v1/reports/patients)', () => {
 
     it('khoảng ngày sai → lỗi kiểm tra đầu vào, không phải 500', async () => {
       for (const q of ['from=2026-09-30&to=2026-09-01', 'from=2025-01-01&to=2026-09-01', 'from=2026-02-31&to=2026-03-01', 'from=2026-09-01']) {
-        for (const path of ['new-returning', 'demographics', 'not-returning']) expect([400, 422], `${path} ${q}`).toContain((await get(adminToken, path, q)).status);
+        for (const path of ['new-returning', 'return-rate', 'demographics', 'not-returning']) expect([400, 422], `${path} ${q}`).toContain((await get(adminToken, path, q)).status);
       }
     });
   });
@@ -245,6 +245,83 @@ describe('HTTP e2e — Bệnh nhân (/api/v1/reports/patients)', () => {
       const d = (await get(adminToken, 'new-returning', 'from=2026-01-01&to=2026-01-31')).body.data;
       expect(d.summary).toEqual({ patients: 0, newPatients: 0, returningPatients: 0, visits: 0, visitsPerPatient: null, returningPercent: null });
       expect(d.frequency.every((f: { patients: number }) => f.patients === 0)).toBe(true);
+    });
+  });
+
+  describe('Tỷ lệ quay lại (#352)', () => {
+    // Kỳ 11/2025 riêng cho nhóm ca này (không đụng dữ liệu tháng 9 ở trên), đã đủ 30/90/180/365 ngày hay chưa tuỳ mốc nên chỉ dùng 30 và 90 ngày.
+    const NOV = 'from=2025-11-01&to=2025-11-30';
+    const rate = async (query: string, token = adminToken) => {
+      const res = await get(token, 'return-rate', query);
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      return res.body.data;
+    };
+
+    beforeAll(async () => {
+      const patient = (key: string, dob: string) => makePatient(key, { gender: 'male', dob });
+      // R1: sinh 10/09/2025, khám đầu 10/11 (đúng 2 tháng), hẹn 20/11, đến 23/11 (lệch 3 ngày) → theo hẹn.
+      const r1 = await patient('R1', '2025-09-10');
+      await makeFollowUp(await makeEncounter(r1, { at: at('2025-11-10', '09:00') }), '2025-11-20');
+      await makeEncounter(r1, { at: at('2025-11-23', '09:00') });
+      // R2: hẹn 20/11 nhưng đến 24/11 (lệch 4 ngày) → tự quay lại. Lượt đến ở CHI NHÁNH KHÁC vẫn là quay lại.
+      const r2 = await patient('R2', '2020-01-01');
+      await makeFollowUp(await makeEncounter(r2, { at: at('2025-11-10', '09:00') }), '2025-11-20');
+      await makeEncounter(r2, { at: at('2025-11-24', '09:00'), branchId: branchB });
+      // R3: hai lượt trong CÙNG ngày rồi không đến nữa → không phải quay lại.
+      const r3 = await patient('R3', '2020-01-01');
+      await makeEncounter(r3, { at: at('2025-11-12', '08:00') });
+      await makeEncounter(r3, { at: at('2025-11-12', '15:00') });
+      // R4: đến đúng ngày thứ 30, lúc 23:50 giờ Việt Nam → trong 30 ngày.
+      const r4 = await patient('R4', '1980-01-01');
+      await makeEncounter(r4, { at: at('2025-11-05', '09:00') });
+      await makeEncounter(r4, { at: at('2025-12-05', '23:50') });
+      // R5: đến ngày thứ 31, lúc 00:10 → ngoài 30 ngày nhưng trong 90 ngày. Kế hoạch tái khám CHƯA KÝ nên là tự quay lại.
+      const r5 = await patient('R5', '1980-01-01');
+      await makeFollowUp(await makeEncounter(r5, { at: at('2025-11-05', '09:00') }), '2025-12-06', { signed: false });
+      await makeEncounter(r5, { at: at('2025-12-06', '00:10') });
+      // R6: lượt sau đã HUỶ → không quay lại.
+      const r6 = await patient('R6', '1980-01-01');
+      await makeEncounter(r6, { at: at('2025-11-06', '09:00') });
+      await makeEncounter(r6, { at: at('2025-11-16', '09:00'), status: 'CANCELLED' });
+    });
+
+    it('mỗi bệnh nhân một lần từ lượt đầu; trong 30 ngày tính cả ngày thứ 30; theo hẹn khi lệch không quá 3 ngày', async () => {
+      const d = await rate(`${NOV}&windowDays=30`);
+      // Quay lại: R1 (theo hẹn), R2, R4.
+      expect(d.summary).toEqual({ patients: 6, matured: 6, returned: 3, scheduled: 1, self: 2, returnedPercent: 50, scheduledPercent: 16.7, selfPercent: 33.3 });
+      expect(d.byMonth).toEqual([{ month: '2025-11', ...d.summary }]);
+      const wide = await rate(NOV);
+      expect(wide.windowDays).toBe(90);
+      expect(wide.summary).toMatchObject({ returned: 4, scheduled: 1, self: 3 });
+    });
+
+    it('tuổi ở lượt khám đầu: tròn 2 tháng đúng ngày khám là nhóm "2 đến dưới 12 tháng"; lọc nhóm tuổi', async () => {
+      const d = await rate(`${NOV}&windowDays=30`);
+      expect(d.byAge.map((a: { name: string; patients: number }) => [a.name, a.patients])).toEqual([['2 đến dưới 12 tháng', 1], ['1 đến dưới 6 tuổi', 2], ['Từ 16 tuổi', 3]]);
+      expect((await rate(`${NOV}&windowDays=30&ageGroup=UNDER_16Y`)).summary).toMatchObject({ patients: 3, returned: 2 });
+      expect((await rate(`${NOV}&ageGroup=UNDER_2M`)).summary).toMatchObject({ patients: 0, matured: 0, returnedPercent: null });
+    });
+
+    it('chưa trọn số ngày theo dõi → nằm ngoài mẫu số dù đã khám lại', async () => {
+      const shift = (days: number) => getVietnamDateString(new Date(vietnamDayStartUtc(today).getTime() + days * 86_400_000 + 3_600_000));
+      const visit = async (key: string, first: string, again: string) => {
+        const id = await makePatient(key, { gender: 'male', dob: '1980-01-01' });
+        await makeEncounter(id, { at: at(first, '09:00'), branchId: branchB });
+        await makeEncounter(id, { at: at(again, '09:00'), branchId: branchB });
+      };
+      await visit('R7', shift(-30), shift(-20)); // hôm nay đúng ngày thứ 30, chưa hết ngày
+      await visit('R8', shift(-31), shift(-20)); // đã qua trọn 30 ngày
+      const d = await rate(`from=${shift(-31)}&to=${shift(-30)}&windowDays=30&scope=pick&branchIds=${branchB}`);
+      expect(d.summary).toMatchObject({ patients: 2, matured: 1, returned: 1 });
+    });
+
+    it('cô lập chi nhánh và công ty; số ngày hoặc nhóm tuổi lạ bị từ chối', async () => {
+      const onlyB = await rate(`${NOV}&scope=pick&branchIds=${branchB}`);
+      // Chi nhánh B trong tháng 11 chỉ có lượt 24/11 của R2: là lượt đầu trong phạm vi, sau đó không khám lại.
+      expect(onlyB.summary).toMatchObject({ patients: 1, returned: 0 });
+      expect((await rate(NOV, tenantBAdminToken))).toMatchObject({ summary: { patients: 0, matured: 0 }, byAge: [], byDisease: [], diseaseGroupCount: 0 });
+      expect((await get(tenantBAdminToken, 'return-rate', `${NOV}&scope=pick&branchIds=${branchA}`)).status).toBe(404);
+      for (const bad of ['windowDays=45', 'windowDays=abc', 'ageGroup=TRE_EM']) expect([400, 422], bad).toContain((await get(adminToken, 'return-rate', `${NOV}&${bad}`)).status);
     });
   });
 
@@ -321,7 +398,7 @@ describe('HTTP e2e — Bệnh nhân (/api/v1/reports/patients)', () => {
     });
 
     it('thiếu company_report.read: scope=all và scope=pick đều 403 dù tự gửi tham số', async () => {
-      for (const path of ['new-returning', 'demographics', 'not-returning']) {
+      for (const path of ['new-returning', 'return-rate', 'demographics', 'not-returning']) {
         expect((await get(viewerToken, path, `${SEP}&scope=all`)).status, path).toBe(403);
         expect((await get(viewerToken, path, `${SEP}&scope=pick&branchIds=${branchB}`)).status, path).toBe(403);
       }
@@ -350,9 +427,10 @@ describe('HTTP e2e — Bệnh nhân (/api/v1/reports/patients)', () => {
       return { names: wb.worksheets.map((s) => s.name), text };
     }
 
-    it('3 báo cáo xuất được, tên sheet đúng, số khớp màn hình', async () => {
+    it('4 báo cáo xuất được, tên sheet đúng, số khớp màn hình', async () => {
       const cases: Array<[string, string, string[]]> = [
         ['new-returning', 'Bệnh nhân mới và cũ', ['09/2026', 'Từ 4 lượt', 'Trên 1 năm']],
+        ['return-rate', 'Tỷ lệ quay lại', ['Đủ 90 ngày', 'THEO NHÓM TUỔI', 'THEO BỆNH CỦA LƯỢT KHÁM ĐẦU', '09/2026']],
         ['demographics', 'Tuổi, giới và địa bàn', ['Tỉnh Thử A', 'Phường Thử A1', '31–45 tuổi']],
         ['not-returning', 'Bệnh nhân không quay lại', [code.P9!, code.P3!, code.P4!, 'Bệnh nhân không tái khám', 'Chưa nhắc']],
       ];

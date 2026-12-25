@@ -58,11 +58,13 @@ export interface SpecialtyCapabilities {
   weightStepGram: number;
   /** Biểu đồ tăng trưởng WHO (tab "Tăng trưởng", khung ở màn khám, Z-score ở hộp sinh hiệu) cho bệnh nhân từ 19 tuổi trở xuống. */
   growthChart: boolean;
+  /** Báo cáo có bộ lọc nhóm tuổi (Mùa bệnh, Tỷ lệ quay lại) mở sẵn "Dưới 16 tuổi"; không có thì mở "Mọi tuổi". */
+  childReports: boolean;
 }
 
 const SPECIALTY_CAPABILITIES: Record<SpecialtyId, SpecialtyCapabilities> = {
-  general: { headCircumference: false, birthHistory: false, weightStepGram: 100, growthChart: false },
-  pediatric: { headCircumference: true, birthHistory: true, weightStepGram: 10, growthChart: true },
+  general: { headCircumference: false, birthHistory: false, weightStepGram: 100, growthChart: false, childReports: false },
+  pediatric: { headCircumference: true, birthHistory: true, weightStepGram: 10, growthChart: true, childReports: true },
 };
 
 /** Tuổi tối đa (năm, không gồm) còn nhập vòng đầu ở loại Nhi — từ mốc này trở lên ô bị ẩn. */
@@ -78,6 +80,7 @@ export function specialtyCapabilities(enabled: readonly string[]): SpecialtyCapa
     result.headCircumference ||= caps.headCircumference;
     result.birthHistory ||= caps.birthHistory;
     result.growthChart ||= caps.growthChart;
+    result.childReports ||= caps.childReports;
     result.weightStepGram = Math.min(result.weightStepGram, caps.weightStepGram);
   }
   return result;

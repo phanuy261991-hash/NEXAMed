@@ -1,8 +1,9 @@
-import type { PatientDemographicsReport, PatientNewReturningReport, PatientNotReturningReport } from '@nexamed/shared';
+import type { PatientDemographicsReport, PatientNewReturningReport, PatientNotReturningReport, PatientReturnGroupRow, PatientReturnRateReport } from '@nexamed/shared';
 import { formatDobDisplay } from '../../../shared/format/date';
 import type { ReportPrintSpec } from '../../../shared/print/report-print-spec';
 import { formatPercent } from '../operations/operations-model';
-import { formatDecimal, formatMonth, reminderLabel, shareOf } from './patients-model';
+import { REPORT_AGE_GROUP_LABEL } from '../report-age-group';
+import { RETURN_SCHEDULED_TOLERANCE_DAYS, formatDecimal, formatMonth, reminderLabel, shareOf } from './patients-model';
 
 /**
  * Hàm THUẦN đổi báo cáo Bệnh nhân (đã tải trên màn hình) thành bản in A4 (docs/DECISIONS.md #287: mọi báo cáo phải in được trực tiếp). Không gọi API; `ReportTablePrintView` vẽ ra giấy qua loại
@@ -44,6 +45,33 @@ export function buildPatientNewReturningPrintSpec(report: PatientNewReturningRep
         title: 'Bệnh nhân cũ: quay lại sau',
         columns: [{ header: 'Khoảng' }, { header: 'Số bệnh nhân', align: 'right' }, { header: 'Tỉ lệ', align: 'right' }],
         rows: report.gap.map((g) => [g.label, n(g.patients), formatPercent(shareOf(g.patients, s.returningPatients))]),
+      },
+    ],
+  };
+}
+
+/** Tỷ lệ quay lại (#352). */
+export function buildPatientReturnRatePrintSpec(report: PatientReturnRateReport, ctx: PatientPrintContext): ReportPrintSpec {
+  const s = report.summary;
+  const days = report.windowDays;
+  const right = (header: string) => ({ header, align: 'right' as const });
+  const columns = (first: string) => [{ header: first }, right('Bệnh nhân'), right(`Đủ ${days} ngày`), right('Quay lại'), right('Tỷ lệ'), right('Theo hẹn'), right('Tự quay lại')];
+  const cells = (r: Omit<PatientReturnGroupRow, 'code' | 'name'>) => [n(r.patients), n(r.matured), n(r.returned), formatPercent(r.returnedPercent), n(r.scheduled), n(r.self)];
+  return {
+    title: 'Tỷ lệ quay lại',
+    subtitleLines: [...subtitle(ctx), `Nhóm tuổi: ${REPORT_AGE_GROUP_LABEL[report.ageGroup]} · Quay lại trong ${days} ngày`],
+    infoLines: [
+      `Bệnh nhân có khám: ${n(s.patients)} · Đủ ${days} ngày theo dõi: ${n(s.matured)} · Quay lại: ${n(s.returned)} (${formatPercent(s.returnedPercent)}) · Tự quay lại: ${n(s.self)} (${formatPercent(s.selfPercent)}) · Theo hẹn: ${n(s.scheduled)} (${formatPercent(s.scheduledPercent)})`,
+      `Mỗi bệnh nhân tính một lần từ lượt khám đầu tiên trong kỳ; người chưa đủ ${days} ngày không nằm trong tỷ lệ. Theo hẹn: đến trong khoảng ${RETURN_SCHEDULED_TOLERANCE_DAYS} ngày trước hoặc sau ngày hẹn tái khám.`,
+    ],
+    sections: [
+      { title: 'Theo tháng của lượt khám đầu', columns: columns('Tháng'), rows: report.byMonth.map((m) => [formatMonth(m.month), ...cells(m)]), totalRows: [['Cộng', ...cells(s)]] },
+      { title: 'Theo nhóm tuổi', columns: columns('Nhóm tuổi'), rows: report.byAge.map((r) => [r.name, ...cells(r)]), emptyText: 'Chưa có dữ liệu.' },
+      {
+        title: `Theo bệnh của lượt khám đầu${report.diseaseGroupCount > report.byDisease.length ? ` (${report.byDisease.length} nhóm nhiều nhất)` : ''}`,
+        columns: columns('Nhóm bệnh'),
+        rows: report.byDisease.map((r) => [`${r.name} (${r.code})`, ...cells(r)]),
+        emptyText: 'Chưa có lượt khám đầu nào ghi chẩn đoán.',
       },
     ],
   };

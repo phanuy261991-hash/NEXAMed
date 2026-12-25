@@ -1,4 +1,4 @@
-import type { ClinicalDiagnosisReport, ClinicalParaclinicalReport } from '@nexamed/shared';
+import type { ClinicalDiagnosisReport, ClinicalParaclinicalReport, ClinicalSeasonGroupBy, ClinicalSeasonReport, ReportAgeGroup } from '@nexamed/shared';
 import { downloadFile, getApiClient, unwrap } from '../../../shared/api/client';
 import { toQueryString, toReportScopeApiQuery } from '../../branch/report-scope';
 import type { OperationsPeriodParams } from '../operations/operations.api';
@@ -12,6 +12,22 @@ function query(p: ClinicalPeriodParams) {
 
 export async function getClinicalDiagnoses(p: ClinicalPeriodParams): Promise<ClinicalDiagnosisReport> {
   return unwrap(await getApiClient().GET('/api/v1/reports/clinical/diagnoses', { params: { query: query(p) } })) as ClinicalDiagnosisReport;
+}
+
+/** Mùa bệnh (#352): thêm nhóm tuổi và cách gom. */
+export interface ClinicalSeasonParams extends ClinicalPeriodParams {
+  ageGroup: ReportAgeGroup;
+  groupBy: ClinicalSeasonGroupBy;
+}
+
+const seasonQuery = (p: ClinicalSeasonParams) => ({ ...query(p), ageGroup: p.ageGroup, groupBy: p.groupBy });
+
+export async function getClinicalSeason(p: ClinicalSeasonParams): Promise<ClinicalSeasonReport> {
+  return unwrap(await getApiClient().GET('/api/v1/reports/clinical/season', { params: { query: seasonQuery(p) } })) as ClinicalSeasonReport;
+}
+
+export async function exportClinicalSeasonExcel(p: ClinicalSeasonParams): Promise<void> {
+  await downloadFile(`/api/v1/reports/clinical/season/export?${toQueryString(seasonQuery(p))}`, `mua-benh-${p.from}-${p.to}.xlsx`);
 }
 
 export async function getClinicalParaclinical(p: ClinicalPeriodParams): Promise<ClinicalParaclinicalReport> {

@@ -1,14 +1,30 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
-import { DOCTOR_DIRECTORY_PORT, diffDateStrings, isValidDateString, minutesBetween, summarizeCls, summarizeDiagnoses, vietnamDateRangeHalfOpenUtc, type DoctorDirectoryPort } from '@nexamed/core';
+import {
+  DOCTOR_DIRECTORY_PORT,
+  buildSeasonTable,
+  diffDateStrings,
+  isValidDateString,
+  listMonthKeys,
+  minutesBetween,
+  sameDateLastYear,
+  seasonPreviousState,
+  summarizeCls,
+  summarizeDiagnoses,
+  vietnamDateRangeHalfOpenUtc,
+  type DoctorDirectoryPort,
+} from '@nexamed/core';
 import {
   CLINICAL_CHAPTER_LIST_LIMIT,
   CLINICAL_DIAGNOSIS_LIST_LIMIT,
   CLINICAL_OVERDUE_LIST_LIMIT,
+  CLINICAL_SEASON_MIN_PREVIOUS,
   CLINICAL_TOP_SERVICE_LIMIT,
   REVENUE_MAX_RANGE_DAYS,
   type ClinicalDiagnosisReport,
   type ClinicalParaclinicalReport,
   type ClinicalReportQuery,
+  type ClinicalSeasonQuery,
+  type ClinicalSeasonReport,
 } from '@nexamed/shared';
 import { ReportBranchScopeService, type ReportBranchScope } from '../../common/report-branch-scope.service';
 import { buildReportExportContext, writeReportExportAudit } from '../../common/report-export-support';
@@ -24,7 +40,7 @@ interface Actor {
 }
 
 /**
- * Trang báo cáo "Chuyên môn" (docs/DECISIONS.md #287): Cơ cấu chẩn đoán ICD-10 và Cận lâm sàng (tab "Dịch vụ đã dùng" dẫn sang báo cáo Doanh thu, không có route riêng ở đây). Quyền
+ * Trang báo cáo "Chuyên môn" (docs/DECISIONS.md #287, #352): Cơ cấu chẩn đoán ICD-10, Mùa bệnh và Cận lâm sàng (tab "Dịch vụ đã dùng" dẫn sang báo cáo Doanh thu, không có route riêng ở đây). Quyền
  * `clinical_report.read` (mặc định chỉ quản lý phòng khám). Phạm vi chi nhánh từ `ReportBranchScopeService` (#235: `all`/`pick` cần `company_report.read`, id lạ → 404). Một request = MỘT
  * transaction: phạm vi, tên phòng khám và người xuất đọc qua service/port TRƯỚC khi mở transaction (các port tự mở kết nối riêng, #264). Ngày theo lịch Việt Nam.
  */
@@ -63,6 +79,27 @@ export class ClinicalReportService {
     }));
     const { summary, rows, chapters } = summarizeDiagnoses({ ...data.totals, rows: data.rows, chapters: data.chapters });
     return { report: { ...this.header(scope, query, now), summary, rows, chapters }, scope };
+  }
+
+  // ---- Mùa bệnh (#352) ----
+
+  /** `rowLimit`: số nhóm hiện riêng (màn hình, bản in); `null` = đủ mọi nhóm (Excel). */
+  async getSeason(actor: Actor, query: ClinicalSeasonQuery, rowLimit: number | null, now: Date = new Date()): Promise<{ report: ClinicalSeasonReport; scope: ReportBranchScope }> {
+    const { period, scope } = await this.resolve(actor, query);
+    const [previousFrom, previousTo] = [sameDateLastYear(query.from), sameDateLastYear(query.to)];
+    const window = vietnamDateRangeHalfOpenUtc(previousFrom, previousTo);
+    const previousPeriod: ClinicalPeriod = { ...period, start: window.startUtc, end: window.endUtc };
+    const data = await this.unitOfWork.runInTenantScope(actor.tenantId, async (tx) => ({
+      current: await this.repository.seasonRows(tx, period, query.ageGroup, query.groupBy),
+      previous: await this.repository.seasonRows(tx, previousPeriod, query.ageGroup, query.groupBy),
+      withoutDiagnosis: await this.repository.seasonWithoutDiagnosis(tx, period, query.ageGroup),
+      firstVisitDate: await this.repository.firstCompletedVisitDate(tx, actor.tenantId, period.branchIds),
+    }));
+    const months = listMonthKeys(query.from, query.to);
+    const previousState = seasonPreviousState(previousFrom, previousTo, data.firstVisitDate);
+    const table = buildSeasonTable({ months, current: data.current, previous: data.previous, previousState, withoutDiagnosis: data.withoutDiagnosis, limit: rowLimit, minPrevious: CLINICAL_SEASON_MIN_PREVIOUS });
+    const previous = { from: previousFrom, to: previousTo, state: previousState, firstVisitDate: data.firstVisitDate };
+    return { report: { ...this.header(scope, query, now), ageGroup: query.ageGroup, groupBy: query.groupBy, months, previous, ...table }, scope };
   }
 
   // ---- Cận lâm sàng ----

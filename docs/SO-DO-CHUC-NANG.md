@@ -329,8 +329,8 @@ Menu: Báo cáo › Trung tâm báo cáo (`/reports`). Mọi báo cáo đều xu
 | BC-01 | Báo cáo ngày (`/reports/daily`) | Lượt khám, tiền thu theo phương thức, phiếu chưa thu, các ca | |
 | BC-02 | Doanh thu (`/reports/revenue`) | Theo kỳ; theo nhóm và dịch vụ; theo phương thức; phiếu chưa thu; theo thu ngân và chốt ca | |
 | BC-03 | Bác sĩ (`/reports/doctors`) | Hiệu suất; cơ cấu kê đơn và chỉ định; giờ làm việc. Xem được số của mọi bác sĩ nên mặc định chỉ quản lý có quyền | |
-| BC-04 | Bệnh nhân (`/reports/patients`) | Mới và cũ; tuổi, giới, địa bàn; không quay lại | |
-| BC-05 | Chuyên môn (`/reports/clinical`) | Cơ cấu chẩn đoán ICD-10; cận lâm sàng | |
+| BC-04 | Bệnh nhân (`/reports/patients`) | Mới và cũ; tuổi, giới, địa bàn; không quay lại; tỷ lệ quay lại trong 30 đến 365 ngày, tách theo hẹn và tự quay lại | |
+| BC-05 | Chuyên môn (`/reports/clinical`) | Cơ cấu chẩn đoán ICD-10; mùa bệnh theo tháng, so cùng kỳ năm trước; cận lâm sàng | |
 | BC-06 | Tiêm chủng (`/reports/vaccination`) | Mũi đã tiêm; sổ tiêm chi tiết; không tiêm và phản ứng; gói và mũi đến hạn | Gói Tiêm chủng |
 | BC-07 | Thuốc và vật tư (`/reports/pharmacy`, `/reports/service-consumption`) | Đã phát; lãi gộp; thuốc kiểm soát đặc biệt; chi phí vật tư theo dịch vụ, khách, vật tư, chi nhánh | |
 | BC-08 | Toàn hệ thống (`/reports/system`) | So sánh chi nhánh; xếp hạng; tổng hợp tháng; khám chéo chi nhánh | Quyền toàn công ty |
@@ -425,11 +425,11 @@ Hai thứ này khác nhau: **gói** áp cho cả công ty và là thứ tính ti
 |---|---|---|
 | Gói Tiêm chủng & vắc-xin | Trình cài đặt, hoặc Khu quản trị nền tảng với SaaS | Cả nhóm TC, BC-06 |
 | Loại Đa khoa | Mặc định của chi nhánh | Không thêm |
-| Loại Nhi khoa | Cấu hình chi nhánh | BN-11, BN-12, vòng đầu ở TN-05, cân nặng nhập tới 10 g |
+| Loại Nhi khoa | Cấu hình chi nhánh | BN-11, BN-12, vòng đầu ở TN-05, cân nặng nhập tới 10 g, báo cáo mùa bệnh và tỷ lệ quay lại mở sẵn "Dưới 16 tuổi" |
 
 ## 6. Giới hạn hiện tại
 
-**Có trong mã nguồn nhưng chưa có ở bản đã giao `0.10.3`:** BC-06 (báo cáo Tiêm chủng), TC-10 (kế hoạch vắc-xin), màn thu tiền mới có thu gộp và phím tắt (TH-01, TH-02), bệnh án in đúng mẫu Bộ Y tế (BN-09), phiếu hướng dẫn dùng thuốc (KD-11), kiểu bảng danh sách mới.
+**Có trong mã nguồn nhưng chưa có ở bản đã giao `0.10.3`:** BC-06 (báo cáo Tiêm chủng), TC-10 (kế hoạch vắc-xin), màn thu tiền mới có thu gộp và phím tắt (TH-01, TH-02), bệnh án in đúng mẫu Bộ Y tế (BN-09), phiếu hướng dẫn dùng thuốc (KD-11), tab "Tỷ lệ quay lại" (BC-04) và "Mùa bệnh" (BC-05), kiểu bảng danh sách mới.
 
 **Phần mềm chưa làm:**
 

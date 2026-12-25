@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { withReportScope } from './branch';
+import { reportAgeGroupSchema } from './report-age-group';
 
 /**
  * Trang báo cáo "Chuyên môn" (docs/DECISIONS.md #287, danh mục báo cáo đã duyệt 05/11/2026): Cơ cấu chẩn đoán ICD-10, Dịch vụ đã dùng (dẫn sang báo cáo Doanh thu "Theo nhóm và dịch vụ" — cùng
@@ -136,3 +137,63 @@ export type ClinicalParaclinicalReport = z.infer<typeof clinicalParaclinicalRepo
 
 export const CLINICAL_TOP_SERVICE_LIMIT = 15;
 export const CLINICAL_OVERDUE_LIST_LIMIT = 50;
+
+// ---- Mùa bệnh (gói Nhi N7, docs/DECISIONS.md #352) ----
+
+/** Gom theo khối ICD-10 của Bộ Y tế (`BLOCK`, ví dụ J00-J06) hoặc từng mã bệnh (`CODE`). */
+export const clinicalSeasonGroupBySchema = z.enum(['BLOCK', 'CODE']);
+export type ClinicalSeasonGroupBy = z.infer<typeof clinicalSeasonGroupBySchema>;
+
+export const clinicalSeasonQuerySchema = withReportScope({ from: isoDate, to: isoDate, ageGroup: reportAgeGroupSchema.default('ALL'), groupBy: clinicalSeasonGroupBySchema.default('BLOCK') });
+export type ClinicalSeasonQuery = z.infer<typeof clinicalSeasonQuerySchema>;
+
+const seasonCounts = {
+  /** Lượt khám từng tháng, cùng thứ tự `months` của báo cáo. */
+  months: z.array(count),
+  /** Cùng kỳ năm trước, cùng vị trí với `months`; `null` khi chưa có số liệu năm trước. */
+  previousMonths: z.array(count).nullable(),
+  total: count,
+  previousTotal: count.nullable(),
+  /** Thay đổi so với cùng kỳ (%); `null` khi năm trước chưa có, chưa đủ kỳ hoặc bằng 0. */
+  changePercent: percent,
+};
+
+export const clinicalSeasonRowSchema = z.object({ code: z.string(), name: z.string(), ...seasonCounts });
+export type ClinicalSeasonRow = z.infer<typeof clinicalSeasonRowSchema>;
+
+export const clinicalSeasonReportSchema = z.object({
+  ...headerFields,
+  ageGroup: reportAgeGroupSchema,
+  groupBy: clinicalSeasonGroupBySchema,
+  /** Các tháng `YYYY-MM` của kỳ, theo lịch Việt Nam. */
+  months: z.array(z.string()),
+  previous: z.object({
+    from: isoDate,
+    to: isoDate,
+    /** `FULL` so sánh được; `PARTIAL` phòng khám bắt đầu có lượt khám giữa cùng kỳ (không tính % thay đổi); `NONE` chưa có số liệu năm trước. */
+    state: z.enum(['FULL', 'PARTIAL', 'NONE']),
+    /** Ngày có lượt khám hoàn tất đầu tiên trong phạm vi chi nhánh; `null` khi chưa có lượt nào. */
+    firstVisitDate: isoDate.nullable(),
+  }),
+  summary: z.object({
+    /** Lượt đã hoàn tất có chẩn đoán chính, đúng nhóm tuổi. */
+    visits: count,
+    previousVisits: count.nullable(),
+    changePercent: percent,
+    /** Lượt đã hoàn tất chưa ghi chẩn đoán chính: không nằm trong bảng. */
+    withoutDiagnosis: count,
+    peakMonth: z.object({ month: z.string(), visits: count }).nullable(),
+    topGroup: z.object({ name: z.string(), percent: percent }).nullable(),
+    /** Nhóm tăng nhiều nhất so với cùng kỳ, chỉ xét nhóm có từ `CLINICAL_SEASON_MIN_PREVIOUS` lượt ở cùng kỳ. */
+    fastestGroup: z.object({ name: z.string(), changePercent: z.number() }).nullable(),
+  }),
+  /** Nhiều lượt nhất trước; màn hình và bản in lấy `CLINICAL_SEASON_ROW_LIMIT` nhóm, Excel lấy đủ. */
+  rows: z.array(clinicalSeasonRowSchema),
+  /** Các nhóm còn lại gộp một dòng; `null` khi `rows` đã đủ. */
+  other: z.object({ groupCount: count, ...seasonCounts }).nullable(),
+  totals: z.object(seasonCounts),
+});
+export type ClinicalSeasonReport = z.infer<typeof clinicalSeasonReportSchema>;
+
+export const CLINICAL_SEASON_ROW_LIMIT = 8;
+export const CLINICAL_SEASON_MIN_PREVIOUS = 10;

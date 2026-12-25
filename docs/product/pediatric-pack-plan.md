@@ -70,7 +70,7 @@ Nguồn: tài liệu chức năng phần mềm nhi khoa + Z-score do chủ dự 
 - Mùa bệnh: số lượt khám của bệnh nhi theo tháng và nhóm chẩn đoán ICD-10, so cùng kỳ năm trước, lọc theo nhóm tuổi. Tỷ lệ quay lại: số bệnh nhi khám lại trong một khoảng ngày trên tổng bệnh nhi đã khám.
 - Mở rộng các báo cáo đã có ("Cơ cấu chẩn đoán ICD-10", "Bệnh nhân mới và cũ", "Bệnh nhân không quay lại"), không viết lại. Theo chi nhánh; xem gộp cần `company_report.read`. Có Excel và In.
 - **Chủ dự án chốt (25/12/2026)**: hai tab mới trong trang có sẵn ("Mùa bệnh" ở Chuyên môn, "Tỷ lệ quay lại" ở Bệnh nhân), dùng quyền của hai trang đó; mọi phòng khám xem được, có lọc nhóm tuổi (chi nhánh Nhi mở sẵn "Dưới 16 tuổi"); "quay lại" chọn 30/90/180/365 ngày, mặc định 90; lượt theo hẹn có tính nhưng tách riêng với tự quay lại.
-- Mockup (chờ duyệt): https://claude.ai/artifact/LVriGjdo74E7gs4Mucc9cX. Chờ chốt cùng mockup: gom theo khối ICD-10; "theo hẹn" là đến trong khoảng 3 ngày trước hoặc sau ngày hẹn.
+- **XONG 25/12/2026** (#352). Mockup đã duyệt: https://claude.ai/artifact/LVriGjdo74E7gs4Mucc9cX. Gom theo khối ICD-10, đổi được sang từng mã; "theo hẹn" là đến trong khoảng 3 ngày trước hoặc sau ngày hẹn.
 
 **N8 — Phiếu hướng dẫn dùng thuốc cỡ chữ lớn cho phụ huynh** (24/12/2026, #347)
 - Bản in từ đơn đã kê: tên thuốc, mỗi lần bao nhiêu, giờ uống theo buổi, số ngày, lời dặn. Không phải đơn thuốc và không thay đơn thuốc; không thêm dữ liệu lâm sàng mới, liều lấy nguyên từ đơn. Đi qua Quản lý mẫu in. Theo chi nhánh như đơn thuốc.
@@ -85,7 +85,7 @@ Nguồn: tài liệu chức năng phần mềm nhi khoa + Z-score do chủ dự 
 - **Chủ dự án chốt (24/12/2026)**: làm sau; dựng sẵn khung kết nối, khách có tài khoản thì tự nhập vào là kết nối, giống liên thông đơn thuốc.
 - Câu mở: có lấy lịch sử tiêm từ hệ thống quốc gia về không (tài liệu công khai chưa mô tả).
 
-**Thứ tự đề xuất cho phần còn lại (chủ dự án chỉnh được)**: N5 (xong) → N8 (xong) → N7 → N9.
+**Thứ tự đề xuất cho phần còn lại (chủ dự án chỉnh được)**: N5 (xong) → N8 (xong) → N7 (xong) → N9.
 
 **Đã nêu nhưng CHƯA đưa vào kế hoạch** (chờ chủ dự án): nhắc lịch Zalo/SMS (v1.1 sau pilot 4 tuần, `NotificationPort` đang no-op); LIS/PACS (ngoài v1, chỉ có DICOM tuỳ chọn).
 

@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { FREQUENCY_MAX_VISITS, RETURN_GAP_LOWER_BOUNDS, type DemographicRaw, type NewReturningRaw } from '@nexamed/core';
+import { FREQUENCY_MAX_VISITS, RETURN_GAP_LOWER_BOUNDS, icdBlockDisplayName, type DemographicRaw, type NewReturningRaw, type ReturnRaw } from '@nexamed/core';
+import { PATIENT_RETURN_SCHEDULED_TOLERANCE_DAYS, type ReportAgeBand, type ReportAgeGroup } from '@nexamed/shared';
+import { ageBandCase, ageGroupCondition, vnLocal } from '../../common/report-sql';
 
 /**
  * Truy vấn của trang báo cáo "Bệnh nhân" (docs/DECISIONS.md #287). SQL phẳng, CHỈ ĐỌC, mọi truy vấn lọc `tenant_id` và `branch_id IN (phạm vi chi nhánh)` (hướng chi nhánh #231; phạm vi do
@@ -9,7 +11,6 @@ import { FREQUENCY_MAX_VISITS, RETURN_GAP_LOWER_BOUNDS, type DemographicRaw, typ
  */
 const COUNTED = Prisma.sql`e.status::text IN ('CHECKED_IN', 'IN_CONSULTATION', 'COMPLETED')`;
 const COUNTED_PRIOR = Prisma.sql`p.status::text IN ('CHECKED_IN', 'IN_CONSULTATION', 'COMPLETED')`;
-const vnLocal = (column: string) => Prisma.raw(`((${column} AT TIME ZONE 'UTC') + interval '7 hours')`);
 const GAP_BOUNDS = Prisma.raw(`ARRAY[${RETURN_GAP_LOWER_BOUNDS.join(',')}]`);
 
 export interface PatientPeriod {
@@ -156,6 +157,61 @@ export class PatientReportRepository {
        ORDER BY n DESC, name ASC NULLS LAST
        LIMIT ${limit}`;
     return rows.map((r) => ({ code: r.code, name: r.name ?? r.code, provinceName: r.province_name ?? '', patients: r.n }));
+  }
+
+  /**
+   * Tỷ lệ quay lại (#352): lượt khám ĐẦU TIÊN trong kỳ của từng bệnh nhân (đúng một dòng mỗi người), đếm theo (tháng, nhóm tuổi, khối ICD-10 của chẩn đoán chính ở lượt đó).
+   * "Đủ ngày theo dõi": đã qua TRỌN `windowDays` ngày sau ngày khám đầu. "Quay lại": có lượt đã tiếp nhận từ ngày hôm sau đến hết ngày thứ `windowDays`, ở BẤT KỲ chi nhánh nào của công ty
+   * (cùng quy tắc "đã quay lại" của trang Hẹn tái khám, #285); khám thêm trong cùng ngày không tính. "Theo hẹn": kế hoạch đã ký của ngày khám đầu có hẹn tái khám và lượt quay lại đầu tiên
+   * cách ngày hẹn không quá `PATIENT_RETURN_SCHEDULED_TOLERANCE_DAYS` ngày.
+   */
+  async returnRateGroups(tx: Prisma.TransactionClient, p: PatientPeriod, opts: { ageGroup: ReportAgeGroup; windowDays: number; today: string }): Promise<ReturnRaw[]> {
+    const rows = await tx.$queryRaw<Array<{ m: string; band: ReportAgeBand; code: string | null; name: string | null; patients: number; matured: number; returned: number; scheduled: number }>>`
+      WITH first_visit AS (
+        SELECT DISTINCT ON (e.patient_id) e.patient_id, e.id, ${vnLocal('e.checked_in_at')}::date AS d
+          FROM encounter e
+         WHERE e.tenant_id = ${p.tenantId}::uuid AND e.branch_id = ANY(${p.branchIds}::uuid[]) AND e.deleted_at IS NULL AND ${COUNTED}
+           AND e.checked_in_at >= ${p.start} AND e.checked_in_at < ${p.end}
+         ORDER BY e.patient_id, e.checked_in_at, e.id
+      ), x AS (
+        SELECT f.patient_id, f.id, f.d, ${ageBandCase('pt.dob', 'f.d')} AS band, (f.d + ${opts.windowDays}::int < ${opts.today}::date) AS matured
+          FROM first_visit f
+          JOIN patient pt ON pt.tenant_id = ${p.tenantId}::uuid AND pt.id = f.patient_id
+         WHERE ${ageGroupCondition(opts.ageGroup, 'pt.dob', 'f.d')}
+      ), y AS (
+        SELECT x.*, r.d AS return_date, dx.block_code, dx.block_name
+          FROM x
+          LEFT JOIN LATERAL (
+            SELECT ${vnLocal('n.checked_in_at')}::date AS d
+              FROM encounter n
+             WHERE x.matured AND n.tenant_id = ${p.tenantId}::uuid AND n.patient_id = x.patient_id AND n.deleted_at IS NULL
+               AND n.status::text IN ('CHECKED_IN', 'IN_CONSULTATION', 'COMPLETED')
+               AND n.checked_in_at >= ((x.d + 1)::timestamp - interval '7 hours') AT TIME ZONE 'UTC'
+               AND n.checked_in_at < ((x.d + ${opts.windowDays}::int + 1)::timestamp - interval '7 hours') AT TIME ZONE 'UTC'
+             ORDER BY n.checked_in_at
+             LIMIT 1) r ON TRUE
+          LEFT JOIN LATERAL (
+            SELECT c.block_code, c.block_name
+              FROM diagnosis d
+              JOIN icd10_catalog c ON c.code = d.icd10_code
+             WHERE d.tenant_id = ${p.tenantId}::uuid AND d.encounter_id = x.id AND d.deleted_at IS NULL AND d.type::text = 'PRIMARY'
+             ORDER BY d.created_at
+             LIMIT 1) dx ON TRUE
+      )
+      SELECT to_char(y.d, 'YYYY-MM') AS m, y.band, y.block_code AS code, MAX(y.block_name) AS name, COUNT(*)::int AS patients,
+             (COUNT(*) FILTER (WHERE y.matured))::int AS matured,
+             (COUNT(*) FILTER (WHERE y.return_date IS NOT NULL))::int AS returned,
+             (COUNT(*) FILTER (WHERE y.return_date IS NOT NULL AND EXISTS (
+                SELECT 1 FROM encounter_treatment_plan tp
+                  JOIN encounter v ON v.tenant_id = tp.tenant_id AND v.id = tp.encounter_id
+                 WHERE tp.tenant_id = ${p.tenantId}::uuid AND tp.deleted_at IS NULL AND tp.signed_at IS NOT NULL
+                   AND 'FOLLOW_UP' = ANY(tp.directions::text[]) AND tp.follow_up_date IS NOT NULL
+                   AND v.patient_id = y.patient_id AND v.deleted_at IS NULL AND v.status::text = 'COMPLETED'
+                   AND ${vnLocal('v.checked_in_at')}::date = y.d
+                   AND abs(y.return_date - tp.follow_up_date) <= ${PATIENT_RETURN_SCHEDULED_TOLERANCE_DAYS}::int)))::int AS scheduled
+        FROM y
+       GROUP BY 1, 2, 3`;
+    return rows.map((r) => ({ month: r.m, ageBand: r.band, diseaseCode: r.code, diseaseName: icdBlockDisplayName(r.name ?? ''), patients: r.patients, matured: r.matured, returned: r.returned, scheduled: r.scheduled }));
   }
 
   /**

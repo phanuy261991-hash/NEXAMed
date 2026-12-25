@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { withReportScope } from './branch';
+import { reportAgeGroupSchema } from './report-age-group';
 
 /**
  * Trang báo cáo "Bệnh nhân" (docs/DECISIONS.md #287, danh mục báo cáo đã duyệt 05/11/2026): Bệnh nhân mới và cũ, Tuổi giới và địa bàn, Bệnh nhân không quay lại. Quyền xem:
@@ -131,3 +132,60 @@ export type PatientNotReturningReport = z.infer<typeof patientNotReturningReport
 
 /** Số dòng tối đa của danh sách "Bệnh nhân không quay lại" (cả màn hình lẫn Excel). */
 export const PATIENT_NOT_RETURNING_LIST_LIMIT = 500;
+
+// ---- Tỷ lệ quay lại (gói Nhi N7, docs/DECISIONS.md #352) ----
+
+/** Số ngày theo dõi kể từ lượt khám đầu tiên trong kỳ. */
+export const PATIENT_RETURN_WINDOW_DAYS = [30, 90, 180, 365] as const;
+export type PatientReturnWindowDays = (typeof PATIENT_RETURN_WINDOW_DAYS)[number];
+
+/** Đến trong khoảng này trước hoặc sau ngày hẹn thì tính là "theo hẹn tái khám". */
+export const PATIENT_RETURN_SCHEDULED_TOLERANCE_DAYS = 3;
+
+export const patientReturnRateQuerySchema = withReportScope({
+  from: isoDate,
+  to: isoDate,
+  ageGroup: reportAgeGroupSchema.default('ALL'),
+  windowDays: z.coerce
+    .number()
+    .int()
+    .refine((v): v is PatientReturnWindowDays => (PATIENT_RETURN_WINDOW_DAYS as readonly number[]).includes(v), 'Số ngày theo dõi không hợp lệ.')
+    .default(90),
+});
+export type PatientReturnRateQuery = z.infer<typeof patientReturnRateQuerySchema>;
+
+const returnCounts = {
+  /** Bệnh nhân có lượt khám đầu tiên trong kỳ (mỗi người tính một lần). */
+  patients: count,
+  /** Trong đó đã đủ số ngày theo dõi: mẫu số của mọi tỷ lệ. */
+  matured: count,
+  /** Đã đủ ngày và có khám lại trong số ngày theo dõi. `returned = scheduled + self`. */
+  returned: count,
+  scheduled: count,
+  self: count,
+  returnedPercent: percent,
+  scheduledPercent: percent,
+  selfPercent: percent,
+};
+
+export const patientReturnMonthRowSchema = z.object({ month: z.string().regex(/^\d{4}-\d{2}$/), ...returnCounts });
+export type PatientReturnMonthRow = z.infer<typeof patientReturnMonthRowSchema>;
+export const patientReturnGroupRowSchema = z.object({ code: z.string(), name: z.string(), ...returnCounts });
+export type PatientReturnGroupRow = z.infer<typeof patientReturnGroupRowSchema>;
+
+export const patientReturnRateReportSchema = z.object({
+  ...headerFields,
+  ageGroup: reportAgeGroupSchema,
+  windowDays: count,
+  summary: z.object(returnCounts),
+  /** Theo tháng của lượt khám đầu tiên trong kỳ. */
+  byMonth: z.array(patientReturnMonthRowSchema),
+  /** Theo tuổi ở lượt khám đầu; bỏ nhóm không có bệnh nhân. */
+  byAge: z.array(patientReturnGroupRowSchema),
+  /** Theo khối ICD-10 của chẩn đoán chính ở lượt khám đầu; màn hình và bản in lấy `PATIENT_RETURN_DISEASE_LIMIT` nhóm, Excel lấy đủ. */
+  byDisease: z.array(patientReturnGroupRowSchema),
+  diseaseGroupCount: count,
+});
+export type PatientReturnRateReport = z.infer<typeof patientReturnRateReportSchema>;
+
+export const PATIENT_RETURN_DISEASE_LIMIT = 5;
