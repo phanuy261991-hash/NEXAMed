@@ -83,6 +83,14 @@ describe('HTTP e2e — Hồ sơ bệnh án: Số lưu trữ + Tóm tắt/Tình t
     return { id, patientId: pid };
   }
 
+  /** Đổi phạm vi của một quyền ở vai trò mặc định; trả hàm khôi phục. */
+  async function narrowScope(roleName: string, module: string, action: string, dataScope: 'personal' | 'department') {
+    const where = { tenantId: fixture.tenantA.id, deletedAt: null, role: { name: roleName }, permission: { module, action } };
+    const before = await privileged.rolePermission.findFirstOrThrow({ where });
+    await privileged.rolePermission.update({ where: { id: before.id }, data: { dataScope } });
+    return () => privileged.rolePermission.update({ where: { id: before.id }, data: { dataScope: before.dataScope } });
+  }
+
   type SaveBody = Record<string, unknown>;
   const baseNote = (extra: SaveBody = {}): SaveBody => ({
     reasonForVisit: { content: 'Ho kéo dài' },
@@ -754,6 +762,22 @@ describe('HTTP e2e — Hồ sơ bệnh án: Số lưu trữ + Tóm tắt/Tình t
           capture.restore();
           await privileged.encounter.update({ where: { id: second.id }, data: { branchId: (await privileged.encounter.findUniqueOrThrow({ where: { id: first.id } })).branchId } });
           await privileged.branch.update({ where: { id: branch.id }, data: { isActive: false, deletedAt: new Date() } });
+        }
+      }, 60_000);
+
+      it('patient.export_medical_record = "Cá nhân": bác sĩ chỉ xuất được các lượt do chính mình khám', async () => {
+        const visit = await completedVisit('2026-05-02T02:00:00.000Z', 'Kiểm phạm vi');
+        const otherDoctor = (await createUserWithRole(fixture.tenantA.id, 'doctor')).token;
+        const capture = captureHtml();
+        const restore = await narrowScope('doctor', 'patient', 'export_medical_record', 'personal');
+        try {
+          const blocked = await exportAll(visit.patientId, {}, otherDoctor);
+          expect(blocked.status).toBe(409);
+          expect(capture.html()).toBe('');
+          expect((await exportAll(visit.patientId)).status).toBe(200);
+        } finally {
+          await restore();
+          capture.restore();
         }
       }, 60_000);
 

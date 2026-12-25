@@ -416,3 +416,12 @@ Thay phần "giữ nguyên bố cục cũ" của #348.
 - **Chia đợt 25 lượt rồi ghép tệp**: in 200 lượt một lần mất 47 giây, quá hạn 30 giây của Chromium.
 - **Chi nhánh**: hồ sơ theo người bệnh nên gồm lượt ở mọi chi nhánh, mỗi lượt mang tên chi nhánh của mình.
 - **Quyền**: giữ `patient.export_medical_record`. Test bỏ quyền này khỏi vai trò Bác sĩ rồi gọi thật, cả hai nút đều bị chặn. Lưu ý khi viết test: API lưu ma trận chỉ đổi những dòng được gửi; bỏ quyền phải gửi `none`, không gửi thì giữ nguyên.
+
+## 355 — Phạm vi quyền phải áp ở mọi đường đọc (25/12/2026, rà theo yêu cầu chủ dự án)
+
+Rà 170 quyền với 716 API. Mọi API đều đòi quyền hoặc nằm trong danh sách cho phép có lý do. Lỗi nằm ở **phạm vi** ("Cá nhân", "Khoa/phòng"), không ở bật/tắt quyền.
+
+- **Đã sửa, mỗi chỗ có test gọi thật (đỏ trước khi sửa)**: tổng kết ca của thu ngân khác (hở ngay ở vai trò Lễ tân mặc định) → 404; dải nhắc bác sĩ chưa đóng ca (hở ở vai trò Bác sĩ mặc định) → chỉ thấy của mình; danh sách và Excel phiếu thu chi, "Xuất toàn bộ bệnh án", hàng chờ liên thông đơn thuốc → "Cá nhân" chỉ gồm dữ liệu của mình.
+- **Sổ quỹ với phạm vi "Cá nhân"** bị từ chối kèm lý do, vì số dư là của cả quỹ, không tách được theo người lập.
+- **Giữ nguyên**: xem tồn khi phát thuốc và hàng đợi phát thuốc không lọc theo khoa (đã chốt ở đợt phân quyền kho); đơn đặt hàng chờ duyệt chỉ lọc theo khoa ở danh sách của mình.
+- **Còn mở, chờ chủ dự án**: 111 quyền chỉ có tác dụng bật/tắt nhưng bảng vẫn cho chọn "Cá nhân" và "Khoa/phòng" (chạy như "Toàn bộ"); "Khoa/phòng" chỉ có tác dụng ở Kho và Cận lâm sàng; quyền "Sửa ghi chú SOAP" (`clinical_note.update`) không nơi nào kiểm, việc sửa do `clinical_note.create` quyết định.

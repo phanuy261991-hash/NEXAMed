@@ -188,8 +188,8 @@ export class DoctorAvailabilityService {
   }
 
   /** Dải nhắc của lễ tân: bác sĩ đang hoạt động ở chi nhánh còn ngày chưa đóng ca. */
-  async getPendingClosuresBoard(tenantId: string, branchId: string, actorId: string): Promise<DoctorPendingClosuresBoard> {
-    const doctors = await this.doctorDirectory.listActiveDoctors(tenantId, branchId);
+  async getPendingClosuresBoard(tenantId: string, branchId: string, actorId: string, dataScope: DataScope): Promise<DoctorPendingClosuresBoard> {
+    const doctors = (await this.doctorDirectory.listActiveDoctors(tenantId, branchId)).filter((d) => dataScope !== 'personal' || d.id === actorId);
     const byDoctor = await this.shiftClosure.listForDoctors(
       tenantId,
       branchId,

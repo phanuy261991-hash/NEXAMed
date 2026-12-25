@@ -52,8 +52,8 @@ export class CashierShiftController {
   @Get(':id/summary')
   @RequirePermission('cashier_shift', 'read', { entityIdParam: 'id' })
   async summary(@Param('id') id: string, @Req() req: Request) {
-    const { tenantId } = req.user!;
-    return this.cashierShiftService.getSummary(tenantId, requireBranchId(req.user!), id);
+    const { tenantId, userId } = req.user!;
+    return this.cashierShiftService.getSummary(tenantId, requireBranchId(req.user!), userId, req.dataScope!, id);
   }
 
   /** "Phiếu trong ca của tôi" — từng sự kiện thu/hoàn tiền khám của ca (nguồn = dòng `payment`). */
@@ -84,8 +84,8 @@ export class CashierShiftController {
   @Get(':id/resync-preview')
   @RequirePermission('cashier_shift', 'manage', { entityIdParam: 'id' })
   async resyncPreview(@Param('id') id: string, @Req() req: Request) {
-    const { tenantId } = req.user!;
-    return this.cashierShiftService.getSummary(tenantId, requireBranchId(req.user!), id);
+    const { tenantId, userId } = req.user!;
+    return this.cashierShiftService.getSummary(tenantId, requireBranchId(req.user!), userId, req.dataScope!, id);
   }
 
   @Post(':id/resolve-discrepancy')

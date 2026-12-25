@@ -46,6 +46,8 @@ export interface SubmissionOutcomeData {
 
 export interface ListSubmissionsFilter {
   status?: InteropSubmissionStatus;
+  /** Chỉ đơn do bác sĩ này ký (phạm vi `personal`). */
+  doctorUserId?: string;
   /** Mốc UTC (đầu ngày Việt Nam) — `signedAt >= from`. */
   signedFrom?: Date;
   /** Mốc UTC (đầu ngày Việt Nam kế tiếp) — `signedAt < to`. */
@@ -131,6 +133,7 @@ export class PrescriptionSubmissionRepository {
       branchId,
       deletedAt: null,
       ...(filter.status ? { status: filter.status } : {}),
+      ...(filter.doctorUserId ? { doctorUserId: filter.doctorUserId } : {}),
       ...(filter.signedFrom || filter.signedBefore ? { signedAt: { ...(filter.signedFrom ? { gte: filter.signedFrom } : {}), ...(filter.signedBefore ? { lt: filter.signedBefore } : {}) } } : {}),
     };
     const [rows, total] = await Promise.all([

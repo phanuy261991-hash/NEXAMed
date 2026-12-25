@@ -60,6 +60,8 @@ export interface ListCashVouchersFilter {
   direction?: 'EXPENSE' | 'INCOME';
   status?: 'POSTED' | 'PENDING_APPROVAL' | 'REJECTED';
   cashierShiftId?: string;
+  /** Chỉ phiếu do người này lập (phạm vi `personal`). */
+  createdBy?: string;
 }
 
 /** 1 dòng đủ để nạp vào `computeCashierShiftTotals()` (@nexamed/core) — xem `CashierShiftService`. */
@@ -124,6 +126,7 @@ export class CashVoucherRepository {
         direction: filter.direction,
         status: filter.status,
         cashierShiftId: filter.cashierShiftId,
+        createdBy: filter.createdBy,
       },
       orderBy: [{ occurredAt: 'desc' }, { createdAt: 'desc' }],
     });

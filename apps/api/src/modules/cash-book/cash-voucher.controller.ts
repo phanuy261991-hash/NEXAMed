@@ -31,8 +31,8 @@ export class CashVoucherController {
   @RequirePermission('cash_voucher', 'read')
   async list(@Query() query: unknown, @Req() req: Request) {
     const dto = listCashVouchersQuerySchema.parse(query);
-    const { tenantId } = req.user!;
-    return this.cashVoucherService.list(tenantId, requireBranchId(req.user!), dto);
+    const { tenantId, userId } = req.user!;
+    return this.cashVoucherService.list(tenantId, requireBranchId(req.user!), req.dataScope!, userId, dto);
   }
 
   @Get(':id')

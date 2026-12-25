@@ -2,6 +2,11 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 25/12/2026 (phần 8) — Rà bảng phân quyền: phạm vi "Cá nhân" áp đủ
+
+- Thu ngân không còn gọi được tổng kết ca của thu ngân khác; bác sĩ chỉ thấy ngày chưa đóng ca của mình.
+- Vai trò tuỳ biến chọn "Cá nhân" nay có tác dụng thật ở danh sách và Excel phiếu thu chi, "Xuất toàn bộ bệnh án", hàng chờ liên thông đơn thuốc. Sổ quỹ từ chối phạm vi này kèm lý do (#355).
+
 ## 25/12/2026 (phần 7) — "Xuất toàn bộ bệnh án" theo mẫu của Bộ Y tế, quét lại quyền
 
 - "Xuất toàn bộ bệnh án" bỏ bố cục tự đặt: mỗi lượt khám đã hoàn tất ra một bộ đúng mẫu MS 15/BV-01 như khi in từng lượt, xếp cũ đến mới, kèm phiếu kết quả và đơn thuốc theo Quản lý mẫu in. Thêm ô chọn khoảng ngày; không có lượt nào thì báo rõ, không ra tệp trống (#354).

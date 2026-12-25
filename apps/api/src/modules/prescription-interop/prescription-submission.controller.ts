@@ -21,7 +21,7 @@ export class PrescriptionSubmissionController {
   @RequirePermission('encounter', 'read_clinical')
   async list(@Query() query: unknown, @Req() req: Request) {
     const dto = listInteropSubmissionsQuerySchema.parse(query);
-    return this.service.list(req.user!.tenantId, requireBranchId(req.user!), dto);
+    return this.service.list(req.user!.tenantId, requireBranchId(req.user!), req.user!.userId, req.dataScope!, dto);
   }
 
   @Post(':id/send')

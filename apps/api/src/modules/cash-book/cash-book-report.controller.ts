@@ -1,4 +1,4 @@
-import { Controller, Get, Query, Req, Res, UseGuards } from '@nestjs/common';
+import { Controller, ForbiddenException, Get, Query, Req, Res, UseGuards } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { cashBookLedgerAccountsQuerySchema, cashFlowReportQuerySchema, getCashBookLedgerQuerySchema, listCashVouchersQuerySchema } from '@nexamed/shared';
 import { requireBranchId } from '../../common/branch-context';
@@ -11,6 +11,13 @@ import { CashBookReportService } from './cash-book-report.service';
 import { CashBookExportService } from './cash-book-export.service';
 
 const EXCEL_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+/** Sổ quỹ là số dư và giao dịch của CẢ quỹ, không tách theo người lập — phạm vi `personal` không xem được (chỉ xem phiếu mình lập). */
+function assertCanReadLedger(req: Request): void {
+  if (req.dataScope === 'personal') {
+    throw new ForbiddenException({ code: 'PERMISSION_SCOPE_DENIED', message: 'Sổ quỹ chỉ dành cho tài khoản xem được toàn bộ phiếu thu chi. Bạn xem được các phiếu do mình lập ở màn Phiếu thu / Phiếu chi.' });
+  }
+}
 
 /**
  * "Sổ quỹ & Thu chi" Giai đoạn 2 — Sổ quỹ (`cash_voucher.read`, tra cứu vận hành hằng ngày, đúng
@@ -30,12 +37,14 @@ export class CashBookReportController {
   @Get('ledger/accounts')
   @RequirePermission('cash_voucher', 'read')
   async ledgerAccounts(@Query() query: unknown, @Req() req: Request) {
+    assertCanReadLedger(req);
     return this.reportService.listLedgerAccounts(req.user!, cashBookLedgerAccountsQuerySchema.parse(query));
   }
 
   @Get('ledger')
   @RequirePermission('cash_voucher', 'read')
   async ledger(@Query() query: unknown, @Req() req: Request) {
+    assertCanReadLedger(req);
     const dto = getCashBookLedgerQuerySchema.parse(query);
     return this.reportService.getLedger(req.user!, dto.cashAccountId, dto.from, dto.to);
   }
@@ -46,6 +55,7 @@ export class CashBookReportController {
   @Get('ledger/export')
   @RequirePermission('cash_voucher', 'read')
   async exportLedger(@Query() query: unknown, @Req() req: Request, @Res() res: Response): Promise<void> {
+    assertCanReadLedger(req);
     const dto = getCashBookLedgerQuerySchema.parse(query);
     const { userId, tenantId } = req.user!;
     const ledger = await this.reportService.getLedger(req.user!, dto.cashAccountId, dto.from, dto.to);
@@ -63,7 +73,7 @@ export class CashBookReportController {
   async exportVouchers(@Query() query: unknown, @Req() req: Request, @Res() res: Response): Promise<void> {
     const dto = listCashVouchersQuerySchema.parse(query);
     const { userId, tenantId } = req.user!;
-    const data = await this.reportService.getVoucherExportData(tenantId, requireBranchId(req.user!), dto);
+    const data = await this.reportService.getVoucherExportData(tenantId, requireBranchId(req.user!), req.dataScope!, userId, dto);
     const buffer = await this.exportService.buildCashVoucherListExcel(dto.from, dto.to, data);
     await this.reportService.recordExportAudit(tenantId, userId, 'cash_voucher.exported', dto, extractRequestMeta(req));
     res.setHeader('Content-Type', EXCEL_CONTENT_TYPE);

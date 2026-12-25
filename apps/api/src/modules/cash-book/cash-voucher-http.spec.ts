@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import cookieParser from 'cookie-parser';
@@ -8,6 +8,7 @@ import { PrismaClient } from '@prisma/client';
 import * as argon2 from 'argon2';
 import { AppModule } from '../../app.module';
 import { ResponseInterceptor } from '../../common/response.interceptor';
+import { CashBookExportService } from './cash-book-export.service';
 import { DomainExceptionFilter } from '../../common/domain-exception.filter';
 import { createTwoTenantFixture, SYSTEM_TEST_ACTOR, type TwoTenantFixture } from '../../testing/tenant-fixture';
 import { seedPermissionCatalog } from '../../infrastructure/persistence/seed-permissions';
@@ -46,6 +47,14 @@ describe('HTTP e2e — /api/v1/cash-vouchers', () => {
     await privileged.userRole.create({ data: { tenantId, userId: user.id, roleId: role.id, createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR } });
     const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ tenantId, username, password });
     return { userId: user.id as string, token: login.body.data.accessToken as string };
+  }
+
+  /** Đổi phạm vi của một quyền ở vai trò mặc định; trả hàm khôi phục. */
+  async function narrowScope(roleName: string, module: string, action: string, dataScope: 'personal' | 'department') {
+    const where = { tenantId: fixture.tenantA.id, deletedAt: null, role: { name: roleName }, permission: { module, action } };
+    const before = await privileged.rolePermission.findFirstOrThrow({ where });
+    await privileged.rolePermission.update({ where: { id: before.id }, data: { dataScope } });
+    return () => privileged.rolePermission.update({ where: { id: before.id }, data: { dataScope: before.dataScope } });
   }
 
   function authed(token: string) {
@@ -171,6 +180,42 @@ describe('HTTP e2e — /api/v1/cash-vouchers', () => {
     expect(res.status).toBe(200);
     expect(res.body.data.amount).toBe(500_000);
     expect(res.body.data.direction).toBe('INCOME');
+  });
+
+  describe('Phạm vi "Cá nhân" áp ở MỌI đường đọc, không chỉ ở chi tiết phiếu', () => {
+    it('thu ngân khác không xem được tổng kết ca của mình (mặc định cashier_shift.read = personal) → 404; quản lý xem được', async () => {
+      const url = `/api/v1/cashier-shifts/${cashierShiftId}/summary`;
+      expect((await request(app.getHttpServer()).get(url).set(authed(cashier2Token))).status).toBe(404);
+      expect((await request(app.getHttpServer()).get(url).set(authed(cashierToken))).status).toBe(200);
+      expect((await request(app.getHttpServer()).get(url).set(authed(clinicAdminToken))).status).toBe(200);
+    });
+
+    it('cash_voucher.read = personal: danh sách + tổng kết chỉ gồm phiếu mình lập; Sổ quỹ của cả quỹ bị từ chối rõ lý do', async () => {
+      const restore = await narrowScope('receptionist', 'cash_voucher', 'read', 'personal');
+      const get = (path: string, token: string) => request(app.getHttpServer()).get(path).set(authed(token));
+      try {
+        const other = await get('/api/v1/cash-vouchers', cashier2Token);
+        expect(other.status).toBe(200);
+        expect(other.body.data).toMatchObject({ items: [], totalIncomeAmount: 0, totalExpenseAmount: 0 });
+        const mine = await get('/api/v1/cash-vouchers', cashierToken);
+        expect(mine.body.data.items.map((v: { id: string }) => v.id)).toEqual(expect.arrayContaining([incomeVoucherId, expenseVoucherId]));
+
+        const exported = vi.spyOn(app.get(CashBookExportService), 'buildCashVoucherListExcel');
+        expect((await get('/api/v1/cash-book/vouchers/export', cashier2Token)).status).toBe(200);
+        expect(exported.mock.calls[0]![2].items).toEqual([]);
+        exported.mockRestore();
+
+        for (const path of ['ledger/accounts', `ledger?cashAccountId=${cashAccountId}`, `ledger/export?cashAccountId=${cashAccountId}`]) {
+          const res = await get(`/api/v1/cash-book/${path}`, cashier2Token);
+          expect(res.status, path).toBe(403);
+          expect(res.body.error.code).toBe('PERMISSION_SCOPE_DENIED');
+        }
+      } finally {
+        await restore();
+      }
+      expect((await get('/api/v1/cash-vouchers', cashier2Token)).body.data.items.length).toBeGreaterThan(0);
+      expect((await get(`/api/v1/cash-book/ledger?cashAccountId=${cashAccountId}`, cashier2Token)).status).toBe(200);
+    });
   });
 
   describe('Phạm vi personal (receptionist chỉ sửa/huỷ được phiếu do chính mình lập)', () => {

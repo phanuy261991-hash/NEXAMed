@@ -944,13 +944,15 @@ export class EncounterService {
    * "Xuất toàn bộ bệnh án" (S6-06, ADM-05, #354): mọi lượt khám `COMPLETED` của bệnh nhân ở MỌI chi nhánh (hồ sơ đi theo người bệnh), cũ → mới, mỗi lượt đúng mẫu MS 15/BV-01 như
    * "In bộ hồ sơ" một lượt. Quyền `patient.export_medical_record` ở controller, KHÁC `patient.read`, vì bản PDF chứa trọn vẹn nội dung đã ký.
    */
-  async exportMedicalRecordPdf(tenantId: string, patientId: string, request: ExportAllMedicalRecordsRequest): Promise<{ pdf: Buffer; patientCode: string; encounterCount: number }> {
+  async exportMedicalRecordPdf(tenantId: string, actorId: string, dataScope: DataScope, patientId: string, request: ExportAllMedicalRecordsRequest): Promise<{ pdf: Buffer; patientCode: string; encounterCount: number }> {
     const { from, to, reason } = request;
     const patient = await this.patientService.getPatient(tenantId, patientId);
     const heads = await this.unitOfWork.runInTenantScope(tenantId, (tx) =>
       this.encounterRepository.listAllCompletedForPatient(tx, tenantId, patientId, {
         from: from ? vietnamDayRange(from).startUtc : undefined,
         before: to ? vietnamDayRange(to).endUtc : undefined,
+        // Phạm vi cá nhân: chỉ các lượt do chính mình khám, như xuất từng lượt.
+        doctorId: dataScope === 'personal' ? actorId : undefined,
       }),
     );
     if (heads.length === 0) throw new MedicalRecordNothingToExportError(Boolean(from || to));

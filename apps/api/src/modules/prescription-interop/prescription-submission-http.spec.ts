@@ -146,6 +146,14 @@ describe('HTTP e2e — Liên thông đơn thuốc: ô bổ sung, hàng chờ g�
   }
   const toItems = (drugIds: string[]) => drugIds.map((drugId) => ({ drugId, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 1, durationDays: 3 }));
 
+  /** Đổi phạm vi của một quyền ở vai trò mặc định; trả hàm khôi phục. */
+  async function narrowScope(roleName: string, module: string, action: string, dataScope: 'personal' | 'department') {
+    const where = { tenantId: fixture.tenantA.id, deletedAt: null, role: { name: roleName }, permission: { module, action } };
+    const before = await privileged.rolePermission.findFirstOrThrow({ where });
+    await privileged.rolePermission.update({ where: { id: before.id }, data: { dataScope } });
+    return () => privileged.rolePermission.update({ where: { id: before.id }, data: { dataScope: before.dataScope } });
+  }
+
   async function saveDraft(encounterId: string, drugIds: string[]): Promise<PrescriptionBody> {
     const res = await http().put(`/api/v1/encounters/${encounterId}/prescription-items`).set(authed(doctorToken)).send({ items: toItems(drugIds) });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
@@ -389,6 +397,18 @@ describe('HTTP e2e — Liên thông đơn thuốc: ô bổ sung, hàng chờ g�
       expect((await listRows(doctorToken, '?status=SENT')).total).toBe(0);
       expect((await listRows(doctorToken, `?dateFrom=${todayVn()}&dateTo=${todayVn()}`)).total).toBeGreaterThanOrEqual(2);
       expect((await listRows(doctorToken, `?dateFrom=${addDays(todayVn(), 5)}`)).total).toBe(0);
+    });
+
+    it('encounter.read_clinical = "Cá nhân": bác sĩ khác cùng chi nhánh không thấy đơn không phải của mình', async () => {
+      const colleague = (await createUser(fixture.tenantA.id, 'doctor', 'doctorCungCN', branchA)).token;
+      expect((await listRows(colleague)).total).toBeGreaterThan(0);
+      const restore = await narrowScope('doctor', 'encounter', 'read_clinical', 'personal');
+      try {
+        expect(await listRows(colleague)).toMatchObject({ items: [], total: 0 });
+        expect((await listRows(doctorToken)).total).toBeGreaterThan(0);
+      } finally {
+        await restore();
+      }
     });
 
     it('lễ tân không xem được hàng chờ; không đăng nhập thì 401', async () => {

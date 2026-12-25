@@ -199,13 +199,14 @@ export class CashierShiftService implements CashierShiftReaderPort {
   }
 
   /** Dùng chung cho `GET .../summary` (preview SỐNG lúc đang mở ca) lẫn `GET .../resync-preview` (đã chốt). */
-  async getSummary(tenantId: string, branchId: string, id: string): Promise<CashierShiftSummary> {
+  async getSummary(tenantId: string, branchId: string, actorId: string, dataScope: DataScope, id: string): Promise<CashierShiftSummary> {
     const methodMap = await this.loadPaymentMethodMap(tenantId);
     // Công tắc "Đa thu ngân" lấy TRƯỚC transaction (port cấu hình tự mở transaction, docs/DECISIONS.md #296).
     const multiCashierEnabled = await this.clinicConfigReader.getCashierShiftMultiCashierEnabled(tenantId);
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const row = await this.cashierShiftRepository.findById(tx, tenantId, branchId, id);
-      if (!row) {
+      // Phạm vi cá nhân: tổng kết ca của người khác ẩn dạng 404, như `getById()`/`listInvoicePayments()`.
+      if (!row || (dataScope === 'personal' && row.cashierId !== actorId)) {
         throw new NotFoundException();
       }
       const totals = await this.computeTotals(tx, tenantId, row, methodMap, multiCashierEnabled);

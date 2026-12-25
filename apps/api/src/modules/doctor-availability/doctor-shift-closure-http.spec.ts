@@ -226,6 +226,16 @@ describe('HTTP e2e — đóng ca ngày trước (doctor-shift-closure)', () => {
     expect(item?.days.map((d) => d.date)).toEqual([twoDaysAgo]);
   });
 
+  it('bác sĩ (phạm vi cá nhân) chỉ thấy ngày chưa đóng của CHÍNH MÌNH, không thấy của bác sĩ khác', async () => {
+    const boardOf = async (token: string) => {
+      const res = await request(app.getHttpServer()).get('/api/v1/doctor-availability/pending-closures').set(authed(token));
+      expect(res.status).toBe(200);
+      return (res.body.data.items as Array<{ doctorId: string }>).map((i) => i.doctorId);
+    };
+    expect(await boardOf(doctorBToken)).toEqual([]);
+    expect(await boardOf(doctorAToken)).toEqual([doctorAUserId]);
+  });
+
   it('CÔ LẬP CHI NHÁNH: lễ tân/bác sĩ chi nhánh B không thấy và không đóng được ca của bác sĩ chi nhánh A', async () => {
     // Dải nhắc của lễ tân chi nhánh B chỉ liệt kê bác sĩ chi nhánh B — bác sĩ A (đang có ngày chưa đóng) không lộ ra.
     const board = await request(app.getHttpServer()).get('/api/v1/doctor-availability/pending-closures').set(authed(receptionistBranchBToken));

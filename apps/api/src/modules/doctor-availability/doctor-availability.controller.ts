@@ -46,7 +46,7 @@ export class DoctorAvailabilityController {
   @RequirePermission('doctor_availability', 'update')
   async getPendingClosuresBoard(@Req() req: Request) {
     const { userId, tenantId } = req.user!;
-    return this.doctorAvailabilityService.getPendingClosuresBoard(tenantId, requireBranchId(req.user!), userId);
+    return this.doctorAvailabilityService.getPendingClosuresBoard(tenantId, requireBranchId(req.user!), userId, req.dataScope!);
   }
 
   @Put(':doctorId')

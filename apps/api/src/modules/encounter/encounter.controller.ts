@@ -108,7 +108,7 @@ export class EncounterController {
     const { patientId } = exportPatientMedicalRecordQuerySchema.parse(query);
     const dto = exportAllMedicalRecordsRequestSchema.parse(body);
     const { tenantId, userId } = req.user!;
-    const { pdf, patientCode, encounterCount } = await this.encounterService.exportMedicalRecordPdf(tenantId, patientId, dto);
+    const { pdf, patientCode, encounterCount } = await this.encounterService.exportMedicalRecordPdf(tenantId, userId, req.dataScope!, patientId, dto);
     await this.encounterService.recordMedicalRecordExportAudit(tenantId, userId, patientId, dto, encounterCount, extractRequestMeta(req));
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="benh-an-${patientCode}.pdf"`);

@@ -1,7 +1,7 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { REFERENCE_CATALOG_READER_PORT, type ReferenceCatalogReaderPort, vietnamDayStartUtc, vietnamDayEndUtc } from '@nexamed/core';
-import type { CashBookLedgerAccountsQuery, CashBookLedgerEntryType, CashBookLedgerResponse, CashFlowReportResponse, CashVoucher, ListCashVouchersQuery } from '@nexamed/shared';
+import type { CashBookLedgerAccountsQuery, CashBookLedgerEntryType, CashBookLedgerResponse, CashFlowReportResponse, CashVoucher, DataScope, ListCashVouchersQuery } from '@nexamed/shared';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
 import type { RequestMeta } from '../../common/request-meta';
@@ -225,6 +225,8 @@ export class CashBookReportService {
   async getVoucherExportData(
     tenantId: string,
     branchId: string,
+    dataScope: DataScope,
+    actorId: string,
     query: ListCashVouchersQuery,
   ): Promise<{
     items: CashVoucher[];
@@ -234,7 +236,7 @@ export class CashBookReportService {
     accountNameById: Map<string, string>;
   }> {
     const [{ items, totalIncomeAmount, totalExpenseAmount }, incomeExpenseTypes, accounts] = await Promise.all([
-      this.cashVoucherService.list(tenantId, branchId, query),
+      this.cashVoucherService.list(tenantId, branchId, dataScope, actorId, query),
       this.referenceCatalogReader.listByCategory(tenantId, 'INCOME_EXPENSE_TYPE'),
       this.unitOfWork.runInTenantScope(tenantId, (tx) => this.cashAccountRepository.list(tx, tenantId, [branchId])),
     ]);

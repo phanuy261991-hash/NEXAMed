@@ -147,7 +147,8 @@ export class CashVoucherService {
     return resolveRecentDateRange(query.from, query.to);
   }
 
-  async list(tenantId: string, branchId: string, query: ListCashVouchersQuery): Promise<ListCashVouchersResponse> {
+  /** Phạm vi `personal` chỉ thấy (và chỉ cộng) phiếu do chính mình lập — cùng quy tắc `getById()`. */
+  async list(tenantId: string, branchId: string, dataScope: DataScope, actorId: string, query: ListCashVouchersQuery): Promise<ListCashVouchersResponse> {
     // S6-03 (rà soát bảo mật): `from`/`to` bỏ trống trước đây khiến Prisma bỏ hẳn điều kiện lọc
     // ngày, trả VỀ TOÀN BỘ lịch sử thu-chi của tenant không giới hạn — vi phạm .claude/docs/
     // security-audit.md ("không thêm endpoint trả danh sách... không phân trang"). Web luôn gửi
@@ -164,6 +165,7 @@ export class CashVoucherService {
         direction: query.direction,
         status: query.status,
         cashierShiftId: query.cashierShiftId,
+        createdBy: dataScope === 'personal' ? actorId : undefined,
       }),
     );
 

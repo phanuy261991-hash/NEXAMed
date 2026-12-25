@@ -73,11 +73,12 @@ export class PrescriptionSubmissionService {
 
   // ---- Danh sách ----
 
-  async list(tenantId: string, branchId: string, query: ListInteropSubmissionsQuery): Promise<ListInteropSubmissionsResponse> {
+  async list(tenantId: string, branchId: string, actorId: string, dataScope: DataScope, query: ListInteropSubmissionsQuery): Promise<ListInteropSubmissionsResponse> {
     const settings = await this.interopService.getRawSettings(tenantId);
     const { rows, total } = await this.unitOfWork.runInTenantScope(tenantId, (tx) =>
       this.repository.list(tx, tenantId, branchId, {
         status: query.status,
+        doctorUserId: dataScope === 'personal' ? actorId : undefined,
         signedFrom: query.dateFrom ? startOfVietnamDayUtc(query.dateFrom) : undefined,
         signedBefore: query.dateTo ? startOfVietnamDayUtc(query.dateTo, 1) : undefined,
         limit: query.limit,
