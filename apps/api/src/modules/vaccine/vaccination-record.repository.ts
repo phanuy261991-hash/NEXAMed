@@ -78,6 +78,16 @@ export class VaccinationRecordRepository {
     });
   }
 
+  /** Tên vắc-xin của từng mũi còn hiệu lực tiêm trước `before`, theo thứ tự thời gian — tóm tắt sổ tiêm trong bệnh án (#348). */
+  async listVaccineNamesBefore(tx: Prisma.TransactionClient, tenantId: string, patientId: string, before: Date): Promise<string[]> {
+    const rows = await tx.vaccinationRecord.findMany({
+      where: { tenantId, patientId, deletedAt: null, administeredAt: { lt: before } },
+      select: { vaccine: { select: { name: true } } },
+      orderBy: [{ administeredAt: 'asc' }, { id: 'asc' }],
+    });
+    return rows.map((r) => r.vaccine.name);
+  }
+
   /** Các bản đã bị đính chính của bệnh nhân — dựng lịch sử đính chính. */
   listAmendedForPatient(tx: Prisma.TransactionClient, tenantId: string, patientId: string) {
     return tx.vaccinationRecord.findMany({

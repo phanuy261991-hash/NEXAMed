@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MS15_CSS } from '@nexamed/core';
 import { buildPdfFontCss, injectPdfFontCss } from './pdf-font';
 
 describe('Font nhúng vào PDF (Be Vietnam Pro)', () => {
@@ -10,6 +11,17 @@ describe('Font nhúng vào PDF (Be Vietnam Pro)', () => {
     expect(css.match(/url\(data:font\/woff2;base64,/g)).toHaveLength(6);
     expect(css).not.toMatch(/url\(\.|url\(https?:|\.woff\)/);
     expect(css).toContain('U+1EA0-1EF9'); // bộ vietnamese có unicode-range: thiếu thì dấu tiếng Việt rơi về font khác
+  });
+
+  it('Tinos (mẫu MS 15/BV-01): 4 mặt chữ × 3 bộ chữ, bỏ Cyrillic/Hy Lạp/Do Thái; chỉ chèn khi HTML dùng tới', () => {
+    const css = buildPdfFontCss('tinos');
+    expect(css.match(/@font-face/g)).toHaveLength(12);
+    expect(css.match(/url\(data:font\/woff2;base64,/g)).toHaveLength(12);
+    expect(css.match(/font-style: italic/g)).toHaveLength(6);
+    expect(css).toContain('U+1EA0-1EF9');
+    expect(css).not.toMatch(/U\+0400|U\+0590|url\(\./);
+    expect(injectPdfFontCss('<head></head><p>a</p>')).not.toContain("'Tinos'");
+    expect(injectPdfFontCss(`<head><style>${MS15_CSS}</style></head>`)).toContain("font-family: 'Tinos'");
   });
 
   it('chèn vào <head> một lần, HTML không có <head> thì chèn lên đầu', () => {

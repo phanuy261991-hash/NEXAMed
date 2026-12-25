@@ -30,6 +30,7 @@ import { PricingModule } from './modules/pricing/pricing.module';
 import { ClinicalOrderModule } from './modules/clinical-order/clinical-order.module';
 import { ClinicalOrderCancellationModule } from './modules/clinical-order/clinical-order-cancellation.module';
 import { VaccinePackBillingModule } from './modules/vaccine/vaccine-pack-billing.module';
+import { VaccinationBookReaderModule } from './modules/vaccine/vaccination-book-reader.module';
 import { VaccineAppointmentSyncModule } from './modules/vaccine/vaccine-appointment-sync.module';
 import { VaccineAppointmentBookingModule } from './modules/appointment/vaccine-appointment-booking.module';
 import { VaccinePackSaleModule } from './modules/vaccine/vaccine-pack-sale.module';
@@ -117,6 +118,8 @@ import { TenantContextMiddleware } from './common/tenant-context.middleware';
     // Huỷ lượt khám → đóng dòng chỉ định chưa bắt đầu (#219) — `@Global()`, cùng khuôn trên.
     ClinicalOrderCancellationModule,
     VaccinePackBillingModule,
+    // Số mũi đã tiêm cho bản in bệnh án (#348) — `@Global()` bind `VACCINATION_BOOK_READER_PORT`.
+    VaccinationBookReaderModule,
     VaccineAppointmentSyncModule,
     VaccineAppointmentBookingModule,
     // Chỉ định tiêm (#341 lát 4a) — `@Global()` bind `VACCINATION_ORDER_ENCOUNTER_PORT` cho Hoàn tất/Huỷ khám.

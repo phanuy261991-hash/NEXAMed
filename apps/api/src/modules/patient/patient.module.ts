@@ -57,6 +57,7 @@ import { PatientImportService } from './patient-import.service';
     { provide: PATIENT_READER_PORT, useClass: PatientReaderAdapter },
   ],
   // `PatientBirthHistoryRepository` export (gói Nhi N1, #330) — gộp hồ sơ (`PatientMergeModule`) chuyển tiền sử sinh sang hồ sơ đích.
-  exports: [PatientBirthHistoryRepository, PatientService,PatientRepository, PatientAllergenRepository, PatientConditionRepository, PatientFamilyHistoryRepository, PatientInsuranceCardRepository, PatientInsuranceCardService, PATIENT_READER_PORT],
+  // `PatientBirthHistoryService` export (#348) — bản in bệnh án một lượt khám nối tiền sử sinh vào "Tiền sử bản thân".
+  exports: [PatientBirthHistoryRepository, PatientBirthHistoryService, PatientService, PatientRepository, PatientAllergenRepository, PatientConditionRepository, PatientFamilyHistoryRepository, PatientInsuranceCardRepository, PatientInsuranceCardService, PATIENT_READER_PORT],
 })
 export class PatientModule {}

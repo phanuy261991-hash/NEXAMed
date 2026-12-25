@@ -177,6 +177,20 @@ export const DEFAULT_RECORD_BUNDLE_CONFIG: RecordBundleConfig = { includeParacli
 export const RECORD_BUNDLE_DOCUMENT_TYPES: PrintDocumentType[] = ['MEDICAL_RECORD'];
 
 /**
+ * Phần phòng khám khai cho hai trang mẫu MS 15/BV-01 khi in một lượt khám (docs/DECISIONS.md #348): tên Sở Y tế và vai trò người ký. Mẫu gốc ghi "Giám đốc bệnh viện"; phòng khám
+ * không có giám đốc bệnh viện thì đổi vai trò, hoặc để trống để không in ô ký bên trái. Tên người ký bên phải luôn là bác sĩ của lượt khám.
+ */
+export const recordFormConfigSchema = z.object({
+  healthDepartment: z.string().max(60),
+  leftSignerRole: z.string().max(60),
+  leftSignerName: z.string().max(80),
+  rightSignerRole: z.string().max(60),
+});
+export type RecordFormConfig = z.infer<typeof recordFormConfigSchema>;
+/** Khớp `DEFAULT_MEDICAL_RECORD_FORM_OPTIONS` của `@nexamed/core` (test ở API giữ hai bên bằng nhau). */
+export const DEFAULT_RECORD_FORM_CONFIG: RecordFormConfig = { healthDepartment: '', leftSignerRole: 'Giám đốc bệnh viện', leftSignerName: '', rightSignerRole: 'Bác sỹ khám bệnh' };
+
+/**
  * Trường TUỲ CHỌN trên nhãn dán bì thuốc (docs/DECISIONS.md #267, mockup đã chốt 28/10/2026). Họ tên – năm sinh, tên thuốc (hàm lượng) + số lượng, câu dặn LUÔN in nên không có công tắc.
  * Mặc định cả ba TẮT: nhãn giữ đúng 3 khối như nhãn phòng khám đang dùng.
  */
@@ -216,6 +230,8 @@ export const printTemplateConfigSchema = z.object({
   insurance: insurancePrintConfigSchema.optional(),
   /** Phần kèm theo của "In bộ hồ sơ" một lượt khám (#272) — chỉ chứng từ ở `RECORD_BUNDLE_DOCUMENT_TYPES`. Vắng = kèm hết (xem `withDefaultRecordBundleOptions`). */
   recordBundle: recordBundleConfigSchema.optional(),
+  /** Tên Sở Y tế + vai trò người ký trên mẫu MS 15/BV-01 (#348) — chỉ bản mẫu Bệnh án. Vắng = mặc định của mẫu (xem `withDefaultRecordBundleOptions`). */
+  recordForm: recordFormConfigSchema.optional(),
   /** Số liên in mỗi lần bấm In (1-3) + nhãn từng liên ("Liên 1 — Lưu"...). */
   copies: z.object({ count: z.number().int().min(1).max(3), labels: z.array(z.string().max(40)).max(3) }),
 });
@@ -266,15 +282,16 @@ export function withDefaultInsuranceOptions(documentType: PrintDocumentType, con
   return { ...config, insurance: config.insurance ?? { ...DEFAULT_INSURANCE_PRINT_CONFIG } };
 }
 
-/** Điền khối `recordBundle` mặc định (kèm hết) cho bản mẫu Bệnh án nếu CHƯA có, và bỏ khối này ở chứng từ khác — để web chỉ đọc `config.recordBundle`. */
+/** Điền khối `recordBundle` (kèm hết) và `recordForm` (mặc định của mẫu) cho bản mẫu Bệnh án nếu CHƯA có, và bỏ hai khối này ở chứng từ khác — để web chỉ việc đọc. */
 export function withDefaultRecordBundleOptions(documentType: PrintDocumentType, config: PrintTemplateConfig): PrintTemplateConfig {
   if (!RECORD_BUNDLE_DOCUMENT_TYPES.includes(documentType)) {
-    if (config.recordBundle === undefined) return config;
-    const { recordBundle: _dropped, ...rest } = config;
-    void _dropped;
+    if (config.recordBundle === undefined && config.recordForm === undefined) return config;
+    const { recordBundle: _bundle, recordForm: _form, ...rest } = config;
+    void _bundle;
+    void _form;
     return rest;
   }
-  return { ...config, recordBundle: config.recordBundle ?? { ...DEFAULT_RECORD_BUNDLE_CONFIG } };
+  return { ...config, recordBundle: config.recordBundle ?? { ...DEFAULT_RECORD_BUNDLE_CONFIG }, recordForm: config.recordForm ?? { ...DEFAULT_RECORD_FORM_CONFIG } };
 }
 
 /**
@@ -505,6 +522,7 @@ export function deriveConfigForPaper(paperSize: PrintPaperSize, base: PrintTempl
     ...(base.medicineLabel ? { medicineLabel: base.medicineLabel } : {}),
     // Bộ hồ sơ khi in một lượt khám (#272) cũng kế thừa — cùng lý do `prescriptionInfo`.
     ...(base.recordBundle ? { recordBundle: base.recordBundle } : {}),
+    ...(base.recordForm ? { recordForm: base.recordForm } : {}),
     copies: base.copies,
   };
 }

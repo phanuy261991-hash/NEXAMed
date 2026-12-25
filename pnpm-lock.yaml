@@ -62,6 +62,9 @@ importers:
       '@fontsource/be-vietnam-pro':
         specifier: 5.3.0
         version: 5.3.0
+      '@fontsource/tinos':
+        specifier: 5.3.0
+        version: 5.3.0
       '@nestjs/common':
         specifier: ^11.2.7
         version: 11.2.7(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -188,6 +191,9 @@ importers:
   apps/web:
     dependencies:
       '@fontsource/be-vietnam-pro':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@fontsource/tinos':
         specifier: 5.3.0
         version: 5.3.0
       '@nexamed/shared':
@@ -779,6 +785,9 @@ packages:
 
   '@fontsource/be-vietnam-pro@5.3.0':
     resolution: {integrity: sha512-xhAQBGHDxP5BF8IJxedy5MoWUmc1DlPCcZbMLhvnPkf8TaYCbbUVs3LjpuJ4BYdTrdiCLaewNaY8z+owq/FqFw==}
+
+  '@fontsource/tinos@5.3.0':
+    resolution: {integrity: sha512-VVDyyZdbcsLKxo/W7rClAvacD/7DsGc7J5xzzp51Tndib8kDkEe/0bqbb3Xb3iH6+IUjt07aRsvtQ9MGeGGi4w==}
 
   '@grpc/grpc-js@1.14.6':
     resolution: {integrity: sha512-SgC/B3/VZ8lTyOZ4Cwk6f1skWhmkNAaVfiX90qd5u1rRXGKk1//8FTUEN9GvOUq7rfWIqAYkA3CoyumYVpOS6g==}
@@ -4517,6 +4526,8 @@ snapshots:
       lodash.uniq: 4.5.0
 
   '@fontsource/be-vietnam-pro@5.3.0': {}
+
+  '@fontsource/tinos@5.3.0': {}
 
   '@grpc/grpc-js@1.14.6':
     dependencies:

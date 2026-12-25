@@ -26,9 +26,9 @@ export function useCompleteVaccinationObservationMutation(roomId: string | undef
   });
 }
 
-export function useVaccinationBookQuery(patientId: string) {
+export function useVaccinationBookQuery(patientId: string, enabled = true) {
   const { tenantId } = useAppConfig();
-  return useQuery({ queryKey: queryKey(tenantId, 'vaccination-book', patientId), queryFn: () => getVaccinationBook(patientId) });
+  return useQuery({ queryKey: queryKey(tenantId, 'vaccination-book', patientId), queryFn: () => getVaccinationBook(patientId), enabled });
 }
 
 function useApplyBook(patientId: string) {

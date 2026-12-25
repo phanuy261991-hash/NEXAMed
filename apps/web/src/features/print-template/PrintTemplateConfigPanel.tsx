@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Check as CheckIcon } from '@phosphor-icons/react';
-import type { MedicineLabelConfig, PrescriptionInfoConfig, PrintDocumentType, PrintPaperInfo, PrintTemplateConfig } from '@nexamed/shared';
+import type { MedicineLabelConfig, PrescriptionInfoConfig, PrintDocumentType, PrintPaperInfo, PrintTemplateConfig, RecordFormConfig } from '@nexamed/shared';
 import { Button } from '../../shared/ui/Button';
 import { useAuthStore } from '../auth/auth.store';
 import { showBranchInfo } from '../branch/branch-visibility';
@@ -8,7 +8,7 @@ import { Textarea } from '../../shared/ui/Textarea';
 import { ALL_ON_PRESCRIPTION_INFO } from '../encounter/prescription-print-fields';
 import { useInsuranceEnabledQuery } from '../clinic/clinic.queries';
 import { DEFAULT_INSURANCE_PRINT, INSURANCE_PRINT_DOCUMENT_TYPES } from '../insurance-card/insurance-print';
-import { DEFAULT_RECORD_BUNDLE, RECORD_BUNDLE_DOCUMENT_TYPES, recordBundleSummary } from '../../shared/print/record-bundle';
+import { DEFAULT_RECORD_BUNDLE, DEFAULT_RECORD_FORM, RECORD_BUNDLE_DOCUMENT_TYPES, recordBundleSummary } from '../../shared/print/record-bundle';
 
 const inputClassName =
   'w-full rounded-md border border-slate-300 px-3 py-2 text-sm font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20';
@@ -148,6 +148,14 @@ function Block({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
+/** Các ô khai thêm cho hai trang theo mẫu MS 15/BV-01 (#348); `maxLength` khớp `recordFormConfigSchema`. */
+const RECORD_FORM_FIELDS: { key: keyof RecordFormConfig; label: string; maxLength: number; placeholder?: string; hint?: string }[] = [
+  { key: 'healthDepartment', label: 'Tên Sở Y tế', maxLength: 60, placeholder: 'Ví dụ: TP. Hồ Chí Minh', hint: 'Để trống thì in dòng chấm.' },
+  { key: 'leftSignerRole', label: 'Người ký bên trái: vai trò', maxLength: 60, placeholder: 'Ví dụ: Bác sỹ phụ trách chuyên môn', hint: 'Xoá trống thì không in ô ký bên trái.' },
+  { key: 'leftSignerName', label: 'Người ký bên trái: họ và tên', maxLength: 80, hint: 'Để trống thì in dòng chấm.' },
+  { key: 'rightSignerRole', label: 'Người ký bên phải: vai trò', maxLength: 60, hint: 'Họ tên là bác sĩ của lượt khám.' },
+];
+
 function Check({ id, label, checked, onChange, disabled }: { id: string; label: string; checked: boolean; onChange: (value: boolean) => void; disabled?: boolean }) {
   return (
     <label htmlFor={id} className="flex items-center gap-2 text-sm text-slate-700">
@@ -276,6 +284,7 @@ export function PrintTemplateConfigPanel({
   const hasRecordBundle = RECORD_BUNDLE_DOCUMENT_TYPES.includes(documentType);
   const recordBundle = config.recordBundle ?? DEFAULT_RECORD_BUNDLE;
   const setRecordBundle = (patch: Partial<typeof recordBundle>) => onConfigChange({ ...config, recordBundle: { ...recordBundle, ...patch } });
+  const recordForm = config.recordForm ?? DEFAULT_RECORD_FORM;
   const setHeader = (key: HeaderKey, value: boolean) => onConfigChange({ ...config, header: { ...config.header, [key]: value } });
   const setMargin = (key: MarginKey, value: number) => onConfigChange({ ...config, margins: { ...config.margins, [key]: value } });
   const setCopyCount = (count: number) => onConfigChange({ ...config, copies: { ...config.copies, count } });
@@ -425,6 +434,30 @@ export function PrintTemplateConfigPanel({
       )}
 
       {hasRecordBundle && (
+        <Block title="Hai trang bệnh án theo mẫu Bộ Y tế">
+          <div className="flex flex-col gap-3">
+            {RECORD_FORM_FIELDS.map((f) => (
+              <div key={f.key}>
+                <label htmlFor={`pt-record-${f.key}`} className="mb-1 block text-sm font-semibold text-slate-800">
+                  {f.label}
+                </label>
+                <input
+                  id={`pt-record-${f.key}`}
+                  value={recordForm[f.key]}
+                  onChange={(e) => onConfigChange({ ...config, recordForm: { ...recordForm, [f.key]: e.target.value } })}
+                  maxLength={f.maxLength}
+                  placeholder={f.placeholder}
+                  className={inputClassName}
+                />
+                {f.hint && <p className="mt-1 text-[11px] leading-snug text-slate-500">{f.hint}</p>}
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 text-[11px] leading-snug text-slate-500">Lề, đầu trang, tiêu đề và ghi chú cuối trang không áp cho hai trang này, chỉ áp cho phiếu kết quả và đơn thuốc kèm theo.</p>
+        </Block>
+      )}
+
+      {hasRecordBundle && (
         <Block title="Bộ hồ sơ khi in một lượt khám">
           <div className="flex flex-col">
             <BundleRow label="Tờ bệnh án ngoại trú" hint="Theo mẫu MS 15/BV-01" />
@@ -434,7 +467,7 @@ export function PrintTemplateConfigPanel({
             <BundleRow
               id="pt-bundle-declined"
               label="Đã chỉ định nhưng không thực hiện"
-              hint="Dịch vụ khách bỏ ở quầy, kèm lý do — in dưới phần Cận lâm sàng"
+              hint="Dịch vụ khách bỏ ở quầy, kèm lý do, ghi nối vào mục Tóm tắt kết quả cận lâm sàng"
               checked={recordBundle.includeDeclined !== false}
               onChange={(v) => setRecordBundle({ includeDeclined: v })}
             />

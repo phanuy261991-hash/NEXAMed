@@ -2,6 +2,17 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 25/12/2026 (phần 2) — Lưu phân quyền trên máy chậm
+
+- Lưu ma trận phân quyền không còn có thể lỗi khi máy chủ bận: ghi gộp vài truy vấn thay vì hơn 100 truy vấn nối tiếp (#350).
+
+## 25/12/2026 — In bệnh án đúng mẫu MS 15/BV-01 của Bộ Y tế (N5)
+
+- In một lượt khám nay ra đúng hai trang mẫu MS 15/BV-01, dữ liệu điền vào từng ô; áp cho mọi phòng khám. Bệnh nhi dưới 16 tuổi tự có tiền sử sinh và mũi đã tiêm ở "Bản thân", cả bản in lẫn tab Hồ sơ bệnh án (#348).
+- Quản lý mẫu in, bản mẫu Bệnh án: khai tên Sở Y tế, vai trò và họ tên người ký; màn xem trước dùng chính trang mẫu của bản in.
+- Mã tỉnh và dân tộc trên bản in là mã chính thức, không phải mã nội bộ của danh mục.
+- Kiểm bằng `scripts/ui-audit/medical-record-form-check.cjs` (PDF thật, qua IP LAN).
+
 ## 24/12/2026 (phần 9) — Kế hoạch gói Nhi thêm N7, N8, N9
 
 - Đưa vào kế hoạch (chưa viết mã): báo cáo mùa bệnh và tỷ lệ bệnh nhi quay lại, phiếu hướng dẫn dùng thuốc cỡ chữ lớn, liên thông tiêm chủng quốc gia (#347). Ghi kết quả tìm mẫu bệnh án nhi của Bộ Y tế cho N5.

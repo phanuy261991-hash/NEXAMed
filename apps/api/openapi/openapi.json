@@ -124338,6 +124338,33 @@
                                       "includePrescriptions"
                                     ]
                                   },
+                                  "recordForm": {
+                                    "type": "object",
+                                    "properties": {
+                                      "healthDepartment": {
+                                        "type": "string",
+                                        "maxLength": 60
+                                      },
+                                      "leftSignerRole": {
+                                        "type": "string",
+                                        "maxLength": 60
+                                      },
+                                      "leftSignerName": {
+                                        "type": "string",
+                                        "maxLength": 80
+                                      },
+                                      "rightSignerRole": {
+                                        "type": "string",
+                                        "maxLength": 60
+                                      }
+                                    },
+                                    "required": [
+                                      "healthDepartment",
+                                      "leftSignerRole",
+                                      "leftSignerName",
+                                      "rightSignerRole"
+                                    ]
+                                  },
                                   "copies": {
                                     "type": "object",
                                     "properties": {
@@ -124790,6 +124817,33 @@
                                         "includePrescriptions"
                                       ]
                                     },
+                                    "recordForm": {
+                                      "type": "object",
+                                      "properties": {
+                                        "healthDepartment": {
+                                          "type": "string",
+                                          "maxLength": 60
+                                        },
+                                        "leftSignerRole": {
+                                          "type": "string",
+                                          "maxLength": 60
+                                        },
+                                        "leftSignerName": {
+                                          "type": "string",
+                                          "maxLength": 80
+                                        },
+                                        "rightSignerRole": {
+                                          "type": "string",
+                                          "maxLength": 60
+                                        }
+                                      },
+                                      "required": [
+                                        "healthDepartment",
+                                        "leftSignerRole",
+                                        "leftSignerName",
+                                        "rightSignerRole"
+                                      ]
+                                    },
                                     "copies": {
                                       "type": "object",
                                       "properties": {
@@ -125075,6 +125129,33 @@
                                       "required": [
                                         "includeParaclinical",
                                         "includePrescriptions"
+                                      ]
+                                    },
+                                    "recordForm": {
+                                      "type": "object",
+                                      "properties": {
+                                        "healthDepartment": {
+                                          "type": "string",
+                                          "maxLength": 60
+                                        },
+                                        "leftSignerRole": {
+                                          "type": "string",
+                                          "maxLength": 60
+                                        },
+                                        "leftSignerName": {
+                                          "type": "string",
+                                          "maxLength": 80
+                                        },
+                                        "rightSignerRole": {
+                                          "type": "string",
+                                          "maxLength": 60
+                                        }
+                                      },
+                                      "required": [
+                                        "healthDepartment",
+                                        "leftSignerRole",
+                                        "leftSignerName",
+                                        "rightSignerRole"
                                       ]
                                     },
                                     "copies": {
@@ -125364,6 +125445,33 @@
                                         "includePrescriptions"
                                       ]
                                     },
+                                    "recordForm": {
+                                      "type": "object",
+                                      "properties": {
+                                        "healthDepartment": {
+                                          "type": "string",
+                                          "maxLength": 60
+                                        },
+                                        "leftSignerRole": {
+                                          "type": "string",
+                                          "maxLength": 60
+                                        },
+                                        "leftSignerName": {
+                                          "type": "string",
+                                          "maxLength": 80
+                                        },
+                                        "rightSignerRole": {
+                                          "type": "string",
+                                          "maxLength": 60
+                                        }
+                                      },
+                                      "required": [
+                                        "healthDepartment",
+                                        "leftSignerRole",
+                                        "leftSignerName",
+                                        "rightSignerRole"
+                                      ]
+                                    },
                                     "copies": {
                                       "type": "object",
                                       "properties": {
@@ -125649,6 +125757,33 @@
                                       "required": [
                                         "includeParaclinical",
                                         "includePrescriptions"
+                                      ]
+                                    },
+                                    "recordForm": {
+                                      "type": "object",
+                                      "properties": {
+                                        "healthDepartment": {
+                                          "type": "string",
+                                          "maxLength": 60
+                                        },
+                                        "leftSignerRole": {
+                                          "type": "string",
+                                          "maxLength": 60
+                                        },
+                                        "leftSignerName": {
+                                          "type": "string",
+                                          "maxLength": 80
+                                        },
+                                        "rightSignerRole": {
+                                          "type": "string",
+                                          "maxLength": 60
+                                        }
+                                      },
+                                      "required": [
+                                        "healthDepartment",
+                                        "leftSignerRole",
+                                        "leftSignerName",
+                                        "rightSignerRole"
                                       ]
                                     },
                                     "copies": {
@@ -125938,6 +126073,33 @@
                                         "includePrescriptions"
                                       ]
                                     },
+                                    "recordForm": {
+                                      "type": "object",
+                                      "properties": {
+                                        "healthDepartment": {
+                                          "type": "string",
+                                          "maxLength": 60
+                                        },
+                                        "leftSignerRole": {
+                                          "type": "string",
+                                          "maxLength": 60
+                                        },
+                                        "leftSignerName": {
+                                          "type": "string",
+                                          "maxLength": 80
+                                        },
+                                        "rightSignerRole": {
+                                          "type": "string",
+                                          "maxLength": 60
+                                        }
+                                      },
+                                      "required": [
+                                        "healthDepartment",
+                                        "leftSignerRole",
+                                        "leftSignerName",
+                                        "rightSignerRole"
+                                      ]
+                                    },
                                     "copies": {
                                       "type": "object",
                                       "properties": {
@@ -126223,6 +126385,33 @@
                                       "required": [
                                         "includeParaclinical",
                                         "includePrescriptions"
+                                      ]
+                                    },
+                                    "recordForm": {
+                                      "type": "object",
+                                      "properties": {
+                                        "healthDepartment": {
+                                          "type": "string",
+                                          "maxLength": 60
+                                        },
+                                        "leftSignerRole": {
+                                          "type": "string",
+                                          "maxLength": 60
+                                        },
+                                        "leftSignerName": {
+                                          "type": "string",
+                                          "maxLength": 80
+                                        },
+                                        "rightSignerRole": {
+                                          "type": "string",
+                                          "maxLength": 60
+                                        }
+                                      },
+                                      "required": [
+                                        "healthDepartment",
+                                        "leftSignerRole",
+                                        "leftSignerName",
+                                        "rightSignerRole"
                                       ]
                                     },
                                     "copies": {
@@ -126512,6 +126701,33 @@
                                         "includePrescriptions"
                                       ]
                                     },
+                                    "recordForm": {
+                                      "type": "object",
+                                      "properties": {
+                                        "healthDepartment": {
+                                          "type": "string",
+                                          "maxLength": 60
+                                        },
+                                        "leftSignerRole": {
+                                          "type": "string",
+                                          "maxLength": 60
+                                        },
+                                        "leftSignerName": {
+                                          "type": "string",
+                                          "maxLength": 80
+                                        },
+                                        "rightSignerRole": {
+                                          "type": "string",
+                                          "maxLength": 60
+                                        }
+                                      },
+                                      "required": [
+                                        "healthDepartment",
+                                        "leftSignerRole",
+                                        "leftSignerName",
+                                        "rightSignerRole"
+                                      ]
+                                    },
                                     "copies": {
                                       "type": "object",
                                       "properties": {
@@ -126797,6 +127013,33 @@
                                       "required": [
                                         "includeParaclinical",
                                         "includePrescriptions"
+                                      ]
+                                    },
+                                    "recordForm": {
+                                      "type": "object",
+                                      "properties": {
+                                        "healthDepartment": {
+                                          "type": "string",
+                                          "maxLength": 60
+                                        },
+                                        "leftSignerRole": {
+                                          "type": "string",
+                                          "maxLength": 60
+                                        },
+                                        "leftSignerName": {
+                                          "type": "string",
+                                          "maxLength": 80
+                                        },
+                                        "rightSignerRole": {
+                                          "type": "string",
+                                          "maxLength": 60
+                                        }
+                                      },
+                                      "required": [
+                                        "healthDepartment",
+                                        "leftSignerRole",
+                                        "leftSignerName",
+                                        "rightSignerRole"
                                       ]
                                     },
                                     "copies": {
@@ -127236,6 +127479,33 @@
                           "includePrescriptions"
                         ]
                       },
+                      "recordForm": {
+                        "type": "object",
+                        "properties": {
+                          "healthDepartment": {
+                            "type": "string",
+                            "maxLength": 60
+                          },
+                          "leftSignerRole": {
+                            "type": "string",
+                            "maxLength": 60
+                          },
+                          "leftSignerName": {
+                            "type": "string",
+                            "maxLength": 80
+                          },
+                          "rightSignerRole": {
+                            "type": "string",
+                            "maxLength": 60
+                          }
+                        },
+                        "required": [
+                          "healthDepartment",
+                          "leftSignerRole",
+                          "leftSignerName",
+                          "rightSignerRole"
+                        ]
+                      },
                       "copies": {
                         "type": "object",
                         "properties": {
@@ -127598,6 +127868,33 @@
                               "required": [
                                 "includeParaclinical",
                                 "includePrescriptions"
+                              ]
+                            },
+                            "recordForm": {
+                              "type": "object",
+                              "properties": {
+                                "healthDepartment": {
+                                  "type": "string",
+                                  "maxLength": 60
+                                },
+                                "leftSignerRole": {
+                                  "type": "string",
+                                  "maxLength": 60
+                                },
+                                "leftSignerName": {
+                                  "type": "string",
+                                  "maxLength": 80
+                                },
+                                "rightSignerRole": {
+                                  "type": "string",
+                                  "maxLength": 60
+                                }
+                              },
+                              "required": [
+                                "healthDepartment",
+                                "leftSignerRole",
+                                "leftSignerName",
+                                "rightSignerRole"
                               ]
                             },
                             "copies": {
@@ -128149,6 +128446,33 @@
                                       "includePrescriptions"
                                     ]
                                   },
+                                  "recordForm": {
+                                    "type": "object",
+                                    "properties": {
+                                      "healthDepartment": {
+                                        "type": "string",
+                                        "maxLength": 60
+                                      },
+                                      "leftSignerRole": {
+                                        "type": "string",
+                                        "maxLength": 60
+                                      },
+                                      "leftSignerName": {
+                                        "type": "string",
+                                        "maxLength": 80
+                                      },
+                                      "rightSignerRole": {
+                                        "type": "string",
+                                        "maxLength": 60
+                                      }
+                                    },
+                                    "required": [
+                                      "healthDepartment",
+                                      "leftSignerRole",
+                                      "leftSignerName",
+                                      "rightSignerRole"
+                                    ]
+                                  },
                                   "copies": {
                                     "type": "object",
                                     "properties": {
@@ -128467,6 +128791,33 @@
                                           "required": [
                                             "includeParaclinical",
                                             "includePrescriptions"
+                                          ]
+                                        },
+                                        "recordForm": {
+                                          "type": "object",
+                                          "properties": {
+                                            "healthDepartment": {
+                                              "type": "string",
+                                              "maxLength": 60
+                                            },
+                                            "leftSignerRole": {
+                                              "type": "string",
+                                              "maxLength": 60
+                                            },
+                                            "leftSignerName": {
+                                              "type": "string",
+                                              "maxLength": 80
+                                            },
+                                            "rightSignerRole": {
+                                              "type": "string",
+                                              "maxLength": 60
+                                            }
+                                          },
+                                          "required": [
+                                            "healthDepartment",
+                                            "leftSignerRole",
+                                            "leftSignerName",
+                                            "rightSignerRole"
                                           ]
                                         },
                                         "copies": {
@@ -129089,6 +129440,33 @@
                           "includePrescriptions"
                         ]
                       },
+                      "recordForm": {
+                        "type": "object",
+                        "properties": {
+                          "healthDepartment": {
+                            "type": "string",
+                            "maxLength": 60
+                          },
+                          "leftSignerRole": {
+                            "type": "string",
+                            "maxLength": 60
+                          },
+                          "leftSignerName": {
+                            "type": "string",
+                            "maxLength": 80
+                          },
+                          "rightSignerRole": {
+                            "type": "string",
+                            "maxLength": 60
+                          }
+                        },
+                        "required": [
+                          "healthDepartment",
+                          "leftSignerRole",
+                          "leftSignerName",
+                          "rightSignerRole"
+                        ]
+                      },
                       "copies": {
                         "type": "object",
                         "properties": {
@@ -129456,6 +129834,33 @@
                               "required": [
                                 "includeParaclinical",
                                 "includePrescriptions"
+                              ]
+                            },
+                            "recordForm": {
+                              "type": "object",
+                              "properties": {
+                                "healthDepartment": {
+                                  "type": "string",
+                                  "maxLength": 60
+                                },
+                                "leftSignerRole": {
+                                  "type": "string",
+                                  "maxLength": 60
+                                },
+                                "leftSignerName": {
+                                  "type": "string",
+                                  "maxLength": 80
+                                },
+                                "rightSignerRole": {
+                                  "type": "string",
+                                  "maxLength": 60
+                                }
+                              },
+                              "required": [
+                                "healthDepartment",
+                                "leftSignerRole",
+                                "leftSignerName",
+                                "rightSignerRole"
                               ]
                             },
                             "copies": {

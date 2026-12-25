@@ -1,11 +1,13 @@
 import { useState, type ReactNode } from 'react';
 import { Button } from '../../shared/ui/Button';
+import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { formatDateTimeVn } from '../../shared/format/time';
 import { useHasPermission } from '../auth/usePermission';
 import { PrescriptionItemsTable } from '../encounter/PrescriptionPanel';
 import { ParaclinicalResultViewDialog } from '../paraclinical-result/ParaclinicalResultViewDialog';
 import type { ParaclinicalGroup } from '../paraclinical-result/paraclinical-group';
+import type { ChildHistory } from './child-history';
 import type { MedicalRecordView, ParaclinicalResult } from './medical-record-model';
 
 const NOT_RECORDED = '— chưa ghi —';
@@ -60,6 +62,40 @@ function DeclinedBlock({ items }: { items: MedicalRecordView['declined'] }) {
         ))}
       </ul>
     </div>
+  );
+}
+
+/** Bệnh nhi (dưới 16 tuổi lúc khám): tiền sử sinh và các mũi đã tiêm tới ngày khám, tự lấy từ hồ sơ — cùng nội dung với dòng "Bản thân" của bản in (docs/DECISIONS.md #348). Không có dữ liệu thì không hiện gì. */
+function ChildHistoryBlock({ history }: { history: ChildHistory }) {
+  return (
+    <>
+      {history.errorMessage && <ErrorBanner message={history.errorMessage} onRetry={history.retry} />}
+      {history.birth.length > 0 && (
+        <div>
+          <SubLabel>Tiền sử sinh</SubLabel>
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-3 lg:grid-cols-6">
+            {history.birth.map((r) => (
+              <div key={r.label} className={r.long ? 'col-span-full' : undefined}>
+                <dt className="text-[12px] text-slate-500">{r.label}</dt>
+                <dd className="text-[13px] text-slate-900">{r.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
+      {history.vaccines.length > 0 && (
+        <div>
+          <SubLabel>Đã tiêm chủng tới ngày khám</SubLabel>
+          <div className="flex flex-wrap gap-1.5">
+            {history.vaccines.map((v) => (
+              <span key={v.vaccineName} className="rounded-[5px] border border-slate-300 bg-slate-50 px-2 py-0.5 text-xs text-slate-900">
+                {v.vaccineName}: {v.doses} mũi
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -166,12 +202,14 @@ function CodeCell({ label, value }: { label: string; value: string }) {
 export function MedicalRecordSheet({
   view,
   patientId,
+  childHistory,
   paraclinical,
   onRetryParaclinical,
 }: {
   view: MedicalRecordView;
   /** Mã bệnh nhân — để hộp xem phiếu kết quả đọc được kết quả của lượt khám ở chi nhánh khác (kết quả đi theo người bệnh, #234). */
   patientId: string;
+  childHistory: ChildHistory;
   paraclinical: { state: 'loading' } | { state: 'error' } | { state: 'ready' };
   onRetryParaclinical: () => void;
 }) {
@@ -225,8 +263,13 @@ export function MedicalRecordSheet({
                   ))}
                 </div>
               )}
-              <p className="text-[13px] leading-relaxed text-slate-700">{view.personalHistoryNote || (view.conditions.length === 0 ? NOT_RECORDED : '')}</p>
+              {view.personalHistoryNote ? (
+                <p className="text-[13px] leading-relaxed text-slate-700">{view.personalHistoryNote}</p>
+              ) : (
+                view.conditions.length === 0 && <p className="text-[13px] italic text-slate-500">{NOT_RECORDED}</p>
+              )}
             </div>
+            <ChildHistoryBlock history={childHistory} />
             <div>
               <SubLabel>Gia đình</SubLabel>
               {view.familyHistory.length > 0 ? (

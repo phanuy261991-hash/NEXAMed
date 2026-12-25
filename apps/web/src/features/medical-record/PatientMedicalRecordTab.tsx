@@ -18,6 +18,7 @@ import { useAllWardsQuery, useProvincesQuery } from '../geo/geo.queries';
 import { MedicalRecordExportDialog } from '../patient/MedicalRecordExportDialog';
 import { GENDER_LABEL, computeAgeLabel } from '../patient/patient-form.utils';
 import { useReferenceCatalogQuery } from '../reference-catalog/reference-catalog.queries';
+import { useChildHistory } from './child-history';
 import { MedicalRecordFieldsView } from './MedicalRecordFieldsView';
 import { MedicalRecordSheet } from './MedicalRecordSheet';
 import { buildFieldGroups, buildMedicalRecordView, bundleSummary, type RecordPatientInfo } from './medical-record-model';
@@ -139,6 +140,7 @@ function MedicalRecordPane({ item, patient, showBranch, visitTypeLabel }: { item
   const detailQuery = useConsultationDetailQuery(item.encounterId);
   const clsQuery = useMedicalRecordParaclinicalQuery(item.encounterId);
   const patientInfo = useRecordPatientInfo(patient);
+  const childHistory = useChildHistory(patient, item.checkedInAt);
   // Bản mẫu in Bệnh án quyết định bộ hồ sơ có kèm phiếu kết quả/đơn thuốc không (#272); chưa nạp xong thì kèm hết (như mặc định).
   const recordBundle = useResolvedPrintTemplate('MEDICAL_RECORD')?.config.recordBundle;
 
@@ -208,7 +210,7 @@ function MedicalRecordPane({ item, patient, showBranch, visitTypeLabel }: { item
       </div>
 
       {mode === 'form' ? (
-        <MedicalRecordSheet view={view} patientId={patient.id} paraclinical={paraclinicalState} onRetryParaclinical={() => void clsQuery.refetch()} />
+        <MedicalRecordSheet view={view} patientId={patient.id} childHistory={childHistory} paraclinical={paraclinicalState} onRetryParaclinical={() => void clsQuery.refetch()} />
       ) : (
         <MedicalRecordFieldsView groups={fieldGroups} />
       )}

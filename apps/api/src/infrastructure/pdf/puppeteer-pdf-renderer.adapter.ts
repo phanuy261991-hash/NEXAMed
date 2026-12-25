@@ -38,7 +38,8 @@ export class PuppeteerPdfRendererAdapter implements PdfRendererPort, OnModuleDes
       // trợ `networkidle0`/`networkidle2` (khác `page.goto()`).
       await page.setContent(injectPdfFontCss(html), { waitUntil: 'load' });
       // Font nhúng (data URI) nạp bất đồng bộ theo `unicode-range`: đợi xong rồi mới in, nếu không PDF có thể ra font dự phòng.
-      await page.evaluate('document.fonts.ready.then(() => undefined)');
+      // `__nexamedPdfReady`: bản in tự co giãn cho vừa trang (mẫu MS 15/BV-01) báo đã xong; bản in khác không có thì bỏ qua.
+      await page.evaluate('Promise.all([document.fonts.ready, window.__nexamedPdfReady]).then(() => undefined)');
       const m = options?.marginsMm ?? { top: 10, right: 10, bottom: 10, left: 10 };
       const pdf = await page.pdf({ format: 'A4', printBackground: true, margin: { top: `${m.top}mm`, bottom: `${m.bottom}mm`, left: `${m.left}mm`, right: `${m.right}mm` } });
       return Buffer.from(pdf);

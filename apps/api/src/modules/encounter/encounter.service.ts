@@ -30,6 +30,10 @@ import {
   ENCOUNTER_BILLING_READER_PORT,
   PARACLINICAL_PROGRESS_READER_PORT,
   PARACLINICAL_RESULTS_READER_PORT,
+  VACCINATION_BOOK_READER_PORT,
+  type VaccinationBookReaderPort,
+  isPediatricAt,
+  vietnamDayRange,
   PDF_RENDERER_PORT,
   STORAGE_PORT,
   type StoragePort,
@@ -151,6 +155,7 @@ import { PatientAllergenRepository } from '../patient/patient-allergen.repositor
 import { PatientConditionRepository } from '../patient/patient-condition.repository';
 import { PatientFamilyHistoryRepository } from '../patient/patient-family-history.repository';
 import { PatientService } from '../patient/patient.service';
+import { PatientBirthHistoryService } from '../patient/patient-birth-history.service';
 import { PatientInsuranceCardService } from '../patient/patient-insurance-card.service';
 import { InvoiceRepository } from '../billing/invoice.repository';
 import { ClinicProfileService } from '../clinic/clinic-profile.service';
@@ -177,6 +182,9 @@ const CLINICAL_NOTE_SECTION_LABELS: [Exclude<keyof ClinicalNoteResponse, 'treatm
 ];
 /** Nhãn giới tính — lặp lại nhỏ so với `GENDER_LABEL` (`apps/web/.../patient-form.utils.ts`), cùng lý do trên. */
 const GENDER_LABEL: Record<string, string> = { male: 'Nam', female: 'Nữ', other: 'Khác' };
+
+/** Mã "Việt Nam" trong danh mục Quốc tịch — người Việt Nam thì ô "Ngoại kiều" của bệnh án để trống. */
+const VIETNAM_NATIONALITY_CODE = 'VNM';
 
 /**
  * Điều phối use case chuyển trạng thái `encounter` (Sprint 3) — "Bắt đầu khám"
@@ -258,6 +266,7 @@ export class EncounterService {
     private readonly patientConditionRepository: PatientConditionRepository,
     private readonly patientFamilyHistoryRepository: PatientFamilyHistoryRepository,
     private readonly patientService: PatientService,
+    private readonly birthHistoryService: PatientBirthHistoryService,
     private readonly insuranceCardService: PatientInsuranceCardService,
     private readonly invoiceRepository: InvoiceRepository,
     private readonly clinicProfileService: ClinicProfileService,
@@ -273,6 +282,7 @@ export class EncounterService {
     @Inject(STOCK_AVAILABILITY_PORT) private readonly stockAvailability: StockAvailabilityPort,
     @Inject(DOSE_RULES_READER_PORT) private readonly doseRulesReader: DoseRulesReaderPort,
     @Inject(PARACLINICAL_RESULTS_READER_PORT) private readonly paraclinicalResultsReader: ParaclinicalResultsReaderPort,
+    @Inject(VACCINATION_BOOK_READER_PORT) private readonly vaccinationBook: VaccinationBookReaderPort,
     @Inject(REFERENCE_CATALOG_READER_PORT) private readonly referenceCatalogReader: ReferenceCatalogReaderPort,
     @Inject(PARACLINICAL_PROGRESS_READER_PORT) private readonly paraclinicalProgress: ParaclinicalProgressReaderPort,
     @Inject(WORK_SHIFT_ASSIGNMENT_READER_PORT) private readonly workShiftAssignmentReader: WorkShiftAssignmentReaderPort,
@@ -1081,6 +1091,8 @@ export class EncounterService {
       ...(insuranceEnabled && template.config.insurance ? { insurance: template.config.insurance } : {}),
       // Phần kèm theo của "In bộ hồ sơ" một lượt khám (#272): chỉ "In bộ hồ sơ"/"Xuất PDF" một lượt đọc; bệnh án gộp nhiều lượt bỏ qua.
       ...(template.config.recordBundle ? { bundle: template.config.recordBundle } : {}),
+      // Tên Sở Y tế + vai trò người ký trên mẫu MS 15/BV-01 (#348) — cũng chỉ bản in một lượt khám đọc.
+      ...(template.config.recordForm ? { form: template.config.recordForm } : {}),
     };
     return { printOptions, margins };
   }
@@ -1097,6 +1109,7 @@ export class EncounterService {
       spo2: vitalSign.spo2,
       weightGram: vitalSign.weightGram,
       heightMm: vitalSign.heightMm,
+      headCircumferenceMm: vitalSign.headCircumferenceMm,
     };
   }
 
@@ -1121,7 +1134,7 @@ export class EncounterService {
   }
 
   /**
-   * "In bộ hồ sơ" của MỘT lượt khám đã hoàn tất (docs/DECISIONS.md #269): một tệp PDF gồm tờ khám theo mẫu bệnh án ngoại trú, từng phiếu kết quả cận lâm sàng ĐÃ DUYỆT và đơn thuốc ĐÃ KÝ.
+   * "In bộ hồ sơ" của MỘT lượt khám đã hoàn tất (docs/DECISIONS.md #269, #348): một tệp PDF gồm hai trang ĐÚNG mẫu MS 15/BV-01 của Bộ Y tế đã điền dữ liệu, từng phiếu kết quả cận lâm sàng ĐÃ DUYỆT và đơn thuốc ĐÃ KÝ.
    * Quy tắc nhìn thấy lượt khám giống `getConsultationDetail()` (ngoài scope `personal`, hoặc lượt chưa hoàn tất ở chi nhánh khác → 404); lượt chưa hoàn tất của chính chi nhánh → 409.
    * Đầu phiếu theo CHI NHÁNH của lượt khám (#233). Mọi cổng (`*Port`/`*Service` tự mở transaction riêng) gọi NGOÀI transaction đọc dữ liệu — một request chỉ có MỘT transaction đang giữ kết nối.
    */
@@ -1167,12 +1180,16 @@ export class EncounterService {
       this.branchDirectory.getBranchNames(tenantId),
       this.branchDirectory.isMultiBranch(tenantId),
     ]);
-    const [ethnicities, nationalities, occupations, receptionTypes, unitNames] = await Promise.all([
+    // Bệnh nhân dưới 16 tuổi lúc khám: nối tiền sử sinh và số mũi đã tiêm (tính hết ngày khám) vào "Tiền sử bản thân" (#348). Hai nguồn đều chung cả công ty, tự mở transaction riêng.
+    const pediatric = isPediatricAt(patient.dob, head.checkedInAt.toISOString());
+    const visitDayEnd = vietnamDayRange(getVietnamDateString(head.checkedInAt)).endUtc;
+    const [ethnicities, nationalities, occupations, unitNames, birthHistory, vaccineCounts] = await Promise.all([
       this.referenceCatalogReader.listByCategory(tenantId, 'ETHNICITY'),
       this.referenceCatalogReader.listByCategory(tenantId, 'NATIONALITY'),
       this.referenceCatalogReader.listByCategory(tenantId, 'OCCUPATION'),
-      this.referenceCatalogReader.listByCategory(tenantId, 'RECEPTION_TYPE'),
       this.listUnitNames(tenantId),
+      pediatric ? this.birthHistoryService.getForPatient(tenantId, head.patientId, null).then((r) => r.item) : null,
+      pediatric ? this.vaccinationBook.countDosesBefore(tenantId, head.patientId, visitDayEnd) : [],
     ]);
     const nameOf = (items: { code: string; name: string }[], code: string | null): string | null => (code ? (items.find((i) => i.code === code)?.name ?? code) : null);
 
@@ -1195,7 +1212,8 @@ export class EncounterService {
     const noteResponse = this.toClinicalNoteResponse(data.notes.get(encounterId) ?? [], data.plans.get(encounterId) ?? null);
     const prescriptionRow = data.prescriptions.get(encounterId);
     const signedPrescription = prescriptionRow && prescriptionRow.signedAt ? prescriptionRow : undefined;
-    const relative = [patient.relativeFullName, patient.relativeRelationship ? `(${patient.relativeRelationship})` : '', patient.relativePhone ? `— ${patient.relativePhone}` : ''].filter(Boolean).join(' ') || null;
+    const relativeName = [patient.relativeFullName, patient.relativeRelationship ? `(${patient.relativeRelationship})` : ''].filter(Boolean).join(' ');
+    const relative = [relativeName, patient.relativeAddress].filter(Boolean).join(', ') || null;
     const text = (section: { content: string } | null | undefined): string => section?.content.trim() ?? '';
 
     const document: EncounterMedicalRecordDocument = {
@@ -1216,12 +1234,22 @@ export class EncounterService {
         conditionNames: patient.conditions.map((c) => c.icd10Name),
         familyHistoryLines: patient.familyHistoryRows.map((f) => `${f.relationLabel}: ${f.icd10Name}${f.ageOfOnsetYears != null ? ` (${f.ageOfOnsetYears} tuổi)` : ''}`),
         relative,
+        relativePhone: patient.relativePhone,
+        addressParts: {
+          street: patient.address?.street ?? null,
+          neighborhood: patient.address?.neighborhood ?? null,
+          ward: data.wards[0]?.name ?? wardCode ?? null,
+          province: data.provinces[0]?.name ?? provinceCode ?? null,
+          provinceCode: provinceCode ?? null,
+        },
+        ethnicityCode: patient.ethnicity,
+        foreignNationality: patient.nationality === VIETNAM_NATIONALITY_CODE ? null : nameOf(nationalities, patient.nationality),
+        birthHistory: birthHistory ? { ...birthHistory, deliveryMethodLabel: birthHistory.deliveryMethodName } : null,
+        vaccineCounts,
       },
       record: {
         archiveNo: head.archiveNo,
         encounterNo: head.encounterNo,
-        // Nhãn "Khám mới"/"Tái khám" = tên Loại tiếp nhận của lượt khám (danh mục phòng khám tự cấu hình), không có thì không in.
-        visitTypeLabel: receptionTypes.find((t) => t.code === head.receptionTypeCode)?.name ?? null,
         checkedInAt: head.checkedInAt.toISOString(),
         doctorName: head.doctorId ? (doctorNames.get(head.doctorId) ?? null) : null,
         departmentName: departmentNames.get(head.departmentId) ?? null,

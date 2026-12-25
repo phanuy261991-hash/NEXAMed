@@ -12,6 +12,9 @@
  * trong Chromium nội bộ của server), không phải cùng một "component" theo nghĩa CLAUDE.md.
  */
 
+import { escapeHtml, formatDate, formatDateTime } from './medical-record-html-utils';
+import { MS15_CSS, MS15_FIT_SCRIPT, renderMs15FormPages, type MedicalRecordBirthHistory, type MedicalRecordFormOptions, type MedicalRecordVaccineCount } from './render-ms15-form-html';
+
 export type MedicalRecordDiagnosisType = 'PRIMARY' | 'SECONDARY';
 
 /** Đơn pháp lý mang mã chuẩn Bộ Y tế (#242) — nhãn loại đơn lặp lại cố ý như các nhãn khác của file này (file không import gói nào). */
@@ -31,6 +34,8 @@ export interface MedicalRecordVitalSigns {
   spo2: number | null;
   weightGram: number | null;
   heightMm: number | null;
+  /** Vòng đầu (mm) — chỉ bản in một lượt khám dùng (ghi vào "Toàn thân"). */
+  headCircumferenceMm?: number | null;
 }
 
 export interface MedicalRecordDiagnosis {
@@ -174,12 +179,14 @@ export interface MedicalRecordPatientInfo {
 export interface MedicalRecordPrintOptions {
   /** `showLogo` vắng = hiện (nếu có ảnh logo trong `clinic.logoDataUri`). */
   header: { showLogo?: boolean; showClinicName: boolean; showAddress: boolean; showPhone: boolean; showTaxCode: boolean; showDivider: boolean };
-  /** Tiêu đề thay cho "Bệnh án bệnh nhân" — `null`/rỗng = giữ mặc định. */
+  /** Tiêu đề thay cho "Bệnh án bệnh nhân" — `null`/rỗng = giữ mặc định. Chỉ áp cho bệnh án gộp nhiều lượt (mẫu MS 15/BV-01 có tiêu đề cố định). */
   title: string | null;
   /** Dòng ghi chú cuối bệnh án — `null`/rỗng = không in. */
   footerNote: string | null;
   /** Dòng "Thẻ BHYT" từng lượt khám (ô tích của bản mẫu `MEDICAL_RECORD`, S2-04) — vắng = không in. */
   insurance?: { show: boolean; whenSelfPay: 'hide' | 'selfPay' };
+  /** Tên Sở Y tế và vai trò người ký trên hai trang mẫu MS 15/BV-01 (#348) — vắng = giá trị mặc định của mẫu. */
+  form?: Partial<MedicalRecordFormOptions>;
   /** Phần kèm theo của "In bộ hồ sơ" một lượt khám (#272): tờ khám và Tổng kết luôn in. Vắng = kèm hết. Không áp cho bệnh án gộp nhiều lượt. */
   bundle?: { includeParaclinical: boolean; includePrescriptions: boolean; includeDeclined?: boolean };
 }
@@ -201,28 +208,11 @@ export interface PatientMedicalRecordDocument {
 
 const DIAGNOSIS_TYPE_LABEL: Record<MedicalRecordDiagnosisType, string> = { PRIMARY: 'Bệnh chính', SECONDARY: 'Bệnh kèm theo' };
 
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!);
-}
-
 /** Logo ở đầu bệnh án — chỉ khi bản mẫu bật "Hiện logo" và có ảnh; chỉ nhận `data:image/png|jpeg;base64` (không chèn địa chỉ ngoài vào PDF). */
 function renderClinicLogo(clinic: { logoDataUri?: string | null }, header: { showLogo?: boolean }): string {
   const uri = clinic.logoDataUri;
   if (header.showLogo === false || !uri || !/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(uri)) return '';
   return `<img class="clinic-logo" src="${uri}" alt="" />`;
-}
-
-/** Giờ Việt Nam là UTC+7 cố định (không có giờ mùa hè). Mọi mốc thời gian in ra giấy phải theo giờ này — `timestamptz` lưu UTC, chỉ đổi ở tầng hiển thị. */
-const VN_OFFSET_MS = 7 * 60 * 60_000;
-
-function formatDate(iso: string): string {
-  const d = new Date(new Date(iso).getTime() + VN_OFFSET_MS);
-  return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${d.getUTCFullYear()}`;
-}
-
-function formatDateTime(iso: string): string {
-  const d = new Date(new Date(iso).getTime() + VN_OFFSET_MS);
-  return `${formatDate(iso)} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
 }
 
 function renderVitalSigns(v: MedicalRecordVitalSigns | null): string {
@@ -318,15 +308,6 @@ function declinedItemsTable(items: MedicalRecordDeclinedItem[]): string {
 function renderDeclinedOrderItems(items: MedicalRecordDeclinedItem[] | undefined): string {
   if (!items || items.length === 0) return '';
   return `<h3>Đã chỉ định nhưng không thực hiện</h3>${declinedItemsTable(items)}`;
-}
-
-/**
- * Tờ bệnh án MS 15/BV-01: số mục của mẫu do Thông tư quy định nên KHÔNG thêm mục đánh số mới — khối này là phần không đánh số ngay dưới "Cận lâm sàng".
- * Tắt bằng ô tích ở Quản lý mẫu in (`includeDeclined`); không có dòng nào thì không in gì.
- */
-function recordDeclined(items: MedicalRecordDeclinedItem[] | undefined, enabled: boolean): string {
-  if (!enabled || !items || items.length === 0) return '';
-  return `<p class="sub">Đã chỉ định nhưng không thực hiện</p>${declinedItemsTable(items)}`;
 }
 
 function renderParaclinicalResults(results: MedicalRecordParaclinicalResult[] | undefined): string {
@@ -472,7 +453,7 @@ export function renderPatientMedicalRecordHtml(doc: PatientMedicalRecordDocument
 }
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-// Bộ hồ sơ bệnh án của MỘT LƯỢT KHÁM (docs/DECISIONS.md #269) — "In bộ hồ sơ" ở tab "Hồ sơ bệnh án": tờ khám theo mẫu bệnh án ngoại trú MS 15/BV-01 (Thông tư 32/2023/TT-BYT, Phụ lục XXVIII: mục I–IV + trang "Tổng kết bệnh án"; thay mẫu cũ QĐ 4069/2001 đã hết hiệu lực 01/01/2024), rồi từng phiếu
+// Bộ hồ sơ bệnh án của MỘT LƯỢT KHÁM (docs/DECISIONS.md #269) — "In bộ hồ sơ" ở tab "Hồ sơ bệnh án": hai trang đúng mẫu MS 15/BV-01 (`render-ms15-form-html.ts`, #348), rồi từng phiếu
 // kết quả cận lâm sàng đã duyệt, rồi đơn thuốc, trong MỘT tệp PDF. Khác `renderPatientMedicalRecordHtml` (gộp MỌI lượt khám của bệnh nhân, "Xuất toàn bộ bệnh án").
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -480,16 +461,24 @@ export interface EncounterMedicalRecordDocument {
   /** `logoDataUri`: logo mẫu in nhúng sẵn dạng `data:image/...;base64,...` (bản PDF dựng bằng Chromium không gọi được địa chỉ ảnh có chữ ký của API). */
   clinic: { name: string; address: string | null; phone: string | null; taxCode?: string | null; logoDataUri?: string | null };
   patient: MedicalRecordPatientInfo & {
-    /** "Khi cần báo tin cho" đã ghép sẵn ("Trần Văn Khoa (chồng) — 0908…"); `null` = chưa có. */
+    /** Họ tên, quan hệ, địa chỉ người nhà đã ghép sẵn ("Trần Văn Khoa (chồng), 125/4 …"); `null` = chưa có. */
     relative: string | null;
+    relativePhone: string | null;
+    /** Địa chỉ theo từng ô của mẫu (tên đã tra); `provinceCode` là mã danh mục của hệ thống, bản in tự đổi sang mã chính thức. */
+    addressParts: { street: string | null; neighborhood: string | null; ward: string | null; province: string | null; provinceCode: string | null } | null;
+    /** Mã dân tộc của danh mục hệ thống — bản in tự đổi sang mã chính thức. */
+    ethnicityCode: string | null;
+    /** Quốc tịch khi KHÁC Việt Nam; người Việt Nam = `null` (ô "Ngoại kiều" để trống). */
+    foreignNationality: string | null;
+    /** Tiền sử sinh + số mũi đã tiêm tới ngày khám — chỉ in khi bệnh nhân dưới 16 tuổi lúc khám. */
+    birthHistory?: MedicalRecordBirthHistory | null;
+    vaccineCounts?: MedicalRecordVaccineCount[];
   };
   record: {
     /** "Số lưu trữ" (#269, mẫu MS 15/BV-01); `null` với lượt khám hoàn tất trước khi có tính năng. */
     archiveNo: string | null;
     /** Mã phiếu khám — in ở ô "Số ngoại trú" của mẫu. */
     encounterNo: string;
-    /** Nhãn Loại tiếp nhận của lượt khám ("Khám mới"/"Tái khám"…); `null` = không in. */
-    visitTypeLabel: string | null;
     checkedInAt: string;
     doctorName: string | null;
     departmentName: string | null;
@@ -512,111 +501,9 @@ export interface EncounterMedicalRecordDocument {
   reason: string;
 }
 
-/** Tuổi (năm) tại thời điểm khám, tính theo ngày Việt Nam — chưa tới sinh nhật trong năm thì chưa tăng tuổi. `dob` là `YYYY-MM-DD`. */
-function ageAtYears(dob: string, atIso: string): number {
-  const born = new Date(dob);
-  const at = new Date(new Date(atIso).getTime() + VN_OFFSET_MS);
-  let age = at.getUTCFullYear() - born.getUTCFullYear();
-  if (at.getUTCMonth() < born.getUTCMonth() || (at.getUTCMonth() === born.getUTCMonth() && at.getUTCDate() < born.getUTCDate())) age -= 1;
-  return Math.max(0, age);
-}
-
-function recordProse(text: string): string {
-  return text.trim() ? `<p class="note-section">${escapeHtml(text.trim())}</p>` : '<p class="muted">Chưa ghi.</p>';
-}
-
-/** Một MỤC của tờ khám: hàng có cột tiêu đề bên trái (số + tên mục) và nội dung bên phải — cùng khuôn tab "Hồ sơ bệnh án" trên màn hình. */
-function recordSection(numeral: string, title: string, body: string): string {
-  return `<table class="rec-sec"><tbody><tr><th class="rec-rail"><span class="rec-num">${numeral}</span> ${escapeHtml(title)}</th><td class="rec-body">${body}</td></tr></tbody></table>`;
-}
-
-/**
- * Mục I "Hành chính" của mẫu MS 15/BV-01 (Thông tư 32/2023/TT-BYT, Phụ lục XXVIII) — đủ 13 mục theo số thứ tự của mẫu. Ba mục hệ thống chưa lưu (8 Nơi làm việc, 13 Chẩn đoán của nơi giới thiệu)
- * in "—" và "9. Đối tượng" suy ra từ thẻ BHYT của lượt khám (chủ dự án chốt 30/10/2026, không thêm trường mới).
- */
-function recordAdminTable(doc: EncounterMedicalRecordDocument, insuranceOption: MedicalRecordPrintOptions['insurance']): string {
-  const { patient, record } = doc;
-  const insuranceLine = insuranceOption?.show ? formatInsuranceLine(doc.insurance, insuranceOption.whenSelfPay) : null;
-  // Có công tắc "Áp dụng BHYT" (insurance khác null) thì Đối tượng = BHYT khi lượt khám có thẻ, ngược lại Thu phí; công tắc tắt = để trống, không đoán.
-  const hasCard = doc.insurance ? !doc.insurance.selfPay && (doc.insurance.cardNo !== null || doc.insurance.cardNoUnreadable) : false;
-  const objectLabel = doc.insurance ? (hasCard ? 'BHYT' : 'Thu phí') : null;
-  const age = ageAtYears(patient.dob, record.checkedInAt);
-  const cell = (no: number | null, label: string, value: string | null | undefined, colspan = 1): string =>
-    `<td class="label">${no === null ? '' : `${no}. `}${label}</td><td${colspan > 1 ? ` colspan="${colspan}"` : ''}>${value && value.trim() ? escapeHtml(value) : '—'}</td>`;
-  return `<table class="patient-info"><tbody>
-    <tr>${cell(1, 'Họ và tên (in hoa)', patient.fullName.toLocaleUpperCase('vi-VN'), 3)}</tr>
-    <tr>${cell(2, 'Sinh ngày', formatDate(patient.dob))}${cell(null, 'Tuổi', String(age))}</tr>
-    <tr>${cell(3, 'Giới', patient.genderLabel)}${cell(4, 'Nghề nghiệp', patient.occupation)}</tr>
-    <tr>${cell(5, 'Dân tộc', patient.ethnicity)}${cell(6, 'Ngoại kiều', patient.nationality)}</tr>
-    <tr>${cell(7, 'Địa chỉ', patient.address, 3)}</tr>
-    <tr>${cell(8, 'Nơi làm việc', null)}${cell(9, 'Đối tượng', objectLabel)}</tr>
-    <tr>${cell(10, 'BHYT giá trị đến · Số thẻ BHYT', insuranceLine ? insuranceLine.replace(/^Số thẻ BHYT:\s*/, '') : null, 3)}</tr>
-    <tr>${cell(11, 'Người nhà khi cần báo tin', patient.relative, 3)}</tr>
-    <tr>${cell(12, 'Đến khám bệnh lúc', formatDateTime(record.checkedInAt))}${cell(13, 'Chẩn đoán của nơi giới thiệu', null)}</tr>
-    <tr>${cell(null, 'Khoa · Phòng', record.departmentName)}${record.branchName ? cell(null, 'Chi nhánh', record.branchName) : '<td></td><td></td>'}</tr>
-  </tbody></table>`;
-}
-
-function recordHistory(doc: EncounterMedicalRecordDocument): string {
-  const rows: [string, string][] = [
-    ['Bản thân', [doc.patient.conditionNames.join(', '), doc.patient.personalHistory ?? ''].filter(Boolean).join('. ') || 'Không ghi nhận'],
-    ['Gia đình', doc.patient.familyHistoryLines.length > 0 ? doc.patient.familyHistoryLines.join('; ') : 'Không ghi nhận'],
-    ['Dị ứng', doc.patient.allergenNames.length > 0 ? doc.patient.allergenNames.join(', ') : 'Không ghi nhận'],
-  ];
-  return `<table class="history-list"><tbody>${rows.map(([label, value]) => `<tr><td class="label">${label}</td><td>${escapeHtml(value)}</td></tr>`).join('')}</tbody></table>`;
-}
-
-function recordClsSummary(results: MedicalRecordParaclinicalResult[], withAttachedSheets: boolean): string {
-  if (results.length === 0) return '<p class="muted">Không có kết quả cận lâm sàng.</p>';
-  return `<table class="data-table"><thead><tr><th>Dịch vụ</th><th>Nhận xét / Kết luận</th><th>Duyệt lúc</th></tr></thead><tbody>${results
-    .map((r) => `<tr><td>${escapeHtml(r.serviceName)}</td><td>${escapeHtml(r.conclusionText ?? r.descriptionText ?? '—')}</td><td>${formatDateTime(r.signedAt)}</td></tr>`)
-    .join('')}</tbody></table>${withAttachedSheets ? '<p class="meta">Phiếu kết quả đầy đủ kèm theo ở các trang sau.</p>' : ''}`;
-}
-
-function recordDiagnoses(items: MedicalRecordDiagnosis[]): string {
-  if (items.length === 0) return '<p class="muted">Không có chẩn đoán.</p>';
-  const ordered = [...items].sort((a, b) => Number(b.type === 'PRIMARY') - Number(a.type === 'PRIMARY'));
-  return `<table class="data-table"><thead><tr><th>Loại</th><th>Mã ICD-10</th><th>Tên bệnh</th></tr></thead><tbody>${ordered
-    .map((d) => `<tr><td>${DIAGNOSIS_TYPE_LABEL[d.type]}</td><td>${escapeHtml(d.icd10Code)}</td><td>${escapeHtml(d.icd10Name)}${d.note ? ` — ${escapeHtml(d.note)}` : ''}</td></tr>`)
-    .join('')}</tbody></table>`;
-}
-
-/** "5. Đã xử lý (thuốc, chăm sóc)" — nội dung điều trị bác sĩ ghi + danh sách thuốc đã kê (chi tiết liều ở đơn thuốc kèm theo). */
-function recordTreated(doc: EncounterMedicalRecordDocument): string {
-  const content = doc.treatment?.content.trim() ?? '';
-  const drugs = doc.prescriptionItems.map((i) => `${i.drugName} × ${i.quantity}${i.unitCode ? ` ${i.unitCode}` : ''}`);
-  const parts = [
-    content ? `<p class="note-section">${escapeHtml(content)}</p>` : '',
-    drugs.length > 0 ? `<p class="note-section"><strong>Đơn thuốc:</strong> ${drugs.map(escapeHtml).join('; ')}.</p>` : '',
-  ].join('');
-  return parts || '<p class="muted">Chưa ghi.</p>';
-}
-
-/** "7. Điều trị ngoại trú từ ngày … đến ngày …": từ = ngày khám, đến = ngày hẹn tái khám nếu bác sĩ có hẹn, không thì bằng ngày khám (chủ dự án chốt 30/10/2026). */
-function recordTreatmentPeriod(doc: EncounterMedicalRecordDocument): string {
-  const from = formatDate(doc.record.checkedInAt);
-  const to = doc.treatment?.followUpDate ? formatDate(doc.treatment.followUpDate) : from;
-  return `<p class="note-section">Từ ngày ${from} đến ngày ${to}</p>`;
-}
-
-function recordSignBlock(doc: EncounterMedicalRecordDocument): string {
-  return `<table class="sign"><tbody><tr><td></td><td class="sign-box"><div class="meta">Bác sĩ khám bệnh</div><div class="sign-space"></div><strong>${doc.record.doctorName ? escapeHtml(doc.record.doctorName) : '—'}</strong>${
-    doc.record.signedAt ? `<div class="meta">${formatDateTime(doc.record.signedAt)}</div>` : ''
-  }</td></tr></tbody></table>`;
-}
-
-/** Hàng mã đầu tờ: Số ngoại trú (= mã phiếu khám), Số lưu trữ, Hồ sơ (= mã bệnh nhân) và nhãn Khám mới/Tái khám (Loại tiếp nhận). */
-function recordCodesBar(doc: EncounterMedicalRecordDocument, withVisitType: boolean): string {
-  const cell = (label: string, value: string | null): string => `<td><span class="k">${label}</span><br><strong>${value && value.trim() ? escapeHtml(value) : '—'}</strong></td>`;
-  return `<table class="codes"><tbody><tr>${cell('Số ngoại trú', doc.record.encounterNo)}${cell('Số lưu trữ', doc.record.archiveNo)}${cell('Hồ sơ (mã bệnh nhân)', doc.patient.patientCode)}${
-    withVisitType ? cell('Loại khám', doc.record.visitTypeLabel) : '<td></td>'
-  }</tr></tbody></table>`;
-}
-
 export function renderEncounterMedicalRecordHtml(doc: EncounterMedicalRecordDocument, options: MedicalRecordPrintOptions = DEFAULT_PRINT_OPTIONS): string {
   const { header } = options;
   const bundle = options.bundle ?? { includeParaclinical: true, includePrescriptions: true };
-  const withDeclined = bundle.includeDeclined !== false;
   const clinicMeta = [
     header.showAddress ? doc.clinic.address : null,
     header.showPhone ? doc.clinic.phone : null,
@@ -629,47 +516,10 @@ export function renderEncounterMedicalRecordHtml(doc: EncounterMedicalRecordDocu
   </div>`;
   const patientLine = `${escapeHtml(doc.patient.fullName)} · Mã BN ${escapeHtml(doc.patient.patientCode)} · Số lưu trữ ${escapeHtml(doc.record.archiveNo ?? '—')}`;
   const followUp = doc.treatment?.followUpDateLabel ?? null;
-  const treatmentContent = [
-    doc.treatment && doc.treatment.directionLabels.length > 0 ? `<p class="note-section"><strong>Hướng điều trị:</strong> ${doc.treatment.directionLabels.map(escapeHtml).join('; ')}</p>` : '',
-    doc.treatment?.content.trim() ? `<p class="note-section">${escapeHtml(doc.treatment.content.trim())}</p>` : '',
-  ].join('');
-
-  // Trang 1: tờ bệnh án ngoại trú MS 15/BV-01 (mục I–IV). Trang 2: "Tổng kết bệnh án" (6 mục). Rồi phiếu kết quả cận lâm sàng + đơn thuốc.
-  const sheet = `
-  ${clinicHeader}
-  <div class="ms-line">MS: 15/BV-01</div>
-  <div class="doc-title">${escapeHtml(options.title?.trim() || 'Bệnh án ngoại trú')}</div>
-  ${recordCodesBar(doc, true)}
-  ${recordSection('I', 'Hành chính', recordAdminTable(doc, options.insurance))}
-  ${recordSection('II', 'Lý do vào viện', recordProse(doc.notes.reason))}
-  ${recordSection(
-    'III',
-    'Hỏi bệnh',
-    `<p class="sub">1. Quá trình bệnh lý</p>${recordProse(doc.notes.illness)}<p class="sub">2. Tiền sử bệnh</p>${recordHistory(doc)}`,
-  )}
-  ${recordSection(
-    'IV',
-    'Khám bệnh',
-    `${renderVitalSigns(doc.vitalSigns)}<p class="sub">1. Toàn thân</p>${recordProse(doc.notes.generalExam)}<p class="sub">2. Các bộ phận</p>${recordProse(doc.notes.regionalExam)}<p class="sub">3. Tóm tắt kết quả cận lâm sàng</p>${recordClsSummary(doc.paraclinicalResults, bundle.includeParaclinical)}${recordDeclined(doc.declinedOrderItems, withDeclined)}<p class="sub">4. Chẩn đoán ban đầu</p>${recordProse(doc.notes.preliminaryDiagnosis)}<p class="sub">5. Đã xử lý (thuốc, chăm sóc)</p>${recordTreated(doc)}<p class="sub">6. Chẩn đoán khi ra viện</p>${recordDiagnoses(doc.diagnoses)}<p class="sub">7. Điều trị ngoại trú</p>${recordTreatmentPeriod(doc)}`,
-  )}
-  ${recordSignBlock(doc)}
-  <section class="page-break">
-    ${clinicHeader}
-    <div class="ms-line">MS: 15/BV-01</div>
-    <div class="doc-title">Tổng kết bệnh án</div>
-    ${recordCodesBar(doc, false)}
-    ${recordSection('1', 'Diễn biến', `<p class="sub">Quá trình bệnh lý và diễn biến lâm sàng</p>${recordProse(doc.notes.summary.trim() ? doc.notes.summary : doc.notes.illness)}`)}
-    ${recordSection('2', 'Cận lâm sàng', `<p class="sub">Tóm tắt kết quả xét nghiệm cận lâm sàng có giá trị chẩn đoán</p>${recordClsSummary(doc.paraclinicalResults, bundle.includeParaclinical)}${recordDeclined(doc.declinedOrderItems, withDeclined)}`)}
-    ${recordSection('3', 'Chẩn đoán ra viện', recordDiagnoses(doc.diagnoses))}
-    ${recordSection('4', 'Phương pháp điều trị', treatmentContent || '<p class="muted">Chưa ghi.</p>')}
-    ${recordSection('5', 'Tình trạng ra viện', `<p class="sub">Tình trạng người bệnh khi kết thúc khám</p>${recordProse(doc.notes.prognosis)}`)}
-    ${recordSection('6', 'Hướng điều trị tiếp', `${recordProse(doc.notes.advice)}<p class="note-section"><strong>Hẹn tái khám:</strong> ${followUp ? escapeHtml(followUp) : 'Không hẹn'}</p>`)}
-    ${recordSignBlock(doc)}
-  </section>`;
-
+  // Trang 1–2: đúng mẫu MS 15/BV-01. Rồi phiếu kết quả cận lâm sàng + đơn thuốc: logo, đầu trang, ghi chú cuối của Quản lý mẫu in chỉ áp cho các trang kèm này (#348).
   const clsSheets = (bundle.includeParaclinical ? doc.paraclinicalResults : [])
     .map(
-      (r) => `<section class="page-break">
+      (r) => `<section class="attached">
     ${clinicHeader}
     <div class="doc-title">Phiếu kết quả ${escapeHtml(PARACLINICAL_KIND_LABEL[r.serviceKind].toLowerCase())}</div>
     <p class="meta">${patientLine}</p>
@@ -680,7 +530,7 @@ export function renderEncounterMedicalRecordHtml(doc: EncounterMedicalRecordDocu
 
   const prescriptionSheet =
     bundle.includePrescriptions && doc.prescriptionItems.length > 0
-      ? `<section class="page-break">
+      ? `<section class="attached">
     ${clinicHeader}
     <div class="doc-title">Đơn thuốc</div>
     <p class="meta">${patientLine}</p>
@@ -691,6 +541,9 @@ export function renderEncounterMedicalRecordHtml(doc: EncounterMedicalRecordDocu
   </section>`
       : '';
 
+  const attached = `${clsSheets}${prescriptionSheet}`;
+  const attachedFooter = `${options.footerNote?.trim() ? `<p class="footer-note">${escapeHtml(options.footerNote.trim())}</p>` : ''}<div class="footer">Xuất lúc ${formatDateTime(doc.generatedAt)} · Lý do xuất: ${escapeHtml(doc.reason)}</div>`;
+
   return `<!doctype html>
 <html lang="vi">
 <head>
@@ -698,49 +551,29 @@ export function renderEncounterMedicalRecordHtml(doc: EncounterMedicalRecordDocu
 <title>Hồ sơ bệnh án — ${escapeHtml(doc.patient.fullName)}</title>
 <style>
   * { box-sizing: border-box; }
-  body { font-family: 'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif; font-size: 11.5px; line-height: 1.3; color: #0f172a; margin: 0; padding: 8px 14px; }
+  body { font-family: 'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif; font-size: 11.5px; line-height: 1.3; color: #0f172a; margin: 0; }
   .clinic-header { text-align: center; margin-bottom: 8px; border-bottom: 1px solid #cbd5e1; padding-bottom: 6px; }
   .clinic-header .clinic-name { font-size: 15px; font-weight: 700; }
   .clinic-header .clinic-meta { font-size: 11px; color: #475569; }
   .clinic-header .clinic-logo { display: block; margin: 0 auto 4px; max-height: 48px; max-width: 45%; object-fit: contain; }
   .doc-title { text-align: center; font-size: 16px; font-weight: 700; margin: 6px 0 8px; text-transform: uppercase; }
-  .ms-line { text-align: right; font-size: 11px; color: #475569; }
-  table.codes { margin-bottom: 8px; }
-  table.codes td { padding: 2px 6px; font-size: 11px; }
-  table.codes .k { color: #475569; }
   table { width: 100%; border-collapse: collapse; }
-  table.rec-sec { border: 1px solid #94a3b8; margin-top: -1px; page-break-inside: avoid; }
-  .rec-rail { width: 118px; background: #f1f5f9; border-right: 1px solid #94a3b8; padding: 5px 8px; text-align: left; vertical-align: top; font-size: 12px; font-weight: 700; }
-  .rec-num { display: inline-block; min-width: 20px; padding: 0 4px; margin-right: 4px; border-radius: 3px; background: #1d4ed8; color: #fff; text-align: center; font-size: 11px; }
-  .rec-body { padding: 5px 10px; vertical-align: top; }
-  .rec-body .sub { font-weight: 600; color: #334155; margin: 6px 0 2px; }
-  .rec-body .sub:first-child { margin-top: 0; }
-  table.patient-info td { padding: 1px 6px; vertical-align: top; }
-  table.patient-info td.label { font-weight: 600; width: 168px; color: #334155; }
-  table.history-list td { padding: 1px 6px; vertical-align: top; }
-  table.history-list td.label { font-weight: 600; width: 80px; color: #334155; }
-  table.vitals td, table.data-table th, table.data-table td { border: 1px solid #cbd5e1; padding: 4px 6px; font-size: 11px; }
+  table.data-table th, table.data-table td { border: 1px solid #cbd5e1; padding: 4px 6px; font-size: 11px; }
   table.data-table th { background: #eff6ff; text-align: left; }
-  .vitals-label { font-weight: 600; background: #f8fafc; width: 90px; }
   .note-section { margin: 2px 0; white-space: pre-line; }
   .paraclinical-result { margin: 4px 0 8px; page-break-inside: avoid; }
   td.abnormal { font-weight: 700; text-decoration: underline; }
   .meta { color: #475569; font-size: 11px; margin: 2px 0; }
-  .muted { color: #94a3b8; font-style: italic; margin: 2px 0; }
-  table.sign { margin-top: 6px; page-break-inside: avoid; }
-  table.sign td.sign-box { width: 220px; text-align: center; }
-  .sign-space { height: 22px; }
-  .page-break { page-break-before: always; }
+  .attached { break-before: page; padding: 8px 14px; }
   .footer-note { margin-top: 18px; font-style: italic; border-left: 2px solid #94a3b8; padding-left: 8px; }
   .footer { margin-top: 24px; font-size: 10px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 6px; }
+${MS15_CSS}
 </style>
 </head>
 <body>
-  ${sheet}
-  ${clsSheets}
-  ${prescriptionSheet}
-  ${options.footerNote?.trim() ? `<p class="footer-note">${escapeHtml(options.footerNote.trim())}</p>` : ''}
-  <div class="footer">Xuất lúc ${formatDateTime(doc.generatedAt)} · Lý do xuất: ${escapeHtml(doc.reason)}</div>
+  ${renderMs15FormPages(doc, options)}
+  ${attached ? `${attached}${attachedFooter}` : ''}
+  <script>${MS15_FIT_SCRIPT}</script>
 </body>
 </html>`;
 }

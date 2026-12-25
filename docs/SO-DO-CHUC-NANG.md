@@ -1,6 +1,6 @@
 # Sơ đồ chức năng NEXAMed
 
-Phần mềm hiện làm được gì, nằm ở đâu, cần bật gì mới dùng được. Cập nhật lần cuối: 24/12/2026, theo mã nguồn sau bản `0.10.3`.
+Phần mềm hiện làm được gì, nằm ở đâu, cần bật gì mới dùng được. Cập nhật lần cuối: 25/12/2026, theo mã nguồn sau bản `0.10.3`.
 
 File này chỉ ghi chức năng **đã chạy được**. Việc đang làm xem `docs/TASK.md`, lý do của từng quyết định xem `docs/DECISIONS.md`. Cách bổ sung khi có tính năng mới ở [mục 7](#7-cách-cập-nhật-file-này).
 
@@ -157,7 +157,7 @@ Menu: Hồ sơ Bệnh nhân › Danh sách bệnh nhân (`/patients`)
 | BN-06 | Lịch sử khám | Xem lại từng lần khám, kể cả ở chi nhánh khác | |
 | BN-07 | Kết quả cận lâm sàng | Xem mọi kết quả và biểu đồ diễn biến chỉ số | |
 | BN-08 | Diễn biến sinh hiệu | Bảng và biểu đồ qua các lần khám, in được | |
-| BN-09 | Hồ sơ bệnh án | Xem và in, xuất PDF theo mẫu bệnh án ngoại trú MS 15/BV-01 | |
+| BN-09 | Hồ sơ bệnh án | Xem và in, xuất PDF đúng mẫu bệnh án ngoại trú MS 15/BV-01 của Bộ Y tế; bệnh nhi tự có tiền sử sinh và mũi đã tiêm | |
 | BN-10 | Hình ảnh và tài liệu | Lưu phim, ảnh, giấy tờ, hợp đồng theo thư mục, gom sẵn ảnh từ cận lâm sàng | Công tắc |
 | BN-11 | Tiền sử sinh | Tuần thai, cân nặng lúc sinh, cách sinh | Chi nhánh Nhi |
 | BN-12 | Biểu đồ tăng trưởng WHO | Cân nặng, chiều cao, vòng đầu theo tuổi, có Z-score, in được | Chi nhánh Nhi |
@@ -361,7 +361,7 @@ Menu: Quản trị › Cấu hình hệ thống (`/admin/system-config`), Danh m
 | QT-04 | Nhật ký hoạt động (`/admin/activity-log`) | Ai làm gì, lúc nào, không sửa xoá được, xuất Excel | |
 | QT-05 | Nhiều chi nhánh | Dữ liệu tách theo chi nhánh, chuyển chi nhánh trên thanh đỉnh (`/choose-branch`). Chưa bật ở khách thật | Có từ 2 chi nhánh mới hiện |
 | QT-06 | Thông tin phòng khám, giờ làm, tầng phòng, ca | Logo, giấy phép, bàn khám, phòng tiêm | |
-| QT-07 | Mẫu in (`/admin/print-templates`) | Chỉnh khổ giấy, tiêu đề, nội dung của 19 loại giấy tờ | |
+| QT-07 | Mẫu in (`/admin/print-templates`) | Chỉnh khổ giấy, tiêu đề, nội dung của 19 loại giấy tờ; khai Sở Y tế và người ký cho bệnh án | |
 | QT-08 | Mẫu mã phát sinh | Quy tắc mã bệnh nhân, phiếu thu, đơn thuốc... | |
 | QT-09 | Công tắc chức năng | Bật tắt theo cách làm của phòng khám, xem mục 4 | |
 | QT-10 | Sao lưu dữ liệu | Hẹn giờ, chọn nơi lưu, sao lưu ngay, cảnh báo khi quá hạn | Bản cài tại phòng khám |
@@ -427,7 +427,7 @@ Hai thứ này khác nhau: **gói** áp cho cả công ty và là thứ tính ti
 
 ## 6. Giới hạn hiện tại
 
-**Có trong mã nguồn nhưng chưa có ở bản đã giao `0.10.3`:** BC-06 (báo cáo Tiêm chủng), TC-10 (kế hoạch vắc-xin), màn thu tiền mới có thu gộp và phím tắt (TH-01, TH-02), kiểu bảng danh sách mới.
+**Có trong mã nguồn nhưng chưa có ở bản đã giao `0.10.3`:** BC-06 (báo cáo Tiêm chủng), TC-10 (kế hoạch vắc-xin), màn thu tiền mới có thu gộp và phím tắt (TH-01, TH-02), bệnh án in đúng mẫu Bộ Y tế (BN-09), kiểu bảng danh sách mới.
 
 **Phần mềm chưa làm:**
 
@@ -438,7 +438,7 @@ Hai thứ này khác nhau: **gói** áp cho cả công ty và là thứ tính ti
 - Bảng giá theo nhiều đối tượng, trả góp hoặc công nợ của bệnh nhân.
 - Báo cáo riêng để bác sĩ tự xem số của mình (Tổng quan bác sĩ chỉ có số trong ngày).
 - Báo cáo lãi lỗ toàn diện (mới có lãi gộp thuốc và vật tư).
-- Mẫu bệnh án Nhi riêng và hồ sơ quản lý dài hạn: đã có kế hoạch, chờ duyệt mockup.
+- Hồ sơ quản lý dài hạn (thai kỳ, bệnh mạn tính): để dành cho gói Sản phụ khoa.
 
 ## 7. Cách cập nhật file này
 

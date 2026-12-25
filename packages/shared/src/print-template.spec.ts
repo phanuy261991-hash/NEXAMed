@@ -18,7 +18,7 @@ import {
  */
 
 /** Khoá cấu hình KẾ THỪA từ bản mặc định sang khổ khác. */
-const INHERITED_KEYS = ['header', 'title', 'footer', 'notice', 'prescriptionInfo', 'insurance', 'medicineLabel', 'recordBundle', 'copies'] as const;
+const INHERITED_KEYS = ['header', 'title', 'footer', 'notice', 'prescriptionInfo', 'insurance', 'medicineLabel', 'recordBundle', 'recordForm', 'copies'] as const;
 /** Khoá RIÊNG TỪNG KHỔ có chủ đích: lề theo khổ giấy; bộ tuỳ chọn tem theo cỡ tem ("Mỗi khổ tem có bộ tuỳ chọn riêng"). */
 const PER_PAPER_KEYS = ['margins', 'label'] as const;
 
@@ -44,6 +44,7 @@ function customised(documentType: PrintDocumentType): PrintTemplateConfig {
     ...(base.insurance ? { insurance: { show: !base.insurance.show, whenSelfPay: base.insurance.whenSelfPay === 'hide' ? ('selfPay' as const) : ('hide' as const) } } : {}),
     ...(base.medicineLabel ? { medicineLabel: flip(base.medicineLabel) } : {}),
     ...(base.recordBundle ? { recordBundle: flip(base.recordBundle) } : {}),
+    ...(base.recordForm ? { recordForm: { healthDepartment: 'Hà Nội', leftSignerRole: 'Bác sĩ trưởng', leftSignerName: 'Người ký', rightSignerRole: 'Bác sĩ khám' } } : {}),
     copies: { count: 3, labels: ['Liên A', 'Liên B', 'Liên C'] },
   };
 }
@@ -113,6 +114,15 @@ describe('buildResolvedPrintTemplate — các lựa chọn khổ giấy của m�
     const resolved = buildResolvedPrintTemplate('PRESCRIPTION', 'A5', base, { A4: a4Own });
     expect(resolved.options.find((o) => o.paperSize === 'A4')!.config.prescriptionInfo!.showPhone).toBe(a4Own.prescriptionInfo.showPhone);
     expect(resolved.options.find((o) => o.paperSize === 'A5_LANDSCAPE')!.config.prescriptionInfo).toEqual(base.prescriptionInfo);
+  });
+});
+
+describe('recordForm (#348) — Sở Y tế và vai trò người ký trên mẫu MS 15/BV-01', () => {
+  it('CHỈ bản mẫu Bệnh án có khối này; bản lưu trước đó (chưa có khối) dùng đúng chữ của mẫu', () => {
+    expect(withDefaultPrintOptions('MEDICAL_RECORD', buildDefaultPrintTemplateConfig('A4')).recordForm).toEqual({ healthDepartment: '', leftSignerRole: 'Giám đốc bệnh viện', leftSignerName: '', rightSignerRole: 'Bác sỹ khám bệnh' });
+    const saved = { ...buildDefaultPrintTemplateConfig('A4'), recordForm: { healthDepartment: 'Hà Nội', leftSignerRole: '', leftSignerName: '', rightSignerRole: 'Bác sĩ khám' } };
+    expect(withDefaultPrintOptions('MEDICAL_RECORD', saved).recordForm).toEqual(saved.recordForm);
+    expect(withDefaultPrintOptions('INVOICE', saved).recordForm).toBeUndefined();
   });
 });
 

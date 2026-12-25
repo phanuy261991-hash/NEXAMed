@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { PDF_RENDERER_PORT, type PdfRendererPort } from '@nexamed/core';
-import { buildDefaultPrintTemplateConfig } from '@nexamed/shared';
+import { DEFAULT_MEDICAL_RECORD_FORM_OPTIONS, PDF_RENDERER_PORT, type PdfRendererPort } from '@nexamed/core';
+import { buildDefaultPrintTemplateConfig, DEFAULT_RECORD_FORM_CONFIG } from '@nexamed/shared';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import cookieParser from 'cookie-parser';
@@ -336,13 +336,29 @@ describe('HTTP e2e — Hồ sơ bệnh án: Số lưu trữ + Tóm tắt/Tình t
 
     const exportUrl = (id: string) => `/api/v1/encounters/${id}/medical-record/export`;
     /** Bắt chuỗi HTML đưa vào cổng dựng PDF (vẫn gọi thật để có PDF) — kiểm NỘI DUNG bộ hồ sơ, không chỉ mã trạng thái. */
+    const textOf = (html: string): string => html.replace(/<style>[\s\S]*?<\/style>|<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
+
     function captureHtml(): { html: () => string; restore: () => void } {
       const renderer = app.get<PdfRendererPort>(PDF_RENDERER_PORT);
       const spy = vi.spyOn(renderer, 'renderHtmlToPdf');
       return { html: () => String(spy.mock.calls.at(-1)?.[0] ?? ''), restore: () => spy.mockRestore() };
     }
 
-    it('bác sĩ in được → 200, PDF thật, tên tệp theo Số lưu trữ, ghi nhật ký kèm lý do + bệnh nhân; nội dung theo khung MS 15/BV-01 (I–IV + Tổng kết)', async () => {
+    /** Kê một thuốc (14 viên) rồi ký đơn của lượt khám đang khám. */
+    async function signPrescription(id: string, drugName: string): Promise<void> {
+      const unit = await privileged.referenceCatalog.findFirst({ where: { tenantId: fixture.tenantA.id, category: 'UNIT', code: 'VIEN' } });
+      if (!unit) await privileged.referenceCatalog.create({ data: { tenantId: fixture.tenantA.id, category: 'UNIT', code: 'VIEN', name: 'viên', createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR } });
+      const drug = await privileged.drug.create({
+        data: { tenantId: fixture.tenantA.id, code: `DRG-${randomUUID().slice(0, 8)}`, name: drugName, baseUnitCode: 'VIEN', activeIngredient: 'Hoạt chất thử', createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR },
+      });
+      await addPrimaryDiagnosis(id);
+      const saved = await http().put(`/api/v1/encounters/${id}/prescription-items`).set(authed(doctorToken)).send({ items: [{ drugId: drug.id, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 1, durationDays: 7 }] });
+      expect(saved.status, JSON.stringify(saved.body)).toBe(200);
+      const signed = await http().post(`/api/v1/encounters/${id}/prescription/sign`).set(authed(doctorToken)).send({ version: saved.body.data.version });
+      expect(signed.status, JSON.stringify(signed.body)).toBe(200);
+    }
+
+    it('bác sĩ in được → 200, PDF thật, tên tệp theo Số lưu trữ, ghi nhật ký kèm lý do + bệnh nhân; nội dung điền vào hai trang mẫu MS 15/BV-01', async () => {
       const rt = await privileged.referenceCatalog.findFirst({ where: { tenantId: fixture.tenantA.id, category: 'RECEPTION_TYPE', code: 'RT_NEW' } });
       if (!rt) await privileged.referenceCatalog.create({ data: { tenantId: fixture.tenantA.id, category: 'RECEPTION_TYPE', code: 'RT_NEW', name: 'Khám mới', createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR } });
       const { id, patientId } = await prepareEncounter();
@@ -358,12 +374,10 @@ describe('HTTP e2e — Hồ sơ bệnh án: Số lưu trữ + Tóm tắt/Tình t
         expect(Buffer.from(res.body).subarray(0, 4).toString()).toBe('%PDF');
 
         const html = capture.html();
-        for (const numeral of ['I', 'II', 'III', 'IV', '1', '2', '3', '4', '5', '6']) expect(html).toContain(`<span class="rec-num">${numeral}</span>`);
+        expect(html.match(/<section class="ms15">/g)).toHaveLength(2);
         expect(html).toContain('MS: 15/BV-01');
-        expect(html).toContain('Tổng kết bệnh án');
-        expect(html).toContain('Khám mới'); // nhãn Loại tiếp nhận (RT_NEW) của lượt khám
-        expect(html).not.toContain('Số bệnh án');
-        for (const s of [done.archiveNo!, 'Bệnh nhân e2e bệnh án', 'Tóm tắt dành cho bộ hồ sơ', 'Tiên lượng dành cho bộ hồ sơ', 'Uống nhiều nước ấm', 'Viêm phế quản cấp', 'Giao hồ sơ cho bệnh nhân']) expect(html).toContain(s);
+        expect(html).toContain('TỔNG KẾT BỆNH ÁN');
+        for (const s of [done.archiveNo!, 'BỆNH NHÂN E2E BỆNH ÁN', 'Tóm tắt dành cho bộ hồ sơ', 'Tiên lượng dành cho bộ hồ sơ', 'Uống nhiều nước ấm', 'Viêm phế quản cấp']) expect(html).toContain(s);
         expect(html).not.toMatch(/đồng|₫|Thành tiền|Đã thu|Chưa thu/);
       } finally {
         capture.restore();
@@ -383,11 +397,11 @@ describe('HTTP e2e — Hồ sơ bệnh án: Số lưu trữ + Tóm tắt/Tình t
       const row = await privileged.encounter.findUniqueOrThrow({ where: { id }, select: { checkedInAt: true } });
       const vn = new Date(row.checkedInAt.getTime() + 7 * 3_600_000);
       const pad = (n: number) => String(n).padStart(2, '0');
-      const expected = `${pad(vn.getUTCDate())}/${pad(vn.getUTCMonth() + 1)}/${vn.getUTCFullYear()} ${pad(vn.getUTCHours())}:${pad(vn.getUTCMinutes())}`;
+      const expected = `12. Đến khám bệnh lúc: ${pad(vn.getUTCHours())} giờ ${pad(vn.getUTCMinutes())} phút ngày ${pad(vn.getUTCDate())} tháng ${pad(vn.getUTCMonth() + 1)} năm ${vn.getUTCFullYear()}`;
       const capture = captureHtml();
       try {
         expect((await http().post(exportUrl(id)).set(authed(doctorToken)).send({ reason: 'Kiểm giờ' })).status).toBe(200);
-        expect(capture.html()).toContain(expected);
+        expect(textOf(capture.html())).toContain(expected);
       } finally {
         capture.restore();
       }
@@ -434,19 +448,89 @@ describe('HTTP e2e — Hồ sơ bệnh án: Số lưu trữ + Tóm tắt/Tình t
       }
     });
 
-    it('bản mẫu in Bệnh án tắt "Đơn thuốc" (#272): PDF không còn trang đơn thuốc dù đã ký, thuốc vẫn ở mục "Đã xử lý" của tờ khám; bật lại thì trang đơn quay lại', async () => {
-      const unit = await privileged.referenceCatalog.findFirst({ where: { tenantId: fixture.tenantA.id, category: 'UNIT', code: 'VIEN' } });
-      if (!unit) await privileged.referenceCatalog.create({ data: { tenantId: fixture.tenantA.id, category: 'UNIT', code: 'VIEN', name: 'viên', createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR } });
-      const drug = await privileged.drug.create({
-        data: { tenantId: fixture.tenantA.id, code: `DRG-${randomUUID().slice(0, 8)}`, name: 'Thuốc thử bản mẫu bộ hồ sơ', baseUnitCode: 'VIEN', activeIngredient: 'Hoạt chất thử', createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR },
-      });
+    it('tên Sở Y tế và vai trò người ký của bản mẫu in áp vào hai trang mẫu (#348); mặc định hai gói mã nguồn bằng nhau', async () => {
+      expect(DEFAULT_RECORD_FORM_CONFIG).toEqual(DEFAULT_MEDICAL_RECORD_FORM_OPTIONS);
       const { id } = await prepareEncounter();
       await saveNote(id, baseNote());
-      await addPrimaryDiagnosis(id);
-      const saved = await http().put(`/api/v1/encounters/${id}/prescription-items`).set(authed(doctorToken)).send({ items: [{ drugId: drug.id, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 1, durationDays: 7 }] });
-      expect(saved.status, JSON.stringify(saved.body)).toBe(200);
-      const signed = await http().post(`/api/v1/encounters/${id}/prescription/sign`).set(authed(doctorToken)).send({ version: saved.body.data.version });
-      expect(signed.status, JSON.stringify(signed.body)).toBe(200);
+      await complete(id);
+      const actor = { createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR };
+      const recordForm = { healthDepartment: 'Sở thử nghiệm', leftSignerRole: 'Bác sĩ trưởng phòng khám', leftSignerName: 'BS. Người Ký', rightSignerRole: 'Bác sĩ điều trị' };
+      const capture = captureHtml();
+      try {
+        expect((await http().post(exportUrl(id)).set(authed(doctorToken)).send({ reason: 'Mặc định' })).status).toBe(200);
+        expect(textOf(capture.html())).toContain('Giám đốc bệnh viện');
+        await privileged.printTemplate.create({
+          data: { tenantId: fixture.tenantA.id, documentType: 'MEDICAL_RECORD', paperSize: 'A4', name: 'Bệnh án A4', isDefault: true, configJson: { ...buildDefaultPrintTemplateConfig('A4'), recordForm }, ...actor },
+        });
+        expect((await http().post(exportUrl(id)).set(authed(doctorToken)).send({ reason: 'Đã cấu hình' })).status).toBe(200);
+        const text = textOf(capture.html());
+        for (const value of Object.values(recordForm)) expect(text).toContain(value);
+        expect(text).not.toContain('Giám đốc bệnh viện');
+      } finally {
+        capture.restore();
+        await privileged.printTemplate.deleteMany({ where: { tenantId: fixture.tenantA.id, documentType: 'MEDICAL_RECORD' } });
+      }
+    });
+
+    it('bệnh nhi (#348): tiền sử sinh và mũi đã tiêm tới ngày khám vào "Bản thân"; bỏ mũi sau ngày khám, mũi đã đính chính, dữ liệu công ty khác; gói Tiêm chủng tắt hoặc từ 16 tuổi thì không in', async () => {
+      const actor = { createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR };
+      const a = fixture.tenantA.id;
+      const b = fixture.tenantB.id;
+      const { id, patientId } = await prepareEncounter();
+      await saveNote(id, baseNote());
+      await complete(id);
+      const visit = (await privileged.encounter.findUniqueOrThrow({ where: { id }, select: { checkedInAt: true } })).checkedInAt;
+      const DAY = 86_400_000;
+      const setDob = (years: number) => privileged.patient.update({ where: { id: patientId }, data: { dob: new Date(Date.UTC(visit.getUTCFullYear() - years, visit.getUTCMonth(), 1)) } });
+      const setPack = async (isEnabled: boolean) => {
+        await privileged.tenantModule.deleteMany({ where: { tenantId: a, moduleCode: 'vaccination' } });
+        await privileged.tenantModule.create({ data: { tenantId: a, moduleCode: 'vaccination', isEnabled, ...actor } });
+      };
+      await privileged.patientBirthHistory.create({ data: { tenantId: a, patientId, gestationalAgeWeeks: 39, birthWeightGram: 3200, apgar1: 8, apgar5: 9, ...actor } });
+      const lao = await privileged.vaccine.create({ data: { tenantId: a, name: 'Lao e2e bệnh án', source: 'CUSTOM', ...actor } });
+      const combo = await privileged.vaccine.create({ data: { tenantId: a, name: '6 trong 1 e2e bệnh án', source: 'CUSTOM', ...actor } });
+      const dose = (vaccineId: string, doseNo: number, administeredAt: Date, over: object = {}) =>
+        privileged.vaccinationRecord.create({ data: { tenantId: a, patientId, source: 'EXTERNAL', vaccineId, doseNo, administeredAt, externalPlace: 'Trạm y tế', signedAt: new Date(), signedBy: doctorUserId, ...actor, ...over } });
+      await dose(lao.id, 1, new Date(visit.getTime() - 300 * DAY));
+      await dose(combo.id, 1, new Date(visit.getTime() - 200 * DAY));
+      await dose(combo.id, 2, new Date(visit.getTime() - 170 * DAY));
+      await dose(combo.id, 3, new Date(visit.getTime() - 100 * DAY), { deletedAt: new Date(), deletedReason: 'Đính chính' });
+      await dose(combo.id, 4, new Date(visit.getTime() + 2 * DAY));
+      // Công ty B có sổ tiêm riêng: không được lọt vào bản in của công ty A.
+      const patientB = await privileged.patient.create({ data: { tenantId: b, patientCode: `KB-${randomUUID().slice(0, 8)}`, fullName: 'Bé công ty B', dob: new Date('2025-01-01'), gender: 'male', phone: '0900000009', ...actor } });
+      const vaccineB = await privileged.vaccine.create({ data: { tenantId: b, name: 'Vắc-xin công ty B', source: 'CUSTOM', ...actor } });
+      await privileged.vaccinationRecord.create({ data: { tenantId: b, patientId: patientB.id, source: 'EXTERNAL', vaccineId: vaccineB.id, doseNo: 1, administeredAt: new Date(visit.getTime() - 50 * DAY), externalPlace: 'Trạm y tế', signedAt: new Date(), signedBy: tenantBDoctorUserId, ...actor } });
+
+      const capture = captureHtml();
+      const self = async (reason: string): Promise<string> => {
+        const res = await http().post(exportUrl(id)).set(authed(doctorToken)).send({ reason });
+        expect(res.status, JSON.stringify(res.body)).toBe(200);
+        return /\+ Bản thân:(.*?)\+ Gia đình/.exec(textOf(capture.html()))![1]!.trim();
+      };
+      try {
+        await setDob(1);
+        await setPack(true);
+        const on = await self('Gói bật');
+        expect(on).toContain('Sinh đủ tháng (39 tuần), nặng 3,2 kg, Apgar 8/9.');
+        expect(on).toContain('Đã tiêm: Lao e2e bệnh án: 1 mũi; 6 trong 1 e2e bệnh án: 2 mũi.');
+        expect(on).not.toContain('công ty B');
+        await setPack(false);
+        const off = await self('Gói tắt');
+        expect(off).toContain('Sinh đủ tháng');
+        expect(off).not.toContain('Đã tiêm');
+        await setPack(true);
+        await setDob(17);
+        expect(await self('Từ 16 tuổi')).toBe('Dị ứng: chưa ghi nhận.');
+      } finally {
+        capture.restore();
+        await setPack(false);
+      }
+    });
+
+    it('bản mẫu in Bệnh án tắt "Đơn thuốc" (#272): PDF không còn trang đơn thuốc dù đã ký, thuốc vẫn ở mục "Đã xử lý" của tờ khám; bật lại thì trang đơn quay lại', async () => {
+      const { id } = await prepareEncounter();
+      await saveNote(id, baseNote());
+      await signPrescription(id, 'Thuốc thử bản mẫu bộ hồ sơ');
       await complete(id);
 
       const setBundle = async (bundle: { includeParaclinical: boolean; includePrescriptions: boolean }) => {
@@ -479,7 +563,7 @@ describe('HTTP e2e — Hồ sơ bệnh án: Số lưu trữ + Tóm tắt/Tình t
         const off = await exportHtml('Tắt đơn thuốc');
         expect(off).not.toContain('Đơn thuốc</div>');
         expect(off).toContain('Thuốc thử bản mẫu bộ hồ sơ'); // vẫn là nội dung mục "Đã xử lý" của tờ khám
-        expect(off).toContain('Tổng kết bệnh án');
+        expect(off).toContain('TỔNG KẾT BỆNH ÁN');
 
         await setBundle({ includeParaclinical: true, includePrescriptions: true });
         const on = await exportHtml('Bật đơn thuốc');
@@ -493,6 +577,8 @@ describe('HTTP e2e — Hồ sơ bệnh án: Số lưu trữ + Tóm tắt/Tình t
     it('logo mẫu in được nhúng vào PDF khi bản mẫu bật "Hiện logo"; tắt công tắc hoặc chưa có logo thì không có ảnh', async () => {
       const { id } = await prepareEncounter();
       await saveNote(id, baseNote());
+      // Logo chỉ in ở trang kèm theo (đơn thuốc, phiếu kết quả) — hai trang mẫu Bộ Y tế không có logo (#348).
+      await signPrescription(id, 'Thuốc thử logo');
       await complete(id);
       const exportHtml = async (reason: string): Promise<string> => {
         const capture = captureHtml();

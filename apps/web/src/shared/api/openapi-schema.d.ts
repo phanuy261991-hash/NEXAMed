@@ -47536,6 +47536,12 @@ export interface paths {
                                             includePrescriptions: boolean;
                                             includeDeclined?: boolean;
                                         };
+                                        recordForm?: {
+                                            healthDepartment: string;
+                                            leftSignerRole: string;
+                                            leftSignerName: string;
+                                            rightSignerRole: string;
+                                        };
                                         copies: {
                                             count: number;
                                             labels: string[];
@@ -47633,6 +47639,12 @@ export interface paths {
                                                 includePrescriptions: boolean;
                                                 includeDeclined?: boolean;
                                             };
+                                            recordForm?: {
+                                                healthDepartment: string;
+                                                leftSignerRole: string;
+                                                leftSignerName: string;
+                                                rightSignerRole: string;
+                                            };
                                             copies: {
                                                 count: number;
                                                 labels: string[];
@@ -47703,6 +47715,12 @@ export interface paths {
                                                 includeParaclinical: boolean;
                                                 includePrescriptions: boolean;
                                                 includeDeclined?: boolean;
+                                            };
+                                            recordForm?: {
+                                                healthDepartment: string;
+                                                leftSignerRole: string;
+                                                leftSignerName: string;
+                                                rightSignerRole: string;
                                             };
                                             copies: {
                                                 count: number;
@@ -47775,6 +47793,12 @@ export interface paths {
                                                 includePrescriptions: boolean;
                                                 includeDeclined?: boolean;
                                             };
+                                            recordForm?: {
+                                                healthDepartment: string;
+                                                leftSignerRole: string;
+                                                leftSignerName: string;
+                                                rightSignerRole: string;
+                                            };
                                             copies: {
                                                 count: number;
                                                 labels: string[];
@@ -47845,6 +47869,12 @@ export interface paths {
                                                 includeParaclinical: boolean;
                                                 includePrescriptions: boolean;
                                                 includeDeclined?: boolean;
+                                            };
+                                            recordForm?: {
+                                                healthDepartment: string;
+                                                leftSignerRole: string;
+                                                leftSignerName: string;
+                                                rightSignerRole: string;
                                             };
                                             copies: {
                                                 count: number;
@@ -47917,6 +47947,12 @@ export interface paths {
                                                 includePrescriptions: boolean;
                                                 includeDeclined?: boolean;
                                             };
+                                            recordForm?: {
+                                                healthDepartment: string;
+                                                leftSignerRole: string;
+                                                leftSignerName: string;
+                                                rightSignerRole: string;
+                                            };
                                             copies: {
                                                 count: number;
                                                 labels: string[];
@@ -47987,6 +48023,12 @@ export interface paths {
                                                 includeParaclinical: boolean;
                                                 includePrescriptions: boolean;
                                                 includeDeclined?: boolean;
+                                            };
+                                            recordForm?: {
+                                                healthDepartment: string;
+                                                leftSignerRole: string;
+                                                leftSignerName: string;
+                                                rightSignerRole: string;
                                             };
                                             copies: {
                                                 count: number;
@@ -48059,6 +48101,12 @@ export interface paths {
                                                 includePrescriptions: boolean;
                                                 includeDeclined?: boolean;
                                             };
+                                            recordForm?: {
+                                                healthDepartment: string;
+                                                leftSignerRole: string;
+                                                leftSignerName: string;
+                                                rightSignerRole: string;
+                                            };
                                             copies: {
                                                 count: number;
                                                 labels: string[];
@@ -48129,6 +48177,12 @@ export interface paths {
                                                 includeParaclinical: boolean;
                                                 includePrescriptions: boolean;
                                                 includeDeclined?: boolean;
+                                            };
+                                            recordForm?: {
+                                                healthDepartment: string;
+                                                leftSignerRole: string;
+                                                leftSignerName: string;
+                                                rightSignerRole: string;
                                             };
                                             copies: {
                                                 count: number;
@@ -48257,6 +48311,12 @@ export interface paths {
                                 includePrescriptions: boolean;
                                 includeDeclined?: boolean;
                             };
+                            recordForm?: {
+                                healthDepartment: string;
+                                leftSignerRole: string;
+                                leftSignerName: string;
+                                rightSignerRole: string;
+                            };
                             copies: {
                                 count: number;
                                 labels: string[];
@@ -48349,6 +48409,12 @@ export interface paths {
                                         includeParaclinical: boolean;
                                         includePrescriptions: boolean;
                                         includeDeclined?: boolean;
+                                    };
+                                    recordForm?: {
+                                        healthDepartment: string;
+                                        leftSignerRole: string;
+                                        leftSignerName: string;
+                                        rightSignerRole: string;
                                     };
                                     copies: {
                                         count: number;
@@ -48542,6 +48608,12 @@ export interface paths {
                                             includePrescriptions: boolean;
                                             includeDeclined?: boolean;
                                         };
+                                        recordForm?: {
+                                            healthDepartment: string;
+                                            leftSignerRole: string;
+                                            leftSignerName: string;
+                                            rightSignerRole: string;
+                                        };
                                         copies: {
                                             count: number;
                                             labels: string[];
@@ -48619,6 +48691,12 @@ export interface paths {
                                                 includeParaclinical: boolean;
                                                 includePrescriptions: boolean;
                                                 includeDeclined?: boolean;
+                                            };
+                                            recordForm?: {
+                                                healthDepartment: string;
+                                                leftSignerRole: string;
+                                                leftSignerName: string;
+                                                rightSignerRole: string;
                                             };
                                             copies: {
                                                 count: number;
@@ -48948,6 +49026,12 @@ export interface paths {
                                 includePrescriptions: boolean;
                                 includeDeclined?: boolean;
                             };
+                            recordForm?: {
+                                healthDepartment: string;
+                                leftSignerRole: string;
+                                leftSignerName: string;
+                                rightSignerRole: string;
+                            };
                             copies: {
                                 count: number;
                                 labels: string[];
@@ -49042,6 +49126,12 @@ export interface paths {
                                         includeParaclinical: boolean;
                                         includePrescriptions: boolean;
                                         includeDeclined?: boolean;
+                                    };
+                                    recordForm?: {
+                                        healthDepartment: string;
+                                        leftSignerRole: string;
+                                        leftSignerName: string;
+                                        rightSignerRole: string;
                                     };
                                     copies: {
                                         count: number;

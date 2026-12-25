@@ -59,10 +59,10 @@ Nguồn: tài liệu chức năng phần mềm nhi khoa + Z-score do chủ dự 
 - Dựng trên khuôn mẫu bệnh án hiện có (MS 15/BV-01, #269–#272); bác sĩ chuyên khoa đã thẩm định mẫu + luồng dữ liệu (22/08/2026). 
 - **Kết quả tìm mẫu (24/12/2026)**: Phụ lục XXVIII Thông tư 32/2023/TT-BYT (Điều 51) có 29 mẫu bệnh án; mẫu ngoại trú chỉ có 15 (chung), 16 (Răng Hàm Mặt), 19 (Y học cổ truyền), 29 (Phục hồi chức năng), KHÔNG có mẫu ngoại trú riêng cho nhi. Mẫu "Bệnh án Nhi khoa" MS 02/BV-01 là mẫu NỘI TRÚ. Chưa tìm thấy văn bản nào thay Phụ lục XXVIII. Nguồn: [danh mục mẫu](https://nghiepvuy.medinet.gov.vn/quan-ly-chat-luong/bieu-mau-ho-so-benh-an-cua-bo-y-te-theo-thong-tu-322023tt-byt-cmobile4837-73693.aspx), [MS 02](https://admin.medinet.gov.vn//Data/soytehcm/%5Cnghiepvuy%5CAttachments/2025_8/2benh_an_nhi_khoa_21820259.pdf), [MS 15](https://admin.medinet.gov.vn//Data/soytehcm/%5Cnghiepvuy%5CAttachments/2025_8/15_benh_an_ngoai_tru_chung_21820259.pdf).
 - **Chủ dự án chốt (24/12/2026)**: bệnh án nhi dùng mẫu ngoại trú chung MS 15, không thêm ô nhập. Tiền sử sinh và mũi đã tiêm có sẵn tự điền vào mục III.2 "Bản thân", cả màn hình lẫn bản in. Bản in phải là ĐÚNG mẫu MS 15/BV-01 của Bộ Y tế, dữ liệu điền vào từng ô, thay bố cục riêng của phần mềm; áp cho mọi phòng khám.
-- **Mockup (chờ duyệt)**: https://claude.ai/artifact/6YCaumgGXQcd9T254s5y8v.
-- Dữ liệu còn thiếu cho mẫu: tên Sở Y tế, nơi làm việc, chẩn đoán và nguồn giới thiệu, mã nghề nghiệp 2 ô.
+- **XONG 25/12/2026** (#348). Mockup đã duyệt: https://claude.ai/artifact/6YCaumgGXQcd9T254s5y8v.
+- Chưa có trường nên để trống ghi tay: nơi làm việc, chẩn đoán và nguồn giới thiệu, mã nghề nghiệp 2 ô.
 
-**N6 — Hồ sơ quản lý dài hạn** (câu 7 mục 4, #269)
+**N6 — Hồ sơ quản lý dài hạn** (câu 7 mục 4, #269) — **CHUYỂN sang gói Sản phụ khoa** (chủ dự án chốt 25/12/2026, #349); không còn thuộc gói Nhi
 - Tầng dữ liệu mới giữa `patient` và `encounter` (một hồ sơ ↔ nhiều lượt khám), theo người bệnh = chung công ty; dòng thời gian tab "Hồ sơ bệnh án" thành hai tầng hồ sơ → lượt khám. Các câu mở đã ghi ở mục 4 câu 7 (bảng riêng hay nhãn trên `encounter`, ai mở/đóng, đóng rồi còn thêm lượt khám không).
 - Sổ tiêm chủng là ứng viên hồ sơ dài hạn đầu tiên. Đề xuất: N4 làm sổ độc lập theo bệnh nhân, N6 sau và gắn lại; chốt khi làm mockup N4.
 
@@ -73,6 +73,7 @@ Nguồn: tài liệu chức năng phần mềm nhi khoa + Z-score do chủ dự 
 
 **N8 — Phiếu hướng dẫn dùng thuốc cỡ chữ lớn cho phụ huynh** (24/12/2026, #347)
 - Bản in từ đơn đã kê: tên thuốc, mỗi lần bao nhiêu, giờ uống theo buổi, số ngày, lời dặn. Không phải đơn thuốc và không thay đơn thuốc; không thêm dữ liệu lâm sàng mới, liều lấy nguyên từ đơn. Đi qua Quản lý mẫu in. Theo chi nhánh như đơn thuốc.
+- Mockup (chờ duyệt): https://claude.ai/artifact/TedhAEL1sUYp29qFvTE1h5.
 - Câu mở: khổ A5 hay A4; in ở màn khám, quầy phát thuốc hay cả hai; chỉ chi nhánh Nhi hay mọi phòng khám; có in dấu hiệu cần đưa trẻ đi khám ngay không, và ai soạn nội dung đó.
 
 **N9 — Liên thông Hệ thống quản lý thông tin tiêm chủng quốc gia** (24/12/2026, #347)
@@ -84,7 +85,7 @@ Nguồn: tài liệu chức năng phần mềm nhi khoa + Z-score do chủ dự 
 - **Chủ dự án chốt (24/12/2026)**: làm sau; dựng sẵn khung kết nối, khách có tài khoản thì tự nhập vào là kết nối, giống liên thông đơn thuốc.
 - Câu mở: có lấy lịch sử tiêm từ hệ thống quốc gia về không (tài liệu công khai chưa mô tả).
 
-**Thứ tự đề xuất cho phần còn lại (chủ dự án chỉnh được)**: N5 (đang làm) → N8 → N7 → N9 → N6.
+**Thứ tự đề xuất cho phần còn lại (chủ dự án chỉnh được)**: N5 (xong) → N8 → N7 → N9.
 
 **Đã nêu nhưng CHƯA đưa vào kế hoạch** (chờ chủ dự án): nhắc lịch Zalo/SMS (v1.1 sau pilot 4 tuần, `NotificationPort` đang no-op); LIS/PACS (ngoài v1, chỉ có DICOM tuỳ chọn).
 

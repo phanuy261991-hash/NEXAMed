@@ -102,6 +102,7 @@ export * from './supplier-debt/compute-reconciliation';
 export * from './supplier-debt/lab-partner-statement';
 export * from './backup/backup-status';
 export * from './medical-record/render-patient-medical-record-html';
+export * from './medical-record/render-ms15-form-html';
 export * from './drug-import/parse-cells';
 export * from './drug-import/suggest-names';
 export * from './patient-import/parse-cells';
