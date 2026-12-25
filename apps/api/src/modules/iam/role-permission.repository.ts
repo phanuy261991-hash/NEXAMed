@@ -32,6 +32,8 @@ export class RolePermissionRepository {
    * HỒI SINH dòng cũ (`deleted_at = NULL`) chứ không `create` dòng mới (trước đây vỡ unique → 500
    * INTERNAL_ERROR, phát hiện qua test quét toàn bộ ma trận, docs/DECISIONS.md #207). Không dùng optimistic
    * lock theo `version` từng dòng — khoá lạc quan nằm ở `role.version` (xem `RoleService.updateRoleMatrix`).
+   *
+   * Ghi theo NHÓM (tối đa vài truy vấn), không ghi từng dòng: ma trận hơn 100 quyền ghi nối tiếp thì máy chậm vượt hạn 5 giây của transaction, cả lần lưu bị huỷ với lỗi 500 (docs/DECISIONS.md #350).
    */
   async replaceMatrix(
     tx: Prisma.TransactionClient,
@@ -44,44 +46,34 @@ export class RolePermissionRepository {
     const existing = await tx.rolePermission.findMany({ where: { tenantId, roleId } });
     const existingByPermissionId = new Map(existing.map((rp) => [rp.permissionId, rp]));
 
-    for (const entry of entries) {
-      const current = existingByPermissionId.get(entry.permissionId);
-
-      if (entry.dataScope === 'none') {
-        if (current && current.deletedAt === null) {
-          await tx.rolePermission.update({
-            where: { id: current.id },
-            data: { deletedAt: new Date(), deletedReason: 'matrix_updated', updatedBy: actorId, version: { increment: 1 } },
-          });
-        }
-        continue;
-      }
-
-      if (current) {
-        if (current.deletedAt !== null) {
-          // Hồi sinh dòng đã thu hồi trước đó.
-          await tx.rolePermission.update({
-            where: { id: current.id },
-            data: { dataScope: entry.dataScope, deletedAt: null, deletedReason: null, updatedBy: actorId, version: { increment: 1 } },
-          });
-        } else if (current.dataScope !== entry.dataScope) {
-          await tx.rolePermission.update({
-            where: { id: current.id },
-            data: { dataScope: entry.dataScope, updatedBy: actorId, version: { increment: 1 } },
-          });
-        }
-      } else {
-        await tx.rolePermission.create({
-          data: {
-            tenantId,
-            roleId,
-            permissionId: entry.permissionId,
-            dataScope: entry.dataScope,
-            createdBy: actorId,
-            updatedBy: actorId,
-          },
-        });
+    const revokedIds: string[] = [];
+    const idsByNewScope = new Map<DataScope, string[]>();
+    const created: Prisma.RolePermissionCreateManyInput[] = [];
+    // Gửi trùng một quyền thì lấy phạm vi cuối cùng.
+    for (const [permissionId, dataScope] of new Map(entries.map((e) => [e.permissionId, e.dataScope]))) {
+      const current = existingByPermissionId.get(permissionId);
+      if (dataScope === 'none') {
+        if (current && current.deletedAt === null) revokedIds.push(current.id);
+      } else if (!current) {
+        created.push({ tenantId, roleId, permissionId, dataScope, createdBy: actorId, updatedBy: actorId });
+      } else if (current.deletedAt !== null || current.dataScope !== dataScope) {
+        // Đổi phạm vi, hoặc hồi sinh dòng đã thu hồi trước đó.
+        idsByNewScope.set(dataScope, [...(idsByNewScope.get(dataScope) ?? []), current.id]);
       }
     }
+
+    if (revokedIds.length > 0) {
+      await tx.rolePermission.updateMany({
+        where: { tenantId, id: { in: revokedIds } },
+        data: { deletedAt: new Date(), deletedReason: 'matrix_updated', updatedBy: actorId, version: { increment: 1 } },
+      });
+    }
+    for (const [dataScope, ids] of idsByNewScope) {
+      await tx.rolePermission.updateMany({
+        where: { tenantId, id: { in: ids } },
+        data: { dataScope, deletedAt: null, deletedReason: null, updatedBy: actorId, version: { increment: 1 } },
+      });
+    }
+    if (created.length > 0) await tx.rolePermission.createMany({ data: created });
   }
 }
