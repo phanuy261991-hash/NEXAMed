@@ -59,6 +59,7 @@ import {
   getStockCount,
   getStockCounts,
   getStockExpiryWarnings,
+  getMedicationGuide,
   getMedicineLabels,
   getStockIssue,
   getStockIssues,
@@ -232,6 +233,16 @@ export function useMedicineLabelsQuery(issueId: string, enabled = true) {
     queryKey: queryKey(tenantId, 'stock-issue', 'medicine-labels', issueId),
     queryFn: () => getMedicineLabels(issueId),
     enabled: enabled && issueId !== '',
+    staleTime: 0,
+  });
+}
+
+/** Dữ liệu in phiếu hướng dẫn dùng thuốc của một đơn đã ký (#351). */
+export function useMedicationGuideQuery(prescriptionId: string) {
+  const { tenantId } = useAppConfig();
+  return useQuery({
+    queryKey: queryKey(tenantId, 'prescription', 'medication-guide', prescriptionId),
+    queryFn: () => getMedicationGuide(prescriptionId),
     staleTime: 0,
   });
 }

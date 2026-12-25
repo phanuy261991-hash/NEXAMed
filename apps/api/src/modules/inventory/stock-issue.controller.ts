@@ -126,6 +126,15 @@ export class StockIssueController {
     return this.stockIssueService.getDispenseStatus(tenantId, requireBranchId(req.user!), prescriptionId, dto.warehouseId);
   }
 
+  /** Dữ liệu in "Phiếu hướng dẫn dùng thuốc" (docs/DECISIONS.md #351) — có tên bệnh nhân và lời dặn nên ghi vết xem. */
+  @Get('prescriptions/:prescriptionId/medication-guide')
+  @RequirePermission('stock_issue', 'read')
+  @AuditView('prescription', { paramName: 'prescriptionId' })
+  @UseInterceptors(AuditViewInterceptor)
+  async medicationGuide(@Param('prescriptionId') prescriptionId: string, @Req() req: Request) {
+    return this.stockIssueService.getMedicationGuide(req.user!.tenantId, requireBranchId(req.user!), prescriptionId);
+  }
+
   @Get('dispense-queue')
   @RequirePermission('stock_issue', 'read')
   async dispenseQueue(@Query() query: unknown, @Req() req: Request) {

@@ -9423,6 +9423,9 @@
                         "prescriptionSplitBlockEnabled": {
                           "type": "boolean"
                         },
+                        "medicationGuideEnabled": {
+                          "type": "boolean"
+                        },
                         "prescriptionDoseControlEnabled": {
                           "type": "boolean"
                         },
@@ -9548,6 +9551,7 @@
                         "pharmacyStockTrackingEnabled",
                         "prescriptionStockBlockEnabled",
                         "prescriptionSplitBlockEnabled",
+                        "medicationGuideEnabled",
                         "prescriptionDoseControlEnabled",
                         "prescriptionDoseBlockEnabled",
                         "prescriptionInteractionControlEnabled",
@@ -79308,6 +79312,9 @@
                         "prescriptionSplitBlockEnabled": {
                           "type": "boolean"
                         },
+                        "medicationGuideEnabled": {
+                          "type": "boolean"
+                        },
                         "prescriptionDoseControlEnabled": {
                           "type": "boolean"
                         },
@@ -79433,6 +79440,7 @@
                         "pharmacyStockTrackingEnabled",
                         "prescriptionStockBlockEnabled",
                         "prescriptionSplitBlockEnabled",
+                        "medicationGuideEnabled",
                         "prescriptionDoseControlEnabled",
                         "prescriptionDoseBlockEnabled",
                         "prescriptionInteractionControlEnabled",
@@ -79809,6 +79817,9 @@
                   "prescriptionSplitBlockEnabled": {
                     "type": "boolean"
                   },
+                  "medicationGuideEnabled": {
+                    "type": "boolean"
+                  },
                   "prescriptionDoseControlEnabled": {
                     "type": "boolean"
                   },
@@ -80176,6 +80187,9 @@
                         "prescriptionSplitBlockEnabled": {
                           "type": "boolean"
                         },
+                        "medicationGuideEnabled": {
+                          "type": "boolean"
+                        },
                         "prescriptionDoseControlEnabled": {
                           "type": "boolean"
                         },
@@ -80301,6 +80315,7 @@
                         "pharmacyStockTrackingEnabled",
                         "prescriptionStockBlockEnabled",
                         "prescriptionSplitBlockEnabled",
+                        "medicationGuideEnabled",
                         "prescriptionDoseControlEnabled",
                         "prescriptionDoseBlockEnabled",
                         "prescriptionInteractionControlEnabled",
@@ -82017,6 +82032,83 @@
           "clinic"
         ],
         "summary": "\"Kê thuốc tự do, không qua danh mục\" (mở rộng Kho Thuốc GĐ5) — chiếu tối thiểu tự-phục vụ, mọi user đã đăng nhập đọc được (không cần clinic_config.read, đúng khuôn GET /clinic-settings/pharmacy-stock-tracking-enabled)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "enabled": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "enabled"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/clinic-settings/medication-guide-enabled": {
+      "get": {
+        "tags": [
+          "clinic"
+        ],
+        "summary": "\"Phiếu hướng dẫn dùng thuốc\" (#351) — chiếu tối thiểu tự-phục vụ, mọi user đã đăng nhập đọc được",
         "security": [
           {
             "bearerAuth": []
@@ -124057,6 +124149,7 @@
                                   "PURCHASE_ORDER",
                                   "SPECIMEN_LABEL",
                                   "MEDICINE_LABEL",
+                                  "MEDICATION_GUIDE",
                                   "REPORT"
                                 ]
                               },
@@ -124244,6 +124337,38 @@
                                       "showClinic",
                                       "showDate",
                                       "showLot"
+                                    ]
+                                  },
+                                  "medicationGuide": {
+                                    "type": "object",
+                                    "properties": {
+                                      "showWeight": {
+                                        "type": "boolean"
+                                      },
+                                      "showAdvice": {
+                                        "type": "boolean"
+                                      },
+                                      "showFollowUp": {
+                                        "type": "boolean"
+                                      },
+                                      "showDoctor": {
+                                        "type": "boolean"
+                                      },
+                                      "showDangerSigns": {
+                                        "type": "boolean"
+                                      },
+                                      "dangerSigns": {
+                                        "type": "string",
+                                        "maxLength": 600
+                                      }
+                                    },
+                                    "required": [
+                                      "showWeight",
+                                      "showAdvice",
+                                      "showFollowUp",
+                                      "showDoctor",
+                                      "showDangerSigns",
+                                      "dangerSigns"
                                     ]
                                   },
                                   "prescriptionInfo": {
@@ -124444,6 +124569,7 @@
                                       "PURCHASE_ORDER",
                                       "SPECIMEN_LABEL",
                                       "MEDICINE_LABEL",
+                                      "MEDICATION_GUIDE",
                                       "REPORT"
                                     ]
                                   },
@@ -124723,6 +124849,38 @@
                                         "showClinic",
                                         "showDate",
                                         "showLot"
+                                      ]
+                                    },
+                                    "medicationGuide": {
+                                      "type": "object",
+                                      "properties": {
+                                        "showWeight": {
+                                          "type": "boolean"
+                                        },
+                                        "showAdvice": {
+                                          "type": "boolean"
+                                        },
+                                        "showFollowUp": {
+                                          "type": "boolean"
+                                        },
+                                        "showDoctor": {
+                                          "type": "boolean"
+                                        },
+                                        "showDangerSigns": {
+                                          "type": "boolean"
+                                        },
+                                        "dangerSigns": {
+                                          "type": "string",
+                                          "maxLength": 600
+                                        }
+                                      },
+                                      "required": [
+                                        "showWeight",
+                                        "showAdvice",
+                                        "showFollowUp",
+                                        "showDoctor",
+                                        "showDangerSigns",
+                                        "dangerSigns"
                                       ]
                                     },
                                     "prescriptionInfo": {
@@ -125039,6 +125197,38 @@
                                         "showLot"
                                       ]
                                     },
+                                    "medicationGuide": {
+                                      "type": "object",
+                                      "properties": {
+                                        "showWeight": {
+                                          "type": "boolean"
+                                        },
+                                        "showAdvice": {
+                                          "type": "boolean"
+                                        },
+                                        "showFollowUp": {
+                                          "type": "boolean"
+                                        },
+                                        "showDoctor": {
+                                          "type": "boolean"
+                                        },
+                                        "showDangerSigns": {
+                                          "type": "boolean"
+                                        },
+                                        "dangerSigns": {
+                                          "type": "string",
+                                          "maxLength": 600
+                                        }
+                                      },
+                                      "required": [
+                                        "showWeight",
+                                        "showAdvice",
+                                        "showFollowUp",
+                                        "showDoctor",
+                                        "showDangerSigns",
+                                        "dangerSigns"
+                                      ]
+                                    },
                                     "prescriptionInfo": {
                                       "type": "object",
                                       "properties": {
@@ -125351,6 +125541,38 @@
                                         "showClinic",
                                         "showDate",
                                         "showLot"
+                                      ]
+                                    },
+                                    "medicationGuide": {
+                                      "type": "object",
+                                      "properties": {
+                                        "showWeight": {
+                                          "type": "boolean"
+                                        },
+                                        "showAdvice": {
+                                          "type": "boolean"
+                                        },
+                                        "showFollowUp": {
+                                          "type": "boolean"
+                                        },
+                                        "showDoctor": {
+                                          "type": "boolean"
+                                        },
+                                        "showDangerSigns": {
+                                          "type": "boolean"
+                                        },
+                                        "dangerSigns": {
+                                          "type": "string",
+                                          "maxLength": 600
+                                        }
+                                      },
+                                      "required": [
+                                        "showWeight",
+                                        "showAdvice",
+                                        "showFollowUp",
+                                        "showDoctor",
+                                        "showDangerSigns",
+                                        "dangerSigns"
                                       ]
                                     },
                                     "prescriptionInfo": {
@@ -125667,6 +125889,38 @@
                                         "showLot"
                                       ]
                                     },
+                                    "medicationGuide": {
+                                      "type": "object",
+                                      "properties": {
+                                        "showWeight": {
+                                          "type": "boolean"
+                                        },
+                                        "showAdvice": {
+                                          "type": "boolean"
+                                        },
+                                        "showFollowUp": {
+                                          "type": "boolean"
+                                        },
+                                        "showDoctor": {
+                                          "type": "boolean"
+                                        },
+                                        "showDangerSigns": {
+                                          "type": "boolean"
+                                        },
+                                        "dangerSigns": {
+                                          "type": "string",
+                                          "maxLength": 600
+                                        }
+                                      },
+                                      "required": [
+                                        "showWeight",
+                                        "showAdvice",
+                                        "showFollowUp",
+                                        "showDoctor",
+                                        "showDangerSigns",
+                                        "dangerSigns"
+                                      ]
+                                    },
                                     "prescriptionInfo": {
                                       "type": "object",
                                       "properties": {
@@ -125979,6 +126233,38 @@
                                         "showClinic",
                                         "showDate",
                                         "showLot"
+                                      ]
+                                    },
+                                    "medicationGuide": {
+                                      "type": "object",
+                                      "properties": {
+                                        "showWeight": {
+                                          "type": "boolean"
+                                        },
+                                        "showAdvice": {
+                                          "type": "boolean"
+                                        },
+                                        "showFollowUp": {
+                                          "type": "boolean"
+                                        },
+                                        "showDoctor": {
+                                          "type": "boolean"
+                                        },
+                                        "showDangerSigns": {
+                                          "type": "boolean"
+                                        },
+                                        "dangerSigns": {
+                                          "type": "string",
+                                          "maxLength": 600
+                                        }
+                                      },
+                                      "required": [
+                                        "showWeight",
+                                        "showAdvice",
+                                        "showFollowUp",
+                                        "showDoctor",
+                                        "showDangerSigns",
+                                        "dangerSigns"
                                       ]
                                     },
                                     "prescriptionInfo": {
@@ -126295,6 +126581,38 @@
                                         "showLot"
                                       ]
                                     },
+                                    "medicationGuide": {
+                                      "type": "object",
+                                      "properties": {
+                                        "showWeight": {
+                                          "type": "boolean"
+                                        },
+                                        "showAdvice": {
+                                          "type": "boolean"
+                                        },
+                                        "showFollowUp": {
+                                          "type": "boolean"
+                                        },
+                                        "showDoctor": {
+                                          "type": "boolean"
+                                        },
+                                        "showDangerSigns": {
+                                          "type": "boolean"
+                                        },
+                                        "dangerSigns": {
+                                          "type": "string",
+                                          "maxLength": 600
+                                        }
+                                      },
+                                      "required": [
+                                        "showWeight",
+                                        "showAdvice",
+                                        "showFollowUp",
+                                        "showDoctor",
+                                        "showDangerSigns",
+                                        "dangerSigns"
+                                      ]
+                                    },
                                     "prescriptionInfo": {
                                       "type": "object",
                                       "properties": {
@@ -126607,6 +126925,38 @@
                                         "showClinic",
                                         "showDate",
                                         "showLot"
+                                      ]
+                                    },
+                                    "medicationGuide": {
+                                      "type": "object",
+                                      "properties": {
+                                        "showWeight": {
+                                          "type": "boolean"
+                                        },
+                                        "showAdvice": {
+                                          "type": "boolean"
+                                        },
+                                        "showFollowUp": {
+                                          "type": "boolean"
+                                        },
+                                        "showDoctor": {
+                                          "type": "boolean"
+                                        },
+                                        "showDangerSigns": {
+                                          "type": "boolean"
+                                        },
+                                        "dangerSigns": {
+                                          "type": "string",
+                                          "maxLength": 600
+                                        }
+                                      },
+                                      "required": [
+                                        "showWeight",
+                                        "showAdvice",
+                                        "showFollowUp",
+                                        "showDoctor",
+                                        "showDangerSigns",
+                                        "dangerSigns"
                                       ]
                                     },
                                     "prescriptionInfo": {
@@ -126923,6 +127273,38 @@
                                         "showLot"
                                       ]
                                     },
+                                    "medicationGuide": {
+                                      "type": "object",
+                                      "properties": {
+                                        "showWeight": {
+                                          "type": "boolean"
+                                        },
+                                        "showAdvice": {
+                                          "type": "boolean"
+                                        },
+                                        "showFollowUp": {
+                                          "type": "boolean"
+                                        },
+                                        "showDoctor": {
+                                          "type": "boolean"
+                                        },
+                                        "showDangerSigns": {
+                                          "type": "boolean"
+                                        },
+                                        "dangerSigns": {
+                                          "type": "string",
+                                          "maxLength": 600
+                                        }
+                                      },
+                                      "required": [
+                                        "showWeight",
+                                        "showAdvice",
+                                        "showFollowUp",
+                                        "showDoctor",
+                                        "showDangerSigns",
+                                        "dangerSigns"
+                                      ]
+                                    },
                                     "prescriptionInfo": {
                                       "type": "object",
                                       "properties": {
@@ -127202,6 +127584,7 @@
                       "PURCHASE_ORDER",
                       "SPECIMEN_LABEL",
                       "MEDICINE_LABEL",
+                      "MEDICATION_GUIDE",
                       "REPORT"
                     ]
                   },
@@ -127385,6 +127768,38 @@
                           "showClinic",
                           "showDate",
                           "showLot"
+                        ]
+                      },
+                      "medicationGuide": {
+                        "type": "object",
+                        "properties": {
+                          "showWeight": {
+                            "type": "boolean"
+                          },
+                          "showAdvice": {
+                            "type": "boolean"
+                          },
+                          "showFollowUp": {
+                            "type": "boolean"
+                          },
+                          "showDoctor": {
+                            "type": "boolean"
+                          },
+                          "showDangerSigns": {
+                            "type": "boolean"
+                          },
+                          "dangerSigns": {
+                            "type": "string",
+                            "maxLength": 600
+                          }
+                        },
+                        "required": [
+                          "showWeight",
+                          "showAdvice",
+                          "showFollowUp",
+                          "showDoctor",
+                          "showDangerSigns",
+                          "dangerSigns"
                         ]
                       },
                       "prescriptionInfo": {
@@ -127589,6 +128004,7 @@
                             "PURCHASE_ORDER",
                             "SPECIMEN_LABEL",
                             "MEDICINE_LABEL",
+                            "MEDICATION_GUIDE",
                             "REPORT"
                           ]
                         },
@@ -127776,6 +128192,38 @@
                                 "showClinic",
                                 "showDate",
                                 "showLot"
+                              ]
+                            },
+                            "medicationGuide": {
+                              "type": "object",
+                              "properties": {
+                                "showWeight": {
+                                  "type": "boolean"
+                                },
+                                "showAdvice": {
+                                  "type": "boolean"
+                                },
+                                "showFollowUp": {
+                                  "type": "boolean"
+                                },
+                                "showDoctor": {
+                                  "type": "boolean"
+                                },
+                                "showDangerSigns": {
+                                  "type": "boolean"
+                                },
+                                "dangerSigns": {
+                                  "type": "string",
+                                  "maxLength": 600
+                                }
+                              },
+                              "required": [
+                                "showWeight",
+                                "showAdvice",
+                                "showFollowUp",
+                                "showDoctor",
+                                "showDangerSigns",
+                                "dangerSigns"
                               ]
                             },
                             "prescriptionInfo": {
@@ -128165,6 +128613,7 @@
                                   "PURCHASE_ORDER",
                                   "SPECIMEN_LABEL",
                                   "MEDICINE_LABEL",
+                                  "MEDICATION_GUIDE",
                                   "REPORT"
                                 ]
                               },
@@ -128352,6 +128801,38 @@
                                       "showClinic",
                                       "showDate",
                                       "showLot"
+                                    ]
+                                  },
+                                  "medicationGuide": {
+                                    "type": "object",
+                                    "properties": {
+                                      "showWeight": {
+                                        "type": "boolean"
+                                      },
+                                      "showAdvice": {
+                                        "type": "boolean"
+                                      },
+                                      "showFollowUp": {
+                                        "type": "boolean"
+                                      },
+                                      "showDoctor": {
+                                        "type": "boolean"
+                                      },
+                                      "showDangerSigns": {
+                                        "type": "boolean"
+                                      },
+                                      "dangerSigns": {
+                                        "type": "string",
+                                        "maxLength": 600
+                                      }
+                                    },
+                                    "required": [
+                                      "showWeight",
+                                      "showAdvice",
+                                      "showFollowUp",
+                                      "showDoctor",
+                                      "showDangerSigns",
+                                      "dangerSigns"
                                     ]
                                   },
                                   "prescriptionInfo": {
@@ -128701,6 +129182,38 @@
                                             "showLot"
                                           ]
                                         },
+                                        "medicationGuide": {
+                                          "type": "object",
+                                          "properties": {
+                                            "showWeight": {
+                                              "type": "boolean"
+                                            },
+                                            "showAdvice": {
+                                              "type": "boolean"
+                                            },
+                                            "showFollowUp": {
+                                              "type": "boolean"
+                                            },
+                                            "showDoctor": {
+                                              "type": "boolean"
+                                            },
+                                            "showDangerSigns": {
+                                              "type": "boolean"
+                                            },
+                                            "dangerSigns": {
+                                              "type": "string",
+                                              "maxLength": 600
+                                            }
+                                          },
+                                          "required": [
+                                            "showWeight",
+                                            "showAdvice",
+                                            "showFollowUp",
+                                            "showDoctor",
+                                            "showDangerSigns",
+                                            "dangerSigns"
+                                          ]
+                                        },
                                         "prescriptionInfo": {
                                           "type": "object",
                                           "properties": {
@@ -129008,6 +129521,7 @@
                         "PURCHASE_ORDER",
                         "SPECIMEN_LABEL",
                         "MEDICINE_LABEL",
+                        "MEDICATION_GUIDE",
                         "REPORT"
                       ]
                     },
@@ -129348,6 +129862,38 @@
                           "showLot"
                         ]
                       },
+                      "medicationGuide": {
+                        "type": "object",
+                        "properties": {
+                          "showWeight": {
+                            "type": "boolean"
+                          },
+                          "showAdvice": {
+                            "type": "boolean"
+                          },
+                          "showFollowUp": {
+                            "type": "boolean"
+                          },
+                          "showDoctor": {
+                            "type": "boolean"
+                          },
+                          "showDangerSigns": {
+                            "type": "boolean"
+                          },
+                          "dangerSigns": {
+                            "type": "string",
+                            "maxLength": 600
+                          }
+                        },
+                        "required": [
+                          "showWeight",
+                          "showAdvice",
+                          "showFollowUp",
+                          "showDoctor",
+                          "showDangerSigns",
+                          "dangerSigns"
+                        ]
+                      },
                       "prescriptionInfo": {
                         "type": "object",
                         "properties": {
@@ -129555,6 +130101,7 @@
                             "PURCHASE_ORDER",
                             "SPECIMEN_LABEL",
                             "MEDICINE_LABEL",
+                            "MEDICATION_GUIDE",
                             "REPORT"
                           ]
                         },
@@ -129742,6 +130289,38 @@
                                 "showClinic",
                                 "showDate",
                                 "showLot"
+                              ]
+                            },
+                            "medicationGuide": {
+                              "type": "object",
+                              "properties": {
+                                "showWeight": {
+                                  "type": "boolean"
+                                },
+                                "showAdvice": {
+                                  "type": "boolean"
+                                },
+                                "showFollowUp": {
+                                  "type": "boolean"
+                                },
+                                "showDoctor": {
+                                  "type": "boolean"
+                                },
+                                "showDangerSigns": {
+                                  "type": "boolean"
+                                },
+                                "dangerSigns": {
+                                  "type": "string",
+                                  "maxLength": 600
+                                }
+                              },
+                              "required": [
+                                "showWeight",
+                                "showAdvice",
+                                "showFollowUp",
+                                "showDoctor",
+                                "showDangerSigns",
+                                "dangerSigns"
                               ]
                             },
                             "prescriptionInfo": {
@@ -146233,6 +146812,271 @@
           },
           "422": {
             "description": "Phát vượt số lượng kê đơn, thiếu tồn kho, hoặc hàng OTC sai loại thuốc",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/prescriptions/{prescriptionId}/medication-guide": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Dữ liệu in \"Phiếu hướng dẫn dùng thuốc\" của một đơn đã ký (#351)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "prescriptionId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "patientFullName": {
+                          "type": "string"
+                        },
+                        "patientDob": {
+                          "type": "string"
+                        },
+                        "weightGram": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "signedAt": {
+                          "type": "string"
+                        },
+                        "doctorName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "advice": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "followUpDate": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "drugName": {
+                                "type": "string"
+                              },
+                              "doseMorning": {
+                                "type": "number"
+                              },
+                              "doseNoon": {
+                                "type": "number"
+                              },
+                              "doseAfternoon": {
+                                "type": "number"
+                              },
+                              "doseEvening": {
+                                "type": "number"
+                              },
+                              "durationDays": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "doseMode": {
+                                "type": "string",
+                                "enum": [
+                                  "SCHEDULED",
+                                  "AS_NEEDED"
+                                ]
+                              },
+                              "singleDose": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "doseUnitName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "unitCode": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "instruction": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "drugName",
+                              "doseMorning",
+                              "doseNoon",
+                              "doseAfternoon",
+                              "doseEvening",
+                              "durationDays",
+                              "doseMode",
+                              "singleDose",
+                              "doseUnitName",
+                              "unitCode",
+                              "instruction"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "patientFullName",
+                        "patientDob",
+                        "weightGram",
+                        "signedAt",
+                        "doctorName",
+                        "advice",
+                        "followUpDate",
+                        "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền stock_issue.read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy (đơn chưa ký, không tồn tại, thuộc chi nhánh/tenant khác)",
             "content": {
               "application/json": {
                 "schema": {

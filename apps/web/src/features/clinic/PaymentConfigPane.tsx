@@ -55,6 +55,7 @@ export function PaymentConfigPane() {
   const pharmacyStockTrackingEnabled = settingsQuery.data?.pharmacyStockTrackingEnabled ?? true;
   const prescriptionStockBlockEnabled = settingsQuery.data?.prescriptionStockBlockEnabled ?? false;
   const prescriptionSplitBlockEnabled = settingsQuery.data?.prescriptionSplitBlockEnabled ?? false;
+  const medicationGuideEnabled = settingsQuery.data?.medicationGuideEnabled ?? true;
   const prescriptionDoseControlEnabled = settingsQuery.data?.prescriptionDoseControlEnabled ?? true;
   const prescriptionDoseBlockEnabled = settingsQuery.data?.prescriptionDoseBlockEnabled ?? false;
   const allowFreeTextPrescriptionEnabled = settingsQuery.data?.allowFreeTextPrescriptionEnabled ?? false;
@@ -428,6 +429,29 @@ export function PaymentConfigPane() {
               disabled={updateMutation.isPending}
               onChange={(e) => updateMutation.mutate({ prescriptionSplitBlockEnabled: e.target.checked })}
               aria-label="Chặn kê liều lẻ cho thuốc không chia được"
+            />
+            <span className="absolute inset-0 rounded-full bg-slate-300 transition-colors peer-checked:bg-brand-teal peer-disabled:opacity-60" />
+            <span className="absolute left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5" />
+          </label>
+        </div>
+
+        <div className="mt-6 flex items-start justify-between gap-5 border-t border-slate-100 pt-6">
+          <div>
+            <p className="text-[14.5px] font-semibold text-slate-900">Phiếu hướng dẫn dùng thuốc</p>
+            <p className="mt-1 max-w-2xl text-[13px] leading-snug text-slate-500">
+              Bật (mặc định): có nút &quot;In hướng dẫn&quot; ở màn khám sau khi ký đơn và ở màn phát thuốc xong. Nội dung phiếu chỉnh ở Quản lý mẫu in.
+              <br />
+              Tắt: ẩn các nút này.
+            </p>
+          </div>
+          <label className="relative mt-0.5 inline-flex h-6 w-11 flex-shrink-0 cursor-pointer items-center">
+            <input
+              type="checkbox"
+              className="peer sr-only"
+              checked={medicationGuideEnabled}
+              disabled={updateMutation.isPending}
+              onChange={(e) => updateMutation.mutate({ medicationGuideEnabled: e.target.checked })}
+              aria-label="Phiếu hướng dẫn dùng thuốc"
             />
             <span className="absolute inset-0 rounded-full bg-slate-300 transition-colors peer-checked:bg-brand-teal peer-disabled:opacity-60" />
             <span className="absolute left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5" />

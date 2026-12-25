@@ -340,6 +340,8 @@ export const clinicSettingsSchema = z.object({
    * BẬT: chặn CỨNG, không cho lưu đơn nháp có liều lẻ cho thuốc đó nên không ký được.
    */
   prescriptionSplitBlockEnabled: z.boolean(),
+  /** "Phiếu hướng dẫn dùng thuốc" (#351) — BẬT (mặc định): hiện nút in ở màn khám và quầy phát thuốc. TẮT: ẩn hẳn. */
+  medicationGuideEnabled: z.boolean(),
   /** "Kiểm soát liều khi kê đơn" (#334) — BẬT (mặc định): đối chiếu liều trên đơn với quy tắc liều phòng khám nhập ở từng thuốc. */
   prescriptionDoseControlEnabled: z.boolean(),
   /** "Chặn ký khi liều vi phạm quy tắc" (#334) — TẮT (mặc định): chỉ cảnh báo. BẬT: chống chỉ định theo tuổi và liều vượt mức tối đa chặn ký (liều thấp hơn quy tắc luôn chỉ cảnh báo). */
@@ -488,6 +490,7 @@ export const updateClinicSettingsRequestSchema = z.object({
   pharmacyStockTrackingEnabled: z.boolean().optional(),
   prescriptionStockBlockEnabled: z.boolean().optional(),
   prescriptionSplitBlockEnabled: z.boolean().optional(),
+  medicationGuideEnabled: z.boolean().optional(),
   prescriptionDoseControlEnabled: z.boolean().optional(),
   prescriptionDoseBlockEnabled: z.boolean().optional(),
   prescriptionInteractionControlEnabled: z.boolean().optional(),
@@ -574,6 +577,8 @@ export const DEFAULT_PHARMACY_STOCK_TRACKING_ENABLED = true;
 export const DEFAULT_PRESCRIPTION_STOCK_BLOCK_ENABLED = false;
 /** Tắt theo mặc định (#241): kê liều lẻ cho thuốc không chia được chỉ CẢNH BÁO, bác sĩ có thể "Bỏ qua". */
 export const DEFAULT_PRESCRIPTION_SPLIT_BLOCK_ENABLED = false;
+/** Bật theo mặc định (#351): chỉ thêm một nút in, không đổi luồng nào. */
+export const DEFAULT_MEDICATION_GUIDE_ENABLED = true;
 /** Bật theo mặc định (#334): kiểm soát liều chỉ chạy với thuốc ĐÃ có quy tắc nên không ảnh hưởng phòng khám chưa nhập quy tắc. */
 export const DEFAULT_PRESCRIPTION_DOSE_CONTROL_ENABLED = true;
 /** Tắt theo mặc định (#334): vi phạm quy tắc liều chỉ CẢNH BÁO. */
@@ -721,6 +726,10 @@ export type AllowFreeTextPrescriptionStatus = z.infer<typeof allowFreeTextPrescr
  */
 export const prescriptionSplitBlockStatusSchema = z.object({ enabled: z.boolean() });
 export type PrescriptionSplitBlockStatus = z.infer<typeof prescriptionSplitBlockStatusSchema>;
+
+/** `GET /clinic-settings/medication-guide-enabled` (#351) — chiếu tối thiểu tự-phục vụ: bác sĩ và dược sĩ không có `clinic_config.read` vẫn cần biết có hiện nút in hay không. */
+export const medicationGuideStatusSchema = z.object({ enabled: z.boolean() });
+export type MedicationGuideStatus = z.infer<typeof medicationGuideStatusSchema>;
 
 /**
  * `GET /clinic-settings/icd10-suggestion-enabled` — chiếu tối thiểu tự-phục vụ, cùng lý do

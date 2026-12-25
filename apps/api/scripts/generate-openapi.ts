@@ -11,6 +11,8 @@ import {
   allergenItemSchema,
   allowFreeTextPrescriptionStatusSchema,
   prescriptionSplitBlockStatusSchema,
+  medicationGuideStatusSchema,
+  medicationGuideSchema,
   amendClinicalNoteRequestSchema,
   amendDiagnosesRequestSchema,
   amendPrescriptionRequestSchema,
@@ -4282,6 +4284,18 @@ registry.registerPath({
 
 registry.registerPath({
   method: 'get',
+  path: '/api/v1/clinic-settings/medication-guide-enabled',
+  tags: ['clinic'],
+  summary: '"Phiếu hướng dẫn dùng thuốc" (#351) — chiếu tối thiểu tự-phục vụ, mọi user đã đăng nhập đọc được',
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: jsonResponse('Thành công', envelope(medicationGuideStatusSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
   path: '/api/v1/clinic-settings/prescription-split-block-enabled',
   tags: ['clinic'],
   summary: '"Chặn kê liều lẻ cho thuốc không chia được" (#241) — chiếu tối thiểu tự-phục vụ, mọi user đã đăng nhập đọc được (không cần clinic_config.read, đúng khuôn GET /clinic-settings/allow-free-text-prescription-enabled)',
@@ -7058,6 +7072,21 @@ registry.registerPath({
     200: jsonResponse('Thành công', envelope(listStockIssuesResponseSchema)),
     401: errorResponse('Thiếu hoặc sai access token'),
     403: errorResponse('Không có quyền stock_issue.read'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/inventory/prescriptions/{prescriptionId}/medication-guide',
+  tags: ['inventory'],
+  summary: 'Dữ liệu in "Phiếu hướng dẫn dùng thuốc" của một đơn đã ký (#351)',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ prescriptionId: z.string().uuid() }) },
+  responses: {
+    200: jsonResponse('Thành công', envelope(medicationGuideSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền stock_issue.read'),
+    404: errorResponse('Không tìm thấy (đơn chưa ký, không tồn tại, thuộc chi nhánh/tenant khác)'),
   },
 });
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Check as CheckIcon } from '@phosphor-icons/react';
-import type { MedicineLabelConfig, PrescriptionInfoConfig, PrintDocumentType, PrintPaperInfo, PrintTemplateConfig, RecordFormConfig } from '@nexamed/shared';
+import type { MedicationGuideConfig, MedicineLabelConfig, PrescriptionInfoConfig, PrintDocumentType, PrintPaperInfo, PrintTemplateConfig, RecordFormConfig } from '@nexamed/shared';
 import { Button } from '../../shared/ui/Button';
 import { useAuthStore } from '../auth/auth.store';
 import { showBranchInfo } from '../branch/branch-visibility';
@@ -8,6 +8,7 @@ import { Textarea } from '../../shared/ui/Textarea';
 import { ALL_ON_PRESCRIPTION_INFO } from '../encounter/prescription-print-fields';
 import { useInsuranceEnabledQuery } from '../clinic/clinic.queries';
 import { DEFAULT_INSURANCE_PRINT, INSURANCE_PRINT_DOCUMENT_TYPES } from '../insurance-card/insurance-print';
+import { DEFAULT_MEDICATION_GUIDE } from '../medication-guide/MedicationGuideSheet';
 import { DEFAULT_RECORD_BUNDLE, DEFAULT_RECORD_FORM, RECORD_BUNDLE_DOCUMENT_TYPES, recordBundleSummary } from '../../shared/print/record-bundle';
 
 const inputClassName =
@@ -36,6 +37,14 @@ const MEDICINE_LABEL_TOGGLES: { key: keyof MedicineLabelConfig; label: string; h
   { key: 'showLot', label: 'Lô và hạn dùng', hint: 'Lấy từ lô đã xuất, chỉ có với thuốc quản lý theo lô.' },
 ];
 const DEFAULT_MEDICINE_LABEL_OPTIONS: MedicineLabelConfig = { showClinic: false, showDate: false, showLot: false };
+
+/** Mục tuỳ chọn trên phiếu hướng dẫn dùng thuốc (#351); tên, tuổi, thuốc, liều, số ngày, cách dùng luôn in. */
+const MEDICATION_GUIDE_TOGGLES: { key: Exclude<keyof MedicationGuideConfig, 'dangerSigns' | 'showDangerSigns'>; label: string }[] = [
+  { key: 'showWeight', label: 'Cân nặng' },
+  { key: 'showAdvice', label: 'Lời dặn của bác sĩ' },
+  { key: 'showFollowUp', label: 'Ngày khám lại' },
+  { key: 'showDoctor', label: 'Tên bác sĩ' },
+];
 
 /** Số lượng dưới 10 in hai chữ số trên đơn thuốc (#267) — mặc định BẬT. */
 const RX_QUANTITY_TOGGLE: RxToggle = {
@@ -284,6 +293,9 @@ export function PrintTemplateConfigPanel({
   const hasRecordBundle = RECORD_BUNDLE_DOCUMENT_TYPES.includes(documentType);
   const recordBundle = config.recordBundle ?? DEFAULT_RECORD_BUNDLE;
   const setRecordBundle = (patch: Partial<typeof recordBundle>) => onConfigChange({ ...config, recordBundle: { ...recordBundle, ...patch } });
+  const isGuide = documentType === 'MEDICATION_GUIDE';
+  const guideOptions = config.medicationGuide ?? DEFAULT_MEDICATION_GUIDE;
+  const setGuide = (patch: Partial<MedicationGuideConfig>) => onConfigChange({ ...config, medicationGuide: { ...guideOptions, ...patch } });
   const recordForm = config.recordForm ?? DEFAULT_RECORD_FORM;
   const setHeader = (key: HeaderKey, value: boolean) => onConfigChange({ ...config, header: { ...config.header, [key]: value } });
   const setMargin = (key: MarginKey, value: number) => onConfigChange({ ...config, margins: { ...config.margins, [key]: value } });
@@ -382,6 +394,27 @@ export function PrintTemplateConfigPanel({
           className={inputClassName}
         />
       </Block>
+
+      {isGuide && (
+        <>
+          <Block title="Nội dung phiếu">
+            {MEDICATION_GUIDE_TOGGLES.map((t) => (
+              <div key={t.key} className="border-b border-slate-100 py-2 first:pt-0 last:border-b-0 last:pb-0">
+                <Check id={`pt-guide-${t.key}`} label={t.label} checked={guideOptions[t.key]} onChange={(v) => setGuide({ [t.key]: v })} />
+              </div>
+            ))}
+          </Block>
+          <Block title="Dấu hiệu cần đi khám ngay">
+            <Check id="pt-guide-danger-show" label="In trên phiếu" checked={guideOptions.showDangerSigns} onChange={(v) => setGuide({ showDangerSigns: v })} />
+            {guideOptions.showDangerSigns && (
+              <div className="mt-3">
+                <Textarea id="pt-guide-danger" label="Nội dung" dense rows={5} maxLength={600} value={guideOptions.dangerSigns} onChange={(e) => setGuide({ dangerSigns: e.target.value })} />
+                <p className="mt-1 text-[11px] leading-snug text-slate-500">Bác sĩ phụ trách của phòng khám soạn. Để trống thì không in mục này.</p>
+              </div>
+            )}
+          </Block>
+        </>
+      )}
 
       {rxInfo && (
         <>
@@ -509,7 +542,7 @@ export function PrintTemplateConfigPanel({
         </Block>
       )}
 
-      <Block title="Cuối trang & chữ ký">
+      <Block title={isGuide ? 'Cuối trang' : 'Cuối trang & chữ ký'}>
         <label htmlFor="pt-note" className="mb-1 block text-sm font-semibold text-slate-800">
           Dòng ghi chú
         </label>
@@ -521,6 +554,7 @@ export function PrintTemplateConfigPanel({
           placeholder="Ví dụ: Tái khám theo lịch hẹn"
           className={inputClassName}
         />
+        {!isGuide && (
         <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2">
           <Check id="pt-sign" label="Ô chữ ký" checked={config.footer.showSignature} onChange={(v) => onConfigChange({ ...config, footer: { ...config.footer, showSignature: v } })} />
           <Check
@@ -530,6 +564,7 @@ export function PrintTemplateConfigPanel({
             onChange={(v) => onConfigChange({ ...config, footer: { ...config.footer, showSignatureHint: v } })}
           />
         </div>
+        )}
 
         <div className="mt-3">
           <span id="pt-copies-label" className="mb-1.5 block text-sm font-semibold text-slate-800">

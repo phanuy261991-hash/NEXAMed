@@ -10,7 +10,7 @@ import { AdviceTemplateDialog } from '../advice-template/AdviceTemplateDialog';
 import { Textarea } from '../../shared/ui/Textarea';
 import { ApiError } from '../../shared/api/client';
 import { useAuthStore } from '../auth/auth.store';
-import { usePharmacyStockTrackingEnabledQuery, usePrescriptionSplitBlockEnabledQuery, useSoloClinicWorkflowEnabledQuery } from '../clinic/clinic.queries';
+import { useMedicationGuideEnabledQuery, usePharmacyStockTrackingEnabledQuery, usePrescriptionSplitBlockEnabledQuery, useSoloClinicWorkflowEnabledQuery } from '../clinic/clinic.queries';
 import { useHasPermission } from '../auth/usePermission';
 import { Button } from '../../shared/ui/Button';
 import { PrintButton } from '../../shared/print/PrintButton';
@@ -27,6 +27,7 @@ import { useCreatePrescriptionTemplateMutation, usePrescriptionTemplatesQuery } 
 import { DrugPicker, type DrugPickerHandle } from './DrugPicker';
 import { ModalHeader } from '../../shared/ui/ModalHeader';
 import { PrescriptionPrintView } from './PrescriptionPrintView';
+import { MedicationGuideSheet } from '../medication-guide/MedicationGuideSheet';
 import { PrescriptionKindChip, PRESCRIPTION_KIND_TEXT, type PrescriptionKindLetter } from '../../shared/ui/PrescriptionKindChip';
 import { PrescriptionNationalCode } from '../../shared/ui/PrescriptionNationalCode';
 import { InteropInfoBlock } from '../prescription-interop/InteropInfoBlock';
@@ -141,6 +142,8 @@ export function PrescriptionPanel({
   diagnosisLabel,
   adviceText,
   followUpLabel,
+  patientDobIso,
+  followUpDate,
   onOpenVitals,
 }: {
   encounterId: string;
@@ -160,6 +163,9 @@ export function PrescriptionPanel({
   /** Lời dặn bác sĩ + ngày hẹn tái khám đã định dạng (docs/DECISIONS.md #222) — in cuối đơn thuốc; bỏ trống thì không in. */
   adviceText?: string;
   followUpLabel?: string;
+  /** Ngày sinh và ngày khám lại dạng `YYYY-MM-DD` cho phiếu hướng dẫn dùng thuốc (#351). */
+  patientDobIso: string;
+  followUpDate: string | null;
   /** Mở hộp "Sinh hiệu" của trang khám — nút "Nhập cân nặng"/"Cập nhật sinh hiệu" ở khối kiểm liều (#334). */
   onOpenVitals?: () => void;
 }) {
@@ -199,6 +205,9 @@ export function PrescriptionPanel({
   const willSplit = standardMode && !isSigned && kindGroups.length > 1;
   // In MỘT tờ (id đơn pháp lý) hoặc tất cả (null) — dùng cho đơn đã tách nhiều đơn pháp lý.
   const [printDocumentId, setPrintDocumentId] = useState<string | null>(null);
+  const guideEnabled = useMedicationGuideEnabledQuery().data?.enabled === true;
+  /** Đang in phiếu hướng dẫn: tờ đơn thuốc tạm gỡ ra để hai tờ không chồng lên nhau. */
+  const [printingGuide, setPrintingGuide] = useState(false);
   const canEdit = isEditableEncounter && !isSigned;
   // Kho Thuốc GĐ3 (#163, đảo hướng #165) — nút "Phát thuốc" chỉ hiện khi đơn đã ký, actor có quyền
   // phát (`stock_issue.create` — lễ tân chỉ `.read`, không tự phát được), VÀ tenant bật "Chế độ
@@ -409,6 +418,16 @@ export function PrescriptionPanel({
     // Bấm In ngay khi vừa ký có thể thông tin bệnh nhân (CCCD, địa chỉ...) chưa nạp xong — đợi nốt để bản in không thiếu ô (lỗi nạp thì vẫn in, các ô đó tự ẩn).
     if (printInfoQuery.isFetching) await printInfoQuery.refetch().catch(() => undefined);
     setTimeout(() => window.print(), 100);
+  }
+
+  async function handlePrintGuide() {
+    setPrintingGuide(true);
+    // Cân nặng trên phiếu lấy từ thông tin in; vừa ký xong có thể chưa nạp kịp (lỗi nạp thì vẫn in, bỏ trống cân nặng).
+    if (printInfoQuery.isFetching) await printInfoQuery.refetch().catch(() => undefined);
+    setTimeout(() => {
+      window.print();
+      setPrintingGuide(false);
+    }, 150);
   }
 
   function openAmend() {
@@ -626,6 +645,11 @@ export function PrescriptionPanel({
                   <Pill size={15} weight="bold" aria-hidden="true" />
                   Phát thuốc
                 </Button>
+              )}
+              {guideEnabled && (
+                <PrintButton documentType="MEDICATION_GUIDE" onPrint={() => void handlePrintGuide()} loading={printingGuide}>
+                  In hướng dẫn
+                </PrintButton>
               )}
               <PrintButton documentType="PRESCRIPTION" variant="primary" shortcut onPrint={() => void handlePrint(null)} loading={printMutation.isPending}>
                 {prescription!.documents.length > 1 ? `In tất cả (${prescription!.documents.length} tờ)` : 'In đơn'}
@@ -918,7 +942,22 @@ export function PrescriptionPanel({
       {/* Liên thông đơn thuốc quốc gia (#242 GĐ3, mockup 8a/8b) — tự ẩn khi công tắc "Có liên thông" tắt. */}
       <InteropInfoBlock encounterId={encounterId} prescription={prescription} />
 
-      {isSigned && prescription && (
+      {printingGuide && isSigned && prescription && (
+        <MedicationGuideSheet
+          guide={{
+            patientFullName,
+            patientDob: patientDobIso,
+            weightGram: printInfoQuery.data?.weightGram ?? null,
+            signedAt: prescription.signedAt!,
+            doctorName,
+            advice: prescription.doctorAdvice?.trim() || adviceText || null,
+            followUpDate,
+            items: prescription.items,
+          }}
+        />
+      )}
+      {/* Hộp phát thuốc có tờ in riêng (nhãn, phiếu hướng dẫn) nên cũng gỡ tờ đơn khi hộp đang mở. */}
+      {isSigned && prescription && !printingGuide && !dispenseOpen && (
         <PrescriptionPrintView
           doctorName={doctorName}
           patientFullName={patientFullName}

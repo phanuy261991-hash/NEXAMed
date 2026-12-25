@@ -148,6 +148,14 @@ export class ClinicSettingsController {
     return { enabled };
   }
 
+  /** "Phiếu hướng dẫn dùng thuốc" (#351) — tự-phục vụ, KHÔNG gắn `@RequirePermission`: bác sĩ và dược sĩ cần biết có hiện nút in hay không. */
+  @Get('medication-guide-enabled')
+  async getMedicationGuideEnabled(@Req() req: Request) {
+    const { tenantId } = req.user!;
+    const enabled = await this.clinicSettingsService.getMedicationGuideEnabled(tenantId);
+    return { enabled };
+  }
+
   /**
    * "Gợi ý mã ICD-10 từ ô Chẩn đoán" — tự-phục vụ, KHÔNG gắn `@RequirePermission` (đúng khuôn
    * `getAllowFreeTextPrescriptionEnabled` ở trên): bác sĩ cần biết công tắc này để màn khám hiện/ẩn

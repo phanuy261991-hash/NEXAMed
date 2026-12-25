@@ -8,6 +8,7 @@ import type {
   ReceptionInfantPrioritySuggestionStatus,
   DicomFeatureStatus,
   AllowFreeTextPrescriptionStatus,
+  MedicationGuideStatus,
   PrescriptionSplitBlockStatus,
   AllowStaffSelfScheduleStatus,
   BackupConfigResponse,
@@ -111,6 +112,10 @@ export async function getAllowFreeTextPrescriptionStatus(): Promise<AllowFreeTex
 }
 
 /** "Chặn kê liều lẻ cho thuốc không chia được" (#241) — tự-phục vụ, không cần `clinic_config.read`. */
+export async function getMedicationGuideStatus(): Promise<MedicationGuideStatus> {
+  return unwrap(await getApiClient().GET('/api/v1/clinic-settings/medication-guide-enabled')) as MedicationGuideStatus;
+}
+
 export async function getPrescriptionSplitBlockStatus(): Promise<PrescriptionSplitBlockStatus> {
   return unwrap(await getApiClient().GET('/api/v1/clinic-settings/prescription-split-block-enabled')) as PrescriptionSplitBlockStatus;
 }

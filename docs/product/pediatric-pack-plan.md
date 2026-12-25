@@ -73,8 +73,7 @@ Nguồn: tài liệu chức năng phần mềm nhi khoa + Z-score do chủ dự 
 
 **N8 — Phiếu hướng dẫn dùng thuốc cỡ chữ lớn cho phụ huynh** (24/12/2026, #347)
 - Bản in từ đơn đã kê: tên thuốc, mỗi lần bao nhiêu, giờ uống theo buổi, số ngày, lời dặn. Không phải đơn thuốc và không thay đơn thuốc; không thêm dữ liệu lâm sàng mới, liều lấy nguyên từ đơn. Đi qua Quản lý mẫu in. Theo chi nhánh như đơn thuốc.
-- Mockup (chờ duyệt): https://claude.ai/artifact/TedhAEL1sUYp29qFvTE1h5.
-- Câu mở: khổ A5 hay A4; in ở màn khám, quầy phát thuốc hay cả hai; chỉ chi nhánh Nhi hay mọi phòng khám; có in dấu hiệu cần đưa trẻ đi khám ngay không, và ai soạn nội dung đó.
+- **XONG 25/12/2026** (#351). Mockup đã duyệt: https://claude.ai/artifact/TedhAEL1sUYp29qFvTE1h5.
 
 **N9 — Liên thông Hệ thống quản lý thông tin tiêm chủng quốc gia** (24/12/2026, #347)
 - **Là nghĩa vụ, không phải tiện ích**: khoản 8 Điều 25 [Thông tư 13/2026/TT-BYT](https://luatnguyen.vn/van-ban-phap-luat/thong-tu-13-2026-tt-byt-cua-bo-y-te-quy-dinh-ve-hoat-dong-tiem-chung-4577.html) (hiệu lực 01/7/2026) buộc cơ sở tiêm chủng dùng phần mềm riêng phải kết nối, chia sẻ dữ liệu thời gian thực với hệ thống quốc gia. Áp cho phòng khám bật gói Tiêm chủng. Tới khi có N9, phòng khám phải nhập thẳng lên hệ thống quốc gia; cần nói rõ điều này khi bán gói.
@@ -85,7 +84,7 @@ Nguồn: tài liệu chức năng phần mềm nhi khoa + Z-score do chủ dự 
 - **Chủ dự án chốt (24/12/2026)**: làm sau; dựng sẵn khung kết nối, khách có tài khoản thì tự nhập vào là kết nối, giống liên thông đơn thuốc.
 - Câu mở: có lấy lịch sử tiêm từ hệ thống quốc gia về không (tài liệu công khai chưa mô tả).
 
-**Thứ tự đề xuất cho phần còn lại (chủ dự án chỉnh được)**: N5 (xong) → N8 → N7 → N9.
+**Thứ tự đề xuất cho phần còn lại (chủ dự án chỉnh được)**: N5 (xong) → N8 (xong) → N7 → N9.
 
 **Đã nêu nhưng CHƯA đưa vào kế hoạch** (chờ chủ dự án): nhắc lịch Zalo/SMS (v1.1 sau pilot 4 tuần, `NotificationPort` đang no-op); LIS/PACS (ngoài v1, chỉ có DICOM tuỳ chọn).
 

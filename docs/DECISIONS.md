@@ -360,3 +360,17 @@ Thay bố cục in của #270. Áp cho mọi phòng khám.
 - **Nguyên nhân**: `replaceMatrix` ghi hơn 100 quyền bằng hơn 100 truy vấn nối tiếp trong một transaction. Máy bận thì vượt hạn 5 giây, transaction bị huỷ và cả lần lưu trả lỗi 500. Phòng khám dùng máy yếu cũng có thể gặp khi lưu phân quyền. Test không kiểm kết quả bước lưu nên chỉ thấy lỗi ở bước sau.
 - **Cách sửa**: gom thành vài truy vấn (`updateMany` theo nhóm, một `createMany`). `role-permission.repository.spec.ts` chặn tái phạm: 200 quyền chỉ được một lần ghi.
 - **Rút ra**: vòng lặp `await tx...` theo số dòng người dùng gửi lên là dấu hiệu cần gom nhóm.
+
+## 351 — Phiếu hướng dẫn dùng thuốc chữ lớn cho người nhà (N8, 25/12/2026)
+
+Mockup đã duyệt ("Duyệt N8, viết mã luôn"): https://claude.ai/artifact/TedhAEL1sUYp29qFvTE1h5.
+
+- **Bố cục**: mỗi thuốc một khung bốn buổi Sáng, Trưa, Chiều, Tối, cách dùng ngay bên dưới; thuốc chỉ dùng khi cần gom vào khung riêng ở cuối. Khổ mặc định A5, chọn được A4 (chữ phóng to theo).
+- **In ở hai nơi**: màn khám sau khi ký đơn, và màn phát thuốc xong. In TRỌN đơn đã ký, kể cả thuốc mua ngoài, khác nhãn thuốc (chỉ in phần thực phát).
+- **Áp cho mọi phòng khám**, có công tắc `medication_guide_enabled` (mặc định bật). Dưới 16 tuổi ghi "Bé", từ 16 tuổi ghi "Bệnh nhân", tính tới ngày ký đơn.
+- **Mục "Đưa bé đi khám ngay khi"**: phòng khám tự soạn ở Quản lý mẫu in, mặc định trống và không in. Phần mềm không đưa sẵn nội dung y khoa.
+- **Không suy diễn**: liều, số ngày, cách dùng, lời dặn lấy nguyên từ đơn. Lời dặn ưu tiên của đơn, không có thì của lượt khám. Cuối phiếu luôn có câu "không thay đơn thuốc".
+- **Quyền**: quầy phát thuốc đọc qua `GET /inventory/prescriptions/:prescriptionId/medication-guide` với quyền `stock_issue.read`, có ghi nhật ký xem.
+- **Bốn câu hỏi chi nhánh**: đơn theo chi nhánh của lượt khám, đơn của chi nhánh khác trả 404; bản mẫu in và công tắc là chung công ty; công ty một chi nhánh không đổi gì.
+- **Khác mockup**: nút dùng nút in chung (bấm mở hộp chọn khổ) thay mũi tên ▾; phiếu in thêm logo nếu phòng khám bật; bản mẫu vẫn có các khối chung (lề, đầu trang, ghi chú, số liên).
+- **Kỹ thuật**: hai tờ in cùng nằm trên trang sẽ chồng lên nhau khi in, nên màn khám gỡ tờ đơn thuốc trong lúc in phiếu hoặc lúc hộp phát thuốc đang mở.

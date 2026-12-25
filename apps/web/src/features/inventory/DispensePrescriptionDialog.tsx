@@ -21,6 +21,8 @@ import { useDrugsQuery } from '../drug/drug.queries';
 import { DRUG_SEARCH_RESULT_LIMIT, DrugResultLimitHint } from '../drug/DrugResultLimitHint';
 import { useWarehousesQuery } from '../drug/warehouse.queries';
 import { useCreateStockIssueMutation, usePrescriptionDispenseStatusQuery } from './inventory.queries';
+import { MedicationGuidePrintRow } from '../medication-guide/MedicationGuidePrintRow';
+import { useMedicationGuideEnabledQuery } from '../clinic/clinic.queries';
 import { MedicineLabelPrintPanel } from './MedicineLabelPrintPanel';
 import { makeDraftId } from '../../shared/make-draft-id';
 
@@ -111,6 +113,7 @@ export function DispensePrescriptionDialog({ prescriptionId, onClose, onDispense
   const navigate = useNavigate();
   const canViewInvoice = useHasPermission('invoice', 'read');
   const canPrintLabels = useHasPermission('stock_issue', 'read');
+  const guideEnabled = useMedicationGuideEnabledQuery().data?.enabled === true;
   const warehousesQuery = useWarehousesQuery();
   // Phân quyền theo Khoa/Phòng (retrofit #173/#177) — đúng khuôn `StockCountFormPage.tsx`. Backend
   // LUÔN enforce lại (404 nếu chọn sai kho) — lọc ở đây thuần UX, tránh hiện lựa chọn chắc chắn bị chặn.
@@ -338,6 +341,11 @@ export function DispensePrescriptionDialog({ prescriptionId, onClose, onDispense
                 )}
                 <p className="text-xs text-slate-400">Thu ngân sẽ thu khi khách thanh toán.</p>
               </div>
+              {canPrintLabels && guideEnabled && (
+                <div className="border-t border-slate-100 px-5 py-3.5">
+                  <MedicationGuidePrintRow prescriptionId={prescriptionId} />
+                </div>
+              )}
               {/* "In nhãn thuốc" (#267) — nhãn dán bì thuốc theo số lượng THỰC PHÁT của phiếu vừa tạo; ẩn khi thiếu quyền đọc phiếu xuất (máy chủ cũng chặn). */}
               {canPrintLabels && (
                 <div className="border-t border-slate-100 px-5 pb-4 pt-4">

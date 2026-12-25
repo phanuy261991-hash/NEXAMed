@@ -90,6 +90,7 @@ export * from './system-version';
 export * from './software-update';
 export * from './platform';
 export * from './medicine-label';
+export * from './medication-guide';
 export * from './report-patients';
 export * from './report-clinical';
 export * from './report-quality';

@@ -2,6 +2,13 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 25/12/2026 (phần 3) — Phiếu hướng dẫn dùng thuốc (N8)
+
+- In phiếu chữ lớn cho người nhà từ đơn đã ký: mỗi thuốc một khung bốn buổi, thuốc chỉ dùng khi cần nằm riêng, kèm lời dặn và ngày khám lại. Khổ A5 hoặc A4 (#351).
+- Có nút "In hướng dẫn" ở màn khám sau khi ký đơn và ở màn phát thuốc xong. Công tắc "Phiếu hướng dẫn dùng thuốc" ở Cấu hình hệ thống, mặc định bật.
+- Quản lý mẫu in có thêm bản mẫu này: chọn mục in, tự soạn "Dấu hiệu cần đi khám ngay".
+- Kiểm bằng `scripts/ui-audit/medication-guide-check.cjs` (in ở cả hai nơi, A5 và A4, qua IP LAN).
+
 ## 25/12/2026 (phần 2) — Lưu phân quyền trên máy chậm
 
 - Lưu ma trận phân quyền không còn có thể lỗi khi máy chủ bận: ghi gộp vài truy vấn thay vì hơn 100 truy vấn nối tiếp (#350).
@@ -474,173 +481,11 @@
 - Sửa script `role-access-sweep.cjs`: `UI_AUDIT_TENANT` thắng `/config.json` của máy chủ dev (trình duyệt từng đăng nhập nhầm công ty) và KHÔNG báo ĐẠT khi có vai trò không đăng nhập được (trước đây báo "ĐẠT" suông khi cả 7 vai trò đều lỗi đăng nhập).
 - Tài liệu: `docs/ERD-3.md` mục 3.28, `docs/ERD.md` v2.04.
 
-## 04/12/2026 (phần 3) — Phát hành `0.9.9`
-
-- Bản beta `0.9.9-beta.1` dựng trước (ghi chú beta chỉ ở máy dev), cài mới vào sandbox Docker qua `nexamed-setup` và kiểm Chrome thật: đặt mật khẩu lần đầu xong 0 yêu cầu API lỗi (trước sửa: 22 lỗi 403), Loại thu chi 11 dòng, 0 lỗi JS. Sau đó viết `apps/api/release-notes/0.9.9.json`, `node scripts/release.mjs 0.9.9` (commit `29fa6fe3`, tag `v0.9.9`), push; gói giao khách dựng từ tag (bản dựng 479), ZIP + SHA-256 + hướng dẫn ở `giao-khach-0.9.9`.
-- Bài học đóng gói: `ZipFile.CreateFromDirectory` của PowerShell 5.1 ghi đường dẫn bằng `\` trong ZIP (Linux/NAS giải nén ra tên tệp sai); ZIP giao khách tạo bằng `tar.exe -a -c -f` (dấu `/`, như bản `0.9.8`). Lần push đầu `master` + tag cùng lúc bị GitHub từ chối tạm thời (`commit_refs_rules`), push riêng từng phần thì qua.
-- Dọn dung lượng: gỡ sandbox/ảnh/gói beta, container và volume Docker cũ, 3,3 GB build cache. Nén file ổ ảo Docker (`docker_data.vhdx`) cần quyền Administrator + `diskpart` (phiên làm việc không có quyền), chủ dự án tự nén: 29,2 → 27,9 GB (ít vì sau lần dọn trước đã dựng lại ảnh `0.9.8`/`0.9.9` và build cache; muốn thu nhỏ nhiều hơn thì xoá ảnh `nexamed-*:0.9.8` rồi nén lại).
-
-## 04/12/2026 (phần 2) — Sửa: đổi mật khẩu lần đầu xong, Tổng quan báo "Bạn cần đổi mật khẩu" (`docs/DECISIONS.md` #328)
-
-- Nguyên nhân: `changePassword()` ở `apps/web/src/features/auth/auth.api.ts` không đặt token mới vào client (khác `login`/`refresh`/`switchBranch`) nên các yêu cầu kế tiếp còn gửi token cũ và bị 403 `PASSWORD_CHANGE_REQUIRED` tới khi tải lại trang. Có từ #305 (cả bản `0.9.8`). Sửa một dòng + spec `auth.api.spec.ts` (đỏ trước, xanh sau). Chỉ web, không migration.
-- Kiểm cài mới thật qua `nexamed-setup` (gói `0.9.9-beta.1` dựng từ mã hiện tại, sandbox Docker riêng, HTTP qua IP LAN): công ty mới có đủ dữ liệu mẫu #326 (12/12 danh mục đúng số dòng, 3 dòng hệ thống của Loại thu chi), không lỗi JS/5xx. Sandbox, ảnh `0.9.9-beta.1` và gói đã gỡ.
-
-## 04/12/2026 — Máy chủ chặn ẩn/đổi chiều/đổi mã 3 loại thu chi hệ thống (`docs/DECISIONS.md` #327)
-
-- `PATIENT_ADVANCE`, `SUPPLIER_DEBT_PAYMENT`, `SUPPLIER_REFUND`: `DELETE`/`PATCH isActive=false`, `PATCH direction`, `PATCH code` khác mã cũ → 422 `REFERENCE_CATALOG_SYSTEM_ITEM`; vẫn đổi được tên + thứ tự, vẫn khôi phục được dòng đã lỡ ẩn. Web ẩn nút "Xoá" ở các dòng này. Hằng số + hàm `isSystemReferenceCatalogItem` ở `packages/core/src/reference-catalog/system-codes.ts`. Không migration, không `db:seed`.
-- Test: core +2, API 7 ca mới (cô lập công ty B, đối chiếu seed ↔ hằng số, đột biến 4/4 bị bắt), 103 test liên quan xanh, typecheck + lint toàn cục sạch, Chrome IP LAN 37/37.
-
-## 03/12/2026 (phần 5) — Kiểm Chrome dữ liệu mẫu danh mục (#326) + sửa hiển thị dòng hệ thống của "Loại thu chi"
-
-- Kiểm Chrome thật qua IP LAN HTTP trên 2 công ty mới (CSDL tạm, đã xoá): `scripts/ui-audit/starter-catalog-check.cjs` **36/36** — đủ số dòng/tên của 11 danh mục ở đúng màn hình, Hình thức điều trị 0 dòng, thêm/ẩn một dòng, Học vị/Chức danh trong form tài khoản, công ty B không thấy dòng của A, đăng nhập lần đầu qua bước đặt mật khẩu.
-- Phát hiện (có từ trước #326): 3 dòng hệ thống của "Loại thu chi" (`PATIENT_ADVANCE`, `SUPPLIER_DEBT_PAYMENT`, `SUPPLIER_REFUND`, không có chiều thu/chi vì code tự đặt chiều khi lập phiếu ví/công nợ NCC) bị hiện là "Chi tiền", và mở "Sửa" gán sẵn "Chi tiền" → lưu là dòng đó lọt vào form lập phiếu tay. Đã sửa ở `ReferenceCatalogPane.tsx`: dòng hệ thống hiện nhãn "Hệ thống", form Sửa không có ô "Loại" và không gửi `direction`. Kiểm Chrome: 3 dòng nhãn "Hệ thống", lưu giữ nguyên vẫn "Hệ thống", form Phiếu chi/Phiếu thu không liệt kê loại hệ thống, dòng mẫu (TC…) vẫn sửa được chiều.
-- Ẩn một dòng hệ thống KHÔNG làm hỏng phiếu tự sinh: thử thật (ẩn `PATIENT_ADVANCE` rồi nạp ví + tất toán ví) vẫn ra phiếu `PTU…`/`PCU…`; báo cáo dòng tiền đọc cả mục đã ẩn nên vẫn có tên loại. Lớp chặn phía máy chủ đã làm hôm sau (mục 04/12/2026 ở trên).
-
-## 03/12/2026 (phần 4) — Dữ liệu mẫu ban đầu cho danh mục nhỏ (`docs/DECISIONS.md` #326)
-
-- Công ty MỚI có sẵn: Nguồn khách hàng (13), Loại tiếp nhận (4), Hình thức khám (15), Lý do ưu tiên (12), Học vị (10), Chức danh (11), Loại thu chi (8), Loại mẫu bệnh phẩm (8, kèm màu nắp), Vị trí lưu kho (4), Nước sản xuất (12), Hãng sản xuất (120). Chỉ công ty tạo mới (trình cài đặt, Khu quản trị SaaS, script dev); công ty đang chạy không đổi. Không có mặt hàng có giá, không nạp Hình thức điều trị. Không migration, không `db:seed`.
-
-## 03/12/2026 (phần 3) — Phát hành `0.9.8` + dữ liệu mẫu tab "Hình ảnh & Tài liệu"
-
-- Phát hành `0.9.8`: tag `v0.9.8` (`331884a2`), gói giao khách dựng từ tag, ZIP 1,05 GB + SHA-256 + hướng dẫn cài ở `giao-khach-0.9.8`. Gồm Lịch hẹn mới (#322, #323), Lịch làm việc mới (#324), Danh mục Thuốc & Vật tư cho kho lớn (#325) và các việc từ `0.9.7`. Cần `db:deploy` (migration `20261202090000_data_scope_created`) + `db:seed` + khởi động lại API.
-- Thêm `scripts/demo-data/seed-demo-documents.mjs`: dữ liệu mẫu cho tab "Hình ảnh & Tài liệu" của bệnh nhân Nguyễn Văn Hùng (11 tệp trên 4 ngày, thư mục tự tạo, 3 hợp đồng/giấy tờ, 1 ảnh đính ở lượt khám hôm nay).
-
-## 03/12/2026 (phần 2) — Luyện kiểu SaaS trên máy ảo (`docs/Deploy-SaaS.md`)
-
-- Cài kiểu "Hệ thống SaaS" bằng bộ cài `0.9.7` trên máy ảo Ubuntu Server 26.10 (tên miền giả `nexamed.test`, chứng chỉ wildcard tự ký có cả `nexamed.test` và `*.nexamed.test`), mở bộ cài qua `--tunnel`. Đạt: kích hoạt OTP, đăng nhập `admin.nexamed.test`, tạo công ty `phongkham01`, khách đăng nhập `phongkham01.nexamed.test` và đặt mật khẩu mới, khoá/mở khoá công ty, hai loại tài khoản không dùng chéo được. Chưa kiểm: đặt lại mật khẩu quản trị công ty, thay chứng chỉ wildcard, DNS wildcard + chứng chỉ hợp lệ trên hạ tầng thật.
-- Ghi vào tài liệu: lỗi `DNS_PROBE_FINISHED_NXDOMAIN` khi mã công ty trên thanh địa chỉ khác dòng trong file hosts.
-
-## 03/12/2026 — Hướng dẫn triển khai Linux/NAS/VPS từng bước (`docs/Deploy-Linux-VPS.md`)
-
-- Kiểm bộ cài `0.9.7` trên máy ảo VirtualBox (Ubuntu Server 26.10, Docker Engine), cả hai kiểu đều đạt: (1) "Tại phòng khám" (HTTP + IP `192.168.56.101`, không Caddy, cổng 443 đóng, máy chủ khởi động lại tự lên); (2) "VPS" với tên miền giả `nexamed.test` và Caddy `local_certs` (sửa Caddyfile lúc bước xin chứng chỉ, cần `sudo` vì `.env` quyền root), đăng nhập được qua HTTPS. Nâng cấp `0.9.7` → `0.9.8-beta.2` rồi Quay lui về `0.9.7` (kiểu LAN) cũng đạt. "Dọn gói cũ" cũng đạt (dọn 1 bản cũ, xoá 21,2 MB, giữ bản đang chạy + bản mới trong gói). Chưa kiểm: NAS thật, Let's Encrypt thật.
-- Chốt hướng triển khai: máy chủ trong LAN (Linux, NAS, VPS đặt trong LAN) dùng kiểu "Tại phòng khám" (HTTP + IP); VPS ngoài Internet dùng kiểu "VPS" (HTTPS, tên miền thật).
-
-## 02/12/2026 (chiều) — Danh mục Thuốc & Vật tư chạy được ở kho hơn 2.000 mặt hàng (`docs/DECISIONS.md` #325)
-
-- Danh mục tải theo lô 100 mặt hàng khi cuộn (tìm/lọc ở máy chủ, thanh "Đang hiển thị X / Y dòng"), thay vì tải cả danh sách 2 MB; trang đầu 112 KB, 30–90 ms. Gõ ô tìm khi đã tải nhiều dòng không còn đứng hình (dòng bảng tách thành thành phần `memo`). Lỗi tải lô kế không còn thay cả bảng bằng khung lỗi.
-- Ô chọn thuốc khi kê đơn/đơn mẫu chỉ tìm khi đã gõ, hiện tối đa 50 kết quả kèm "Đang hiện 50 / N"; trước đây chưa gõ gì vẫn tải cả danh sách và gửi mọi id lên hỏi tồn kho (hỏng ở kho đủ lớn).
-- `GET /drugs` nhận `limit`/`cursor` (không truyền = như cũ). Test: API +3 ca (đột biến bắt), Chrome thật localhost + IP LAN 26/26 và 9/9.
-- Cùng cách sửa cho ô tìm mặt hàng ở Phiếu nhập/xuất, Điều chuyển, Kiểm kê, Yêu cầu cấp hàng, Đơn đặt hàng NCC, Phát thuốc: mở trang không còn tải cả danh sách, gõ mới tìm và hiện tối đa 50 kết quả kèm "Đang hiện 50 / N". Kiểm kê chỉ tải đủ danh mục khi mở "Thêm theo nhóm".
-
-## 02/12/2026 — Lịch làm việc: thiết kế lại lưới của tôi + nhân viên (`docs/DECISIONS.md` #324)
-
-- Lịch của tôi: Tuần là danh sách theo ngày (ca bật/tắt như nút, tổng giờ bên phải), Tháng là lịch + ngăn bên theo ngày; chọn nhiều ngày có thanh áp dụng nền tối; dải chỉ số phẳng. Lịch nhân viên: Theo nhân viên (chip ca nền nhạt cùng màu ca, hàng "Số người làm") và Theo ca (bấm ô sửa người, hàng "Chưa có ca"); điều hướng theo tuần thay vì tháng, Xuất Excel có hộp chọn tháng. Chỉ giao diện, không đổi API/migration/quyền.
-- Test: web 975 đạt (+22), typecheck + lint sạch, Chrome thật localhost và IP LAN 37/37, quét quyền 7 vai trò ĐẠT.
-
-## 01/12/2026 (phần 8) — Lịch hẹn: phạm vi "Do tôi tạo" bật/tắt theo phòng khám (`docs/DECISIONS.md` #323)
-
-- Công tắc mới ở Cấu hình hệ thống › Lịch hẹn (mặc định TẮT). Bật: ma trận Vai trò & Phân quyền có thêm mức "Do tôi tạo" cho xem/sửa/huỷ lịch hẹn; vai trò đó vẫn thấy ô bận nhưng họ tên, SĐT, mã, nguồn, lý do lịch người khác tạo bị xoá ngay ở máy chủ; mở/sửa/huỷ lịch người khác bị chặn (403 có thông báo), vẫn Tiếp nhận được (ghi nhật ký). Danh sách có cột "Người tạo".
-- Migration `20261202090000_data_scope_created` (thêm giá trị enum). Test: API 13 ca mới + nhóm liên quan 407, web 961, Chrome thật 25/25 (localhost + IP LAN).
-
-## 01/12/2026 (phần 7) — Giao diện Lịch hẹn thiết kế lại (`docs/DECISIONS.md` #322)
-
-- Thanh công cụ có số đếm theo trạng thái thay chú giải màu; tiêu đề cột bác sĩ gạch xanh kèm số lịch và tên ca; thẻ lịch hẹn nền nhạt viền mảnh, trạng thái bằng chữ nhỏ góc phải; danh sách có nhãn "Trễ hẹn"; panel Đặt lịch nhanh chia 3 khối. Chỉ giao diện, không đổi dữ liệu.
-- Test: web 6/6, Chrome thật 27/27.
-
-## 01/12/2026 (phần 6) — Dữ liệu mẫu nội khoa người lớn, dựng sạch bằng một lệnh (`docs/DECISIONS.md` #321)
-
-- Cơ sở dữ liệu dev được xoá và dựng lại: phòng khám Hòa Hưng là nội khoa chỉ khám người lớn (5 khoa nội), 174 bệnh nhân 18–82 tuổi, 102 lượt khám hôm nay (70 người đang chờ) đủ trạng thái, kho thuốc/vật tư có tồn, danh mục xét nghiệm/siêu âm/X-quang/điện tim, 4 bệnh nhân có hồ sơ khám cũ và biểu đồ xét nghiệm. Không còn dữ liệu rải kiểu test.
-- Lệnh mới `node scripts/demo-data/rebuild-demo.mjs --yes` dựng lại tất cả; thêm `seed-demo-base.mjs` và `seed-demo-paraclinical.mjs`; chỉnh các bộ dựng cũ theo nội khoa người lớn.
-
-## 01/12/2026 (phần 5) — Cảnh báo dị ứng thanh đỏ đặc + pill thông tin bệnh nhân (`docs/DECISIONS.md` #320)
-
-- Banner dị ứng ở hồ sơ bệnh nhân và màn khám đổi sang thanh nền đỏ đặc, chữ trắng, chip trắng (không còn nền hồng nhạt viền hồng nhạt). Dòng Mã BN / giới / tuổi / SĐT dùng pill viền mảnh nền trắng (`InfoPill`) cho cả hai màn.
-- Sửa: danh sách "+N" không còn đóng ngay khi vừa rê chuột vừa bấm; pill địa chỉ dài không tràn khung ở màn hẹp.
-- Test: web 957 đạt, Chrome thật localhost và IP LAN 33/33.
-
-## 01/12/2026 (phần 4) — Biểu đồ sinh hiệu ở hồ sơ bệnh nhân (`docs/DECISIONS.md` #319)
-
-- Thẻ "Sinh hiệu theo lượt khám" ở hồ sơ có nút chuyển Bảng / Biểu đồ: biểu đồ 6 đại lượng, khoảng 3/12 tháng/Tất cả, nút mắt mở lượt khám, "In biểu đồ" (cả 6 biểu đồ, có nhật ký in). Mặc định vẫn là Bảng; người không có quyền xem lâm sàng chỉ thấy bảng. Dùng lại API và bản in của hộp "Diễn biến", không migration.
-- Test: web +2, Chrome thật localhost và IP LAN 26/26. Thêm test đột biến cho truy vấn sinh hiệu (xoá mềm) ở API.
-
-## 01/12/2026 (phần 3) — Hộp "Chọn phòng làm việc hôm nay" làm lại (`docs/DECISIONS.md` #318)
-
-- Hộp chọn phòng của bác sĩ đổi sang lưới thẻ: mỗi phòng một thẻ có tên, tầng và bác sĩ khác đang dùng hôm nay; từ 8 phòng có ô tìm (cả theo tầng); Enter hoặc bấm đúp để xác nhận; lỗi lưu hiện ngay trong hộp và giữ lựa chọn. Máy chủ trả thêm tầng và tên bác sĩ khác đang dùng (không migration).
-- Test: API +1 ca (có công ty B + chi nhánh khác + đột biến), web +9, Chrome thật localhost và IP LAN 32/32 (gồm đo font Be Vietnam Pro).
-- Font: mũi tên ↑ ↓ ở nhãn Cao/Thấp thành icon (`FlagArrow`, trước đây rơi về Segoe UI) và chữ trong biểu đồ diễn biến theo cùng luật Medium trên màn hình; hộp "Diễn biến" đã kiểm Chrome thật 40/40 (`docs/DECISIONS.md` #317 bổ sung 1).
-
-## 01/12/2026 (phần 2) — Hộp "Diễn biến" ở màn khám: chỉ số xét nghiệm + sinh hiệu + in biểu đồ (`docs/DECISIONS.md` #317, code xong, chưa kiểm Chrome)
-
-- Màn khám có nút "Xem diễn biến" (cạnh dải sinh hiệu và ở khối Kết quả CLS) mở hộp 2 tab: Chỉ số xét nghiệm (danh sách + biểu đồ + bảng, khoảng 3/12 tháng/Tất cả, ô tích chọn chỉ số để in) và Sinh hiệu (mạch, huyết áp 2 đường, nhiệt độ, SpO2, cân nặng, BMI theo các lượt khám); trẻ dưới 13 tuổi không tô dải bình thường. In biểu đồ theo mẫu in báo cáo, không ô chữ ký, có nhật ký in.
-- Máy chủ thêm `GET /encounters/by-patient/:id/vital-trend` và `POST .../progress-print` (không migration). Test: API 7 ca (có công ty B + chi nhánh khác), core +3, web +14.
-
-## 01/12/2026 — Nhập chỉ số từ PDF đối tác (`docs/DECISIONS.md` #316)
-
-- Kết quả PDF của đối tác nay nhập được số chỉ số cạnh PDF (tuỳ chọn): người nhận kết quả gõ số, cờ ↑ ↓ tự tính theo khoảng tham chiếu danh mục, bác sĩ đối chiếu/sửa rồi duyệt (ký cả PDF lẫn số). Danh sách có cột "Chỉ số" (Chỉ PDF / Nhập dở / Đã nhập). Kết quả đã duyệt hiện chip bất thường ở hồ sơ bệnh nhân, có điểm trên biểu đồ diễn biến, kèm tên đối tác. Không migration, không quyền mới.
-- Test: API 6 ca mới (có công ty B + chi nhánh khác + đột biến), web +8, Chrome thật localhost và IP LAN HTTP.
-
-## 30/11/2026 — Đổi font toàn app sang Be Vietnam Pro; bộ lọc ẩn vào nút "Bộ lọc" (`docs/DECISIONS.md` #314, #315)
-
-- Font đóng gói trong app (chạy LAN không Internet), chữ đưa về tầm font cũ bằng `font-size-adjust`, chữ đậm trên màn hình dùng nét Medium; bệnh án PDF nhúng font. Menu 14px, số lớn giữ nguyên cỡ gốc.
-- Sửa lỗi cột bảng bị ép hẹp có từ trước (Tồn kho, Tra cứu kết quả, Phiếu chỉ định, Thuốc & Vật tư, Nhà cung cấp, Sổ kho, Bệnh nhân) bằng hàm dùng chung `grid-columns.ts`.
-- Tiếp nhận: khung bác sĩ hẹp lại, nút Đổi bác sĩ/Hủy gộp thành ⋮, ô tìm kiếm thu thành kính lúp. Bỏ hai dòng chú thích mockup thừa.
-- Bộ lọc popup (`FilterPopover`, `CollapsibleSearch`) cho 29 tab báo cáo theo kỳ, Tra cứu kết quả, Phiếu chỉ định, Yêu cầu cấp hàng, Đơn đặt hàng NCC; các màn còn lại làm ở phiên sau.
-- Bộ kiểm giao diện thêm kiểm font thật, chữ xuống dòng, cột quá hẹp. Test web 925 xanh, typecheck + lint sạch.
-- Nút "Bộ lọc" đổi thành icon phễu (chip báo số bộ lọc đang bật); áp thêm cho Ca thu ngân, Nhật ký hoạt động, Sổ kho, Hao hụt điều chuyển, Thanh toán NCC, Bảng kê đối tác, Phiếu nhập/xuất kho, Hàng đợi cận lâm sàng, Sổ khám bệnh và chip cho 8 tab báo cáo còn thiếu. Nút ⋮ ở Tiếp nhận thành icon phẳng. Menu trái: cha 16px, con 14,5px.
-
-## 29/11/2026 (phần 4) — Công tắc "Bắt buộc CCCD/CMND với bệnh nhân từ 18 tuổi" (`docs/DECISIONS.md` #313)
-
-- Cấu hình chung có khối "Hồ sơ bệnh nhân" với công tắc (mặc định BẬT, giữ luật cũ). TẮT: CCCD luôn tuỳ chọn ở form thêm bệnh nhân, lúc Tiếp nhận và Nhập Excel; hồ sơ đã có không bị ảnh hưởng; CCCD có ghi mà sai vẫn bị chặn. Máy chủ và form theo cùng công tắc. Không migration.
-- Test: 3 ca API mới (có công ty B + đột biến), Chrome thật IP LAN 10/10.
-
-## 29/11/2026 (phần 3) — Nhập Excel Thuốc & Vật tư có sheet "Liều mẫu"; cắt lưu trữ DECISIONS (`docs/DECISIONS.md` #312)
-
-- File Thuốc & Vật tư thêm sheet "Liều mẫu" (Mã thuốc, Tên nhóm, Sáng, Trưa, Chiều, Tối): nhập, xuất, file mẫu và hướng dẫn đều có; lỗi nêu đúng sheet/dòng/cột; thuốc đã có không bị ghi đè. Không migration.
-- Test: drug-import 4 ca mới (có công ty B + đột biến). `DECISIONS.md` cắt #296–#300 sang `docs/archive/DECISIONS-296-300.md`.
-
-## 29/11/2026 (phần 2) — Nhập Excel Lịch làm việc nhiều bước: nhận cột theo tên, nhân viên theo mã/họ tên, Ghép tên có nhớ, trùng lịch giữ/thay/cộng thêm (`docs/DECISIONS.md` #311, đã push)
-
-- "Nhập Excel" ở Lịch làm việc nhân viên dùng khung 4 bước dùng chung. Chọn sheet (mỗi sheet một tháng), tháng đoán từ tên sheet/dòng ghi chú và đổi được; cột nhận theo tên (Mã nhân viên, Họ tên, ngày 1…31; cột lạ bỏ qua).
-- Ký hiệu ca (S, C, OFF…) và tên nhân viên chưa khớp vào bước Ghép tên, được nhớ cho tháng sau; "Bỏ các dòng này" cho ký hiệu như OFF. Nhân viên đã có ca ngày đó: chọn giữ (mặc định) / thay / cộng thêm, không ghi đè ngầm. Ô lỗi nêu địa chỉ ô.
-- File mẫu thêm cột Họ tên và sheet "Danh mục ca"; file xuất có cột Họ tên. Không migration. Nhật ký `work_shift_assignment.imported`.
-- Test: core +9, API 16 ca (có công ty B + đột biến), Chrome thật IP LAN 27/27.
-
-## 29/11/2026 — Nhập Excel Bảng giá nhiều bước: ghi tên mặt hàng, Ghép tên có nhớ, bỏ dòng, thay dòng đang soạn (`docs/DECISIONS.md` #310, đã push)
-
-- "Nhập từ Excel" ở trang Bảng giá dùng khung 4 bước dùng chung. File ghi Mã **hoặc** Tên mặt hàng; tên đúng tự khớp, tên gần giống vào bước Ghép tên (chọn mặt hàng có sẵn hoặc "Bỏ các dòng này", lựa chọn được nhớ cho lần sau); Loại giá/Đơn vị ghi tên lạ cũng ghép ở đây. Xem trước có tab "Thay dòng đang soạn" (Hiện có so với Trong file) và dòng lỗi có Cột + Giá trị + tải CSV.
-- Vẫn chỉ đưa dòng vào danh sách ĐANG SOẠN, chưa lưu bảng giá. Không migration (`import_alias` domain mới `price_item`). Nhật ký `price_list.items_imported`. File mẫu có cột "Tên mặt hàng".
-- Test: API nhóm nhập Bảng giá 12 ca (có công ty B + đột biến), web 912, Chrome thật IP LAN 29/29.
-
-## 27/11/2026 (phần 3) — Nhập Excel Bệnh nhân + Mã hồ sơ cũ; danh sách tài khoản tìm ở máy chủ; sửa file mẫu (`docs/DECISIONS.md` #308, #309, đã push)
-
-- **Nhập bệnh nhân từ Excel** (nút ở danh sách bệnh nhân): nhận cột theo tên gọi khác ("Phái", "Mã BN"...), ghép tên Dân tộc/Quốc tịch/Nghề nghiệp có nhớ, tab "Nghi trùng" tự chọn (đã có hồ sơ / trùng trong file; không tự xoá hay gộp), kết quả có khoảng mã mới cấp + bảng đối chiếu mã cũ → mã mới. Cột mới `patient.legacy_code` ("Mã hồ sơ cũ", tìm được, hiện ở đầu hồ sơ); cần `db:deploy`. Câu hỏi mở: người ≥ 18 tuổi vẫn bắt buộc CCCD khi nhập (xem #308).
-- Danh sách "Quản lý tài khoản": tìm + tải theo lô 50 ở máy chủ (công ty > 100 tài khoản không còn bị bỏ sót); các màn chọn nhân sự gom đủ mọi trang. Tìm kiếm tài khoản/bệnh nhân thoát `%` và `_`.
-- File mẫu: Lịch làm việc dùng mã ca thật + dòng ví dụ tự bỏ qua; hướng dẫn Bảng giá đúng #268; Thuốc & Vật tư thêm 4 cột kê liều/chia nhỏ (sửa lỗi lưu mã tạm cho đơn vị liều mới).
-- Kiểm tab "Lịch sử đăng nhập" quản trị trên Docker: 22/22. Test: API/core/shared/web/setup xanh (xem #308).
-
-## 27/11/2026 (phần 2) — Lịch sử đăng nhập theo tài khoản; IP cổng Docker ghi "Không xác định" (`docs/DECISIONS.md` #307, đã push)
-
-- Tab "Lịch sử đăng nhập" ở Sửa tài khoản (thời điểm, kết quả, địa chỉ máy, trình duyệt; Tất cả/Thất bại; 50 dòng + Tải thêm) và khung "Đăng nhập gần đây" (10 lần) trong Thông tin tài khoản của tôi. Quyền xem tài khoản khác: `user_account.manage`. Không migration.
-- Nhật ký kiểm toán không còn ghi IP cổng Docker như IP máy (ghi null, hiện "Không xác định"). IP thật ở NAS cần DSM Reverse Proxy — chưa làm.
-- Chưa kiểm Chrome tab quản trị (xem #307).
-
-## 27/11/2026 — Nhập Excel: bước "Ghép tên" có nhớ cho Thuốc & Vật tư và Dịch vụ kỹ thuật; sửa lỗi xem trước file lớn trên máy chủ yếu (`docs/DECISIONS.md` #306 bổ sung)
-
-- Tên chưa khớp danh mục không còn tự tạo ngầm: bước 2 "Ghép tên" cho chọn mục có sẵn (được nhớ, lần nhập sau tự ghép) hoặc "Tạo mới". Bảng mới `import_alias` (migration `20261127100000_import_alias`; môi trường khác cần `db:deploy`), chung cả công ty.
-- Nhập giá trả đối tác chuyển sang khung 4 bước dùng chung (tab Thay đổi/Không đổi/Lỗi).
-- Sửa: xem trước/ghi file nhập 2.000 dòng báo lỗi 500 trên máy chủ chậm (hạn giao dịch 5 giây) — nay 120 giây.
-- Kiểm thật bằng Chrome + file Excel thật + đọc DB trên: dev, PC on-prem (nâng cấp từ 0.9.7), SaaS, VPS (Caddy HTTPS), NAS tài nguyên thấp. Chưa kiểm: NAS Synology/ARM64 thật, DSM Reverse Proxy, Let's Encrypt thật.
-
-## 26/11/2026 — Mật khẩu tạm do hệ thống sinh, chặn ở máy chủ khi chưa đổi mật khẩu; ô "Ngày tiếp nhận" hết bị cắt chữ (`docs/DECISIONS.md` #305)
-
-- Tạo tài khoản và cấp lại mật khẩu: hệ thống tự sinh mật khẩu tạm, hiện một lần trong hộp có nút Sao chép (đóng khi chưa sao chép thì hỏi lại), luôn buộc đổi ở lần đăng nhập đầu. Bỏ ô gõ mật khẩu và ô tích "Thay đổi mật khẩu lần đầu" ở form Thêm tài khoản.
-- Máy chủ chặn mọi API (403 `PASSWORD_CHANGE_REQUIRED`) cho tới khi tài khoản đổi xong mật khẩu, trừ xem thông tin phiên và đổi mật khẩu. Trước đây chỉ giao diện chuyển hướng.
-- Tự đổi mật khẩu: chính sách mới (≥ 8 ký tự, có chữ và số, không chứa tên đăng nhập, không phổ biến, khác mật khẩu cũ) kèm danh sách điều kiện lúc gõ; đổi xong thiết bị hiện tại nhận phiên mới, không bị đăng xuất.
-- API cũ vẫn nhận `password`/`newPassword` tường minh (script, tích hợp). Test cô lập tenant bổ sung; Chrome thật qua IP LAN HTTP 33/33.
-- Đăng nhập bằng mật khẩu tạm: thẻ đăng nhập chuyển luôn sang bước "Đặt mật khẩu mới" (không hỏi lại mật khẩu hiện tại, có ô nhập lại); trang `/change-password` còn cho phiên khôi phục sau F5.
-- Nhập Excel (giai đoạn 1 của `docs/product/excel-import-plan.md`): bộ đọc chung dò dòng tiêu đề trong 10 dòng đầu và nhận cột theo TÊN (bỏ dấu, không cần đúng thứ tự, có dòng ghi chú phía trên vẫn nhận); thiếu cột bắt buộc thì báo rõ tên cột; file không phải .xlsx báo câu tiếng Việt; Bảng giá dùng bộ đọc chung; Lịch làm việc báo 400 (thay vì 500) khi file hỏng. Giao diện chưa đổi.
-- Nhập Excel Thuốc & Vật tư và Dịch vụ kỹ thuật (giai đoạn 2, mockup đã duyệt): hộp thoại 4 bước (File và cột → Ghép tên → Xem trước → Kết quả) — chọn file, chọn sheet (Dịch vụ kỹ thuật), bảng nhận diện cột, ba ô số, tab Đã có sẵn/Lỗi/Hợp lệ/Danh mục mới, bảng lỗi có Cột + Giá trị, nút Tải danh sách dòng lỗi (CSV), bước Kết quả có bảng tóm tắt. Bước Ghép tên làm ở giai đoạn 3 nên hiện chưa có. Máy chủ thêm `import/inspect`.
-- Nhập giá trả đối tác (mockup B1/B2 đã duyệt): `POST /lab-partners/price-import/inspect`; tiêu đề tự dò và cột đối tác nhận theo mã hoặc tên (kể cả tên gần giống); xem trước liệt kê thay đổi của các dòng đúng kể cả khi dòng khác lỗi (ghi vẫn chặn khi còn lỗi); dòng lỗi có cột + giá trị. Giao diện đã sang khung 4 bước dùng chung (tab Thay đổi/Không đổi/Lỗi, chip Mới/Tăng/Giảm kèm số tiền, tải dòng lỗi CSV, kết quả có bảng tóm tắt); Chrome IP LAN 33/33 + 7 cỡ màn hình.
-- Form Tiếp nhận: ô "Ngày tiếp nhận" rộng 112px → 144px, chữ "dd/mm/yyyy" không còn bị cắt ở 1280–1920px.
-
-## 23/11/2026 — Script dựng dữ liệu mẫu để chụp ảnh giới thiệu (`scripts/demo-data/`)
-
-- `seed-demo-clinic.mjs`: dựng công ty "Phòng khám Đa khoa Hòa Hưng" bằng API (170 bệnh nhân, 5 bác sĩ, ca làm việc, hơn 100 lịch hẹn mỗi ngày với đủ trạng thái, danh sách tiếp nhận và hàng chờ khám của hôm nay theo giờ chạy). `seed-demo-pharmacy.mjs`: thêm ~60 thuốc, 12 vật tư, 4 nhà cung cấp và nhập kho nhiều lô (có lô sắp hết hạn, mặt hàng tồn thấp). Chạy lại được, chỉ gọi API; hướng dẫn ở `scripts/demo-data/README.md`. Tài khoản toàn quyền `giamdoc` (vai trò "Quản trị toàn quyền" + `clinic_admin`: "Hàng đợi khám" khoá theo TÊN vai trò, không theo quyền).
-
 ## Các phần cũ (lưu trữ)
 
-File này chỉ giữ thay đổi MỚI NHẤT (từ 23/11/2026). Phần cũ ở `docs/archive/` — **chỉ mở khi cần tra một mục cụ thể**:
+File này chỉ giữ thay đổi MỚI NHẤT (từ 08/12/2026). Phần cũ ở `docs/archive/` — **chỉ mở khi cần tra một mục cụ thể**:
 
+- `docs/archive/CHANGELOG-2026-11-23-den-12-04.md` — 23/11 → 04/12/2026
 - `docs/archive/CHANGELOG-2026-11-12-den-11-18.md` — 12/11 (phần 3) → 18/11/2026
 - `docs/archive/CHANGELOG-2026-11-03-den-11-12.md` — 03/11 → 12/11/2026
 - `docs/archive/CHANGELOG-2026-10-28-den-10-31.md` — 28/10 → 31/10/2026

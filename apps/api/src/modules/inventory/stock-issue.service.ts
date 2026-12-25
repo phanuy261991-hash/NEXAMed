@@ -20,7 +20,7 @@ import {
   vietnamDayStartUtc,
   vietnamDayEndUtc,
 } from '@nexamed/core';
-import { formatPrescriptionDose, type MedicineLabelBatch, type MedicineLabelItem, type MedicineLabelsResponse } from '@nexamed/shared';
+import { formatPrescriptionDose, type MedicineLabelBatch, type MedicationGuide, type MedicineLabelItem, type MedicineLabelsResponse } from '@nexamed/shared';
 import type {
   ApproveStockIssueRequest,
   CreateManualStockIssueRequest,
@@ -1165,6 +1165,42 @@ export class StockIssueService {
         documents: prescription.documents.map((d) => ({ id: d.id, kind: d.kind, nationalCode: d.nationalCode })),
       };
     });
+  }
+
+  /** `GET /inventory/prescriptions/:id/medication-guide` (#351) — phiếu hướng dẫn in TRỌN đơn đã ký, kể cả thuốc khách mua ngoài hoặc chưa lấy. */
+  async getMedicationGuide(tenantId: string, branchId: string, prescriptionId: string): Promise<MedicationGuide> {
+    const { prescription, signedAt, encounter } = await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
+      const found = await this.prescriptionRepository.findById(tx, tenantId, prescriptionId);
+      if (!found || found.signedAt === null) throw new NotFoundException();
+      const row = await this.encounterRepository.findForMedicationGuide(tx, tenantId, branchId, found.encounterId);
+      if (!row) throw new NotFoundException();
+      return { prescription: found, signedAt: found.signedAt, encounter: row };
+    });
+    // Port tự mở transaction riêng nên gọi sau khi transaction trên đã đóng (#264).
+    const names = prescription.signedBy ? await this.doctorDirectory.getUserFullNames(tenantId, [prescription.signedBy]) : new Map<string, string>();
+    return {
+      patientFullName: encounter.patient.fullName,
+      patientDob: encounter.patient.dob.toISOString().slice(0, 10),
+      weightGram: encounter.vitalSigns[0]?.weightGram ?? null,
+      signedAt: signedAt.toISOString(),
+      doctorName: prescription.signedBy ? (names.get(prescription.signedBy) ?? null) : null,
+      advice: prescription.doctorAdvice?.trim() || encounter.clinicalNotes[0]?.content.trim() || null,
+      followUpDate: encounter.treatmentPlans[0]?.followUpDate?.toISOString().slice(0, 10) ?? null,
+      items: prescription.items.map((i) => ({
+        id: i.id,
+        drugName: i.drugName,
+        doseMorning: i.doseMorning,
+        doseNoon: i.doseNoon,
+        doseAfternoon: i.doseAfternoon,
+        doseEvening: i.doseEvening,
+        durationDays: i.durationDays,
+        doseMode: i.doseMode,
+        singleDose: i.singleDose,
+        doseUnitName: i.doseUnitName,
+        unitCode: i.unitCode,
+        instruction: i.instruction,
+      })),
+    };
   }
 
   /** `GET /inventory/dispense-queue` — đơn ĐÃ KÝ còn thuốc chưa phát hết. */

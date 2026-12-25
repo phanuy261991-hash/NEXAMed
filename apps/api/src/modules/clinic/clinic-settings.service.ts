@@ -63,6 +63,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         pharmacyStockTrackingEnabled,
         prescriptionStockBlockEnabled,
         prescriptionSplitBlockEnabled,
+        medicationGuideEnabled,
         prescriptionDoseControlEnabled,
         prescriptionDoseBlockEnabled,
         prescriptionInteractionControlEnabled,
@@ -114,6 +115,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         this.clinicSettingsRepository.getPharmacyStockTrackingEnabled(tx, tenantId),
         this.clinicSettingsRepository.getPrescriptionStockBlockEnabled(tx, tenantId),
         this.clinicSettingsRepository.getPrescriptionSplitBlockEnabled(tx, tenantId),
+        this.clinicSettingsRepository.getMedicationGuideEnabled(tx, tenantId),
         this.clinicSettingsRepository.getPrescriptionDoseControlEnabled(tx, tenantId),
         this.clinicSettingsRepository.getPrescriptionDoseBlockEnabled(tx, tenantId),
         this.clinicSettingsRepository.getPrescriptionInteractionControlEnabled(tx, tenantId),
@@ -166,6 +168,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         pharmacyStockTrackingEnabled,
         prescriptionStockBlockEnabled,
         prescriptionSplitBlockEnabled,
+        medicationGuideEnabled,
         prescriptionDoseControlEnabled,
         prescriptionDoseBlockEnabled,
         prescriptionInteractionControlEnabled,
@@ -430,6 +433,9 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
       if (dto.prescriptionSplitBlockEnabled !== undefined) {
         await this.clinicSettingsRepository.upsertPrescriptionSplitBlockEnabled(tx, tenantId, actorId, dto.prescriptionSplitBlockEnabled);
       }
+      if (dto.medicationGuideEnabled !== undefined) {
+        await this.clinicSettingsRepository.upsertMedicationGuideEnabled(tx, tenantId, actorId, dto.medicationGuideEnabled);
+      }
       if (dto.prescriptionDoseControlEnabled !== undefined) {
         await this.clinicSettingsRepository.upsertPrescriptionDoseControlEnabled(tx, tenantId, actorId, dto.prescriptionDoseControlEnabled);
       }
@@ -547,6 +553,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         dto.pharmacyStockTrackingEnabled !== undefined ||
         dto.prescriptionStockBlockEnabled !== undefined ||
         dto.prescriptionSplitBlockEnabled !== undefined ||
+        dto.medicationGuideEnabled !== undefined ||
         dto.prescriptionDoseControlEnabled !== undefined ||
         dto.prescriptionDoseBlockEnabled !== undefined ||
         dto.prescriptionInteractionControlEnabled !== undefined ||
@@ -617,6 +624,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         pharmacyStockTrackingEnabled,
         prescriptionStockBlockEnabled,
         prescriptionSplitBlockEnabled,
+        medicationGuideEnabled,
         prescriptionDoseControlEnabled,
         prescriptionDoseBlockEnabled,
         prescriptionInteractionControlEnabled,
@@ -668,6 +676,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         this.clinicSettingsRepository.getPharmacyStockTrackingEnabled(tx, tenantId),
         this.clinicSettingsRepository.getPrescriptionStockBlockEnabled(tx, tenantId),
         this.clinicSettingsRepository.getPrescriptionSplitBlockEnabled(tx, tenantId),
+        this.clinicSettingsRepository.getMedicationGuideEnabled(tx, tenantId),
         this.clinicSettingsRepository.getPrescriptionDoseControlEnabled(tx, tenantId),
         this.clinicSettingsRepository.getPrescriptionDoseBlockEnabled(tx, tenantId),
         this.clinicSettingsRepository.getPrescriptionInteractionControlEnabled(tx, tenantId),
@@ -720,6 +729,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         pharmacyStockTrackingEnabled,
         prescriptionStockBlockEnabled,
         prescriptionSplitBlockEnabled,
+        medicationGuideEnabled,
         prescriptionDoseControlEnabled,
         prescriptionDoseBlockEnabled,
         prescriptionInteractionControlEnabled,
@@ -813,6 +823,10 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
   }
 
   /** `ClinicConfigReaderPort` ("Chặn kê vượt tồn", Kho Thuốc GĐ5) — module `encounter` đọc qua port này, cùng lý do trên. */
+  getMedicationGuideEnabled(tenantId: string): Promise<boolean> {
+    return this.unitOfWork.runInTenantScope(tenantId, (tx) => this.clinicSettingsRepository.getMedicationGuideEnabled(tx, tenantId));
+  }
+
   getPrescriptionSplitBlockEnabled(tenantId: string): ReturnType<ClinicConfigReaderPort['getPrescriptionSplitBlockEnabled']> {
     return this.unitOfWork.runInTenantScope(tenantId, (tx) => this.clinicSettingsRepository.getPrescriptionSplitBlockEnabled(tx, tenantId));
   }

@@ -177,6 +177,19 @@ export class EncounterRepository {
     return row?.patient ?? null;
   }
 
+  /** Phần của lượt khám cho "Phiếu hướng dẫn dùng thuốc" (#351): bệnh nhân, cân nặng đo gần nhất trong lượt, lời dặn và ngày khám lại. Chỉ lượt khám của chi nhánh đang làm việc. */
+  findForMedicationGuide(tx: Prisma.TransactionClient, tenantId: string, branchId: string, id: string) {
+    return tx.encounter.findFirst({
+      where: { tenantId, branchId, id, deletedAt: null },
+      select: {
+        patient: { select: { fullName: true, dob: true } },
+        vitalSigns: { where: { deletedAt: null, weightGram: { not: null } }, orderBy: { measuredAt: 'desc' }, take: 1, select: { weightGram: true } },
+        clinicalNotes: { where: { deletedAt: null, section: 'DOCTOR_ADVICE' }, take: 1, select: { content: true } },
+        treatmentPlans: { where: { deletedAt: null }, take: 1, select: { followUpDate: true } },
+      },
+    });
+  }
+
   /** Kèm `dob` bệnh nhân — phục vụ `evaluateVitalSignWarnings()` (ReceptionService.recordVitalSigns()). */
   findByIdWithPatientDob(tx: Prisma.TransactionClient, tenantId: string, branchId: string, id: string): Promise<EncounterWithPatientDob | null> {
     return tx.encounter.findFirst({

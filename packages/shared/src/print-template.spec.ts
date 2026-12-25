@@ -18,7 +18,7 @@ import {
  */
 
 /** Khoá cấu hình KẾ THỪA từ bản mặc định sang khổ khác. */
-const INHERITED_KEYS = ['header', 'title', 'footer', 'notice', 'prescriptionInfo', 'insurance', 'medicineLabel', 'recordBundle', 'recordForm', 'copies'] as const;
+const INHERITED_KEYS = ['header', 'title', 'footer', 'notice', 'prescriptionInfo', 'insurance', 'medicineLabel', 'medicationGuide', 'recordBundle', 'recordForm', 'copies'] as const;
 /** Khoá RIÊNG TỪNG KHỔ có chủ đích: lề theo khổ giấy; bộ tuỳ chọn tem theo cỡ tem ("Mỗi khổ tem có bộ tuỳ chọn riêng"). */
 const PER_PAPER_KEYS = ['margins', 'label'] as const;
 
@@ -43,6 +43,7 @@ function customised(documentType: PrintDocumentType): PrintTemplateConfig {
       : {}),
     ...(base.insurance ? { insurance: { show: !base.insurance.show, whenSelfPay: base.insurance.whenSelfPay === 'hide' ? ('selfPay' as const) : ('hide' as const) } } : {}),
     ...(base.medicineLabel ? { medicineLabel: flip(base.medicineLabel) } : {}),
+    ...(base.medicationGuide ? { medicationGuide: { showWeight: false, showAdvice: false, showFollowUp: false, showDoctor: false, showDangerSigns: false, dangerSigns: 'Nội dung phòng khám soạn' } } : {}),
     ...(base.recordBundle ? { recordBundle: flip(base.recordBundle) } : {}),
     ...(base.recordForm ? { recordForm: { healthDepartment: 'Hà Nội', leftSignerRole: 'Bác sĩ trưởng', leftSignerName: 'Người ký', rightSignerRole: 'Bác sĩ khám' } } : {}),
     copies: { count: 3, labels: ['Liên A', 'Liên B', 'Liên C'] },
@@ -114,6 +115,15 @@ describe('buildResolvedPrintTemplate — các lựa chọn khổ giấy của m�
     const resolved = buildResolvedPrintTemplate('PRESCRIPTION', 'A5', base, { A4: a4Own });
     expect(resolved.options.find((o) => o.paperSize === 'A4')!.config.prescriptionInfo!.showPhone).toBe(a4Own.prescriptionInfo.showPhone);
     expect(resolved.options.find((o) => o.paperSize === 'A5_LANDSCAPE')!.config.prescriptionInfo).toEqual(base.prescriptionInfo);
+  });
+});
+
+describe('medicationGuide (#351) — phiếu hướng dẫn dùng thuốc', () => {
+  it('chỉ chứng từ này có khối riêng; khổ mặc định A5; mục đi khám ngay để trống, phần mềm không đưa sẵn nội dung', () => {
+    expect(PRINT_DOCUMENT_TYPE_REGISTRY.MEDICATION_GUIDE).toMatchObject({ defaultPaper: 'A5', allowedPapers: ['A5', 'A4'] });
+    const base = buildDefaultPrintTemplateConfig('A5');
+    expect(withDefaultPrintOptions('MEDICATION_GUIDE', base).medicationGuide).toEqual({ showWeight: true, showAdvice: true, showFollowUp: true, showDoctor: true, showDangerSigns: true, dangerSigns: '' });
+    expect(withDefaultPrintOptions('PRESCRIPTION', withDefaultPrintOptions('MEDICATION_GUIDE', base)).medicationGuide).toBeUndefined();
   });
 });
 

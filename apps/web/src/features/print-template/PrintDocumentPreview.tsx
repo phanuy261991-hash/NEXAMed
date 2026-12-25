@@ -9,6 +9,7 @@ import { CashierShiftReceiptDocument } from '../cashier-shift/CashierShiftReceip
 import { ClinicalOrderPrintView } from '../clinical-order/ClinicalOrderPrintView';
 import { ParaclinicalResultPrintView } from '../paraclinical-result/ParaclinicalResultPrintView';
 import { SpecimenLabelSheet } from '../paraclinical-result/SpecimenLabelSheet';
+import { MedicationGuideSheet } from '../medication-guide/MedicationGuideSheet';
 import { MedicineLabelSheet } from '../inventory/MedicineLabelSheet';
 import { PrescriptionPrintView } from '../encounter/PrescriptionPrintView';
 import { StockCountPrintView } from '../inventory/StockCountPrintView';
@@ -29,6 +30,7 @@ import {
   SAMPLE_CASHIER_SHIFT,
   SAMPLE_COMBINED_INVOICES,
   SAMPLE_INVOICE,
+  SAMPLE_MEDICATION_GUIDE,
   SAMPLE_PRESCRIPTION_VARIANT_LABEL,
   buildSamplePrescriptionVariant,
   type SamplePrescriptionVariant,
@@ -133,6 +135,8 @@ export function PrintDocumentPreview({ documentType }: { documentType: PrintDocu
       return <PurchaseOrderPrintView order={SAMPLE_PURCHASE_ORDER} />;
     case 'MEDICAL_RECORD':
       return <MedicalRecordPreview />;
+    case 'MEDICATION_GUIDE':
+      return <MedicationGuideSheet guide={SAMPLE_MEDICATION_GUIDE} />;
     case 'MEDICINE_LABEL':
       return (
         <MedicineLabelSheet

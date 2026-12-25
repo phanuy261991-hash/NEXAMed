@@ -35,7 +35,7 @@ Danh mục, phân quyền và cấu hình áp dụng cho mọi nhóm trên.
 | TN | [Tiếp nhận và hàng đợi](#tn-tiếp-nhận-và-hàng-đợi) | 9 | Lễ tân, điều dưỡng |
 | BN | [Hồ sơ bệnh nhân](#bn-hồ-sơ-bệnh-nhân) | 12 | Lễ tân, bác sĩ |
 | KB | [Khám bệnh](#kb-khám-bệnh) | 11 | Bác sĩ |
-| KD | [Kê đơn thuốc](#kd-kê-đơn-thuốc) | 10 | Bác sĩ |
+| KD | [Kê đơn thuốc](#kd-kê-đơn-thuốc) | 11 | Bác sĩ |
 | CL | [Cận lâm sàng](#cl-cận-lâm-sàng) | 10 | Bác sĩ, kỹ thuật viên |
 | TC | [Tiêm chủng](#tc-tiêm-chủng) | 10 | Bác sĩ, điều dưỡng |
 | TH | [Thu ngân](#th-thu-ngân) | 10 | Thu ngân |
@@ -48,7 +48,7 @@ Danh mục, phân quyền và cấu hình áp dụng cho mọi nhóm trên.
 | DM | [Danh mục](#dm-danh-mục) | 6 | Quản trị |
 | QT | [Quản trị và an toàn dữ liệu](#qt-quản-trị-và-an-toàn-dữ-liệu) | 13 | Quản trị |
 | HT | [Triển khai và nhiều công ty](#ht-triển-khai-và-nhiều-công-ty) | 4 | Kỹ thuật, nhà vận hành |
-| | **Tổng** | **151** | |
+| | **Tổng** | **152** | |
 
 Một "chức năng" ở đây là một việc người dùng làm trọn được, không phải một màn hình hay một nút.
 
@@ -198,6 +198,7 @@ Trong màn khám, mục Kê đơn thuốc
 | KD-08 | Ký, in, sửa đơn đã ký | In mã vạch, sửa đơn phải tạo bản mới | |
 | KD-09 | Mã đơn chuẩn Bộ Y tế | Tự tách đơn thường, gây nghiện, hướng thần, Đông y | Cần khai mã cơ sở |
 | KD-10 | Liên thông đơn thuốc | Gửi đơn lên cổng, gửi lại khi lỗi (`/prescription-interop/submissions`). Mới thử với cổng giả lập, chưa thử cổng thật | Cần khai tài khoản liên thông |
+| KD-11 | Phiếu hướng dẫn dùng thuốc | In phiếu chữ lớn cho người nhà: từng thuốc uống buổi nào, bao nhiêu, mấy ngày, thuốc nào chỉ dùng khi cần. In ở màn khám sau khi ký đơn hoặc ở quầy sau khi phát thuốc | Công tắc |
 
 ### CL. Cận lâm sàng
 
@@ -361,7 +362,7 @@ Menu: Quản trị › Cấu hình hệ thống (`/admin/system-config`), Danh m
 | QT-04 | Nhật ký hoạt động (`/admin/activity-log`) | Ai làm gì, lúc nào, không sửa xoá được, xuất Excel | |
 | QT-05 | Nhiều chi nhánh | Dữ liệu tách theo chi nhánh, chuyển chi nhánh trên thanh đỉnh (`/choose-branch`). Chưa bật ở khách thật | Có từ 2 chi nhánh mới hiện |
 | QT-06 | Thông tin phòng khám, giờ làm, tầng phòng, ca | Logo, giấy phép, bàn khám, phòng tiêm | |
-| QT-07 | Mẫu in (`/admin/print-templates`) | Chỉnh khổ giấy, tiêu đề, nội dung của 19 loại giấy tờ; khai Sở Y tế và người ký cho bệnh án | |
+| QT-07 | Mẫu in (`/admin/print-templates`) | Chỉnh khổ giấy, tiêu đề, nội dung của 20 loại giấy tờ; khai Sở Y tế và người ký cho bệnh án; soạn dấu hiệu cần đi khám ngay cho phiếu hướng dẫn dùng thuốc | |
 | QT-08 | Mẫu mã phát sinh | Quy tắc mã bệnh nhân, phiếu thu, đơn thuốc... | |
 | QT-09 | Công tắc chức năng | Bật tắt theo cách làm của phòng khám, xem mục 4 | |
 | QT-10 | Sao lưu dữ liệu | Hẹn giờ, chọn nơi lưu, sao lưu ngay, cảnh báo khi quá hạn | Bản cài tại phòng khám |
@@ -398,6 +399,7 @@ Vị trí: Quản trị › Cấu hình hệ thống. Mỗi phòng khám tự ch
 | Chặn kê vượt tồn | Tắt | KD-04 |
 | Cảnh báo tương tác thuốc / chặn ký | Bật / Tắt | KD-06 |
 | Kiểm soát liều / chặn ký | Bật / Tắt | KD-07 |
+| Phiếu hướng dẫn dùng thuốc | Bật | KD-11 |
 | Làm cận lâm sàng trước khi thu tiền | Tắt | CL-01 |
 | Bắt buộc quét đủ ống khi lấy mẫu | Tắt | CL-03 |
 | Dùng đối tác xét nghiệm | Tắt | CL-08, NC-05 |
@@ -427,7 +429,7 @@ Hai thứ này khác nhau: **gói** áp cho cả công ty và là thứ tính ti
 
 ## 6. Giới hạn hiện tại
 
-**Có trong mã nguồn nhưng chưa có ở bản đã giao `0.10.3`:** BC-06 (báo cáo Tiêm chủng), TC-10 (kế hoạch vắc-xin), màn thu tiền mới có thu gộp và phím tắt (TH-01, TH-02), bệnh án in đúng mẫu Bộ Y tế (BN-09), kiểu bảng danh sách mới.
+**Có trong mã nguồn nhưng chưa có ở bản đã giao `0.10.3`:** BC-06 (báo cáo Tiêm chủng), TC-10 (kế hoạch vắc-xin), màn thu tiền mới có thu gộp và phím tắt (TH-01, TH-02), bệnh án in đúng mẫu Bộ Y tế (BN-09), phiếu hướng dẫn dùng thuốc (KD-11), kiểu bảng danh sách mới.
 
 **Phần mềm chưa làm:**
 

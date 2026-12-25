@@ -9,6 +9,7 @@ import type {
   InvoiceLine,
   PrescriptionDocument,
   PrescriptionItem,
+  MedicationGuide,
   PrescriptionPrintInfo,
   StockCountDetail,
   StockIssueDetail,
@@ -100,6 +101,32 @@ export function buildSamplePrescriptionVariant(variant: SamplePrescriptionVarian
   }
   return { patientFullName: 'Lý Thị Hoài Thương', patientDob: '14/03/1987', patientGender: 'Nữ', diagnosisLabel: 'Viêm họng cấp (J02.9) / Sốt (R50.9)', items: [item], documents, printInfo: adult };
 }
+
+const GUIDE_ITEM = { doseMorning: 0, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 5, doseMode: 'SCHEDULED' as const, singleDose: null, doseUnitName: 'ml', unitCode: null };
+
+export const SAMPLE_MEDICATION_GUIDE: MedicationGuide = {
+  patientFullName: 'Nguyễn Gia Bảo',
+  patientDob: '2025-10-10',
+  weightGram: 9800,
+  signedAt: '2026-12-25T03:42:00.000Z',
+  doctorName: 'BS. Trần Minh Khoa',
+  advice: 'Cho bé uống nhiều nước, ăn lỏng, chia nhiều bữa.',
+  followUpDate: '2026-12-30',
+  items: [
+    { ...GUIDE_ITEM, id: ID(1), drugName: 'Amoxicillin 250 mg/5 ml, hỗn dịch', doseMorning: 5, doseEvening: 5, instruction: 'Uống sau ăn. Lắc đều chai trước khi rót.' },
+    { ...GUIDE_ITEM, id: ID(2), drugName: 'Cetirizin 1 mg/ml, dung dịch uống', doseEvening: 2.5, instruction: 'Uống trước khi đi ngủ.' },
+    { ...GUIDE_ITEM, id: ID(3), drugName: 'Natri clorid 0,9%, nhỏ mũi', doseMorning: 2, doseNoon: 2, doseEvening: 2, doseUnitName: 'giọt', instruction: 'Nhỏ mỗi bên mũi, lau sạch mũi trước khi nhỏ.' },
+    {
+      ...GUIDE_ITEM,
+      id: ID(4),
+      drugName: 'Paracetamol 120 mg/5 ml, hỗn dịch',
+      doseMode: 'AS_NEEDED',
+      singleDose: 5,
+      durationDays: null,
+      instruction: 'Uống khi sốt từ 38,5 °C. Hai lần uống cách nhau ít nhất 4 đến 6 giờ, không quá 4 lần một ngày.',
+    },
+  ],
+};
 
 export const SAMPLE_PRESCRIPTION_ITEMS: PrescriptionItem[] = [
   {

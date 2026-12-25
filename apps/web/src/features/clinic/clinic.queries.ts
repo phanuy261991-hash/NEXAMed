@@ -31,6 +31,7 @@ import {
   createFloor,
   createRoom,
   getAllowFreeTextPrescriptionStatus,
+  getMedicationGuideStatus,
   getPrescriptionSplitBlockStatus,
   getIcd10SuggestionStatus,
   getInsuranceStatus,
@@ -771,5 +772,15 @@ export function useSetRoomSessionMutation() {
       // Danh sách bác sĩ ở Đặt lịch/Tiếp nhận hiện currentRoomName — làm mới ngay, không cần F5.
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'appointment', 'doctors') });
     },
+  });
+}
+
+/** "Phiếu hướng dẫn dùng thuốc" (#351) — màn khám và quầy phát thuốc hỏi có hiện nút in hay không; chưa tải xong thì chưa hiện. */
+export function useMedicationGuideEnabledQuery() {
+  const { tenantId } = useAppConfig();
+  return useQuery({
+    queryKey: queryKey(tenantId, 'clinic', 'medication-guide-enabled'),
+    queryFn: getMedicationGuideStatus,
+    staleTime: STALE_REFERENCE_MS,
   });
 }

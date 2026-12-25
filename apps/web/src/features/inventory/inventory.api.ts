@@ -28,6 +28,7 @@ import type {
   ListStockExpiryWarningsResponse,
   ListStockIssuesQuery,
   ListStockIssuesResponse,
+  MedicationGuide,
   MedicineLabelsResponse,
   ListStockReceiptsQuery,
   ListStockReceiptsResponse,
@@ -118,6 +119,10 @@ export async function getStockIssue(id: string): Promise<StockIssueDetail> {
 /** Dữ liệu in "Nhãn dán bì thuốc" của một phiếu xuất (docs/DECISIONS.md #267). */
 export async function getMedicineLabels(issueId: string): Promise<MedicineLabelsResponse> {
   return unwrap(await getApiClient().GET('/api/v1/inventory/issues/{id}/medicine-labels', { params: { path: { id: issueId } } })) as MedicineLabelsResponse;
+}
+
+export async function getMedicationGuide(prescriptionId: string): Promise<MedicationGuide> {
+  return unwrap(await getApiClient().GET('/api/v1/inventory/prescriptions/{prescriptionId}/medication-guide', { params: { path: { prescriptionId } } })) as MedicationGuide;
 }
 
 export async function createStockIssue(body: CreateStockIssueRequest): Promise<StockIssueDetail> {

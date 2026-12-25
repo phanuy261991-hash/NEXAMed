@@ -21,6 +21,13 @@ export interface PrintRenderContext {
   config: PrintTemplateConfig;
 }
 
+export interface PrintHeadContext {
+  clinicHeader: ClinicPrintHeader;
+  config: PrintTemplateConfig;
+  /** Tiêu đề đã áp bản mẫu. */
+  title: string;
+}
+
 /**
  * Hệ số thu/phóng nội dung theo khổ giấy (CSS `zoom`) — các thân chứng từ viết bằng cỡ chữ Tailwind cố định (px), thu
  * lại để vừa A5/K80 mà không phải viết bố cục riêng từng khổ cho thân bảng.
@@ -67,6 +74,9 @@ export function PrintDocument({
   branchId,
   headerExtra,
   landscape = false,
+  renderHead,
+  zoomByPaper,
+  fillPage = false,
   children,
 }: {
   documentType: PrintDocumentType;
@@ -89,6 +99,12 @@ export function PrintDocument({
   headerExtra?: ReactNode;
   /** Xoay ngang khổ A4 cho bảng nhiều cột (báo cáo); khổ khác giữ nguyên. */
   landscape?: boolean;
+  /** Đầu trang + tiêu đề riêng của chứng từ (vd. phiếu hướng dẫn dùng thuốc) thay cho khối dùng chung; vẫn phải theo các công tắc ở `config.header`. */
+  renderHead?: (context: PrintHeadContext) => ReactNode;
+  /** Hệ số cỡ chữ riêng theo khổ giấy, thay cho mức chung `PAPER_ZOOM`. */
+  zoomByPaper?: Partial<Record<PrintPaperSize, number>>;
+  /** Kéo nội dung cao hết trang (cột dọc) để thân chứng từ đẩy được dòng cuối xuống chân trang. */
+  fillPage?: boolean;
   children: ReactNode | ((context: PrintRenderContext) => ReactNode);
 }) {
   const preview = useContext(PrintPreviewContext);
@@ -122,6 +138,10 @@ export function PrintDocument({
   const resolvedTitle = (!fixedTitle && config.title.text.trim()) || title;
   const body = typeof children === 'function' ? children({ paperSize, compact, config }) : children;
   const { header, footer } = config;
+  const zoom = zoomByPaper?.[paperSize] ?? PAPER_ZOOM[paperSize];
+  // Trừ 1 mm để làm tròn số không đẩy sang trang trắng.
+  const fillStyle: CSSProperties =
+    fillPage && heightMm ? { display: 'flex', flexDirection: 'column', minHeight: `${(heightMm - config.margins.topMm - config.margins.bottomMm - 1) / zoom}mm` } : {};
   const showSignatures = footer.showSignature && signatures !== undefined && signatures.length > 0;
 
   return (
@@ -132,9 +152,13 @@ export function PrintDocument({
           className={`print-sheet text-sm ${visibleOnScreen ? 'print-sheet-screen' : ''} ${copyIndex > 0 ? 'hidden print:block' : ''}`}
           style={sheetStyle}
         >
-          <div style={{ zoom: PAPER_ZOOM[paperSize] }}>
+          <div style={{ zoom, ...fillStyle }}>
             {copyCount > 1 && <p className="mb-1 text-right text-xs font-semibold uppercase text-slate-500">{config.copies.labels[copyIndex]?.trim() || `Liên ${copyIndex + 1}`}</p>}
 
+            {renderHead ? (
+              renderHead({ clinicHeader, config, title: resolvedTitle })
+            ) : (
+              <>
             {/* Đầu trang */}
             <div className={compact ? 'text-center' : 'flex items-center gap-4'}>
               {header.showLogo && clinicHeader.printLogoUrl && (
@@ -155,6 +179,8 @@ export function PrintDocument({
             {/* Tiêu đề + dòng phụ */}
             <h1 className={`text-center font-bold uppercase tracking-wide ${compact ? 'mt-3 text-base' : paperSize === 'A4' ? 'mt-6 text-2xl' : 'mt-4 text-xl'}`}>{resolvedTitle}</h1>
             {subtitle && <div className="text-center text-sm">{subtitle}</div>}
+              </>
+            )}
 
             {/* Thân chứng từ */}
             {body}
@@ -173,7 +199,7 @@ export function PrintDocument({
             )}
 
             {/* Cuối trang */}
-            {footer.note.trim() && <p className="mt-4 border-l-2 border-slate-400 pl-2 text-sm italic">{footer.note.trim()}</p>}
+            {!renderHead && footer.note.trim() && <p className="mt-4 border-l-2 border-slate-400 pl-2 text-sm italic">{footer.note.trim()}</p>}
             {showSignatures && (
               <div className={`${compact ? 'mt-4' : 'mt-10'} break-inside-avoid`}>
                 {/* Dòng ngày tháng nằm CÙNG lưới với các ô ký, căn giữa trên ô ký cuối (ô bên phải) — trước đây căn sát lề phải nên lệch so với tên người ký. */}

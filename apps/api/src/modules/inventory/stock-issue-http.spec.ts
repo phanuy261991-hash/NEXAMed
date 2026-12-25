@@ -1343,6 +1343,75 @@ describe('HTTP e2e — /api/v1/inventory (Phiếu xuất kho GĐ3)', () => {
     });
   });
 
+  describe('Phiếu hướng dẫn dùng thuốc — GET /inventory/prescriptions/:id/medication-guide (docs/DECISIONS.md #351)', () => {
+    const guideOf = (prescriptionId: string, token = receptionistToken) => request(app.getHttpServer()).get(`/api/v1/inventory/prescriptions/${prescriptionId}/medication-guide`).set(authed(token));
+
+    it('trả trọn đơn đã ký (chưa cần phát), kèm cân nặng, lời dặn của lượt khám và ngày khám lại; đơn nháp → 404', async () => {
+      const drugId = await createDrug(clinicAdminToken, { name: 'Amoxicillin hướng dẫn' });
+      const { encounterId } = await prepareEncounterInConsultation(11, 0);
+      await privileged.vitalSign.create({ data: { tenantId: fixture.tenantA.id, encounterId, weightGram: 9800, measuredAt: new Date(), createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR } });
+      const followUpDate = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
+      const empty = { content: '' };
+      const noteRes = await request(app.getHttpServer())
+        .put(`/api/v1/encounters/${encounterId}/clinical-note`)
+        .set(authed(doctorToken))
+        .send({
+          reasonForVisit: { content: 'Ho' },
+          illnessProgress: empty,
+          preliminaryDiagnosis: { content: 'Viêm họng' },
+          generalExam: empty,
+          regionalExam: empty,
+          plan: empty,
+          doctorAdvice: { content: 'Uống nhiều nước' },
+          treatmentPlan: { directions: ['PRESCRIPTION', 'FOLLOW_UP'], followUpDate },
+        });
+      expect(noteRes.status).toBe(200);
+
+      const saveRes = await request(app.getHttpServer())
+        .put(`/api/v1/encounters/${encounterId}/prescription-items`)
+        .set(authed(doctorToken))
+        .send({ items: [{ drugId, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 0.5, durationDays: 5, instruction: 'Uống sau ăn' }] });
+      expect(saveRes.status).toBe(200);
+      expect((await guideOf(saveRes.body.data.id)).status).toBe(404);
+      const signRes = await request(app.getHttpServer()).post(`/api/v1/encounters/${encounterId}/prescription/sign`).set(authed(doctorToken)).send({ version: saveRes.body.data.version });
+      expect(signRes.status).toBe(200);
+
+      const res = await guideOf(signRes.body.data.id);
+      expect(res.status).toBe(200);
+      expect(res.body.data).toMatchObject({ patientFullName: 'Bệnh nhân e2e phát thuốc', patientDob: '1985-01-01', weightGram: 9800, advice: 'Uống nhiều nước', followUpDate });
+      expect(res.body.data.doctorName).toBeTruthy();
+      expect(res.body.data.items).toEqual([
+        expect.objectContaining({ drugName: 'Amoxicillin hướng dẫn', doseMorning: 1, doseEvening: 0.5, durationDays: 5, doseMode: 'SCHEDULED', instruction: 'Uống sau ăn', unitCode: 'VIEN' }),
+      ]);
+    });
+
+    it('không token → 401; tenant khác, chi nhánh khác, id sai định dạng → 404', async () => {
+      const drugId = await createDrug(clinicAdminToken, { name: 'Thuốc cách ly hướng dẫn' });
+      const { encounterId } = await prepareEncounterInConsultation(11, 30);
+      const { prescriptionId } = await signPrescription(encounterId, [{ drugId, quantity: 2 }]);
+
+      expect((await request(app.getHttpServer()).get(`/api/v1/inventory/prescriptions/${prescriptionId}/medication-guide`)).status).toBe(401);
+      expect((await guideOf(prescriptionId, tenantBAdminToken)).status).toBe(404);
+      expect((await guideOf('khong-phai-uuid')).status).toBe(404);
+      expect((await guideOf(prescriptionId)).status).toBe(200);
+
+      // Lượt khám thuộc chi nhánh khác của cùng công ty: người đang làm ở chi nhánh mặc định không lấy được.
+      const other = await privileged.branch.create({ data: { tenantId: fixture.tenantA.id, code: 'HDDT2', name: 'Chi nhánh hướng dẫn', createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR } });
+      await privileged.encounter.update({ where: { id: encounterId }, data: { branchId: other.id } });
+      expect((await guideOf(prescriptionId)).status).toBe(404);
+    });
+
+    it('công tắc: mặc định bật, tắt được, người không có quyền cấu hình vẫn đọc được, không rò sang tenant khác', async () => {
+      const read = (token: string) => request(app.getHttpServer()).get('/api/v1/clinic-settings/medication-guide-enabled').set(authed(token));
+      const set = (value: boolean) => request(app.getHttpServer()).patch('/api/v1/clinic-settings').set(authed(clinicAdminToken)).send({ medicationGuideEnabled: value });
+      expect((await read(receptionistToken)).body.data).toEqual({ enabled: true });
+      expect((await set(false)).status).toBe(200);
+      expect((await read(doctorToken)).body.data).toEqual({ enabled: false });
+      expect((await read(tenantBAdminToken)).body.data).toEqual({ enabled: true });
+      expect((await set(true)).status).toBe(200);
+    });
+  });
+
   describe('Nhãn dán bì thuốc — GET /inventory/issues/:id/medicine-labels (docs/DECISIONS.md #267)', () => {
     async function dispense(prescriptionId: string, lines: { prescriptionItemId: string | null; drugId: string; batchId?: string | null; quantity: number }[]) {
       const res = await request(app.getHttpServer())

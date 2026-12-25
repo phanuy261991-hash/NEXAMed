@@ -30,6 +30,8 @@ export const printDocumentTypeSchema = z.enum([
   'SPECIMEN_LABEL',
   // Nhãn dán bì thuốc in từ màn Phát thuốc (docs/DECISIONS.md #267) — khổ tem LABEL_70X40 / LABEL_60X40 / LABEL_50X30.
   'MEDICINE_LABEL',
+  // Phiếu hướng dẫn dùng thuốc chữ lớn cho người nhà (docs/DECISIONS.md #351), in ở màn khám và quầy phát thuốc.
+  'MEDICATION_GUIDE',
   // Bản in DÙNG CHUNG của mọi báo cáo (docs/DECISIONS.md #287) — tiêu đề từng báo cáo do nơi in truyền vào; khổ A4.
   'REPORT',
 ]);
@@ -109,6 +111,7 @@ export const PRINT_DOCUMENT_TYPE_REGISTRY: Record<
   STOCK_REQUEST: { label: 'Phiếu yêu cầu cấp hàng', group: 'Kho', allowedPapers: PAPERS_A, defaultPaper: 'A4', defaultTitle: 'Phiếu yêu cầu cấp hàng' },
   PURCHASE_ORDER: { label: 'Đơn đặt hàng NCC', group: 'Kho', allowedPapers: PAPERS_A, defaultPaper: 'A4', defaultTitle: 'Đơn đặt hàng nhà cung cấp' },
   SPECIMEN_LABEL: { label: 'Tem mẫu xét nghiệm', group: 'Khám bệnh', allowedPapers: PAPERS_LABEL, defaultPaper: 'LABEL_35X22', defaultTitle: '' },
+  MEDICATION_GUIDE: { label: 'Phiếu hướng dẫn dùng thuốc', group: 'Khám bệnh', allowedPapers: ['A5', 'A4'], defaultPaper: 'A5', defaultTitle: 'Hướng dẫn dùng thuốc' },
   MEDICINE_LABEL: { label: 'Nhãn thuốc', group: 'Kho', allowedPapers: PAPERS_MEDICINE_LABEL, defaultPaper: 'LABEL_70X40', defaultTitle: '' },
   REPORT: { label: 'Báo cáo', group: 'Báo cáo', allowedPapers: ['A4'], defaultPaper: 'A4', defaultTitle: 'Báo cáo' },
 };
@@ -198,6 +201,21 @@ export const medicineLabelConfigSchema = z.object({ showClinic: z.boolean(), sho
 export type MedicineLabelConfig = z.infer<typeof medicineLabelConfigSchema>;
 export const DEFAULT_MEDICINE_LABEL_CONFIG: MedicineLabelConfig = { showClinic: false, showDate: false, showLot: false };
 
+/**
+ * Nội dung "Phiếu hướng dẫn dùng thuốc" (docs/DECISIONS.md #351). Tên, tuổi, thuốc, liều, số ngày và cách dùng luôn in nên không có công tắc.
+ * `dangerSigns` do phòng khám tự soạn; để trống thì không in mục đó (phần mềm không đưa sẵn nội dung y khoa).
+ */
+export const medicationGuideConfigSchema = z.object({
+  showWeight: z.boolean(),
+  showAdvice: z.boolean(),
+  showFollowUp: z.boolean(),
+  showDoctor: z.boolean(),
+  showDangerSigns: z.boolean(),
+  dangerSigns: z.string().max(600),
+});
+export type MedicationGuideConfig = z.infer<typeof medicationGuideConfigSchema>;
+export const DEFAULT_MEDICATION_GUIDE_CONFIG: MedicationGuideConfig = { showWeight: true, showAdvice: true, showFollowUp: true, showDoctor: true, showDangerSigns: true, dangerSigns: '' };
+
 export const printTemplateConfigSchema = z.object({
   margins: z.object({ topMm: marginMm, rightMm: marginMm, bottomMm: marginMm, leftMm: marginMm }),
   header: z.object({
@@ -224,6 +242,8 @@ export const printTemplateConfigSchema = z.object({
   label: z.object({ showPatientCode: z.boolean(), showGroup: z.boolean(), showCapColor: z.boolean(), showDate: z.boolean() }).optional(),
   /** Trường tuỳ chọn trên nhãn dán bì thuốc (chỉ chứng từ MEDICINE_LABEL, #267). Vắng = tắt hết (xem `withDefaultMedicineLabelOptions`). */
   medicineLabel: medicineLabelConfigSchema.optional(),
+  /** Nội dung phiếu hướng dẫn dùng thuốc (chỉ chứng từ MEDICATION_GUIDE, #351). Vắng = mặc định (xem `withDefaultMedicationGuideOptions`). */
+  medicationGuide: medicationGuideConfigSchema.optional(),
   /** Thông tin in THÊM trên đơn thuốc (chỉ chứng từ PRESCRIPTION, #242): thông tin bệnh nhân dùng chung mọi loại đơn + các mục riêng của đơn "N"/"H" (Thông tư 52/2017). Vắng = bật hết (xem `withDefaultPrescriptionInfo`). Họ tên, ngày sinh, giới tính, bác sĩ, chẩn đoán luôn in nên không có công tắc. */
   prescriptionInfo: prescriptionInfoConfigSchema.optional(),
   /** Dòng "Số thẻ BHYT" (S2-04, #243) — chỉ chứng từ ở `INSURANCE_PRINT_DOCUMENT_TYPES`. Vắng = tắt (xem `withDefaultInsuranceOptions`). */
@@ -310,9 +330,21 @@ export function withDefaultMedicineLabelOptions(documentType: PrintDocumentType,
   return { ...rest, medicineLabel: config.medicineLabel ?? { ...DEFAULT_MEDICINE_LABEL_CONFIG } };
 }
 
+/** Điền khối `medicationGuide` mặc định cho phiếu hướng dẫn dùng thuốc nếu CHƯA có, và bỏ khối này ở chứng từ khác. */
+export function withDefaultMedicationGuideOptions(documentType: PrintDocumentType, config: PrintTemplateConfig): PrintTemplateConfig {
+  if (documentType !== 'MEDICATION_GUIDE') {
+    if (config.medicationGuide === undefined) return config;
+    const { medicationGuide: _dropped, ...rest } = config;
+    void _dropped;
+    return rest;
+  }
+  return { ...config, medicationGuide: config.medicationGuide ?? { ...DEFAULT_MEDICATION_GUIDE_CONFIG } };
+}
+
 /** Mọi phần mặc định phụ thuộc loại chứng từ (khuyến cáo, thông tin đơn thuốc, dòng BHYT, nhãn thuốc, bộ hồ sơ bệnh án) — một chỗ gọi cho API lẫn dựng bản mẫu sẵn. */
 export function withDefaultPrintOptions(documentType: PrintDocumentType, config: PrintTemplateConfig): PrintTemplateConfig {
-  return withDefaultRecordBundleOptions(documentType, withDefaultMedicineLabelOptions(documentType, withDefaultInsuranceOptions(documentType, withDefaultPrescriptionInfo(documentType, withDefaultPrintNotice(documentType, config)))));
+  const steps = [withDefaultPrintNotice, withDefaultPrescriptionInfo, withDefaultInsuranceOptions, withDefaultMedicineLabelOptions, withDefaultMedicationGuideOptions, withDefaultRecordBundleOptions];
+  return steps.reduce((current, step) => step(documentType, current), config);
 }
 
 export const DEFAULT_PRINT_COPY_LABELS = ['Liên 1 — Lưu', 'Liên 2 — Khách hàng', 'Liên 3'];
@@ -520,6 +552,8 @@ export function deriveConfigForPaper(paperSize: PrintPaperSize, base: PrintTempl
     ...(base.insurance ? { insurance: base.insurance } : {}),
     // Trường tuỳ chọn nhãn thuốc (#267) cũng kế thừa giữa các khổ tem — cùng lý do `prescriptionInfo`.
     ...(base.medicineLabel ? { medicineLabel: base.medicineLabel } : {}),
+    // Nội dung phiếu hướng dẫn dùng thuốc (#351) cũng kế thừa — cùng lý do `prescriptionInfo`.
+    ...(base.medicationGuide ? { medicationGuide: base.medicationGuide } : {}),
     // Bộ hồ sơ khi in một lượt khám (#272) cũng kế thừa — cùng lý do `prescriptionInfo`.
     ...(base.recordBundle ? { recordBundle: base.recordBundle } : {}),
     ...(base.recordForm ? { recordForm: base.recordForm } : {}),

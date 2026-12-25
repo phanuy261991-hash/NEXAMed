@@ -3847,6 +3847,7 @@ export interface paths {
                                 pharmacyStockTrackingEnabled: boolean;
                                 prescriptionStockBlockEnabled: boolean;
                                 prescriptionSplitBlockEnabled: boolean;
+                                medicationGuideEnabled: boolean;
                                 prescriptionDoseControlEnabled: boolean;
                                 prescriptionDoseBlockEnabled: boolean;
                                 prescriptionInteractionControlEnabled: boolean;
@@ -28560,6 +28561,7 @@ export interface paths {
                                 pharmacyStockTrackingEnabled: boolean;
                                 prescriptionStockBlockEnabled: boolean;
                                 prescriptionSplitBlockEnabled: boolean;
+                                medicationGuideEnabled: boolean;
                                 prescriptionDoseControlEnabled: boolean;
                                 prescriptionDoseBlockEnabled: boolean;
                                 prescriptionInteractionControlEnabled: boolean;
@@ -28700,6 +28702,7 @@ export interface paths {
                         pharmacyStockTrackingEnabled?: boolean;
                         prescriptionStockBlockEnabled?: boolean;
                         prescriptionSplitBlockEnabled?: boolean;
+                        medicationGuideEnabled?: boolean;
                         prescriptionDoseControlEnabled?: boolean;
                         prescriptionDoseBlockEnabled?: boolean;
                         prescriptionInteractionControlEnabled?: boolean;
@@ -28799,6 +28802,7 @@ export interface paths {
                                 pharmacyStockTrackingEnabled: boolean;
                                 prescriptionStockBlockEnabled: boolean;
                                 prescriptionSplitBlockEnabled: boolean;
+                                medicationGuideEnabled: boolean;
                                 prescriptionDoseControlEnabled: boolean;
                                 prescriptionDoseBlockEnabled: boolean;
                                 prescriptionInteractionControlEnabled: boolean;
@@ -29804,6 +29808,62 @@ export interface paths {
             cookie?: never;
         };
         /** "Kê thuốc tự do, không qua danh mục" (mở rộng Kho Thuốc GĐ5) — chiếu tối thiểu tự-phục vụ, mọi user đã đăng nhập đọc được (không cần clinic_config.read, đúng khuôn GET /clinic-settings/pharmacy-stock-tracking-enabled) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                enabled: boolean;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinic-settings/medication-guide-enabled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** "Phiếu hướng dẫn dùng thuốc" (#351) — chiếu tối thiểu tự-phục vụ, mọi user đã đăng nhập đọc được */
         get: {
             parameters: {
                 query?: never;
@@ -47464,7 +47524,7 @@ export interface paths {
                                     /** Format: uuid */
                                     id: string | null;
                                     /** @enum {string} */
-                                    documentType: "PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "REPORT";
+                                    documentType: "PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "MEDICATION_GUIDE" | "REPORT";
                                     name: string;
                                     /** @enum {string} */
                                     paperSize: "A4" | "A5" | "A5_LANDSCAPE" | "K80" | "LABEL_35X22" | "LABEL_50X30" | "LABEL_70X40" | "LABEL_60X40";
@@ -47511,6 +47571,14 @@ export interface paths {
                                             showDate: boolean;
                                             showLot: boolean;
                                         };
+                                        medicationGuide?: {
+                                            showWeight: boolean;
+                                            showAdvice: boolean;
+                                            showFollowUp: boolean;
+                                            showDoctor: boolean;
+                                            showDangerSigns: boolean;
+                                            dangerSigns: string;
+                                        };
                                         prescriptionInfo?: {
                                             showPatientCode: boolean;
                                             showNationalId: boolean;
@@ -47552,7 +47620,7 @@ export interface paths {
                                 catalog: {
                                     documentTypes: {
                                         /** @enum {string} */
-                                        documentType: "PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "REPORT";
+                                        documentType: "PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "MEDICATION_GUIDE" | "REPORT";
                                         label: string;
                                         group: string;
                                         allowedPapers: ("A4" | "A5" | "A5_LANDSCAPE" | "K80" | "LABEL_35X22" | "LABEL_50X30" | "LABEL_70X40" | "LABEL_60X40")[];
@@ -47613,6 +47681,14 @@ export interface paths {
                                                 showClinic: boolean;
                                                 showDate: boolean;
                                                 showLot: boolean;
+                                            };
+                                            medicationGuide?: {
+                                                showWeight: boolean;
+                                                showAdvice: boolean;
+                                                showFollowUp: boolean;
+                                                showDoctor: boolean;
+                                                showDangerSigns: boolean;
+                                                dangerSigns: string;
                                             };
                                             prescriptionInfo?: {
                                                 showPatientCode: boolean;
@@ -47691,6 +47767,14 @@ export interface paths {
                                                 showDate: boolean;
                                                 showLot: boolean;
                                             };
+                                            medicationGuide?: {
+                                                showWeight: boolean;
+                                                showAdvice: boolean;
+                                                showFollowUp: boolean;
+                                                showDoctor: boolean;
+                                                showDangerSigns: boolean;
+                                                dangerSigns: string;
+                                            };
                                             prescriptionInfo?: {
                                                 showPatientCode: boolean;
                                                 showNationalId: boolean;
@@ -47767,6 +47851,14 @@ export interface paths {
                                                 showClinic: boolean;
                                                 showDate: boolean;
                                                 showLot: boolean;
+                                            };
+                                            medicationGuide?: {
+                                                showWeight: boolean;
+                                                showAdvice: boolean;
+                                                showFollowUp: boolean;
+                                                showDoctor: boolean;
+                                                showDangerSigns: boolean;
+                                                dangerSigns: string;
                                             };
                                             prescriptionInfo?: {
                                                 showPatientCode: boolean;
@@ -47845,6 +47937,14 @@ export interface paths {
                                                 showDate: boolean;
                                                 showLot: boolean;
                                             };
+                                            medicationGuide?: {
+                                                showWeight: boolean;
+                                                showAdvice: boolean;
+                                                showFollowUp: boolean;
+                                                showDoctor: boolean;
+                                                showDangerSigns: boolean;
+                                                dangerSigns: string;
+                                            };
                                             prescriptionInfo?: {
                                                 showPatientCode: boolean;
                                                 showNationalId: boolean;
@@ -47921,6 +48021,14 @@ export interface paths {
                                                 showClinic: boolean;
                                                 showDate: boolean;
                                                 showLot: boolean;
+                                            };
+                                            medicationGuide?: {
+                                                showWeight: boolean;
+                                                showAdvice: boolean;
+                                                showFollowUp: boolean;
+                                                showDoctor: boolean;
+                                                showDangerSigns: boolean;
+                                                dangerSigns: string;
                                             };
                                             prescriptionInfo?: {
                                                 showPatientCode: boolean;
@@ -47999,6 +48107,14 @@ export interface paths {
                                                 showDate: boolean;
                                                 showLot: boolean;
                                             };
+                                            medicationGuide?: {
+                                                showWeight: boolean;
+                                                showAdvice: boolean;
+                                                showFollowUp: boolean;
+                                                showDoctor: boolean;
+                                                showDangerSigns: boolean;
+                                                dangerSigns: string;
+                                            };
                                             prescriptionInfo?: {
                                                 showPatientCode: boolean;
                                                 showNationalId: boolean;
@@ -48076,6 +48192,14 @@ export interface paths {
                                                 showDate: boolean;
                                                 showLot: boolean;
                                             };
+                                            medicationGuide?: {
+                                                showWeight: boolean;
+                                                showAdvice: boolean;
+                                                showFollowUp: boolean;
+                                                showDoctor: boolean;
+                                                showDangerSigns: boolean;
+                                                dangerSigns: string;
+                                            };
                                             prescriptionInfo?: {
                                                 showPatientCode: boolean;
                                                 showNationalId: boolean;
@@ -48152,6 +48276,14 @@ export interface paths {
                                                 showClinic: boolean;
                                                 showDate: boolean;
                                                 showLot: boolean;
+                                            };
+                                            medicationGuide?: {
+                                                showWeight: boolean;
+                                                showAdvice: boolean;
+                                                showFollowUp: boolean;
+                                                showDoctor: boolean;
+                                                showDangerSigns: boolean;
+                                                dangerSigns: string;
                                             };
                                             prescriptionInfo?: {
                                                 showPatientCode: boolean;
@@ -48241,7 +48373,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        documentType: "PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "REPORT";
+                        documentType: "PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "MEDICATION_GUIDE" | "REPORT";
                         name: string;
                         /** @enum {string} */
                         paperSize: "A4" | "A5" | "A5_LANDSCAPE" | "K80" | "LABEL_35X22" | "LABEL_50X30" | "LABEL_70X40" | "LABEL_60X40";
@@ -48285,6 +48417,14 @@ export interface paths {
                                 showClinic: boolean;
                                 showDate: boolean;
                                 showLot: boolean;
+                            };
+                            medicationGuide?: {
+                                showWeight: boolean;
+                                showAdvice: boolean;
+                                showFollowUp: boolean;
+                                showDoctor: boolean;
+                                showDangerSigns: boolean;
+                                dangerSigns: string;
                             };
                             prescriptionInfo?: {
                                 showPatientCode: boolean;
@@ -48338,7 +48478,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string | null;
                                 /** @enum {string} */
-                                documentType: "PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "REPORT";
+                                documentType: "PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "MEDICATION_GUIDE" | "REPORT";
                                 name: string;
                                 /** @enum {string} */
                                 paperSize: "A4" | "A5" | "A5_LANDSCAPE" | "K80" | "LABEL_35X22" | "LABEL_50X30" | "LABEL_70X40" | "LABEL_60X40";
@@ -48384,6 +48524,14 @@ export interface paths {
                                         showClinic: boolean;
                                         showDate: boolean;
                                         showLot: boolean;
+                                    };
+                                    medicationGuide?: {
+                                        showWeight: boolean;
+                                        showAdvice: boolean;
+                                        showFollowUp: boolean;
+                                        showDoctor: boolean;
+                                        showDangerSigns: boolean;
+                                        dangerSigns: string;
                                     };
                                     prescriptionInfo?: {
                                         showPatientCode: boolean;
@@ -48537,7 +48685,7 @@ export interface paths {
                             data: {
                                 items: {
                                     /** @enum {string} */
-                                    documentType: "PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "REPORT";
+                                    documentType: "PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "MEDICATION_GUIDE" | "REPORT";
                                     /** @enum {string} */
                                     paperSize: "A4" | "A5" | "A5_LANDSCAPE" | "K80" | "LABEL_35X22" | "LABEL_50X30" | "LABEL_70X40" | "LABEL_60X40";
                                     widthMm: number;
@@ -48582,6 +48730,14 @@ export interface paths {
                                             showClinic: boolean;
                                             showDate: boolean;
                                             showLot: boolean;
+                                        };
+                                        medicationGuide?: {
+                                            showWeight: boolean;
+                                            showAdvice: boolean;
+                                            showFollowUp: boolean;
+                                            showDoctor: boolean;
+                                            showDangerSigns: boolean;
+                                            dangerSigns: string;
                                         };
                                         prescriptionInfo?: {
                                             showPatientCode: boolean;
@@ -48666,6 +48822,14 @@ export interface paths {
                                                 showClinic: boolean;
                                                 showDate: boolean;
                                                 showLot: boolean;
+                                            };
+                                            medicationGuide?: {
+                                                showWeight: boolean;
+                                                showAdvice: boolean;
+                                                showFollowUp: boolean;
+                                                showDoctor: boolean;
+                                                showDangerSigns: boolean;
+                                                dangerSigns: string;
                                             };
                                             prescriptionInfo?: {
                                                 showPatientCode: boolean;
@@ -48767,7 +48931,7 @@ export interface paths {
                             showTaxCode: boolean;
                             showDivider: boolean;
                         };
-                        documentTypes: ("PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "REPORT")[];
+                        documentTypes: ("PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "MEDICATION_GUIDE" | "REPORT")[];
                     };
                 };
             };
@@ -49001,6 +49165,14 @@ export interface paths {
                                 showDate: boolean;
                                 showLot: boolean;
                             };
+                            medicationGuide?: {
+                                showWeight: boolean;
+                                showAdvice: boolean;
+                                showFollowUp: boolean;
+                                showDoctor: boolean;
+                                showDangerSigns: boolean;
+                                dangerSigns: string;
+                            };
                             prescriptionInfo?: {
                                 showPatientCode: boolean;
                                 showNationalId: boolean;
@@ -49055,7 +49227,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string | null;
                                 /** @enum {string} */
-                                documentType: "PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "REPORT";
+                                documentType: "PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "MEDICATION_GUIDE" | "REPORT";
                                 name: string;
                                 /** @enum {string} */
                                 paperSize: "A4" | "A5" | "A5_LANDSCAPE" | "K80" | "LABEL_35X22" | "LABEL_50X30" | "LABEL_70X40" | "LABEL_60X40";
@@ -49101,6 +49273,14 @@ export interface paths {
                                         showClinic: boolean;
                                         showDate: boolean;
                                         showLot: boolean;
+                                    };
+                                    medicationGuide?: {
+                                        showWeight: boolean;
+                                        showAdvice: boolean;
+                                        showFollowUp: boolean;
+                                        showDoctor: boolean;
+                                        showDangerSigns: boolean;
+                                        dangerSigns: string;
                                     };
                                     prescriptionInfo?: {
                                         showPatientCode: boolean;
@@ -55308,6 +55488,116 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/prescriptions/{prescriptionId}/medication-guide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dữ liệu in "Phiếu hướng dẫn dùng thuốc" của một đơn đã ký (#351) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    prescriptionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                patientFullName: string;
+                                patientDob: string;
+                                weightGram: number | null;
+                                signedAt: string;
+                                doctorName: string | null;
+                                advice: string | null;
+                                followUpDate: string | null;
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    drugName: string;
+                                    doseMorning: number;
+                                    doseNoon: number;
+                                    doseAfternoon: number;
+                                    doseEvening: number;
+                                    durationDays: number | null;
+                                    /** @enum {string} */
+                                    doseMode: "SCHEDULED" | "AS_NEEDED";
+                                    singleDose: number | null;
+                                    doseUnitName: string | null;
+                                    unitCode: string | null;
+                                    instruction: string | null;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền stock_issue.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (đơn chưa ký, không tồn tại, thuộc chi nhánh/tenant khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;

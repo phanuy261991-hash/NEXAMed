@@ -1,6 +1,6 @@
 # ERD: NEXAMed v1
 
-**Version**: v2.24 — 22/12/2026 (xem mục 9 để biết 5 phiên bản mới nhất; lịch sử cũ ở `docs/archive/ERD-lich-su-phien-ban-v1.0-v1.77.md`, `docs/archive/ERD-lich-su-phien-ban-v1.75-v1.92.md` và `docs/archive/ERD-lich-su-phien-ban-v1.93-v2.13.md`)
+**Version**: v2.25 — 25/12/2026 (xem mục 9 để biết 5 phiên bản mới nhất; lịch sử cũ ở `docs/archive/ERD-lich-su-phien-ban-v1.0-v1.77.md`, `docs/archive/ERD-lich-su-phien-ban-v1.75-v1.92.md` và `docs/archive/ERD-lich-su-phien-ban-v1.93-v2.13.md`)
 **Cách đọc (chốt 20/10/2026)**: file này giữ sơ đồ tổng thể, nhóm bảng nền (3.1–3.5), ràng buộc, index, thứ tự tạo bảng. Nhóm bảng 3.6 trở đi (Thu ngân, Kho Thuốc & Vật tư, Công nợ NCC, và MỌI nhóm bảng mới) ở **`docs/ERD-2.md`** — mở khi làm việc với các bảng đó.
 **Phạm vi**: các bảng thuộc v1 (Đặt lịch, Tiếp nhận, Khám bệnh, Kê đơn) cộng các mở rộng phạm vi đã chốt (Thu ngân cơ bản, Sổ quỹ & Thu chi, Ví tạm ứng, Kho Thuốc & Vật tư y tế GĐ1→4, Công nợ nhà cung cấp Phần A→D — xem `CLAUDE.md`). Bảng của v2+ (viện phí đầy đủ, BHYT), Kho Thuốc GĐ5, và Công nợ NCC Phần E (chưa có mockup, chưa code) **không** tạo ở giai đoạn này.
 **Căn cứ**: `docs/product/prd.md` v1.0, `docs/product/plan.md` v1.0, `.claude/docs/data-model.md`
@@ -798,6 +798,7 @@ Khi thêm, các bảng này vẫn phải đủ 8 cột bắt buộc và tuân th
 
 | Version | Ngày | Thay đổi |
 |---|---|---|
+| v2.25 | 25/12/2026 | Phiếu hướng dẫn dùng thuốc (`docs/DECISIONS.md` #351). Migration `20261225100000_print_medication_guide`: enum loại chứng từ in thêm `MEDICATION_GUIDE`; `print_template.config_json` thêm khối `medicationGuide`; cấu hình `medication_guide_enabled`. |
 | v2.24 | 22/12/2026 | Kế hoạch vắc-xin (`docs/DECISIONS.md` #345). Migration `20261222100000_vaccine_estimate`: bảng `vaccine_estimate`, `vaccine_estimate_line`; loại mã `VACCINE_ESTIMATE`; cấu hình `vaccine_stock_hold_days`; chi tiết ở `docs/ERD-3.md`. |
 | v2.23 | 18/12/2026 | Theo dõi sau tiêm, phiếu xác nhận, sổ tiêm ở hồ sơ (`docs/DECISIONS.md` #341 lát 4c). Migration `20261218100000_vaccination_observation`: `vaccine.post_vaccination_advice`; `vaccination_record` thêm `observation_minutes` (mũi tại phòng khám, 15–120), `external_place`, `note` + CHECK mũi nơi khác/đã ký/lý do đính chính; bảng `vaccination_observation` (hoàn thành theo dõi, số phiếu xác nhận); chi tiết ở `docs/ERD-3.md`. |
 | v2.22 | 18/12/2026 | Phòng/bàn tiêm, Hàng đợi tiêm, sổ tiêm (`docs/DECISIONS.md` #341 lát 4b). Migration `20261217120000_stock_issue_type_vaccination` (enum `stock_issue_type` thêm `VACCINATION`, `stock_ledger_reason` thêm `ISSUE_VACCINATION`) và `20261217121000_vaccination_administration`: `room.room_kind`, bảng `vaccination_station_session` (trực bàn tiêm theo ngày) và `vaccination_record` (sổ tiêm), `vaccination_order_item` thêm nhận ca + "không tiêm được", `stock_issue.vaccination_order_item_id`; chi tiết ở `docs/ERD-3.md`. |
