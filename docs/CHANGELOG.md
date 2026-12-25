@@ -5,6 +5,7 @@
 ## 25/12/2026 (phần 6) — Chốt ca tách "Hoàn tiền khách" và "Chi khác"
 
 - Bước tổng kết, màn vừa chốt xong và phiếu bàn giao ca tách dòng "Hoàn tiền mặt" thành "Hoàn tiền khách" (khám, thuốc, tiêm chủng) và "Chi khác" (trả nhà cung cấp, chi tại quầy, tất toán ví). Trước đây trả nợ nhà cung cấp hiện thành hoàn tiền, lệch với báo cáo ngày. Tiền dự kiến trong két và cách tính không đổi; ca đã chốt in lại cũng hiện đúng hai dòng.
+- Nhãn "Tổng doanh thu ca" đổi thành "Thu ròng trong ca" vì số này là thu trừ chi, gồm cả nạp ví, thu khác và chi khác. Số không đổi.
 
 ## 25/12/2026 (phần 5) — Liên thông tiêm chủng quốc gia (N9) và nhóm menu "Liên thông"
 

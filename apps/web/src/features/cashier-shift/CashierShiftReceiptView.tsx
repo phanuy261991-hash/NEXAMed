@@ -9,7 +9,7 @@ export function computeCashierShiftDiff(shift: CashierShiftDetail): number {
   return (shift.countedCashAmount ?? 0) - (shift.expectedCashAmount ?? 0);
 }
 
-/** "Tổng doanh thu ca" (`docs/DECISIONS.md` #120) — dùng chung cho phiếu in lẫn "bảng tóm tắt Chốt ca". */
+/** "Thu ròng trong ca" (`docs/DECISIONS.md` #120) — dùng chung cho phiếu in lẫn "bảng tóm tắt Chốt ca". */
 export function computeCashierShiftTotalRevenue(shift: CashierShiftDetail): number {
   const cashNet = (shift.cashInAmount ?? 0) - (shift.cashOutAmount ?? 0);
   const nonCashNet = shift.nonCashBreakdown.reduce((sum, item) => sum + item.amount, 0);
@@ -86,7 +86,7 @@ function RollBody({ shift, diff, totalRevenue }: { shift: CashierShiftDetail; di
   const rule = <div className="my-2 border-t border-dashed border-slate-500" />;
   return (
     <div className="mt-2 leading-snug">
-      <Row label="Doanh thu ca" value={formatVnd(totalRevenue)} bold />
+      <Row label="Thu ròng trong ca" value={formatVnd(totalRevenue)} bold />
       {rule}
       <Row label="Ca" value={shift.shiftLabel} />
       <Row label="Thu ngân" value={shift.cashierName} />
@@ -130,7 +130,7 @@ function FormalBody({ shift, diff, totalRevenue }: { shift: CashierShiftDetail; 
       <table className="w-full">
         <tbody>
           <tr className="border-b-2 border-slate-300">
-            <td className="py-2 font-semibold">Tổng doanh thu ca</td>
+            <td className="py-2 font-semibold">Thu ròng trong ca</td>
             <td className="py-2 text-right text-[15px] font-semibold">{formatVnd(totalRevenue)}</td>
           </tr>
           <tr className="border-b border-slate-200">

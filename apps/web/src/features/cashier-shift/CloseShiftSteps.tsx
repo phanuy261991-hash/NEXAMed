@@ -24,7 +24,7 @@ export function SummaryCard({ label, value, valueClassName, center }: { label: s
   );
 }
 
-/** Bước "Tổng kết hệ thống" — hero "Tổng doanh thu ca" + 4 thẻ tiền mặt + phi tiền mặt. */
+/** Bước "Tổng kết hệ thống" — hero "Thu ròng trong ca" + 4 thẻ tiền mặt + phi tiền mặt. */
 export function CloseShiftRevenueStep({
   summary,
   isPending,
@@ -50,7 +50,7 @@ export function CloseShiftRevenueStep({
 
   return (
     <>
-      {/* "Tổng doanh thu ca" (`docs/DECISIONS.md` #120) — tiền mặt ròng + phi tiền mặt ròng, KHÔNG
+      {/* "Thu ròng trong ca" (`docs/DECISIONS.md` #120) — tiền mặt ròng + phi tiền mặt ròng, KHÔNG
           cộng vốn đầu ca (không phải doanh thu phát sinh trong ca này). */}
       <div className="rounded-xl border border-brand-teal/20 bg-brand-teal-panel px-4.5 py-4">
         <div className="flex items-center gap-2.5">
@@ -58,7 +58,7 @@ export function CloseShiftRevenueStep({
             <Wallet size={18} weight="regular" aria-hidden="true" />
           </div>
           <div>
-            <div className="text-[11px] font-semibold uppercase tracking-wide text-brand-teal-active">Tổng doanh thu ca</div>
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-brand-teal-active">Thu ròng trong ca</div>
             <div className="text-[10px] font-medium text-brand-teal-active">Tiền mặt + các hình thức khác, đã trừ hoàn tiền và chi khác</div>
           </div>
         </div>

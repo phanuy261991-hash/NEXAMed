@@ -117,7 +117,7 @@ export function CloseShiftDialog({ shift, onClose }: { shift: CashierShiftDetail
               <div className="mt-4 grid grid-cols-[210px_1fr] items-start gap-6">
                 <div className="flex flex-col gap-3.5">
                   <div className="rounded-lg bg-brand-teal-panel p-4">
-                    <p className="text-[10.5px] font-semibold uppercase tracking-wide text-brand-teal-active">Tổng doanh thu ca</p>
+                    <p className="text-[10.5px] font-semibold uppercase tracking-wide text-brand-teal-active">Thu ròng trong ca</p>
                     <p className="mt-0.5 text-[26px] font-semibold tabular-nums text-slate-900">{formatVnd(computeCashierShiftTotalRevenue(closedShift))}</p>
                   </div>
                   <div className="flex flex-col gap-2 rounded-lg border border-slate-200 p-3">
