@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, type Vaccine } from '@prisma/client';
 import { ConcurrentModificationError, VaccineDuplicateNameError, VaccineProductAlreadyLinkedError } from '@nexamed/core';
 import type {
   CreateVaccineRequest,
@@ -35,6 +35,8 @@ function toItem(row: VaccineWithDoses): VaccineItem {
     name: row.name,
     disease: row.disease,
     postVaccinationAdvice: row.postVaccinationAdvice,
+    interopName: row.interopName,
+    interopAntigen: row.interopAntigen,
     source: row.source as VaccineSource,
     isActive: row.isActive,
     primaryDoseCount: doses.filter((d) => !d.isBooster).length,
@@ -53,8 +55,8 @@ function toItem(row: VaccineWithDoses): VaccineItem {
 }
 
 /** Tóm tắt để ghi nhật ký (không chứa dữ liệu bệnh nhân). */
-function snapshot(row: VaccineWithDoses | { name: string; disease: string | null; postVaccinationAdvice: string | null; isActive: boolean }): Prisma.InputJsonValue {
-  return { name: row.name, disease: row.disease, hasAdvice: row.postVaccinationAdvice !== null, isActive: row.isActive, ...('doses' in row ? { doseCount: row.doses.length } : {}) };
+function snapshot(row: Vaccine | VaccineWithDoses): Prisma.InputJsonValue {
+  return { name: row.name, disease: row.disease, hasAdvice: row.postVaccinationAdvice !== null, interopName: row.interopName, interopAntigen: row.interopAntigen, isActive: row.isActive, ...('doses' in row ? { doseCount: row.doses.length } : {}) };
 }
 
 /** Tên trùng bắt ở chỉ mục duy nhất (không phân biệt hoa/thường, chỉ dòng chưa xoá) → lỗi nghiệp vụ 409, kể cả khi hai người cùng thêm một lúc. */
@@ -86,7 +88,7 @@ export class VaccineService {
         if (isUniqueViolation(err)) throw new VaccineDuplicateNameError();
         throw err;
       }
-      await writeAuditLog(tx, tenantId, { actorId, action: 'vaccine.created', entityType: 'vaccine', entityId: created.id, afterJson: snapshot({ ...created, isActive: created.isActive }), ip: meta.ip, userAgent: meta.userAgent });
+      await writeAuditLog(tx, tenantId, { actorId, action: 'vaccine.created', entityType: 'vaccine', entityId: created.id, afterJson: snapshot(created), ip: meta.ip, userAgent: meta.userAgent });
       return toItem({ ...created, doses: [], products: [] });
     });
   }
@@ -96,7 +98,7 @@ export class VaccineService {
       const existing = await this.requireVaccine(tx, tenantId, id);
       let count: number;
       try {
-        count = await this.repository.update(tx, tenantId, id, dto.version, actorId, { name: dto.name, disease: dto.disease, postVaccinationAdvice: dto.postVaccinationAdvice, isActive: dto.isActive });
+        count = await this.repository.update(tx, tenantId, id, dto.version, actorId, { name: dto.name, disease: dto.disease, postVaccinationAdvice: dto.postVaccinationAdvice, interopName: dto.interopName, interopAntigen: dto.interopAntigen, isActive: dto.isActive });
       } catch (err) {
         if (isUniqueViolation(err)) throw new VaccineDuplicateNameError();
         throw err;

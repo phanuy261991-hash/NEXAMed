@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { Logger } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import type { Env } from '../../config/env.schema';
+import { InteropHttpClient } from '../interop/interop-http.client';
 import { HttpEPrescriptionGatewayAdapter } from './http-e-prescription-gateway.adapter';
 
 /**
@@ -27,7 +28,7 @@ describe('HttpEPrescriptionGatewayAdapter — gọi cổng đúng tài liệu Q�
   let handler: Handler;
   const captured: Captured[] = [];
   const config = (mode: 'single' | 'saas') => ({ get: () => mode }) as unknown as ConfigService<Env, true>;
-  const adapter = new HttpEPrescriptionGatewayAdapter(config('single'));
+  const adapter = new HttpEPrescriptionGatewayAdapter(new InteropHttpClient(config('single')));
   const endpoint = () => ({ baseUrl, timeoutMs: 5000 });
 
   const json = (res: ServerResponse, status: number, body: unknown) => {
@@ -285,7 +286,7 @@ describe('HttpEPrescriptionGatewayAdapter — gọi cổng đúng tài liệu Q�
 
   describe('an toàn', () => {
     it('chế độ SaaS: từ chối http, máy cục bộ và IP riêng TRƯỚC khi gọi mạng (không có yêu cầu nào tới máy chủ giả)', async () => {
-      const saas = new HttpEPrescriptionGatewayAdapter(config('saas'));
+      const saas = new HttpEPrescriptionGatewayAdapter(new InteropHttpClient(config('saas')));
       handler = (_req, res) => json(res, 200, { token: 't' });
       for (const url of [baseUrl, 'http://api.donthuocquocgia.vn', 'https://127.0.0.1', 'https://localhost', 'https://10.0.0.5', 'https://192.168.1.10', 'https://169.254.169.254', 'https://172.20.0.1', 'https://[::1]', 'https://may-chu.local', 'https://db.internal']) {
         const r = await saas.loginFacility({ baseUrl: url, timeoutMs: 2000 }, { facilityCode: 'a', password: 'b' });
@@ -295,7 +296,7 @@ describe('HttpEPrescriptionGatewayAdapter — gọi cổng đúng tài liệu Q�
     });
 
     it('chế độ SaaS: địa chỉ https công khai KHÔNG bị chặn bởi bộ lọc (lỗi nếu có chỉ là lỗi mạng)', async () => {
-      const saas = new HttpEPrescriptionGatewayAdapter(config('saas'));
+      const saas = new HttpEPrescriptionGatewayAdapter(new InteropHttpClient(config('saas')));
       const r = await saas.loginFacility({ baseUrl: 'https://khong-ton-tai.invalid', timeoutMs: 3000 }, { facilityCode: 'a', password: 'b' });
       expect(r).toMatchObject({ kind: 'unreachable' });
       expect((r as { message: string }).message).not.toContain('không được phép');

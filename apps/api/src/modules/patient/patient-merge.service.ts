@@ -10,6 +10,7 @@ import { PatientAllergenRepository } from './patient-allergen.repository';
 import { PatientConditionRepository } from './patient-condition.repository';
 import { PatientFamilyHistoryRepository, type FamilyHistoryRowInput } from './patient-family-history.repository';
 import { PatientBirthHistoryRepository } from './patient-birth-history.repository';
+import { PatientImmunizationProfileRepository } from './patient-immunization-profile.repository';
 import { PatientInsuranceCardRepository } from './patient-insurance-card.repository';
 import { EncounterRepository } from '../encounter/encounter.repository';
 import { PatientExternalMedicationRepository } from '../encounter/patient-external-medication.repository';
@@ -37,6 +38,7 @@ export class PatientMergeService {
     private readonly patientFamilyHistoryRepository: PatientFamilyHistoryRepository,
     private readonly insuranceCardRepository: PatientInsuranceCardRepository,
     private readonly birthHistoryRepository: PatientBirthHistoryRepository,
+    private readonly immunizationProfileRepository: PatientImmunizationProfileRepository,
     private readonly encounterRepository: EncounterRepository,
     private readonly externalMedicationRepository: PatientExternalMedicationRepository,
     private readonly documentRepository: PatientDocumentRepository,
@@ -101,6 +103,9 @@ export class PatientMergeService {
       // Tiền sử sinh (gói Nhi N1, #330) — mỗi bệnh nhân một dòng: chuyển sang hồ sơ đích CHỈ khi đích chưa có (đã có thì giữ của đích, bản nguồn vẫn nằm ở hồ sơ nguồn).
       const movedBirthHistory = await this.birthHistoryRepository.moveIfTargetEmpty(tx, tenantId, dto.sourceId, dto.targetId, actorId);
 
+      // Thông tin tiêm chủng quốc gia (#353) — cùng luật với tiền sử sinh: đích đã có thì giữ của đích.
+      const movedImmunizationProfile = await this.immunizationProfileRepository.moveIfTargetEmpty(tx, tenantId, dto.sourceId, dto.targetId, actorId);
+
       // Thuốc đang dùng ngoài phòng khám (#338) — chuyển MỌI dòng sang hồ sơ đích: không để mất thuốc người bệnh đang dùng (kiểm tương tác khi kê đơn dựa vào đây).
       const movedExternalMedicationCount = await this.externalMedicationRepository.moveAll(tx, tenantId, dto.sourceId, dto.targetId, actorId);
 
@@ -129,6 +134,7 @@ export class PatientMergeService {
           movedInsuranceCardCount,
           movedDocumentCount,
           movedBirthHistory,
+          movedImmunizationProfile,
           movedExternalMedicationCount,
         },
         ip: meta.ip,

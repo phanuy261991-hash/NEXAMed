@@ -5,7 +5,7 @@ const DRUG_SELECT = { id: true, code: true, name: true, manufacturerCode: true, 
 
 /** Một mũi của phiếu chỉ định đã ký kèm đủ dữ liệu để xếp hàng đợi: tiền (gói / hoá đơn tiêm lẻ), bàn đang nhận ca, dòng sổ tiêm. */
 const QUEUE_ITEM_INCLUDE = {
-  vaccine: { select: { name: true } },
+  vaccine: { select: { name: true, interopName: true, interopAntigen: true } },
   drug: { select: DRUG_SELECT },
   order: {
     select: {

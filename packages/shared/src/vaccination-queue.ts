@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { vaccinationInteropMissingSchema } from './vaccination-interop';
 import { vaccinePackProductSchema } from './vaccine-pack';
 import { vaccinationNotGivenReasonSchema, vaccinationOrderItemKindSchema, vaccinationPackRefSchema } from './vaccination-order';
 
@@ -154,6 +155,8 @@ export const getVaccinationAdministerResponseSchema = z.object({
   warehouseId: z.string().uuid().nullable(),
   /** Lô còn dùng được của ĐÚNG sản phẩm đã chỉ định ở kho đang chọn, FEFO (lô đầu = gợi ý). */
   lots: z.array(vaccinationLotSchema),
+  /** Mục còn thiếu để gửi hệ thống tiêm chủng quốc gia (#353); `null` khi chưa bật liên thông. Thiếu vẫn tiêm được. */
+  interopMissing: z.array(vaccinationInteropMissingSchema).nullable(),
 });
 export type GetVaccinationAdministerResponse = z.infer<typeof getVaccinationAdministerResponseSchema>;
 

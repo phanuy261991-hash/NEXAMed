@@ -216,6 +216,9 @@ model Tenant {
   // Đơn đặt hàng NCC (docs/DECISIONS.md #298 giai đoạn 2).
   purchaseOrders              PurchaseOrder[]
   purchaseOrderLines          PurchaseOrderLine[]
+  vaccinationInteropCredentials VaccinationInteropCredential[]
+  patientImmunizationProfiles PatientImmunizationProfile[]
+  vaccinationSubmissions VaccinationSubmission[]
 
   @@map("tenant")
 }
@@ -1467,6 +1470,8 @@ model Patient {
   wallet              PatientWallet?
 
   // Đích của composite FK (tenant_id, id) từ appointment/encounter (S2-05, S3) sau này.
+  immunizationProfiles PatientImmunizationProfile[]
+
   @@unique([tenantId, id])
   @@unique([tenantId, patientCode])
   @@index([tenantId, legacyCode], map: "patient_tenant_id_legacy_code_idx")
@@ -4628,6 +4633,9 @@ model Vaccine {
   isActive              Boolean @default(true) @map("is_active")
   /// Dặn dò sau tiêm riêng của vắc-xin (#341 lát 4c) — in thêm dưới đoạn chung trên phiếu xác nhận sau tiêm.
   postVaccinationAdvice String? @map("post_vaccination_advice")
+  /// Liên thông tiêm chủng quốc gia (#353): tên gửi đi và kháng nguyên do phòng khám nhập.
+  interopName           String? @map("interop_name")
+  interopAntigen        String? @map("interop_antigen")
 
   // 8 cột bắt buộc
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -6072,6 +6080,8 @@ model Branch {
   interopDoctorFacilities    InteropDoctorFacility[]
   // Hàng chờ gửi đơn thuốc liên thông (#242 GĐ3) — theo chi nhánh của lượt khám.
   prescriptionSubmissions    PrescriptionSubmission[]
+  vaccinationInteropCredentials VaccinationInteropCredential[]
+  vaccinationSubmissions VaccinationSubmission[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, code])
@@ -6744,6 +6754,7 @@ model VaccinationRecord {
   vaccine      Vaccine                  @relation(fields: [tenantId, vaccineId], references: [tenantId, id])
   orderItem    VaccinationOrderItem?    @relation(fields: [tenantId, orderItemId], references: [tenantId, id])
   observations VaccinationObservation[]
+  submissions  VaccinationSubmission[]
 
   @@unique([tenantId, id])
   @@index([tenantId, patientId])
@@ -6782,4 +6793,97 @@ model VaccinationObservation {
 
   @@unique([tenantId, id])
   @@map("vaccination_observation")
+}
+
+// Tài khoản Hệ thống tiêm chủng quốc gia theo CHI NHÁNH (gói Nhi N9, docs/DECISIONS.md #353). Mật khẩu/token mã hoá; `verifiedAt` = lần đăng nhập thành công gần nhất với tài khoản hiện tại. Unique một phần theo chi nhánh ở migration.
+model VaccinationInteropCredential {
+  id       String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId String @map("tenant_id") @db.Uuid
+  branchId      String    @map("branch_id") @db.Uuid
+  facilityName  String    @map("facility_name")
+  username      String
+  passwordEnc   Bytes     @map("password_enc")
+  tokenEnc      Bytes?    @map("token_enc")
+  tokenIssuedAt DateTime? @map("token_issued_at") @db.Timestamptz(6)
+  verifiedAt    DateTime? @map("verified_at") @db.Timestamptz(6)
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  branch Branch @relation(fields: [tenantId, branchId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@map("vaccination_interop_credential")
+}
+
+// Thông tin tiêm chủng quốc gia của BỆNH NHÂN (#353), mỗi bệnh nhân một dòng chưa xoá, chung cả công ty. Nơi ở/số định danh/dân tộc/quốc tịch lấy ở `patient`.
+model PatientImmunizationProfile {
+  id       String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId String @map("tenant_id") @db.Uuid
+  patientId              String @map("patient_id") @db.Uuid
+  permanentAddress       Json   @default("{}") @map("permanent_address")
+  hometown               Json   @default("{}")
+  birthPlace             Json   @default("{}") @map("birth_place")
+  birthRegistrationPlace Json   @default("{}") @map("birth_registration_place")
+  fatherName             String? @map("father_name")
+  fatherBirthYear        Int?    @map("father_birth_year") @db.SmallInt
+  fatherNationalIdEnc    Bytes?  @map("father_national_id_enc")
+  motherName             String? @map("mother_name")
+  motherBirthYear        Int?    @map("mother_birth_year") @db.SmallInt
+  motherNationalIdEnc    Bytes?  @map("mother_national_id_enc")
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  patient Patient @relation(fields: [tenantId, patientId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@map("patient_immunization_profile")
+}
+
+// Hàng gửi mũi tiêm lên hệ thống quốc gia (#353), khuôn `PrescriptionSubmission`. THEO CHI NHÁNH đã tiêm; mỗi mũi còn hiệu lực một dòng, đính chính thì trỏ sang bản mới.
+model VaccinationSubmission {
+  id       String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId String @map("tenant_id") @db.Uuid
+  branchId       String    @map("branch_id") @db.Uuid
+  recordId       String    @map("record_id") @db.Uuid
+  administeredAt DateTime  @map("administered_at") @db.Timestamptz(6)
+  status         String    @default("PENDING")
+  attempts       Int       @default(0)
+  lastAttemptAt  DateTime? @map("last_attempt_at") @db.Timestamptz(6)
+  nextAttemptAt  DateTime? @map("next_attempt_at") @db.Timestamptz(6)
+  lockedUntil    DateTime? @map("locked_until") @db.Timestamptz(6)
+  lastHttpStatus Int?      @map("last_http_status")
+  errors         Json      @default("[]")
+  sentAt         DateTime? @map("sent_at") @db.Timestamptz(6)
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  branch Branch            @relation(fields: [tenantId, branchId], references: [tenantId, id])
+  record VaccinationRecord @relation(fields: [tenantId, recordId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@map("vaccination_submission")
 }

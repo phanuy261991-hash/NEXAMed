@@ -37,7 +37,7 @@ Danh mục, phân quyền và cấu hình áp dụng cho mọi nhóm trên.
 | KB | [Khám bệnh](#kb-khám-bệnh) | 11 | Bác sĩ |
 | KD | [Kê đơn thuốc](#kd-kê-đơn-thuốc) | 11 | Bác sĩ |
 | CL | [Cận lâm sàng](#cl-cận-lâm-sàng) | 10 | Bác sĩ, kỹ thuật viên |
-| TC | [Tiêm chủng](#tc-tiêm-chủng) | 10 | Bác sĩ, điều dưỡng |
+| TC | [Tiêm chủng](#tc-tiêm-chủng) | 11 | Bác sĩ, điều dưỡng |
 | TH | [Thu ngân](#th-thu-ngân) | 10 | Thu ngân |
 | SQ | [Sổ quỹ, thu chi, ví](#sq-sổ-quỹ-thu-chi-ví) | 6 | Thu ngân, quản lý |
 | KH | [Kho thuốc và vật tư](#kh-kho-thuốc-và-vật-tư) | 13 | Thủ kho |
@@ -48,7 +48,7 @@ Danh mục, phân quyền và cấu hình áp dụng cho mọi nhóm trên.
 | DM | [Danh mục](#dm-danh-mục) | 6 | Quản trị |
 | QT | [Quản trị và an toàn dữ liệu](#qt-quản-trị-và-an-toàn-dữ-liệu) | 13 | Quản trị |
 | HT | [Triển khai và nhiều công ty](#ht-triển-khai-và-nhiều-công-ty) | 4 | Kỹ thuật, nhà vận hành |
-| | **Tổng** | **152** | |
+| | **Tổng** | **153** | |
 
 Một "chức năng" ở đây là một việc người dùng làm trọn được, không phải một màn hình hay một nút.
 
@@ -197,7 +197,7 @@ Trong màn khám, mục Kê đơn thuốc
 | KD-07 | Kiểm soát liều | Theo cân nặng, tuổi, liều tối đa, có thể chặn ký | Công tắc |
 | KD-08 | Ký, in, sửa đơn đã ký | In mã vạch, sửa đơn phải tạo bản mới | |
 | KD-09 | Mã đơn chuẩn Bộ Y tế | Tự tách đơn thường, gây nghiện, hướng thần, Đông y | Cần khai mã cơ sở |
-| KD-10 | Liên thông đơn thuốc | Gửi đơn lên cổng, gửi lại khi lỗi (`/prescription-interop/submissions`). Mới thử với cổng giả lập, chưa thử cổng thật | Cần khai tài khoản liên thông |
+| KD-10 | Liên thông đơn thuốc | Gửi đơn lên cổng, gửi lại khi lỗi. Theo dõi ở menu Liên thông › Đơn thuốc (`/prescription-interop/submissions`). Mới thử với cổng giả lập, chưa thử cổng thật | Cần khai tài khoản liên thông |
 | KD-11 | Phiếu hướng dẫn dùng thuốc | In phiếu chữ lớn cho người nhà: từng thuốc uống buổi nào, bao nhiêu, mấy ngày, thuốc nào chỉ dùng khi cần. In ở màn khám sau khi ký đơn hoặc ở quầy sau khi phát thuốc | Công tắc |
 
 ### CL. Cận lâm sàng
@@ -233,6 +233,7 @@ Menu: Tiêm chủng › Hàng đợi tiêm (`/vaccination/queue`), Bán gói ti�
 | TC-08 | Sổ tiêm chủng | Mũi đã tiêm, mũi tiêm nơi khác, mũi kế tiếp, in sổ | |
 | TC-09 | Theo dõi sau tiêm | Đếm giờ theo dõi, ghi phản ứng, in phiếu xác nhận | |
 | TC-10 | Kế hoạch vắc-xin | Tính nhu cầu, trừ liều sắp hết hạn, đặt hàng, lập bảng dự toán | |
+| TC-11 | Liên thông tiêm chủng quốc gia | Tự gửi mũi đã ký lên hệ thống quốc gia, nhắc thông tin còn thiếu, gửi lại khi lỗi. Theo dõi ở menu Liên thông › Tiêm chủng (`/vaccination-interop/submissions`). Mới thử với máy chủ giả lập, chưa thử hệ thống thật | Công tắc, cần tài khoản do Sở Y tế cấp |
 
 ### TH. Thu ngân
 
@@ -352,7 +353,7 @@ Menu: Quản trị
 
 ### QT. Quản trị và an toàn dữ liệu
 
-Menu: Quản trị › Cấu hình hệ thống (`/admin/system-config`), Danh mục Tổ chức và Nhân sự, Mẫu in, Đơn thuốc liên thông, Nhật ký hoạt động
+Menu: Quản trị › Cấu hình hệ thống (`/admin/system-config`), Danh mục Tổ chức và Nhân sự, Mẫu in, Nhật ký hoạt động
 
 | Mã | Chức năng | Làm được gì | Điều kiện |
 |---|---|---|---|
@@ -404,6 +405,7 @@ Vị trí: Quản trị › Cấu hình hệ thống. Mỗi phòng khám tự ch
 | Bắt buộc quét đủ ống khi lấy mẫu | Tắt | CL-03 |
 | Dùng đối tác xét nghiệm | Tắt | CL-08, NC-05 |
 | Tự đặt lịch hẹn cho mũi tiêm | Tắt | TC-04 |
+| Liên thông tiêm chủng / gửi lên hệ thống quốc gia | Tắt / Tắt | TC-11 |
 | Trả hỗn hợp ví và tiền | Tắt | TH-03 |
 | Thanh toán sau | Tắt | TH-07 |
 | Yêu cầu mở ca trước khi thu tiền | Bật | TH-08 |
@@ -429,10 +431,11 @@ Hai thứ này khác nhau: **gói** áp cho cả công ty và là thứ tính ti
 
 ## 6. Giới hạn hiện tại
 
-**Có trong mã nguồn nhưng chưa có ở bản đã giao `0.10.3`:** BC-06 (báo cáo Tiêm chủng), TC-10 (kế hoạch vắc-xin), màn thu tiền mới có thu gộp và phím tắt (TH-01, TH-02), bệnh án in đúng mẫu Bộ Y tế (BN-09), phiếu hướng dẫn dùng thuốc (KD-11), tab "Tỷ lệ quay lại" (BC-04) và "Mùa bệnh" (BC-05), kiểu bảng danh sách mới.
+**Có trong mã nguồn nhưng chưa có ở bản đã giao `0.10.3`:** BC-06 (báo cáo Tiêm chủng), TC-10 (kế hoạch vắc-xin), TC-11 (liên thông tiêm chủng) và nhóm menu Liên thông, màn thu tiền mới có thu gộp và phím tắt (TH-01, TH-02), bệnh án in đúng mẫu Bộ Y tế (BN-09), phiếu hướng dẫn dùng thuốc (KD-11), tab "Tỷ lệ quay lại" (BC-04) và "Mùa bệnh" (BC-05), kiểu bảng danh sách mới.
 
 **Phần mềm chưa làm:**
 
+- Lấy lịch sử tiêm từ hệ thống tiêm chủng quốc gia về.
 - Bệnh nhân tự đặt lịch qua mạng, tự gửi SMS hoặc Zalo nhắc hẹn.
 - Tính chi trả BHYT, nối cổng giám định BHYT.
 - Chữ ký số có chứng thư (hiện ký bằng tài khoản đăng nhập).

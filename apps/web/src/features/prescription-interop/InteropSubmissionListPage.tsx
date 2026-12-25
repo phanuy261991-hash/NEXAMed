@@ -10,6 +10,7 @@ import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { DateInput } from '../../shared/ui/DateInput';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
+import { DialogShell, InfoRow } from '../../shared/ui/InfoDialog';
 import { ModalHeader } from '../../shared/ui/ModalHeader';
 import { PrescriptionKindChip } from '../../shared/ui/PrescriptionKindChip';
 import { PrescriptionNationalCode } from '../../shared/ui/PrescriptionNationalCode';
@@ -40,7 +41,7 @@ type Notice = { tone: 'success' | 'warning' | 'danger'; text: string };
  * trạng thái gửi (Chờ gửi/Đã gửi/Lỗi/Đính chính chưa gửi), "Gửi ngay", "Gửi lại", xem lỗi cổng nguyên văn. Bảng KHÔNG hiện tên bệnh nhân. Công tắc "Có liên thông" tắt thì trang không dùng được.
  */
 export function InteropSubmissionListPage() {
-  useBreadcrumb([{ label: 'Quản trị' }, { label: 'Đơn thuốc liên thông' }]);
+  useBreadcrumb([{ label: 'Liên thông' }, { label: 'Đơn thuốc' }]);
   const navigate = useNavigate();
   const statusQuery = usePrescriptionInteropStatusQuery();
   const enabled = statusQuery.data?.enabled === true;
@@ -77,7 +78,7 @@ export function InteropSubmissionListPage() {
   if (statusQuery.isSuccess && !enabled) {
     return (
       <div className="p-3">
-        <h1 className="sr-only">Đơn thuốc liên thông</h1>
+        <h1 className="sr-only">Liên thông đơn thuốc</h1>
         <EmptyState icon={Prohibit} title="Liên thông đơn thuốc đang tắt" description='Bật "Có liên thông" ở Cấu hình hệ thống, mục "Liên thông đơn thuốc", để đơn ký xong được xếp vào hàng chờ gửi.' />
       </div>
     );
@@ -152,7 +153,7 @@ export function InteropSubmissionListPage() {
 
   return (
     <div className="flex h-full flex-col gap-2.5 p-3">
-      <h1 className="sr-only">Đơn thuốc liên thông</h1>
+      <h1 className="sr-only">Liên thông đơn thuốc</h1>
 
       <div className="flex flex-shrink-0 flex-wrap items-center gap-2.5 px-1">
         <Combobox
@@ -235,23 +236,6 @@ export function InteropSubmissionListPage() {
           onRetry={() => act(errorDialog, 'retry')}
         />
       )}
-    </div>
-  );
-}
-
-function DialogShell({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4" role="dialog" aria-modal="true" aria-label={label}>
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg bg-white p-6 shadow-xl">{children}</div>
-    </div>
-  );
-}
-
-function InfoRow({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="grid grid-cols-[140px_1fr] border-b border-slate-100 py-2 text-sm last:border-b-0">
-      <dt className="text-slate-500">{label}</dt>
-      <dd className="font-semibold text-slate-900">{children}</dd>
     </div>
   );
 }

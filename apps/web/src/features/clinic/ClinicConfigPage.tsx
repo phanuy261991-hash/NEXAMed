@@ -30,6 +30,7 @@ import { WorkShiftPane } from './WorkShiftPane';
  * mục "Hiệu suất"). */
 const PrescriptionKindPane = lazy(() => import('./PrescriptionKindPane').then((m) => ({ default: m.PrescriptionKindPane })));
 const PrescriptionInteropPane = lazy(() => import('../prescription-interop/PrescriptionInteropPane').then((m) => ({ default: m.PrescriptionInteropPane })));
+const VaccinationInteropPane = lazy(() => import('../vaccination-interop/VaccinationInteropPane').then((m) => ({ default: m.VaccinationInteropPane })));
 const BusinessCodeTemplatePane = lazy(() =>
   import('./BusinessCodeTemplatePane').then((m) => ({ default: m.BusinessCodeTemplatePane })),
 );
@@ -88,6 +89,9 @@ const BRANCH_ITEM = { key: 'branches', label: 'Chi nhánh', icon: TreeStructure 
 /** Mục "Tiêm chủng" (docs/DECISIONS.md #341 mục 6) — thêm cuối pill "Cấu hình phòng khám" khi công ty bật gói Tiêm chủng. */
 const VACCINATION_ITEM = { key: 'vaccination', label: 'Tiêm chủng', icon: Syringe };
 
+/** Pill "Liên thông tiêm chủng" (docs/DECISIONS.md #353): ngay sau "Liên thông đơn thuốc", chỉ có khi công ty bật gói Tiêm chủng. */
+const VACCINATION_INTEROP_PILL: ConfigScreenPill = { key: 'vaccination-interop', label: 'Liên thông tiêm chủng' };
+
 /** Pill "Sao lưu dữ liệu" (docs/DECISIONS.md #217) — dựng động: chỉ thêm vào khi actor có quyền xem VÀ máy có container sao lưu. */
 const BACKUP_PILL: ConfigScreenPill = { key: 'backup', label: 'Sao lưu dữ liệu' };
 
@@ -130,7 +134,7 @@ export function ClinicConfigPage() {
         ? { ...pill, items: [pill.items[0]!, ...(canReadBranch ? [BRANCH_ITEM] : []), ...pill.items.slice(1), ...(vaccinationEnabled ? [VACCINATION_ITEM] : [])] }
         : pill,
     );
-    return [...(canConfigureClinic ? basePills : []), ...(showBackupPill ? [BACKUP_PILL] : []), ...(showSoftwareUpdatePill ? [SOFTWARE_UPDATE_PILL] : [])];
+    return [...(canConfigureClinic ? [...basePills, ...(vaccinationEnabled ? [VACCINATION_INTEROP_PILL] : [])] : []), ...(showBackupPill ? [BACKUP_PILL] : []), ...(showSoftwareUpdatePill ? [SOFTWARE_UPDATE_PILL] : [])];
   }, [canConfigureClinic, canReadBranch, vaccinationEnabled, showBackupPill, showSoftwareUpdatePill]);
 
   // Menu người dùng ("Cập nhật phần mềm") mở trang này, kể cả khi đã đang ở đây: chọn đúng pill được yêu cầu MỘT lần cho mỗi lượt điều hướng (không ghim, để người dùng vẫn đổi pill được).
@@ -205,6 +209,11 @@ export function ClinicConfigPage() {
       {activePillKey === 'prescription-interop' && (
         <Suspense fallback={null}>
           <PrescriptionInteropPane />
+        </Suspense>
+      )}
+      {activePillKey === 'vaccination-interop' && vaccinationEnabled && (
+        <Suspense fallback={null}>
+          <VaccinationInteropPane />
         </Suspense>
       )}
       {activePillKey === 'code-templates' && (

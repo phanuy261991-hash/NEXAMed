@@ -266,3 +266,12 @@ Migration `20261222100000_vaccine_estimate` (viết tay, forward-only). Câu 1 c
 - **`vaccine_estimate`** — `estimate_no` (loại mã `VACCINE_ESTIMATE`, unique theo công ty), `name` 1–200, `note` ≤ 1000, `status` `DRAFT`/`ORDERED` (`ORDERED` khi và chỉ khi có `ordered_at` + `ordered_by`), `period_from`/`period_to`, `slice_days`, `include_single`, `reserve_percent` 0–100.
 - **`vaccine_estimate_line`** — một dòng một sản phẩm (unique một phần theo `drug_id`): chụp lúc lập `slice_needs integer[]`, `reserve_quantity`, `stock_quantity` (tồn dùng kịp trước hạn = tồn − liều sẽ hết hạn trong kỳ), `incoming_quantity`, `unit_cost` (bigint, NULL = chưa có giá nhập); chỉ `order_quantity` sửa được khi còn `DRAFT`. Số lượng là liều.
 - Cả hai bảng đủ 8 cột bắt buộc, RLS `tenant_isolation`. Nhu cầu ở tab "Nhu cầu và đặt hàng" tính lúc đọc, không lưu.
+
+## Liên thông tiêm chủng quốc gia — `vaccination_interop_credential`, `patient_immunization_profile`, `vaccination_submission` (v2.26, `docs/DECISIONS.md` #353, 25/12/2026)
+
+Migration `20261225110000_vaccination_interop` (viết tay, forward-only). Cả ba bảng đủ 8 cột bắt buộc, RLS `tenant_isolation`.
+
+- **`vaccine`** thêm `interop_name` (1–150 ký tự), `interop_antigen` (1–255); NULL = chưa nhập, dùng chung công ty.
+- **`vaccination_interop_credential`** — tài khoản THEO CHI NHÁNH (FK 2 cột, unique một phần mỗi chi nhánh một dòng): `facility_name`, `username`, `password_enc`, `token_enc` + `token_issued_at` (cùng có hoặc cùng NULL), `verified_at`. Mật khẩu và token mã hoá AES-256-GCM.
+- **`patient_immunization_profile`** — thông tin bổ sung CHUNG CÔNG TY (unique một phần mỗi bệnh nhân một dòng): `permanent_address`, `hometown`, `birth_place`, `birth_registration_place` (jsonb); họ tên và năm sinh bố, mẹ; `father_national_id_enc`, `mother_national_id_enc` mã hoá.
+- **`vaccination_submission`** — hàng chờ gửi THEO CHI NHÁNH nơi tiêm, mỗi mũi còn hiệu lực một dòng (unique một phần `(tenant_id, record_id)`): `status` `PENDING`/`SENT`/`FAILED`/`AMENDED`, `attempts`, `next_attempt_at`, `locked_until`, `last_http_status`, `errors`, `sent_at` (có khi và chỉ khi `SENT` hoặc `AMENDED`). Trạng thái "Thiếu thông tin" tính lúc đọc, không lưu. Không lưu gói dữ liệu gửi đi.

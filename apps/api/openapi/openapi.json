@@ -58430,6 +58430,18 @@
                                   "null"
                                 ]
                               },
+                              "interopName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "interopAntigen": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
                               "source": {
                                 "type": "string",
                                 "enum": [
@@ -58601,6 +58613,8 @@
                               "name",
                               "disease",
                               "postVaccinationAdvice",
+                              "interopName",
+                              "interopAntigen",
                               "source",
                               "isActive",
                               "primaryDoseCount",
@@ -58758,6 +58772,20 @@
                       "null"
                     ],
                     "maxLength": 2000
+                  },
+                  "interopName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 150
+                  },
+                  "interopAntigen": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 255
                   }
                 },
                 "required": [
@@ -58792,6 +58820,18 @@
                           ]
                         },
                         "postVaccinationAdvice": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "interopName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "interopAntigen": {
                           "type": [
                             "string",
                             "null"
@@ -58968,6 +59008,8 @@
                         "name",
                         "disease",
                         "postVaccinationAdvice",
+                        "interopName",
+                        "interopAntigen",
                         "source",
                         "isActive",
                         "primaryDoseCount",
@@ -59168,6 +59210,20 @@
                     ],
                     "maxLength": 2000
                   },
+                  "interopName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 150
+                  },
+                  "interopAntigen": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 255
+                  },
                   "isActive": {
                     "type": "boolean"
                   }
@@ -59206,6 +59262,18 @@
                           ]
                         },
                         "postVaccinationAdvice": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "interopName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "interopAntigen": {
                           "type": [
                             "string",
                             "null"
@@ -59382,6 +59450,8 @@
                         "name",
                         "disease",
                         "postVaccinationAdvice",
+                        "interopName",
+                        "interopAntigen",
                         "source",
                         "isActive",
                         "primaryDoseCount",
@@ -59734,6 +59804,18 @@
                             "null"
                           ]
                         },
+                        "interopName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "interopAntigen": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "source": {
                           "type": "string",
                           "enum": [
@@ -59905,6 +59987,8 @@
                         "name",
                         "disease",
                         "postVaccinationAdvice",
+                        "interopName",
+                        "interopAntigen",
                         "source",
                         "isActive",
                         "primaryDoseCount",
@@ -60155,6 +60239,18 @@
                             "null"
                           ]
                         },
+                        "interopName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "interopAntigen": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "source": {
                           "type": "string",
                           "enum": [
@@ -60326,6 +60422,8 @@
                         "name",
                         "disease",
                         "postVaccinationAdvice",
+                        "interopName",
+                        "interopAntigen",
                         "source",
                         "isActive",
                         "primaryDoseCount",
@@ -60567,6 +60665,18 @@
                             "null"
                           ]
                         },
+                        "interopName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "interopAntigen": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "source": {
                           "type": "string",
                           "enum": [
@@ -60738,6 +60848,8 @@
                         "name",
                         "disease",
                         "postVaccinationAdvice",
+                        "interopName",
+                        "interopAntigen",
                         "source",
                         "isActive",
                         "primaryDoseCount",
@@ -72002,6 +72114,3094 @@
           },
           "422": {
             "description": "Chỉ cặp Bộ Y tế mới bật lại được (DRUG_INTERACTION_NOT_BYT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vaccination-interop/status": {
+      "get": {
+        "tags": [
+          "vaccination-interop"
+        ],
+        "summary": "Liên thông tiêm chủng quốc gia: có bật không (tự phục vụ)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "enabled": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "enabled"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vaccination-interop/settings": {
+      "get": {
+        "tags": [
+          "vaccination-interop"
+        ],
+        "summary": "Liên thông tiêm chủng quốc gia: công tắc và địa chỉ máy chủ, chung cả công ty",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "enabled": {
+                          "type": "boolean"
+                        },
+                        "sendEnabled": {
+                          "type": "boolean"
+                        },
+                        "gatewayUrl": {
+                          "type": "string"
+                        },
+                        "canEnableSend": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "enabled",
+                        "sendEnabled",
+                        "gatewayUrl",
+                        "canEnableSend"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền clinic_config.read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Chưa bật gói Tiêm chủng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "vaccination-interop"
+        ],
+        "summary": "Liên thông tiêm chủng quốc gia: sửa cấu hình; đổi địa chỉ thì tắt gửi và phải kiểm tra kết nối lại",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "sendEnabled": {
+                    "type": "boolean"
+                  },
+                  "gatewayUrl": {
+                    "type": "string",
+                    "maxLength": 300,
+                    "format": "uri"
+                  }
+                },
+                "required": [
+                  "enabled",
+                  "sendEnabled",
+                  "gatewayUrl"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "enabled": {
+                          "type": "boolean"
+                        },
+                        "sendEnabled": {
+                          "type": "boolean"
+                        },
+                        "gatewayUrl": {
+                          "type": "string"
+                        },
+                        "canEnableSend": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "enabled",
+                        "sendEnabled",
+                        "gatewayUrl",
+                        "canEnableSend"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền clinic_config.update",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Chưa bật gói Tiêm chủng, hoặc chưa có tài khoản nào kết nối thành công (VACCINATION_INTEROP_SEND_LOCKED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vaccination-interop/accounts": {
+      "get": {
+        "tags": [
+          "vaccination-interop"
+        ],
+        "summary": "Liên thông tiêm chủng quốc gia: tài khoản của từng chi nhánh (không trả mật khẩu)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "branchId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "branchName": {
+                                "type": "string"
+                              },
+                              "isDefault": {
+                                "type": "boolean"
+                              },
+                              "facilityName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "username": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "hasPassword": {
+                                "type": "boolean"
+                              },
+                              "verifiedAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "branchId",
+                              "branchName",
+                              "isDefault",
+                              "facilityName",
+                              "username",
+                              "hasPassword",
+                              "verifiedAt"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền clinic_config.read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Chưa bật gói Tiêm chủng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vaccination-interop/accounts/{branchId}": {
+      "put": {
+        "tags": [
+          "vaccination-interop"
+        ],
+        "summary": "Liên thông tiêm chủng quốc gia: lưu tài khoản của một chi nhánh",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "branchId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "facilityName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255
+                  },
+                  "username": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "facilityName",
+                  "username"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "branchId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "branchName": {
+                                "type": "string"
+                              },
+                              "isDefault": {
+                                "type": "boolean"
+                              },
+                              "facilityName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "username": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "hasPassword": {
+                                "type": "boolean"
+                              },
+                              "verifiedAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "branchId",
+                              "branchName",
+                              "isDefault",
+                              "facilityName",
+                              "username",
+                              "hasPassword",
+                              "verifiedAt"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền clinic_config.update",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy chi nhánh",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Chưa bật gói Tiêm chủng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lần đầu chưa nhập mật khẩu (VACCINATION_INTEROP_PASSWORD_REQUIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vaccination-interop/accounts/{branchId}/test": {
+      "post": {
+        "tags": [
+          "vaccination-interop"
+        ],
+        "summary": "Liên thông tiêm chủng quốc gia: \"Kiểm tra kết nối\", kết quả nằm ở outcome",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "branchId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "outcome": {
+                          "type": "string",
+                          "enum": [
+                            "OK",
+                            "REJECTED",
+                            "UNREACHABLE",
+                            "NOT_CONFIGURED"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "errors": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "outcome",
+                        "message",
+                        "errors"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền clinic_config.update",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy chi nhánh",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Chưa bật gói Tiêm chủng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vaccination-interop/submissions": {
+      "get": {
+        "tags": [
+          "vaccination-interop"
+        ],
+        "summary": "Liên thông tiêm chủng quốc gia: mũi tiêm gửi của chi nhánh đang làm việc, tối đa 93 ngày",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "NEEDS_INFO",
+                "PENDING",
+                "FAILED",
+                "SENT",
+                "AMENDED"
+              ]
+            },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "required": false,
+            "name": "search",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "dateFrom",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "dateTo",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 30
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "administeredAt": {
+                                "type": "string"
+                              },
+                              "patient": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "fullName": {
+                                    "type": "string"
+                                  },
+                                  "patientCode": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "fullName",
+                                  "patientCode"
+                                ]
+                              },
+                              "vaccineName": {
+                                "type": "string"
+                              },
+                              "doseNo": {
+                                "type": "integer"
+                              },
+                              "batchNo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "NEEDS_INFO",
+                                  "PENDING",
+                                  "FAILED",
+                                  "SENT",
+                                  "AMENDED"
+                                ]
+                              },
+                              "attempts": {
+                                "type": "integer"
+                              },
+                              "lastAttemptAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "nextAttemptAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "sentAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "errors": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "missing": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "code": {
+                                      "type": "string"
+                                    },
+                                    "scope": {
+                                      "type": "string",
+                                      "enum": [
+                                        "PATIENT",
+                                        "VACCINE"
+                                      ]
+                                    },
+                                    "message": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "code",
+                                    "scope",
+                                    "message"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "administeredAt",
+                              "patient",
+                              "vaccineName",
+                              "doseNo",
+                              "batchNo",
+                              "status",
+                              "attempts",
+                              "lastAttemptAt",
+                              "nextAttemptAt",
+                              "sentAt",
+                              "errors",
+                              "missing"
+                            ]
+                          }
+                        },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "counts": {
+                          "type": "object",
+                          "properties": {
+                            "ALL": {
+                              "type": "integer"
+                            },
+                            "NEEDS_INFO": {
+                              "type": "integer"
+                            },
+                            "PENDING": {
+                              "type": "integer"
+                            },
+                            "FAILED": {
+                              "type": "integer"
+                            },
+                            "SENT": {
+                              "type": "integer"
+                            },
+                            "AMENDED": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "ALL",
+                            "NEEDS_INFO",
+                            "PENDING",
+                            "FAILED",
+                            "SENT",
+                            "AMENDED"
+                          ]
+                        },
+                        "sendEnabled": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "items",
+                        "total",
+                        "counts",
+                        "sendEnabled"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền vaccination.record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Chưa bật gói Tiêm chủng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vaccination-interop/submissions/{id}/send": {
+      "post": {
+        "tags": [
+          "vaccination-interop"
+        ],
+        "summary": "Liên thông tiêm chủng quốc gia: \"Gửi ngay\" / \"Gửi lại\" một mũi",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "row": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "administeredAt": {
+                              "type": "string"
+                            },
+                            "patient": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "fullName": {
+                                  "type": "string"
+                                },
+                                "patientCode": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "fullName",
+                                "patientCode"
+                              ]
+                            },
+                            "vaccineName": {
+                              "type": "string"
+                            },
+                            "doseNo": {
+                              "type": "integer"
+                            },
+                            "batchNo": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "NEEDS_INFO",
+                                "PENDING",
+                                "FAILED",
+                                "SENT",
+                                "AMENDED"
+                              ]
+                            },
+                            "attempts": {
+                              "type": "integer"
+                            },
+                            "lastAttemptAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "nextAttemptAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "sentAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "errors": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "missing": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "code": {
+                                    "type": "string"
+                                  },
+                                  "scope": {
+                                    "type": "string",
+                                    "enum": [
+                                      "PATIENT",
+                                      "VACCINE"
+                                    ]
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "code",
+                                  "scope",
+                                  "message"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "administeredAt",
+                            "patient",
+                            "vaccineName",
+                            "doseNo",
+                            "batchNo",
+                            "status",
+                            "attempts",
+                            "lastAttemptAt",
+                            "nextAttemptAt",
+                            "sentAt",
+                            "errors",
+                            "missing"
+                          ]
+                        },
+                        "outcome": {
+                          "type": "string",
+                          "enum": [
+                            "SENT",
+                            "REJECTED",
+                            "UNREACHABLE",
+                            "NOT_CONFIGURED",
+                            "NOT_READY"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "row",
+                        "outcome",
+                        "message"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền vaccination.record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy mũi tiêm ở chi nhánh này",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Chưa bật gửi (VACCINATION_INTEROP_SEND_DISABLED), mũi đã gửi hoặc đang được gửi (VACCINATION_SUBMISSION_NOT_SENDABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patients/{patientId}/immunization-profile": {
+      "get": {
+        "tags": [
+          "patient"
+        ],
+        "summary": "Thông tin tiêm chủng quốc gia của bệnh nhân (#353), chung cả công ty",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "patientId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "patientId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "patientVersion": {
+                          "type": "integer"
+                        },
+                        "profileVersion": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "nationalId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "ethnicity": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "nationality": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "current": {
+                          "type": "object",
+                          "properties": {
+                            "provinceCode": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "wardCode": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "detail": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "provinceCode",
+                            "wardCode",
+                            "detail"
+                          ]
+                        },
+                        "permanent": {
+                          "type": "object",
+                          "properties": {
+                            "sameAsCurrent": {
+                              "type": "boolean"
+                            },
+                            "provinceCode": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 20
+                            },
+                            "wardCode": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 20
+                            },
+                            "detail": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 500
+                            }
+                          },
+                          "required": [
+                            "sameAsCurrent",
+                            "provinceCode",
+                            "wardCode",
+                            "detail"
+                          ]
+                        },
+                        "hometown": {
+                          "type": "object",
+                          "properties": {
+                            "sameAsCurrent": {
+                              "type": "boolean"
+                            },
+                            "provinceCode": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 20
+                            },
+                            "wardCode": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 20
+                            },
+                            "detail": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 500
+                            }
+                          },
+                          "required": [
+                            "sameAsCurrent",
+                            "provinceCode",
+                            "wardCode",
+                            "detail"
+                          ]
+                        },
+                        "birth": {
+                          "type": "object",
+                          "properties": {
+                            "sameAsCurrent": {
+                              "type": "boolean"
+                            },
+                            "provinceCode": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 20
+                            },
+                            "wardCode": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 20
+                            },
+                            "detail": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 500
+                            }
+                          },
+                          "required": [
+                            "sameAsCurrent",
+                            "provinceCode",
+                            "wardCode",
+                            "detail"
+                          ]
+                        },
+                        "birthRegistration": {
+                          "type": "object",
+                          "properties": {
+                            "sameAsCurrent": {
+                              "type": "boolean"
+                            },
+                            "provinceCode": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 20
+                            },
+                            "wardCode": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 20
+                            },
+                            "detail": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 500
+                            }
+                          },
+                          "required": [
+                            "sameAsCurrent",
+                            "provinceCode",
+                            "wardCode",
+                            "detail"
+                          ]
+                        },
+                        "father": {
+                          "type": "object",
+                          "properties": {
+                            "fullName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 255
+                            },
+                            "birthYear": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "minimum": 1900,
+                              "maximum": 2100
+                            },
+                            "nationalId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "pattern": "^[A-Za-z0-9]{9,15}$"
+                            }
+                          },
+                          "required": [
+                            "fullName",
+                            "birthYear",
+                            "nationalId"
+                          ]
+                        },
+                        "mother": {
+                          "type": "object",
+                          "properties": {
+                            "fullName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 255
+                            },
+                            "birthYear": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "minimum": 1900,
+                              "maximum": 2100
+                            },
+                            "nationalId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "pattern": "^[A-Za-z0-9]{9,15}$"
+                            }
+                          },
+                          "required": [
+                            "fullName",
+                            "birthYear",
+                            "nationalId"
+                          ]
+                        },
+                        "missing": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string"
+                              },
+                              "scope": {
+                                "type": "string",
+                                "enum": [
+                                  "PATIENT",
+                                  "VACCINE"
+                                ]
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "scope",
+                              "message"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "patientId",
+                        "patientVersion",
+                        "profileVersion",
+                        "nationalId",
+                        "ethnicity",
+                        "nationality",
+                        "current",
+                        "permanent",
+                        "hometown",
+                        "birth",
+                        "birthRegistration",
+                        "father",
+                        "mother",
+                        "missing"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền patient.read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy bệnh nhân",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Chưa bật liên thông tiêm chủng (VACCINATION_INTEROP_DISABLED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "patient"
+        ],
+        "summary": "Lưu thông tin tiêm chủng quốc gia; số định danh, dân tộc, quốc tịch ghi vào hồ sơ bệnh nhân",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "patientId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "patientVersion": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
+                  },
+                  "profileVersion": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0
+                  },
+                  "nationalId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "pattern": "^[A-Za-z0-9]{9,12}$"
+                  },
+                  "ethnicity": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1,
+                    "maxLength": 50
+                  },
+                  "nationality": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1,
+                    "maxLength": 50
+                  },
+                  "permanent": {
+                    "type": "object",
+                    "properties": {
+                      "sameAsCurrent": {
+                        "type": "boolean"
+                      },
+                      "provinceCode": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "maxLength": 20
+                      },
+                      "wardCode": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "maxLength": 20
+                      },
+                      "detail": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "maxLength": 500
+                      }
+                    },
+                    "required": [
+                      "sameAsCurrent",
+                      "provinceCode",
+                      "wardCode",
+                      "detail"
+                    ]
+                  },
+                  "hometown": {
+                    "type": "object",
+                    "properties": {
+                      "sameAsCurrent": {
+                        "type": "boolean"
+                      },
+                      "provinceCode": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "maxLength": 20
+                      },
+                      "wardCode": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "maxLength": 20
+                      },
+                      "detail": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "maxLength": 500
+                      }
+                    },
+                    "required": [
+                      "sameAsCurrent",
+                      "provinceCode",
+                      "wardCode",
+                      "detail"
+                    ]
+                  },
+                  "birth": {
+                    "type": "object",
+                    "properties": {
+                      "sameAsCurrent": {
+                        "type": "boolean"
+                      },
+                      "provinceCode": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "maxLength": 20
+                      },
+                      "wardCode": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "maxLength": 20
+                      },
+                      "detail": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "maxLength": 500
+                      }
+                    },
+                    "required": [
+                      "sameAsCurrent",
+                      "provinceCode",
+                      "wardCode",
+                      "detail"
+                    ]
+                  },
+                  "birthRegistration": {
+                    "type": "object",
+                    "properties": {
+                      "sameAsCurrent": {
+                        "type": "boolean"
+                      },
+                      "provinceCode": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "maxLength": 20
+                      },
+                      "wardCode": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "maxLength": 20
+                      },
+                      "detail": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "maxLength": 500
+                      }
+                    },
+                    "required": [
+                      "sameAsCurrent",
+                      "provinceCode",
+                      "wardCode",
+                      "detail"
+                    ]
+                  },
+                  "father": {
+                    "type": "object",
+                    "properties": {
+                      "fullName": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "maxLength": 255
+                      },
+                      "birthYear": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "minimum": 1900,
+                        "maximum": 2100
+                      },
+                      "nationalId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "pattern": "^[A-Za-z0-9]{9,15}$"
+                      }
+                    },
+                    "required": [
+                      "fullName",
+                      "birthYear",
+                      "nationalId"
+                    ]
+                  },
+                  "mother": {
+                    "type": "object",
+                    "properties": {
+                      "fullName": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "maxLength": 255
+                      },
+                      "birthYear": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "minimum": 1900,
+                        "maximum": 2100
+                      },
+                      "nationalId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "pattern": "^[A-Za-z0-9]{9,15}$"
+                      }
+                    },
+                    "required": [
+                      "fullName",
+                      "birthYear",
+                      "nationalId"
+                    ]
+                  }
+                },
+                "required": [
+                  "patientVersion",
+                  "profileVersion",
+                  "nationalId",
+                  "ethnicity",
+                  "nationality",
+                  "permanent",
+                  "hometown",
+                  "birth",
+                  "birthRegistration",
+                  "father",
+                  "mother"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "patientId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "patientVersion": {
+                          "type": "integer"
+                        },
+                        "profileVersion": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "nationalId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "ethnicity": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "nationality": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "current": {
+                          "type": "object",
+                          "properties": {
+                            "provinceCode": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "wardCode": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "detail": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "provinceCode",
+                            "wardCode",
+                            "detail"
+                          ]
+                        },
+                        "permanent": {
+                          "type": "object",
+                          "properties": {
+                            "sameAsCurrent": {
+                              "type": "boolean"
+                            },
+                            "provinceCode": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 20
+                            },
+                            "wardCode": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 20
+                            },
+                            "detail": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 500
+                            }
+                          },
+                          "required": [
+                            "sameAsCurrent",
+                            "provinceCode",
+                            "wardCode",
+                            "detail"
+                          ]
+                        },
+                        "hometown": {
+                          "type": "object",
+                          "properties": {
+                            "sameAsCurrent": {
+                              "type": "boolean"
+                            },
+                            "provinceCode": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 20
+                            },
+                            "wardCode": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 20
+                            },
+                            "detail": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 500
+                            }
+                          },
+                          "required": [
+                            "sameAsCurrent",
+                            "provinceCode",
+                            "wardCode",
+                            "detail"
+                          ]
+                        },
+                        "birth": {
+                          "type": "object",
+                          "properties": {
+                            "sameAsCurrent": {
+                              "type": "boolean"
+                            },
+                            "provinceCode": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 20
+                            },
+                            "wardCode": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 20
+                            },
+                            "detail": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 500
+                            }
+                          },
+                          "required": [
+                            "sameAsCurrent",
+                            "provinceCode",
+                            "wardCode",
+                            "detail"
+                          ]
+                        },
+                        "birthRegistration": {
+                          "type": "object",
+                          "properties": {
+                            "sameAsCurrent": {
+                              "type": "boolean"
+                            },
+                            "provinceCode": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 20
+                            },
+                            "wardCode": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 20
+                            },
+                            "detail": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 500
+                            }
+                          },
+                          "required": [
+                            "sameAsCurrent",
+                            "provinceCode",
+                            "wardCode",
+                            "detail"
+                          ]
+                        },
+                        "father": {
+                          "type": "object",
+                          "properties": {
+                            "fullName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 255
+                            },
+                            "birthYear": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "minimum": 1900,
+                              "maximum": 2100
+                            },
+                            "nationalId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "pattern": "^[A-Za-z0-9]{9,15}$"
+                            }
+                          },
+                          "required": [
+                            "fullName",
+                            "birthYear",
+                            "nationalId"
+                          ]
+                        },
+                        "mother": {
+                          "type": "object",
+                          "properties": {
+                            "fullName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 255
+                            },
+                            "birthYear": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "minimum": 1900,
+                              "maximum": 2100
+                            },
+                            "nationalId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "pattern": "^[A-Za-z0-9]{9,15}$"
+                            }
+                          },
+                          "required": [
+                            "fullName",
+                            "birthYear",
+                            "nationalId"
+                          ]
+                        },
+                        "missing": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string"
+                              },
+                              "scope": {
+                                "type": "string",
+                                "enum": [
+                                  "PATIENT",
+                                  "VACCINE"
+                                ]
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "scope",
+                              "message"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "patientId",
+                        "patientVersion",
+                        "profileVersion",
+                        "nationalId",
+                        "ethnicity",
+                        "nationality",
+                        "current",
+                        "permanent",
+                        "hometown",
+                        "birth",
+                        "birthRegistration",
+                        "father",
+                        "mother",
+                        "missing"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền patient.update hoặc vaccination.record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy bệnh nhân",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Chưa bật liên thông, hồ sơ đã gộp, trùng số định danh, hoặc người khác vừa sửa",
             "content": {
               "application/json": {
                 "schema": {
@@ -202614,6 +205814,35 @@
                               "quantityOnHand"
                             ]
                           }
+                        },
+                        "interopMissing": {
+                          "type": [
+                            "array",
+                            "null"
+                          ],
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string"
+                              },
+                              "scope": {
+                                "type": "string",
+                                "enum": [
+                                  "PATIENT",
+                                  "VACCINE"
+                                ]
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "scope",
+                              "message"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -202624,7 +205853,8 @@
                         "session",
                         "warehouses",
                         "warehouseId",
-                        "lots"
+                        "lots",
+                        "interopMissing"
                       ]
                     },
                     "meta": {

@@ -83,9 +83,10 @@ Nguồn: tài liệu chức năng phần mềm nhi khoa + Z-score do chủ dự 
 - **Dữ liệu còn phải đối chiếu**: nhiều trường bắt buộc có thể chưa có trong hồ sơ, gồm mã tỉnh/xã của nơi sinh, nơi khai sinh, quê quán, thường trú, nơi ở hiện tại; số định danh của trẻ; kháng nguyên của vắc-xin. Họ tên bố và mẹ trùng với phần cần thêm ở N5.
 - Cách làm: qua port, theo khuôn hàng chờ gửi của liên thông đơn thuốc (gửi nền, gửi lại khi lỗi, màn theo dõi); mất Internet thì vẫn tiêm và gửi sau. Mũi tiêm theo chi nhánh nơi thực hiện; tài khoản nhiều khả năng theo từng chi nhánh.
 - **Chủ dự án chốt (24/12/2026)**: làm sau; dựng sẵn khung kết nối, khách có tài khoản thì tự nhập vào là kết nối, giống liên thông đơn thuốc.
+- **Khung đã xong 25/12/2026 (#353)**, mới thử với máy chủ giả. Còn lại: thử thật khi có tài khoản và tài liệu API.
 - Câu mở: có lấy lịch sử tiêm từ hệ thống quốc gia về không (tài liệu công khai chưa mô tả).
 
-**Thứ tự đề xuất cho phần còn lại (chủ dự án chỉnh được)**: N5 (xong) → N8 (xong) → N7 (xong) → N9.
+**Thứ tự đề xuất cho phần còn lại (chủ dự án chỉnh được)**: N5 (xong) → N8 (xong) → N7 (xong) → N9 (khung xong, chờ tài khoản thật).
 
 **Đã nêu nhưng CHƯA đưa vào kế hoạch** (chờ chủ dự án): nhắc lịch Zalo/SMS (v1.1 sau pilot 4 tuần, `NotificationPort` đang no-op); LIS/PACS (ngoài v1, chỉ có DICOM tuỳ chọn).
 

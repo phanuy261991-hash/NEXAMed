@@ -32,6 +32,16 @@ const optionalText = (max: number) =>
     .nullish()
     .transform((v) => (v ? v : null));
 
+/** Hai ô liên thông: vắng khoá = giữ nguyên (màn không hiện hai ô khi chưa bật liên thông), rỗng = xoá. */
+const interopText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .nullable()
+    .optional()
+    .transform((v) => (v === undefined ? undefined : v || null));
+
 export const vaccineDoseInputSchema = z.object({
   doseNo: z.number().int().min(1).max(MAX_VACCINE_DOSES),
   isBooster: z.boolean().default(false),
@@ -83,10 +93,16 @@ const vaccineNameSchema = z.string().trim().min(1, 'Nhập tên vắc-xin.').max
 /** Dặn dò sau tiêm riêng của vắc-xin (#341 lát 4c) — in thêm dưới đoạn chung trên phiếu xác nhận sau tiêm. */
 export const VACCINE_ADVICE_MAX = 2000;
 
+/** Liên thông tiêm chủng quốc gia (#353): phòng khám tự nhập theo tài liệu Sở Y tế, phần mềm không đoán. Độ dài theo Quyết định 96/QĐ-PB. */
+export const VACCINE_INTEROP_NAME_MAX = 150;
+export const VACCINE_INTEROP_ANTIGEN_MAX = 255;
+
 export const createVaccineRequestSchema = z.object({
   name: vaccineNameSchema,
   disease: optionalText(VACCINE_DISEASE_MAX),
   postVaccinationAdvice: optionalText(VACCINE_ADVICE_MAX),
+  interopName: interopText(VACCINE_INTEROP_NAME_MAX),
+  interopAntigen: interopText(VACCINE_INTEROP_ANTIGEN_MAX),
 });
 export type CreateVaccineRequest = z.infer<typeof createVaccineRequestSchema>;
 
@@ -95,6 +111,8 @@ export const updateVaccineRequestSchema = z.object({
   name: vaccineNameSchema,
   disease: optionalText(VACCINE_DISEASE_MAX),
   postVaccinationAdvice: optionalText(VACCINE_ADVICE_MAX),
+  interopName: interopText(VACCINE_INTEROP_NAME_MAX),
+  interopAntigen: interopText(VACCINE_INTEROP_ANTIGEN_MAX),
   isActive: z.boolean(),
 });
 export type UpdateVaccineRequest = z.infer<typeof updateVaccineRequestSchema>;
@@ -129,6 +147,8 @@ export const vaccineItemSchema = z.object({
   name: z.string(),
   disease: z.string().nullable(),
   postVaccinationAdvice: z.string().nullable(),
+  interopName: z.string().nullable(),
+  interopAntigen: z.string().nullable(),
   source: vaccineSourceSchema,
   isActive: z.boolean(),
   /** Số mũi cơ bản và nhắc lại — suy ra từ lịch. */

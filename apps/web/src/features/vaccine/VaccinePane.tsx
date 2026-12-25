@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { MagnifyingGlass, Plus, Prohibit, Syringe } from '@phosphor-icons/react';
-import type { VaccineItem, VaccineProductItem } from '@nexamed/shared';
+import type { UpdateVaccineRequest, VaccineItem, VaccineProductItem } from '@nexamed/shared';
 import { EMPTY_LIST } from '../../shared/empty-list';
 import { useSaveAttempt } from '../../shared/hooks/useSaveAttempt';
 import { Button } from '../../shared/ui/Button';
@@ -19,6 +19,8 @@ import { describeSaveError } from '../../shared/api/save-error';
 import { useHasPermission } from '../auth/usePermission';
 import { useProductNameLookup } from './useProductNameLookup';
 import { VaccineFormModal } from './VaccineFormModal';
+import { useVaccinationInteropEnabled } from '../vaccination-interop/vaccination-interop.queries';
+import { VaccineInteropFields, vaccineInteropToRequest } from './VaccineInteropFields';
 import { VaccineProductDialog } from './VaccineProductDialog';
 import { VaccineScheduleEditor } from './VaccineScheduleEditor';
 import { VACCINE_ADVICE_MAX, VACCINE_DISEASE_MAX, VACCINE_NAME_MAX, formatDoseCount, vaccineInputClassName } from './vaccine-form';
@@ -128,7 +130,7 @@ function VaccineDetail({ vaccine, canManage, takenDrugIds, onReload }: { vaccine
   const updateMutation = useUpdateVaccineMutation();
   const replaceMutation = useReplaceVaccineDosesMutation();
   // Khoá theo NỘI DUNG đã lưu: lưu khối "Vắc-xin" (version tăng) không làm bảng lịch đang nhập dở bị nạp lại, và ngược lại.
-  const headerKey = `${vaccine.id}|${vaccine.name}|${vaccine.disease ?? ''}|${vaccine.postVaccinationAdvice ?? ''}|${vaccine.isActive}`;
+  const headerKey = `${vaccine.id}|${vaccine.name}|${vaccine.disease ?? ''}|${vaccine.postVaccinationAdvice ?? ''}|${vaccine.isActive}|${vaccine.interopName ?? ''}|${vaccine.interopAntigen ?? ''}`;
   const scheduleKey = `${vaccine.id}|${vaccine.doses.map((d) => d.id).join(',')}`;
 
   return (
@@ -150,21 +152,24 @@ function VaccineIdentitySection({
   vaccine: VaccineItem;
   canManage: boolean;
   saving: boolean;
-  onSave: (body: { version: number; name: string; disease: string | null; postVaccinationAdvice: string | null; isActive: boolean }) => Promise<unknown>;
+  onSave: (body: UpdateVaccineRequest) => Promise<unknown>;
   onReload: () => void;
 }) {
   const [name, setName] = useState(vaccine.name);
   const [disease, setDisease] = useState(vaccine.disease ?? '');
   const [advice, setAdvice] = useState(vaccine.postVaccinationAdvice ?? '');
   const [isActive, setIsActive] = useState(vaccine.isActive);
+  const interopEnabled = useVaccinationInteropEnabled();
+  const [interop, setInterop] = useState({ name: vaccine.interopName ?? '', antigen: vaccine.interopAntigen ?? '' });
+  const interopDirty = interopEnabled && (interop.name.trim() !== (vaccine.interopName ?? '') || interop.antigen.trim() !== (vaccine.interopAntigen ?? ''));
   const { saveError, run } = useSaveAttempt();
-  const dirty = name.trim() !== vaccine.name || disease.trim() !== (vaccine.disease ?? '') || advice.trim() !== (vaccine.postVaccinationAdvice ?? '') || isActive !== vaccine.isActive;
+  const dirty = interopDirty || name.trim() !== vaccine.name || disease.trim() !== (vaccine.disease ?? '') || advice.trim() !== (vaccine.postVaccinationAdvice ?? '') || isActive !== vaccine.isActive;
   const invalid = name.trim() === '';
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!dirty || invalid) return;
-    await run(() => onSave({ version: vaccine.version, name: name.trim(), disease: disease.trim() === '' ? null : disease.trim(), postVaccinationAdvice: advice.trim() === '' ? null : advice.trim(), isActive }));
+    await run(() => onSave({ version: vaccine.version, name: name.trim(), disease: disease.trim() === '' ? null : disease.trim(), postVaccinationAdvice: advice.trim() === '' ? null : advice.trim(), isActive, ...vaccineInteropToRequest(interopEnabled ? interop : null) }));
   }
 
   return (
@@ -194,6 +199,11 @@ function VaccineIdentitySection({
             <textarea id="vaccine-detail-advice" rows={2} maxLength={VACCINE_ADVICE_MAX} disabled={!canManage} value={advice} onChange={(e) => setAdvice(e.target.value)} placeholder="In thêm dưới dặn dò chung trên phiếu xác nhận sau tiêm" className={vaccineInputClassName} />
           </div>
         </div>
+        {interopEnabled && (
+          <div className="mt-4">
+            <VaccineInteropFields idPrefix="vaccine-detail" value={interop} onChange={setInterop} disabled={!canManage} wide />
+          </div>
+        )}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
           <label className="flex items-center gap-2 text-sm font-semibold text-slate-800">
             <ToggleSwitch checked={isActive} onChange={setIsActive} label="Đang dùng" disabled={!canManage} />

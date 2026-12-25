@@ -23,6 +23,7 @@ import type {
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
 import type { RequestMeta } from '../../common/request-meta';
+import { VaccinationSubmissionService } from '../vaccination-interop/vaccination-submission.service';
 import { productOf, vnDate } from './vaccination-order.helpers';
 import { VaccinationRecordRepository, type VaccinationRecordCopy, type VaccinationRecordRow } from './vaccination-record.repository';
 import { observationOf } from './vaccination-watch.service';
@@ -50,6 +51,7 @@ export class VaccinationBookService {
   constructor(
     private readonly unitOfWork: UnitOfWorkService,
     private readonly records: VaccinationRecordRepository,
+    private readonly interop: VaccinationSubmissionService,
     @Inject(CLINIC_CONFIG_READER_PORT) private readonly clinicConfig: ClinicConfigReaderPort,
   ) {}
 
@@ -131,6 +133,8 @@ export class VaccinationBookService {
           supersedesId: old.id,
           amendmentReason: dto.reason,
         });
+        // Mũi đã xếp hàng gửi lên hệ thống quốc gia (#353) trỏ sang bản mới; mũi nơi khác không có dòng nào nên không ảnh hưởng.
+        await this.interop.syncAfterAmend(tx, ctx.tenantId, ctx.actorId, old.id, { recordId: created.id, administeredAt: copy.administeredAt as Date });
         const obs = old.observations[0];
         if (obs) {
           await this.records.supersedeObservation(tx, ctx.tenantId, obs.id, ctx.actorId);

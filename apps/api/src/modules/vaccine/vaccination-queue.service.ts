@@ -33,6 +33,7 @@ import { WarehouseRepository } from '../drug/warehouse.repository';
 import { InventoryBatchRepository } from '../inventory/inventory-batch.repository';
 import { StockIssueService } from '../inventory/stock-issue.service';
 import { PatientAllergenRepository } from '../patient/patient-allergen.repository';
+import { VaccinationSubmissionService } from '../vaccination-interop/vaccination-submission.service';
 import { productOf } from './vaccination-order.helpers';
 import { VaccinationQueueRepository, type VaccinationQueueItemRow, type VaccinationSessionRow } from './vaccination-queue.repository';
 import { VaccinePackRepository } from './vaccine-pack.repository';
@@ -78,6 +79,7 @@ export class VaccinationQueueService {
     private readonly batches: InventoryBatchRepository,
     private readonly stockIssues: StockIssueService,
     private readonly allergens: PatientAllergenRepository,
+    private readonly interop: VaccinationSubmissionService,
     @Inject(DOCTOR_DIRECTORY_PORT) private readonly doctorDirectory: DoctorDirectoryPort,
     @Inject(CLINIC_CONFIG_READER_PORT) private readonly clinicConfig: ClinicConfigReaderPort,
   ) {}
@@ -215,6 +217,7 @@ export class VaccinationQueueService {
         warehouses: options.map((w) => ({ id: w.id, name: w.name, isDefault: w.id === main?.id })),
         warehouseId: chosen?.id ?? null,
         lots: lots.map((l) => ({ batchId: l.batchId, batchNo: l.batchNo, expiryDate: l.expiryDate ? toDateOnly(l.expiryDate) : null, quantityOnHand: l.quantityOnHand })),
+        interopMissing: await this.interop.missingForDose(tx, ctx.tenantId, patient.id, { vaccine: item.vaccine, doseNo: item.doseNo, productName: item.drug.name }),
       };
     });
   }
@@ -282,6 +285,8 @@ export class VaccinationQueueService {
           signedBy: ctx.actorId,
           observationMinutes: vaccineObservationMinutes,
         });
+        // Liên thông tiêm chủng quốc gia (#353): xếp hàng, bộ gửi nền gửi sau.
+        await this.interop.enqueueIfEnabled(tx, ctx.tenantId, ctx.actorId, { branchId: ctx.branchId, recordId: record.id, administeredAt });
         if ((await this.repository.markAdministered(tx, ctx.tenantId, item.id, session.id, now, ctx.actorId)) === 0) {
           throw new VaccinationQueueConflictError('Mũi này vừa được ghi ở bàn khác. Tải lại hàng đợi.');
         }

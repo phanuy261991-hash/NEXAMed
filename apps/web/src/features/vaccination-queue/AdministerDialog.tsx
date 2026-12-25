@@ -15,9 +15,13 @@ import { ModalHeader } from '../../shared/ui/ModalHeader';
 import { RecordFormNotice } from '../../shared/ui/RecordFormNotice';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { TimeInput } from '../../shared/ui/TimeInput';
+import { useHasAnyPermission } from '../auth/usePermission';
 import { useBranchCapabilities } from '../branch/specialty-capabilities';
 import { GENDER_LABEL } from '../patient/patient-form.utils';
 import { VaccinationKindBadge } from '../vaccination-order/VaccinationKindBadge';
+import { IMMUNIZATION_PROFILE_WRITE } from '../vaccination-interop/ImmunizationProfileCard';
+import { ImmunizationProfileDialog } from '../vaccination-interop/ImmunizationProfileDialog';
+import { needsPatientInfo } from '../vaccination-interop/vaccination-interop-view';
 import { useProductNameLookup } from '../vaccine/useProductNameLookup';
 import { productLabel } from '../vaccine/vaccine-pack-form';
 import { NotGivenDialog } from './NotGivenDialog';
@@ -51,6 +55,9 @@ export function AdministerDialog({ itemId, onClose, onDone }: { itemId: string; 
   const [siteNote, setSiteNote] = useState('');
   const [showIssues, setShowIssues] = useState(false);
   const [notGivenOpen, setNotGivenOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const canEditProfile = useHasAnyPermission(IMMUNIZATION_PROFILE_WRITE);
+  const interopMissing = data?.interopMissing ?? [];
 
   // Lô gợi ý (FEFO) chọn sẵn mỗi khi danh sách lô đổi (mở hộp / đổi kho); lô đang chọn còn trong danh sách thì giữ.
   useEffect(() => {
@@ -145,6 +152,21 @@ export function AdministerDialog({ itemId, onClose, onDone }: { itemId: string; 
                 )}
               </div>
             </div>
+
+            {interopMissing.length > 0 && (
+              <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                <span>Thiếu {interopMissing.length} mục để gửi hệ thống tiêm chủng quốc gia. Vẫn tiêm được.</span>
+                {needsPatientInfo(interopMissing) ? (
+                  canEditProfile && (
+                    <Button type="button" variant="secondary" className="px-3 py-1 text-xs" onClick={() => setProfileOpen(true)}>
+                      Bổ sung
+                    </Button>
+                  )
+                ) : (
+                  <span className="text-[13px]">Nhập ở danh mục Vắc-xin.</span>
+                )}
+              </div>
+            )}
 
             <div className="grid grid-cols-[1fr_120px] gap-4">
               <div>
@@ -260,6 +282,8 @@ export function AdministerDialog({ itemId, onClose, onDone }: { itemId: string; 
           </Button>
         </div>
       </form>
+      {/* Hộp có <form> riêng nên nằm ngoài <form> ghi mũi tiêm. */}
+      {profileOpen && data && <ImmunizationProfileDialog patientId={data.patient.id} subtitle={`${data.patient.fullName}, ${data.patient.patientCode}`} onClose={() => setProfileOpen(false)} />}
     </div>
   );
 }

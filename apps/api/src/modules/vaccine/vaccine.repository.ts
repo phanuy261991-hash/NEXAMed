@@ -15,6 +15,15 @@ const DOSES_INCLUDE = {
 const REPLACED_REASON = 'Thay lịch mũi tiêm';
 const UNLINKED_REASON = 'Gỡ mặt hàng khỏi vắc-xin';
 
+/** `interopName`/`interopAntigen` (#353): vắng = giữ nguyên, `null` = xoá. */
+export interface VaccineWriteData {
+  name: string;
+  disease: string | null;
+  postVaccinationAdvice: string | null;
+  interopName?: string | null;
+  interopAntigen?: string | null;
+}
+
 /**
  * Chỗ DUY NHẤT gọi Prisma cho `vaccine` / `vaccine_dose` (docs/DECISIONS.md #341). Dữ liệu CHUNG cả công ty (không `branch_id`); mọi truy vấn lọc `tenant_id` tường minh
  * và không bao giờ trả bản ghi đã xoá mềm. Mọi UPDATE khoá lạc quan bằng `version` và trả `count` (0 = lệch phiên bản hoặc không còn bản ghi).
@@ -57,11 +66,11 @@ export class VaccineRepository {
     return result.count;
   }
 
-  create(tx: Prisma.TransactionClient, tenantId: string, actorId: string, data: { name: string; disease: string | null; postVaccinationAdvice: string | null }): Promise<Vaccine> {
+  create(tx: Prisma.TransactionClient, tenantId: string, actorId: string, data: VaccineWriteData): Promise<Vaccine> {
     return tx.vaccine.create({ data: { ...data, tenantId, source: 'CUSTOM', createdBy: actorId, updatedBy: actorId } });
   }
 
-  async update(tx: Prisma.TransactionClient, tenantId: string, id: string, expectedVersion: number, actorId: string, data: { name: string; disease: string | null; postVaccinationAdvice: string | null; isActive: boolean }): Promise<number> {
+  async update(tx: Prisma.TransactionClient, tenantId: string, id: string, expectedVersion: number, actorId: string, data: VaccineWriteData & { isActive: boolean }): Promise<number> {
     const result = await tx.vaccine.updateMany({
       where: { tenantId, id, deletedAt: null, version: expectedVersion },
       data: { ...data, version: { increment: 1 }, updatedBy: actorId },

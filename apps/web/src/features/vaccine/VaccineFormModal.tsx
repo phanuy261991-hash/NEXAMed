@@ -7,6 +7,8 @@ import { Button } from '../../shared/ui/Button';
 import { ModalHeader } from '../../shared/ui/ModalHeader';
 import { RecordFormNotice } from '../../shared/ui/RecordFormNotice';
 import { SaveFlashBanner } from '../../shared/ui/SaveFlashBanner';
+import { useVaccinationInteropEnabled } from '../vaccination-interop/vaccination-interop.queries';
+import { EMPTY_VACCINE_INTEROP, VaccineInteropFields, vaccineInteropToRequest } from './VaccineInteropFields';
 import { VACCINE_ADVICE_MAX, VACCINE_DISEASE_MAX, VACCINE_NAME_MAX, vaccineInputClassName } from './vaccine-form';
 
 /**
@@ -25,11 +27,13 @@ export function VaccineFormModal({
   const [name, setName] = useState('');
   const [disease, setDisease] = useState('');
   const [advice, setAdvice] = useState('');
+  const interopEnabled = useVaccinationInteropEnabled();
+  const [interop, setInterop] = useState(EMPTY_VACCINE_INTEROP);
   const { flashVisible, triggerFlash } = useSaveFlash();
   const { saveError, run } = useSaveAttempt();
   const isInvalid = name.trim() === '';
 
-  const buildRequest = (): CreateVaccineRequest => ({ name: name.trim(), disease: disease.trim() === '' ? null : disease.trim(), postVaccinationAdvice: advice.trim() === '' ? null : advice.trim() });
+  const buildRequest = (): CreateVaccineRequest => ({ name: name.trim(), disease: disease.trim() === '' ? null : disease.trim(), postVaccinationAdvice: advice.trim() === '' ? null : advice.trim(), ...vaccineInteropToRequest(interopEnabled ? interop : null) });
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -43,12 +47,13 @@ export function VaccineFormModal({
     setName('');
     setDisease('');
     setAdvice('');
+    setInterop(EMPTY_VACCINE_INTEROP);
     triggerFlash();
   }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4">
-      <form className="w-full max-w-md rounded-lg bg-white p-5 shadow-xl" onSubmit={handleSubmit}>
+      <form className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-lg bg-white p-5 shadow-xl" onSubmit={handleSubmit}>
         <ModalHeader icon={Syringe} title="Thêm vắc-xin" onClose={onCancel} />
         <SaveFlashBanner visible={flashVisible} />
         <div className="mb-4 mt-4 grid grid-cols-1 gap-4">
@@ -70,6 +75,7 @@ export function VaccineFormModal({
             </label>
             <textarea id="vaccine-advice" rows={2} maxLength={VACCINE_ADVICE_MAX} value={advice} onChange={(e) => setAdvice(e.target.value)} placeholder="In thêm dưới dặn dò chung trên phiếu xác nhận sau tiêm" className={vaccineInputClassName} />
           </div>
+          {interopEnabled && <VaccineInteropFields idPrefix="vaccine" value={interop} onChange={setInterop} />}
         </div>
         <RecordFormNotice saveError={saveError} />
         <div className="mt-4 flex justify-end gap-2">

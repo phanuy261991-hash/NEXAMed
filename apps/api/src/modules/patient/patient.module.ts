@@ -9,6 +9,7 @@ import { PatientFamilyHistoryRepository } from './patient-family-history.reposit
 import { PatientBirthHistoryController } from './patient-birth-history.controller';
 import { PatientBirthHistoryRepository } from './patient-birth-history.repository';
 import { PatientBirthHistoryService } from './patient-birth-history.service';
+import { PatientImmunizationProfileRepository } from './patient-immunization-profile.repository';
 import { PatientInsuranceCardController } from './patient-insurance-card.controller';
 import { PatientInsuranceCardRepository } from './patient-insurance-card.repository';
 import { PatientInsuranceCardService } from './patient-insurance-card.service';
@@ -54,10 +55,12 @@ import { PatientImportService } from './patient-import.service';
     PatientInsuranceCardService,
     PatientBirthHistoryRepository,
     PatientBirthHistoryService,
+    PatientImmunizationProfileRepository,
     { provide: PATIENT_READER_PORT, useClass: PatientReaderAdapter },
   ],
   // `PatientBirthHistoryRepository` export (gói Nhi N1, #330) — gộp hồ sơ (`PatientMergeModule`) chuyển tiền sử sinh sang hồ sơ đích.
   // `PatientBirthHistoryService` export (#348) — bản in bệnh án một lượt khám nối tiền sử sinh vào "Tiền sử bản thân".
-  exports: [PatientBirthHistoryRepository, PatientBirthHistoryService, PatientService, PatientRepository, PatientAllergenRepository, PatientConditionRepository, PatientFamilyHistoryRepository, PatientInsuranceCardRepository, PatientInsuranceCardService, PATIENT_READER_PORT],
+  // `PatientImmunizationProfileRepository` export (#353) — module liên thông tiêm chủng và gộp hồ sơ dùng.
+  exports: [PatientImmunizationProfileRepository, PatientBirthHistoryRepository, PatientBirthHistoryService, PatientService, PatientRepository, PatientAllergenRepository, PatientConditionRepository, PatientFamilyHistoryRepository, PatientInsuranceCardRepository, PatientInsuranceCardService, PATIENT_READER_PORT],
 })
 export class PatientModule {}

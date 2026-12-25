@@ -52,6 +52,9 @@ const SupplierDebtListPage = lazyRoute(() =>
 const InteropSubmissionListPage = lazyRoute(() =>
   import('../features/prescription-interop/InteropSubmissionListPage').then((m) => ({ default: m.InteropSubmissionListPage })),
 );
+const VaccinationSubmissionListPage = lazyRoute(() =>
+  import('../features/vaccination-interop/VaccinationSubmissionListPage').then((m) => ({ default: m.VaccinationSubmissionListPage })),
+);
 const SupplierPaymentListPage = lazyRoute(() =>
   import('../features/supplier-debt/SupplierPaymentListPage').then((m) => ({ default: m.SupplierPaymentListPage })),
 );
@@ -210,6 +213,8 @@ export const router = createBrowserRouter([
       // `features/auth/workflow-roles.ts`.
       // Liên thông đơn thuốc quốc gia GĐ3 (#242, mockup 8c) — hàng chờ gửi đơn; trang tự báo "đang tắt" khi công tắc liên thông tắt.
       { path: 'prescription-interop/submissions', element: <RequirePermissionRoute module="encounter" action="read_clinical"><InteropSubmissionListPage /></RequirePermissionRoute> },
+      // Liên thông Hệ thống tiêm chủng quốc gia (#353).
+      { path: 'vaccination-interop/submissions', element: <RequirePermissionRoute module="vaccination" action="record"><ModulePackGate packId="vaccination"><VaccinationSubmissionListPage /></ModulePackGate></RequirePermissionRoute> },
       { path: 'reception/doctor-queue', element: <RequireDoctorQueueRoute><ReceptionDoctorQueuePage /></RequireDoctorQueueRoute> },
       // Màn hình khám bệnh (S3-06/07) — vào từ "Hàng đợi khám", không có mục sidebar riêng (cùng
       // cách patient/appointment detail không có mục sidebar riêng).

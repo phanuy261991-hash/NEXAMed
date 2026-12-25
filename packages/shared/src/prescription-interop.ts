@@ -11,7 +11,7 @@ import { prescriptionKindSchema } from './business-code';
 export const DEFAULT_INTEROP_GATEWAY_URL = 'https://api.donthuocquocgia.vn';
 
 /** HTTPS bắt buộc (mã + mật khẩu liên thông đi qua đường này); chỉ cho phép http với máy cục bộ để thử. */
-const gatewayUrlSchema = z
+export const interopGatewayUrlSchema = z
   .string()
   .trim()
   .max(300)
@@ -44,7 +44,7 @@ export const updatePrescriptionInteropSettingsRequestSchema = z
   .object({
     enabled: z.boolean(),
     sendEnabled: z.boolean(),
-    gatewayUrl: gatewayUrlSchema,
+    gatewayUrl: interopGatewayUrlSchema,
     timeoutSeconds: z.number().int().min(5).max(120),
     maxRetries: z.number().int().min(0).max(10),
   })

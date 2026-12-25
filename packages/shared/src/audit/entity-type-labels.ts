@@ -98,6 +98,8 @@ const ENTITY_TYPE_LABELS: Record<string, string> = {
   interop_facility_credential: 'Mã liên thông cơ sở',
   interop_doctor_credential: 'Mã liên thông bác sĩ',
   prescription_submission: 'Đơn thuốc gửi liên thông',
+  vaccination_interop_credential: 'Tài khoản tiêm chủng quốc gia',
+  vaccination_submission: 'Mũi tiêm gửi liên thông',
   reception_list_export: 'Danh sách tiếp nhận',
   daily_report_export: 'Báo cáo ngày',
   operations_report_export: 'Báo cáo Khám bệnh và vận hành',

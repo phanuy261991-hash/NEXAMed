@@ -5,6 +5,10 @@ export const VACCINE_NOTE_MAX = 200;
 /** Dặn dò sau tiêm riêng của vắc-xin (#341 lát 4c) — in dưới đoạn chung trên phiếu xác nhận sau tiêm. */
 export const VACCINE_ADVICE_MAX = 2000;
 
+/** Liên thông tiêm chủng quốc gia (#353). */
+export const VACCINE_INTEROP_NAME_MAX = 150;
+export const VACCINE_INTEROP_ANTIGEN_MAX = 255;
+
 export const vaccineInputClassName =
   'w-full rounded-md border border-slate-300 px-3 py-2 text-[15px] font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-100 disabled:text-slate-500';
 

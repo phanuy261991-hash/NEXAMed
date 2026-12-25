@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { ConfigScreenShell, type ConfigScreenPill } from '../../shared/ui/ConfigScreenShell';
 import { AdviceTemplatePane } from '../advice-template/AdviceTemplatePane';
@@ -43,7 +44,7 @@ const VACCINATION_PILLS = new Set(['vaccine', 'vaccine-pack']);
 export function CatalogClinicalPage() {
   const vaccinePackEnabled = useModulePackEnabled('vaccination').enabled;
   const pills = useFilterByPermission(PILLS).filter((p) => !VACCINATION_PILLS.has(p.key) || vaccinePackEnabled);
-  const [selectedPillKey, setActivePillKey] = useState<string | null>(null);
+  const [selectedPillKey, setActivePillKey] = useState<string | null>((useLocation().state as { pillKey?: string } | null)?.pillKey ?? null);
   const activePill = pills.find((p) => p.key === selectedPillKey) ?? pills[0];
   const activePillKey = activePill?.key ?? '';
 

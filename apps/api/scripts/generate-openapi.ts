@@ -230,6 +230,17 @@ import {
   updateDrugInteractionRequestSchema,
   listAdviceTemplatesResponseSchema,
   listAdviceTemplatesQuerySchema,
+  vaccinationInteropStatusSchema,
+  vaccinationInteropSettingsResponseSchema,
+  updateVaccinationInteropSettingsRequestSchema,
+  listVaccinationInteropAccountsResponseSchema,
+  saveVaccinationInteropAccountRequestSchema,
+  vaccinationInteropActionResultSchema,
+  listVaccinationSubmissionsQuerySchema,
+  listVaccinationSubmissionsResponseSchema,
+  vaccinationSubmissionActionResponseSchema,
+  immunizationProfileResponseSchema,
+  saveImmunizationProfileRequestSchema,
   prescriptionInteropSettingsResponseSchema,
   interopActionResultSchema,
   updatePrescriptionInteropSettingsRequestSchema,
@@ -3575,6 +3586,164 @@ registry.registerPath({
     404: errorResponse('Không tìm thấy'),
     409: errorResponse('Version không khớp (CONCURRENT_MODIFICATION)'),
     422: errorResponse('Chỉ cặp Bộ Y tế mới bật lại được (DRUG_INTERACTION_NOT_BYT)'),
+  },
+});
+
+// ---------------------------------------------------------------------------------------------
+// Liên thông tiêm chủng quốc gia (docs/DECISIONS.md #353)
+// ---------------------------------------------------------------------------------------------
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/vaccination-interop/status',
+  tags: ['vaccination-interop'],
+  summary: 'Liên thông tiêm chủng quốc gia: có bật không (tự phục vụ)',
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: jsonResponse('Thành công', envelope(vaccinationInteropStatusSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/vaccination-interop/settings',
+  tags: ['vaccination-interop'],
+  summary: 'Liên thông tiêm chủng quốc gia: công tắc và địa chỉ máy chủ, chung cả công ty',
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: jsonResponse('Thành công', envelope(vaccinationInteropSettingsResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền clinic_config.read'),
+    409: errorResponse('Chưa bật gói Tiêm chủng'),
+  },
+});
+
+registry.registerPath({
+  method: 'patch',
+  path: '/api/v1/vaccination-interop/settings',
+  tags: ['vaccination-interop'],
+  summary: 'Liên thông tiêm chủng quốc gia: sửa cấu hình; đổi địa chỉ thì tắt gửi và phải kiểm tra kết nối lại',
+  security: [{ bearerAuth: [] }],
+  request: { body: { content: { 'application/json': { schema: updateVaccinationInteropSettingsRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Thành công', envelope(vaccinationInteropSettingsResponseSchema)),
+    400: errorResponse('Dữ liệu không hợp lệ'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền clinic_config.update'),
+    409: errorResponse('Chưa bật gói Tiêm chủng, hoặc chưa có tài khoản nào kết nối thành công (VACCINATION_INTEROP_SEND_LOCKED)'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/vaccination-interop/accounts',
+  tags: ['vaccination-interop'],
+  summary: 'Liên thông tiêm chủng quốc gia: tài khoản của từng chi nhánh (không trả mật khẩu)',
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: jsonResponse('Thành công', envelope(listVaccinationInteropAccountsResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền clinic_config.read'),
+    409: errorResponse('Chưa bật gói Tiêm chủng'),
+  },
+});
+
+registry.registerPath({
+  method: 'put',
+  path: '/api/v1/vaccination-interop/accounts/{branchId}',
+  tags: ['vaccination-interop'],
+  summary: 'Liên thông tiêm chủng quốc gia: lưu tài khoản của một chi nhánh',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ branchId: z.string().uuid() }), body: { content: { 'application/json': { schema: saveVaccinationInteropAccountRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Thành công', envelope(listVaccinationInteropAccountsResponseSchema)),
+    400: errorResponse('Dữ liệu không hợp lệ'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền clinic_config.update'),
+    404: errorResponse('Không tìm thấy chi nhánh'),
+    409: errorResponse('Chưa bật gói Tiêm chủng'),
+    422: errorResponse('Lần đầu chưa nhập mật khẩu (VACCINATION_INTEROP_PASSWORD_REQUIRED)'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/vaccination-interop/accounts/{branchId}/test',
+  tags: ['vaccination-interop'],
+  summary: 'Liên thông tiêm chủng quốc gia: "Kiểm tra kết nối", kết quả nằm ở outcome',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ branchId: z.string().uuid() }) },
+  responses: {
+    200: jsonResponse('Thành công', envelope(vaccinationInteropActionResultSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền clinic_config.update'),
+    404: errorResponse('Không tìm thấy chi nhánh'),
+    409: errorResponse('Chưa bật gói Tiêm chủng'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/vaccination-interop/submissions',
+  tags: ['vaccination-interop'],
+  summary: 'Liên thông tiêm chủng quốc gia: mũi tiêm gửi của chi nhánh đang làm việc, tối đa 93 ngày',
+  security: [{ bearerAuth: [] }],
+  request: { query: listVaccinationSubmissionsQuerySchema },
+  responses: {
+    200: jsonResponse('Thành công', envelope(listVaccinationSubmissionsResponseSchema)),
+    400: errorResponse('Dữ liệu không hợp lệ'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền vaccination.record'),
+    409: errorResponse('Chưa bật gói Tiêm chủng'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/vaccination-interop/submissions/{id}/send',
+  tags: ['vaccination-interop'],
+  summary: 'Liên thông tiêm chủng quốc gia: "Gửi ngay" / "Gửi lại" một mũi',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }) },
+  responses: {
+    200: jsonResponse('Thành công', envelope(vaccinationSubmissionActionResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền vaccination.record'),
+    404: errorResponse('Không tìm thấy mũi tiêm ở chi nhánh này'),
+    409: errorResponse('Chưa bật gửi (VACCINATION_INTEROP_SEND_DISABLED), mũi đã gửi hoặc đang được gửi (VACCINATION_SUBMISSION_NOT_SENDABLE)'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/patients/{patientId}/immunization-profile',
+  tags: ['patient'],
+  summary: 'Thông tin tiêm chủng quốc gia của bệnh nhân (#353), chung cả công ty',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ patientId: z.string().uuid() }) },
+  responses: {
+    200: jsonResponse('Thành công', envelope(immunizationProfileResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền patient.read'),
+    404: errorResponse('Không tìm thấy bệnh nhân'),
+    409: errorResponse('Chưa bật liên thông tiêm chủng (VACCINATION_INTEROP_DISABLED)'),
+  },
+});
+
+registry.registerPath({
+  method: 'put',
+  path: '/api/v1/patients/{patientId}/immunization-profile',
+  tags: ['patient'],
+  summary: 'Lưu thông tin tiêm chủng quốc gia; số định danh, dân tộc, quốc tịch ghi vào hồ sơ bệnh nhân',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ patientId: z.string().uuid() }), body: { content: { 'application/json': { schema: saveImmunizationProfileRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Thành công', envelope(immunizationProfileResponseSchema)),
+    400: errorResponse('Dữ liệu không hợp lệ'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền patient.update hoặc vaccination.record'),
+    404: errorResponse('Không tìm thấy bệnh nhân'),
+    409: errorResponse('Chưa bật liên thông, hồ sơ đã gộp, trùng số định danh, hoặc người khác vừa sửa'),
   },
 });
 

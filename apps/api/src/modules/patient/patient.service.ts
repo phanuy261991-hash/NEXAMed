@@ -60,7 +60,7 @@ export const MAX_PHOTO_SIZE_BYTES = 3 * 1024 * 1024;
  * constraint duy nhất có nguy cơ va chạm thật từ input người dùng (`patient_code` do
  * `CodeSequenceRepository` cấp atomic, `(tenant_id, id)` là UUID v7 mới sinh).
  */
-function isNationalIdHashConflict(err: unknown): boolean {
+export function isNationalIdHashConflict(err: unknown): boolean {
   return err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002';
 }
 

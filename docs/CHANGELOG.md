@@ -2,6 +2,13 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 25/12/2026 (phần 5) — Liên thông tiêm chủng quốc gia (N9) và nhóm menu "Liên thông"
+
+- Khung kết nối Hệ thống tiêm chủng quốc gia: khai tài khoản theo chi nhánh, mũi đã ký tự vào hàng gửi, có màn theo dõi và gửi lại (#353). Mới thử với máy chủ giả; bước gửi khoá tới khi kiểm tra kết nối thành công.
+- Hồ sơ bệnh nhân có khối thông tin bổ sung để gửi đi; hộp Ghi mũi tiêm nhắc số mục còn thiếu nhưng không chặn tiêm. Danh mục Vắc-xin thêm "Tên vắc-xin gửi đi" và "Kháng nguyên".
+- Menu có nhóm "Liên thông" gồm Đơn thuốc và Tiêm chủng; mục "Đơn thuốc liên thông" rời khỏi Quản trị.
+- Kiểm bằng `scripts/ui-audit/vaccination-interop-check.cjs` (qua IP LAN, máy chủ quốc gia giả).
+
 ## 25/12/2026 (phần 4) — Báo cáo Mùa bệnh và Tỷ lệ quay lại (N7)
 
 - Báo cáo Chuyên môn có tab "Mùa bệnh": lượt khám theo tháng và nhóm bệnh ICD-10, so cùng kỳ năm trước. Báo cáo Bệnh nhân có tab "Tỷ lệ quay lại" trong 30, 90, 180 hoặc 365 ngày, tách theo hẹn và tự quay lại (#352).

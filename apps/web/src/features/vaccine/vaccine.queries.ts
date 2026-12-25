@@ -30,7 +30,11 @@ export function useVaccinesQuery(options: { enabled?: boolean } = {}) {
 function useInvalidateVaccines() {
   const { tenantId } = useAppConfig();
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'vaccine') });
+  return () => {
+    // Tên gửi đi và kháng nguyên quyết định mũi tiêm nào còn thiếu dữ liệu liên thông (#353).
+    void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'vaccination-interop', 'submissions') });
+    return queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'vaccine') });
+  };
 }
 
 export function useCreateVaccineMutation() {

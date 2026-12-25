@@ -20435,6 +20435,8 @@ export interface paths {
                                     name: string;
                                     disease: string | null;
                                     postVaccinationAdvice: string | null;
+                                    interopName: string | null;
+                                    interopAntigen: string | null;
                                     /** @enum {string} */
                                     source: "BYT" | "CUSTOM";
                                     isActive: boolean;
@@ -20540,6 +20542,8 @@ export interface paths {
                         name: string;
                         disease?: string | null;
                         postVaccinationAdvice?: string | null;
+                        interopName?: string | null;
+                        interopAntigen?: string | null;
                     };
                 };
             };
@@ -20557,6 +20561,8 @@ export interface paths {
                                 name: string;
                                 disease: string | null;
                                 postVaccinationAdvice: string | null;
+                                interopName: string | null;
+                                interopAntigen: string | null;
                                 /** @enum {string} */
                                 source: "BYT" | "CUSTOM";
                                 isActive: boolean;
@@ -20697,6 +20703,8 @@ export interface paths {
                         name: string;
                         disease?: string | null;
                         postVaccinationAdvice?: string | null;
+                        interopName?: string | null;
+                        interopAntigen?: string | null;
                         isActive: boolean;
                     };
                 };
@@ -20715,6 +20723,8 @@ export interface paths {
                                 name: string;
                                 disease: string | null;
                                 postVaccinationAdvice: string | null;
+                                interopName: string | null;
+                                interopAntigen: string | null;
                                 /** @enum {string} */
                                 source: "BYT" | "CUSTOM";
                                 isActive: boolean;
@@ -20896,6 +20906,8 @@ export interface paths {
                                 name: string;
                                 disease: string | null;
                                 postVaccinationAdvice: string | null;
+                                interopName: string | null;
+                                interopAntigen: string | null;
                                 /** @enum {string} */
                                 source: "BYT" | "CUSTOM";
                                 isActive: boolean;
@@ -21063,6 +21075,8 @@ export interface paths {
                                 name: string;
                                 disease: string | null;
                                 postVaccinationAdvice: string | null;
+                                interopName: string | null;
+                                interopAntigen: string | null;
                                 /** @enum {string} */
                                 source: "BYT" | "CUSTOM";
                                 isActive: boolean;
@@ -21224,6 +21238,8 @@ export interface paths {
                                 name: string;
                                 disease: string | null;
                                 postVaccinationAdvice: string | null;
+                                interopName: string | null;
+                                interopAntigen: string | null;
                                 /** @enum {string} */
                                 source: "BYT" | "CUSTOM";
                                 isActive: boolean;
@@ -25292,6 +25308,1225 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vaccination-interop/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Liên thông tiêm chủng quốc gia: có bật không (tự phục vụ) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                enabled: boolean;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vaccination-interop/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Liên thông tiêm chủng quốc gia: công tắc và địa chỉ máy chủ, chung cả công ty */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                enabled: boolean;
+                                sendEnabled: boolean;
+                                gatewayUrl: string;
+                                canEnableSend: boolean;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền clinic_config.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chưa bật gói Tiêm chủng */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Liên thông tiêm chủng quốc gia: sửa cấu hình; đổi địa chỉ thì tắt gửi và phải kiểm tra kết nối lại */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        enabled: boolean;
+                        sendEnabled: boolean;
+                        /** Format: uri */
+                        gatewayUrl: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                enabled: boolean;
+                                sendEnabled: boolean;
+                                gatewayUrl: string;
+                                canEnableSend: boolean;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền clinic_config.update */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chưa bật gói Tiêm chủng, hoặc chưa có tài khoản nào kết nối thành công (VACCINATION_INTEROP_SEND_LOCKED) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/vaccination-interop/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Liên thông tiêm chủng quốc gia: tài khoản của từng chi nhánh (không trả mật khẩu) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    branchId: string;
+                                    branchName: string;
+                                    isDefault: boolean;
+                                    facilityName: string | null;
+                                    username: string | null;
+                                    hasPassword: boolean;
+                                    verifiedAt: string | null;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền clinic_config.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chưa bật gói Tiêm chủng */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vaccination-interop/accounts/{branchId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Liên thông tiêm chủng quốc gia: lưu tài khoản của một chi nhánh */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    branchId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        facilityName: string;
+                        username: string;
+                        password?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    branchId: string;
+                                    branchName: string;
+                                    isDefault: boolean;
+                                    facilityName: string | null;
+                                    username: string | null;
+                                    hasPassword: boolean;
+                                    verifiedAt: string | null;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền clinic_config.update */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy chi nhánh */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chưa bật gói Tiêm chủng */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Lần đầu chưa nhập mật khẩu (VACCINATION_INTEROP_PASSWORD_REQUIRED) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vaccination-interop/accounts/{branchId}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Liên thông tiêm chủng quốc gia: "Kiểm tra kết nối", kết quả nằm ở outcome */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    branchId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** @enum {string} */
+                                outcome: "OK" | "REJECTED" | "UNREACHABLE" | "NOT_CONFIGURED";
+                                message: string;
+                                errors: string[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền clinic_config.update */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy chi nhánh */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chưa bật gói Tiêm chủng */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vaccination-interop/submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Liên thông tiêm chủng quốc gia: mũi tiêm gửi của chi nhánh đang làm việc, tối đa 93 ngày */
+        get: {
+            parameters: {
+                query: {
+                    status?: "NEEDS_INFO" | "PENDING" | "FAILED" | "SENT" | "AMENDED";
+                    search?: string;
+                    dateFrom: string;
+                    dateTo: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    administeredAt: string;
+                                    patient: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        fullName: string;
+                                        patientCode: string;
+                                    };
+                                    vaccineName: string;
+                                    doseNo: number;
+                                    batchNo: string | null;
+                                    /** @enum {string} */
+                                    status: "NEEDS_INFO" | "PENDING" | "FAILED" | "SENT" | "AMENDED";
+                                    attempts: number;
+                                    lastAttemptAt: string | null;
+                                    nextAttemptAt: string | null;
+                                    sentAt: string | null;
+                                    errors: string[];
+                                    missing: {
+                                        code: string;
+                                        /** @enum {string} */
+                                        scope: "PATIENT" | "VACCINE";
+                                        message: string;
+                                    }[];
+                                }[];
+                                total: number;
+                                counts: {
+                                    ALL: number;
+                                    NEEDS_INFO: number;
+                                    PENDING: number;
+                                    FAILED: number;
+                                    SENT: number;
+                                    AMENDED: number;
+                                };
+                                sendEnabled: boolean;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền vaccination.record */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chưa bật gói Tiêm chủng */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vaccination-interop/submissions/{id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Liên thông tiêm chủng quốc gia: "Gửi ngay" / "Gửi lại" một mũi */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                row: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    administeredAt: string;
+                                    patient: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        fullName: string;
+                                        patientCode: string;
+                                    };
+                                    vaccineName: string;
+                                    doseNo: number;
+                                    batchNo: string | null;
+                                    /** @enum {string} */
+                                    status: "NEEDS_INFO" | "PENDING" | "FAILED" | "SENT" | "AMENDED";
+                                    attempts: number;
+                                    lastAttemptAt: string | null;
+                                    nextAttemptAt: string | null;
+                                    sentAt: string | null;
+                                    errors: string[];
+                                    missing: {
+                                        code: string;
+                                        /** @enum {string} */
+                                        scope: "PATIENT" | "VACCINE";
+                                        message: string;
+                                    }[];
+                                };
+                                /** @enum {string} */
+                                outcome: "SENT" | "REJECTED" | "UNREACHABLE" | "NOT_CONFIGURED" | "NOT_READY";
+                                message: string;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền vaccination.record */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy mũi tiêm ở chi nhánh này */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chưa bật gửi (VACCINATION_INTEROP_SEND_DISABLED), mũi đã gửi hoặc đang được gửi (VACCINATION_SUBMISSION_NOT_SENDABLE) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/immunization-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Thông tin tiêm chủng quốc gia của bệnh nhân (#353), chung cả công ty */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    patientId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                patientId: string;
+                                patientVersion: number;
+                                profileVersion: number | null;
+                                nationalId: string | null;
+                                ethnicity: string | null;
+                                nationality: string | null;
+                                current: {
+                                    provinceCode: string | null;
+                                    wardCode: string | null;
+                                    detail: string | null;
+                                };
+                                permanent: {
+                                    sameAsCurrent: boolean;
+                                    provinceCode: string | null;
+                                    wardCode: string | null;
+                                    detail: string | null;
+                                };
+                                hometown: {
+                                    sameAsCurrent: boolean;
+                                    provinceCode: string | null;
+                                    wardCode: string | null;
+                                    detail: string | null;
+                                };
+                                birth: {
+                                    sameAsCurrent: boolean;
+                                    provinceCode: string | null;
+                                    wardCode: string | null;
+                                    detail: string | null;
+                                };
+                                birthRegistration: {
+                                    sameAsCurrent: boolean;
+                                    provinceCode: string | null;
+                                    wardCode: string | null;
+                                    detail: string | null;
+                                };
+                                father: {
+                                    fullName: string | null;
+                                    birthYear: number | null;
+                                    nationalId: string | null;
+                                };
+                                mother: {
+                                    fullName: string | null;
+                                    birthYear: number | null;
+                                    nationalId: string | null;
+                                };
+                                missing: {
+                                    code: string;
+                                    /** @enum {string} */
+                                    scope: "PATIENT" | "VACCINE";
+                                    message: string;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền patient.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy bệnh nhân */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chưa bật liên thông tiêm chủng (VACCINATION_INTEROP_DISABLED) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        /** Lưu thông tin tiêm chủng quốc gia; số định danh, dân tộc, quốc tịch ghi vào hồ sơ bệnh nhân */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    patientId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        patientVersion: number;
+                        profileVersion: number | null;
+                        nationalId: string | null;
+                        ethnicity: string | null;
+                        nationality: string | null;
+                        permanent: {
+                            sameAsCurrent: boolean;
+                            provinceCode: string | null;
+                            wardCode: string | null;
+                            detail: string | null;
+                        };
+                        hometown: {
+                            sameAsCurrent: boolean;
+                            provinceCode: string | null;
+                            wardCode: string | null;
+                            detail: string | null;
+                        };
+                        birth: {
+                            sameAsCurrent: boolean;
+                            provinceCode: string | null;
+                            wardCode: string | null;
+                            detail: string | null;
+                        };
+                        birthRegistration: {
+                            sameAsCurrent: boolean;
+                            provinceCode: string | null;
+                            wardCode: string | null;
+                            detail: string | null;
+                        };
+                        father: {
+                            fullName: string | null;
+                            birthYear: number | null;
+                            nationalId: string | null;
+                        };
+                        mother: {
+                            fullName: string | null;
+                            birthYear: number | null;
+                            nationalId: string | null;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                patientId: string;
+                                patientVersion: number;
+                                profileVersion: number | null;
+                                nationalId: string | null;
+                                ethnicity: string | null;
+                                nationality: string | null;
+                                current: {
+                                    provinceCode: string | null;
+                                    wardCode: string | null;
+                                    detail: string | null;
+                                };
+                                permanent: {
+                                    sameAsCurrent: boolean;
+                                    provinceCode: string | null;
+                                    wardCode: string | null;
+                                    detail: string | null;
+                                };
+                                hometown: {
+                                    sameAsCurrent: boolean;
+                                    provinceCode: string | null;
+                                    wardCode: string | null;
+                                    detail: string | null;
+                                };
+                                birth: {
+                                    sameAsCurrent: boolean;
+                                    provinceCode: string | null;
+                                    wardCode: string | null;
+                                    detail: string | null;
+                                };
+                                birthRegistration: {
+                                    sameAsCurrent: boolean;
+                                    provinceCode: string | null;
+                                    wardCode: string | null;
+                                    detail: string | null;
+                                };
+                                father: {
+                                    fullName: string | null;
+                                    birthYear: number | null;
+                                    nationalId: string | null;
+                                };
+                                mother: {
+                                    fullName: string | null;
+                                    birthYear: number | null;
+                                    nationalId: string | null;
+                                };
+                                missing: {
+                                    code: string;
+                                    /** @enum {string} */
+                                    scope: "PATIENT" | "VACCINE";
+                                    message: string;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền patient.update hoặc vaccination.record */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy bệnh nhân */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chưa bật liên thông, hồ sơ đã gộp, trùng số định danh, hoặc người khác vừa sửa */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -75097,6 +76332,12 @@ export interface paths {
                                     expiryDate: string | null;
                                     quantityOnHand: number;
                                 }[];
+                                interopMissing: {
+                                    code: string;
+                                    /** @enum {string} */
+                                    scope: "PATIENT" | "VACCINE";
+                                    message: string;
+                                }[] | null;
                             };
                             meta: Record<string, never>;
                         };

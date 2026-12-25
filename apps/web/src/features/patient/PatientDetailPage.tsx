@@ -19,6 +19,7 @@ import { PatientProfileHeader } from './PatientProfileHeader';
 import { PatientClinicalKpiRow } from './PatientClinicalKpiRow';
 import { PatientAdministrativeInfoCard } from './PatientAdministrativeInfoCard';
 import { BirthHistoryProfileCard } from '../birth-history/BirthHistoryCard';
+import { ImmunizationProfileCard } from '../vaccination-interop/ImmunizationProfileCard';
 import { InsuranceCardSection } from '../insurance-card/InsuranceCardSection';
 import { PatientVitalSection } from '../patient-progress/PatientVitalSection';
 import { PatientHistorySummaryCard } from './PatientHistorySummaryCard';
@@ -213,6 +214,7 @@ export function PatientDetailPage() {
         <div className="flex flex-col gap-5">
           <PatientAdministrativeInfoCard patient={patient} onEdit={canEdit ? () => setEditing(true) : undefined} />
           <BirthHistoryProfileCard patientId={patient.id} patientName={patient.fullName} locked={merged} />
+          <ImmunizationProfileCard patientId={patient.id} patientName={patient.fullName} locked={merged} />
           <InsuranceCardSection patient={patient} canEdit={canEdit} />
           <PatientVitalSection
             patientId={patient.id}

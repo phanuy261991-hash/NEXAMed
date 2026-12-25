@@ -117,6 +117,7 @@ const LOGIN_ONLY_ROUTES = new Set<string>([
   'GET /api/v1/clinic-settings/medication-guide-enabled',
   // Liên thông đơn thuốc (#242 GĐ3): chỉ công tắc tổng, để màn kê đơn/menu biết có hiện phần liên thông không (không lộ mã/mật khẩu/địa chỉ cổng).
   'GET /api/v1/prescription-interop/status',
+  'GET /api/v1/vaccination-interop/status',
   'GET /api/v1/clinic-settings/icd10-suggestion-enabled',
   // "Áp dụng BHYT" (S2-04, #243): chỉ công tắc tổng, để web ẩn/hiện khung thẻ, nhãn và ô tích in (không lộ dữ liệu thẻ nào).
   'GET /api/v1/clinic-settings/insurance-enabled',

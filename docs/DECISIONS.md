@@ -388,3 +388,21 @@ Mockup đã duyệt ("Duyệt, viết mã luôn"): https://claude.ai/artifact/LV
 - **Bốn câu hỏi chi nhánh**: theo chi nhánh của lượt khám; xem gộp cần `company_report.read`; công ty một chi nhánh không đổi gì. Có ca kiểm công ty khác và chi nhánh khác.
 - **Khác mockup**: Bộ lọc dùng nút phễu chung; hai tab cũ giữ tên cũ; màn hẹp hơn 1400px thì hai bảng quay lại xếp dọc; thêm ghi chú lượt chưa có chẩn đoán; chip nhóm tuổi bỏ được bằng dấu ×; bản in chỉ có bảng, không có biểu đồ.
 - **Kỹ thuật**: nhóm tuổi dùng chung ở `report-age-group.ts`, có spec canh khớp giữa web, shared và SQL. Phép tính ở `packages/core/src/report/`. Biểu đồ vẽ theo bề rộng thật của khung (`useElementWidth`) để chữ không co giãn theo màn hình.
+
+## 353 — Liên thông Hệ thống tiêm chủng quốc gia (N9) và nhóm menu "Liên thông" (25/12/2026)
+
+Mockup đã duyệt ("duyệt N9 và nhóm liên thông"): https://claude.ai/artifact/GJFkfH4hbjGbCTQLx839Ft. Căn cứ: Thông tư 13/2026/TT-BYT, Quyết định 96/QĐ-PB (#347).
+
+- **Nhóm menu "Liên thông"** đứng riêng, ngay trên "Quản trị", gồm "Đơn thuốc" (giữ đường dẫn cũ) và "Tiêm chủng". Bật loại nào hiện mục đó, không có mục nào thì ẩn cả nhóm; mỗi mục theo quyền riêng. Thay quyết định 20/10/2026 đặt "Đơn thuốc liên thông" trong Quản trị.
+- **Bước gửi thật đang khoá**: công tắc gửi chỉ mở sau khi "Kiểm tra kết nối" thành công; đổi địa chỉ máy chủ thì phải kiểm tra lại. Mới thử với máy chủ giả, **chưa thử hệ thống thật**.
+- **Phần còn phải đối chiếu với tài liệu của Sở Y tế** khi có tài khoản: tên trường đăng nhập `username`/`password` là giả định; cấu trúc trả lời lỗi; danh sách kháng nguyên; IP được phép kết nối của máy chủ tại phòng khám.
+- **Tài khoản theo từng chi nhánh**; mật khẩu và token mã hoá, không trả về qua API.
+- **Chỉ gửi mũi ký từ lúc bật**, mũi tiêm nơi khác không gửi. Chưa lấy lịch sử tiêm từ hệ thống quốc gia về.
+- **Thiếu thông tin vẫn tiêm được**: hộp Ghi mũi tiêm nhắc "Thiếu N mục". Khối nhập bổ sung ở hồ sơ bệnh nhân chỉ hiện khi bật liên thông.
+- **Vắc-xin**: phòng khám tự nhập "Tên vắc-xin gửi đi" và "Kháng nguyên"; phần mềm không đoán.
+- **Khi gửi lỗi**: bị từ chối thì dừng, chờ sửa rồi bấm "Gửi lại". Mất kết nối thì tự thử lại, giãn dần, không giới hạn số lần. Thiếu thông tin hoặc lỗi tài khoản không tính là lần thử. Đăng nhập cách nhau ít nhất 15 phút, token dùng 6 giờ.
+- **Đính chính sau khi đã gửi**: chuyển trạng thái "Đính chính", không tự gửi lại; phòng khám sửa trên hệ thống quốc gia.
+- **Rủi ro đã biết**: hệ thống quốc gia nhận rồi nhưng trả lời quá giờ chờ thì lần thử sau có thể gửi trùng; cần hỏi cách chống trùng khi có tài liệu API.
+- **Không lưu gói dữ liệu bệnh nhân** trong hàng chờ, dựng lại mỗi lần gửi. Nhật ký chỉ ghi id và kết quả.
+- **Bốn câu hỏi chi nhánh**: tài khoản và hàng gửi theo chi nhánh nơi tiêm, dòng của chi nhánh khác trả 404; cấu hình chung, thông tin bổ sung của bệnh nhân và hai ô của vắc-xin dùng chung công ty; công ty một chi nhánh thì khối ghi "Tài khoản", không nhắc chi nhánh. Có ca kiểm công ty khác và chi nhánh khác.
+- **Khác mockup**: ghi "thử N lần" thay "1/5"; ô đếm "Đính chính" chỉ hiện khi có; mũi chỉ thiếu thông tin vắc-xin thì hộp chỉ sang danh mục Vắc-xin; hai ô liên thông nằm trong khối chi tiết vắc-xin và hộp Thêm vắc-xin; nơi ở hiện tại thiếu thì chỉ sang sửa hồ sơ; nút thao tác có biểu tượng; tiêu đề khối và công tắc theo thành phần chung.

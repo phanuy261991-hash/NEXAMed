@@ -126,6 +126,10 @@ export async function createTwoTenantFixture(prisma: PrismaClient, namePrefix = 
       await prisma.stockLedger.deleteMany({ where: { tenantId: { in: tenantIds } } });
       // Sổ tiêm (#341 lát 4b) trỏ tới phiếu xuất / lô / kho / dòng chỉ định tiêm (FK RESTRICT) → xoá trước.
       // Lát 4c: kết quả theo dõi trỏ dòng sổ; cả hai tự tham chiếu `supersedes_id` (RESTRICT, kiểm ngay từng dòng) → gỡ liên kết đính chính trước khi xoá.
+      // Hàng gửi tiêm chủng quốc gia (#353) tham chiếu mũi tiêm; hồ sơ tiêm chủng tham chiếu bệnh nhân; tài khoản tham chiếu chi nhánh.
+      await prisma.vaccinationSubmission.deleteMany({ where: { tenantId: { in: tenantIds } } });
+      await prisma.patientImmunizationProfile.deleteMany({ where: { tenantId: { in: tenantIds } } });
+      await prisma.vaccinationInteropCredential.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.vaccinationObservation.updateMany({ where: { tenantId: { in: tenantIds } }, data: { supersedesId: null, amendmentReason: null } });
       await prisma.vaccinationObservation.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.vaccinationRecord.updateMany({ where: { tenantId: { in: tenantIds } }, data: { supersedesId: null, amendmentReason: null } });

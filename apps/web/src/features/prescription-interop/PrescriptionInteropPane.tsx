@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CheckCircle, Stethoscope, UserMinus, Warning, WarningCircle } from '@phosphor-icons/react';
+import { Stethoscope, UserMinus } from '@phosphor-icons/react';
 import type { InteropActionResult, InteropDoctorRow, InteropFacilityRow } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
 import { BoxedSection } from '../../shared/ui/BoxedSection';
@@ -18,6 +18,8 @@ import { NoticeRow } from '../../shared/ui/NoticeRow';
 import { findCurrentBranch } from '../branch/branch-visibility';
 import { useShowBranchInfo } from '../branch/BranchChip';
 import { InteropCredentialDialog } from './InteropCredentialDialog';
+import { InteropResultAlert } from './InteropResultAlert';
+import { isValidGatewayUrl } from './gateway-url';
 import { describeDoctorToken, describeFacilityToken } from './interop-token-view';
 import {
   useAddInteropDoctorMutation,
@@ -44,12 +46,6 @@ interface Draft {
   maxRetries: string;
 }
 
-/** Địa chỉ cổng phải là https (mã + mật khẩu liên thông đi qua đường này); http chỉ cho máy cục bộ để thử — khớp kiểm ở máy chủ. */
-function isValidGatewayUrl(value: string): boolean {
-  const v = value.trim();
-  return /^https:\/\/\S+$/i.test(v) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/\S*)?$/i.test(v);
-}
-
 function parseIntInRange(value: string, min: number, max: number): number | null {
   if (!/^\d+$/.test(value.trim())) return null;
   const n = Number(value);
@@ -58,33 +54,6 @@ function parseIntInRange(value: string, min: number, max: number): number | null
 
 type DialogTarget = { kind: 'facility'; row: InteropFacilityRow } | { kind: 'doctor'; row: InteropDoctorRow };
 type Notice = { scope: 'connection' | 'facility' | 'doctor'; result: InteropActionResult };
-
-/** Kết quả một thao tác gọi cổng: xanh (thành công), đỏ (cổng từ chối, kèm nguyên văn lỗi), hổ phách (không kết nối được/thiếu cấu hình) — đúng mockup 8d. */
-function ResultAlert({ result }: { result: InteropActionResult }) {
-  const tone =
-    result.outcome === 'OK'
-      ? { box: 'border-emerald-200 bg-emerald-50 text-emerald-800', Icon: CheckCircle }
-      : result.outcome === 'REJECTED'
-        ? { box: 'border-rose-300 bg-rose-50 text-rose-700', Icon: WarningCircle }
-        : { box: 'border-amber-300 bg-amber-50 text-amber-800', Icon: Warning };
-  return (
-    <div role="alert" className={`mt-3 flex items-start gap-2 rounded-md border px-3 py-2.5 text-sm ${tone.box}`}>
-      <tone.Icon size={18} weight="fill" className="mt-0.5 flex-none" aria-hidden="true" />
-      <div className="min-w-0">
-        <p className={result.outcome === 'OK' ? 'font-semibold' : ''}>{result.message}</p>
-        {result.errors.length > 0 && (
-          <ul className="mt-1 list-disc pl-5 text-xs">
-            {result.errors.map((e, i) => (
-              <li key={i} className="break-words">
-                {e}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </div>
-  );
-}
 
 /**
  * "Liên thông đơn thuốc" (docs/DECISIONS.md #242 giai đoạn 3, mockup 8d đã chốt) — pill phẳng trong "Cấu hình hệ thống", MỘT nơi duy nhất nhập thông tin kết nối: công tắc tổng, địa chỉ cổng + thông số,
@@ -296,8 +265,8 @@ export function PrescriptionInteropPane() {
                 {draft.enabled && !serverEnabled
                   ? 'Bạn vừa chọn "Có liên thông" nhưng CHƯA LƯU: bấm "Lưu" ở cuối trang trước. Lưu xong, bảng nhập mã liên thông và mật khẩu của cơ sở và bác sĩ mới hiện ở bên dưới.'
                   : draft.enabled
-                    ? 'Bật: màn kê đơn có khối "Thông tin liên thông" và cảnh báo thiếu dữ liệu, có menu "Đơn thuốc liên thông", đơn ký xong được xếp vào hàng chờ gửi. Nhập mã liên thông của cơ sở và bác sĩ ở dưới, kiểm tra kết nối và thêm bác sĩ vào cơ sở trên cổng.'
-                  : 'Tắt: ẩn khối "Thông tin liên thông" ở màn kê đơn, không cảnh báo thiếu dữ liệu, không có menu "Đơn thuốc liên thông", không xếp hàng chờ, không cần mã liên thông. Mã đơn chuẩn Bộ Y tế vẫn dùng được riêng. Bật lại sau này thì đơn ký trong lúc tắt không tự xếp hàng.'}
+                    ? 'Bật: màn kê đơn có khối "Thông tin liên thông" và cảnh báo thiếu dữ liệu, có menu "Liên thông › Đơn thuốc", đơn ký xong được xếp vào hàng chờ gửi. Nhập mã liên thông của cơ sở và bác sĩ ở dưới, kiểm tra kết nối và thêm bác sĩ vào cơ sở trên cổng.'
+                  : 'Tắt: ẩn khối "Thông tin liên thông" ở màn kê đơn, không cảnh báo thiếu dữ liệu, không có menu "Liên thông › Đơn thuốc", không xếp hàng chờ, không cần mã liên thông. Mã đơn chuẩn Bộ Y tế vẫn dùng được riêng. Bật lại sau này thì đơn ký trong lúc tắt không tự xếp hàng.'}
               </p>
             </BoxedSection>
 
@@ -347,7 +316,7 @@ export function PrescriptionInteropPane() {
                     </Button>
                     <span className="text-xs text-slate-500">{dirty ? 'Lưu cấu hình trước, rồi kiểm tra.' : `Đăng nhập ${testLabel} để thử, không gửi đơn nào.`}</span>
                   </div>
-                  {notice?.scope === 'connection' && <ResultAlert result={notice.result} />}
+                  {notice?.scope === 'connection' && <InteropResultAlert result={notice.result} />}
 
                   <details className="mt-4">
                     <summary className="cursor-pointer text-sm font-semibold text-slate-700">Thông số nâng cao (hệ thống tự đặt, không thuộc quy định của cổng)</summary>
@@ -393,7 +362,7 @@ export function PrescriptionInteropPane() {
                   {facilitiesQuery.data && (
                     <DataTable ariaLabel="Mã liên thông cơ sở" columns={facilityColumns} rows={facilities} getRowKey={(f) => f.branchId} />
                   )}
-                  {notice?.scope === 'facility' && <ResultAlert result={notice.result} />}
+                  {notice?.scope === 'facility' && <InteropResultAlert result={notice.result} />}
                   <p className="mt-2 text-xs text-slate-500">
                     Cổng không trả hạn của token (chỉ trả token), nên hạn hiện ở đây là hệ thống tính: giờ đăng nhập cộng 7 ngày. Hệ thống tự đăng nhập lại khi sắp hết hạn hoặc khi cổng trả lỗi chưa xác thực. Token chỉ
                     lưu mã hoá, không hiện ra. Mã liên thông cơ sở cấp trên donthuocquocgia.vn, khác mã cơ sở KCB 5 chữ số của mã đơn thuốc.
@@ -408,7 +377,7 @@ export function PrescriptionInteropPane() {
                   {doctorsQuery.data && doctors.length > 0 && (
                     <DataTable ariaLabel="Mã liên thông bác sĩ" columns={doctorColumns} rows={doctors} getRowKey={(d) => d.userId} />
                   )}
-                  {notice?.scope === 'doctor' && <ResultAlert result={notice.result} />}
+                  {notice?.scope === 'doctor' && <InteropResultAlert result={notice.result} />}
                   <p className="mt-2 text-xs text-slate-500">
                     Token của bác sĩ theo từng cặp bác sĩ và cơ sở: bác sĩ làm ở hai chi nhánh có hai token, đổi chi nhánh ở thanh trên cùng để xem cơ sở kia. "Thêm vào cơ sở" và "Xoá khỏi cơ sở" gọi API thêm/xoá bác sĩ
                     của cổng bằng token cơ sở. Mỗi bác sĩ một tài khoản liên thông cho mọi chi nhánh; quản trị nhập hộ. Mật khẩu mã hoá khi lưu, không hiện lại.

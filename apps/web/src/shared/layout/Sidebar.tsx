@@ -61,6 +61,7 @@ import {
   PRICE_LIST_ADMIN_PERMISSIONS,
 } from '../../features/auth/admin-permissions';
 import { DOCTOR_QUEUE_ROLES } from '../../features/auth/workflow-roles';
+import { useVaccinationInteropEnabled } from '../../features/vaccination-interop/vaccination-interop.queries';
 import { useLabPartnerCountsQuery } from '../../features/lab-partner/lab-partner.queries';
 import { useModulePackEnabled } from '../../features/module-pack/module-pack.queries';
 import { useAllowStaffSelfScheduleEnabledQuery, useFollowUpFeatureEnabledQuery, useLabPartnerEnabledQuery, useSidebarAutoCollapseEnabledQuery, useStockRequestEnabledQuery } from '../../features/clinic/clinic.queries';
@@ -90,8 +91,9 @@ import { useAutoCollapseSidebarOnNavigate, useSidebar } from './sidebar.context'
 /** Route của "Hàng đợi khám" — giữ nguyên dưới `features/reception/` (chưa có module `encounter`/
  * `examination` thật ở web), chỉ đổi vị trí hiển thị sang nhóm "Khám bệnh" trong sidebar. */
 const EXAMINATION_GROUP_PATH = '/reception/doctor-queue';
-/** "Đơn thuốc liên thông" (#242 GĐ3, mockup 8c) — mục con của nhóm "Quản trị" (dưới "Mẫu in", chủ dự án chốt 20/10/2026), chỉ hiện khi công tắc "Có liên thông" bật. */
+/** Nhóm "Liên thông" (#353, thay chỗ cũ trong "Quản trị"): mỗi mục chỉ hiện khi loại liên thông đó đang bật và người dùng có quyền của route; không mục nào hiện thì ẩn cả nhóm. */
 const INTEROP_SUBMISSIONS_PATH = '/prescription-interop/submissions';
+const VACCINATION_SUBMISSIONS_PATH = '/vaccination-interop/submissions';
 /** Nhóm "Cận lâm sàng" (#215): 2 mục con Xét nghiệm / CĐHA & Thăm dò chức năng, mục nào hiện tuỳ quyền `lab_result.read` / `imaging_result.read`. */
 const PARACLINICAL_GROUP_PATH = '/paraclinical';
 /** Nhóm "Tiêm chủng" (#341 lát 3b mục 5a) ngay sau "Cận lâm sàng": chỉ hiện khi gói "Tiêm chủng" BẬT và có quyền `vaccination.administer` ("Hàng đợi tiêm", lát 4b) hoặc `vaccine_pack.sell` ("Bán gói tiêm"). */
@@ -156,8 +158,6 @@ const ADMIN_GROUP_PATHS = [
   '/admin/prescription-templates',
   // "Quản lý mẫu in" (docs/DECISIONS.md #211).
   '/admin/print-templates',
-  // "Đơn thuốc liên thông" (#242 GĐ3) — dưới "Mẫu in".
-  INTEROP_SUBMISSIONS_PATH,
   '/admin/system-config',
   '/admin/activity-log',
 ];
@@ -236,7 +236,7 @@ export function Sidebar() {
     location.pathname.startsWith(EXAMINATION_GROUP_PATH),
   );
   const [paraclinicalGroupOpen, setParaclinicalGroupOpen] = useState(location.pathname.startsWith(PARACLINICAL_GROUP_PATH));
-  const [vaccinationGroupOpen, setVaccinationGroupOpen] = useState(location.pathname.startsWith(VACCINATION_GROUP_PATH));
+  const [vaccinationGroupOpen, setVaccinationGroupOpen] = useState(location.pathname.startsWith(`${VACCINATION_GROUP_PATH}/`));
   const [patientRecordsGroupOpen, setPatientRecordsGroupOpen] = useState(
     PATIENT_RECORDS_GROUP_PATHS.some((path) => location.pathname.startsWith(path)),
   );
@@ -257,6 +257,7 @@ export function Sidebar() {
   const [supplierGroupOpen, setSupplierGroupOpen] = useState(
     SUPPLIER_GROUP_PATHS.some((path) => location.pathname.startsWith(path)),
   );
+  const [interopGroupOpen, setInteropGroupOpen] = useState([INTEROP_SUBMISSIONS_PATH, VACCINATION_SUBMISSIONS_PATH].includes(location.pathname));
   const [workScheduleGroupOpen, setWorkScheduleGroupOpen] = useState(
     WORK_SCHEDULE_GROUP_PATHS.some((path) => location.pathname.startsWith(path)),
   );
@@ -366,9 +367,11 @@ export function Sidebar() {
   // Chấm số bệnh nhân có kết quả cận lâm sàng mới chưa xem ở "Hàng đợi khám" (#221).
   const doctorUnseenResultsQuery = useDoctorUnseenResultsQuery(canSeeDoctorQueue);
   const doctorUnseenResultCount = doctorUnseenResultsQuery.data?.patientCount ?? 0;
-  // "Đơn thuốc liên thông": đúng quyền của route (`encounter.read_clinical`) VÀ công tắc tổng bật — tắt thì ẩn hẳn mục này.
+  // Nhóm "Liên thông", mục "Đơn thuốc": đúng quyền của route (`encounter.read_clinical`) VÀ công tắc tổng bật — tắt thì ẩn hẳn mục này.
   const interopStatusQuery = usePrescriptionInteropStatusQuery();
   const canSeeInteropSubmissions = useHasPermission('encounter', 'read_clinical') && interopStatusQuery.data?.enabled === true;
+  const vaccinationInteropEnabled = useVaccinationInteropEnabled();
+  const canSeeVaccinationSubmissions = useHasPermission('vaccination', 'record') && vaccinationInteropEnabled;
   const canSeeBilling = useHasPermission('invoice', 'read');
   const canSeeCashBook = useHasPermission('cash_voucher', 'read');
   // Nhóm "Báo cáo" (#287): Trung tâm báo cáo hiện khi có ít nhất một báo cáo trong danh mục mà người dùng xem được; "Báo cáo ngày" theo quyền riêng.
@@ -410,6 +413,7 @@ export function Sidebar() {
   const paraclinicalGroupExpanded = paraclinicalGroupOpen && !collapsed;
   const vaccinationGroupExpanded = vaccinationGroupOpen && !collapsed;
   const patientRecordsGroupExpanded = patientRecordsGroupOpen && !collapsed;
+  const interopGroupExpanded = interopGroupOpen && !collapsed;
   const adminGroupExpanded = adminGroupOpen && !collapsed;
   const billingGroupExpanded = billingGroupOpen && !collapsed;
   const cashBookGroupExpanded = cashBookGroupOpen && !collapsed;
@@ -943,6 +947,41 @@ export function Sidebar() {
           {/* "Bảng giá" — mục cấp 1 ngang hàng "Lịch làm việc" (chủ dự án yêu cầu 07/10/2026), không còn nằm trong nhóm Quản trị. Route vẫn `/admin/price-lists`. */}
           {canSeePriceLists && <NavItem to="/admin/price-lists" label="Bảng giá" icon={Tag} collapsed={collapsed} />}
 
+          {(canSeeInteropSubmissions || canSeeVaccinationSubmissions) && (
+            <li>
+              <button
+                type="button"
+                title={collapsed ? 'Liên thông' : undefined}
+                onClick={() => {
+                  if (collapsed) {
+                    setCollapsed(false);
+                    setInteropGroupOpen(true);
+                  } else {
+                    setInteropGroupOpen((v) => !v);
+                  }
+                }}
+                aria-expanded={interopGroupExpanded}
+                className={`flex w-full items-center gap-3 rounded-md py-2 text-base font-medium text-slate-100 transition-colors hover:bg-slate-800/60 hover:text-white ${
+                  collapsed ? 'justify-center px-2' : 'px-3'
+                }`}
+              >
+                <UploadSimple size={collapsed ? 20 : 18} weight="regular" aria-hidden="true" className="flex-shrink-0" />
+                {!collapsed && (
+                  <>
+                    <span className="truncate text-left">Liên thông</span>
+                    <CaretRight size={13} weight="bold" aria-hidden="true" className={`ml-auto flex-shrink-0 transition-transform ${interopGroupExpanded ? 'rotate-90' : ''}`} />
+                  </>
+                )}
+              </button>
+              {interopGroupExpanded && (
+                <ul className="mt-0.5 flex flex-col gap-0.5 border-l border-slate-800 pl-3.5">
+                  {canSeeInteropSubmissions && <NavItem to={INTEROP_SUBMISSIONS_PATH} label="Đơn thuốc" icon={Pill} collapsed={false} indent />}
+                  {canSeeVaccinationSubmissions && <NavItem to={VACCINATION_SUBMISSIONS_PATH} label="Tiêm chủng" icon={Syringe} collapsed={false} indent />}
+                </ul>
+              )}
+            </li>
+          )}
+
           {(isAdmin || canSeeSystemConfig) && (
             <li>
               <button
@@ -992,7 +1031,6 @@ export function Sidebar() {
                   {canSeeCatalogPharmacy && <NavItem to="/admin/catalog-warehouse" label="Danh mục kho" icon={Warehouse} collapsed={false} indent />}
                   {canSeePrescriptionTemplates && <NavItem to="/admin/prescription-templates" label="Đơn thuốc mẫu" icon={Stack} collapsed={false} indent />}
                   {canSeePrintTemplates && <NavItem to="/admin/print-templates" label="Mẫu in" icon={Printer} collapsed={false} indent />}
-                  {canSeeInteropSubmissions && <NavItem to={INTEROP_SUBMISSIONS_PATH} label="Đơn thuốc liên thông" icon={UploadSimple} collapsed={false} indent />}
                   {canSeeSystemConfig && <NavItem to="/admin/system-config" label="Cấu hình hệ thống" icon={SlidersHorizontal} collapsed={false} indent />}
                   {canSeeActivityLog && <NavItem to="/admin/activity-log" label="Nhật ký hoạt động" icon={ClockCounterClockwise} collapsed={false} indent />}
                 </ul>
