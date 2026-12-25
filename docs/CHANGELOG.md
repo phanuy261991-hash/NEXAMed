@@ -6,6 +6,8 @@
 
 - Thu ngân không còn gọi được tổng kết ca của thu ngân khác; bác sĩ chỉ thấy ngày chưa đóng ca của mình.
 - Vai trò tuỳ biến chọn "Cá nhân" nay có tác dụng thật ở danh sách và Excel phiếu thu chi, "Xuất toàn bộ bệnh án", hàng chờ liên thông đơn thuốc. Sổ quỹ từ chối phạm vi này kèm lý do (#355).
+- Bảng "Vai trò & Phân quyền" chỉ hiện các mức có tác dụng thật với từng quyền; bỏ quyền "Sửa ghi chú SOAP" không nơi nào dùng.
+- Phạm vi "Cá nhân" áp cho tiếp nhận trực tiếp; "Khoa/phòng" áp cho duyệt kết quả xét nghiệm của đối tác.
 
 ## 25/12/2026 (phần 7) — "Xuất toàn bộ bệnh án" theo mẫu của Bộ Y tế, quét lại quyền
 

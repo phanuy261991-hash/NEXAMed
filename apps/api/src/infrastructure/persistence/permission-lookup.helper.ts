@@ -1,6 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import { maxDataScope, permissionKey } from '@nexamed/core';
-import type { DataScope } from '@nexamed/shared';
+import { effectiveDataScope, type DataScope } from '@nexamed/shared';
 
 /**
  * Đọc `data_scope` mà một user có cho một permission `<module>.<action>`, gộp qua toàn bộ vai
@@ -30,7 +30,7 @@ export async function findScopesForUserPermission(
     },
     select: { dataScope: true },
   });
-  return rows.map((r) => r.dataScope);
+  return rows.map((r) => effectiveDataScope(permissionKey({ module, action }), r.dataScope));
 }
 
 /**
@@ -61,12 +61,7 @@ export async function findAllPermissionsForUser(
   const scopesByKey = new Map<string, DataScope[]>();
   for (const row of rows) {
     const key = permissionKey(row.permission);
-    const existing = scopesByKey.get(key);
-    if (existing) {
-      existing.push(row.dataScope);
-    } else {
-      scopesByKey.set(key, [row.dataScope]);
-    }
+    scopesByKey.set(key, [...(scopesByKey.get(key) ?? []), effectiveDataScope(key, row.dataScope)]);
   }
 
   const result: Record<string, DataScope> = {};

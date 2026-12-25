@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type Encounter, type VitalSign } from '@prisma/client';
 import {
   AppointmentNotCancellableError,
@@ -237,9 +237,12 @@ export class ReceptionService {
    * thẳng `encounter` với `appointmentId=null`, không có bước cập nhật `appointment` nào để rollback
    * kèm theo — 1 lệnh `create`, thất bại thì tự rollback nguyên transaction.
    */
-  async registerDirect(tenantId: string, branchId: string, actorId: string, dto: RegisterReceptionRequest, meta: RequestMeta): Promise<EncounterSummary> {
+  async registerDirect(tenantId: string, branchId: string, actorId: string, dataScope: DataScope, dto: RegisterReceptionRequest, meta: RequestMeta): Promise<EncounterSummary> {
     // Resolve routing TRƯỚC transaction chính — cùng lý do đã ghi ở checkIn().
     const routing = await this.resolveRouting(tenantId, dto);
+    if (dataScope === 'personal' && routing.doctorId !== actorId) {
+      throw new ForbiddenException({ code: 'PERMISSION_SCOPE_DENIED', message: 'Vai trò của bạn chỉ tiếp nhận được bệnh nhân cho chính mình. Chọn bác sĩ khám là bạn rồi thử lại.' });
+    }
     await this.assertDoctorHasShift(tenantId, branchId, routing.doctorId, getVietnamDateString(new Date(dto.checkedInAt)));
     // "Áp dụng BHYT" (#243) — port mở transaction riêng nên ĐỌC TRƯỚC transaction chính.
     const insuranceEnabled = await this.clinicConfig.getInsuranceEnabled(tenantId);

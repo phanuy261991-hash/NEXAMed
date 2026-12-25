@@ -3,7 +3,7 @@ import type { DataScope, RolePermissionEntry } from '@nexamed/shared';
 import { findMissingCompanions } from './companion-hints';
 
 function entry(module: string, action: string, dataScope: DataScope, companions: string[] = []): RolePermissionEntry {
-  return { permissionId: `${module}.${action}`, module, action, description: `${module} ${action}`, dataScope, companions };
+  return { permissionId: `${module}.${action}`, module, action, description: `${module} ${action}`, dataScope, supportedScopes: ['none', 'global'], companions };
 }
 
 describe('findMissingCompanions (gợi ý quyền đi kèm, docs/DECISIONS.md #208)', () => {

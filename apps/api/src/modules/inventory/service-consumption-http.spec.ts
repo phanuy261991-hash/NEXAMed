@@ -531,9 +531,9 @@ describe('HTTP e2e — /api/v1/service-consumption (Chi phí vật tư theo dị
         const matrix = await http().get(`/api/v1/roles/${adminRole.id}/permissions`).set(authed(adminToken));
         const roleName = `Tiêu hao Khoa e2e ${randomUUID().slice(0, 6)}`;
         const newRole = await http().post('/api/v1/roles').set(authed(adminToken)).send({ name: roleName });
-        const entries = (matrix.body.data.permissions as { permissionId: string; module: string; dataScope: string }[])
+        const entries = (matrix.body.data.permissions as { permissionId: string; module: string; dataScope: string; supportedScopes: string[] }[])
           .filter((e) => e.dataScope !== 'none')
-          .map((e) => ({ permissionId: e.permissionId, dataScope: e.module === 'service_consumption' ? 'department' : e.dataScope }));
+          .map((e) => ({ permissionId: e.permissionId, dataScope: e.module === 'service_consumption' && e.supportedScopes.includes('department') ? 'department' : e.dataScope }));
         await http().put(`/api/v1/roles/${newRole.body.data.id}/permissions`).set(authed(adminToken)).send({ entries, version: newRole.body.data.version });
         deptUserToken = (await userIn(roleName, branchAId, deptD1)).token;
         noDeptUserToken = (await userIn(roleName, branchAId)).token;

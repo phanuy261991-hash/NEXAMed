@@ -35,7 +35,7 @@ export class ReceptionController {
   async registerDirect(@Body() body: unknown, @Req() req: Request) {
     const dto = registerReceptionRequestSchema.parse(body);
     const { userId, tenantId } = req.user!;
-    return this.receptionService.registerDirect(tenantId, requireBranchId(req.user!), userId, dto, extractRequestMeta(req));
+    return this.receptionService.registerDirect(tenantId, requireBranchId(req.user!), userId, req.dataScope!, dto, extractRequestMeta(req));
   }
 
   /** "Danh sách tiếp nhận" (mặc định) / "Hàng đợi khám" (khi truyền `doctorId`) — cùng nguồn dữ liệu. */

@@ -261,10 +261,10 @@ export class AppointmentService {
    * "Mở lịch hẹn để Tiếp nhận" (#323): vai trò bị giới hạn (phạm vi `created`) vẫn phải tiếp nhận được bệnh nhân đến theo lịch do người khác tạo. Trả ĐỦ thông tin lịch (kể cả họ tên, SĐT)
    * và ghi nhật ký `appointment.revealed` — route gắn quyền `encounter.create`, không gắn `appointment.read`. Lịch của chi nhánh khác → 404 như mọi nơi khác.
    */
-  async revealForCheckIn(tenantId: string, branchId: string, actorId: string, id: string, meta: RequestMeta): Promise<AppointmentSummary> {
+  async revealForCheckIn(tenantId: string, branchId: string, actorId: string, dataScope: DataScope, id: string, meta: RequestMeta): Promise<AppointmentSummary> {
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const appointment = await this.appointmentRepository.findById(tx, tenantId, branchId, id);
-      if (!appointment) {
+      if (!appointment || (dataScope === 'personal' && appointment.doctorId !== actorId)) {
         throw new NotFoundException();
       }
       await writeAuditLog(tx, tenantId, {

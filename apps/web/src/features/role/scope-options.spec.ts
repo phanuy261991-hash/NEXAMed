@@ -1,29 +1,22 @@
 import { describe, expect, it } from 'vitest';
+import type { DataScope } from '@nexamed/shared';
 import { scopeOptionsFor } from './scope-options';
 
 const values = (opts: { value: string }[]) => opts.map((o) => o.value);
+const appointmentRead = (dataScope: DataScope) => ({ dataScope, supportedScopes: ['none', 'created', 'personal', 'global'] as DataScope[] });
 
-describe('scopeOptionsFor (#323 — mức "Do tôi tạo")', () => {
-  it('công tắc BẬT: quyền xem/sửa/huỷ lịch hẹn có thêm mức "Do tôi tạo" ngay sau "Không"', () => {
-    for (const action of ['read', 'update', 'cancel']) {
-      const opts = scopeOptionsFor({ module: 'appointment', action, dataScope: 'global' }, true);
-      expect(values(opts)).toEqual(['none', 'created', 'personal', 'department', 'global']);
-      expect(opts[1]!.label).toBe('Do tôi tạo');
-    }
+describe('scopeOptionsFor', () => {
+  it('chỉ hiện các mức có tác dụng với quyền đó (#355)', () => {
+    expect(values(scopeOptionsFor({ dataScope: 'none', supportedScopes: ['none', 'global'] }, true))).toEqual(['none', 'global']);
+    expect(scopeOptionsFor({ dataScope: 'none', supportedScopes: ['none', 'department', 'global'] }, true).map((o) => o.label)).toEqual(['Không', 'Khoa/phòng', 'Toàn bộ']);
   });
 
-  it('công tắc TẮT: không có mức "Do tôi tạo"', () => {
-    expect(values(scopeOptionsFor({ module: 'appointment', action: 'read', dataScope: 'global' }, false))).toEqual(['none', 'personal', 'department', 'global']);
+  it('"Do tôi tạo" (#323): công tắc BẬT thì hiện, TẮT thì ẩn', () => {
+    expect(values(scopeOptionsFor(appointmentRead('global'), true))).toEqual(['none', 'created', 'personal', 'global']);
+    expect(values(scopeOptionsFor(appointmentRead('global'), false))).toEqual(['none', 'personal', 'global']);
   });
 
-  it('công tắc TẮT nhưng đã chọn từ trước: vẫn hiện, nhãn nêu rõ đang tắt', () => {
-    const opts = scopeOptionsFor({ module: 'appointment', action: 'read', dataScope: 'created' }, false);
-    expect(values(opts)).toContain('created');
-    expect(opts.find((o) => o.value === 'created')!.label).toBe('Do tôi tạo (đang tắt)');
-  });
-
-  it('quyền khác (kể cả lịch hẹn "Thêm") không bao giờ có mức "Do tôi tạo"', () => {
-    expect(values(scopeOptionsFor({ module: 'appointment', action: 'create', dataScope: 'global' }, true))).not.toContain('created');
-    expect(values(scopeOptionsFor({ module: 'patient', action: 'read', dataScope: 'global' }, true))).not.toContain('created');
+  it('"Do tôi tạo": công tắc TẮT nhưng đã chọn từ trước thì vẫn hiện, nhãn nêu rõ đang tắt', () => {
+    expect(scopeOptionsFor(appointmentRead('created'), false).find((o) => o.value === 'created')!.label).toBe('Do tôi tạo (đang tắt)');
   });
 });

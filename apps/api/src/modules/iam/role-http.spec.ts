@@ -206,7 +206,7 @@ describe('HTTP e2e — /api/v1/roles', () => {
           version: catalog.body.data.role.version,
           entries: [
             { permissionId: patientRead.permissionId, dataScope: 'global' },
-            { permissionId: patientCreate.permissionId, dataScope: 'personal' },
+            { permissionId: patientCreate.permissionId, dataScope: 'global' },
           ],
         });
       expect(res.status).toBe(200);
@@ -215,8 +215,34 @@ describe('HTTP e2e — /api/v1/roles', () => {
       const createBack = res.body.data.permissions.find((p: { module: string; action: string }) => p.module === 'patient' && p.action === 'create');
       const updateBack = res.body.data.permissions.find((p: { module: string; action: string }) => p.module === 'patient' && p.action === 'update');
       expect(readBack.dataScope).toBe('global');
-      expect(createBack.dataScope).toBe('personal');
+      expect(createBack.dataScope).toBe('global');
       expect(updateBack.dataScope).toBe('none');
+    });
+
+    it('phạm vi không có tác dụng (#355): bảng chỉ trả mức có tác dụng, lưu mức khác → 400; dữ liệu cũ hiện và chạy như "Toàn bộ"', async () => {
+      const url = `/api/v1/roles/${customRoleId}/permissions`;
+      type Entry = { permissionId: string; module: string; action: string; dataScope: string; supportedScopes: string[] };
+      const load = async () => (await request(app.getHttpServer()).get(url).set(authed(clinicAdminToken))).body.data as { role: { version: number }; permissions: Entry[] };
+      const pick = (list: Entry[], module: string, action: string) => list.find((p) => p.module === module && p.action === action);
+      const before = await load();
+      const patientCreate = pick(before.permissions, 'patient', 'create')!;
+      expect(patientCreate.supportedScopes).toEqual(['none', 'global']);
+      expect(pick(before.permissions, 'cash_voucher', 'read')!.supportedScopes).toEqual(['none', 'personal', 'global']);
+      expect(pick(before.permissions, 'stock_count', 'read')!.supportedScopes).toEqual(['none', 'department', 'global']);
+      expect(pick(before.permissions, 'clinical_note', 'update')).toBeUndefined();
+
+      const rejected = await request(app.getHttpServer())
+        .put(url)
+        .set(authed(clinicAdminToken))
+        .send({ version: before.role.version, entries: [{ permissionId: patientCreate.permissionId, dataScope: 'personal' }] });
+      expect(rejected.status).toBe(400);
+      expect(rejected.body.error.code).toBe('DATA_SCOPE_NOT_ALLOWED');
+
+      // Dòng lưu từ trước khi có quy tắc này.
+      const where = { tenantId: fixture.tenantA.id, roleId: customRoleId, permissionId: patientCreate.permissionId };
+      await privileged.rolePermission.updateMany({ where, data: { dataScope: 'personal' } });
+      expect(pick((await load()).permissions, 'patient', 'create')!.dataScope).toBe('global');
+      await privileged.rolePermission.updateMany({ where, data: { dataScope: 'global' } });
     });
 
     it('PUT ma trận đổi một quyền đã cấp về "none" → xoá mềm dòng đó, GET lại đúng "none"', async () => {
@@ -265,9 +291,9 @@ describe('HTTP e2e — /api/v1/roles', () => {
       };
       expect((await put('global')).status).toBe(200);
       expect((await put('none')).status).toBe(200);
-      const again = await put('personal');
+      const again = await put('global');
       expect(again.status).toBe(200);
-      expect((await read()).perm.dataScope).toBe('personal');
+      expect((await read()).perm.dataScope).toBe('global');
     });
 
     it('khoá lạc quan ma trận (docs/DECISIONS.md #207): lưu với version cũ → 409, ma trận không bị ghi đè; mỗi lần lưu tăng role.version; thiếu version → 400', async () => {

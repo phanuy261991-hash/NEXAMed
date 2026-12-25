@@ -8,6 +8,7 @@ import cookieParser from 'cookie-parser';
 import request from 'supertest';
 import { PrismaClient } from '@prisma/client';
 import * as argon2 from 'argon2';
+import { supportedDataScopes, type DataScope } from '@nexamed/shared';
 import { AppModule } from '../app.module';
 import { ResponseInterceptor } from './response.interceptor';
 import { DomainExceptionFilter } from './domain-exception.filter';
@@ -24,7 +25,7 @@ import { seedDefaultRolesForTenant } from '../infrastructure/persistence/seed-te
  *  0. Không có token → 401 ở mọi route (trừ danh sách route công khai có chủ đích bên dưới).
  *  1. Vai trò mới (ma trận toàn "none") → mọi route có `@RequirePermission` đều 403 `PERMISSION_DENIED`
  *     (bắt cả trường hợp quên gắn `PermissionGuard` vào controller — decorator có nhưng không ai đọc).
- *  2. Cấp ĐÚNG MỘT quyền (xoay vòng global/personal/department) → mọi route cần quyền đó KHÔNG còn bị
+ *  2. Cấp ĐÚNG MỘT quyền (xoay vòng các mức có tác dụng) → mọi route cần quyền đó KHÔNG còn bị
  *     `PERMISSION_DENIED`, còn route của quyền KHÁC vẫn bị chặn (không cấp lan).
  *  3. Thu hồi quyền đó về "none" → route lại bị chặn ngay (không cache).
  *  4. Mọi (module, action) mà route đòi đều có trong danh mục `permission` (không route "mồ côi" mà không
@@ -190,7 +191,7 @@ describe('HTTP e2e — ma trận phân quyền áp đúng ở MỌI route', () =
   }
 
   /** Ghi ma trận của vai trò thăm dò qua đúng API màn hình dùng; tự theo dõi `version` (mỗi lần lưu tăng 1). */
-  async function putProbeMatrix(entries: { permissionId: string; dataScope: 'none' | 'personal' | 'department' | 'global' }[]) {
+  async function putProbeMatrix(entries: { permissionId: string; dataScope: DataScope }[]) {
     const res = await request(app.getHttpServer())
       .put(`/api/v1/roles/${probeRoleId}/permissions`)
       .set(authed(adminToken))
@@ -301,7 +302,7 @@ describe('HTTP e2e — ma trận phân quyền áp đúng ở MỌI route', () =
     expect(offenders, `Route KHÔNG chặn tài khoản không có quyền nào:\n${offenders.join('\n')}`).toEqual([]);
   }, 300_000);
 
-  it('2+3. cấp ĐÚNG MỘT quyền (global/personal/department xoay vòng) → route của quyền đó mở, quyền khác vẫn chặn, thu hồi → chặn lại', async () => {
+  it('2+3. cấp ĐÚNG MỘT quyền (xoay vòng các mức có tác dụng) → route của quyền đó mở, quyền khác vẫn chặn, thu hồi → chặn lại', async () => {
     const catalog = await privileged.permission.findMany({ select: { id: true, module: true, action: true } });
     const idByKey = new Map(catalog.map((p) => [`${p.module}.${p.action}`, p.id]));
 
@@ -313,12 +314,13 @@ describe('HTTP e2e — ma trận phân quyền áp đúng ở MỌI route', () =
     const keys = [...byPermission.keys()].filter((k) => idByKey.has(k)).sort();
     expect(keys.length).toBeGreaterThan(60);
 
-    const scopes = ['global', 'personal', 'department'] as const;
     const failures: string[] = [];
     let previousId: string | undefined;
 
     for (const [index, key] of keys.entries()) {
       const permissionId = idByKey.get(key)!;
+      // Xoay vòng các mức có tác dụng với quyền đó (#355); "Do tôi tạo" có spec riêng.
+      const scopes = supportedDataScopes(key).filter((s) => s !== 'none' && s !== 'created');
       const scope = scopes[index % scopes.length]!;
       await putProbeMatrix([...(previousId ? [{ permissionId: previousId, dataScope: 'none' as const }] : []), { permissionId, dataScope: scope }]);
       previousId = permissionId;

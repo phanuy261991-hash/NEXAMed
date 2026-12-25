@@ -17,7 +17,7 @@ import type {
   RoleWithMatrixResponse,
   UpdateRolePermissionsRequest,
 } from '@nexamed/shared';
-import { CREATED_SCOPE_PERMISSION_KEYS } from '@nexamed/shared';
+import { effectiveDataScope, supportedDataScopes } from '@nexamed/shared';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
 import type { RequestMeta } from '../../common/request-meta';
@@ -176,17 +176,14 @@ export class RoleService {
         throw new NotFoundException();
       }
 
-      // Phạm vi "Do tôi tạo" (#323) chỉ có nghĩa với xem/sửa/huỷ lịch hẹn — gán cho quyền khác sẽ bị mọi nơi khác coi như "Toàn bộ", nên chặn từ gốc.
-      if (dto.entries.some((e) => e.dataScope === 'created')) {
-        const catalog = await this.rolePermissionRepository.listCatalog(tx);
-        const keyById = new Map(catalog.map((p) => [p.id, permissionKey(p)]));
-        const invalid = dto.entries.find((e) => e.dataScope === 'created' && !CREATED_SCOPE_PERMISSION_KEYS.has(keyById.get(e.permissionId) ?? ''));
-        if (invalid) {
-          throw new BadRequestException({
-            code: 'DATA_SCOPE_NOT_ALLOWED',
-            message: 'Phạm vi "Do tôi tạo" chỉ áp dụng cho quyền xem, sửa và huỷ lịch hẹn.',
-          });
-        }
+      // Phạm vi không có tác dụng với quyền đó sẽ chạy như "Toàn bộ" trong khi người cấu hình tưởng đã giới hạn (#355), nên chặn từ gốc.
+      const catalog = await this.rolePermissionRepository.listCatalog(tx);
+      const keyById = new Map(catalog.map((p) => [p.id, permissionKey(p)]));
+      if (dto.entries.some((e) => !supportedDataScopes(keyById.get(e.permissionId) ?? '').includes(e.dataScope))) {
+        throw new BadRequestException({
+          code: 'DATA_SCOPE_NOT_ALLOWED',
+          message: 'Có quyền được chọn mức phạm vi không áp dụng cho quyền đó. Tải lại trang rồi chọn lại.',
+        });
       }
 
       // Khoá lạc quan: người khác vừa lưu ma trận/đổi tên vai trò này thì `version` đã tăng → 409, không ghi đè âm thầm.
@@ -207,10 +204,7 @@ export class RoleService {
         userAgent: meta.userAgent,
       });
 
-      const [catalog, granted] = await Promise.all([
-        this.rolePermissionRepository.listCatalog(tx),
-        this.rolePermissionRepository.listForRole(tx, tenantId, id),
-      ]);
+      const granted = await this.rolePermissionRepository.listForRole(tx, tenantId, id);
       const permissions = this.toEntries(catalog, granted);
 
       const updatedRole = await this.roleRepository.findById(tx, tenantId, id);
@@ -224,14 +218,18 @@ export class RoleService {
     granted: readonly { permissionId: string; dataScope: RolePermissionEntry['dataScope'] }[],
   ): RolePermissionEntry[] {
     const scopeByPermissionId = new Map(granted.map((rp) => [rp.permissionId, rp.dataScope]));
-    return catalog.map((p) => ({
-      permissionId: p.id,
-      module: p.module,
-      action: p.action,
-      description: p.description,
-      dataScope: scopeByPermissionId.get(p.id) ?? 'none',
-      companions: [...getPermissionCompanions(permissionKey(p))],
-    }));
+    return catalog.map((p) => {
+      const key = permissionKey(p);
+      return {
+        permissionId: p.id,
+        module: p.module,
+        action: p.action,
+        description: p.description,
+        dataScope: effectiveDataScope(key, scopeByPermissionId.get(p.id) ?? 'none'),
+        supportedScopes: supportedDataScopes(key),
+        companions: [...getPermissionCompanions(key)],
+      };
+    });
   }
 
   private toSummary(role: Role): RoleSummary {

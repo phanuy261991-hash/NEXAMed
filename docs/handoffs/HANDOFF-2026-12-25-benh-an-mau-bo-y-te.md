@@ -3,9 +3,9 @@
 ## Trạng thái
 
 - Đã push `master` đến commit bàn giao này; CI xanh tới `54ce0fc5`, các commit sau cần xem lại CI. Chưa phát hành (bản mới nhất `0.10.3`).
-- **Rà bảng phân quyền (#355)**: đã sửa 5 chỗ phạm vi "Cá nhân" không áp thật. Còn chờ chủ dự án chốt cách xử lý 111 quyền chỉ bật/tắt mà bảng vẫn cho chọn phạm vi.
+- **Rà bảng phân quyền (#355) xong**: phạm vi "Cá nhân", "Khoa/phòng" áp ở mọi API; bảng chỉ hiện mức có tác dụng; bỏ quyền "Sửa ghi chú SOAP". Có test quét chống tái phạm.
 - **"Xuất toàn bộ bệnh án" (#354)**: mỗi lượt khám một bộ đúng mẫu MS 15/BV-01, có ô chọn khoảng ngày. Hai nút in bệnh án nay dùng chung một hàm, áp cho cả nội khoa lẫn nhi.
-- **Quét quyền đủ mọi màn đã xong** (7 vai trò mặc định, 70 vai trò tuỳ biến), không cần chạy lại trước khi phát hành trừ khi có màn hoặc quyền mới. Còn 3 chỗ đã biết: lễ tân mở phiếu xuất kho không xem được tồn; bác sĩ, điều dưỡng mở phiếu nhập kho không xem được danh sách quỹ.
+- **Quét quyền đủ mọi màn đã xong** (7 vai trò mặc định, 70 vai trò tuỳ biến), không cần chạy lại trước khi phát hành trừ khi có màn hoặc quyền mới. Chủ dự án chốt giữ nguyên 3 chỗ: lễ tân mở phiếu xuất kho không xem được tồn; bác sĩ, điều dưỡng mở phiếu nhập kho không xem được danh sách quỹ.
 - **Chốt ca** (`d539b114`, `f2a12881`): "Hoàn tiền mặt" tách thành "Hoàn tiền khách" và "Chi khác"; "Tổng doanh thu ca" đổi thành "Thu ròng trong ca". Chỉ đổi nhãn và cách tách, số tiền không đổi. Chưa mở xem trên Chrome: phiếu khổ K80 và hộp kết thúc ngày (dùng chung bước tổng kết).
 - **Dữ liệu ảnh bài 11 Ví tạm ứng** (`b07fed33`): `scripts/demo-data/seed-demo-cashier.mjs --wallet`, chạy lại không sinh trùng. Chế độ cũ (bài 10) của script chưa chạy lại sau khi sửa phần dùng chung.
 - Công ty mẫu Hòa Hưng có ca `PCC2612000003` đang mở để chủ dự án thao tác tiếp; đừng tự chốt.
@@ -20,12 +20,11 @@
 
 ## Việc kế tiếp
 
-Làm tiếp #355 theo lựa chọn của chủ dự án (kèm test chặn tái phạm: quyền không ai kiểm, phạm vi không áp). Sau đó đề xuất: phát hành `0.11.0` gom các thay đổi sau `0.10.3` (danh sách ở `docs/SO-DO-CHUC-NANG.md` mục 6). `seed-demo-documents.mjs` chưa chạy trên bộ dữ liệu mẫu hiện tại; chỉ chạy khi chủ dự án cần ảnh phần đó.
+Chưa có việc được giao. Đề xuất: phát hành `0.11.0` gom các thay đổi sau `0.10.3` (danh sách ở `docs/SO-DO-CHUC-NANG.md` mục 6). `seed-demo-documents.mjs` chưa chạy trên bộ dữ liệu mẫu hiện tại; chỉ chạy khi chủ dự án cần ảnh phần đó.
 
 ## Chờ chủ dự án trả lời
 
 - Có phát hành `0.11.0` không.
-- Có cấp thêm quyền cho 3 chỗ còn thiếu ở trên không (đề xuất giữ nguyên).
 - Phím tắt hai nhóm còn lại (#346); nâng giới hạn nhập 2.000 mặt hàng mỗi lần; cách chia lãi gộp của gói dịch vụ.
 - Cảnh báo thiếu hàng ở hộp bán gói nhanh; nhiệt độ bảo quản vắc-xin; ẩn số chuyển khoản ở bước 1 chốt ca.
 - Kiểm tự động menu mới có trong sơ đồ chức năng; file giới thiệu sản phẩm.

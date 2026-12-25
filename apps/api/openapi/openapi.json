@@ -49960,6 +49960,19 @@
                                   "global"
                                 ]
                               },
+                              "supportedScopes": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "none",
+                                    "created",
+                                    "personal",
+                                    "department",
+                                    "global"
+                                  ]
+                                }
+                              },
                               "companions": {
                                 "type": "array",
                                 "items": {
@@ -49973,6 +49986,7 @@
                               "action",
                               "description",
                               "dataScope",
+                              "supportedScopes",
                               "companions"
                             ]
                           }
@@ -50220,6 +50234,19 @@
                                   "global"
                                 ]
                               },
+                              "supportedScopes": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "none",
+                                    "created",
+                                    "personal",
+                                    "department",
+                                    "global"
+                                  ]
+                                }
+                              },
                               "companions": {
                                 "type": "array",
                                 "items": {
@@ -50233,6 +50260,7 @@
                               "action",
                               "description",
                               "dataScope",
+                              "supportedScopes",
                               "companions"
                             ]
                           }

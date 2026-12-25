@@ -398,7 +398,7 @@ describe('HTTP e2e — /api/v1/inventory/counts (Kiểm kê kho GĐ4)', () => {
     const matrixRes = await request(app.getHttpServer()).get(`/api/v1/roles/${clinicAdminRole.id}/permissions`).set(authed(clinicAdminToken));
 
     const newRole = await request(app.getHttpServer()).post('/api/v1/roles').set(authed(clinicAdminToken)).send({ name: `Kho-viên kiểm kê e2e ${randomUUID().slice(0, 6)}` });
-    const entries = (matrixRes.body.data.permissions as { permissionId: string; module: string; action: string; dataScope: string }[])
+    const entries = (matrixRes.body.data.permissions as { permissionId: string; module: string; action: string; dataScope: string; supportedScopes: string[] }[])
       .filter((e) => e.dataScope !== 'none' && !(e.module === 'stock_count' && e.action === 'approve'))
       .map((e) => ({ permissionId: e.permissionId, dataScope: e.dataScope }));
     await request(app.getHttpServer()).put(`/api/v1/roles/${newRole.body.data.id}/permissions`).set(authed(clinicAdminToken)).send({ entries, version: newRole.body.data.version });
@@ -442,9 +442,9 @@ describe('HTTP e2e — /api/v1/inventory/counts (Kiểm kê kho GĐ4)', () => {
       const clinicAdminRole = rolesRes.body.data.items.find((r: { name: string }) => r.name === 'clinic_admin');
       const matrixRes = await request(app.getHttpServer()).get(`/api/v1/roles/${clinicAdminRole.id}/permissions`).set(authed(clinicAdminToken));
       const newRole = await request(app.getHttpServer()).post('/api/v1/roles').set(authed(clinicAdminToken)).send({ name: `Dược Khoa e2e ${randomUUID().slice(0, 6)}` });
-      const entries = (matrixRes.body.data.permissions as { permissionId: string; module: string; action: string; dataScope: string }[])
+      const entries = (matrixRes.body.data.permissions as { permissionId: string; module: string; action: string; dataScope: string; supportedScopes: string[] }[])
         .filter((e) => e.dataScope !== 'none')
-        .map((e) => ({ permissionId: e.permissionId, dataScope: e.module === 'stock_count' ? 'department' : e.dataScope }));
+        .map((e) => ({ permissionId: e.permissionId, dataScope: e.module === 'stock_count' && e.supportedScopes.includes('department') ? 'department' : e.dataScope }));
       await request(app.getHttpServer()).put(`/api/v1/roles/${newRole.body.data.id}/permissions`).set(authed(clinicAdminToken)).send({ entries, version: newRole.body.data.version });
 
       const created = await createUserWithRole(fixture.tenantA.id, 'clinic_admin');

@@ -17524,6 +17524,7 @@ export interface paths {
                                     description: string;
                                     /** @enum {string} */
                                     dataScope: "none" | "created" | "personal" | "department" | "global";
+                                    supportedScopes: ("none" | "created" | "personal" | "department" | "global")[];
                                     companions: string[];
                                 }[];
                             };
@@ -17625,6 +17626,7 @@ export interface paths {
                                     description: string;
                                     /** @enum {string} */
                                     dataScope: "none" | "created" | "personal" | "department" | "global";
+                                    supportedScopes: ("none" | "created" | "personal" | "department" | "global")[];
                                     companions: string[];
                                 }[];
                             };

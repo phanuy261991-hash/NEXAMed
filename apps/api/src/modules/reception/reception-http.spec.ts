@@ -292,6 +292,32 @@ describe('HTTP e2e — /api/v1/reception', () => {
       expect(res.body.error.code).toBe('PERMISSION_DENIED');
     });
 
+    it('encounter.create = "Cá nhân" (#355): không tiếp nhận hộ người khác ở cả ba đường (từ lịch hẹn, trực tiếp, xem tên lịch hẹn)', async () => {
+      const appointment = await createAppointment(receptionistToken, doctorAUserId, isoAt(13, 30));
+      const patient = await createPatient(receptionistToken);
+      const post = (path: string, body: object) => request(app.getHttpServer()).post(`/api/v1/${path}`).set(authed(receptionistToken)).send(body);
+      const grant = await privileged.rolePermission.findFirstOrThrow({
+        where: { tenantId: fixture.tenantA.id, deletedAt: null, role: { name: 'receptionist' }, permission: { module: 'encounter', action: 'create' } },
+      });
+      await privileged.rolePermission.update({ where: { id: grant.id }, data: { dataScope: 'personal' } });
+      try {
+        const direct = await post('reception/direct', {
+          patientId: patient.id,
+          doctorId: doctorAUserId,
+          services: [{ examTypeCode: 'KT', examTypeName: 'Khám thường', examTypePrice: 150_000, quantity: 1 }],
+          receptionTypeCode: 'RT_NEW',
+          examFormCode: 'EF_NORMAL',
+          checkedInAt: new Date().toISOString(),
+        });
+        expect(direct.status).toBe(403);
+        expect(direct.body.error.code).toBe('PERMISSION_SCOPE_DENIED');
+        expect((await post(`appointments/${appointment.id}/reveal-for-checkin`, {})).status).toBe(404);
+      } finally {
+        await privileged.rolePermission.update({ where: { id: grant.id }, data: { dataScope: grant.dataScope } });
+      }
+      expect((await post(`appointments/${appointment.id}/reveal-for-checkin`, {})).status).toBe(200);
+    });
+
     it('tenant B check-in lịch hẹn của tenant A → 404 (cách ly tenant)', async () => {
       const appointment = await createAppointment(receptionistToken, doctorAUserId, isoAt(11, 30));
       const patient = await createPatient(receptionistToken);

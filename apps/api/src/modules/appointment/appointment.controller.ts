@@ -102,7 +102,7 @@ export class AppointmentController {
   @HttpCode(200)
   async revealForCheckIn(@Param('id') id: string, @Req() req: Request) {
     const { userId, tenantId } = req.user!;
-    return this.appointmentService.revealForCheckIn(tenantId, requireBranchId(req.user!), userId, id, extractRequestMeta(req));
+    return this.appointmentService.revealForCheckIn(tenantId, requireBranchId(req.user!), userId, req.dataScope!, id, extractRequestMeta(req));
   }
 
   @Post(':id/cancel')

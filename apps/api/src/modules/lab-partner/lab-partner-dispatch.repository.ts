@@ -9,7 +9,7 @@ const ITEM_INCLUDE = {
       encounter: { select: { id: true, branchId: true, patient: { select: { id: true, fullName: true, patientCode: true } } } },
     },
   },
-  technicalService: { select: { id: true, code: true, name: true, specimenTypeCode: true, turnaroundMinutes: true, sentToPartner: true, isPerformedInHouse: true } },
+  technicalService: { select: { id: true, code: true, name: true, specimenTypeCode: true, turnaroundMinutes: true, sentToPartner: true, isPerformedInHouse: true, departmentId: true } },
   specimenTube: { select: { id: true, sid: true, status: true, specimenName: true, collectedAt: true, collectedBy: true } },
 } as const;
 

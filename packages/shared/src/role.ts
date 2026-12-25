@@ -43,6 +43,8 @@ export const rolePermissionEntrySchema = z.object({
   action: z.string(),
   description: z.string(),
   dataScope: dataScopeSchema,
+  /** Các phạm vi có tác dụng thật với quyền này — bảng chỉ cho chọn những mức này (docs/DECISIONS.md #355). */
+  supportedScopes: z.array(dataScopeSchema),
   /**
    * Quyền ĐI KÈM gợi ý (khoá `<module>.<action>`) — trang cần các quyền ĐỌC này để hiển thị đủ ô chọn/bảng, xem
    * `PERMISSION_COMPANIONS` ở `packages/core`. Chỉ để hiển thị gợi ý ở màn "Vai trò & Phân quyền", không ép buộc.

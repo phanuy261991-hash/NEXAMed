@@ -11,6 +11,7 @@ import {
   type ListLabPartnerAwaitingQuery,
   type ListLabPartnerAwaitingResponse,
   type ListLabPartnerDoneResponse,
+  type DataScope,
   type LabPartnerIndicatorSheet,
   type LabPartnerIndicatorSummary,
   type ListLabPartnerQueueQuery,
@@ -311,11 +312,16 @@ export class LabPartnerResultService {
   }
 
   /** Bác sĩ duyệt (ký) kết quả đối tác: kết quả nháp → bản ký, dịch vụ → COMPLETED. */
-  async approve(tenantId: string, actorId: string, branchId: string, itemId: string, dto: ApproveLabPartnerResultRequest, meta: RequestMeta): Promise<void> {
+  async approve(tenantId: string, actorId: string, branchId: string, dataScope: DataScope, itemId: string, dto: ApproveLabPartnerResultRequest, meta: RequestMeta): Promise<void> {
     await this.assertEnabled(tenantId);
     await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const [row] = await this.repository.findActiveDispatchItems(tx, tenantId, branchId, [itemId], 'RECEIVED');
       if (!row) throw new NotFoundException();
+      // Phạm vi khoa: chỉ duyệt dịch vụ của Khoa/Phòng mình, như duyệt kết quả làm tại chỗ (`ParaclinicalResultService`).
+      if (dataScope === 'department') {
+        const departmentId = await this.userRepository.findDepartmentId(tx, tenantId, actorId);
+        if (!departmentId || row.orderItem.technicalService?.departmentId !== departmentId) throw new NotFoundException();
+      }
       const [result] = await this.resultRepository.findActiveByItemIds(tx, tenantId, [itemId]);
       if (!result) throw new ConflictException('Dịch vụ chưa có kết quả để duyệt.');
       if (result.signedAt) throw new ConflictException('Kết quả đã được duyệt.');

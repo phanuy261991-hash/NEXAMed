@@ -122,7 +122,7 @@ export class LabPartnerDispatchController {
   async approve(@Param('itemId', ParseUUIDPipe) itemId: string, @Body() body: unknown, @Req() req: Request) {
     const dto = approveLabPartnerResultRequestSchema.parse(body ?? {});
     const { tenantId, userId } = req.user!;
-    await this.resultService.approve(tenantId, userId, requireBranchId(req.user!), itemId, dto, extractRequestMeta(req));
+    await this.resultService.approve(tenantId, userId, requireBranchId(req.user!), req.dataScope!, itemId, dto, extractRequestMeta(req));
     return { ok: true };
   }
 

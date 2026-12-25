@@ -510,6 +510,14 @@ describe('HTTP e2e — /api/v1/lab-partner-dispatch (Gửi mẫu đối tác)', 
     const approve = (token: string, body: Record<string, unknown> = {}) => http().post(`${QUEUE}/items/${onlyA}/approve`).set(authed(token)).send(body);
     expect((await approve(nurseToken)).status).toBe(403);
     expect((await approve(receptionistToken)).status).toBe(403);
+    // Phạm vi Khoa/phòng (#355): bác sĩ không thuộc khoa của dịch vụ thì không duyệt được.
+    const grant = await privileged.rolePermission.findFirstOrThrow({ where: { tenantId: fixture.tenantA.id, deletedAt: null, role: { name: 'doctor' }, permission: { module: 'lab_result', action: 'approve' } } });
+    await privileged.rolePermission.update({ where: { id: grant.id }, data: { dataScope: 'department' } });
+    try {
+      expect((await approve(doctorToken)).status).toBe(404);
+    } finally {
+      await privileged.rolePermission.update({ where: { id: grant.id }, data: { dataScope: grant.dataScope } });
+    }
     const ok = await approve(doctorToken, { conclusionText: 'Không có bất thường' });
     expect(ok.status, JSON.stringify(ok.body)).toBe(200);
 
