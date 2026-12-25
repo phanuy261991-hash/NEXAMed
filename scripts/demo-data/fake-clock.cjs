@@ -4,6 +4,8 @@
  * Mốc giả đọc từ tệp JSON `FAKE_CLOCK_FILE` = { "fakeMs": <mốc giả>, "realMs": <mốc thật lúc đặt> }; thời gian vẫn trôi bình thường từ mốc đó.
  *
  *   FAKE_CLOCK_FILE=/đường/dẫn/clock.json NODE_ENV=production PORT=3002 node --require ./scripts/demo-data/fake-clock.cjs apps/api/dist/main.js
+ *
+ * `FAKE_CLOCK_DB=1` (tuỳ chọn): cột `created_at` do Prisma tự điền cũng theo mốc giả, cho các màn hiện ngày theo cột này (lịch sử Ví tạm ứng). Chạy từ `apps/api`.
  */
 const fs = require('node:fs');
 
@@ -33,3 +35,21 @@ class FakeDate extends RealDate {
 }
 
 if (FILE) globalThis.Date = FakeDate;
+
+if (FILE && process.env.FAKE_CLOCK_DB === '1') {
+  const prisma = require(require.resolve('@prisma/client', { paths: [process.cwd()] }));
+  const models = new Set(prisma.Prisma.dmmf.datamodel.models.filter((m) => m.fields.some((f) => f.name === 'createdAt')).map((m) => m.name));
+  const stamp = (row) => ({ createdAt: new Date(), ...row });
+  prisma.PrismaClient = class extends prisma.PrismaClient {
+    constructor(options) {
+      super(options);
+      this.$use((params, next) => {
+        if (models.has(params.model) && (params.action === 'create' || params.action === 'createMany')) {
+          const { data } = params.args;
+          params.args = { ...params.args, data: Array.isArray(data) ? data.map(stamp) : stamp(data) };
+        }
+        return next(params);
+      });
+    }
+  };
+}

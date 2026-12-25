@@ -4,9 +4,11 @@
  *   1. Ca sáng của letan.thuha đã chốt khớp; ca chiều của letan.ngoctram ĐANG MỞ với 10 phiếu thu (tiền mặt và chuyển khoản). Két dùng chung, hai ca nối nhau.
  *   2. Một lượt khám còn phiếu cận lâm sàng chờ thu tiền (chụp lúc chọn hình thức thanh toán).
  *   3. Một phiếu thu thuốc đã thu gồm 4 dòng (chụp hoàn một dòng), sinh từ đơn đã ký và phiếu xuất kho.
+ * Chế độ `--wallet` (BÀI 11 — VÍ TẠM ỨNG, chạy giờ nào trong ngày cũng được, không dựng dữ liệu bài 10): 8 bệnh nhân có ví; các lần nạp và buổi điều trị cũ rải nhiều ngày;
+ * khách A có lịch hẹn hôm nay chưa tiếp nhận, khách B có phiếu chờ thu lớn hơn số dư, khách C chưa tất toán; bật "Cho phép thanh toán hỗn hợp"; mở ca nếu chưa có ca. Thêm `FAKE_CLOCK_DB=1` cho API phụ.
  * Giờ mở ca, thu tiền, chốt ca do máy chủ ghi nên chạy với API PHỤ nạp `fake-clock.cjs` (chạy trong apps/api):
  *   FAKE_CLOCK_FILE=<tệp>.json NODE_ENV=production PORT=3002 node --require ../../scripts/demo-data/fake-clock.cjs dist/main.js
- *   DEMO_TENANT_ID=<id> DEMO_API=http://localhost:3002/api/v1 FAKE_CLOCK_FILE=<tệp>.json node scripts/demo-data/seed-demo-cashier.mjs
+ *   DEMO_TENANT_ID=<id> DEMO_API=http://localhost:3002/api/v1 FAKE_CLOCK_FILE=<tệp>.json node scripts/demo-data/seed-demo-cashier.mjs [--wallet]
  * Chỉ gọi API (không SQL, không sửa schema, không xoá, không đụng hồ sơ có sẵn). Chạy lại trong ngày không tạo trùng: bệnh nhân tìm theo số điện thoại, ca tìm theo
  * ngày + thu ngân (ca chiều đã chốt cũng không mở thêm). Sang ngày khác thì script dừng: muốn có ca của ngày mới hãy dựng lại bằng rebuild-demo.mjs.
  */
@@ -19,20 +21,23 @@ const TENANT = process.env.DEMO_TENANT_ID;
 if (!CLOCK_FILE || !TENANT) throw new Error('Thiếu FAKE_CLOCK_FILE hoặc DEMO_TENANT_ID (xem đầu tệp này).');
 const PASSWORD = process.env.DEMO_PASSWORD ?? 'HoaHung@2026';
 const ADMIN = 'hoangnam', MORNING = 'letan.thuha', AFTERNOON = 'letan.ngoctram';
+const WALLET = process.argv.includes('--wallet');
 const FLOAT = 1_000_000; // vốn đầu ca, ca sáng để lại đúng số này cho ca chiều
 
 const log = (...a) => console.log(...a);
 const vnd = (n) => `${n.toLocaleString('vi-VN')} đ`;
 const vnDate = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 const TODAY = vnDate();
-const at = (hhmm) => new Date(`${TODAY}T${hhmm}:00+07:00`);
+const at = (hhmm, date = TODAY) => new Date(`${date}T${hhmm}:00+07:00`);
 const plus = (hhmm, minutes) => new Date(at(hhmm).getTime() + minutes * 60_000 + 7 * 3_600_000).toISOString().slice(11, 16);
-if (Date.now() < at('13:30').getTime()) throw new Error('Chạy sau 13:30: ca chiều có mốc giờ đến 13:28.');
+if (!WALLET && Date.now() < at('13:30').getTime()) throw new Error('Chạy sau 13:30: ca chiều có mốc giờ đến 13:28.');
 
 // ---------- API ----------
 const tokens = {};
-async function setClock(hhmm) {
-  writeFileSync(CLOCK_FILE, JSON.stringify({ fakeMs: at(hhmm).getTime(), realMs: Date.now() }));
+/** Bỏ trống `hhmm` = giờ thật. */
+async function setClock(hhmm, date) {
+  const realMs = Date.now();
+  writeFileSync(CLOCK_FILE, JSON.stringify({ fakeMs: hhmm ? at(hhmm, date).getTime() : realMs, realMs }));
   await new Promise((r) => setTimeout(r, 250)); // API phụ đọc lại tệp mỗi 100 ms
 }
 async function login(user) {
@@ -94,7 +99,7 @@ const AFTERNOON_CASES = [
 let base;
 async function loadBase() {
   const settings = await get(ADMIN, '/clinic-settings');
-  const wanted = { cashierShiftRequiredEnabled: true, cashierShiftBlindCloseEnabled: true };
+  const wanted = { cashierShiftRequiredEnabled: true, cashierShiftBlindCloseEnabled: true, ...(WALLET ? { walletMixedPaymentEnabled: true } : {}) };
   const diff = Object.fromEntries(Object.entries(wanted).filter(([k, v]) => settings[k] !== v));
   if (Object.keys(diff).length) { await call(ADMIN, 'PATCH', '/clinic-settings', { ...diff, version: settings.version }); log('Đã bật cấu hình:', Object.keys(diff).join(', ')); }
   const sample = (await get(ADMIN, '/patients?limit=1')).items[0];
@@ -119,20 +124,30 @@ async function pay(cashier, encId, method, invoiceId) {
   if (inv.status === 'UNPAID') await call(cashier, 'POST', `/billing/invoices/${encId}/pay`, { ...(invoiceId ? { invoiceId } : {}), method, version: inv.version });
 }
 
+const findPatient = async (phone) => (await get(ADMIN, `/patients?limit=20&q=${phone}`)).items.find((x) => x.phone === phone);
+const createPatient = (p) => call(ADMIN, 'POST', '/patients', {
+  fullName: p.fullName, dob: p.dob, gender: p.gender, phone: p.phone, nationalId: p.nationalId, nationalIdIssuedAt: '2023-03-15', nationalIdIssuedPlace: 'Cục Cảnh sát quản lý hành chính về trật tự xã hội',
+  ethnicity: '1', nationality: 'VNM', occupation: 'NV_VP', address: { ward: base.address.ward, province: base.address.province, street: p.street },
+});
+async function writeNote(user, encId, dx, reason) {
+  await call(user, 'PUT', `/encounters/${encId}/diagnoses`, { diagnoses: [{ icd10Code: dx, type: 'PRIMARY' }] });
+  await call(user, 'PUT', `/encounters/${encId}/clinical-note`, {
+    reasonForVisit: N(`${reason}.`), illnessProgress: N('Triệu chứng xuất hiện vài ngày nay, chưa điều trị gì.'), preliminaryDiagnosis: N(reason), generalExam: N('Tỉnh, tiếp xúc tốt, da niêm hồng.'),
+    regionalExam: N('Tim đều, phổi thông khí đều hai bên, bụng mềm.'), plan: N('Điều trị ngoại trú, theo dõi triệu chứng.'), conclusion: N('Theo dõi ngoại trú.'), doctorAdvice: N('Nghỉ ngơi, ăn uống điều độ, tái khám khi có dấu hiệu bất thường.'),
+  });
+}
+
 /** Một ca: tiếp nhận → thu tiền → khám → (kê đơn, xuất thuốc, thu tiền thuốc | chỉ định xét nghiệm chờ thu) → hoàn tất. Đọc trạng thái rồi mới làm tiếp. */
 async function runCase(c, cashier) {
   const p = c.person, d = DEPT[c.dept];
-  c.patient = (await get(ADMIN, `/patients?limit=20&q=${p.phone}`)).items.find((x) => x.phone === p.phone);
+  c.patient = await findPatient(p.phone);
   // Lượt của hôm nay tìm qua phiếu thu trong ngày: lịch sử khám không gồm lượt đang chờ hoặc đang khám.
   c.encId = c.patient ? (await get(ADMIN, `/billing/invoices?date=${TODAY}&q=${c.patient.patientCode}`)).items.find((i) => i.status !== 'CANCELLED')?.encounterId : undefined;
   const past = c.patient && !c.encId ? (await get(ADMIN, `/encounters/by-patient/${c.patient.id}/history?limit=1`)).items : [];
   if (past.length) throw new Error('Dữ liệu bài 10 đã dựng ở ngày khác. Muốn có ca của hôm nay hãy dựng lại bằng rebuild-demo.mjs --yes.');
   if (!c.patient) {
     await setClock(c.at);
-    c.patient = await call(ADMIN, 'POST', '/patients', {
-      fullName: p.fullName, dob: p.dob, gender: p.gender, phone: p.phone, nationalId: p.nationalId, nationalIdIssuedAt: '2023-03-15', nationalIdIssuedPlace: 'Cục Cảnh sát quản lý hành chính về trật tự xã hội',
-      ethnicity: '1', nationality: 'VNM', occupation: 'NV_VP', address: { ward: base.address.ward, province: base.address.province, street: p.street },
-    });
+    c.patient = await createPatient(p);
   }
   if (!c.encId) {
     const doctor = base.doctors.find((x) => x.departmentId === base.departments.find((y) => y.name === d.dept)?.id);
@@ -164,11 +179,7 @@ async function runCase(c, cashier) {
   }
   if (enc.status === 'IN_CONSULTATION') {
     await setClock(plus(c.at, 4));
-    await call(d.user, 'PUT', `/encounters/${c.encId}/diagnoses`, { diagnoses: [{ icd10Code: c.dx, type: 'PRIMARY' }] });
-    await call(d.user, 'PUT', `/encounters/${c.encId}/clinical-note`, {
-      reasonForVisit: N(`${c.reason}.`), illnessProgress: N('Triệu chứng xuất hiện vài ngày nay, chưa điều trị gì.'), preliminaryDiagnosis: N(c.reason), generalExam: N('Tỉnh, tiếp xúc tốt, da niêm hồng.'),
-      regionalExam: N('Tim đều, phổi thông khí đều hai bên, bụng mềm.'), plan: N('Điều trị ngoại trú, theo dõi triệu chứng.'), conclusion: N('Theo dõi ngoại trú.'), doctorAdvice: N('Nghỉ ngơi, ăn uống điều độ, tái khám khi có dấu hiệu bất thường.'),
-    });
+    await writeNote(d.user, c.encId, c.dx, c.reason);
     if (c.rx && !(await state()).rx?.signedAt) {
       const items = c.rx.map(([name, doseMorning, doseNoon, doseAfternoon, doseEvening, durationDays, instruction]) => ({ drugId: base.drugs.get(name).id, doseMorning, doseNoon, doseAfternoon, doseEvening, durationDays, instruction }));
       await call(d.user, 'PUT', `/encounters/${c.encId}/prescription-items`, { items, doctorAdvice: 'Uống thuốc đúng giờ, tái khám nếu còn sốt sau ba ngày.' });
@@ -206,7 +217,121 @@ async function openShift(cashier, hhmm) {
   await call(cashier, 'POST', '/cashier-shifts/open', { openingFloatActual: FLOAT, ...(mismatch ? { openingDiscrepancyReason: 'Bổ sung vốn đầu ca' } : {}) });
 }
 
+// ---------- Ví tạm ứng (--wallet) ----------
+const SESSION = { code: 'DIEU_TRI_BUOI', name: 'Điều trị theo buổi', price: 500_000 };
+const LEGS = { dept: 'NOI', dx: 'M54.5', reason: 'Đau lưng, điều trị theo buổi' };
+/** `topUp`: [số ngày trước, giờ, số tiền, hình thức]; `visits`: [số ngày trước, giờ, dịch vụ (bỏ trống = điều trị theo buổi)]. Số dư do máy chủ tính từ các bước này. */
+const WALLET_CASES = [
+  { key: 'A', ...LEGS, topUp: [11, '08:10', 3_000_000, 'CASH'], visits: [[8, '09:05'], [4, '08:40']], today: 'APPOINTMENT', person: P('Đặng Thị Hồng Vân', '1983-05-17', 'female', '20', '27 Hồ Xuân Hương') },
+  { key: 'B', ...LEGS, topUp: [13, '08:30', 1_200_000, 'CASH'], visits: [[10, '10:15'], [6, '09:20']], today: 'UNPAID', person: P('Huỳnh Nhật Minh', '1978-09-02', 'male', '21', '8 Lê Quý Đôn') },
+  { key: 'C', ...LEGS, topUp: [10, '14:05', 2_000_000, 'CASH'], visits: [[9, '08:50'], [7, '08:55'], [3, '15:10', 'TIM']], person: P('Phan Thị Mỹ Lệ', '1969-12-24', 'female', '22', '112 Nguyễn Đình Chiểu') },
+  { key: 'D', topUp: [6, '15:30', 5_000_000, 'CASH'], visits: [], person: P('Trần Đình Khôi', '1957-03-11', 'male', '23', '45 Bà Huyện Thanh Quan') },
+  { key: 'E', ...LEGS, topUp: [9, '09:40', 2_000_000, 'CASH'], visits: [[7, '10:30']], person: P('Võ Thị Thu Hiền', '1990-08-29', 'female', '24', '19 Trần Quốc Thảo') },
+  { key: 'F', dept: 'TIEU', dx: 'K21.9', reason: 'Ợ nóng sau ăn', topUp: [7, '08:20', 1_000_000, 'CASH'], visits: [[7, '14:15', 'TIEU']], person: P('Lý Gia Huy', '1987-01-06', 'male', '25', '60 Võ Văn Tần') },
+  { key: 'G', dept: 'NOI', dx: 'J06.9', reason: 'Đau họng, sổ mũi', topUp: [4, '10:00', 500_000, 'CASH'], visits: [[4, '10:10', 'NOI']], person: P('Nguyễn Thị Kim Thoa', '1974-10-13', 'female', '26', '33 Cao Thắng') },
+  { key: 'H', topUp: [0, null, 1_800_000, 'CASH'], visits: [], person: P('Bùi Thanh Tùng', '1981-04-20', 'male', '27', '71 Điện Biên Phủ') },
+];
+/** Ngày làm việc cách đây n ngày (rơi vào Chủ nhật thì lùi thêm một ngày). */
+function dayAgo(n) {
+  const d = new Date(at('12:00').getTime() - n * 86_400_000);
+  return vnDate(d.getUTCDay() === 0 ? new Date(d.getTime() - 86_400_000) : d);
+}
+async function loadWallet(c) {
+  c.patient ??= await findPatient(c.person.phone);
+  c.wallet = c.patient ? await get(ADMIN, `/wallet?patientId=${c.patient.id}`) : null;
+  c.deducts = c.wallet?.id ? (await get(ADMIN, `/wallet/transactions?patientId=${c.patient.id}&limit=100`)).items.filter((t) => t.type === 'DEDUCT').reverse() : [];
+}
+/** Tiếp nhận một buổi: đủ số dư thì máy chủ tự cấn trừ ví và đánh dấu phiếu đã thu. */
+async function receive(c, serviceKey, checkedInAt) {
+  const d = DEPT[c.dept], svc = serviceKey ? { name: DEPT[serviceKey].exam, price: DEPT[serviceKey].price } : SESSION;
+  const doctor = base.doctors.find((x) => x.departmentId === base.departments.find((y) => y.name === d.dept)?.id);
+  const exam = base.examTypes.find((x) => x.name === svc.name);
+  const reg = await call(MORNING, 'POST', '/reception/direct', {
+    isPriority: false, allowsDeferredPayment: false, patientSourceCode: 'TU_DEN', examFormCode: 'THUONG', receptionTypeCode: 'TAI_KHAM', patientId: c.patient.id, checkedInAt,
+    chiefComplaint: c.reason, doctorId: doctor.id, services: [{ examTypeCode: exam.code, examTypeName: exam.name, priceTypeCode: 'THUONG', unitCode: 'DV00048', examTypePrice: svc.price, quantity: 1 }],
+    pulse: 76, temperatureC: 36.6, respiratoryRate: 18, spo2: 98, bpSystolic: 124, bpDiastolic: 78, weightGram: c.person.gender === 'female' ? 53000 : 66000, heightMm: c.person.gender === 'female' ? 1560 : 1690,
+  });
+  return reg.encounterId ?? reg.id ?? reg.encounter?.id;
+}
+async function finishVisit(c, encId, start, date) {
+  const { user } = DEPT[c.dept];
+  const load = async () => { const r = await get(user, `/encounters/${encId}/consultation`); return r.encounter ?? r; };
+  let enc = await load();
+  if (enc.status === 'CHECKED_IN') { await setClock(plus(start, 5), date); await call(user, 'POST', `/encounters/${encId}/start`, { version: enc.version }); enc = await load(); }
+  if (enc.status !== 'IN_CONSULTATION') return;
+  await setClock(plus(start, 30), date);
+  await writeNote(user, encId, c.dx, c.reason);
+  await call(user, 'POST', `/encounters/${encId}/complete`, { version: (await load()).version });
+}
+async function ensureSessionService() {
+  if (base.examTypes.some((x) => x.name === SESSION.name)) return;
+  await call(ADMIN, 'POST', '/reference-catalog', { category: 'EXAM_TYPE', code: SESSION.code, name: SESSION.name, sortOrder: 0, examTypePrices: [{ priceTypeCode: 'THUONG', unitCode: 'DV00048', amount: SESSION.price, effectiveFrom: '2026-01-01' }] });
+  base.examTypes = (await get(ADMIN, '/reference-catalog/EXAM_TYPE')).items;
+  log('Đã thêm dịch vụ', SESSION.name, vnd(SESSION.price));
+}
+async function ensureAppointment(c) {
+  const mine = async () => (await get(ADMIN, `/appointments?date=${TODAY}&limit=100`)).items.find((a) => a.phone === c.person.phone && a.status !== 'CANCELLED');
+  if (await mine()) return;
+  const doctor = base.doctors.find((x) => x.departmentId === base.departments.find((y) => y.name === DEPT[c.dept].dept)?.id);
+  for (const s of (await get(ADMIN, '/work-shifts')).items) await call(ADMIN, 'POST', '/work-shift-assignments/bulk', { workShiftId: s.id, workDates: [TODAY], userId: doctor.id });
+  const slot = new Date(Math.ceil((Date.now() + 15 * 60_000) / 1_800_000) * 1_800_000); // mốc nửa giờ kế tiếp
+  await call(MORNING, 'POST', '/appointments', { doctorId: doctor.id, fullName: c.person.fullName, phone: c.person.phone, reason: SESSION.name, appointmentTypeCode: 'TAI_KHAM', scheduledAt: slot.toISOString(), durationMinutes: 30, source: 'phone' });
+}
+async function runWallet() {
+  log(`Dựng dữ liệu chụp bài 11 (ví tạm ứng) — hôm nay ${TODAY}`);
+  await setClock();
+  await loadBase();
+  await ensureSessionService();
+  // Việc cũ xếp theo thời gian để số phiếu và số dư tăng dần đúng thứ tự.
+  const steps = [];
+  for (const c of WALLET_CASES) {
+    await loadWallet(c);
+    const [ago, time, amount, method] = c.topUp;
+    if (ago > 0) steps.push({ date: dayAgo(ago), time, run: async () => {
+      if (c.wallet?.id) return;
+      c.patient ??= await createPatient(c.person);
+      await call(MORNING, 'POST', '/wallet/topup', { patientId: c.patient.id, amount, paymentMethodCode: method });
+    } });
+    c.visits.forEach(([visitAgo, start, service], i) => steps.push({ date: dayAgo(visitAgo), time: start, run: async (date) => {
+      await finishVisit(c, c.deducts[i]?.encounterId ?? (await receive(c, service, at(start, date).toISOString())), start, date);
+    } }));
+  }
+  steps.sort((x, y) => at(x.time, x.date) - at(y.time, y.date));
+  for (const s of steps) { await setClock(s.time, s.date); await s.run(s.date); }
+  await setClock();
+
+  const anyOpen = (await Promise.all([MORNING, AFTERNOON].map((u) => get(u, '/cashier-shifts/current')))).map((r) => r.openShift).find(Boolean);
+  if (anyOpen && vnDate(new Date(anyOpen.openedAt)) !== TODAY) throw new Error(`Ca ${anyOpen.shiftNo} mở từ ngày trước chưa chốt. Hãy chốt ca đó rồi chạy lại.`);
+  if (!anyOpen) { await openShift(AFTERNOON); log('Đã mở ca thu ngân.'); }
+  for (const c of WALLET_CASES) {
+    const [ago, , amount, method] = c.topUp;
+    if (ago === 0 && !c.wallet?.id) {
+      c.patient ??= await createPatient(c.person);
+      await call(AFTERNOON, 'POST', '/wallet/topup', { patientId: c.patient.id, amount, paymentMethodCode: method });
+    }
+    if (c.today === 'APPOINTMENT') await ensureAppointment(c);
+    await loadWallet(c);
+    if (c.today === 'UNPAID') {
+      const today = () => get(ADMIN, `/billing/invoices?date=${TODAY}&q=${c.patient.patientCode}`);
+      if (!(await today()).items.length) await receive(c, undefined, new Date().toISOString());
+      c.invoice = (await today()).items[0];
+    }
+  }
+  const { openShift: cur } = await get(AFTERNOON, '/cashier-shifts/current');
+  log('\n===== KẾT QUẢ =====');
+  if (cur) log(`Ca đang mở: ${cur.shiftNo} · ${cur.shiftLabel} · ${cur.cashierName}`);
+  for (const c of WALLET_CASES) {
+    log(`${c.key} ${c.patient.patientCode} ${c.person.fullName} · nạp ${vnd(c.wallet.totalToppedUp)} · dùng ${vnd(c.wallet.totalUsed)} · SỐ DƯ ${vnd(c.wallet.balance)} · ${c.wallet.status} · /patients/${c.patient.id}?tab=wallet`);
+    if (c.invoice) log(`     Phiếu hôm nay ${c.invoice.invoiceNo} ${c.invoice.status} ${vnd(c.invoice.dueAmount)} · /billing/${c.invoice.encounterId}`);
+    // Số dư đúng kịch bản = tiền nạp trừ các buổi; lệch là đã thao tác trên ví sau khi dựng.
+    const expected = c.topUp[2] - c.visits.reduce((s, [, , k]) => s + (k ? DEPT[k].price : SESSION.price), 0);
+    if (c.wallet.balance !== expected) log(`     Ví đã thay đổi sau khi dựng (kịch bản là ${vnd(expected)}); script không tự sửa lại.`);
+  }
+  log('Trang tổng hợp ví: /cash-book/wallets');
+}
+
 // ---------- Chạy ----------
+if (WALLET) { await runWallet(); process.exit(0); }
 log(`Dựng dữ liệu chụp bài 10 (thu ngân, chốt ca) — hôm nay ${TODAY}`);
 await setClock('13:28');
 await loadBase();

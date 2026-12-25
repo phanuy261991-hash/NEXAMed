@@ -56,6 +56,16 @@ Chạy lại không tạo trùng. Bản in phiếu giao mẫu chỉ lấy đư�
 
 Chạy lại trong ngày không tạo trùng, ca chiều đã chốt cũng không mở thêm. Ngày khác muốn có ca mới thì dựng lại bằng `rebuild-demo.mjs --yes`. Phiếu thu chi tính vào ca theo giờ ghi thật, nên phiếu trả tiền đối tác của `seed-demo-lab-partner.mjs` chạy cùng buổi chiều sẽ làm giảm tiền mặt dự kiến của ca chiều.
 
+## Ví tạm ứng
+
+`seed-demo-cashier.mjs --wallet` (chạy sau `rebuild-demo.mjs`, giờ nào trong ngày cũng được) dựng 8 bệnh nhân có ví (`0903115520`…`27`), nạp và cấn trừ qua đúng luồng nghiệp vụ, rải nhiều ngày; bật "Cho phép thanh toán hỗn hợp" và mở ca thu ngân nếu chưa có ca. Khách A có lịch hẹn hôm nay chưa tiếp nhận, khách B có phiếu 500.000 đ chờ thu với ví còn 200.000 đ, khách C chưa tất toán.
+
+1. Chạy API phụ cổng 3002 nạp `fake-clock.cjs`, thêm biến `FAKE_CLOCK_DB=1` (thiếu biến này thì lịch sử ví hiện giờ chạy script thay vì ngày cũ).
+2. Chạy script với `--wallet`. Cuối lượt chạy, script in mã bệnh nhân, số dư và đường dẫn.
+3. Tắt API phụ.
+
+Chạy lại không sinh trùng. Khách đã tiếp nhận, thu tiền hoặc tất toán sau khi dựng thì script chỉ báo lệch, không trả về trạng thái đầu.
+
 ## Tài khoản (mật khẩu chung `HoaHung@2026`)
 
 | Tài khoản | Vai trò |
