@@ -92,6 +92,7 @@ const ENTITY_TYPE_LABELS: Record<string, string> = {
   cash_voucher: 'Phiếu thu/chi',
   cash_book_export: 'Báo cáo dòng tiền',
   patient_wallet: 'Ví tạm ứng',
+  prescription: 'Đơn thuốc',
   prescription_template: 'Đơn thuốc mẫu',
   advice_template: 'Mẫu lời dặn',
   interop_facility_credential: 'Mã liên thông cơ sở',
