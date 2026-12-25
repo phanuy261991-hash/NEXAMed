@@ -42,6 +42,7 @@ export const cashierShiftSummarySchema = z.object({
    * trong `cashInAmount`/`cashOutAmount` ở trên — chỉ để tách bạch hiển thị, không cộng lại. */
   otherCashInAmount: z.number().int(),
   otherCashOutAmount: z.number().int(),
+  otherCashOutCount: z.number().int(),
 });
 export type CashierShiftSummary = z.infer<typeof cashierShiftSummarySchema>;
 

@@ -627,6 +627,7 @@ export class CashierShiftService implements CashierShiftReaderPort {
       expectedCashAmount: totals.expectedCashAmount,
       otherCashInAmount: totals.otherCashInAmount,
       otherCashOutAmount: totals.otherCashOutAmount,
+      otherCashOutCount: totals.otherCashOutCount,
     };
   }
 

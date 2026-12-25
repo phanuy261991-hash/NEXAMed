@@ -5,6 +5,7 @@ import { formatVnd } from '../../shared/format/currency';
 import { MoneyInput } from '../../shared/ui/MoneyInput';
 import { DenominationCounter } from '../../shared/ui/DenominationCounter';
 import { Skeleton } from '../../shared/ui/Skeleton';
+import { splitShiftCashOut } from './shift-cash-out';
 
 /**
  * 4 bước nội dung của "Chốt ca" (`CloseShiftDialog.tsx`) — trích ra dùng chung khi có nơi gọi thứ
@@ -23,7 +24,7 @@ export function SummaryCard({ label, value, valueClassName, center }: { label: s
   );
 }
 
-/** Bước "Tổng kết hệ thống" — hero "Tổng doanh thu ca" + 3 thẻ tiền mặt + phi tiền mặt. */
+/** Bước "Tổng kết hệ thống" — hero "Tổng doanh thu ca" + 4 thẻ tiền mặt + phi tiền mặt. */
 export function CloseShiftRevenueStep({
   summary,
   isPending,
@@ -39,7 +40,8 @@ export function CloseShiftRevenueStep({
     return <Skeleton className="h-40 w-full" />;
   }
 
-  const { cashInAmount, cashOutAmount, cashInCount, cashOutCount, nonCashBreakdown, expectedCashAmount: expected } = summary;
+  const { cashInAmount, cashOutAmount, cashInCount, cashOutCount, otherCashOutCount, nonCashBreakdown, expectedCashAmount: expected } = summary;
+  const cashOut = splitShiftCashOut(summary);
   const cashNet = cashInAmount - cashOutAmount;
   const nonCashNet = nonCashBreakdown.reduce((sum, item) => sum + item.amount, 0);
   const totalRevenue = cashNet + nonCashNet;
@@ -57,7 +59,7 @@ export function CloseShiftRevenueStep({
           </div>
           <div>
             <div className="text-[11px] font-semibold uppercase tracking-wide text-brand-teal-active">Tổng doanh thu ca</div>
-            <div className="text-[10px] font-medium text-brand-teal-active">Tiền mặt + các hình thức khác, đã trừ hoàn tiền</div>
+            <div className="text-[10px] font-medium text-brand-teal-active">Tiền mặt + các hình thức khác, đã trừ hoàn tiền và chi khác</div>
           </div>
         </div>
 
@@ -88,7 +90,7 @@ export function CloseShiftRevenueStep({
       </div>
 
       <div className="mt-5 mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Tiền mặt — cần đếm tay để đối soát</div>
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 gap-3">
         <SummaryCard label="Vốn đầu ca" value={formatVnd(openingFloatActual)} />
         <SummaryCard
           label={`Tổng thu tiền mặt (${cashInCount} phiếu)`}
@@ -96,8 +98,13 @@ export function CloseShiftRevenueStep({
           valueClassName={blind ? 'tracking-widest text-slate-300' : 'text-emerald-600'}
         />
         <SummaryCard
-          label={`Chi tiền mặt — hoàn tiền (${cashOutCount} phiếu)`}
-          value={blind ? '*.***.*** đ' : `−${formatVnd(cashOutAmount)}`}
+          label={`Hoàn tiền khách (${cashOutCount - otherCashOutCount} phiếu)`}
+          value={blind ? '*.***.*** đ' : `${cashOut.refund > 0 ? '−' : ''}${formatVnd(cashOut.refund)}`}
+          valueClassName={blind ? 'tracking-widest text-slate-300' : 'text-rose-600'}
+        />
+        <SummaryCard
+          label={`Chi khác (${otherCashOutCount} phiếu)`}
+          value={blind ? '*.***.*** đ' : `${cashOut.other > 0 ? '−' : ''}${formatVnd(cashOut.other)}`}
           valueClassName={blind ? 'tracking-widest text-slate-300' : 'text-rose-600'}
         />
       </div>

@@ -11,6 +11,7 @@ import { useCreateCashVoucherMutation } from '../cash-book/cash-voucher.queries'
 import { formatPrintShortDateTime } from '../../shared/format/print-date';
 import { CashierShiftReceiptView, computeCashierShiftDiff, computeCashierShiftTotalRevenue } from './CashierShiftReceiptView';
 import { CloseShiftCountStep, CloseShiftHandoverStep, CloseShiftReconcileStep, CloseShiftRevenueStep } from './CloseShiftSteps';
+import { splitShiftCashOut } from './shift-cash-out';
 import { useCashierShiftBlindCloseEnabledQuery, useCashierShiftSummaryQuery, useCloseCashierShiftMutation } from './cashier-shift.queries';
 
 const STEP_LABELS = ['Tổng kết hệ thống', 'Kiểm đếm tiền mặt', 'Đối soát', 'Bàn giao'];
@@ -73,6 +74,8 @@ export function CloseShiftDialog({ shift, onClose }: { shift: CashierShiftDetail
     }
   }
 
+  const closedCashOut = splitShiftCashOut({ cashOutAmount: closedShift?.cashOutAmount ?? null, otherCashOutAmount: closedShift?.otherCashOutAmount ?? null });
+
   const canGoNext =
     (step === 2 && countedAmount > 0) || (step === 3 && (diff === 0 || discrepancyReason.trim() !== '')) || step === 1;
 
@@ -130,19 +133,25 @@ export function CloseShiftDialog({ shift, onClose }: { shift: CashierShiftDetail
                     <ShiftSummaryCell label="Vốn đầu ca" value={formatVnd(closedShift.openingFloatActual)} className="border-b border-r border-slate-200" />
                     <ShiftSummaryCell label="Thu tiền mặt" value={formatVnd(closedShift.cashInAmount ?? 0)} className="border-b border-r border-slate-200" />
                     <ShiftSummaryCell
-                      label="Hoàn tiền mặt"
-                      value={`−${formatVnd(closedShift.cashOutAmount ?? 0)}`}
-                      negative={(closedShift.cashOutAmount ?? 0) > 0}
+                      label="Hoàn tiền khách"
+                      value={`${closedCashOut.refund > 0 ? '−' : ''}${formatVnd(closedCashOut.refund)}`}
+                      negative={closedCashOut.refund > 0}
                       className="border-b border-slate-200"
                     />
-                    <ShiftSummaryCell label="Thực đếm" value={formatVnd(closedShift.countedCashAmount ?? 0)} className="border-r border-slate-200" />
+                    <ShiftSummaryCell
+                      label="Chi khác"
+                      value={`${closedCashOut.other > 0 ? '−' : ''}${formatVnd(closedCashOut.other)}`}
+                      negative={closedCashOut.other > 0}
+                      className="border-b border-r border-slate-200"
+                    />
+                    <ShiftSummaryCell label="Thực đếm" value={formatVnd(closedShift.countedCashAmount ?? 0)} className="border-b border-r border-slate-200" />
                     <ShiftSummaryCell
                       label="Chênh lệch"
                       value={shiftDiff === 0 ? formatVnd(0) : `${shiftDiff > 0 ? '+' : '−'}${formatVnd(Math.abs(shiftDiff))}`}
                       negative={shiftDiff !== 0}
-                      className="border-r border-slate-200"
+                      className="border-b border-slate-200"
                     />
-                    <ShiftSummaryCell label="Để lại vốn ca sau" value={formatVnd(closedShift.keepForNextAmount ?? 0)} />
+                    <ShiftSummaryCell label="Để lại vốn ca sau" value={formatVnd(closedShift.keepForNextAmount ?? 0)} className="col-span-3" />
                   </div>
                   <div className="flex items-center justify-between rounded-lg bg-brand-teal-tint px-4 py-3">
                     <span className="text-[13px] font-semibold text-slate-900">Nộp về</span>

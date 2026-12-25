@@ -51997,6 +51997,7 @@ export interface paths {
                                 expectedCashAmount: number;
                                 otherCashInAmount: number;
                                 otherCashOutAmount: number;
+                                otherCashOutCount: number;
                             };
                             meta: Record<string, never>;
                         };
@@ -52497,6 +52498,7 @@ export interface paths {
                                 expectedCashAmount: number;
                                 otherCashInAmount: number;
                                 otherCashOutAmount: number;
+                                otherCashOutCount: number;
                             };
                             meta: Record<string, never>;
                         };

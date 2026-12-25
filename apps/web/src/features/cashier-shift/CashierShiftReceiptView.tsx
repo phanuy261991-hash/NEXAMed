@@ -3,6 +3,7 @@ import { formatPrintShortDateTime } from '../../shared/format/print-date';
 import { formatVnd } from '../../shared/format/currency';
 import { PrintButton } from '../../shared/print/PrintButton';
 import { PrintDocument } from '../../shared/print/PrintDocument';
+import { splitShiftCashOut } from './shift-cash-out';
 
 export function computeCashierShiftDiff(shift: CashierShiftDetail): number {
   return (shift.countedCashAmount ?? 0) - (shift.expectedCashAmount ?? 0);
@@ -13,6 +14,11 @@ export function computeCashierShiftTotalRevenue(shift: CashierShiftDetail): numb
   const cashNet = (shift.cashInAmount ?? 0) - (shift.cashOutAmount ?? 0);
   const nonCashNet = shift.nonCashBreakdown.reduce((sum, item) => sum + item.amount, 0);
   return cashNet + nonCashNet;
+}
+
+/** Khoản chi: 0 thì không kèm dấu trừ. Máy in nhiệt dùng dấu "-" thường. */
+function minus(amount: number, sign: '-' | '−'): string {
+  return amount > 0 ? `${sign}${formatVnd(amount)}` : formatVnd(amount);
 }
 
 function Row({ label, value, bold, className }: { label: string; value: string; bold?: boolean; className?: string }) {
@@ -76,6 +82,7 @@ export function CashierShiftReceiptDocument({ shift, display = 'print' }: { shif
 
 /** Thân phiếu cho giấy cuộn K80 — mỗi dòng 1 cặp nhãn/số, vạch đứt ngăn nhóm (hợp máy in nhiệt đơn sắc). */
 function RollBody({ shift, diff, totalRevenue }: { shift: CashierShiftDetail; diff: number; totalRevenue: number }) {
+  const cashOut = splitShiftCashOut(shift);
   const rule = <div className="my-2 border-t border-dashed border-slate-500" />;
   return (
     <div className="mt-2 leading-snug">
@@ -88,7 +95,8 @@ function RollBody({ shift, diff, totalRevenue }: { shift: CashierShiftDetail; di
       {rule}
       <Row label="Vốn đầu ca" value={formatVnd(shift.openingFloatActual)} />
       <Row label="Thu tiền mặt" value={formatVnd(shift.cashInAmount ?? 0)} />
-      <Row label="Hoàn tiền mặt" value={`-${formatVnd(shift.cashOutAmount ?? 0)}`} />
+      <Row label="Hoàn tiền khách" value={minus(cashOut.refund, '-')} />
+      <Row label="Chi khác" value={minus(cashOut.other, '-')} />
       <Row label="Thực đếm" value={formatVnd(shift.countedCashAmount ?? 0)} bold />
       <Row label="Chênh lệch" value={diff === 0 ? '0 đ' : `${diff > 0 ? '+' : '-'}${formatVnd(Math.abs(diff))}`} bold />
       {rule}
@@ -101,6 +109,7 @@ function RollBody({ shift, diff, totalRevenue }: { shift: CashierShiftDetail; di
 
 /** Thân phiếu cho A5/A4 — bảng đầy đủ. */
 function FormalBody({ shift, diff, totalRevenue }: { shift: CashierShiftDetail; diff: number; totalRevenue: number }) {
+  const cashOut = splitShiftCashOut(shift);
   return (
     <>
       <div className="mb-6 mt-4 grid grid-cols-2 gap-x-6 gap-y-2">
@@ -133,8 +142,12 @@ function FormalBody({ shift, diff, totalRevenue }: { shift: CashierShiftDetail; 
             <td className="py-1.5 text-right font-semibold">{formatVnd(shift.cashInAmount ?? 0)}</td>
           </tr>
           <tr className="border-b border-slate-200">
-            <td className="py-1.5 text-slate-600">Hoàn tiền mặt trong ca</td>
-            <td className="py-1.5 text-right font-semibold">−{formatVnd(shift.cashOutAmount ?? 0)}</td>
+            <td className="py-1.5 text-slate-600">Hoàn tiền khách trong ca</td>
+            <td className="py-1.5 text-right font-semibold">{minus(cashOut.refund, '−')}</td>
+          </tr>
+          <tr className="border-b border-slate-200">
+            <td className="py-1.5 text-slate-600">Chi khác trong ca</td>
+            <td className="py-1.5 text-right font-semibold">{minus(cashOut.other, '−')}</td>
           </tr>
           <tr className="border-b border-slate-300">
             <td className="py-1.5 font-semibold">Tổng tiền mặt thực đếm</td>

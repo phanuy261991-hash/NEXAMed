@@ -137632,6 +137632,9 @@
                         },
                         "otherCashOutAmount": {
                           "type": "integer"
+                        },
+                        "otherCashOutCount": {
+                          "type": "integer"
                         }
                       },
                       "required": [
@@ -137642,7 +137645,8 @@
                         "nonCashBreakdown",
                         "expectedCashAmount",
                         "otherCashInAmount",
-                        "otherCashOutAmount"
+                        "otherCashOutAmount",
+                        "otherCashOutCount"
                       ]
                     },
                     "meta": {
@@ -138888,6 +138892,9 @@
                         },
                         "otherCashOutAmount": {
                           "type": "integer"
+                        },
+                        "otherCashOutCount": {
+                          "type": "integer"
                         }
                       },
                       "required": [
@@ -138898,7 +138905,8 @@
                         "nonCashBreakdown",
                         "expectedCashAmount",
                         "otherCashInAmount",
-                        "otherCashOutAmount"
+                        "otherCashOutAmount",
+                        "otherCashOutCount"
                       ]
                     },
                     "meta": {

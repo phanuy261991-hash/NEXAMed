@@ -336,7 +336,7 @@ export const SAMPLE_CASHIER_SHIFT: CashierShiftDetail = {
   nonCashBreakdown: [{ method: 'TRANSFER', methodLabel: 'Chuyển khoản', count: 4, amount: 1820000 }],
   expectedCashAmount: 7450000,
   otherCashInAmount: 0,
-  otherCashOutAmount: 0,
+  otherCashOutAmount: 50000,
   countedCashAmount: 7450000,
   cashDiscrepancyReason: null,
   keepForNextAmount: 2000000,

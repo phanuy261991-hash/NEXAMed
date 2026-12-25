@@ -2,6 +2,10 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 25/12/2026 (phần 6) — Chốt ca tách "Hoàn tiền khách" và "Chi khác"
+
+- Bước tổng kết, màn vừa chốt xong và phiếu bàn giao ca tách dòng "Hoàn tiền mặt" thành "Hoàn tiền khách" (khám, thuốc, tiêm chủng) và "Chi khác" (trả nhà cung cấp, chi tại quầy, tất toán ví). Trước đây trả nợ nhà cung cấp hiện thành hoàn tiền, lệch với báo cáo ngày. Tiền dự kiến trong két và cách tính không đổi; ca đã chốt in lại cũng hiện đúng hai dòng.
+
 ## 25/12/2026 (phần 5) — Liên thông tiêm chủng quốc gia (N9) và nhóm menu "Liên thông"
 
 - Khung kết nối Hệ thống tiêm chủng quốc gia: khai tài khoản theo chi nhánh, mũi đã ký tự vào hàng gửi, có màn theo dõi và gửi lại (#353). Mới thử với máy chủ giả; bước gửi khoá tới khi kiểm tra kết nối thành công.
