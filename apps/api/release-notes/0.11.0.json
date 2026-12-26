@@ -1,0 +1,29 @@
+{
+  "version": "0.11.0",
+  "releasedAt": "2026-12-26",
+  "features": [
+    "Bệnh án in đúng mẫu MS 15/BV-01 của Bộ Y tế, dữ liệu tự điền vào từng ô. \"Xuất toàn bộ bệnh án\" cũng theo mẫu này và chọn được khoảng ngày.",
+    "Màn thanh toán mới ở Thu ngân: chọn nhiều phiếu của một lượt khám để thu một lần, in một chứng từ; nạp thêm hoặc trừ ví tạm ứng ngay khi thu.",
+    "Phiếu hướng dẫn dùng thuốc chữ lớn cho bệnh nhân và người nhà, khổ A5 hoặc A4, in ở màn khám và màn phát thuốc. Tắt được ở Cấu hình hệ thống.",
+    "Tiêm chủng: màn \"Kế hoạch vắc-xin\" tính số liều cần đặt theo lịch hẹn và gói đã bán, trừ liều sẽ hết hạn, tạo đơn đặt hàng và bảng dự toán.",
+    "Báo cáo mới: Tiêm chủng, Mùa bệnh (so cùng kỳ năm trước) và Tỷ lệ quay lại của bệnh nhân; đều có Excel và In.",
+    "Phần kết nối Hệ thống tiêm chủng quốc gia: khai tài khoản theo chi nhánh, theo dõi và gửi lại từng mũi. Chỉ gửi dữ liệu khi phòng khám đã có tài khoản được cấp và kiểm tra kết nối thành công.",
+    "Phím tắt cho Khám bệnh, Hàng đợi khám, Tiếp nhận, Bệnh nhân trong ngày, Thu ngân và Phát thuốc; nhãn phím hiện ngay trên nút."
+  ],
+  "improvements": [
+    "Các bảng danh sách có kiểu mới gọn hơn, bớt phải cuộn ngang ở màn hình nhỏ.",
+    "Menu có nhóm \"Liên thông\" gồm Đơn thuốc và Tiêm chủng; \"Đơn thuốc liên thông\" chuyển từ Quản trị sang đây.",
+    "Chốt ca tách \"Hoàn tiền khách\" và \"Chi khác\"; \"Tổng doanh thu ca\" đổi tên thành \"Thu ròng trong ca\", cách tính không đổi.",
+    "Vai trò & Phân quyền chỉ hiện các mức phạm vi có tác dụng với từng quyền. Phạm vi \"Cá nhân\" và \"Khoa/phòng\" được áp chặt hơn; nếu phòng khám có vai trò tự tạo, nên xem lại sau khi nâng cấp.",
+    "Mở trang nhanh hơn trên máy yếu."
+  ],
+  "fixes": [
+    "Thu ngân không còn xem được tổng kết ca của thu ngân khác khi vai trò chỉ được xem ca của mình.",
+    "Báo cáo ngày và Tổng quan lễ tân luôn ghi Khám mới 0, Tái khám 0.",
+    "Khi bật khai tiền trước lúc chốt ca, màn hình không còn để lộ số tiền mặt hệ thống tính.",
+    "Bấm \"Lưu tiếp nhận\" hai lần nhanh không còn tạo hai lượt khám.",
+    "Xuất Excel danh mục lớn không còn báo lỗi khi máy chủ bận.",
+    "Lưu bảng phân quyền không còn lỗi trên máy chủ chậm.",
+    "Thẻ kho và ngày khai nợ đầu kỳ của nhà cung cấp không còn lệch một ngày trước 7 giờ sáng."
+  ]
+}
