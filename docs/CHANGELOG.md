@@ -2,6 +2,11 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 26/12/2026 — Ngày mặc định sai trước 7 giờ sáng
+
+- "Khai nợ đầu kỳ" của nhà cung cấp điền sẵn ngày hôm qua khi mở trước 7 giờ sáng, vì lấy ngày theo UTC. Nay lấy ngày của máy trạm như hộp Thanh toán công nợ.
+- Test hoàn tiền mũi tiêm đỏ ở lượt CI đêm (6 giờ 39 sáng giờ Việt Nam) cùng nguyên nhân; chức năng không sai. Test hỏi "hôm nay" phải cộng 7 giờ trước khi cắt ngày.
+
 ## 25/12/2026 (phần 8) — Rà bảng phân quyền: phạm vi "Cá nhân" áp đủ
 
 - Thu ngân không còn gọi được tổng kết ca của thu ngân khác; bác sĩ chỉ thấy ngày chưa đóng ca của mình.

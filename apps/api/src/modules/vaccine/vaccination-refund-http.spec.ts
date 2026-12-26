@@ -121,7 +121,8 @@ describe('HTTP e2e — hoàn tiền mũi tiêm lẻ (/api/v1/billing/invoices/:e
   }
 
   const listItem = async (invoiceId: string) => {
-    const day = new Date().toISOString().slice(0, 10);
+    // Ngày theo giờ Việt Nam như API; ngày UTC lệch 1 ngày khi chạy lúc 0h–7h sáng.
+    const day = new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
     const res = await http().get('/api/v1/billing/invoices').set(authed(receptionistToken)).query({ date: day });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     return (res.body.data as ListBillingInvoicesResponse).items.find((i) => i.invoiceId === invoiceId)!;

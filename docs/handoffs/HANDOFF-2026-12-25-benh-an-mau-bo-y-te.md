@@ -2,7 +2,7 @@
 
 ## Trạng thái
 
-- Đã push `master` đến commit bàn giao này; CI xanh tới `54ce0fc5`, các commit sau cần xem lại CI. Chưa phát hành (bản mới nhất `0.10.3`).
+- Đã push `master` đến commit bàn giao này; CI của các lần push xanh tới `e0729af0`, commit sau cần xem lại CI. Lượt CI đêm 26/12 đỏ do test cắt ngày theo UTC, đã sửa. Chưa phát hành (bản mới nhất `0.10.3`).
 - **Rà bảng phân quyền (#355) xong**: phạm vi "Cá nhân", "Khoa/phòng" áp ở mọi API; bảng chỉ hiện mức có tác dụng; bỏ quyền "Sửa ghi chú SOAP". Có test quét chống tái phạm.
 - **"Xuất toàn bộ bệnh án" (#354)**: mỗi lượt khám một bộ đúng mẫu MS 15/BV-01, có ô chọn khoảng ngày. Hai nút in bệnh án nay dùng chung một hàm, áp cho cả nội khoa lẫn nhi.
 - **Quét quyền đủ mọi màn đã xong** (7 vai trò mặc định, 70 vai trò tuỳ biến), không cần chạy lại trước khi phát hành trừ khi có màn hoặc quyền mới. Chủ dự án chốt giữ nguyên 3 chỗ: lễ tân mở phiếu xuất kho không xem được tồn; bác sĩ, điều dưỡng mở phiếu nhập kho không xem được danh sách quỹ.

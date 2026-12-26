@@ -721,7 +721,7 @@ function ReconciliationsTab({ supplierId }: { supplierId: string }) {
 
 function OpeningBalanceDialog({ supplierId, supplierName, onClose }: { supplierId: string; supplierName: string; onClose: () => void }) {
   const [amount, setAmount] = useState('');
-  const [occurredAt, setOccurredAt] = useState(() => new Date().toISOString().slice(0, 10));
+  const [occurredAt, setOccurredAt] = useState(todayDateString());
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
   const mutation = useRecordSupplierDebtOpeningBalanceMutation(supplierId);
