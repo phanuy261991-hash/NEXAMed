@@ -85,3 +85,10 @@ Ngoài ra: mã nguồn còn dẫn Thông tư 52/2017 đã hết hiệu lực ở
 4. Khách **có kê cả đơn N và H**, nên làm đủ Đợt 3.
 5. Ký số: **để sau v1**. Hệ quả: đơn in ký tay vẫn dùng được, nhưng phần kê đơn điện tử chưa đủ theo Điều 10 và Điều 13.3b; không được giới thiệu với khách là đã đáp ứng.
 6. Cảnh báo thai kỳ, cho con bú: **làm riêng sau Đợt 2**, có kế hoạch và mockup riêng.
+
+Chốt thêm khi xem mockup (26/12/2026; đây là trả lời câu hỏi, mockup vẫn chờ duyệt):
+
+7. Danh sách lỗi hiện **ngay trên nút Ký**, mỗi lỗi có nút tới chỗ sửa.
+8. Đơn N và H: **bác sĩ chọn "Cấp tính" hoặc "Dài ngày" cho từng đơn**, không chọn sẵn, chưa chọn thì chưa ký được.
+9. Thời điểm dùng **bắt buộc**, thêm lựa chọn "Không phụ thuộc bữa ăn"; thuốc "Khi cần" dùng câu dặn thay thế.
+10. Dòng khuyến cáo mua thuốc **in sẵn 5 ngày**, chỉnh được từ 1 đến 5 ngày hoặc tắt ở Quản lý mẫu in.
