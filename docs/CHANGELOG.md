@@ -2,6 +2,12 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 26/12/2026 (phần 6) — Đơn thuốc “N”, “H” theo Thông tư 26/2025, Đợt 3 lát 1
+
+- Đơn “N” dài ngày chỉ ký được khi có chẩn đoán ung thư (C00 đến C97); bệnh khác tối đa 7 ngày.
+- Nền dữ liệu cho phần còn lại của Đợt 3, chưa có giao diện: người được kê đơn “N”, cam kết của người bệnh, phát thuốc theo đợt, thuốc nhận lại. Migration `20261228100000_prescription_tt26_narcotic`, chỉ thêm. Công ty từng ký đơn có thuốc gây nghiện được tự bật và đưa người đã ký vào danh sách.
+- Sửa lỗi: xoay khoá mã hoá (`db:rotate-encryption-key`) bỏ sót tài khoản liên thông tiêm chủng và số định danh bố, mẹ, nên xoay xong không đọc lại được. Nay đã gồm đủ, có test.
+
 ## 26/12/2026 (phần 5) — Kê đơn theo Thông tư 26/2025, Đợt 2
 
 - Dòng thuốc có thêm đường dùng (lấy sẵn từ danh mục thuốc) và thời điểm dùng; thiếu thì khoá nút Ký. Bỏ ô "Hướng dẫn dùng" và "Gợi ý thời điểm" cũ, còn ô "Hướng dẫn thêm".

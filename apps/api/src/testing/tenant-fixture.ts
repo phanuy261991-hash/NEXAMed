@@ -127,6 +127,11 @@ export async function createTwoTenantFixture(prisma: PrismaClient, namePrefix = 
       // nghiệp vụ thật — chỉ chạy trong cleanup test), đúng tinh thần vòng lặp gỡ `reversalOfId` ở
       // `supplierDebtEntry` phía trên, nhưng đơn giản hơn (1 lượt UPDATE đủ, không tự tham chiếu lặp).
       await prisma.stockReceipt.updateMany({ where: { tenantId: { in: tenantIds } }, data: { sourceIssueId: null } });
+      // Đơn “N”, “H” (Thông tư 26/2025, Đợt 3): trỏ tới dòng phiếu xuất, đơn thuốc, tài liệu, tài khoản, chi nhánh nên xoá trước tất cả.
+      await prisma.controlledDrugReturnLine.deleteMany({ where: { tenantId: { in: tenantIds } } });
+      await prisma.controlledDrugReturn.deleteMany({ where: { tenantId: { in: tenantIds } } });
+      await prisma.narcoticCommitment.deleteMany({ where: { tenantId: { in: tenantIds } } });
+      await prisma.narcoticPrescriber.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.stockIssueLine.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.stockBalance.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.stockLedger.deleteMany({ where: { tenantId: { in: tenantIds } } });

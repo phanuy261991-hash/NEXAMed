@@ -71,6 +71,7 @@ export * from './prescription/dose-check';
 export * from './prescription/prescription-kind';
 export * from './prescription/long-term-diseases';
 export * from './prescription/prescription-compliance';
+export * from './prescription/narcotic-course';
 export * from './prescription/prescription-drug-name';
 export * from './prescription-interop/token-lifecycle';
 export * from './prescription-interop/gateway-errors';

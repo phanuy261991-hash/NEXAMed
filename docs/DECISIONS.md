@@ -459,6 +459,13 @@ Bảng đối chiếu, kế hoạch 4 đợt: `docs/product/prescription-tt26-pl
 - **Đơn N không in câu thời hạn mua thuốc**, vì loại này mua theo từng đợt (Đợt 3).
 - **Bản in bỏ "Loại đơn", "Mã cơ sở KCB", "Bác sĩ khám"** vì mẫu ở Phụ lục I đến III không có; cân nặng người lớn chưa đo thì ẩn dòng.
 
+**Đợt 3 (đơn “N”, “H”), chủ dự án chốt 8 câu 26/12/2026**: chi tiết ở `docs/product/prescription-tt26-plan.md` mục 4, điểm 15 đến 22. Các điểm chọn khi viết mã:
+
+- **Không lưu bảng đợt điều trị**: chỉ lưu ngày bắt đầu, đợt luôn tính lại, để đợt không lệch với số ngày trên đơn.
+- **Số lượng từng đợt làm tròn lên theo luỹ kế**: không đợt nào thiếu thuốc, tổng đúng bằng số lượng trên đơn.
+- **Ung thư** là mã C00 đến C97; u tại chỗ (D00 đến D09) không tính.
+- **Cam kết bất biến khi đơn đã ký**, trừ bản chụp đính kèm.
+
 ## 357 — Phạm vi gói Sản phụ khoa (26/12/2026, chủ dự án chốt 8 câu)
 
 Kế hoạch: `docs/product/obgyn-pack-plan.md`.

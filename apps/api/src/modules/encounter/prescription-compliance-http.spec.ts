@@ -199,7 +199,7 @@ describe('HTTP e2e — Kiểm đơn theo Thông tư 26/2025', () => {
   });
 
   it('đơn N, H: chưa chọn thì chưa ký được; cấp tính tối đa 7 và 10 ngày; đơn Y không giới hạn', async () => {
-    const { encounterId } = await prepare({ address: ADDRESS });
+    const { encounterId } = await prepare({ address: ADDRESS, icd10: 'C34.9' });
     const draft = await save(encounterId, [line(narcoticDrug, 10), line(psychoDrug, 10), line(herbalDrug, 45)]);
     expect(draft.compliance.termKinds).toEqual(['N', 'H']);
     expect(blockingCodes(draft.compliance.issues)).toEqual(['TREATMENT_TERM_MISSING', 'TREATMENT_TERM_MISSING']);
@@ -208,6 +208,17 @@ describe('HTTP e2e — Kiểm đơn theo Thông tư 26/2025', () => {
     const long = await info(encounterId, { treatmentTermN: 'LONG_TERM' });
     expect(blockingCodes(long.body.data.compliance.issues)).toEqual([]);
     expect((await sign(encounterId, long.body.data.version)).status).toBe(200);
+  });
+
+  it('đơn N dài ngày cho bệnh không phải ung thư: ký bị chặn, đổi sang cấp tính thì ký được', async () => {
+    const { encounterId } = await prepare({ address: ADDRESS });
+    await save(encounterId, [line(narcoticDrug, 7)]);
+    const long = await info(encounterId, { treatmentTermN: 'LONG_TERM' });
+    expect(blockingCodes(long.body.data.compliance.issues)).toEqual(['LONG_TERM_NOT_CANCER']);
+    const blocked = await sign(encounterId, long.body.data.version);
+    expect([blocked.status, blocked.body.error.code]).toEqual([422, 'PRESCRIPTION_NOT_COMPLIANT']);
+    const acute = await info(encounterId, { treatmentTermN: 'ACUTE' });
+    expect((await sign(encounterId, acute.body.data.version)).status).toBe(200);
   });
 
   it('đã khai số giấy phép hành nghề thì không còn nhắc', async () => {

@@ -291,3 +291,15 @@ Migration `20261227100000_prescription_tt26_content`, chỉ thêm cột:
 - **`prescription_item`** thêm `sort_order` (thứ tự in, mặc định 0), `print_name` (tên trên đơn, chụp lúc ký; `NULL` ở đơn nháp và đơn ký trước đó), `route_code` + `route_name` (đường dùng, chụp tên lúc lưu), `usage_timing` (`BEFORE_MEAL`, `WITH_MEAL`, `AFTER_MEAL`, `BEFORE_SLEEP`, `ANY_TIME`, có CHECK).
 - **`prescription_template_item`** thêm `sort_order`, `route_code`, `usage_timing` (cùng CHECK). Không chụp tên vì đơn mẫu luôn đọc danh mục hiện tại.
 - Dòng cũ để trống. Thiếu đường dùng hoặc thời điểm dùng bị chặn ở bước ký, không ở CSDL.
+
+## Đơn thuốc “N”, “H” — `narcotic_prescriber`, `narcotic_commitment`, `controlled_drug_return`, `controlled_drug_return_line` (v2.29, #356)
+
+Migration `20261228100000_prescription_tt26_narcotic`, chỉ thêm. Bốn bảng đều có RLS và khoá ngoại ghép `(tenant_id, …)`.
+
+- **`prescription.narcotic_start_date`** (DATE): ngày bắt đầu đơn “N”, bất biến sau khi ký. Không có bảng đợt điều trị: đợt, ngày được lĩnh và số lượng từng đợt luôn tính bằng `planNarcoticCourses` (`packages/core`).
+- **`narcotic_prescriber`** (chung cả công ty): `user_id`. Mỗi người một dòng còn hiệu lực.
+- **`narcotic_commitment`** (theo đơn): `signer_type` (`PATIENT`, `REPRESENTATIVE`), `signer_name`, `signer_id_no_enc` (mã hoá), `signer_address`, `signer_phone`, `signed_date`, `signed_copy_received`, `patient_document_id`. Mỗi đơn một bản còn hiệu lực. Khi đơn đã ký, trigger chặn sửa và xoá, trừ `signer_id_no_enc` (để xoay khoá) và `patient_document_id` (đính kèm sau).
+- **`stock_issue`** thêm `narcotic_course_no` (1 đến 3), `recipient_name`, `recipient_id_no_enc` (mã hoá), `recipient_relation`, `off_schedule_reason`. CHECK: chỉ phiếu bán lẻ mới có; phát theo đợt thì bắt buộc người nhận và số giấy tờ.
+- **`controlled_drug_return`** (theo chi nhánh, `branch_id`): biên bản nhận lại thuốc. `return_no` duy nhất theo công ty; `reason` (`UNUSED`, `DECEASED`); người nộp (số giấy tờ mã hoá); giờ, nơi, người nhận; `status` (`PENDING_DESTRUCTION`, `DESTROYED` kèm người và giờ huỷ). Không sinh dòng thẻ kho.
+- **`controlled_drug_return_line`**: `stock_issue_line_id` (dòng đã phát, từ đó ra thuốc và lô), `control_type`, `quantity`, `condition_note`.
+- **Nâng cấp**: công ty từng ký đơn có thuốc gây nghiện được đặt `tenant_setting.narcotic_prescription_enabled = true` và đưa người đã ký vào `narcotic_prescriber`.

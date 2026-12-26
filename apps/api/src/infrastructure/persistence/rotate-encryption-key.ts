@@ -12,6 +12,8 @@ import { writeAuditLog } from './audit-log.helper';
  * Phạm vi (mọi nơi dùng `ENCRYPTION_KEY` để MÃ HOÁ/BĂM — liệt kê đủ để khoá cũ thật sự hết tác dụng):
  *  - `patient.national_id_enc` + `national_id_hash`; `insurance_card.card_no_enc` + `card_no_hash`; bản chụp thẻ trong `encounter.insurance_snapshot.cardNoEnc`;
  *  - mật khẩu/token cổng liên thông: `interop_facility_credential`, `interop_doctor_credential`, `interop_doctor_facility`;
+ *  - liên thông tiêm chủng: `vaccination_interop_credential` (mật khẩu, token), `patient_immunization_profile` (số định danh bố, mẹ);
+ *  - số giấy tờ ở đơn “N”, “H”: `narcotic_commitment`, `stock_issue.recipient_id_no_enc`, `controlled_drug_return`;
  *  - bí mật OTP người vận hành nền tảng: `platform_operator.totp_secret_enc` (không thuộc công ty nào);
  *  - `idempotency_key` bị XOÁ (chỉ là phản hồi lưu tạm 24 giờ, mã hoá bằng khoá cũ);
  *  - `tenant_setting.encryption_key_fingerprint` ghi mã kiểm khoá MỚI.
@@ -121,6 +123,32 @@ async function rotateTenant(ctx: Context): Promise<void> {
   for (const row of await tx.interopDoctorFacility.findMany({ where: { tenantId, tokenEnc: { not: null } }, select: { id: true, tokenEnc: true } })) {
     const token = reencryptValue(ctx, 'interop_doctor_facility.token', row.tokenEnc);
     if (ctx.write && token) await tx.interopDoctorFacility.update({ where: { id: row.id }, data: { tokenEnc: token.encrypted } });
+  }
+
+  // ---- liên thông tiêm chủng
+  for (const row of await tx.vaccinationInteropCredential.findMany({ where: { tenantId }, select: { id: true, passwordEnc: true, tokenEnc: true } })) {
+    const password = reencryptValue(ctx, 'vaccination_interop_credential.password', row.passwordEnc);
+    const token = reencryptValue(ctx, 'vaccination_interop_credential.token', row.tokenEnc);
+    if (ctx.write && (password || token)) await tx.vaccinationInteropCredential.update({ where: { id: row.id }, data: { ...(password ? { passwordEnc: password.encrypted } : {}), ...(token ? { tokenEnc: token.encrypted } : {}) } });
+  }
+  for (const row of await tx.patientImmunizationProfile.findMany({ where: { tenantId, OR: [{ fatherNationalIdEnc: { not: null } }, { motherNationalIdEnc: { not: null } }] }, select: { id: true, fatherNationalIdEnc: true, motherNationalIdEnc: true } })) {
+    const father = reencryptValue(ctx, 'patient_immunization_profile.father_national_id', row.fatherNationalIdEnc);
+    const mother = reencryptValue(ctx, 'patient_immunization_profile.mother_national_id', row.motherNationalIdEnc);
+    if (ctx.write && (father || mother)) await tx.patientImmunizationProfile.update({ where: { id: row.id }, data: { ...(father ? { fatherNationalIdEnc: father.encrypted } : {}), ...(mother ? { motherNationalIdEnc: mother.encrypted } : {}) } });
+  }
+
+  // ---- số giấy tờ ở đơn “N”, “H”: người cam kết, người nhận thuốc, người nộp lại thuốc
+  for (const row of await tx.narcoticCommitment.findMany({ where: { tenantId }, select: { id: true, signerIdNoEnc: true } })) {
+    const next = reencryptValue(ctx, 'narcotic_commitment.signer_id_no', row.signerIdNoEnc);
+    if (ctx.write && next) await tx.narcoticCommitment.update({ where: { id: row.id }, data: { signerIdNoEnc: next.encrypted } });
+  }
+  for (const row of await tx.stockIssue.findMany({ where: { tenantId, recipientIdNoEnc: { not: null } }, select: { id: true, recipientIdNoEnc: true } })) {
+    const next = reencryptValue(ctx, 'stock_issue.recipient_id_no', row.recipientIdNoEnc);
+    if (ctx.write && next) await tx.stockIssue.update({ where: { id: row.id }, data: { recipientIdNoEnc: next.encrypted } });
+  }
+  for (const row of await tx.controlledDrugReturn.findMany({ where: { tenantId }, select: { id: true, returnerIdNoEnc: true } })) {
+    const next = reencryptValue(ctx, 'controlled_drug_return.returner_id_no', row.returnerIdNoEnc);
+    if (ctx.write && next) await tx.controlledDrugReturn.update({ where: { id: row.id }, data: { returnerIdNoEnc: next.encrypted } });
   }
 }
 

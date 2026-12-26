@@ -219,6 +219,10 @@ model Tenant {
   vaccinationInteropCredentials VaccinationInteropCredential[]
   patientImmunizationProfiles PatientImmunizationProfile[]
   vaccinationSubmissions VaccinationSubmission[]
+  narcoticPrescribers NarcoticPrescriber[]
+  narcoticCommitments NarcoticCommitment[]
+  controlledDrugReturns ControlledDrugReturn[]
+  controlledDrugReturnLines ControlledDrugReturnLine[]
 
   @@map("tenant")
 }
@@ -810,6 +814,7 @@ model UserAccount {
   prescriptionSubmissions  PrescriptionSubmission[]
   // Khoá chống ghi trùng (#257) — người gửi yêu cầu.
   idempotencyKeys          IdempotencyKey[]
+  narcoticPrescribers NarcoticPrescriber[]
 
   // Đích của composite FK (tenant_id, id) từ user_role — chống trỏ chéo tenant (C5 trong ERD.md).
   @@unique([tenantId, id])
@@ -2805,6 +2810,12 @@ model StockIssue {
   performedBy            String?          @map("performed_by") @db.Uuid
   // "Xuất tiêm chủng" (#341 lát 4b) — CHỈ có giá trị khi issueType='VACCINATION' (CHECK ở migration), cùng encounterId + performedBy.
   vaccinationOrderItemId String?          @map("vaccination_order_item_id") @db.Uuid
+  // Phát đơn "N" theo đợt (Thông tư 26/2025, Đợt 3): CHỈ có giá trị khi issueType='RETAIL_SALE' (CHECK ở migration). Số giấy tờ người nhận mã hoá.
+  narcoticCourseNo       Int?             @map("narcotic_course_no") @db.SmallInt
+  recipientName          String?          @map("recipient_name")
+  recipientIdNoEnc       Bytes?           @map("recipient_id_no_enc")
+  recipientRelation      String?          @map("recipient_relation")
+  offScheduleReason      String?          @map("off_schedule_reason")
 
   // 8 cột bắt buộc
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -2888,6 +2899,7 @@ model StockIssueLine {
   // Composite FK (tenant_id, batch_id) -> inventory_batch(tenant_id, id), NULLABLE.
   batch            InventoryBatch?   @relation(fields: [tenantId, batchId], references: [tenantId, id])
   invoiceLines     InvoiceLine[]
+  controlledDrugReturnLines ControlledDrugReturnLine[]
 
   @@unique([tenantId, id])
   @@map("stock_issue_line")
@@ -3401,6 +3413,8 @@ model Prescription {
   stableConfirmed      Boolean   @default(false) @map("stable_confirmed")
   treatmentTermN       String?   @map("treatment_term_n")
   treatmentTermH       String?   @map("treatment_term_h")
+  // Ngày bắt đầu đơn "N" (Đợt 3): các đợt tính từ ngày này (`planNarcoticCourses`). NULL khi nháp = ngày kê; chốt lúc ký, bất biến sau ký.
+  narcoticStartDate    DateTime? @map("narcotic_start_date") @db.Date
 
   // 8 cột bắt buộc
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -3423,6 +3437,8 @@ model Prescription {
   stockIssues  StockIssue[]
   // Mã đơn thuốc chuẩn Bộ Y tế (#242, giai đoạn 2) — mỗi loại đơn C/N/H/Y một đơn pháp lý khi ký ở chế độ chuẩn.
   documents    PrescriptionDocument[]
+  narcoticCommitments NarcoticCommitment[]
+  controlledDrugReturns ControlledDrugReturn[]
 
   @@unique([tenantId, id])
   @@map("prescription")
@@ -6041,6 +6057,7 @@ model PlatformAuditLog {
 // không thấy khái niệm này trên giao diện. `code` tự sinh qua CodeSequenceRepository (prefix "CN"), không nhập tay.
 // Đúng 1 dòng `is_default` mỗi tenant — partial unique index raw SQL trong migration (Prisma không biểu diễn được).
 model Branch {
+  controlledDrugReturns ControlledDrugReturn[]
   patientDocuments   PatientDocument[]
   id                 String            @id @default(dbgenerated("uuidv7()")) @db.Uuid
   tenantId           String            @map("tenant_id") @db.Uuid
@@ -6492,6 +6509,7 @@ model PatientDocument {
   branch    Branch                 @relation(fields: [tenantId, branchId], references: [tenantId, id])
   folder    PatientDocumentFolder? @relation(fields: [tenantId, folderId], references: [tenantId, id])
   encounter Encounter?             @relation(fields: [tenantId, encounterId], references: [tenantId, id])
+  narcoticCommitments NarcoticCommitment[]
 
   @@unique([tenantId, id])
   @@map("patient_document")
@@ -6902,4 +6920,126 @@ model VaccinationSubmission {
 
   @@unique([tenantId, id])
   @@map("vaccination_submission")
+}
+
+// Người được kê đơn thuốc "N" (Thông tư 26/2025, Đợt 3), CHUNG cả công ty. Unique một phần (tenant_id, user_id) khi chưa xoá, khai ở migration.
+model NarcoticPrescriber {
+  id       String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId String @map("tenant_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  user UserAccount @relation(fields: [tenantId, userId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@map("narcotic_prescriber")
+}
+
+// Cam kết sử dụng thuốc gây nghiện (Phụ lục IV, Thông tư 26/2025): mỗi đơn một bản còn hiệu lực. Bất biến khi đơn đã ký (trigger), trừ bản chụp đính kèm.
+model NarcoticCommitment {
+  id       String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId String @map("tenant_id") @db.Uuid
+  prescriptionId String @map("prescription_id") @db.Uuid
+  // PATIENT | REPRESENTATIVE
+  signerType String @map("signer_type")
+  signerName String @map("signer_name")
+  signerIdNoEnc Bytes @map("signer_id_no_enc")
+  signerAddress String? @map("signer_address")
+  signerPhone String? @map("signer_phone")
+  signedDate DateTime @map("signed_date") @db.Date
+  signedCopyReceived Boolean @default(false) @map("signed_copy_received")
+  patientDocumentId String? @map("patient_document_id") @db.Uuid
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  prescription Prescription @relation(fields: [tenantId, prescriptionId], references: [tenantId, id])
+  patientDocument PatientDocument? @relation(fields: [tenantId, patientDocumentId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@map("narcotic_commitment")
+}
+
+// Biên bản nhận lại thuốc gây nghiện, hướng thần, tiền chất (Phụ lục VI, Thông tư 26/2025), THEO CHI NHÁNH. Tách khỏi tồn kho: không sinh dòng thẻ kho.
+model ControlledDrugReturn {
+  id       String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId String @map("tenant_id") @db.Uuid
+  branchId String @map("branch_id") @db.Uuid
+  returnNo String @map("return_no")
+  prescriptionId String @map("prescription_id") @db.Uuid
+  // UNUSED | DECEASED
+  reason String
+  // PATIENT | REPRESENTATIVE
+  returnerType String @map("returner_type")
+  returnerName String @map("returner_name")
+  returnerIdNoEnc Bytes @map("returner_id_no_enc")
+  returnerAddress String? @map("returner_address")
+  receivedAt DateTime @map("received_at") @db.Timestamptz(6)
+  receivedBy String @map("received_by") @db.Uuid
+  receivedPlace String? @map("received_place")
+  // PENDING_DESTRUCTION | DESTROYED
+  status String @default("PENDING_DESTRUCTION")
+  destroyedAt DateTime? @map("destroyed_at") @db.Timestamptz(6)
+  destroyedBy String? @map("destroyed_by") @db.Uuid
+  destructionNote String? @map("destruction_note")
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  branch Branch @relation(fields: [tenantId, branchId], references: [tenantId, id])
+  prescription Prescription @relation(fields: [tenantId, prescriptionId], references: [tenantId, id])
+  lines ControlledDrugReturnLine[]
+
+  @@unique([tenantId, id])
+  @@map("controlled_drug_return")
+}
+
+// Dòng thuốc nộp lại, trỏ về đúng dòng đã phát (thuốc, lô, hạn dùng lấy từ đó).
+model ControlledDrugReturnLine {
+  id       String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId String @map("tenant_id") @db.Uuid
+  returnId String @map("return_id") @db.Uuid
+  stockIssueLineId String @map("stock_issue_line_id") @db.Uuid
+  controlType DrugControlType @map("control_type")
+  quantity Int
+  conditionNote String @map("condition_note")
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  return ControlledDrugReturn @relation(fields: [tenantId, returnId], references: [tenantId, id])
+  stockIssueLine StockIssueLine @relation(fields: [tenantId, stockIssueLineId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@map("controlled_drug_return_line")
 }

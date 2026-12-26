@@ -589,7 +589,7 @@ export function PrescriptionPanel({
   const complianceIssues = compliance?.issues ?? [];
   const complianceBlocked = complianceIssues.some((i) => i.blocking);
   const termOf = (kind: 'N' | 'H') => (kind === 'N' ? prescription?.treatmentTermN : prescription?.treatmentTermH) ?? null;
-  const exceededKinds = new Set(complianceIssues.filter((i) => i.code === 'DURATION_EXCEEDED').map((i) => i.kind));
+  const exceededKinds = new Set(complianceIssues.filter((i) => i.code === 'DURATION_EXCEEDED' || i.code === 'LONG_TERM_NOT_CANCER').map((i) => i.kind));
   const openAmendIssues = openIssuesAfter(amendIssues, amendLegal);
   const amendTermKinds = (['N', 'H'] as const).filter((kind) => amendLegal[`treatmentTerm${kind}`] !== null || amendIssues.some((i) => i.code === 'TREATMENT_TERM_MISSING' && i.kind === kind));
   const amendAsksStable = amendLegal.stableConfirmed || amendIssues.some((i) => i.code === 'STABLE_NOT_CONFIRMED');
@@ -942,7 +942,7 @@ export function PrescriptionPanel({
                       onAppendInstruction={(sentence) => appendInstruction(line.key, sentence)}
                     />
                     {daysIssue && (
-                      <DurationExceededAlert issue={daysIssue} term={daysIssue.kind ? termOf(daysIssue.kind) : null} onApply={(days) => persistDraft(withLineDays(draftLines, line.key, String(days)))} />
+                      <DurationExceededAlert issue={daysIssue} onApply={(days) => persistDraft(withLineDays(draftLines, line.key, String(days)))} />
                     )}
                     {splitState && splitWarning && (
                       <SplitDoseAlert

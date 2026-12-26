@@ -33,11 +33,11 @@ describe('blockingRows', () => {
 });
 
 it.each([
-  [{ maxDays: 7, kind: 'N' as const }, 'ACUTE' as const, 'Bệnh cấp tính: tối đa 07 ngày.'],
-  [{ maxDays: 30 }, null, 'Chẩn đoán này chỉ được kê tối đa 30 ngày.'],
-  [{ maxDays: 30, kind: 'H' as const }, 'LONG_TERM' as const, 'Điều trị dài ngày: tối đa 30 ngày.'],
-  [{ maxDays: 90 }, null, 'Bệnh trong danh mục Bộ Y tế: tối đa 90 ngày.'],
-])('durationExceededText %j %s', (over, term, text) => expect(durationExceededText(issue({ code: 'DURATION_EXCEEDED', ...over }), term)).toBe(text));
+  [{ maxDays: 7, kind: 'N' as const }, 'Bệnh cấp tính: tối đa 07 ngày.'],
+  [{ maxDays: 30 }, 'Chẩn đoán này chỉ được kê tối đa 30 ngày.'],
+  [{ maxDays: 30, kind: 'H' as const }, 'Điều trị dài ngày: tối đa 30 ngày.'],
+  [{ maxDays: 90 }, 'Bệnh trong danh mục Bộ Y tế: tối đa 90 ngày.'],
+])('durationExceededText %j', (over, text) => expect(durationExceededText(issue({ code: 'DURATION_EXCEEDED', ...over }))).toBe(text));
 
 it.each([['12,5', 12500], ['12.5', 12500], [' 3 ', 3000], ['0,5', 500], ['0,4', null], ['301', null], ['', null], ['12kg', null], ['1,2,3', null], ['-5', null]])('parseWeightGram(%j) = %s', (text, gram) => expect(parseWeightGram(text)).toBe(gram));
 
@@ -64,6 +64,13 @@ it('openIssuesAfter bỏ mục đã bổ sung trong hộp Sửa đơn, giữ m�
   const none: PrescriptionLegalState = { escortName: null, escortRelation: null, stableConfirmed: false, treatmentTermN: null, treatmentTermH: null };
   expect(openIssuesAfter(issues, none)).toHaveLength(5);
   expect(openIssuesAfter(issues, { ...none, escortName: 'Lan', stableConfirmed: true, treatmentTermN: 'ACUTE' }).map((i) => [i.code, i.kind])).toEqual([['RESIDENCE_MISSING', null], ['TREATMENT_TERM_MISSING', 'H']]);
+});
+
+it('đơn N dài ngày không phải ung thư: hết báo khi đổi sang cấp tính', () => {
+  const issues = [issue({ code: 'LONG_TERM_NOT_CANCER', kind: 'N' })];
+  const legal = (treatmentTermN: 'ACUTE' | 'LONG_TERM'): PrescriptionLegalState => ({ escortName: null, escortRelation: null, stableConfirmed: false, treatmentTermN, treatmentTermH: null });
+  expect(blockingRows(issues)).toMatchObject([{ title: 'Đơn “N”', reason: 'dài ngày chỉ dành cho người bệnh ung thư', target: 'OPTION' }]);
+  expect([openIssuesAfter(issues, legal('LONG_TERM')).length, openIssuesAfter(issues, legal('ACUTE')).length]).toEqual([1, 0]);
 });
 
 it('thiếu đường dùng, thời điểm dùng: báo theo thuốc và dẫn tới đúng ô', () => {

@@ -31,6 +31,14 @@ export function toComplianceRow(issue: PrescriptionComplianceIssueDto): Complian
       return row('Người đưa trẻ đến khám', 'trẻ dưới 72 tháng phải ghi trên đơn', 'INFO');
     case 'TREATMENT_TERM_MISSING':
       return row(`Đơn “${issue.kind ?? ''}”`, 'chưa chọn điều trị cấp tính hay dài ngày', 'OPTION');
+    case 'LONG_TERM_NOT_CANCER':
+      return row('Đơn “N”', 'dài ngày chỉ dành cho người bệnh ung thư', 'OPTION');
+    case 'NARCOTIC_DISABLED':
+      return row('Đơn “N”', 'phòng khám chưa bật kê đơn “N”', 'OPTION');
+    case 'NARCOTIC_PRESCRIBER_NOT_LISTED':
+      return row('Đơn “N”', 'bạn chưa có trong danh sách người được kê', 'OPTION');
+    case 'NARCOTIC_COMMITMENT_MISSING':
+      return row('Cam kết', 'chưa có cam kết sử dụng thuốc gây nghiện', 'OPTION');
     case 'STABLE_NOT_CONFIRMED':
       return row('Bệnh đang ổn định', 'kê trên 30 ngày phải đánh dấu', 'OPTION');
     case 'DURATION_MISSING':
@@ -51,9 +59,9 @@ export function blockingRows(issues: readonly PrescriptionComplianceIssueDto[]):
 }
 
 /** Câu cảnh báo ngay trong dòng thuốc vượt số ngày. */
-export function durationExceededText(issue: PrescriptionComplianceIssueDto, term: PrescriptionTreatmentTermValue | null): string {
+export function durationExceededText(issue: PrescriptionComplianceIssueDto): string {
   const days = pad(issue.maxDays ?? 0);
-  if (issue.kind !== null) return `${term === 'ACUTE' ? 'Bệnh cấp tính' : 'Điều trị dài ngày'}: tối đa ${days} ngày.`;
+  if (issue.kind !== null) return `${issue.maxDays === TERM_MAX_DAYS[issue.kind].ACUTE ? 'Bệnh cấp tính' : 'Điều trị dài ngày'}: tối đa ${days} ngày.`;
   return issue.maxDays === 90 ? 'Bệnh trong danh mục Bộ Y tế: tối đa 90 ngày.' : `Chẩn đoán này chỉ được kê tối đa ${days} ngày.`;
 }
 
@@ -109,6 +117,7 @@ export function openIssuesAfter(issues: readonly PrescriptionComplianceIssueDto[
     if (i.code === 'CHILD_ESCORT_MISSING') return !legal.escortName;
     if (i.code === 'STABLE_NOT_CONFIRMED') return !legal.stableConfirmed;
     if (i.code === 'TREATMENT_TERM_MISSING') return (i.kind === 'N' ? legal.treatmentTermN : legal.treatmentTermH) === null;
+    if (i.code === 'LONG_TERM_NOT_CANCER') return legal.treatmentTermN === 'LONG_TERM';
     return true;
   });
 }

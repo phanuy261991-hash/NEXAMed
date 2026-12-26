@@ -5,7 +5,7 @@ import { evaluatePrescriptionCompliance, hasPrescriptionResidence, type Prescrip
 const line = (over: Partial<PrescriptionComplianceLine> = {}): PrescriptionComplianceLine => ({ itemId: 'i1', drugName: 'Thuốc A', kind: 'C', durationDays: 7, hasRoute: true, hasUsageTiming: true, asNeeded: false, ...over });
 const check = (over: Partial<PrescriptionComplianceInput> = {}) =>
   evaluatePrescriptionCompliance({
-    hasResidence: true, ageMonths: 400, weightGram: null, escortName: null, icd10Codes: ['K29.7'], stableConfirmed: false, termN: null, termH: null, licenseNo: '001/BYT', lines: [line()], ...over,
+    hasResidence: true, ageMonths: 400, weightGram: null, escortName: null, icd10Codes: ['K29.7'], stableConfirmed: false, termN: null, termH: null, licenseNo: '001/BYT', narcotic: null, lines: [line()], ...over,
   });
 const codes = (over: Partial<PrescriptionComplianceInput> = {}) => check(over).map((i) => i.code);
 
@@ -69,7 +69,24 @@ describe('evaluatePrescriptionCompliance', () => {
   });
 
   it('đơn N/H chưa chọn cấp tính hay dài ngày: báo theo từng loại, không đoán mức cấp tính', () => {
-    expect(check({ lines: [line({ kind: 'N', durationDays: 10 }), line({ kind: 'H' })] })).toMatchObject([{ code: 'TREATMENT_TERM_MISSING', kind: 'N' }, { code: 'TREATMENT_TERM_MISSING', kind: 'H' }]);
+    expect(check({ icd10Codes: ['C34.9'], lines: [line({ kind: 'N', durationDays: 10 }), line({ kind: 'H' })] })).toMatchObject([{ code: 'TREATMENT_TERM_MISSING', kind: 'N' }, { code: 'TREATMENT_TERM_MISSING', kind: 'H' }]);
+  });
+
+  it('đơn N dài ngày chỉ cho bệnh ung thư; bệnh khác tối đa 7 ngày dù chọn gì', () => {
+    const n = (termN: 'ACUTE' | 'LONG_TERM' | null, durationDays: number) => check({ termN, lines: [line({ kind: 'N', durationDays })] }).map((i) => [i.code, i.maxDays]);
+    expect(n('LONG_TERM', 7)).toEqual([['LONG_TERM_NOT_CANCER', null]]);
+    expect(n('LONG_TERM', 8)).toEqual([['LONG_TERM_NOT_CANCER', null], ['DURATION_EXCEEDED', 7]]);
+    expect(n(null, 8)).toEqual([['TREATMENT_TERM_MISSING', null], ['DURATION_EXCEEDED', 7]]);
+    expect(n('ACUTE', 7)).toEqual([]);
+    expect(codes({ termN: 'LONG_TERM', termH: 'LONG_TERM', lines: [line({ kind: 'H', durationDays: 30 })] })).toEqual([]);
+  });
+
+  it('điều kiện của đơn N: chưa bật thì không hỏi thêm danh sách, thiếu cam kết báo riêng; đơn không có thuốc N thì bỏ qua', () => {
+    const n = (over: object, kind: 'N' | 'H' = 'N') => codes({ termN: 'ACUTE', termH: 'ACUTE', narcotic: { enabled: true, signerListed: true, hasCommitment: true, ...over }, lines: [line({ kind })] });
+    expect(n({})).toEqual([]);
+    expect(n({ enabled: false, signerListed: false })).toEqual(['NARCOTIC_DISABLED']);
+    expect(n({ signerListed: false, hasCommitment: false })).toEqual(['NARCOTIC_PRESCRIBER_NOT_LISTED', 'NARCOTIC_COMMITMENT_MISSING']);
+    expect(n({ enabled: false, hasCommitment: false }, 'H')).toEqual([]);
   });
 
   it('thuốc cổ truyền không bị giới hạn số ngày', () => expect(codes({ lines: [line({ kind: 'Y', durationDays: 45 }), line({ kind: 'Y', durationDays: null })] })).toEqual([]));

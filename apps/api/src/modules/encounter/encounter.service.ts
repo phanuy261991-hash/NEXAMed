@@ -2615,6 +2615,7 @@ export class EncounterService {
       termN: toTreatmentTerm(row.treatmentTermN),
       termH: toTreatmentTerm(row.treatmentTermH),
       licenseNo: kindCtx.signerLicenseNo,
+      narcotic: null,
       lines,
     });
     const over30 = lines.some((l) => l.kind === 'C' && (l.durationDays ?? 0) > MAX_DAYS_DEFAULT);

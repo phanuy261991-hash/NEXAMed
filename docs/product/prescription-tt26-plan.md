@@ -97,7 +97,7 @@ Chốt thêm khi xem mockup (26/12/2026; đây là trả lời câu hỏi, mocku
 13. **Đơn mẫu lưu luôn đường dùng và thời điểm dùng** của từng thuốc (ngoài mockup, chốt 26/12/2026), để áp đơn mẫu không phải chọn lại.
 14. Thứ tự tên của thuốc một hoạt chất **tách theo nơi dùng** (chốt 26/12/2026): đơn in, bệnh án, gói gửi cổng ghi "paracetamol (Panadol) 500mg" (Điều 6 khoản 5a chỉ cho thứ tự này); nhãn thuốc và phiếu hướng dẫn cho người bệnh ghi "Panadol (paracetamol) 500mg"; ô tìm, chọn thuốc giữ tên thương mại.
 
-Chốt cho Đợt 3 (26/12/2026, mockup chờ duyệt: https://claude.ai/artifact/VPzm9ZafYrqsG21X8458Er):
+Chốt cho Đợt 3 (26/12/2026, mockup **đã duyệt**: https://claude.ai/artifact/VPzm9ZafYrqsG21X8458Er):
 
 15. Đơn N "Dài ngày" (tối đa 30 ngày, 3 đợt, mỗi đợt tối đa 10 ngày) **chỉ khi có chẩn đoán ung thư**; chẩn đoán khác thì chặn ký, tối đa 7 ngày.
 16. **Mỗi đơn N một bản cam kết** (Phụ lục IV); chưa có thì chưa ký được đơn.
@@ -116,3 +116,15 @@ Chốt cho Đợt 3 (26/12/2026, mockup chờ duyệt: https://claude.ai/artifac
 - [x] API: `compliance` trong phản hồi đơn nháp; chặn khi ký và đính chính; bổ sung địa chỉ, cân nặng, người đưa trẻ; đọc danh mục Phụ lục VII.
 - [x] Giao diện theo mockup màn 1, 2, 3, 8.
 - [x] Sửa các ca test và script kiểm ký đơn vì bệnh nhân thử chưa có địa chỉ; ca công ty khác, chi nhánh khác, phân quyền.
+
+## 6. Thiết kế và tiến độ Đợt 3
+
+Chi nhánh: công tắc, danh sách người được kê chung cả công ty; đợt điều trị, cam kết theo đơn nên theo chi nhánh của lượt khám; phiếu phát theo kho; sổ nhận lại có `branch_id`.
+
+- [x] **Lát 1, dữ liệu và luật kiểm** (26/12/2026): chia đợt, ngày được lĩnh, số lượng từng đợt ở `packages/core/src/prescription/narcotic-course.ts`; bốn mã lỗi mới, trong đó luật “Dài ngày chỉ cho ung thư” đã áp dụng ngay, ba điều kiện còn lại (bật đơn N, danh sách, cam kết) nối vào bước ký ở lát 2. Migration `20261228100000_prescription_tt26_narcotic` (ERD v2.29). **Không có bảng đợt điều trị**: chỉ lưu ngày bắt đầu trên đơn, đợt luôn tính lại từ đó.
+- [ ] **Lát 2, ký và đính chính**: tách tờ N, H kể cả khi chưa bật mã chuẩn, mã tờ là mã đơn nội bộ kèm đuôi `-N`, `-H`; các tờ này không vào hàng chờ liên thông. Cam kết và đợt bất biến sau khi ký; đính chính chép sang bản mới.
+- [ ] **Lát 3, màn kê đơn và bản in** (mockup 1 đến 6): đợt, cam kết, 3 liên.
+- [ ] **Lát 4, cấu hình** (mockup 7, 8): công tắc, danh sách, in chữ ký mẫu.
+- [ ] **Lát 5, quầy thuốc** (mockup 9): phát theo đợt, người nhận, lý do phát ngoài ngày.
+- [ ] **Lát 6, thuốc nhận lại** (mockup 10 đến 12): sổ, biên bản, Excel và in, quyền riêng.
+- [ ] Kiểm: ca công ty khác, chi nhánh khác, phân quyền từng vai trò; Chrome qua IP LAN; ca phòng khám đang kê N trước nâng cấp không bị chặn.

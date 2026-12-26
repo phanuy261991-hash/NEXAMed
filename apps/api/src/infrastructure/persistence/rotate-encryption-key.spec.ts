@@ -73,6 +73,19 @@ describe('rotateEncryptionKey', () => {
     });
     ids.encounterA = encounter.id;
 
+    // Liên thông tiêm chủng và số giấy tờ ở đơn “N”, “H” (đơn ĐÃ KÝ vẫn phải xoay được).
+    const audit = { tenantId: fixture.tenantA.id, createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR };
+    const signer = await privileged.userAccount.create({ data: { ...audit, username: 'nguoi-ky', passwordHash: 'x', fullName: 'x' } });
+    const prescription = await privileged.prescription.create({ data: { ...audit, encounterId: encounter.id, signedAt: new Date(), signedBy: signer.id } });
+    const warehouse = await privileged.warehouse.create({ data: { ...audit, branchId: branch.id, code: 'KHO-XK', name: 'Kho' } });
+    await privileged.vaccinationInteropCredential.create({ data: { ...audit, branchId: branch.id, facilityName: 'x', username: 'x', passwordEnc: encryptPii('mat-khau', OLD_KEY), tokenEnc: encryptPii('token', OLD_KEY), tokenIssuedAt: new Date() } });
+    await privileged.patientImmunizationProfile.create({ data: { ...audit, patientId: patientA.id, motherNationalIdEnc: encryptPii('079100000333', OLD_KEY) } });
+    await privileged.narcoticCommitment.create({ data: { ...audit, prescriptionId: prescription.id, signerType: 'PATIENT', signerName: 'x', signerIdNoEnc: encryptPii('079100000444', OLD_KEY), signedDate: new Date('2026-12-26'), signedCopyReceived: true } });
+    await privileged.stockIssue.create({ data: { ...audit, warehouseId: warehouse.id, prescriptionId: prescription.id, issueNo: 'PX-XK', occurredAt: new Date(), narcoticCourseNo: 1, recipientName: 'x', recipientIdNoEnc: encryptPii('079100000555', OLD_KEY) } });
+    await privileged.controlledDrugReturn.create({
+      data: { ...audit, branchId: branch.id, returnNo: 'NL-XK', prescriptionId: prescription.id, reason: 'UNUSED', returnerType: 'PATIENT', returnerName: 'x', returnerIdNoEnc: encryptPii('079100000666', OLD_KEY), receivedAt: new Date(), receivedBy: signer.id },
+    });
+
     // Phản hồi lưu tạm của khoá chống ghi trùng (mã hoá bằng khoá cũ) — phải bị xoá.
     const user = await privileged.userAccount.create({ data: { tenantId: fixture.tenantA.id, username: 'xoay-khoa', passwordHash: 'x', fullName: 'x', createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR } });
     await privileged.idempotencyKey.create({
@@ -132,6 +145,15 @@ describe('rotateEncryptionKey', () => {
     const snapshot = encounter.insuranceSnapshot as { cardNoEnc: string; validFrom: string; selfPay: boolean };
     expect(decryptPii(Buffer.from(snapshot.cardNoEnc, 'base64'), NEW_KEY)).toBe('079193004512');
     expect(snapshot.validFrom).toBe('2026-01-01'); // các trường khác của bản chụp giữ nguyên
+
+    const where = { tenantId: fixture.tenantA.id };
+    const opened = (value: Uint8Array | null) => decryptPii(Buffer.from(value!), NEW_KEY);
+    const interop = await privileged.vaccinationInteropCredential.findFirstOrThrow({ where });
+    expect([opened(interop.passwordEnc), opened(interop.tokenEnc)]).toEqual(['mat-khau', 'token']);
+    expect(opened((await privileged.patientImmunizationProfile.findFirstOrThrow({ where })).motherNationalIdEnc)).toBe('079100000333');
+    expect(opened((await privileged.narcoticCommitment.findFirstOrThrow({ where })).signerIdNoEnc)).toBe('079100000444');
+    expect(opened((await privileged.stockIssue.findFirstOrThrow({ where })).recipientIdNoEnc)).toBe('079100000555');
+    expect(opened((await privileged.controlledDrugReturn.findFirstOrThrow({ where })).returnerIdNoEnc)).toBe('079100000666');
 
     expect(await privileged.idempotencyKey.count({ where: { tenantId: fixture.tenantA.id } })).toBe(0);
     const setting = await privileged.tenantSetting.findFirstOrThrow({ where: { tenantId: fixture.tenantA.id, key: 'encryption_key_fingerprint' } });

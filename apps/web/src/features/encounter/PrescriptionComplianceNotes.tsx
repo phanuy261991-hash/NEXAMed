@@ -68,11 +68,11 @@ export function EscortLine({ name, relation, onEdit }: { name: string; relation:
 }
 
 /** Dòng thuốc vượt số ngày: câu lỗi và nút đặt về mức tối đa. */
-export function DurationExceededAlert({ issue, term, disabled, onApply }: { issue: PrescriptionComplianceIssueDto; term: PrescriptionTreatmentTermValue | null; disabled?: boolean; onApply: (days: number) => void }) {
+export function DurationExceededAlert({ issue, disabled, onApply }: { issue: PrescriptionComplianceIssueDto; disabled?: boolean; onApply: (days: number) => void }) {
   return (
     <div role="alert" className="mt-2 flex items-center gap-2 rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[13px] font-semibold text-rose-800">
       <Warning size={16} weight="fill" className="shrink-0" aria-hidden="true" />
-      <span className="min-w-0 flex-1">{durationExceededText(issue, term)}</span>
+      <span className="min-w-0 flex-1">{durationExceededText(issue)}</span>
       {!disabled && issue.maxDays !== null && (
         <Button type="button" variant="secondary" className={SMALL_BUTTON} onClick={() => onApply(issue.maxDays!)}>
           Đặt {String(issue.maxDays).padStart(2, '0')} ngày
@@ -85,7 +85,7 @@ export function DurationExceededAlert({ issue, term, disabled, onApply }: { issu
 const KIND_TITLE = { N: 'Đơn “N”, thuốc gây nghiện', H: 'Đơn “H”, thuốc hướng thần, tiền chất' } as const;
 const TERMS = ['ACUTE', 'LONG_TERM'] as const;
 
-/** Đơn "N"/"H": bác sĩ chọn cấp tính hoặc dài ngày, không chọn sẵn (mockup màn 3). `exceeded` = còn dòng vượt mức của loại này. */
+/** Đơn "N"/"H": bác sĩ chọn cấp tính hoặc dài ngày, không chọn sẵn (mockup màn 3). `exceeded` = lựa chọn đang sai hoặc còn dòng vượt mức của loại này. */
 export function TreatmentTermPicker({
   id,
   kind,
