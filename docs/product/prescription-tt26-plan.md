@@ -1,0 +1,87 @@
+# Kê đơn theo Thông tư 26/2025/TT-BYT: rà soát và kế hoạch
+
+Rà ngày 26/12/2026 bằng cách đọc mã nguồn, chưa viết mã. **Trạng thái: chủ dự án đã chốt 6 câu ngày 26/12/2026 (mục 4), việc kế tiếp là mockup Đợt 1 và 2.**
+
+Căn cứ: nguyên văn Thông tư 26/2025/TT-BYT (30/06/2025, hiệu lực 01/07/2025, thay các Thông tư 52/2017, 18/2018, 04/2022, 27/2021), bản PDF ở https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/7/26-byt.pdf, và bản đặc tả chủ dự án gửi. Hai nguồn khác nhau thì theo Thông tư.
+
+## 1. Kết quả đối chiếu
+
+| Yêu cầu | Căn cứ | Mã trong đặc tả | Hiện trạng | Kết luận |
+|---|---|---|---|---|
+| Số định danh, CCCD, hộ chiếu (nếu có) | Đ6.2 | VAL-PAT-01 | In khi có; cho ẩn hoặc in dòng chấm khi thiếu | Đạt |
+| Nơi cư trú | Đ6.3 | VAL-PAT-02 | Có in, nhưng thiếu vẫn ký được; ẩn được ở mẫu in | Thiếu |
+| Trẻ dưới 72 tháng: số tháng tuổi, cân nặng, người đưa trẻ | Đ6.4 | VAL-PAT-03 | In cân nặng và "Người giám hộ" (lấy từ Người thân). Không in số tháng tuổi. Thiếu vẫn ký được | Thiếu |
+| Một đơn cho một lần khám | Đ4.2 | VAL-RX-01 | Mỗi lượt khám một đơn hiệu lực, có ràng buộc ở CSDL | Đạt |
+| Tách đơn thường, N, H | Đ3, 7, 9 | VAL-RX-02 | Tự tách khi ký, chỉ khi bật chế độ mã đơn "Chuẩn Bộ Y tế". Tắt thì mọi thuốc nằm chung một đơn | Một phần |
+| Người kê có chứng chỉ hoặc giấy phép | Đ2 | VAL-RX-03 | Có ô số giấy phép ở tài khoản, lúc ký không kiểm | Thiếu |
+| Tên thuốc theo INN | Đ6.5 | VAL-DRUG-01 | In đúng tên trong danh mục, không ghép hoạt chất và hàm lượng. Dữ liệu để ghép đã có (`drug_ingredient`) | Thiếu |
+| Thuốc độc ghi trước | Đ6.6 | VAL-DRUG-02 | Có phân loại "Độc", không sắp thứ tự; dòng đơn chưa có cột thứ tự | Thiếu |
+| Liều mỗi lần, số lần trong ngày | Đ6.6 | VAL-DRUG-03 | Kê theo buổi; bắt buộc có liều khi ký | Đạt |
+| Đường dùng | Đ6.6 | VAL-DRUG-03 | Có ở danh mục, không đưa vào đơn và bản in | Thiếu |
+| Thời điểm dùng | Đ6.6 | VAL-DRUG-03 | Chỉ nằm trong ô hướng dẫn tự do, bỏ trống được | Một phần |
+| Số ngày dùng | Đ6.6 | VAL-DRUG-03 | Có với thuốc theo buổi; dòng "Khi cần" không có số ngày | Một phần |
+| Số lượng dưới 10 có số 0; đơn N ghi thêm bằng chữ | Đ6.7 | VAL-DRUG-04 | Đúng, nhưng quản trị tắt được ở mẫu in | Một phần |
+| Tối đa 30 ngày; 90 ngày với bệnh thuộc Phụ lục VII | Đ6.8 | VAL-DRUG-05 | Không giới hạn số ngày, chưa có danh mục Phụ lục VII | Thiếu |
+| Sửa đơn bằng đơn mới thay thế | Đ6.9 | Mục 2, 3C | Đơn đã ký bị khoá ở CSDL; sửa tạo bản mới có lý do và nhật ký | Đạt |
+| Đơn N bệnh cấp tính tối đa 7 ngày | Đ7.2 | không nêu | Không kiểm | Thiếu |
+| Đơn N chỉ dùng ở cơ sở có giường bệnh | Đ7.1 | không nêu | Không kiểm, phòng khám nào cũng kê được | Thiếu |
+| Cam kết dùng thuốc gây nghiện (Phụ lục IV) | Đ7.3 | không nêu | Chưa có mẫu in | Thiếu |
+| Ung thư: 3 đợt, mỗi đợt tối đa 10 ngày | Đ8.1 | không nêu | Bản in có một dòng "Đợt" để viết tay | Một phần |
+| Đơn H: cấp tính tối đa 10 ngày, dài ngày tối đa 30 ngày | Đ9.2, 9.3 | không nêu | Không kiểm | Thiếu |
+| Đơn N, H lập 3 bản | Đ7.1, 9.1 | không nêu | Số liên in đặt chung cho mọi loại đơn | Một phần |
+| Biên bản nhận lại thuốc N, H (Phụ lục VI) | Đ12.6b | không nêu | Chưa có | Thiếu |
+| Khuyến cáo thời hạn mua thuốc, lĩnh trong 5 ngày | Đ12.8c, 12.9b | `recommended_purchase_within_days` | Chưa có | Thiếu |
+| Mã đơn 14 ký tự `xxxxxyyyyyyy-z` | Phụ lục I | mục 2 | Đúng dạng. 7 ký tự giữa là số đếm tăng dần, Thông tư ghi "giá trị ngẫu nhiên" | Một phần |
+| Mẫu đơn Phụ lục I–III | Đ3 | không nêu | Thiếu dòng "Khám bệnh lại xin mang theo đơn này"; nhãn khác mẫu ("Bác sĩ kê đơn", "Địa chỉ", "Người giám hộ") | Một phần |
+| Kê đơn điện tử có **ký số**; phòng khám phải thực hiện trước 01/01/2026 | Đ10, 13.3b | mục 3B | Chỉ có chữ ký logic, chưa ký số | Thiếu, lớn nhất |
+| Gửi đơn lên Hệ thống đơn thuốc quốc gia ngay sau khám | Đ12.6d | `SYNCED_NATIONAL` | Đã có hàng chờ, gửi lại, đính chính. Mặc định tắt, chưa thử với cổng thật | Một phần |
+| Gửi đơn hoặc mã đơn điện tử cho người bệnh | Đ12.6đ | không nêu | Chỉ có bản in kèm mã vạch | Một phần |
+| Lưu đơn, trích xuất được | Đ11, 12.6e | không nêu | Không xoá cứng | Đạt |
+
+Ngoài ra: mã nguồn còn dẫn Thông tư 52/2017 đã hết hiệu lực ở bản in, cấu hình mẫu in và chú thích.
+
+## 2. Chỗ đặc tả khác Thông tư hoặc không nên theo
+
+- **Cảnh báo 10 ngày với bệnh cấp tính (VAL-DRUG-05)**: Thông tư không đặt mức này cho đơn thường. Mức 10 ngày chỉ dành cho đơn H, đơn N là 7 ngày.
+- **Chứng chỉ "còn hiệu lực" (VAL-RX-03)**: Điều 2 chỉ yêu cầu có chứng chỉ hoặc giấy phép và là bác sĩ hoặc y sĩ. Phần mềm chưa lưu ngày hết hạn.
+- **Cảnh báo thai kỳ, cho con bú (VAL-OBGYN-01)**: không thuộc Thông tư. Phần mềm chưa có dữ liệu thai kỳ và danh mục chống chỉ định theo thai kỳ, nên là một chức năng riêng.
+- **Trạng thái và API (mục 2, 3)**: không đổi theo. Phần mềm đã tách ba việc ký, gửi cổng, phát thuốc ở ba nơi riêng, đủ các tình huống đặc tả nêu. Gộp thành một chuỗi trạng thái sẽ phải sửa schema đã chốt mà không thêm khả năng nào.
+
+## 3. Kế hoạch
+
+**Đợt 1. Kiểm tra lúc ký** (một hàm thuần ở `packages/core`, dùng chung cho ký và đính chính; trả đủ các lỗi trong một lần, mỗi lỗi có đường tới chỗ sửa)
+1. Nơi cư trú; trẻ dưới 72 tháng đủ cân nặng và người đưa trẻ, nhập được ngay ở màn kê đơn.
+2. Số ngày: 30 ngày; 90 ngày khi có chẩn đoán thuộc Phụ lục VII và bác sĩ xác nhận bệnh ổn định; đơn N 7 ngày và H 10 ngày với bệnh cấp tính.
+3. Danh mục Phụ lục VII (252 dòng) nạp sẵn, chỉ đọc. Cột mã ICD trong PDF bị lệch dòng khi trích chữ, phải đối chiếu từng dòng với bản PDF. Mã thay khớp in là `Z69.64`, `Z69.65`, nghi là lỗi in của `Z96.6`, cần người có chuyên môn xác nhận.
+4. Dòng "Khi cần" thêm số ngày dùng tối đa. Cần migration.
+5. Số chứng chỉ hoặc giấy phép của người ký.
+
+**Đợt 2. Nội dung đơn và bản in**
+1. Tên thuốc: một hoạt chất in "paracetamol (Panadol) 500mg"; nhiều hoạt chất, sinh phẩm in tên thương mại. Chụp tên vào dòng đơn lúc ký để đơn cũ không đổi. Cần migration.
+2. Cột thứ tự cho dòng đơn; thuốc độc lên đầu.
+3. Đường dùng lấy từ danh mục, sửa được theo dòng; thời điểm dùng có lựa chọn nhanh.
+4. Bản in theo Phụ lục I–III: số tháng tuổi, người đưa trẻ, dòng cuối đơn, thời hạn mua thuốc. Mục bắt buộc không cho tắt ở Quản lý mẫu in.
+5. Đổi mọi chỗ dẫn Thông tư 52/2017 sang Thông tư 26/2025.
+6. Phiếu hướng dẫn dùng thuốc, nhãn thuốc, bệnh án và gói gửi cổng dùng cùng tên thuốc và đường dùng mới.
+
+**Đợt 3. Thuốc gây nghiện, hướng thần, tiền chất** (làm đủ, vì phòng khám của khách có kê cả hai)
+1. Công tắc "Được kê đơn N", mặc định tắt, kèm lời nhắc Điều 7.1: đơn N chỉ dùng ở cơ sở **có giường bệnh**. Phòng khám không có giường bệnh thì phải hỏi Sở Y tế trước khi bật.
+2. Ba đợt điều trị, 3 liên cho đơn N và H, bản cam kết (Phụ lục IV), biên bản nhận lại thuốc (Phụ lục VI).
+3. Tách đơn N, H kể cả khi chưa bật chế độ mã chuẩn.
+
+**Đợt 4. Liên thông** (phụ thuộc bên ngoài)
+1. Ký số: để sau v1 (đã chốt); cổng ký và cột dữ liệu đã để sẵn.
+2. Thử với cổng đơn thuốc quốc gia bằng tài khoản thật, sau đó mới nhắc phòng khám bật.
+3. Hỏi đơn vị vận hành: mã 7 ký tự tăng dần có được nhận không; đính chính giữ mã cũ hay cấp mã mới.
+4. Gửi mã đơn cho người bệnh (mã QR trên bản in, sau đó tới tin nhắn).
+
+Đợt 1 và 2 cần mockup được duyệt trước khi viết mã. Bốn câu hỏi chi nhánh: đơn theo chi nhánh như hiện nay; danh mục Phụ lục VII và công tắc chung cả công ty. Mỗi đợt có test gọi thật cho từng quy tắc, ca công ty khác và chi nhánh khác.
+
+## 4. Chủ dự án đã chốt (26/12/2026)
+
+1. Đơn sai quy định: **chặn ký**, báo đủ lỗi một lần.
+2. Tên thuốc: **hoạt chất kèm tên thương mại**, app tự ghép từ danh mục.
+3. Bác sĩ chưa khai số giấy phép: **bản đầu cảnh báo, bản sau chặn**.
+4. Khách **có kê cả đơn N và H**, nên làm đủ Đợt 3.
+5. Ký số: **để sau v1**. Hệ quả: đơn in ký tay vẫn dùng được, nhưng phần kê đơn điện tử chưa đủ theo Điều 10 và Điều 13.3b; không được giới thiệu với khách là đã đáp ứng.
+6. Cảnh báo thai kỳ, cho con bú: **làm riêng sau Đợt 2**, có kế hoạch và mockup riêng.

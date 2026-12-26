@@ -1,6 +1,6 @@
 # Sơ đồ chức năng NEXAMed
 
-Phần mềm hiện làm được gì, nằm ở đâu, cần bật gì mới dùng được. Cập nhật lần cuối: 25/12/2026, theo mã nguồn sau bản `0.10.3`.
+Phần mềm hiện làm được gì, nằm ở đâu, cần bật gì mới dùng được. Cập nhật lần cuối: 25/12/2026, theo bản `0.11.0`.
 
 File này chỉ ghi chức năng **đã chạy được**. Việc đang làm xem `docs/TASK.md`, lý do của từng quyết định xem `docs/DECISIONS.md`. Cách bổ sung khi có tính năng mới ở [mục 7](#7-cách-cập-nhật-file-này).
 
@@ -431,7 +431,7 @@ Hai thứ này khác nhau: **gói** áp cho cả công ty và là thứ tính ti
 
 ## 6. Giới hạn hiện tại
 
-**Có trong mã nguồn nhưng chưa có ở bản đã giao `0.10.3`:** BC-06 (báo cáo Tiêm chủng), TC-10 (kế hoạch vắc-xin), TC-11 (liên thông tiêm chủng) và nhóm menu Liên thông, màn thu tiền mới có thu gộp và phím tắt (TH-01, TH-02), bệnh án in đúng mẫu Bộ Y tế (BN-09), phiếu hướng dẫn dùng thuốc (KD-11), tab "Tỷ lệ quay lại" (BC-04) và "Mùa bệnh" (BC-05), kiểu bảng danh sách mới.
+**Mới có từ bản `0.11.0`, bản `0.10.3` trở về trước không có:** BC-06 (báo cáo Tiêm chủng), TC-10 (kế hoạch vắc-xin), TC-11 (liên thông tiêm chủng) và nhóm menu Liên thông, màn thu tiền mới có thu gộp và phím tắt (TH-01, TH-02), bệnh án in đúng mẫu Bộ Y tế (BN-09), phiếu hướng dẫn dùng thuốc (KD-11), tab "Tỷ lệ quay lại" (BC-04) và "Mùa bệnh" (BC-05), kiểu bảng danh sách mới.
 
 **Phần mềm chưa làm:**
 

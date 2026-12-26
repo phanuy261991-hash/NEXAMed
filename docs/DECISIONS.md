@@ -429,3 +429,15 @@ Rà 170 quyền với 716 API. Mọi API đều đòi quyền hoặc nằm trong
 - **Giữ nguyên quyền mặc định (chủ dự án chốt)**: lễ tân không xem tồn ở phiếu xuất kho; bác sĩ, điều dưỡng không xem danh sách quỹ ở phiếu nhập kho.
 - **Sửa thêm khi áp quy tắc này**: tiếp nhận trực tiếp và xem tên lịch hẹn để tiếp nhận theo phạm vi "Cá nhân"; duyệt kết quả xét nghiệm của đối tác theo "Khoa/phòng" như duyệt kết quả thường.
 - **Chống tái phạm**: `data-scope-coverage.spec.ts` quét mọi controller; quyền không ai kiểm, API quên đọc phạm vi, hoặc ma trận mặc định dùng mức không có tác dụng đều làm test đỏ. API được miễn phải ghi lý do.
+
+## 356 — Kê đơn theo Thông tư 26/2025/TT-BYT (26/12/2026, chủ dự án chốt 6 câu)
+
+Bảng đối chiếu, kế hoạch 4 đợt: `docs/product/prescription-tt26-plan.md`. Thông tư 26/2025 thay Thông tư 52/2017 từ 01/07/2025; mọi quy định mới dẫn theo Thông tư 26.
+
+- **Đơn sai quy định thì chặn ký**, trả đủ lỗi một lần, kèm đường tới chỗ sửa.
+- **Tên thuốc** in "hoạt chất (tên thương mại) hàm lượng", ghép từ danh mục; thuốc nhiều hoạt chất, sinh phẩm in tên thương mại.
+- **Số giấy phép của bác sĩ**: bản đầu cảnh báo, bản sau chặn.
+- **Đơn N và H làm đủ** vì khách có kê. Điều 7.1 chỉ cho đơn N ở cơ sở có giường bệnh nên có công tắc, mặc định tắt.
+- **Ký số để sau v1**. Phần kê đơn điện tử vì vậy chưa đủ theo Điều 10; không giới thiệu với khách là đã đáp ứng.
+- **Cảnh báo thai kỳ, cho con bú** làm riêng sau Đợt 2.
+- **Không theo đặc tả** ở: cảnh báo 10 ngày cho đơn thường (không có trong Thông tư), chuỗi trạng thái và API mới (ký, gửi cổng, phát thuốc đã tách riêng).

@@ -2,7 +2,7 @@
 
 ## Trạng thái
 
-- Đã push `master` đến commit bàn giao này; CI của các lần push xanh tới `e0729af0`, commit sau cần xem lại CI. Lượt CI đêm 26/12 đỏ do test cắt ngày theo UTC, đã sửa. Chưa phát hành (bản mới nhất `0.10.3`).
+- Đã push `master` đến commit bàn giao này; CI xanh tới `7bf9597d`. Lượt CI đêm 26/12 đỏ do test cắt ngày theo UTC, đã sửa. **Đã phát hành `0.11.0`** (tag `v0.11.0`), chưa dựng gói giao khách.
 - **Rà bảng phân quyền (#355) xong**: phạm vi "Cá nhân", "Khoa/phòng" áp ở mọi API; bảng chỉ hiện mức có tác dụng; bỏ quyền "Sửa ghi chú SOAP". Có test quét chống tái phạm.
 - **"Xuất toàn bộ bệnh án" (#354)**: mỗi lượt khám một bộ đúng mẫu MS 15/BV-01, có ô chọn khoảng ngày. Hai nút in bệnh án nay dùng chung một hàm, áp cho cả nội khoa lẫn nhi.
 - **Quét quyền đủ mọi màn đã xong** (7 vai trò mặc định, 70 vai trò tuỳ biến), không cần chạy lại trước khi phát hành trừ khi có màn hoặc quyền mới. Chủ dự án chốt giữ nguyên 3 chỗ: lễ tân mở phiếu xuất kho không xem được tồn; bác sĩ, điều dưỡng mở phiếu nhập kho không xem được danh sách quỹ.
@@ -20,11 +20,11 @@
 
 ## Việc kế tiếp
 
-Chưa có việc được giao. Đề xuất: phát hành `0.11.0` gom các thay đổi sau `0.10.3` (danh sách ở `docs/SO-DO-CHUC-NANG.md` mục 6). `seed-demo-documents.mjs` chưa chạy trên bộ dữ liệu mẫu hiện tại; chỉ chạy khi chủ dự án cần ảnh phần đó.
+Mockup Đợt 1 và 2 của kê đơn theo Thông tư 26/2025 (#356, `docs/product/prescription-tt26-plan.md`), chờ duyệt rồi mới viết mã. `seed-demo-documents.mjs` chưa chạy trên bộ dữ liệu mẫu hiện tại; chỉ chạy khi chủ dự án cần ảnh phần đó.
 
 ## Chờ chủ dự án trả lời
 
-- Có phát hành `0.11.0` không.
+- Có dựng gói giao khách `0.11.0` không.
 - Phím tắt hai nhóm còn lại (#346); nâng giới hạn nhập 2.000 mặt hàng mỗi lần; cách chia lãi gộp của gói dịch vụ.
 - Cảnh báo thiếu hàng ở hộp bán gói nhanh; nhiệt độ bảo quản vắc-xin; ẩn số chuyển khoản ở bước 1 chốt ca.
 - Kiểm tự động menu mới có trong sơ đồ chức năng; file giới thiệu sản phẩm.
