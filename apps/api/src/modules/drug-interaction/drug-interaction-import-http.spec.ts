@@ -268,9 +268,10 @@ describe('HTTP e2e — /api/v1/drug-interactions/import-template|export|import',
     });
 
     it('tên gõ sai nhẹ → báo lỗi kèm "Gần giống" tên chính trong danh mục (chỉ gợi ý, không tự thay); tên lạ hoàn toàn thì không gợi ý', async () => {
+      // Tên lạ viết cố định: `tag` ngẫu nhiên từng chứa tình cờ một tên viết tắt có thật ('b4b4bddb' chứa BDD) làm CI đỏ.
       const typo = ing(1).slice(0, -1);
       const groupTypo = `${groupName.slice(0, -1)} (nhóm)`;
-      const res = await upload('preview', adminA, await xlsx([row(typo, ing(2)), row(ing(1), groupTypo), row(`Zzzzzz ${tag} qqqqq`, ing(2))]));
+      const res = await upload('preview', adminA, await xlsx([row(typo, ing(2)), row(ing(1), groupTypo), row('Zzzzzz wwwww qqqqq', ing(2))]));
       expect(res.status, JSON.stringify(res.body)).toBe(200);
       expect(res.body.data.validRows).toEqual([]);
       const errors = res.body.data.errorRows as RowError[];
