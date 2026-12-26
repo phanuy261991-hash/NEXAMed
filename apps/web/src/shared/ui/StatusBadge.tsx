@@ -19,6 +19,8 @@ const TONE_CLASSES = {
   dark: 'bg-slate-600 text-white',
   /** Xanh ngọc đậm — nhãn "Trong gói" (đã trả khi mua gói tiêm), tách khỏi `success` của trạng thái thành công (chủ dự án chốt 17/12/2026, #341 lát 4a). */
   teal: 'bg-teal-700 text-white',
+  /** Cam đậm — nhãn "Độc" ở dòng thuốc (TT 26/2025), tách khỏi `danger` của lỗi và `warning` của cảnh báo. */
+  toxic: 'bg-orange-700 text-white',
 } as const;
 
 export type StatusBadgeTone = keyof typeof TONE_CLASSES;

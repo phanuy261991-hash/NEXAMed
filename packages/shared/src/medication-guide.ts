@@ -7,7 +7,7 @@ import { prescriptionItemSchema } from './prescription';
  */
 export const medicationGuideItemSchema = prescriptionItemSchema.pick({
   id: true,
-  drugName: true,
+  patientName: true,
   doseMorning: true,
   doseNoon: true,
   doseAfternoon: true,
@@ -17,6 +17,8 @@ export const medicationGuideItemSchema = prescriptionItemSchema.pick({
   singleDose: true,
   doseUnitName: true,
   unitCode: true,
+  routeName: true,
+  usageTiming: true,
   instruction: true,
 });
 export type MedicationGuideItem = z.infer<typeof medicationGuideItemSchema>;

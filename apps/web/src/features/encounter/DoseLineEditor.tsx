@@ -1,10 +1,12 @@
 import { useState, type ReactNode } from 'react';
-import type { DoseMode, DrugSummary } from '@nexamed/shared';
+import type { DoseMode, DrugSummary, UsageTiming } from '@nexamed/shared';
 import { Button } from '../../shared/ui/Button';
 import { useDrugQuery } from '../drug/drug.queries';
 import { unitLabel, useUnitNameByCode } from '../drug/useUnitNameByCode';
 import { DoseInput, INPUT_BOX, SuffixField } from './dose-controls';
 import { DoseQuickBand } from './DoseQuickBand';
+import { formatDrugUsage } from './prescription-usage';
+import { useLineRoute } from './useLineRoute';
 import { AS_NEEDED_WHEN_SUGGESTIONS, buildAsNeededInstruction, parsePositiveInt } from './as-needed-instruction';
 import {
   DOSE_GRID_PREVIEW,
@@ -56,7 +58,12 @@ export interface DoseLineState {
   /** Số lượng kê của kiểu "Khi cần" (nhập thẳng). */
   quantity: string;
   instruction: string;
+  /** Mã đường dùng bác sĩ chọn; trống = theo đường dùng khai ở danh mục thuốc. */
+  routeCode: string;
+  usageTiming: UsageTiming | null;
   isSplittable: boolean;
+  /** Thuốc độc luôn đứng đầu đơn (TT 26/2025). */
+  isToxic: boolean;
 }
 
 /** Cấu hình hiệu lực của dòng: đơn vị liều (tên hiển thị, ví dụ "ml") + dung tích, lấy từ chi tiết thuốc. */
@@ -111,8 +118,10 @@ export function lineHasDose(line: DoseLineState): boolean {
   return lineDoseNumbers(line).some((d) => d > 0);
 }
 
-/** Phần dòng gửi lên máy chủ (không gồm thuốc): "Khi cần" không gửi 4 buổi, số ngày là mức dùng tối đa (trống thì không gửi); "Theo buổi" luôn kèm số ngày ≥ 1. */
+/** Phần dòng gửi lên máy chủ (không gồm thuốc): "Khi cần" không gửi 4 buổi và thời điểm dùng, số ngày là mức dùng tối đa (trống thì không gửi); "Theo buổi" luôn kèm số ngày ≥ 1. */
 export function lineDoseRequest(line: DoseLineState): {
+  routeCode?: string;
+  usageTiming?: UsageTiming;
   doseMode: DoseMode;
   doseMorning: number;
   doseNoon: number;
@@ -122,10 +131,12 @@ export function lineDoseRequest(line: DoseLineState): {
   singleDose?: number;
   quantity?: number;
 } {
+  const route = line.routeCode !== '' ? { routeCode: line.routeCode } : {};
   if (line.doseMode === 'AS_NEEDED') {
     const single = parseSingleDose(line.singleDose);
     const maxDays = Math.floor(Number(line.durationDays) || 0);
     return {
+      ...route,
       doseMode: 'AS_NEEDED',
       doseMorning: 0,
       doseNoon: 0,
@@ -137,30 +148,44 @@ export function lineDoseRequest(line: DoseLineState): {
     };
   }
   const [m, n, a, e] = lineDoseNumbers(line);
-  return { doseMode: 'SCHEDULED', doseMorning: m, doseNoon: n, doseAfternoon: a, doseEvening: e, durationDays: Math.max(1, Number(line.durationDays) || 1) };
+  return {
+    ...route,
+    ...(line.usageTiming ? { usageTiming: line.usageTiming } : {}),
+    doseMode: 'SCHEDULED',
+    doseMorning: m,
+    doseNoon: n,
+    doseAfternoon: a,
+    doseEvening: e,
+    durationDays: Math.max(1, Number(line.durationDays) || 1),
+  };
 }
 
-/** Dòng "Xem trước trên đơn và nhãn" cuối mỗi dòng thuốc: liều · số ngày · SL (+ câu dặn với "Khi cần"). */
+/** Dòng "Xem trước trên đơn" cuối mỗi dòng thuốc: cách dùng · liều · số ngày · SL. */
 export function DoseLinePreview({ line }: { line: DoseLineState }) {
   const config = useLineDoseConfig(line.drugId);
+  const routeName = useLineRoute(line).name;
   const unitNameByCode = useUnitNameByCode();
   const unitName = line.unitCode ? unitLabel(unitNameByCode, line.unitCode) : '';
   const quantity = lineQuantity(line, config);
   const qtyText = quantity > 0 ? `SL ${padSmallQuantity(quantity)}${unitName ? ` ${unitName}` : ''}` : '';
   let text: string;
   if (line.doseMode === 'AS_NEEDED') {
-    text = [qtyText, Number(line.durationDays) > 0 ? `tối đa ${Number(line.durationDays)} ngày` : '', line.instruction.trim() || formatPrescriptionDosePreview({ doseMode: 'AS_NEEDED', singleDose: parseSingleDose(line.singleDose), doseUnitName: config.doseUnitName, unitName: unitName, doseMorning: 0, doseNoon: 0, doseAfternoon: 0, doseEvening: 0 })]
-      .filter((s) => s !== '')
-      .join(' · ');
+    const dose = formatPrescriptionDosePreview({ doseMode: 'AS_NEEDED', singleDose: parseSingleDose(line.singleDose), doseUnitName: config.doseUnitName, unitName, doseMorning: 0, doseNoon: 0, doseAfternoon: 0, doseEvening: 0 });
+    const usage = formatDrugUsage({ routeName, usageTiming: null, instruction: line.instruction });
+    const maxDays = Number(line.durationDays) || 0;
+    text = qtyText === '' && maxDays === 0 && line.instruction.trim() === '' && line.singleDose === '' ? '' : [usage, line.instruction.trim() === '' ? dose : '', maxDays > 0 ? `tối đa ${padSmallQuantity(maxDays)} ngày` : '', qtyText]
+          .filter((s) => s !== '' && s !== '—')
+          .join(' · ');
   } else {
     const [m, n, a, e] = lineDoseNumbers(line);
     const summary = formatPrescriptionDosePreview({ doseMode: 'SCHEDULED', doseUnitName: config.doseUnitName, doseMorning: m, doseNoon: n, doseAfternoon: a, doseEvening: e });
-    text = [summary === '—' ? '' : summary, summary === '—' ? '' : `${Number(line.durationDays) || 0} ngày`, qtyText].filter((s) => s !== '').join(' · ');
+    const usage = formatDrugUsage({ routeName, usageTiming: line.usageTiming, instruction: null });
+    text = summary === '—' ? '' : [usage, summary, `${padSmallQuantity(Number(line.durationDays) || 0)} ngày`, qtyText].filter((s) => s !== '').join(' · ');
   }
   if (text === '') return null;
   return (
     <p className="mt-2 text-[13px] text-slate-600">
-      Xem trước trên đơn và nhãn: <span className="font-semibold text-slate-900">{text}</span>
+      Xem trước trên đơn: <span className="font-semibold text-slate-900">{text}</span>
     </p>
   );
 }
@@ -195,7 +220,7 @@ export function DoseLineEditor({
   onPatch: (patch: Partial<DoseLineState>) => void;
   /** Chốt thay đổi (rời ô, chọn nhanh, bấm liều mẫu, đổi kiểu kê) — nơi gọi lưu nháp. */
   onCommit: (patch: Partial<DoseLineState>) => void;
-  /** Chèn một câu vào ô "Hướng dẫn dùng" của dòng (soạn nhanh câu dặn). */
+  /** Chèn một câu vào ô "Hướng dẫn thêm" của dòng (soạn nhanh câu dặn). */
   onAppendInstruction: (sentence: string) => void;
 }) {
   const config = useLineDoseConfig(line.drugId);

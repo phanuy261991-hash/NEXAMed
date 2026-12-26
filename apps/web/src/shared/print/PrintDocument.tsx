@@ -11,6 +11,8 @@ export interface PrintSignature {
   label: string;
   /** Có tên → in tên người ký dưới nhãn; không có → để trống cho người ký tay (kèm "(Ký, ghi rõ họ tên)" nếu bản mẫu bật). */
   name?: string | null;
+  /** In cả "(Ký, ghi rõ họ tên)" phía trên tên người ký (mẫu đơn thuốc của Thông tư 26/2025). */
+  hintWithName?: boolean;
 }
 
 export interface PrintRenderContext {
@@ -72,7 +74,8 @@ export function PrintDocument({
   signatureDateText,
   display = 'print',
   branchId,
-  headerExtra,
+  headerAside,
+  afterSignature,
   landscape = false,
   renderHead,
   zoomByPaper,
@@ -82,7 +85,7 @@ export function PrintDocument({
   documentType: PrintDocumentType;
   /** Tiêu đề mặc định — bị `config.title.text` của bản mẫu ghi đè nếu có (trừ khi `fixedTitle`). */
   title: string;
-  /** Tiêu đề do quy định bắt buộc (vd. "ĐƠN THUỐC “N”" của Thông tư 52/2017) — KHÔNG cho `config.title.text` của bản mẫu ghi đè. */
+  /** Tiêu đề do quy định bắt buộc (vd. "ĐƠN THUỐC “N”" của Thông tư 26/2025) — KHÔNG cho `config.title.text` của bản mẫu ghi đè. */
   fixedTitle?: boolean;
   /** Dòng phụ dưới tiêu đề (số chứng từ, ngày giờ...). */
   subtitle?: ReactNode;
@@ -95,8 +98,10 @@ export function PrintDocument({
    * đúng với mọi chứng từ chỉ mở được trong chi nhánh hiện hành; chỉ phiếu điều chuyển truyền chi nhánh GỬI.
    */
   branchId?: string | null;
-  /** Dòng phụ in ở ĐẦU PHIẾU, ngay dưới các dòng thông tin phòng khám (vd. "Mã cơ sở KCB: 79001" của đơn thuốc, #242). Luôn in, không phụ thuộc công tắc đầu trang của bản mẫu. */
-  headerExtra?: ReactNode;
+  /** Góc phải đầu trang (vd. "Mã đơn thuốc"); giấy cuộn K80 thì xuống dưới thông tin phòng khám. Luôn in, không phụ thuộc công tắc đầu trang của bản mẫu. */
+  headerAside?: ReactNode;
+  /** Phần in SAU cụm chữ ký (các dòng cuối đơn thuốc, mã vạch). */
+  afterSignature?: (context: PrintRenderContext) => ReactNode;
   /** Xoay ngang khổ A4 cho bảng nhiều cột (báo cáo); khổ khác giữ nguyên. */
   landscape?: boolean;
   /** Đầu trang + tiêu đề riêng của chứng từ (vd. phiếu hướng dẫn dùng thuốc) thay cho khối dùng chung; vẫn phải theo các công tắc ở `config.header`. */
@@ -164,15 +169,15 @@ export function PrintDocument({
               {header.showLogo && clinicHeader.printLogoUrl && (
                 <img src={resolveApiUrl(clinicHeader.printLogoUrl)} alt="" className={compact ? 'mx-auto mb-1 h-12 w-auto max-w-full object-contain' : 'h-16 w-auto max-w-[45%] flex-shrink-0 object-contain'} />
               )}
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 {header.showClinicName && clinicHeader.name && <p className={`break-words font-bold uppercase ${compact ? 'text-sm' : 'text-lg'}`}>{clinicHeader.name}</p>}
                 {/* Dòng tên chi nhánh chỉ có khi công ty ≥ 2 chi nhánh (server trả null khi 1 chi nhánh → bản in không đổi). In được nhiều dòng, không cắt chữ. */}
                 {header.showBranchName && clinicHeader.branchName && <p className={`break-words font-bold ${compact ? 'text-xs' : 'text-base'}`}>{clinicHeader.branchName}</p>}
                 {header.showAddress && clinicHeader.address && <p className={compact ? 'text-xs' : 'text-sm'}>Địa chỉ: {clinicHeader.address}</p>}
                 {header.showPhone && clinicHeader.phone && <p className={compact ? 'text-xs' : 'text-sm'}>Điện thoại: {clinicHeader.phone}</p>}
                 {header.showTaxCode && clinicHeader.taxCode && <p className={compact ? 'text-xs' : 'text-sm'}>Mã số thuế: {clinicHeader.taxCode}</p>}
-                {headerExtra && <p className={compact ? 'text-xs' : 'text-sm'}>{headerExtra}</p>}
               </div>
+              {headerAside && <div className={compact ? 'mt-1 text-xs' : 'flex-shrink-0 self-start text-right text-sm'}>{headerAside}</div>}
             </div>
             {header.showDivider && <div className={`mt-3 ${compact ? 'border-t border-dashed border-slate-500' : 'border-t-2 border-slate-800'}`} />}
 
@@ -216,7 +221,10 @@ export function PrintDocument({
                     <div key={s.label} style={compact ? undefined : { gridColumn: index + 1, gridRow: 2 }}>
                       <p className="font-semibold">{s.label}</p>
                       {s.name ? (
-                        <p className={`font-semibold ${compact ? 'mt-8' : 'mt-14'}`}>{s.name}</p>
+                        <>
+                          {s.hintWithName && footer.showSignatureHint && <p className="text-xs">(Ký, ghi rõ họ tên)</p>}
+                          <p className={`font-semibold ${compact ? 'mt-8' : 'mt-14'}`}>{s.name}</p>
+                        </>
                       ) : (
                         <p className={`${compact ? 'mt-8' : 'mt-14'} text-xs text-slate-500`}>{footer.showSignatureHint ? '(Ký, ghi rõ họ tên)' : ''}</p>
                       )}
@@ -225,6 +233,7 @@ export function PrintDocument({
                 </div>
               </div>
             )}
+            {afterSignature?.({ paperSize, compact, config })}
           </div>
         </section>
       ))}

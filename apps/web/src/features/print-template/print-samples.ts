@@ -71,7 +71,7 @@ export function buildSamplePrescriptionVariant(variant: SamplePrescriptionVarian
   const kind = variant === 'CHILD' ? 'C' : variant;
   const item = sampleVariantItem(base, {
     id: ID(901),
-    drugName: variant === 'N' ? 'Morphin sulfat 10mg' : variant === 'H' ? 'Diazepam 5mg' : variant === 'CHILD' ? 'Paracetamol siro 120mg/5ml' : base.drugName,
+    printName: variant === 'N' ? 'morphin sulfat 10mg' : variant === 'H' ? 'diazepam (Seduxen) 5mg' : variant === 'CHILD' ? 'paracetamol (Hapacol) 120mg/5ml' : base.printName,
     quantity: variant === 'N' ? 6 : variant === 'CHILD' ? 2 : base.quantity,
     kind,
     documentId: ID(902),
@@ -84,7 +84,7 @@ export function buildSamplePrescriptionVariant(variant: SamplePrescriptionVarian
   const adult: PrescriptionPrintInfo = {
     patientCode: 'BN2610000148',
     nationalId: '079187001234',
-    address: { street: '12 Lê Văn Sỹ, P.14, Q.3' },
+    address: { street: '12 Lê Văn Sỹ, Phường Nhiêu Lộc, TP. Hồ Chí Minh', residenceType: 'PERMANENT' },
     phone: '0912 345 678',
     weightGram: 54_000,
     ageMonths: 475,
@@ -105,7 +105,7 @@ export function buildSamplePrescriptionVariant(variant: SamplePrescriptionVarian
   return { patientFullName: 'Lý Thị Hoài Thương', patientDob: '14/03/1987', patientGender: 'Nữ', diagnosisLabel: 'Viêm họng cấp (J02.9) / Sốt (R50.9)', items: [item], documents, printInfo: adult };
 }
 
-const GUIDE_ITEM = { doseMorning: 0, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 5, doseMode: 'SCHEDULED' as const, singleDose: null, doseUnitName: 'ml', unitCode: null };
+const GUIDE_ITEM = { routeName: 'Uống', usageTiming: null, doseMorning: 0, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 5, doseMode: 'SCHEDULED' as const, singleDose: null, doseUnitName: 'ml', unitCode: null };
 
 export const SAMPLE_MEDICATION_GUIDE: MedicationGuide = {
   patientFullName: 'Nguyễn Gia Bảo',
@@ -116,13 +116,13 @@ export const SAMPLE_MEDICATION_GUIDE: MedicationGuide = {
   advice: 'Cho bé uống nhiều nước, ăn lỏng, chia nhiều bữa.',
   followUpDate: '2026-12-30',
   items: [
-    { ...GUIDE_ITEM, id: ID(1), drugName: 'Amoxicillin 250 mg/5 ml, hỗn dịch', doseMorning: 5, doseEvening: 5, instruction: 'Uống sau ăn. Lắc đều chai trước khi rót.' },
-    { ...GUIDE_ITEM, id: ID(2), drugName: 'Cetirizin 1 mg/ml, dung dịch uống', doseEvening: 2.5, instruction: 'Uống trước khi đi ngủ.' },
-    { ...GUIDE_ITEM, id: ID(3), drugName: 'Natri clorid 0,9%, nhỏ mũi', doseMorning: 2, doseNoon: 2, doseEvening: 2, doseUnitName: 'giọt', instruction: 'Nhỏ mỗi bên mũi, lau sạch mũi trước khi nhỏ.' },
+    { ...GUIDE_ITEM, id: ID(1), patientName: 'Amoxicillin 250 mg/5 ml, hỗn dịch', doseMorning: 5, doseEvening: 5, usageTiming: 'AFTER_MEAL', instruction: 'Lắc đều chai trước khi rót.' },
+    { ...GUIDE_ITEM, id: ID(2), patientName: 'Cetirizin 1 mg/ml, dung dịch uống', doseEvening: 2.5, usageTiming: 'BEFORE_SLEEP', instruction: null },
+    { ...GUIDE_ITEM, id: ID(3), patientName: 'Natri clorid 0,9%, nhỏ mũi', doseMorning: 2, doseNoon: 2, doseEvening: 2, doseUnitName: 'giọt', routeName: 'Nhỏ mũi', instruction: 'Lau sạch mũi trước khi nhỏ.' },
     {
       ...GUIDE_ITEM,
       id: ID(4),
-      drugName: 'Paracetamol 120 mg/5 ml, hỗn dịch',
+      patientName: 'Paracetamol 120 mg/5 ml, hỗn dịch',
       doseMode: 'AS_NEEDED',
       singleDose: 5,
       durationDays: null,
@@ -136,6 +136,12 @@ export const SAMPLE_PRESCRIPTION_ITEMS: PrescriptionItem[] = [
     id: ID(1),
     drugId: ID(101),
     drugName: 'Amoxicillin + Acid clavulanic 625mg',
+    printName: 'Amoxicillin + Acid clavulanic 625mg',
+    patientName: 'Amoxicillin + Acid clavulanic 625mg',
+    isToxic: false,
+    routeCode: 'U01',
+    routeName: 'Uống',
+    usageTiming: 'AFTER_MEAL',
     freeTextDrugName: null,
     activeIngredient: 'Amoxicillin, Acid clavulanic',
     doseMorning: 1,
@@ -152,12 +158,18 @@ export const SAMPLE_PRESCRIPTION_ITEMS: PrescriptionItem[] = [
     kind: null,
     documentId: null,
     unitCode: 'Viên',
-    instruction: 'Uống sau ăn',
+    instruction: null,
   },
   {
     id: ID(2),
     drugId: ID(102),
     drugName: 'Acetylcystein 200mg',
+    printName: 'acetylcystein (Acemuc) 200mg',
+    patientName: 'Acetylcystein 200mg',
+    isToxic: false,
+    routeCode: 'U01',
+    routeName: 'Uống',
+    usageTiming: 'AFTER_MEAL',
     freeTextDrugName: null,
     activeIngredient: 'Acetylcystein',
     doseMorning: 1,
@@ -180,6 +192,12 @@ export const SAMPLE_PRESCRIPTION_ITEMS: PrescriptionItem[] = [
     id: ID(3),
     drugId: ID(103),
     drugName: 'Paracetamol 500mg',
+    printName: 'paracetamol (Panadol) 500mg',
+    patientName: 'Paracetamol 500mg',
+    isToxic: false,
+    routeCode: 'U01',
+    routeName: 'Uống',
+    usageTiming: null,
     freeTextDrugName: null,
     activeIngredient: 'Paracetamol',
     doseMorning: 0,

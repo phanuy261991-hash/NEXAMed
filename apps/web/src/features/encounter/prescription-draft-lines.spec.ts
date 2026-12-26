@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PrescriptionItem } from '@nexamed/shared';
-import { appendPreviousPrescriptionItems, itemToDraft, withLineDays, type DraftLine } from './prescription-draft-lines';
+import { appendPreviousPrescriptionItems, itemToDraft, moveLine, toxicLinesFirst, withLineDays, type DraftLine } from './prescription-draft-lines';
 
 const DRUG_A = '00000000-0000-4000-8000-00000000000a';
 const DRUG_B = '00000000-0000-4000-8000-00000000000b';
@@ -9,6 +9,12 @@ const DRUG_C = '00000000-0000-4000-8000-00000000000c';
 /** Dòng đơn đã lưu — mặc định "Theo buổi" 1-0-1-0 trong 5 ngày; mỗi ca ghi đè phần khác biệt. */
 function item(overrides: Partial<PrescriptionItem> & Pick<PrescriptionItem, 'id' | 'drugId' | 'drugName'>): PrescriptionItem {
   return {
+    printName: overrides.drugName,
+    patientName: overrides.drugName,
+    isToxic: false,
+    routeCode: 'U01',
+    routeName: 'Uống',
+    usageTiming: 'AFTER_MEAL',
     freeTextDrugName: null,
     activeIngredient: null,
     doseMorning: 1,
@@ -181,5 +187,34 @@ describe('appendPreviousPrescriptionItems — Sao chép đơn lần khám trư�
     const snapshot = JSON.stringify(existing);
     appendPreviousPrescriptionItems(existing, [asNeeded], nextKey);
     expect(JSON.stringify(existing)).toBe(snapshot);
+  });
+});
+
+describe('thứ tự thuốc trên đơn (TT 26/2025)', () => {
+  const line = (key: string, isToxic = false) => ({ key, isToxic });
+  const keys = (lines: { key: string }[]) => lines.map((l) => l.key).join('');
+
+  it('thuốc độc lên đầu, còn lại giữ thứ tự', () => {
+    expect(keys(toxicLinesFirst([line('a'), line('b', true), line('c'), line('d', true)]))).toBe('bdac');
+  });
+
+  it.each([
+    ['a', 'c', 'bca'],
+    ['c', 'a', 'cab'],
+    ['b', 'a', 'bac'],
+    ['a', 'x', 'abc'],
+  ])('chuyển %s tới chỗ %s → %s', (key, target, expected) => {
+    expect(keys(moveLine([line('a'), line('b'), line('c')], key, target))).toBe(expected);
+  });
+
+  it('không kéo được thuốc thường lên trên thuốc độc; không đổi gì thì trả lại đúng mảng cũ', () => {
+    const lines = [line('t', true), line('a'), line('b')];
+    expect(keys(moveLine(lines, 'b', 't'))).toBe('tba');
+    expect(moveLine(lines, 'a', 't')).toBe(lines);
+  });
+
+  it('dòng đã lưu mang theo đường dùng, thời điểm; đơn cũ chưa có thì để trống', () => {
+    expect(itemToDraft(scheduled)).toMatchObject({ routeCode: 'U01', usageTiming: 'AFTER_MEAL' });
+    expect(itemToDraft({ ...scheduled, routeCode: null, usageTiming: null })).toMatchObject({ routeCode: '', usageTiming: null });
   });
 });

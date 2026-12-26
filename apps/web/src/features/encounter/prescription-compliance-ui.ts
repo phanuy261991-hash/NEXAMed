@@ -37,6 +37,10 @@ export function toComplianceRow(issue: PrescriptionComplianceIssueDto): Complian
       return row(issue.drugName ?? 'Thuốc', 'chưa có số ngày dùng tối đa', 'LINE');
     case 'DURATION_EXCEEDED':
       return row(issue.drugName ?? 'Thuốc', `chỉ được kê tối đa ${pad(issue.maxDays ?? 0)} ngày`, 'LINE');
+    case 'ROUTE_MISSING':
+      return row(issue.drugName ?? 'Thuốc', 'chưa chọn đường dùng', 'LINE');
+    case 'USAGE_TIMING_MISSING':
+      return row(issue.drugName ?? 'Thuốc', 'chưa chọn thời điểm dùng', 'LINE');
     case 'LICENSE_MISSING':
       return row('Số giấy phép hành nghề', 'chưa khai', 'OPTION');
   }
@@ -68,6 +72,18 @@ export function durationIssueOfLine(compliance: Pick<PrescriptionCompliance, 'is
 /** Dòng "Khi cần" chưa có số ngày dùng tối đa. */
 export function durationMissingOfLine(issues: readonly PrescriptionComplianceIssueDto[] | undefined, drugName: string): boolean {
   return issues?.some((i) => i.code === 'DURATION_MISSING' && i.drugName === drugName) ?? false;
+}
+
+/** Dòng thuốc chưa có đường dùng. */
+export function routeMissingOfLine(issues: readonly PrescriptionComplianceIssueDto[] | undefined, drugName: string): boolean {
+  return issues?.some((i) => i.code === 'ROUTE_MISSING' && i.drugName === drugName) ?? false;
+}
+
+/** Ô cần sửa của một mục thiếu ở dòng thuốc, theo thứ tự ưu tiên (phần đuôi của id ô). */
+export function lineFieldsToFix(code: PrescriptionComplianceIssueDto['code']): string[] {
+  if (code === 'ROUTE_MISSING') return ['route'];
+  if (code === 'USAGE_TIMING_MISSING') return ['timing'];
+  return ['max-days', 'days'];
 }
 
 /** Cân nặng bác sĩ gõ theo kg ("12,5" hoặc "12.5") → gam; ngoài khoảng máy chủ nhận (0,5–300 kg) hoặc sai định dạng → `null`. */

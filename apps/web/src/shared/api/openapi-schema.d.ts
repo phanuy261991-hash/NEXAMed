@@ -6787,6 +6787,9 @@ export interface paths {
                                         /** Format: uuid */
                                         drugId: string | null;
                                         drugName: string;
+                                        printName: string;
+                                        patientName: string;
+                                        isToxic: boolean;
                                         freeTextDrugName: string | null;
                                         activeIngredient: string | null;
                                         doseMorning: number;
@@ -6802,6 +6805,10 @@ export interface paths {
                                         quantity: number;
                                         isSplittable: boolean;
                                         unitCode: string | null;
+                                        routeCode: string | null;
+                                        routeName: string | null;
+                                        /** @enum {string|null} */
+                                        usageTiming: "BEFORE_MEAL" | "WITH_MEAL" | "AFTER_MEAL" | "BEFORE_SLEEP" | "ANY_TIME" | null;
                                         instruction: string | null;
                                         /** @enum {string|null} */
                                         kind: "C" | "N" | "H" | "Y" | null;
@@ -6887,7 +6894,7 @@ export interface paths {
                                     compliance: {
                                         issues: {
                                             /** @enum {string} */
-                                            code: "RESIDENCE_MISSING" | "CHILD_WEIGHT_MISSING" | "CHILD_ESCORT_MISSING" | "TREATMENT_TERM_MISSING" | "STABLE_NOT_CONFIRMED" | "DURATION_MISSING" | "DURATION_EXCEEDED" | "LICENSE_MISSING";
+                                            code: "RESIDENCE_MISSING" | "CHILD_WEIGHT_MISSING" | "CHILD_ESCORT_MISSING" | "TREATMENT_TERM_MISSING" | "STABLE_NOT_CONFIRMED" | "DURATION_MISSING" | "DURATION_EXCEEDED" | "ROUTE_MISSING" | "USAGE_TIMING_MISSING" | "LICENSE_MISSING";
                                             blocking: boolean;
                                             message: string;
                                             itemId: string | null;
@@ -8341,6 +8348,9 @@ export interface paths {
                                     /** Format: uuid */
                                     drugId: string | null;
                                     drugName: string;
+                                    printName: string;
+                                    patientName: string;
+                                    isToxic: boolean;
                                     freeTextDrugName: string | null;
                                     activeIngredient: string | null;
                                     doseMorning: number;
@@ -8356,6 +8366,10 @@ export interface paths {
                                     quantity: number;
                                     isSplittable: boolean;
                                     unitCode: string | null;
+                                    routeCode: string | null;
+                                    routeName: string | null;
+                                    /** @enum {string|null} */
+                                    usageTiming: "BEFORE_MEAL" | "WITH_MEAL" | "AFTER_MEAL" | "BEFORE_SLEEP" | "ANY_TIME" | null;
                                     instruction: string | null;
                                     /** @enum {string|null} */
                                     kind: "C" | "N" | "H" | "Y" | null;
@@ -8441,7 +8455,7 @@ export interface paths {
                                 compliance: {
                                     issues: {
                                         /** @enum {string} */
-                                        code: "RESIDENCE_MISSING" | "CHILD_WEIGHT_MISSING" | "CHILD_ESCORT_MISSING" | "TREATMENT_TERM_MISSING" | "STABLE_NOT_CONFIRMED" | "DURATION_MISSING" | "DURATION_EXCEEDED" | "LICENSE_MISSING";
+                                        code: "RESIDENCE_MISSING" | "CHILD_WEIGHT_MISSING" | "CHILD_ESCORT_MISSING" | "TREATMENT_TERM_MISSING" | "STABLE_NOT_CONFIRMED" | "DURATION_MISSING" | "DURATION_EXCEEDED" | "ROUTE_MISSING" | "USAGE_TIMING_MISSING" | "LICENSE_MISSING";
                                         blocking: boolean;
                                         message: string;
                                         itemId: string | null;
@@ -8603,6 +8617,9 @@ export interface paths {
                             doseMode?: "SCHEDULED" | "AS_NEEDED";
                             singleDose?: number;
                             quantity?: number;
+                            routeCode?: string;
+                            /** @enum {string|null} */
+                            usageTiming?: "BEFORE_MEAL" | "WITH_MEAL" | "AFTER_MEAL" | "BEFORE_SLEEP" | "ANY_TIME" | null;
                             durationDays?: number;
                             instruction?: string;
                         }[];
@@ -8629,6 +8646,9 @@ export interface paths {
                                     /** Format: uuid */
                                     drugId: string | null;
                                     drugName: string;
+                                    printName: string;
+                                    patientName: string;
+                                    isToxic: boolean;
                                     freeTextDrugName: string | null;
                                     activeIngredient: string | null;
                                     doseMorning: number;
@@ -8644,6 +8664,10 @@ export interface paths {
                                     quantity: number;
                                     isSplittable: boolean;
                                     unitCode: string | null;
+                                    routeCode: string | null;
+                                    routeName: string | null;
+                                    /** @enum {string|null} */
+                                    usageTiming: "BEFORE_MEAL" | "WITH_MEAL" | "AFTER_MEAL" | "BEFORE_SLEEP" | "ANY_TIME" | null;
                                     instruction: string | null;
                                     /** @enum {string|null} */
                                     kind: "C" | "N" | "H" | "Y" | null;
@@ -8729,7 +8753,7 @@ export interface paths {
                                 compliance: {
                                     issues: {
                                         /** @enum {string} */
-                                        code: "RESIDENCE_MISSING" | "CHILD_WEIGHT_MISSING" | "CHILD_ESCORT_MISSING" | "TREATMENT_TERM_MISSING" | "STABLE_NOT_CONFIRMED" | "DURATION_MISSING" | "DURATION_EXCEEDED" | "LICENSE_MISSING";
+                                        code: "RESIDENCE_MISSING" | "CHILD_WEIGHT_MISSING" | "CHILD_ESCORT_MISSING" | "TREATMENT_TERM_MISSING" | "STABLE_NOT_CONFIRMED" | "DURATION_MISSING" | "DURATION_EXCEEDED" | "ROUTE_MISSING" | "USAGE_TIMING_MISSING" | "LICENSE_MISSING";
                                         blocking: boolean;
                                         message: string;
                                         itemId: string | null;
@@ -8916,6 +8940,9 @@ export interface paths {
                                     /** Format: uuid */
                                     drugId: string | null;
                                     drugName: string;
+                                    printName: string;
+                                    patientName: string;
+                                    isToxic: boolean;
                                     freeTextDrugName: string | null;
                                     activeIngredient: string | null;
                                     doseMorning: number;
@@ -8931,6 +8958,10 @@ export interface paths {
                                     quantity: number;
                                     isSplittable: boolean;
                                     unitCode: string | null;
+                                    routeCode: string | null;
+                                    routeName: string | null;
+                                    /** @enum {string|null} */
+                                    usageTiming: "BEFORE_MEAL" | "WITH_MEAL" | "AFTER_MEAL" | "BEFORE_SLEEP" | "ANY_TIME" | null;
                                     instruction: string | null;
                                     /** @enum {string|null} */
                                     kind: "C" | "N" | "H" | "Y" | null;
@@ -9016,7 +9047,7 @@ export interface paths {
                                 compliance: {
                                     issues: {
                                         /** @enum {string} */
-                                        code: "RESIDENCE_MISSING" | "CHILD_WEIGHT_MISSING" | "CHILD_ESCORT_MISSING" | "TREATMENT_TERM_MISSING" | "STABLE_NOT_CONFIRMED" | "DURATION_MISSING" | "DURATION_EXCEEDED" | "LICENSE_MISSING";
+                                        code: "RESIDENCE_MISSING" | "CHILD_WEIGHT_MISSING" | "CHILD_ESCORT_MISSING" | "TREATMENT_TERM_MISSING" | "STABLE_NOT_CONFIRMED" | "DURATION_MISSING" | "DURATION_EXCEEDED" | "ROUTE_MISSING" | "USAGE_TIMING_MISSING" | "LICENSE_MISSING";
                                         blocking: boolean;
                                         message: string;
                                         itemId: string | null;
@@ -9160,6 +9191,9 @@ export interface paths {
                                     /** Format: uuid */
                                     drugId: string | null;
                                     drugName: string;
+                                    printName: string;
+                                    patientName: string;
+                                    isToxic: boolean;
                                     freeTextDrugName: string | null;
                                     activeIngredient: string | null;
                                     doseMorning: number;
@@ -9175,6 +9209,10 @@ export interface paths {
                                     quantity: number;
                                     isSplittable: boolean;
                                     unitCode: string | null;
+                                    routeCode: string | null;
+                                    routeName: string | null;
+                                    /** @enum {string|null} */
+                                    usageTiming: "BEFORE_MEAL" | "WITH_MEAL" | "AFTER_MEAL" | "BEFORE_SLEEP" | "ANY_TIME" | null;
                                     instruction: string | null;
                                     /** @enum {string|null} */
                                     kind: "C" | "N" | "H" | "Y" | null;
@@ -9286,6 +9324,9 @@ export interface paths {
                                     /** Format: uuid */
                                     drugId: string | null;
                                     drugName: string;
+                                    printName: string;
+                                    patientName: string;
+                                    isToxic: boolean;
                                     freeTextDrugName: string | null;
                                     activeIngredient: string | null;
                                     doseMorning: number;
@@ -9301,6 +9342,10 @@ export interface paths {
                                     quantity: number;
                                     isSplittable: boolean;
                                     unitCode: string | null;
+                                    routeCode: string | null;
+                                    routeName: string | null;
+                                    /** @enum {string|null} */
+                                    usageTiming: "BEFORE_MEAL" | "WITH_MEAL" | "AFTER_MEAL" | "BEFORE_SLEEP" | "ANY_TIME" | null;
                                     instruction: string | null;
                                     /** @enum {string|null} */
                                     kind: "C" | "N" | "H" | "Y" | null;
@@ -9386,7 +9431,7 @@ export interface paths {
                                 compliance: {
                                     issues: {
                                         /** @enum {string} */
-                                        code: "RESIDENCE_MISSING" | "CHILD_WEIGHT_MISSING" | "CHILD_ESCORT_MISSING" | "TREATMENT_TERM_MISSING" | "STABLE_NOT_CONFIRMED" | "DURATION_MISSING" | "DURATION_EXCEEDED" | "LICENSE_MISSING";
+                                        code: "RESIDENCE_MISSING" | "CHILD_WEIGHT_MISSING" | "CHILD_ESCORT_MISSING" | "TREATMENT_TERM_MISSING" | "STABLE_NOT_CONFIRMED" | "DURATION_MISSING" | "DURATION_EXCEEDED" | "ROUTE_MISSING" | "USAGE_TIMING_MISSING" | "LICENSE_MISSING";
                                         blocking: boolean;
                                         message: string;
                                         itemId: string | null;
@@ -9550,6 +9595,9 @@ export interface paths {
                                     /** Format: uuid */
                                     drugId: string | null;
                                     drugName: string;
+                                    printName: string;
+                                    patientName: string;
+                                    isToxic: boolean;
                                     freeTextDrugName: string | null;
                                     activeIngredient: string | null;
                                     doseMorning: number;
@@ -9565,6 +9613,10 @@ export interface paths {
                                     quantity: number;
                                     isSplittable: boolean;
                                     unitCode: string | null;
+                                    routeCode: string | null;
+                                    routeName: string | null;
+                                    /** @enum {string|null} */
+                                    usageTiming: "BEFORE_MEAL" | "WITH_MEAL" | "AFTER_MEAL" | "BEFORE_SLEEP" | "ANY_TIME" | null;
                                     instruction: string | null;
                                     /** @enum {string|null} */
                                     kind: "C" | "N" | "H" | "Y" | null;
@@ -9650,7 +9702,7 @@ export interface paths {
                                 compliance: {
                                     issues: {
                                         /** @enum {string} */
-                                        code: "RESIDENCE_MISSING" | "CHILD_WEIGHT_MISSING" | "CHILD_ESCORT_MISSING" | "TREATMENT_TERM_MISSING" | "STABLE_NOT_CONFIRMED" | "DURATION_MISSING" | "DURATION_EXCEEDED" | "LICENSE_MISSING";
+                                        code: "RESIDENCE_MISSING" | "CHILD_WEIGHT_MISSING" | "CHILD_ESCORT_MISSING" | "TREATMENT_TERM_MISSING" | "STABLE_NOT_CONFIRMED" | "DURATION_MISSING" | "DURATION_EXCEEDED" | "ROUTE_MISSING" | "USAGE_TIMING_MISSING" | "LICENSE_MISSING";
                                         blocking: boolean;
                                         message: string;
                                         itemId: string | null;
@@ -9783,6 +9835,9 @@ export interface paths {
                             doseMode?: "SCHEDULED" | "AS_NEEDED";
                             singleDose?: number;
                             quantity?: number;
+                            routeCode?: string;
+                            /** @enum {string|null} */
+                            usageTiming?: "BEFORE_MEAL" | "WITH_MEAL" | "AFTER_MEAL" | "BEFORE_SLEEP" | "ANY_TIME" | null;
                             durationDays?: number;
                             instruction?: string;
                         }[];
@@ -9818,6 +9873,9 @@ export interface paths {
                                     /** Format: uuid */
                                     drugId: string | null;
                                     drugName: string;
+                                    printName: string;
+                                    patientName: string;
+                                    isToxic: boolean;
                                     freeTextDrugName: string | null;
                                     activeIngredient: string | null;
                                     doseMorning: number;
@@ -9833,6 +9891,10 @@ export interface paths {
                                     quantity: number;
                                     isSplittable: boolean;
                                     unitCode: string | null;
+                                    routeCode: string | null;
+                                    routeName: string | null;
+                                    /** @enum {string|null} */
+                                    usageTiming: "BEFORE_MEAL" | "WITH_MEAL" | "AFTER_MEAL" | "BEFORE_SLEEP" | "ANY_TIME" | null;
                                     instruction: string | null;
                                     /** @enum {string|null} */
                                     kind: "C" | "N" | "H" | "Y" | null;
@@ -9918,7 +9980,7 @@ export interface paths {
                                 compliance: {
                                     issues: {
                                         /** @enum {string} */
-                                        code: "RESIDENCE_MISSING" | "CHILD_WEIGHT_MISSING" | "CHILD_ESCORT_MISSING" | "TREATMENT_TERM_MISSING" | "STABLE_NOT_CONFIRMED" | "DURATION_MISSING" | "DURATION_EXCEEDED" | "LICENSE_MISSING";
+                                        code: "RESIDENCE_MISSING" | "CHILD_WEIGHT_MISSING" | "CHILD_ESCORT_MISSING" | "TREATMENT_TERM_MISSING" | "STABLE_NOT_CONFIRMED" | "DURATION_MISSING" | "DURATION_EXCEEDED" | "ROUTE_MISSING" | "USAGE_TIMING_MISSING" | "LICENSE_MISSING";
                                         blocking: boolean;
                                         message: string;
                                         itemId: string | null;
@@ -19764,8 +19826,12 @@ export interface paths {
                                         /** @enum {string} */
                                         doseMode: "SCHEDULED" | "AS_NEEDED";
                                         singleDose: number | null;
+                                        routeCode: string | null;
+                                        /** @enum {string|null} */
+                                        usageTiming: "BEFORE_MEAL" | "WITH_MEAL" | "AFTER_MEAL" | "BEFORE_SLEEP" | "ANY_TIME" | null;
                                         instruction?: string;
                                         drugName: string;
+                                        isToxic: boolean;
                                         quantity: number;
                                         unitCode: string | null;
                                     }[];
@@ -19837,6 +19903,9 @@ export interface paths {
                             doseMode?: "SCHEDULED" | "AS_NEEDED";
                             singleDose?: number;
                             quantity?: number;
+                            routeCode?: string;
+                            /** @enum {string|null} */
+                            usageTiming?: "BEFORE_MEAL" | "WITH_MEAL" | "AFTER_MEAL" | "BEFORE_SLEEP" | "ANY_TIME" | null;
                             durationDays?: number;
                             instruction?: string;
                         }[];
@@ -19868,8 +19937,12 @@ export interface paths {
                                     /** @enum {string} */
                                     doseMode: "SCHEDULED" | "AS_NEEDED";
                                     singleDose: number | null;
+                                    routeCode: string | null;
+                                    /** @enum {string|null} */
+                                    usageTiming: "BEFORE_MEAL" | "WITH_MEAL" | "AFTER_MEAL" | "BEFORE_SLEEP" | "ANY_TIME" | null;
                                     instruction?: string;
                                     drugName: string;
+                                    isToxic: boolean;
                                     quantity: number;
                                     unitCode: string | null;
                                 }[];
@@ -19975,6 +20048,9 @@ export interface paths {
                             doseMode?: "SCHEDULED" | "AS_NEEDED";
                             singleDose?: number;
                             quantity?: number;
+                            routeCode?: string;
+                            /** @enum {string|null} */
+                            usageTiming?: "BEFORE_MEAL" | "WITH_MEAL" | "AFTER_MEAL" | "BEFORE_SLEEP" | "ANY_TIME" | null;
                             durationDays?: number;
                             instruction?: string;
                         }[];
@@ -20008,8 +20084,12 @@ export interface paths {
                                     /** @enum {string} */
                                     doseMode: "SCHEDULED" | "AS_NEEDED";
                                     singleDose: number | null;
+                                    routeCode: string | null;
+                                    /** @enum {string|null} */
+                                    usageTiming: "BEFORE_MEAL" | "WITH_MEAL" | "AFTER_MEAL" | "BEFORE_SLEEP" | "ANY_TIME" | null;
                                     instruction?: string;
                                     drugName: string;
+                                    isToxic: boolean;
                                     quantity: number;
                                     unitCode: string | null;
                                 }[];
@@ -49799,18 +49879,13 @@ export interface paths {
                                         };
                                         prescriptionInfo?: {
                                             showPatientCode: boolean;
-                                            showNationalId: boolean;
-                                            /** @enum {string} */
-                                            nationalIdWhenMissing: "hide" | "dots";
-                                            showAddress: boolean;
-                                            showPhone: boolean;
                                             showWeight: boolean;
-                                            showGuardian: boolean;
                                             showCourse: boolean;
-                                            showQuantityInWords: boolean;
                                             showReceiverBox: boolean;
                                             /** @default true */
-                                            padSmallQuantity: boolean;
+                                            showPurchaseAdvice: boolean;
+                                            /** @default 5 */
+                                            purchaseWithinDays: number;
                                         };
                                         insurance?: {
                                             show: boolean;
@@ -49910,18 +49985,13 @@ export interface paths {
                                             };
                                             prescriptionInfo?: {
                                                 showPatientCode: boolean;
-                                                showNationalId: boolean;
-                                                /** @enum {string} */
-                                                nationalIdWhenMissing: "hide" | "dots";
-                                                showAddress: boolean;
-                                                showPhone: boolean;
                                                 showWeight: boolean;
-                                                showGuardian: boolean;
                                                 showCourse: boolean;
-                                                showQuantityInWords: boolean;
                                                 showReceiverBox: boolean;
                                                 /** @default true */
-                                                padSmallQuantity: boolean;
+                                                showPurchaseAdvice: boolean;
+                                                /** @default 5 */
+                                                purchaseWithinDays: number;
                                             };
                                             insurance?: {
                                                 show: boolean;
@@ -49995,18 +50065,13 @@ export interface paths {
                                             };
                                             prescriptionInfo?: {
                                                 showPatientCode: boolean;
-                                                showNationalId: boolean;
-                                                /** @enum {string} */
-                                                nationalIdWhenMissing: "hide" | "dots";
-                                                showAddress: boolean;
-                                                showPhone: boolean;
                                                 showWeight: boolean;
-                                                showGuardian: boolean;
                                                 showCourse: boolean;
-                                                showQuantityInWords: boolean;
                                                 showReceiverBox: boolean;
                                                 /** @default true */
-                                                padSmallQuantity: boolean;
+                                                showPurchaseAdvice: boolean;
+                                                /** @default 5 */
+                                                purchaseWithinDays: number;
                                             };
                                             insurance?: {
                                                 show: boolean;
@@ -50080,18 +50145,13 @@ export interface paths {
                                             };
                                             prescriptionInfo?: {
                                                 showPatientCode: boolean;
-                                                showNationalId: boolean;
-                                                /** @enum {string} */
-                                                nationalIdWhenMissing: "hide" | "dots";
-                                                showAddress: boolean;
-                                                showPhone: boolean;
                                                 showWeight: boolean;
-                                                showGuardian: boolean;
                                                 showCourse: boolean;
-                                                showQuantityInWords: boolean;
                                                 showReceiverBox: boolean;
                                                 /** @default true */
-                                                padSmallQuantity: boolean;
+                                                showPurchaseAdvice: boolean;
+                                                /** @default 5 */
+                                                purchaseWithinDays: number;
                                             };
                                             insurance?: {
                                                 show: boolean;
@@ -50165,18 +50225,13 @@ export interface paths {
                                             };
                                             prescriptionInfo?: {
                                                 showPatientCode: boolean;
-                                                showNationalId: boolean;
-                                                /** @enum {string} */
-                                                nationalIdWhenMissing: "hide" | "dots";
-                                                showAddress: boolean;
-                                                showPhone: boolean;
                                                 showWeight: boolean;
-                                                showGuardian: boolean;
                                                 showCourse: boolean;
-                                                showQuantityInWords: boolean;
                                                 showReceiverBox: boolean;
                                                 /** @default true */
-                                                padSmallQuantity: boolean;
+                                                showPurchaseAdvice: boolean;
+                                                /** @default 5 */
+                                                purchaseWithinDays: number;
                                             };
                                             insurance?: {
                                                 show: boolean;
@@ -50250,18 +50305,13 @@ export interface paths {
                                             };
                                             prescriptionInfo?: {
                                                 showPatientCode: boolean;
-                                                showNationalId: boolean;
-                                                /** @enum {string} */
-                                                nationalIdWhenMissing: "hide" | "dots";
-                                                showAddress: boolean;
-                                                showPhone: boolean;
                                                 showWeight: boolean;
-                                                showGuardian: boolean;
                                                 showCourse: boolean;
-                                                showQuantityInWords: boolean;
                                                 showReceiverBox: boolean;
                                                 /** @default true */
-                                                padSmallQuantity: boolean;
+                                                showPurchaseAdvice: boolean;
+                                                /** @default 5 */
+                                                purchaseWithinDays: number;
                                             };
                                             insurance?: {
                                                 show: boolean;
@@ -50335,18 +50385,13 @@ export interface paths {
                                             };
                                             prescriptionInfo?: {
                                                 showPatientCode: boolean;
-                                                showNationalId: boolean;
-                                                /** @enum {string} */
-                                                nationalIdWhenMissing: "hide" | "dots";
-                                                showAddress: boolean;
-                                                showPhone: boolean;
                                                 showWeight: boolean;
-                                                showGuardian: boolean;
                                                 showCourse: boolean;
-                                                showQuantityInWords: boolean;
                                                 showReceiverBox: boolean;
                                                 /** @default true */
-                                                padSmallQuantity: boolean;
+                                                showPurchaseAdvice: boolean;
+                                                /** @default 5 */
+                                                purchaseWithinDays: number;
                                             };
                                             insurance?: {
                                                 show: boolean;
@@ -50420,18 +50465,13 @@ export interface paths {
                                             };
                                             prescriptionInfo?: {
                                                 showPatientCode: boolean;
-                                                showNationalId: boolean;
-                                                /** @enum {string} */
-                                                nationalIdWhenMissing: "hide" | "dots";
-                                                showAddress: boolean;
-                                                showPhone: boolean;
                                                 showWeight: boolean;
-                                                showGuardian: boolean;
                                                 showCourse: boolean;
-                                                showQuantityInWords: boolean;
                                                 showReceiverBox: boolean;
                                                 /** @default true */
-                                                padSmallQuantity: boolean;
+                                                showPurchaseAdvice: boolean;
+                                                /** @default 5 */
+                                                purchaseWithinDays: number;
                                             };
                                             insurance?: {
                                                 show: boolean;
@@ -50505,18 +50545,13 @@ export interface paths {
                                             };
                                             prescriptionInfo?: {
                                                 showPatientCode: boolean;
-                                                showNationalId: boolean;
-                                                /** @enum {string} */
-                                                nationalIdWhenMissing: "hide" | "dots";
-                                                showAddress: boolean;
-                                                showPhone: boolean;
                                                 showWeight: boolean;
-                                                showGuardian: boolean;
                                                 showCourse: boolean;
-                                                showQuantityInWords: boolean;
                                                 showReceiverBox: boolean;
                                                 /** @default true */
-                                                padSmallQuantity: boolean;
+                                                showPurchaseAdvice: boolean;
+                                                /** @default 5 */
+                                                purchaseWithinDays: number;
                                             };
                                             insurance?: {
                                                 show: boolean;
@@ -50646,18 +50681,13 @@ export interface paths {
                             };
                             prescriptionInfo?: {
                                 showPatientCode: boolean;
-                                showNationalId: boolean;
-                                /** @enum {string} */
-                                nationalIdWhenMissing: "hide" | "dots";
-                                showAddress: boolean;
-                                showPhone: boolean;
                                 showWeight: boolean;
-                                showGuardian: boolean;
                                 showCourse: boolean;
-                                showQuantityInWords: boolean;
                                 showReceiverBox: boolean;
                                 /** @default true */
-                                padSmallQuantity?: boolean;
+                                showPurchaseAdvice?: boolean;
+                                /** @default 5 */
+                                purchaseWithinDays?: number;
                             };
                             insurance?: {
                                 show: boolean;
@@ -50753,18 +50783,13 @@ export interface paths {
                                     };
                                     prescriptionInfo?: {
                                         showPatientCode: boolean;
-                                        showNationalId: boolean;
-                                        /** @enum {string} */
-                                        nationalIdWhenMissing: "hide" | "dots";
-                                        showAddress: boolean;
-                                        showPhone: boolean;
                                         showWeight: boolean;
-                                        showGuardian: boolean;
                                         showCourse: boolean;
-                                        showQuantityInWords: boolean;
                                         showReceiverBox: boolean;
                                         /** @default true */
-                                        padSmallQuantity: boolean;
+                                        showPurchaseAdvice: boolean;
+                                        /** @default 5 */
+                                        purchaseWithinDays: number;
                                     };
                                     insurance?: {
                                         show: boolean;
@@ -50959,18 +50984,13 @@ export interface paths {
                                         };
                                         prescriptionInfo?: {
                                             showPatientCode: boolean;
-                                            showNationalId: boolean;
-                                            /** @enum {string} */
-                                            nationalIdWhenMissing: "hide" | "dots";
-                                            showAddress: boolean;
-                                            showPhone: boolean;
                                             showWeight: boolean;
-                                            showGuardian: boolean;
                                             showCourse: boolean;
-                                            showQuantityInWords: boolean;
                                             showReceiverBox: boolean;
                                             /** @default true */
-                                            padSmallQuantity: boolean;
+                                            showPurchaseAdvice: boolean;
+                                            /** @default 5 */
+                                            purchaseWithinDays: number;
                                         };
                                         insurance?: {
                                             show: boolean;
@@ -51051,18 +51071,13 @@ export interface paths {
                                             };
                                             prescriptionInfo?: {
                                                 showPatientCode: boolean;
-                                                showNationalId: boolean;
-                                                /** @enum {string} */
-                                                nationalIdWhenMissing: "hide" | "dots";
-                                                showAddress: boolean;
-                                                showPhone: boolean;
                                                 showWeight: boolean;
-                                                showGuardian: boolean;
                                                 showCourse: boolean;
-                                                showQuantityInWords: boolean;
                                                 showReceiverBox: boolean;
                                                 /** @default true */
-                                                padSmallQuantity: boolean;
+                                                showPurchaseAdvice: boolean;
+                                                /** @default 5 */
+                                                purchaseWithinDays: number;
                                             };
                                             insurance?: {
                                                 show: boolean;
@@ -51393,18 +51408,13 @@ export interface paths {
                             };
                             prescriptionInfo?: {
                                 showPatientCode: boolean;
-                                showNationalId: boolean;
-                                /** @enum {string} */
-                                nationalIdWhenMissing: "hide" | "dots";
-                                showAddress: boolean;
-                                showPhone: boolean;
                                 showWeight: boolean;
-                                showGuardian: boolean;
                                 showCourse: boolean;
-                                showQuantityInWords: boolean;
                                 showReceiverBox: boolean;
                                 /** @default true */
-                                padSmallQuantity?: boolean;
+                                showPurchaseAdvice?: boolean;
+                                /** @default 5 */
+                                purchaseWithinDays?: number;
                             };
                             insurance?: {
                                 show: boolean;
@@ -51502,18 +51512,13 @@ export interface paths {
                                     };
                                     prescriptionInfo?: {
                                         showPatientCode: boolean;
-                                        showNationalId: boolean;
-                                        /** @enum {string} */
-                                        nationalIdWhenMissing: "hide" | "dots";
-                                        showAddress: boolean;
-                                        showPhone: boolean;
                                         showWeight: boolean;
-                                        showGuardian: boolean;
                                         showCourse: boolean;
-                                        showQuantityInWords: boolean;
                                         showReceiverBox: boolean;
                                         /** @default true */
-                                        padSmallQuantity: boolean;
+                                        showPurchaseAdvice: boolean;
+                                        /** @default 5 */
+                                        purchaseWithinDays: number;
                                     };
                                     insurance?: {
                                         show: boolean;
@@ -57751,7 +57756,7 @@ export interface paths {
                                 items: {
                                     /** Format: uuid */
                                     id: string;
-                                    drugName: string;
+                                    patientName: string;
                                     doseMorning: number;
                                     doseNoon: number;
                                     doseAfternoon: number;
@@ -57762,6 +57767,9 @@ export interface paths {
                                     singleDose: number | null;
                                     doseUnitName: string | null;
                                     unitCode: string | null;
+                                    routeName: string | null;
+                                    /** @enum {string|null} */
+                                    usageTiming: "BEFORE_MEAL" | "WITH_MEAL" | "AFTER_MEAL" | "BEFORE_SLEEP" | "ANY_TIME" | null;
                                     instruction: string | null;
                                 }[];
                             };
@@ -57867,6 +57875,7 @@ export interface paths {
                                     /** Format: uuid */
                                     drugId: string;
                                     drugName: string;
+                                    labelName: string | null;
                                     activeIngredient: string | null;
                                     concentration: string | null;
                                     quantity: number;
@@ -57880,6 +57889,9 @@ export interface paths {
                                     doseMode: "SCHEDULED" | "AS_NEEDED";
                                     singleDose: number | null;
                                     doseUnitName: string | null;
+                                    routeName: string | null;
+                                    /** @enum {string|null} */
+                                    usageTiming: "BEFORE_MEAL" | "WITH_MEAL" | "AFTER_MEAL" | "BEFORE_SLEEP" | "ANY_TIME" | null;
                                     instruction: string | null;
                                     batches: {
                                         batchNo: string;

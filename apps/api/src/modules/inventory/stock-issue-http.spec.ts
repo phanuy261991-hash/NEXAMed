@@ -174,7 +174,7 @@ describe('HTTP e2e — /api/v1/inventory (Phiếu xuất kho GĐ3)', () => {
       .put(`/api/v1/encounters/${encounterId}/prescription-items`)
       .set(authed(doctorToken))
       // `durationDays: 1` + `doseMorning: l.quantity` → quantity tính ra ĐÚNG bằng `l.quantity` mong muốn (docs/DECISIONS.md #196, quantity giờ LUÔN do backend tính).
-      .send({ items: lines.map((l) => ({ drugId: l.drugId, doseMorning: l.quantity, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 1 })) });
+      .send({ items: lines.map((l) => ({ drugId: l.drugId, doseMorning: l.quantity, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 1 })) });
     expect(saveRes.status).toBe(200);
     const signRes = await request(app.getHttpServer())
       .post(`/api/v1/encounters/${encounterId}/prescription/sign`)
@@ -1193,8 +1193,8 @@ describe('HTTP e2e — /api/v1/inventory (Phiếu xuất kho GĐ3)', () => {
         .set(authed(doctorToken))
         .send({
           items: [
-            { drugId, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 5 },
-            { freeTextDrugName: 'Thuốc lạ GĐ5 ngoài danh mục', doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 5 },
+            { drugId, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 5 },
+            { freeTextDrugName: 'Thuốc lạ GĐ5 ngoài danh mục', doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 5 },
           ],
         });
       expect(saveRes.status).toBe(200);
@@ -1370,7 +1370,7 @@ describe('HTTP e2e — /api/v1/inventory (Phiếu xuất kho GĐ3)', () => {
       const saveRes = await request(app.getHttpServer())
         .put(`/api/v1/encounters/${encounterId}/prescription-items`)
         .set(authed(doctorToken))
-        .send({ items: [{ drugId, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 0.5, durationDays: 5, instruction: 'Uống sau ăn' }] });
+        .send({ items: [{ drugId, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 0.5, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 5, instruction: 'Uống sau ăn' }] });
       expect(saveRes.status).toBe(200);
       expect((await guideOf(saveRes.body.data.id)).status).toBe(404);
       const signRes = await request(app.getHttpServer()).post(`/api/v1/encounters/${encounterId}/prescription/sign`).set(authed(doctorToken)).send({ version: saveRes.body.data.version });
@@ -1381,7 +1381,7 @@ describe('HTTP e2e — /api/v1/inventory (Phiếu xuất kho GĐ3)', () => {
       expect(res.body.data).toMatchObject({ patientFullName: 'Bệnh nhân e2e phát thuốc', patientDob: '1985-01-01', weightGram: 9800, advice: 'Uống nhiều nước', followUpDate });
       expect(res.body.data.doctorName).toBeTruthy();
       expect(res.body.data.items).toEqual([
-        expect.objectContaining({ drugName: 'Amoxicillin hướng dẫn', doseMorning: 1, doseEvening: 0.5, durationDays: 5, doseMode: 'SCHEDULED', instruction: 'Uống sau ăn', unitCode: 'VIEN' }),
+        expect.objectContaining({ patientName: 'Amoxicillin hướng dẫn', doseMorning: 1, doseEvening: 0.5, durationDays: 5, doseMode: 'SCHEDULED', instruction: 'Uống sau ăn', unitCode: 'VIEN' }),
       ]);
     });
 

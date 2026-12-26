@@ -24,7 +24,7 @@ function readTriple(n: number, full: boolean): string {
 
 /**
  * Đọc số nguyên không âm thành chữ tiếng Việt ("6" → "sáu", "21" → "hai mươi mốt", "1005" → "một nghìn không trăm lẻ năm").
- * Dùng cho "số lượng thuốc gây nghiện phải viết bằng chữ" trên đơn thuốc "N" (Thông tư 52/2017/TT-BYT). Số lẻ được làm tròn LÊN (khớp cách
+ * Dùng cho "số lượng thuốc gây nghiện phải viết bằng chữ" trên đơn thuốc "N" (Thông tư 26/2025/TT-BYT). Số lẻ được làm tròn LÊN (khớp cách
  * tính số lượng phát thuốc); chỉ hỗ trợ tới hàng trăm tỷ — vượt quá thì trả chuỗi số để không in sai.
  */
 export function numberToVietnameseWords(value: number): string {

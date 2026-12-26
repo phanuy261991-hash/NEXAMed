@@ -2,6 +2,7 @@ import type { MedicationGuide, MedicationGuideItem } from '@nexamed/shared';
 import { ageInYears, formatAgeLabel } from '../../shared/format/age';
 import { formatWeightKg } from '../../shared/format/weight';
 import { formatDateStringVi, vietnameseWeekdayLabel } from '../encounter/follow-up-date';
+import { formatDrugUsage } from '../encounter/prescription-usage';
 import { formatDoseAmountPreview, formatDoseDecimalPreview } from '../encounter/prescription-dose-preview';
 
 /** Ghép chữ lên "Phiếu hướng dẫn dùng thuốc" (docs/DECISIONS.md #351). Hàm thuần: mọi liều, số ngày, cách dùng lấy nguyên từ đơn đã ký, không suy diễn thêm. */
@@ -71,19 +72,19 @@ export function buildGuideText(guide: MedicationGuide, unitName: (code: string) 
       return {
         id: item.id,
         no: index + 1,
-        name: item.drugName,
+        name: item.patientName,
         days: item.durationDays,
         doses: doses.some((d) => d !== null) ? doses : null,
-        instruction: item.instruction?.trim() || null,
+        instruction: formatDrugUsage(item) || null,
       };
     }),
     asNeeded: asNeeded.map((item, index) => ({
       id: item.id,
       no: scheduled.length + index + 1,
-      name: item.drugName,
+      name: item.patientName,
       maxDays: item.durationDays,
       dose: item.singleDose !== null && item.singleDose > 0 ? doseText(item.singleDose, item, unitName) : null,
-      instruction: item.instruction?.trim() || null,
+      instruction: formatDrugUsage(item) || null,
     })),
   };
 }

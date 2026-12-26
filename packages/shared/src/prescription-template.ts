@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { doseModeSchema, prescriptionDoseModeFieldsShape, prescriptionDosePeriodsInputShape, prescriptionDosePeriodsSchema, refineDoseModeFields } from './prescription';
+import { doseModeSchema, prescriptionDoseModeFieldsShape, prescriptionDosePeriodsInputShape, prescriptionDosePeriodsSchema, prescriptionUsageFieldsShape, refineDoseModeFields, usageTimingSchema } from './prescription';
 
 /**
  * "Đơn thuốc mẫu" (Kho Thuốc GĐ5, trải nghiệm kê đơn) — cụm nhiều dòng thuốc lưu sẵn (kèm liều theo
@@ -15,6 +15,7 @@ const prescriptionTemplateItemInputSchema = z
     ...prescriptionDosePeriodsInputShape,
     // Kiểu "Khi cần" (#267): đơn mẫu mang theo kiểu kê, liều mỗi lần và số lượng; không có số ngày.
     ...prescriptionDoseModeFieldsShape,
+    ...prescriptionUsageFieldsShape,
     durationDays: z.number().int().positive().optional(),
     instruction: z.string().optional(),
   })
@@ -43,8 +44,12 @@ export const prescriptionTemplateItemSchema = z.object({
   durationDays: z.number().int().nullable(),
   doseMode: doseModeSchema,
   singleDose: z.number().nullable(),
+  routeCode: z.string().nullable(),
+  usageTiming: usageTimingSchema.nullable(),
   instruction: z.string().optional(),
   drugName: z.string(),
+  /** Thuốc độc luôn đứng đầu đơn (TT 26/2025). */
+  isToxic: z.boolean(),
   /** "Theo buổi": tính từ 4 buổi × `durationDays` lúc lưu, LÀM TRÒN LÊN (docs/DECISIONS.md #196/#241), giống `prescriptionItemSchema`; "Khi cần": số lượng bác sĩ đã nhập. */
   quantity: z.number().int(),
   /** Đơn vị nhỏ nhất của thuốc — CHỈ hiển thị, đúng khuôn `prescriptionItemSchema.unitCode`. */

@@ -35,7 +35,7 @@ Danh mục, phân quyền và cấu hình áp dụng cho mọi nhóm trên.
 | TN | [Tiếp nhận và hàng đợi](#tn-tiếp-nhận-và-hàng-đợi) | 9 | Lễ tân, điều dưỡng |
 | BN | [Hồ sơ bệnh nhân](#bn-hồ-sơ-bệnh-nhân) | 12 | Lễ tân, bác sĩ |
 | KB | [Khám bệnh](#kb-khám-bệnh) | 11 | Bác sĩ |
-| KD | [Kê đơn thuốc](#kd-kê-đơn-thuốc) | 12 | Bác sĩ |
+| KD | [Kê đơn thuốc](#kd-kê-đơn-thuốc) | 13 | Bác sĩ |
 | CL | [Cận lâm sàng](#cl-cận-lâm-sàng) | 10 | Bác sĩ, kỹ thuật viên |
 | TC | [Tiêm chủng](#tc-tiêm-chủng) | 11 | Bác sĩ, điều dưỡng |
 | TH | [Thu ngân](#th-thu-ngân) | 10 | Thu ngân |
@@ -188,7 +188,7 @@ Trong màn khám, mục Kê đơn thuốc
 
 | Mã | Chức năng | Làm được gì | Điều kiện |
 |---|---|---|---|
-| KD-01 | Kê đơn theo buổi | Liều sáng, trưa, chiều, tối, tự tính số lượng | |
+| KD-01 | Kê đơn theo buổi | Liều sáng, trưa, chiều, tối, tự tính số lượng; chọn đường dùng, thời điểm dùng; đổi thứ tự thuốc | |
 | KD-02 | Kê thuốc ngoài danh mục | Gõ tên tự do | Công tắc |
 | KD-03 | Đơn mẫu và chép đơn cũ | Dùng đơn thuốc mẫu (`/admin/prescription-templates`) hoặc đơn lần trước | |
 | KD-04 | Cảnh báo tồn kho | Báo thiếu hàng, có thể chặn kê vượt tồn | Phần chặn: công tắc |
@@ -199,7 +199,8 @@ Trong màn khám, mục Kê đơn thuốc
 | KD-09 | Mã đơn chuẩn Bộ Y tế | Tự tách đơn thường, gây nghiện, hướng thần, Đông y | Cần khai mã cơ sở |
 | KD-10 | Liên thông đơn thuốc | Gửi đơn lên cổng, gửi lại khi lỗi. Theo dõi ở menu Liên thông › Đơn thuốc (`/prescription-interop/submissions`). Mới thử với cổng giả lập, chưa thử cổng thật | Cần khai tài khoản liên thông |
 | KD-11 | Phiếu hướng dẫn dùng thuốc | In phiếu chữ lớn cho người nhà: từng thuốc uống buổi nào, bao nhiêu, mấy ngày, thuốc nào chỉ dùng khi cần. In ở màn khám sau khi ký đơn hoặc ở quầy sau khi phát thuốc | Công tắc |
-| KD-12 | Kiểm đơn theo Thông tư 26/2025 | Khoá ký khi thiếu nơi cư trú, cân nặng hoặc người đưa trẻ dưới 72 tháng, số ngày dùng; khi vượt số ngày cho phép. Bổ sung ngay trong màn kê đơn | |
+| KD-12 | Kiểm đơn theo Thông tư 26/2025 | Khoá ký khi thiếu nơi cư trú, cân nặng hoặc người đưa trẻ dưới 72 tháng, số ngày dùng, đường dùng, thời điểm dùng; khi vượt số ngày cho phép. Bổ sung ngay trong màn kê đơn | |
+| KD-13 | Đơn in đúng mẫu Bộ Y tế | Đơn thường, đơn N, đơn H theo Phụ lục I, II, III Thông tư 26/2025: tên hoạt chất kèm tên thương mại, thuốc độc xếp đầu, câu thời hạn mua thuốc | |
 
 ### CL. Cận lâm sàng
 
@@ -434,7 +435,7 @@ Hai thứ này khác nhau: **gói** áp cho cả công ty và là thứ tính ti
 
 **Mới có từ bản `0.11.0`, bản `0.10.3` trở về trước không có:** BC-06 (báo cáo Tiêm chủng), TC-10 (kế hoạch vắc-xin), TC-11 (liên thông tiêm chủng) và nhóm menu Liên thông, màn thu tiền mới có thu gộp và phím tắt (TH-01, TH-02), bệnh án in đúng mẫu Bộ Y tế (BN-09), phiếu hướng dẫn dùng thuốc (KD-11), tab "Tỷ lệ quay lại" (BC-04) và "Mùa bệnh" (BC-05), kiểu bảng danh sách mới.
 
-**Chưa có ở bản `0.11.0`:** KD-12 và danh mục bệnh được kê trên 30 ngày.
+**Chưa có ở bản `0.11.0`:** KD-12, KD-13, đường dùng và thời điểm dùng ở KD-01, danh mục bệnh được kê trên 30 ngày.
 
 **Phần mềm chưa làm:**
 
@@ -460,3 +461,18 @@ Làm cùng lúc với tính năng, trước khi báo xong:
 6. Sửa số đếm ở bảng mục 1 và ngày cập nhật ở đầu file. Có nhóm hoàn toàn mới thì thêm vào sơ đồ mục 1.
 
 Cách viết một dòng: tên chức năng là việc người dùng làm được, mô tả một câu theo lời của phòng khám. Không ghi tên bảng, tên API, số quyết định hay tiến độ.
+
+## 8. Quy định đã áp dụng
+
+Các văn bản của Bộ Y tế mà phần mềm đang theo, và phần còn thiếu của từng văn bản. Khi giới thiệu với khách phải nói cả cột cuối.
+
+| Văn bản | Phần mềm đã làm | Chưa đủ |
+|---|---|---|
+| Thông tư 26/2025/TT-BYT, kê đơn thuốc ngoại trú | Chặn ký khi đơn thiếu nơi cư trú, cân nặng hoặc người đưa trẻ dưới 72 tháng, đường dùng, thời điểm dùng, số ngày dùng. Giới hạn số ngày kê, gồm 252 dòng bệnh được kê trên 30 ngày (Phụ lục VII). Ghi tên hoạt chất, xếp thuốc độc lên đầu, in theo Phụ lục I, II, III | Chưa có chữ ký số nên **đơn điện tử chưa đáp ứng Điều 10**; đơn in vẫn ký tay. Đơn N và H chưa có chia đợt, 3 liên, bản cam kết, biên bản nhận lại thuốc. Chưa khai số giấy phép hành nghề thì chỉ nhắc |
+| Quyết định 808/QĐ-BYT, liên thông đơn thuốc | Mã đơn, gói dữ liệu, gửi và gửi lại lên cổng | Mới thử với cổng giả lập |
+| Thông tư 32/2023/TT-BYT, mẫu hồ sơ bệnh án | Bệnh án ngoại trú đúng mẫu MS 15/BV-01 (Phụ lục XXVIII) | Các mẫu ngoại trú Răng Hàm Mặt, Y học cổ truyền, Phục hồi chức năng |
+| Thông tư 13/2025/TT-BYT, bệnh án điện tử | Bệnh án đã ký không sửa đè được, sửa phải tạo bản mới có lý do, mọi thay đổi có lưu vết | Chưa có chữ ký điện tử có chứng thư (mốc 31/12/2026) |
+| Thông tư 10/2024/TT-BYT, tiêm chủng bắt buộc | Nạp sẵn 16 vắc-xin trẻ em và lịch mũi | Chưa nạp vắc-xin uốn ván cho phụ nữ có thai |
+| Thông tư 20/2017/TT-BYT, thuốc kiểm soát đặc biệt | Phân loại thuốc gây nghiện, hướng thần, tiền chất, thuốc độc; tách đơn theo loại khi bật mã đơn chuẩn | Chưa có mẫu báo cáo gửi cơ quan quản lý |
+
+Mã bệnh dùng danh mục ICD-10 của Bộ Y tế, không cho nhập mã tự do.

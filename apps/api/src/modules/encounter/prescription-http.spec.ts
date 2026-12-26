@@ -218,7 +218,7 @@ describe('HTTP e2e — Kê đơn (/api/v1/encounters/:id/prescription*)', () => 
     const res = await request(app.getHttpServer())
       .put(`/api/v1/encounters/${encounterId}/prescription-items`)
       .set(authed(doctorAToken))
-      .send({ items: [{ drugId, doseMorning: 10, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 1 }] });
+      .send({ items: [{ drugId, doseMorning: 10, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 1 }] });
 
     expect(res.status).toBe(422);
     expect(res.body.error.code).toBe('PRESCRIPTION_REQUIRES_DIAGNOSIS');
@@ -231,8 +231,8 @@ describe('HTTP e2e — Kê đơn (/api/v1/encounters/:id/prescription*)', () => 
     await seedSufficientStock(fixture.tenantA.id, drugA);
     await seedSufficientStock(fixture.tenantA.id, drugB);
     const items = [
-      { drugId: drugA, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 1 },
-      { drugId: drugB, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 1 },
+      { drugId: drugA, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 1 },
+      { drugId: drugB, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 1 },
     ];
     const saved = await request(app.getHttpServer()).put(`/api/v1/encounters/${encounterId}/prescription-items`).set(authed(doctorAToken)).send({ items });
     expect(saved.status).toBe(200);
@@ -313,8 +313,8 @@ describe('HTTP e2e — Kê đơn (/api/v1/encounters/:id/prescription*)', () => 
         .set(authed(doctorAToken))
         .send({
           items: [
-            { drugId: augmentin, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 1 },
-            { drugId: amoxil, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 1 },
+            { drugId: augmentin, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 1 },
+            { drugId: amoxil, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 1 },
           ],
         });
       expect(res.status).toBe(200);
@@ -347,8 +347,8 @@ describe('HTTP e2e — Kê đơn (/api/v1/encounters/:id/prescription*)', () => 
       .set(authed(doctorAToken))
       .send({
         items: [
-          { drugId: drugA, doseMorning: 10, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 1 },
-          { drugId: drugB, doseMorning: 9, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 1 },
+          { drugId: drugA, doseMorning: 10, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 1 },
+          { drugId: drugB, doseMorning: 9, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 1 },
         ],
       });
     expect(saveRes.status).toBe(200);
@@ -369,7 +369,7 @@ describe('HTTP e2e — Kê đơn (/api/v1/encounters/:id/prescription*)', () => 
     const editAfterSign = await request(app.getHttpServer())
       .put(`/api/v1/encounters/${encounterId}/prescription-items`)
       .set(authed(doctorAToken))
-      .send({ items: [{ drugId: drugA, doseMorning: 20, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 1 }] });
+      .send({ items: [{ drugId: drugA, doseMorning: 20, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 1 }] });
     expect(editAfterSign.status).toBe(409);
     expect(editAfterSign.body.error.code).toBe('PRESCRIPTION_ALREADY_SIGNED');
   });
@@ -393,7 +393,7 @@ describe('HTTP e2e — Kê đơn (/api/v1/encounters/:id/prescription*)', () => 
     const saveRes = await request(app.getHttpServer())
       .put(`/api/v1/encounters/${encounterId}/prescription-items`)
       .set(authed(doctorAToken))
-      .send({ items: [{ drugId, doseMorning: 10, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 1 }] });
+      .send({ items: [{ drugId, doseMorning: 10, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 1 }] });
 
     expect(saveRes.status).toBe(200);
     expect(saveRes.body.data.warnings).toHaveLength(1);
@@ -433,7 +433,7 @@ describe('HTTP e2e — Kê đơn (/api/v1/encounters/:id/prescription*)', () => 
       const saveRes = await request(app.getHttpServer())
         .put(`/api/v1/encounters/${encounterId}/prescription-items`)
         .set(authed(doctorAToken))
-        .send({ items: [{ drugId, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 1 }] });
+        .send({ items: [{ drugId, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 1 }] });
       expect(saveRes.status).toBe(200);
       const allergy = saveRes.body.data.warnings.filter((w: { kind: string }) => w.kind === 'allergy');
       expect(allergy).toHaveLength(1);
@@ -475,8 +475,8 @@ describe('HTTP e2e — Kê đơn (/api/v1/encounters/:id/prescription*)', () => 
         .set(authed(doctorAToken))
         .send({
           items: [
-            { drugId: drugIn, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 1 },
-            { drugId: drugOut, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 1 },
+            { drugId: drugIn, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 1 },
+            { drugId: drugOut, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 1 },
           ],
         });
       expect(saveRes.status).toBe(200);
@@ -498,7 +498,7 @@ describe('HTTP e2e — Kê đơn (/api/v1/encounters/:id/prescription*)', () => 
     const saveRes = await request(app.getHttpServer())
       .put(`/api/v1/encounters/${encounterId}/prescription-items`)
       .set(authed(doctorAToken))
-      .send({ items: [{ drugId, doseMorning: 15, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 1 }] });
+      .send({ items: [{ drugId, doseMorning: 15, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 1 }] });
     expect(saveRes.status).toBe(200);
     expect(saveRes.body.data.warnings).toHaveLength(1);
     expect(saveRes.body.data.warnings[0].kind).toBe('stock_insufficient');
@@ -529,7 +529,7 @@ describe('HTTP e2e — Kê đơn (/api/v1/encounters/:id/prescription*)', () => 
     await request(app.getHttpServer())
       .put(`/api/v1/encounters/${encounterId}/prescription-items`)
       .set(authed(doctorAToken))
-      .send({ items: [{ drugId, doseMorning: 10, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 1 }] });
+      .send({ items: [{ drugId, doseMorning: 10, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 1 }] });
 
     const enableBlock = await request(app.getHttpServer()).patch('/api/v1/clinic-settings').set(authed(clinicAdminToken)).send({ prescriptionStockBlockEnabled: true });
     expect(enableBlock.status).toBe(200);
@@ -555,7 +555,7 @@ describe('HTTP e2e — Kê đơn (/api/v1/encounters/:id/prescription*)', () => 
     const saveRes = await request(app.getHttpServer())
       .put(`/api/v1/encounters/${encounterId}/prescription-items`)
       .set(authed(doctorAToken))
-      .send({ items: [{ drugId, doseMorning: 10, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 1 }] });
+      .send({ items: [{ drugId, doseMorning: 10, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 1 }] });
     expect(saveRes.body.data.warnings).toHaveLength(0);
 
     const signRes = await request(app.getHttpServer()).post(`/api/v1/encounters/${encounterId}/prescription/sign`).set(authed(doctorAToken)).send({ version: 1 });
@@ -572,7 +572,7 @@ describe('HTTP e2e — Kê đơn (/api/v1/encounters/:id/prescription*)', () => 
     await request(app.getHttpServer())
       .put(`/api/v1/encounters/${encounterId}/prescription-items`)
       .set(authed(doctorAToken))
-      .send({ items: [{ drugId, doseMorning: 10, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 1 }] });
+      .send({ items: [{ drugId, doseMorning: 10, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 1 }] });
     const signRes = await request(app.getHttpServer()).post(`/api/v1/encounters/${encounterId}/prescription/sign`).set(authed(doctorAToken)).send({ version: 1 });
     const originalPrescriptionId = signRes.body.data.id as string;
     const originalPrescriptionNo = signRes.body.data.prescriptionNo as string;
@@ -599,8 +599,8 @@ describe('HTTP e2e — Kê đơn (/api/v1/encounters/:id/prescription*)', () => 
         amendmentReason: 'Bổ sung Vitamin C theo yêu cầu bệnh nhân',
         version: versionAfterPrint,
         items: [
-          { drugId, doseMorning: 20, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 1 },
-          { drugId: drugId2, doseMorning: 5, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 1 },
+          { drugId, doseMorning: 20, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 1 },
+          { drugId: drugId2, doseMorning: 5, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 1 },
         ],
       });
     expect(amendRes.status).toBe(200);
@@ -624,7 +624,7 @@ describe('HTTP e2e — Kê đơn (/api/v1/encounters/:id/prescription*)', () => 
     const saveRes = await request(app.getHttpServer())
       .put(`/api/v1/encounters/${encounterId}/prescription-items`)
       .set(authed(doctorBToken))
-      .send({ items: [{ drugId, doseMorning: 3, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 1 }] });
+      .send({ items: [{ drugId, doseMorning: 3, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 1 }] });
     expect(saveRes.status).toBe(404);
   });
 
@@ -635,7 +635,7 @@ describe('HTTP e2e — Kê đơn (/api/v1/encounters/:id/prescription*)', () => 
     const saveRes = await request(app.getHttpServer())
       .put(`/api/v1/encounters/${encounterId}/prescription-items`)
       .set(authed(tenantBDoctorToken))
-      .send({ items: [{ drugId, doseMorning: 3, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 1 }] });
+      .send({ items: [{ drugId, doseMorning: 3, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 1 }] });
     expect(saveRes.status).toBe(404);
   });
 
@@ -645,7 +645,7 @@ describe('HTTP e2e — Kê đơn (/api/v1/encounters/:id/prescription*)', () => 
     await request(app.getHttpServer())
       .put(`/api/v1/encounters/${encounterId}/prescription-items`)
       .set(authed(doctorAToken))
-      .send({ items: [{ drugId, doseMorning: 3, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 1 }] });
+      .send({ items: [{ drugId, doseMorning: 3, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 1 }] });
     const signRes = await request(app.getHttpServer()).post(`/api/v1/encounters/${encounterId}/prescription/sign`).set(authed(doctorAToken)).send({ version: 1 });
     const prescriptionId = signRes.body.data.id as string;
 
@@ -660,7 +660,7 @@ describe('HTTP e2e — Kê đơn (/api/v1/encounters/:id/prescription*)', () => 
       const saveRes = await request(app.getHttpServer())
         .put(`/api/v1/encounters/${encounterId}/prescription-items`)
         .set(authed(doctorAToken))
-        .send({ items: [{ freeTextDrugName: 'Thuốc lạ ngoài danh mục', doseMorning: 3, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 1 }] });
+        .send({ items: [{ freeTextDrugName: 'Thuốc lạ ngoài danh mục', doseMorning: 3, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 1 }] });
       expect(saveRes.status).toBe(422);
       expect(saveRes.body.error.code).toBe('PRESCRIPTION_FREE_TEXT_DISABLED');
     });
@@ -678,8 +678,8 @@ describe('HTTP e2e — Kê đơn (/api/v1/encounters/:id/prescription*)', () => 
         .set(authed(doctorAToken))
         .send({
           items: [
-            { drugId, doseMorning: 2, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 1 },
-            { freeTextDrugName: 'Thuốc lạ ngoài danh mục', doseMorning: 15, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 1 },
+            { drugId, doseMorning: 2, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 1 },
+            { freeTextDrugName: 'Thuốc lạ ngoài danh mục', doseMorning: 15, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 1 },
           ],
         });
       expect(saveRes.status).toBe(200);
@@ -715,7 +715,7 @@ describe('HTTP e2e — Kê đơn (/api/v1/encounters/:id/prescription*)', () => 
       const saveRes = await request(app.getHttpServer())
         .put(`/api/v1/encounters/${encounterId}/prescription-items`)
         .set(authed(doctorAToken))
-        .send({ items: [{ freeTextDrugName: 'Penicillin V ngoài danh mục', doseMorning: 10, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 1 }] });
+        .send({ items: [{ freeTextDrugName: 'Penicillin V ngoài danh mục', doseMorning: 10, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 1 }] });
       expect(saveRes.status).toBe(200);
       expect(saveRes.body.data.warnings).toHaveLength(1);
       expect(saveRes.body.data.warnings[0].kind).toBe('allergy');
@@ -738,7 +738,7 @@ describe('HTTP e2e — Kê đơn (/api/v1/encounters/:id/prescription*)', () => 
       const saveRes = await request(app.getHttpServer())
         .put(`/api/v1/encounters/${encounterId}/prescription-items`)
         .set(authed(doctorAToken))
-        .send({ items: [{ drugId, doseMorning: 1, doseNoon: 0, doseAfternoon: 1, doseEvening: 1, durationDays: 5 }] });
+        .send({ items: [{ drugId, doseMorning: 1, doseNoon: 0, doseAfternoon: 1, doseEvening: 1, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 5 }] });
       expect(saveRes.status).toBe(200);
       const item = saveRes.body.data.items[0];
       expect(item.doseMorning).toBe(1);
@@ -756,7 +756,7 @@ describe('HTTP e2e — Kê đơn (/api/v1/encounters/:id/prescription*)', () => 
       const res = await request(app.getHttpServer())
         .put(`/api/v1/encounters/${encounterId}/prescription-items`)
         .set(authed(doctorAToken))
-        .send({ items: [{ drugId, doseMorning: 0, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 5 }] });
+        .send({ items: [{ drugId, doseMorning: 0, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 5 }] });
       expect(res.status).toBe(200);
       expect(res.body.data.items[0].quantity).toBe(0);
 
@@ -772,7 +772,7 @@ describe('HTTP e2e — Kê đơn (/api/v1/encounters/:id/prescription*)', () => 
       const saveRes = await request(app.getHttpServer())
         .put(`/api/v1/encounters/${encounterId}/prescription-items`)
         .set(authed(doctorAToken))
-        .send({ items: [{ freeTextDrugName: 'Siro ho ngoài danh mục', doseMorning: 0, doseNoon: 1, doseAfternoon: 0, doseEvening: 0, durationDays: 5 }] });
+        .send({ items: [{ freeTextDrugName: 'Siro ho ngoài danh mục', doseMorning: 0, doseNoon: 1, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 5 }] });
       expect(saveRes.status).toBe(200);
       expect(saveRes.body.data.items[0].unitCode).toBeNull();
       expect(saveRes.body.data.items[0].quantity).toBe(5);
@@ -797,7 +797,7 @@ describe('HTTP e2e — Kê đơn (/api/v1/encounters/:id/prescription*)', () => 
       await request(app.getHttpServer())
         .put(`/api/v1/encounters/${first.encounterId}/prescription-items`)
         .set(authed(doctorAToken))
-        .send({ items: [{ drugId, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 1, durationDays: 5 }] });
+        .send({ items: [{ drugId, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 1, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 5 }] });
       const signRes = await request(app.getHttpServer()).post(`/api/v1/encounters/${first.encounterId}/prescription/sign`).set(authed(doctorAToken)).send({ version: 1 });
       expect(signRes.status).toBe(200);
 
@@ -850,6 +850,8 @@ describe('HTTP e2e — Kê đơn (/api/v1/encounters/:id/prescription*)', () => 
       doseNoon: n,
       doseAfternoon: a,
       doseEvening: e,
+      routeCode: 'U01',
+      usageTiming: 'AFTER_MEAL',
       durationDays,
     });
 
@@ -1023,7 +1025,7 @@ describe('HTTP e2e — Kê đơn (/api/v1/encounters/:id/prescription*)', () => 
     function putItems(encounterId: string, body: Record<string, unknown>) {
       return request(app.getHttpServer()).put(`/api/v1/encounters/${encounterId}/prescription-items`).set(authed(doctorAToken)).send(body);
     }
-    const line = (drugId: string) => ({ drugId, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 1, durationDays: 5 });
+    const line = (drugId: string) => ({ drugId, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 1, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 5 });
     async function markInternal(drugId: string, internalUseOnly: boolean) {
       await privileged.drug.update({ where: { id: drugId }, data: { internalUseOnly } });
     }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, CheckCircle, ClockCounterClockwise, Info, PencilSimple, Pill, Plus, Stack, Warning, X } from '@phosphor-icons/react';
+import { ArrowRight, CheckCircle, ClockCounterClockwise, DotsSixVertical, Info, PencilSimple, Pill, Plus, Stack, Warning, X } from '@phosphor-icons/react';
 import type { DoseMode, PrescriptionComplianceIssueDto, PrescriptionItem, PrescriptionResponse, PrescriptionTemplate, SavePrescriptionRequiredInfoRequest } from '@nexamed/shared';
 import { formatDurationPreview, formatPatientDosePreview } from './prescription-dose-preview';
 import { ComplianceBlockList, DurationExceededAlert, EscortLine, LicenseNotice, StableConfirmBox, TreatmentTermPicker } from './PrescriptionComplianceNotes';
@@ -8,6 +8,8 @@ import {
   complianceIssuesOf,
   durationIssueOfLine,
   durationMissingOfLine,
+  lineFieldsToFix,
+  routeMissingOfLine,
   openIssuesAfter,
   type ComplianceRow,
   type PrescriptionLegalState,
@@ -16,6 +18,8 @@ import { DoseCheckBanner, DoseLineCheck } from './DoseCheckNotes';
 import { applySuggestionPatch, blockedDoseDrugNames } from './dose-check-ui';
 import { useInvalidateConsultation } from './encounter.queries';
 import { DoseLineEditor, DoseLinePreview, lineDoseRequest, lineHasDose, singleDoseText } from './DoseLineEditor';
+import { DoseUsageFields } from './DoseUsageFields';
+import { formatDrugUsage } from './prescription-usage';
 import { AdviceTemplateDialog } from '../advice-template/AdviceTemplateDialog';
 import { Textarea } from '../../shared/ui/Textarea';
 import { ApiError } from '../../shared/api/client';
@@ -25,12 +29,11 @@ import { useMedicationGuideEnabledQuery, usePharmacyStockTrackingEnabledQuery, u
 import { useHasPermission } from '../auth/usePermission';
 import { Button } from '../../shared/ui/Button';
 import { PrintButton } from '../../shared/print/PrintButton';
-import { Combobox } from '../../shared/ui/Combobox';
 import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { Skeleton } from '../../shared/ui/Skeleton';
+import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { appendSentence } from '../../shared/format/append-sentence';
-import { useCreateReferenceCatalogItemMutation, useReferenceCatalogQuery } from '../reference-catalog/reference-catalog.queries';
 import { useUnitNameByCode, unitLabel } from '../drug/useUnitNameByCode';
 import { DispensePrescriptionDialog } from '../inventory/DispensePrescriptionDialog';
 import { useStockOnHandSummaryQuery } from '../inventory/inventory.queries';
@@ -44,7 +47,7 @@ import { PrescriptionNationalCode } from '../../shared/ui/PrescriptionNationalCo
 import { InteropInfoBlock } from '../prescription-interop/InteropInfoBlock';
 import { CurrentMedicationButton } from '../current-medication/CurrentMedicationButton';
 import { makeDraftId } from '../../shared/make-draft-id';
-import { DEFAULT_DURATION_DAYS, appendPreviousPrescriptionItems, itemToDraft, markDaysOwn, masterDaysOf, masterLineOf, withLineDays, type DraftLine } from './prescription-draft-lines';
+import { DEFAULT_DURATION_DAYS, appendPreviousPrescriptionItems, itemToDraft, markDaysOwn, masterDaysOf, masterLineOf, moveLine, toxicLinesFirst, withLineDays, type DraftLine } from './prescription-draft-lines';
 import {
   useAmendPrescriptionMutation,
   useGetPreviousPrescriptionMutation,
@@ -56,7 +59,7 @@ import {
   useSignPrescriptionMutation,
 } from './encounter.queries';
 
-function emptyDoseLine(drug: { drugId: string | null; drugName: string; unitCode: string | null; isSplittable: boolean; doseMode?: DoseMode }, durationDays: string): DraftLine {
+function emptyDoseLine(drug: { drugId: string | null; drugName: string; unitCode: string | null; isSplittable: boolean; doseMode?: DoseMode; isToxic?: boolean }, durationDays: string): DraftLine {
   return {
     key: makeDraftId(),
     drugId: drug.drugId,
@@ -73,7 +76,10 @@ function emptyDoseLine(drug: { drugId: string | null; drugName: string; unitCode
     singleDose: '',
     quantity: '',
     instruction: '',
+    routeCode: '',
+    usageTiming: null,
     isSplittable: drug.isSplittable,
+    isToxic: drug.isToxic ?? false,
     daysOwn: false,
   };
 }
@@ -156,7 +162,7 @@ function warningTone(w: PrescriptionWarningItem): 'rose' | 'amber' {
  * - "Đơn thuốc mẫu": chọn mẫu có sẵn chèn cả cụm vào đơn đang kê, hoặc lưu đơn hiện tại thành mẫu mới.
  * - Cột "Tồn kho" mỗi dòng thuốc + badge trong `DrugPicker` — CHỈ hiện khi tenant bật "Có kho thuốc"
  *   (`pharmacyStockTrackingEnabled`, mặc định bật — giữ nguyên pilot đang chạy).
- * - Điều hướng bàn phím toàn bộ dòng kê đơn: Enter ở ô "Hướng dẫn dùng" (ô cuối 1 dòng) đưa focus về
+ * - Điều hướng bàn phím toàn bộ dòng kê đơn: Enter ở ô "Hướng dẫn thêm" (ô cuối 1 dòng) đưa focus về
  *   lại ô tìm thuốc, sẵn sàng thêm dòng tiếp theo — Tab tuần tự qua các ô đã là hành vi HTML mặc định.
  */
 export function PrescriptionPanel({
@@ -199,17 +205,6 @@ export function PrescriptionPanel({
   onOpenVitals?: () => void;
 }) {
   const doctorName = useAuthStore((s) => s.user?.displayName ?? s.user?.fullName) ?? '';
-  // "Thời điểm dùng thuốc" (docs/DECISIONS.md #155) — chỉ gợi ý ghép câu vào ô "Hướng dẫn dùng"
-  // của từng dòng thuốc, không phải trường lưu riêng trên `prescription_item`.
-  const usageTimingQuery = useReferenceCatalogQuery('DRUG_USAGE_TIMING');
-  const createUsageTimingMutation = useCreateReferenceCatalogItemMutation('DRUG_USAGE_TIMING');
-  const usageTimingOptions = (usageTimingQuery.data?.items ?? []).map((i) => ({ value: i.code, label: i.name }));
-  async function onCreateUsageTimingOption(name: string) {
-    const created = await createUsageTimingMutation.mutateAsync({ category: 'DRUG_USAGE_TIMING', name, sortOrder: 0 });
-    return { value: created.code, label: created.name };
-  }
-  const usageTimingSentenceByCode = new Map((usageTimingQuery.data?.items ?? []).map((i) => [i.code, i.description ?? i.fullName ?? i.name]));
-
   const saveMutation = useSavePrescriptionItemsMutation(encounterId);
   const signMutation = useSignPrescriptionMutation(encounterId);
   const printMutation = usePrintPrescriptionMutation(encounterId);
@@ -275,6 +270,10 @@ export function PrescriptionPanel({
   // `is_splittable` THẬT của từng thuốc lấy từ đơn đã lưu (server resolve) — dòng vừa thêm từ đơn mẫu/đơn lần trước chưa có thì coi là chia được.
   const splittableByDrugId = new Map((prescription?.items ?? []).flatMap((i) => (i.drugId !== null ? [[i.drugId, i.isSplittable] as const] : [])));
   const splittableOf = (line: DraftLine): boolean => (line.drugId === null ? true : (splittableByDrugId.get(line.drugId) ?? line.isSplittable));
+  // Tên ghi trên đơn ("paracetamol (Panadol) 500mg") do máy chủ ghép; dòng chưa lưu xong tạm hiện tên danh mục.
+  const printNameByDrugId = new Map((prescription?.items ?? []).flatMap((i) => (i.drugId !== null ? [[i.drugId, i.printName] as const] : [])));
+  const printNameOf = (line: DraftLine): string => (line.drugId !== null ? printNameByDrugId.get(line.drugId) : undefined) ?? line.drugName;
+  const [dragKey, setDragKey] = useState<string | null>(null);
   const splitBlockQuery = usePrescriptionSplitBlockEnabledQuery();
   const splitBlockEnabled = splitBlockQuery.data?.enabled ?? false;
 
@@ -314,9 +313,9 @@ export function PrescriptionPanel({
   }
 
   /** Thêm thuốc là LƯU NHÁP NGAY (#241) để cảnh báo trùng hoạt chất/không chia được hiện liền — dòng mới nhận số ngày chung của đơn, liều để trống. */
-  function handleAddDrug(drug: { drugId: string; drugName: string; unitCode: string | null; isSplittable: boolean; doseMode: DoseMode }) {
+  function handleAddDrug(drug: { drugId: string; drugName: string; unitCode: string | null; isSplittable: boolean; doseMode: DoseMode; isToxic: boolean }) {
     const line = emptyDoseLine(drug, masterDaysOf(draftLines));
-    persistDraft([...draftLines, line]);
+    persistDraft(toxicLinesFirst([...draftLines, line]));
     setFocusLineKey(line.key);
   }
 
@@ -357,11 +356,14 @@ export function PrescriptionPanel({
         singleDose: singleDoseText(item.singleDose),
         quantity: item.doseMode === 'AS_NEEDED' ? String(item.quantity) : '',
         instruction: item.instruction ?? '',
+        routeCode: item.routeCode ?? '',
+        usageTiming: item.usageTiming,
         isSplittable: true,
+        isToxic: item.isToxic,
         daysOwn: false,
       }));
     // Số ngày của dòng mẫu GIỮ NGUYÊN (khác số ngày chung thì thành "chỉnh riêng"), không bị đè bởi số ngày chung.
-    persistDraft(markDaysOwn([...draftLines, ...additions]));
+    persistDraft(markDaysOwn(toxicLinesFirst([...draftLines, ...additions])));
     setTemplateModalOpen(false);
   }
 
@@ -385,6 +387,22 @@ export function PrescriptionPanel({
   function handleRemoveLine(key: string) {
     // Xoá dòng đầu thì dòng kế tiếp thành thuốc đầu → tính lại dòng nào "chỉnh riêng" so với số ngày chung mới.
     persistDraft(markDaysOwn(draftLines.filter((l) => l.key !== key)));
+  }
+
+  /** Đổi thứ tự thuốc (kéo tay nắm hoặc phím mũi tên trên tay nắm); số ngày từng dòng giữ nguyên. */
+  function reorderLine(key: string, targetKey: string | undefined) {
+    if (targetKey === undefined) return;
+    const next = moveLine(draftLines, key, targetKey);
+    if (next !== draftLines) persistDraft(markDaysOwn(next));
+  }
+
+  function handleGripKeyDown(e: React.KeyboardEvent, index: number) {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    const key = draftLines[index]!.key;
+    reorderLine(key, draftLines[index + (e.key === 'ArrowUp' ? -1 : 1)]?.key);
+    // Dòng đổi chỗ trong trang làm tay nắm mất con trỏ: đặt lại để bấm mũi tên tiếp được.
+    setTimeout(() => document.getElementById(`dose-${key}-grip`)?.focus(), 0);
   }
 
   function updateLine(key: string, patch: Partial<DraftLine>) {
@@ -426,7 +444,7 @@ export function PrescriptionPanel({
     } else if (row.target === 'LINE') {
       const line = (amend ? amendLines : draftLines).find((l) => l.drugName === row.issue.drugName);
       const prefix = amend ? 'amend-dose' : 'dose';
-      if (line) goToField(`${prefix}-${line.key}-max-days`, `${prefix}-${line.key}-days`);
+      if (line) goToField(...lineFieldsToFix(row.issue.code).map((field) => `${prefix}-${line.key}-${field}`));
     } else {
       const prefix = amend ? 'amend-rx' : 'rx';
       goToField(row.issue.kind ? `${prefix}-term-${row.issue.kind}` : `${prefix}-stable`);
@@ -456,13 +474,13 @@ export function PrescriptionPanel({
     persistDraft(draftLines.map((l) => (l.key === key ? { ...l, durationDays: masterDaysOf(draftLines), daysOwn: false } : l)));
   }
 
-  /** Chèn một câu (soạn nhanh câu dặn "Khi cần") vào ô "Hướng dẫn dùng" của dòng rồi lưu nháp. */
+  /** Chèn một câu (soạn nhanh câu dặn "Khi cần") vào ô "Hướng dẫn thêm" của dòng rồi lưu nháp. */
   function appendInstruction(key: string, sentence: string) {
     persistDraft(draftLines.map((l) => (l.key === key ? { ...l, instruction: appendSentence(l.instruction, sentence) } : l)));
   }
 
   /** Điều hướng bàn phím toàn bộ dòng kê đơn (Kho Thuốc GĐ5) — Enter ở ô CUỐI của 1 dòng (Hướng dẫn
-   * dùng) đưa focus về ô tìm thuốc, sẵn sàng thêm dòng tiếp theo mà không cần với chuột. */
+   * thêm) đưa focus về ô tìm thuốc, sẵn sàng thêm dòng tiếp theo mà không cần với chuột. */
   function handleLastFieldKeyDown(e: React.KeyboardEvent) {
     if (e.key === 'Enter') {
       e.preventDefault();
@@ -823,7 +841,7 @@ export function PrescriptionPanel({
             <p className="mb-3 text-sm text-slate-500">Chưa có dòng thuốc nào — tìm và thêm thuốc bên dưới.</p>
           ) : (
             <div className="mb-4 flex flex-col gap-2">
-              {draftLines.map((line) => {
+              {draftLines.map((line, index) => {
                 const splitWarning = splitWarnings.find((w) => w.key === `not_splittable:${line.drugId}`);
                 // Chế độ Chặn: bỏ qua không có tác dụng (server vẫn chặn ký) nên luôn hiện khung chặn.
                 const splitState = !splitWarning ? null : splitBlockEnabled ? 'block' : splitWarning.acknowledged ? 'ack' : 'warn';
@@ -833,16 +851,52 @@ export function PrescriptionPanel({
                 const daysHintClass = isMasterDays ? 'text-brand-teal-active' : line.daysOwn ? 'text-amber-700' : 'text-slate-500';
                 const daysIssue = canEdit ? durationIssueOfLine(compliance, line.drugName) : null;
                 const maxDaysError = maxDaysErrorOf(compliance?.issues, line);
-                const lineInvalid = daysIssue !== null || (line.doseMode === 'AS_NEEDED' && line.durationDays === '' && maxDaysError !== undefined);
+                const routeError = canEdit && routeMissingOfLine(compliance?.issues, line.drugName);
+                const lineInvalid = routeError || daysIssue !== null || (line.doseMode === 'AS_NEEDED' && line.durationDays === '' && maxDaysError !== undefined);
                 return (
                 <div
                   key={line.key}
-                  className={`group grid grid-cols-[1fr_auto] gap-2 rounded-md border p-3 ${splitState === 'block' || lineInvalid ? 'border-rose-300' : splitState === 'warn' ? 'border-amber-300' : 'border-slate-200'}`}
+                  data-rx-line={line.key}
+                  onDragOver={(e) => {
+                    if (dragKey !== null) e.preventDefault();
+                  }}
+                  onDrop={(e) => {
+                    if (dragKey === null) return;
+                    e.preventDefault();
+                    reorderLine(dragKey, line.key);
+                    setDragKey(null);
+                  }}
+                  className={`group grid grid-cols-[1fr_auto] gap-2 rounded-md border p-3 ${dragKey === line.key ? 'opacity-50' : ''} ${splitState === 'block' || lineInvalid ? 'border-rose-300' : splitState === 'warn' ? 'border-amber-300' : 'border-slate-200'}`}
                 >
                   <div>
                     <div className="flex items-center gap-2">
+                      {canEdit && draftLines.length > 1 && (
+                        <span
+                          id={`dose-${line.key}-grip`}
+                          role="button"
+                          tabIndex={0}
+                          draggable
+                          aria-label={`Đổi thứ tự ${line.drugName}`}
+                          title="Kéo để đổi thứ tự"
+                          onDragStart={(e) => {
+                            e.dataTransfer.effectAllowed = 'move';
+                            e.dataTransfer.setData('text/plain', line.key);
+                            const row = e.currentTarget.closest('[data-rx-line]');
+                            if (row) e.dataTransfer.setDragImage(row, 12, 12);
+                            setDragKey(line.key);
+                          }}
+                          onDragEnd={() => setDragKey(null)}
+                          onKeyDown={(e) => handleGripKeyDown(e, index)}
+                          className="-ml-1 cursor-grab rounded text-slate-400 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
+                        >
+                          <DotsSixVertical size={18} weight="bold" aria-hidden="true" />
+                        </span>
+                      )}
                       {kindOfLine(line) && <PrescriptionKindChip kind={kindOfLine(line)!} />}
-                      <p className="text-sm font-medium text-slate-900">{line.drugName}</p>
+                      <p className="text-sm font-semibold text-slate-900">
+                        {index + 1}. {printNameOf(line)}
+                      </p>
+                      {line.isToxic && <StatusBadge tone="toxic">Độc</StatusBadge>}
                       {!splittableOf(line) && (
                         <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Không chia được</span>
                       )}
@@ -912,42 +966,15 @@ export function PrescriptionPanel({
                         onApply={(value) => commitLine(line.key, applySuggestionPatch(line, value))}
                       />
                     )}
-                    <div className="mt-2 flex items-end gap-2">
-                      <div className="flex-1">
-                        <LineInput
-                          id={`dose-${line.key}-instruction`}
-                          label="Hướng dẫn dùng"
-                          underline
-                          value={line.instruction}
-                          onBlurCommit={(v) => persistDraft(draftLines.map((l) => (l.key === line.key ? { ...l, instruction: v } : l)))}
-                          onChange={(v) => updateLine(line.key, { instruction: v })}
-                          onKeyDown={handleLastFieldKeyDown}
-                          disabled={!canEdit}
-                        />
-                      </div>
-                      {canEdit && (
-                        <div className="w-40">
-                          <label className="flex flex-col gap-0.5 text-xs font-semibold text-slate-600">
-                            Gợi ý thời điểm
-                            <Combobox
-                              id={`usage-timing-suggest-${line.key}`}
-                              value=""
-                              onChange={(code) => {
-                                const sentence = usageTimingSentenceByCode.get(code);
-                                if (!sentence) return;
-                                const nextInstruction = appendSentence(line.instruction, sentence);
-                                updateLine(line.key, { instruction: nextInstruction });
-                                persistDraft(draftLines.map((l) => (l.key === line.key ? { ...l, instruction: nextInstruction } : l)));
-                              }}
-                              options={usageTimingOptions}
-                              allowCreate
-                              onCreateOption={onCreateUsageTimingOption}
-                              placeholder="Chọn để chèn..."
-                            />
-                          </label>
-                        </div>
-                      )}
-                    </div>
+                    <DoseUsageFields
+                      idPrefix={`dose-${line.key}`}
+                      line={line}
+                      canEdit={canEdit}
+                      routeError={routeError}
+                      onPatch={(patch) => updateLine(line.key, patch)}
+                      onCommit={(patch) => commitLine(line.key, patch)}
+                      onInstructionKeyDown={handleLastFieldKeyDown}
+                    />
                     <DoseLinePreview line={line} />
                   </div>
                   {canEdit && (
@@ -1055,6 +1082,12 @@ export function PrescriptionPanel({
             </div>
           )}
 
+          {canEdit && saveMutation.isError && (
+            <p role="alert" className="mt-4 rounded-lg border border-rose-300 bg-rose-50 p-2.5 text-xs font-semibold text-rose-700">
+              Chưa lưu được đơn nháp. {describeSaveError(saveMutation.error)}
+            </p>
+          )}
+
           {canEdit && (
             <div className="mt-4 flex items-center justify-end gap-2">
               {signBlockedMessage ? (
@@ -1114,6 +1147,7 @@ export function PrescriptionPanel({
           documents={prescription.documents}
           printDocumentId={printDocumentId}
           signedAt={prescription.signedAt!}
+          prescriptionNo={prescription.prescriptionNo}
           advice={prescription.doctorAdvice?.trim() || adviceText}
           followUpLabel={followUpLabel}
           printInfo={printInfoQuery.data ?? null}
@@ -1141,16 +1175,17 @@ export function PrescriptionPanel({
 
       {amendOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4">
-          <div className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-lg bg-white p-5 shadow-xl">
+          <div className="flex max-h-[85vh] w-full max-w-3xl flex-col rounded-lg bg-white p-5 shadow-xl">
             <h2 className="text-[15px] font-semibold text-slate-900">Sửa đơn (đính chính)</h2>
             <p className="mt-1 text-xs text-slate-500">Tạo bản đơn mới thay thế đơn đã ký — bản cũ vẫn lưu lại trong lịch sử, không mất.</p>
 
             <div className="scroll-hover mt-3 flex-1 space-y-2 overflow-y-auto">
-              {amendLines.map((line) => (
+              {amendLines.map((line, index) => (
                 <div key={line.key} className="rounded-md border border-slate-200 p-3">
                   <div className="flex items-center justify-between">
-                    <p className="flex items-center gap-2 text-sm font-medium text-slate-900">
-                      {line.drugName}
+                    <p className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                      {index + 1}. {printNameOf(line)}
+                      {line.isToxic && <StatusBadge tone="toxic">Độc</StatusBadge>}
                       {line.drugId === null && (
                         <span className="rounded-full border border-slate-300 bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
                           Ngoài danh mục
@@ -1176,15 +1211,20 @@ export function PrescriptionPanel({
                     onCommit={(patch) => patchAmendLine(line.key, patch)}
                     onAppendInstruction={(sentence) => patchAmendLine(line.key, { instruction: appendSentence(line.instruction, sentence) })}
                   />
-                  <div className="mt-2">
-                    <LineInput label="Hướng dẫn dùng" underline value={line.instruction} onChange={(v) => patchAmendLine(line.key, { instruction: v })} />
-                  </div>
+                  <DoseUsageFields
+                    idPrefix={`amend-dose-${line.key}`}
+                    line={line}
+                    canEdit
+                    routeError={routeMissingOfLine(amendIssues, line.drugName)}
+                    onPatch={(patch) => patchAmendLine(line.key, patch)}
+                    onCommit={(patch) => patchAmendLine(line.key, patch)}
+                  />
                   <DoseLinePreview line={line} />
                 </div>
               ))}
               <DrugPicker
                 excludeDrugIds={amendLines.map((l) => l.drugId)}
-                onSelect={(drug) => setAmendLines((prev) => [...prev, emptyDoseLine(drug, masterDaysOf(prev))])}
+                onSelect={(drug) => setAmendLines((prev) => toxicLinesFirst([...prev, emptyDoseLine(drug, masterDaysOf(prev))]))}
                 onAddFreeText={(name) => setAmendLines((prev) => [...prev, emptyDoseLine({ drugId: null, drugName: name, unitCode: null, isSplittable: true }, masterDaysOf(prev))])}
               />
             </div>
@@ -1501,7 +1541,7 @@ function PrescriptionTemplateModal({
 
 /** `dense` (docs/DECISIONS.md #196, mockup đã duyệt) — ô nhập kiểu GẠCH DƯỚI (không viền khung) cho
  * liều dùng theo buổi/số ngày, thay khuôn ô viền cũ — đúng phản hồi "không dùng ô nhập có viền".
- * "Hướng dẫn dùng" giữ nguyên khuôn cũ (`dense=false`, không phải số lượng cần gọn). */
+ * "Hướng dẫn thêm" giữ nguyên khuôn cũ (`dense=false`, không phải số lượng cần gọn). */
 /** Export dùng chung — `PrescriptionTemplateCatalogPage.tsx` (trang quản lý "Đơn thuốc mẫu" trong
  * Quản trị, docs/DECISIONS.md #196) tái dùng nguyên input này cho cùng khuôn liều theo buổi. */
 export function LineInput({
@@ -1528,7 +1568,7 @@ export function LineInput({
   /** Ô hẹp, số căn giữa (liều theo buổi/số ngày) — kéo theo `underline`. */
   dense?: boolean;
   /** Kiểu GẠCH DƯỚI (docs/DECISIONS.md #196, mockup đã duyệt) thay khung viền cũ — dùng riêng được
-   * (không hẹp) cho "Hướng dẫn dùng". */
+   * (không hẹp) cho "Hướng dẫn thêm". */
   underline?: boolean;
   /** Viền đỏ khi giá trị không hợp lệ (câu lỗi do nơi gọi hiện). */
   invalid?: boolean;
@@ -1568,16 +1608,19 @@ export function PrescriptionItemsTable({ items }: { items: PrescriptionItem[] })
       key: 'name',
       header: 'Tên thuốc',
       widthClassName: 'w-[46%]',
-      cell: (item) => (
+      cell: (item) => {
+        const usage = formatDrugUsage(item);
+        return (
         <>
           <span className="font-semibold">
             {item.kind && <PrescriptionKindChip kind={item.kind} className="mr-2 align-middle" />}
-            {item.drugName}
+            {item.printName}
             {item.drugId === null && <span className="ml-1.5 whitespace-nowrap rounded-full border border-slate-300 bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600">Ngoài danh mục</span>}
           </span>
-          {item.instruction?.trim() && <div className="mt-0.5 text-slate-600">{item.instruction.trim()}</div>}
+          {usage && <div className="mt-0.5 text-slate-600">{usage}</div>}
         </>
-      ),
+        );
+      },
     },
     { key: 'dose', header: 'Liều dùng', cell: (item) => formatPatientDosePreview({ ...item, unitName: unitOf(item) }) },
     { key: 'days', header: 'Số ngày', align: 'right', nowrap: true, cell: (item) => formatDurationPreview(item) },

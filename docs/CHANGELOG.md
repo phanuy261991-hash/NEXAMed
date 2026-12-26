@@ -2,6 +2,17 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 26/12/2026 (phần 5) — Kê đơn theo Thông tư 26/2025, Đợt 2
+
+- Dòng thuốc có thêm đường dùng (lấy sẵn từ danh mục thuốc) và thời điểm dùng; thiếu thì khoá nút Ký. Bỏ ô "Hướng dẫn dùng" và "Gợi ý thời điểm" cũ, còn ô "Hướng dẫn thêm".
+- Đơn có số thứ tự, kéo hoặc dùng phím mũi tên để đổi; thuốc độc tự lên đầu và có nhãn "Độc". Đơn mẫu lưu cả đường dùng, thời điểm dùng, thứ tự.
+- Đơn in theo Phụ lục I, II, III: tên hoạt chất kèm tên thương mại, tuổi theo tháng và người đưa trẻ với trẻ dưới 72 tháng, số ngày hai chữ số, câu thời hạn mua thuốc.
+- Quản lý mẫu in đơn thuốc chia ba khối; mục Thông tư bắt buộc hiện nhãn "Bắt buộc" và không tắt được.
+- Nhãn thuốc và phiếu hướng dẫn in tên thương mại trước, có đường dùng. Bệnh án và gói liên thông dùng tên mới.
+- Lưu đơn nháp thất bại nay có câu báo ngay trong đơn; trước đây im lặng.
+- Dẫn chiếu Thông tư 52/2017 đổi sang Thông tư 26/2025. Migration `20261227100000_prescription_tt26_content`, chỉ thêm cột.
+- Kiểm trên Chrome qua IP LAN: `scripts/ui-audit/prescription-compliance-check.cjs` (48 mục).
+
 ## 26/12/2026 (phần 4) — Kê đơn theo Thông tư 26/2025, Đợt 1
 
 - Ký đơn và sửa đơn kiểm đủ: nơi cư trú; trẻ dưới 72 tháng có cân nặng và người đưa trẻ; số ngày dùng tối đa. Thiếu thì khoá nút Ký, liệt kê hết một lần, mỗi mục có nút tới chỗ sửa.

@@ -1,4 +1,6 @@
 import type { DoseMode } from '@nexamed/shared';
+import { padSmallQuantity } from '../../shared/format/pad-small-quantity';
+
 /**
  * Bản sao THUẦN CLIENT của `computePrescriptionQuantity`/`formatDoseSummary`/`formatDoseAmount`
  * (`packages/shared/src/prescription.ts`) — khai lại tại đây thay vì import từ `@nexamed/shared` vì
@@ -89,10 +91,11 @@ export function formatPrescriptionDosePreview(
   return formatDoseSummaryPreview(item, item.doseUnitName);
 }
 
-/** Cột "Số ngày" trên đơn in và bảng đơn đã ký: dòng "Khi cần" ghi "tối đa 3" (TT 26/2025). */
+/** Cột "Số ngày" trên đơn in và bảng đơn đã ký: hai chữ số, dòng "Khi cần" ghi "tối đa 03" (TT 26/2025). */
 export function formatDurationPreview(item: { durationDays: number | null; doseMode?: DoseMode | null }): string {
   if (item.durationDays === null) return '—';
-  return item.doseMode === 'AS_NEEDED' ? `tối đa ${item.durationDays}` : String(item.durationDays);
+  const days = padSmallQuantity(item.durationDays);
+  return item.doseMode === 'AS_NEEDED' ? `tối đa ${days}` : days;
 }
 
 /**

@@ -11,11 +11,14 @@ import { seedSystemReferenceDataForTenant } from './seed-reference-catalog';
 describe('seedTenantDefaultCatalogs — danh mục mặc định theo tenant', () => {
   let privileged: PrismaClient;
   let fixture: TwoTenantFixture;
+  /** Dòng danh mục fixture tạo sẵn cho mỗi tenant (đường dùng thuốc), không phải do hàm nạp mặc định. */
+  let fixtureRows: number;
 
   beforeAll(async () => {
     privileged = new PrismaClient({ datasources: { db: { url: process.env.MIGRATE_DATABASE_URL } } });
     await privileged.$connect();
     fixture = await createTwoTenantFixture(privileged, 'SeedCatalogs');
+    fixtureRows = await privileged.referenceCatalog.count({ where: { tenantId: fixture.tenantB.id } });
   });
 
   afterAll(async () => {
@@ -48,7 +51,7 @@ describe('seedTenantDefaultCatalogs — danh mục mặc định theo tenant', (
     expect(await privileged.allergenGroup.count({ where: { tenantId: fixture.tenantA.id } })).toBeGreaterThan(0);
     expect(await privileged.allergen.count({ where: { tenantId: fixture.tenantA.id } })).toBeGreaterThan(0);
 
-    expect(await privileged.referenceCatalog.count({ where: { tenantId: fixture.tenantB.id } })).toBe(0);
+    expect(await privileged.referenceCatalog.count({ where: { tenantId: fixture.tenantB.id } })).toBe(fixtureRows);
     expect(await privileged.allergen.count({ where: { tenantId: fixture.tenantB.id } })).toBe(0);
   });
 
@@ -70,7 +73,7 @@ describe('seedTenantDefaultCatalogs — danh mục mặc định theo tenant', (
 
   it('bản hệ thống nhẹ (seedSystemReferenceDataForTenant) chỉ nạp dòng bắt buộc cho tenant', async () => {
     await seedSystemReferenceDataForTenant(privileged, fixture.tenantB.id, SYSTEM_TEST_ACTOR);
-    expect(await privileged.referenceCatalog.count({ where: { tenantId: fixture.tenantB.id } })).toBe(3 + 3 + 11 + 5 + 3 + 5); // + 3 mục "Cách sinh" (gói Nhi N1, #331) + 5 mục "Loại lịch hẹn" (N-HT, #339)
+    expect(await privileged.referenceCatalog.count({ where: { tenantId: fixture.tenantB.id } })).toBe(fixtureRows + 3 + 3 + 11 + 5 + 3 + 5); // + 3 mục "Cách sinh" (gói Nhi N1, #331) + 5 mục "Loại lịch hẹn" (N-HT, #339)
     expect(await count(fixture.tenantB.id, 'ETHNICITY')).toBe(0);
   });
 

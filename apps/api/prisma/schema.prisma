@@ -3457,6 +3457,12 @@ model PrescriptionItem {
   dosePerBaseUnit  Decimal?     @map("dose_per_base_unit") @db.Decimal(8, 2)
   // Tổng số = LÀM TRÒN LÊN((tổng 4 buổi) × durationDays ÷ dung tích) — số nguyên theo đơn vị nhỏ nhất của thuốc (kiểu "Khi cần": nhập thẳng).
   quantity         Int
+  // Thông tư 26/2025: đường dùng (mã + tên chụp lúc lưu), thời điểm dùng (CHECK ở migration), thứ tự in, tên ghi trên đơn chụp lúc ký.
+  routeCode        String?      @map("route_code")
+  routeName        String?      @map("route_name")
+  usageTiming      String?      @map("usage_timing")
+  sortOrder        Int          @default(0) @map("sort_order") @db.SmallInt
+  printName        String?      @map("print_name")
   instruction      String?
   // Đơn pháp lý (mã chuẩn Bộ Y tế, #242) chứa dòng này — NULL khi còn nháp hoặc đơn ký trước ngày bật chế độ chuẩn.
   documentId       String?      @map("document_id") @db.Uuid
@@ -3552,6 +3558,9 @@ model PrescriptionTemplateItem {
   doseMode      DrugDoseMode @default(SCHEDULED) @map("dose_mode")
   singleDose    Decimal?     @map("single_dose") @db.Decimal(5, 2)
   quantity      Int
+  routeCode     String?      @map("route_code")
+  usageTiming   String?      @map("usage_timing")
+  sortOrder     Int          @default(0) @map("sort_order") @db.SmallInt
   instruction   String?
 
   // 8 cột bắt buộc

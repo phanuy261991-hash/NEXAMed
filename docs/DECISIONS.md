@@ -450,6 +450,15 @@ Bảng đối chiếu, kế hoạch 4 đợt: `docs/product/prescription-tt26-pl
 - **Cân nặng nhập lúc ký** tạo dòng sinh hiệu mới, chép các chỉ số đo gần nhất để không che mất mạch, huyết áp.
 - **Tên bệnh ở ô "Bệnh đang ổn định"** lấy theo chẩn đoán đã chọn, vì Phụ lục VII có nhiều dòng cùng một mã.
 
+**Đợt 2 đã làm (26/12/2026)**:
+
+- **Thứ tự tên theo từng loại giấy** (chủ dự án chốt): đơn in, bệnh án, gói gửi cổng ghi "paracetamol (Panadol) 500mg"; nhãn thuốc và phiếu hướng dẫn ghi "Panadol (paracetamol) 500mg" cho khớp vỏ hộp; ô tìm và chọn thuốc giữ tên thương mại.
+- **Tên trên đơn và tên đường dùng chụp lại**, nên đổi danh mục không làm đổi đơn đã ký. Đơn ký trước Đợt 2 giữ tên cũ.
+- **Đường dùng, thời điểm dùng thiếu thì chặn ở bước ký**, không ở CSDL. Lưu nháp thiếu vẫn được. Đơn mẫu lưu luôn hai mục này (chủ dự án chốt). Mã đường dùng của thuốc đã bị xoá khỏi danh mục thì coi như chưa chọn, không báo lỗi lưu.
+- **Mục Thông tư bắt buộc luôn in**, không còn công tắc ở Quản lý mẫu in; công tắc cũ trong bản mẫu đã lưu bị bỏ qua khi đọc. Còn chỉnh được: mã bệnh nhân, cân nặng người lớn, đợt điều trị, ô người nhận thuốc, câu thời hạn mua thuốc (1 đến 5 ngày).
+- **Đơn N không in câu thời hạn mua thuốc**, vì loại này mua theo từng đợt (Đợt 3).
+- **Bản in bỏ "Loại đơn", "Mã cơ sở KCB", "Bác sĩ khám"** vì mẫu ở Phụ lục I đến III không có; cân nặng người lớn chưa đo thì ẩn dòng.
+
 ## 357 — Phạm vi gói Sản phụ khoa (26/12/2026, chủ dự án chốt 8 câu)
 
 Kế hoạch: `docs/product/obgyn-pack-plan.md`.

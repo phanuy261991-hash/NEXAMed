@@ -72,7 +72,7 @@ describe('HTTP e2e — mã đơn thuốc theo khuôn tuỳ chỉnh khi ký (#248
     const items = await http()
       .put(`/api/v1/encounters/${encounterId}/prescription-items`)
       .set(authed(doctorToken))
-      .send({ items: [{ drugId, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 1, durationDays: 3 }] });
+      .send({ items: [{ drugId, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 1, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 3 }] });
     expect(items.status).toBe(200);
     return encounterId;
   }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { findLongTermDisease, LONG_TERM_DISEASES } from './long-term-diseases';
 import { evaluatePrescriptionCompliance, hasPrescriptionResidence, type PrescriptionComplianceInput, type PrescriptionComplianceLine } from './prescription-compliance';
 
-const line = (over: Partial<PrescriptionComplianceLine> = {}): PrescriptionComplianceLine => ({ itemId: 'i1', drugName: 'Thuốc A', kind: 'C', durationDays: 7, ...over });
+const line = (over: Partial<PrescriptionComplianceLine> = {}): PrescriptionComplianceLine => ({ itemId: 'i1', drugName: 'Thuốc A', kind: 'C', durationDays: 7, hasRoute: true, hasUsageTiming: true, asNeeded: false, ...over });
 const check = (over: Partial<PrescriptionComplianceInput> = {}) =>
   evaluatePrescriptionCompliance({
     hasResidence: true, ageMonths: 400, weightGram: null, escortName: null, icd10Codes: ['K29.7'], stableConfirmed: false, termN: null, termH: null, licenseNo: '001/BYT', lines: [line()], ...over,
@@ -27,6 +27,13 @@ describe('findLongTermDisease (Phụ lục VII, TT 26/2025)', () => {
 
 describe('evaluatePrescriptionCompliance', () => {
   it('đơn đủ thông tin: không có mục nào', () => expect(check()).toEqual([]));
+
+  it('mỗi dòng phải có đường dùng và thời điểm dùng; dòng "Khi cần" dùng câu dặn thay thời điểm', () => {
+    const missing = { hasRoute: false, hasUsageTiming: false };
+    expect(codes({ lines: [line(missing)] })).toEqual(['ROUTE_MISSING', 'USAGE_TIMING_MISSING']);
+    expect(codes({ lines: [line({ ...missing, asNeeded: true })] })).toEqual(['ROUTE_MISSING']);
+    expect(codes({ lines: [line({ ...missing, kind: 'Y' })] })).toEqual(['ROUTE_MISSING', 'USAGE_TIMING_MISSING']);
+  });
 
   it('trả đủ mọi mục thiếu trong một lần', () => {
     expect(codes({ hasResidence: false, ageMonths: 34, licenseNo: ' ', lines: [line({ durationDays: null }), line({ itemId: 'i2', durationDays: 45 })] })).toEqual([

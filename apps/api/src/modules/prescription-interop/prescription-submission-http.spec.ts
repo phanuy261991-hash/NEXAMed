@@ -144,7 +144,7 @@ describe('HTTP e2e — Liên thông đơn thuốc: ô bổ sung, hàng chờ g�
     version: number;
     documents: { id: string; kind: string; nationalCode: string }[];
   }
-  const toItems = (drugIds: string[]) => drugIds.map((drugId) => ({ drugId, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 1, durationDays: 3 }));
+  const toItems = (drugIds: string[]) => drugIds.map((drugId) => ({ drugId, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 1, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 3 }));
 
   /** Đổi phạm vi của một quyền ở vai trò mặc định; trả hàm khôi phục. */
   async function narrowScope(roleName: string, module: string, action: string, dataScope: 'personal' | 'department') {

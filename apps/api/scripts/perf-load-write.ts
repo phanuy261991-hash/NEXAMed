@@ -251,7 +251,7 @@ async function main() {
     await pause();
 
     if (drugIds.length > 0) {
-      const items = await call(`/encounters/${encounterId}/prescription-items`, doc.token, { method: 'PUT', body: JSON.stringify({ items: [{ drugId: pick(drugIds), doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 1, durationDays: 3 }] }) });
+      const items = await call(`/encounters/${encounterId}/prescription-items`, doc.token, { method: 'PUT', body: JSON.stringify({ items: [{ drugId: pick(drugIds), doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 1, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 3 }] }) });
       if (!record(STEPS[8], items)) return false;
       await pause();
       if (!record(STEPS[9], await call(`/encounters/${encounterId}/prescription/sign`, doc.token, { method: 'POST', body: JSON.stringify({ version: num(items.json?.data?.version) }) }))) return false;

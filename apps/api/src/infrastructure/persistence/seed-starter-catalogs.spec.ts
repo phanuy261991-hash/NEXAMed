@@ -11,11 +11,14 @@ import { seedTenantStarterCatalogs } from './seed-starter-catalogs';
 describe('seedTenantStarterCatalogs — dữ liệu mẫu ban đầu', () => {
   let privileged: PrismaClient;
   let fixture: TwoTenantFixture;
+  /** Dòng danh mục fixture tạo sẵn cho mỗi tenant (đường dùng thuốc), không phải do hàm nạp dữ liệu mẫu. */
+  let fixtureRows: number;
 
   beforeAll(async () => {
     privileged = new PrismaClient({ datasources: { db: { url: process.env.MIGRATE_DATABASE_URL } } });
     await privileged.$connect();
     fixture = await createTwoTenantFixture(privileged, 'SeedStarter');
+    fixtureRows = await privileged.referenceCatalog.count({ where: { tenantId: fixture.tenantB.id } });
   });
 
   afterAll(async () => {
@@ -58,7 +61,7 @@ describe('seedTenantStarterCatalogs — dữ liệu mẫu ban đầu', () => {
     expect(expenseTypes.filter((t) => t.direction === 'INCOME').map((t) => t.name)).toEqual(['Thu khác']);
     expect(expenseTypes.filter((t) => t.direction === 'EXPENSE')).toHaveLength(7);
 
-    expect(await privileged.referenceCatalog.count({ where: { tenantId: fixture.tenantB.id } })).toBe(0);
+    expect(await privileged.referenceCatalog.count({ where: { tenantId: fixture.tenantB.id } })).toBe(fixtureRows);
   });
 
   it('chạy lại không tạo trùng và KHÔNG hồi sinh/ghi đè chỉnh sửa của công ty', async () => {

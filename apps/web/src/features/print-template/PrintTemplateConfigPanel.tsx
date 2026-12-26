@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Check as CheckIcon } from '@phosphor-icons/react';
 import type { MedicationGuideConfig, MedicineLabelConfig, PrescriptionInfoConfig, PrintDocumentType, PrintPaperInfo, PrintTemplateConfig, RecordFormConfig } from '@nexamed/shared';
 import { Button } from '../../shared/ui/Button';
+import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { SuffixField } from '../encounter/dose-controls';
 import { useAuthStore } from '../auth/auth.store';
 import { showBranchInfo } from '../branch/branch-visibility';
 import { Textarea } from '../../shared/ui/Textarea';
@@ -46,36 +48,18 @@ const MEDICATION_GUIDE_TOGGLES: { key: Exclude<keyof MedicationGuideConfig, 'dan
   { key: 'showDoctor', label: 'Tên bác sĩ' },
 ];
 
-/** Số lượng dưới 10 in hai chữ số trên đơn thuốc (#267) — mặc định BẬT. */
-const RX_QUANTITY_TOGGLE: RxToggle = {
-  key: 'padSmallQuantity',
-  label: 'In số lượng dưới 10 bằng hai chữ số',
-  hint: '05 Gói, 01 Hộp. Từ 10 trở lên giữ nguyên (12 Viên). Mặc định bật, giống toa mẫu.',
-};
 type MarginKey = keyof PrintTemplateConfig['margins'];
 
-type RxToggleKey = Exclude<keyof PrescriptionInfoConfig, 'nationalIdWhenMissing'>;
-interface RxToggle {
-  key: RxToggleKey;
-  label: string;
-  hint: string;
-  /** Nhãn loại đơn áp dụng (chỉ các mục riêng của đơn "N"/"H"). */
-  tag?: string;
-}
-/** Thông tin bệnh nhân in trên MỌI loại đơn thuốc (mockup "Mẫu in đơn thuốc" đã duyệt 20/10/2026, docs/DECISIONS.md #242). Họ tên, ngày sinh, giới tính, bác sĩ, chẩn đoán luôn in. */
-const RX_PATIENT_TOGGLES: RxToggle[] = [
-  { key: 'showPatientCode', label: 'Mã bệnh nhân', hint: 'Lấy từ hồ sơ bệnh nhân.' },
-  { key: 'showNationalId', label: 'Số CCCD của bệnh nhân', hint: 'Lấy từ hồ sơ (đã mã hoá, chỉ giải mã khi in và ghi nhật ký xem).' },
-  { key: 'showAddress', label: 'Địa chỉ liên hệ', hint: 'Địa chỉ trong hồ sơ.' },
-  { key: 'showPhone', label: 'Số điện thoại liên hệ', hint: 'Số điện thoại trong hồ sơ.' },
-  { key: 'showWeight', label: 'Cân nặng', hint: 'Lấy từ sinh hiệu của lượt khám; chưa đo thì in dòng chấm để viết tay.' },
-  { key: 'showGuardian', label: 'Người giám hộ (trẻ dưới 72 tháng)', hint: 'Họ tên, quan hệ lấy từ "Người thân" trong hồ sơ; số CCCD người giám hộ chưa lưu nên in dòng chấm. Chỉ hiện với trẻ dưới 72 tháng.' },
-];
-/** Mục riêng theo mẫu đơn "N"/"H" của Thông tư 52/2017/TT-BYT. */
-const RX_CONTROLLED_TOGGLES: RxToggle[] = [
-  { key: 'showCourse', label: 'Đợt: từ ngày … đến hết ngày …', hint: 'Chưa có dữ liệu nên in dòng chấm để viết tay.', tag: 'Đơn N' },
-  { key: 'showQuantityInWords', label: 'Số lượng viết bằng chữ', hint: 'Quy định bắt buộc với thuốc gây nghiện: "Sáu viên", chữ đầu viết hoa.', tag: 'Đơn N' },
-  { key: 'showReceiverBox', label: 'Ô người nhận thuốc', hint: 'Ký, ghi rõ họ tên và số CCCD/CMND của người nhận thuốc.', tag: 'Đơn N · H' },
+/** Mục bắt buộc trên đơn thuốc theo Thông tư 26/2025/TT-BYT: luôn in, chỉ hiện để người cấu hình biết. */
+const RX_REQUIRED = {
+  patient: [{ label: 'Nơi cư trú' }, { label: 'Số định danh, CCCD hoặc hộ chiếu', hint: 'Hồ sơ chưa có số thì tự ẩn' }, { label: 'Trẻ dưới 72 tháng: tháng tuổi, cân nặng, người đưa trẻ' }],
+  drug: [{ label: 'Đường dùng và thời điểm dùng' }, { label: 'Số 0 trước số lượng dưới 10' }, { label: 'Số lượng bằng chữ ở đơn “N”' }],
+  footer: [{ label: 'Dòng “Khám bệnh lại xin mang theo đơn này”' }, { label: 'Số điện thoại liên hệ' }],
+} satisfies Record<string, { label: string; hint?: string }[]>;
+/** Mục riêng theo mẫu đơn "N"/"H" (Phụ lục II, III). */
+const RX_CONTROLLED_TOGGLES: { key: 'showCourse' | 'showReceiverBox'; label: string }[] = [
+  { key: 'showCourse', label: 'Đợt: từ ngày, đến hết ngày (đơn “N”)' },
+  { key: 'showReceiverBox', label: 'Số giấy tờ của người nhận thuốc (đơn “N”, “H”)' },
 ];
 
 /**
@@ -115,18 +99,6 @@ function InsurancePrintRow({
           </select>
         </div>
       )}
-    </div>
-  );
-}
-
-function RxToggleRow({ toggle, checked, onChange }: { toggle: RxToggle; checked: boolean; onChange: (value: boolean) => void }) {
-  return (
-    <div className="border-b border-slate-100 py-2 first:pt-0 last:border-b-0 last:pb-0">
-      <div className="flex items-center justify-between gap-2">
-        <Check id={`pt-rx-${toggle.key}`} label={toggle.label} checked={checked} onChange={onChange} />
-        {toggle.tag && <span className="flex-shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">{toggle.tag}</span>}
-      </div>
-      <p className="ml-6 mt-0.5 text-[11px] leading-snug text-slate-500">{toggle.hint}</p>
     </div>
   );
 }
@@ -177,7 +149,7 @@ function Check({ id, label, checked, onChange, disabled }: { id: string; label: 
 /**
  * Một dòng của khối "Bộ hồ sơ của mỗi lượt khám" (#272): có `onChange` = ô tích chọn được; không có = phần LUÔN in (ô tích khoá, kèm nhãn "Luôn in").
  */
-function BundleRow({ id, label, hint, checked, onChange }: { id?: string; label: string; hint?: string; checked?: boolean; onChange?: (value: boolean) => void }) {
+function BundleRow({ id, label, hint, checked, onChange, fixedBadge }: { id?: string; label: string; hint?: string; checked?: boolean; onChange?: (value: boolean) => void; /** Nhãn thay cho "Luôn in". */ fixedBadge?: React.ReactNode }) {
   const fixed = onChange === undefined;
   return (
     <div className="flex items-start gap-2.5 border-b border-slate-100 py-2 last:border-b-0">
@@ -200,7 +172,36 @@ function BundleRow({ id, label, hint, checked, onChange }: { id?: string; label:
         )}
         {hint && <span className="block text-xs text-slate-500">{hint}</span>}
       </div>
-      {fixed && <span className="flex-none rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-500">Luôn in</span>}
+      {fixed && (fixedBadge ?? <span className="flex-none rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-500">Luôn in</span>)}
+    </div>
+  );
+}
+
+function RequiredRows({ rows }: { rows: { label: string; hint?: string }[] }) {
+  return rows.map((r) => <BundleRow key={r.label} label={r.label} hint={r.hint} fixedBadge={<StatusBadge tone="dark">Bắt buộc</StatusBadge>} />);
+}
+
+/** Số ngày nên mua thuốc (1–5): giữ chữ đang gõ, chỉ ghi vào cấu hình khi hợp lệ. */
+function PurchaseDaysInput({ value, onCommit }: { value: number; onCommit: (value: number) => void }) {
+  const [text, setText] = useState(String(value));
+  const valid = /^[1-5]$/.test(text);
+  return (
+    <div className="mt-3 w-36">
+      <SuffixField
+        id="pt-rx-purchaseWithinDays"
+        label="Số ngày"
+        value={text}
+        suffix="ngày"
+        suffixWidthClass="pr-14"
+        inputMode="numeric"
+        error={valid ? undefined : 'Từ 1 đến 5 ngày'}
+        onChange={(v) => {
+          setText(v);
+          if (/^[1-5]$/.test(v)) onCommit(Number(v));
+        }}
+        onBlur={() => setText(String(value))}
+      />
+      {valid && <p className="mt-1 text-xs text-slate-500">Từ 1 đến 5 ngày</p>}
     </div>
   );
 }
@@ -423,45 +424,28 @@ export function PrintTemplateConfigPanel({
 
       {rxInfo && (
         <>
-          <Block title="Thông tin bệnh nhân — mọi loại đơn">
-            {RX_PATIENT_TOGGLES.map((toggle) => (
-              <div key={toggle.key}>
-                <RxToggleRow toggle={toggle} checked={rxInfo[toggle.key]} onChange={(v) => setRxInfo({ [toggle.key]: v })} />
-                {toggle.key === 'showNationalId' && rxInfo.showNationalId && (
-                  <div className="mb-2 ml-6 flex flex-wrap items-center gap-2 text-[12px] text-slate-600">
-                    <label htmlFor="pt-rx-nationalIdWhenMissing">Khi bệnh nhân chưa có CCCD (vd. trẻ em):</label>
-                    <select
-                      id="pt-rx-nationalIdWhenMissing"
-                      value={rxInfo.nationalIdWhenMissing}
-                      onChange={(e) => setRxInfo({ nationalIdWhenMissing: e.target.value === 'dots' ? 'dots' : 'hide' })}
-                      className="rounded-md border border-slate-300 bg-white px-2 py-1 text-[12px] font-normal text-slate-800 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                    >
-                      <option value="hide">Ẩn cả dòng</option>
-                      <option value="dots">In dòng chấm để viết tay</option>
-                    </select>
-                  </div>
-                )}
-                {toggle.key === 'showNationalId' && hasInsuranceRow && (
-                  <div className="border-b border-slate-100 py-2">
-                    <InsurancePrintRow idPrefix="pt-insurance" value={insurancePrint} onChange={setInsurancePrint} enabled={insuranceEnabled} />
-                  </div>
-                )}
+          <Block title="Thông tin bệnh nhân">
+            <RequiredRows rows={RX_REQUIRED.patient} />
+            <BundleRow id="pt-rx-showPatientCode" label="Mã bệnh nhân" checked={rxInfo.showPatientCode} onChange={(v) => setRxInfo({ showPatientCode: v })} />
+            <BundleRow id="pt-rx-showWeight" label="Cân nặng người lớn" checked={rxInfo.showWeight} onChange={(v) => setRxInfo({ showWeight: v })} />
+            {hasInsuranceRow && (
+              <div className="pt-2">
+                <InsurancePrintRow idPrefix="pt-insurance" value={insurancePrint} onChange={setInsurancePrint} enabled={insuranceEnabled} />
               </div>
+            )}
+          </Block>
+          <Block title="Thuốc">
+            <RequiredRows rows={RX_REQUIRED.drug} />
+          </Block>
+          <Block title="Cuối đơn">
+            <RequiredRows rows={RX_REQUIRED.footer} />
+            {RX_CONTROLLED_TOGGLES.map((t) => (
+              <BundleRow key={t.key} id={`pt-rx-${t.key}`} label={t.label} checked={rxInfo[t.key]} onChange={(v) => setRxInfo({ [t.key]: v })} />
             ))}
+            <BundleRow id="pt-rx-showPurchaseAdvice" label="Khuyến cáo thời hạn mua thuốc" checked={rxInfo.showPurchaseAdvice} onChange={(v) => setRxInfo({ showPurchaseAdvice: v })} />
+            {rxInfo.showPurchaseAdvice && <PurchaseDaysInput value={rxInfo.purchaseWithinDays} onCommit={(purchaseWithinDays) => setRxInfo({ purchaseWithinDays })} />}
           </Block>
-
-          <Block title="Mục riêng của đơn “N” và “H”">
-            {RX_CONTROLLED_TOGGLES.map((toggle) => (
-              <RxToggleRow key={toggle.key} toggle={toggle} checked={rxInfo[toggle.key]} onChange={(v) => setRxInfo({ [toggle.key]: v })} />
-            ))}
-            <p className="mt-2 text-[11px] leading-snug text-slate-500">
-              <span className="font-semibold text-slate-700">Số bản:</span> đơn “N” và “H” theo quy định in 03 bản. Mục “Số liên” ở phần Cuối trang vẫn do phòng khám chọn; không tự đổi.
-            </p>
-          </Block>
-          <Block title="Số lượng thuốc">
-            <RxToggleRow toggle={RX_QUANTITY_TOGGLE} checked={rxInfo.padSmallQuantity} onChange={(v) => setRxInfo({ padSmallQuantity: v })} />
-          </Block>
-          <p className="px-1 text-[11px] leading-snug text-slate-400">Tiêu đề đơn “N” và “H” được cố định theo mẫu, bản mẫu in không đổi được.</p>
+          <p className="px-1 text-xs text-slate-500">Mục bắt buộc theo Thông tư 26/2025/TT-BYT nên không tắt được.</p>
         </>
       )}
 

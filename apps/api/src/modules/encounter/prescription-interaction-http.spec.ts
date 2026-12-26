@@ -90,7 +90,7 @@ describe('HTTP e2e — kiểm tương tác thuốc khi kê đơn', () => {
     return encounterId;
   }
 
-  const line = (drugId: string) => ({ drugId, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 3 });
+  const line = (drugId: string) => ({ drugId, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 3 });
   const putItems = (encounterId: string, drugIds: string[]) => http().put(`/api/v1/encounters/${encounterId}/prescription-items`).set(authed(doctorToken)).send({ items: drugIds.map(line) });
   const warningsOf = (res: request.Response): Warning[] => (res.body.data.warnings as Warning[]).filter((w) => w.kind === 'interaction');
   const sign = (encounterId: string, version: number) => http().post(`/api/v1/encounters/${encounterId}/prescription/sign`).set(authed(doctorToken)).send({ version });

@@ -435,26 +435,22 @@ describe('HTTP e2e — /api/v1/print-templates', () => {
     expect(options.find((o) => o.paperSize === 'LABEL_50X30')!.config.medicineLabel).toEqual({ showClinic: false, showDate: false, showLot: false });
   });
 
-  it('Đơn thuốc (#267): ô "số lượng dưới 10 in hai chữ số" mặc định BẬT, tắt được và lưu lại', async () => {
+  it('Đơn thuốc (#356): bản mẫu cũ gửi công tắc của mục bắt buộc thì bị bỏ, thiếu khuyến cáo mua thuốc thì coi như bật 5 ngày; tắt được và lưu lại', async () => {
     const builtin = (await list(adminToken)).find((i) => i.documentType === 'PRESCRIPTION')!;
-    expect(builtin.config.prescriptionInfo?.padSmallQuantity).toBe(true);
-
-    // Cấu hình lưu từ bản cũ (chưa có trường) vẫn đọc được và coi như BẬT.
-    const legacyInfo: Record<string, unknown> = { ...builtin.config.prescriptionInfo };
-    delete legacyInfo.padSmallQuantity;
+    const legacyInfo = { showPatientCode: true, showNationalId: false, nationalIdWhenMissing: 'dots', showAddress: false, showPhone: false, showWeight: true, showGuardian: false, showCourse: true, showQuantityInWords: false, showReceiverBox: true, padSmallQuantity: false };
     const legacy = await request(app.getHttpServer())
       .post(API)
       .set(authed(adminToken))
       .send({ documentType: 'PRESCRIPTION', name: 'Đơn thuốc A5 (bản cũ)', paperSize: 'A5', config: { ...builtin.config, prescriptionInfo: legacyInfo } });
     expect(legacy.status).toBe(200);
-    expect(legacy.body.data.config.prescriptionInfo.padSmallQuantity).toBe(true);
+    expect(legacy.body.data.config.prescriptionInfo).toEqual({ showPatientCode: true, showWeight: true, showCourse: true, showReceiverBox: true, showPurchaseAdvice: true, purchaseWithinDays: 5 });
 
     const off = await request(app.getHttpServer())
       .patch(`${API}/${legacy.body.data.id}`)
       .set(authed(adminToken))
-      .send({ version: legacy.body.data.version, config: { ...legacy.body.data.config, prescriptionInfo: { ...legacy.body.data.config.prescriptionInfo, padSmallQuantity: false } } });
+      .send({ version: legacy.body.data.version, config: { ...legacy.body.data.config, prescriptionInfo: { ...legacy.body.data.config.prescriptionInfo, showPurchaseAdvice: false } } });
     expect(off.status).toBe(200);
-    expect(off.body.data.config.prescriptionInfo.padSmallQuantity).toBe(false);
+    expect(off.body.data.config.prescriptionInfo.showPurchaseAdvice).toBe(false);
   });
 
   it('Bệnh án (#272): khối "Bộ hồ sơ khi in một lượt khám" mặc định kèm hết, tắt được, lưu và đọc lại đúng ở cả danh sách lẫn resolved; chứng từ khác không có khối', async () => {

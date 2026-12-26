@@ -1,6 +1,6 @@
 # Kê đơn theo Thông tư 26/2025/TT-BYT: rà soát và kế hoạch
 
-Rà ngày 26/12/2026 bằng cách đọc mã nguồn. **Trạng thái: mockup Đợt 1 và 2 đã duyệt (https://claude.ai/artifact/RYVNCMNdsVJbeMc8LDHMXe), Đợt 1 xong, tới Đợt 2. Tiến độ ở mục 5.**
+Rà ngày 26/12/2026 bằng cách đọc mã nguồn. **Trạng thái: mockup Đợt 1 và 2 đã duyệt (https://claude.ai/artifact/RYVNCMNdsVJbeMc8LDHMXe), Đợt 1 và 2 xong, tới Đợt 3. Tiến độ ở mục 5.**
 
 Căn cứ: nguyên văn Thông tư 26/2025/TT-BYT (30/06/2025, hiệu lực 01/07/2025, thay các Thông tư 52/2017, 18/2018, 04/2022, 27/2021), bản PDF ở https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/7/26-byt.pdf, và bản đặc tả chủ dự án gửi. Hai nguồn khác nhau thì theo Thông tư.
 
@@ -96,6 +96,17 @@ Chốt thêm khi xem mockup (26/12/2026; đây là trả lời câu hỏi, mocku
 12. Mockup Đợt 1 và 2 **đã duyệt** (26/12/2026). Làm xong thì ghi vào `docs/SO-DO-CHUC-NANG.md` một đoạn các thông tư, quy định phần mềm đã đáp ứng.
 13. **Đơn mẫu lưu luôn đường dùng và thời điểm dùng** của từng thuốc (ngoài mockup, chốt 26/12/2026), để áp đơn mẫu không phải chọn lại.
 14. Thứ tự tên của thuốc một hoạt chất **tách theo nơi dùng** (chốt 26/12/2026): đơn in, bệnh án, gói gửi cổng ghi "paracetamol (Panadol) 500mg" (Điều 6 khoản 5a chỉ cho thứ tự này); nhãn thuốc và phiếu hướng dẫn cho người bệnh ghi "Panadol (paracetamol) 500mg"; ô tìm, chọn thuốc giữ tên thương mại.
+
+Chốt cho Đợt 3 (26/12/2026, mockup chờ duyệt: https://claude.ai/artifact/VPzm9ZafYrqsG21X8458Er):
+
+15. Đơn N "Dài ngày" (tối đa 30 ngày, 3 đợt, mỗi đợt tối đa 10 ngày) **chỉ khi có chẩn đoán ung thư**; chẩn đoán khác thì chặn ký, tối đa 7 ngày.
+16. **Mỗi đơn N một bản cam kết** (Phụ lục IV); chưa có thì chưa ký được đơn.
+17. Công tắc "Được kê đơn N" mặc định tắt; khi nâng cấp **tự bật cho phòng khám từng ký đơn có thuốc gây nghiện**, và đưa người đã ký các đơn đó vào danh sách được kê để không bị chặn đột ngột.
+18. **Chỉ người trong danh sách** mới kê được đơn N; danh sách này dùng để in danh sách chữ ký mẫu (Điều 7 khoản 4).
+19. Phát đợt 2, 3 ngoài khoảng 1 đến 3 ngày trước ngày bắt đầu: **cho phát, bắt ghi lý do**.
+20. Họ tên và số giấy tờ của người nhận thuốc **chỉ bắt buộc với đơn N**.
+21. Thuốc N, H nhận lại ghi vào **sổ riêng ngoài tồn kho**, trạng thái Chờ huỷ hoặc Đã huỷ.
+22. Người bệnh ung thư nằm tại nhà (Điều 8 khoản 2, Phụ lục V): **không làm**, vì chỉ dành cho cơ sở có giường điều trị nội trú.
 
 ## 5. Tiến độ Đợt 1
 

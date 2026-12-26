@@ -18,6 +18,8 @@ import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { ModalHeader } from '../../shared/ui/ModalHeader';
 import { DrugPicker } from '../encounter/DrugPicker';
 import { LineInput } from '../encounter/PrescriptionPanel';
+import { DoseUsageFields } from '../encounter/DoseUsageFields';
+import { toxicLinesFirst } from '../encounter/prescription-draft-lines';
 import { DoseLineEditor, DoseLinePreview, lineDoseRequest, lineHasDose, singleDoseText, type DoseLineState } from '../encounter/DoseLineEditor';
 import { appendSentence } from '../../shared/format/append-sentence';
 import { useCreatePrescriptionTemplateMutation, usePrescriptionTemplatesQuery, useUpdatePrescriptionTemplateMutation } from './prescription-template.queries';
@@ -48,7 +50,10 @@ function itemToDraft(item: PrescriptionTemplateItem): TemplateDraftLine {
     singleDose: singleDoseText(item.singleDose),
     quantity: item.doseMode === 'AS_NEEDED' ? String(item.quantity) : '',
     instruction: item.instruction ?? '',
+    routeCode: item.routeCode ?? '',
+    usageTiming: item.usageTiming,
     isSplittable: true,
+    isToxic: item.isToxic,
   };
 }
 
@@ -339,9 +344,14 @@ function PrescriptionTemplateFormDialog({
                 onCommit={(patch) => updateLine(line.key, withoutDrugId(patch))}
                 onAppendInstruction={(sentence) => setLines((prev) => prev.map((l) => (l.key === line.key ? { ...l, instruction: appendSentence(l.instruction, sentence) } : l)))}
               />
-              <div className="mt-2">
-                <LineInput label="Hướng dẫn dùng" underline value={line.instruction} onChange={(v) => updateLine(line.key, { instruction: v })} />
-              </div>
+              <DoseUsageFields
+                idPrefix={`tpl-dose-${line.key}`}
+                line={line}
+                canEdit
+                timingRequired={false}
+                onPatch={(patch) => updateLine(line.key, withoutDrugId(patch))}
+                onCommit={(patch) => updateLine(line.key, withoutDrugId(patch))}
+              />
               <DoseLinePreview line={line} />
             </div>
           ))}
@@ -349,7 +359,7 @@ function PrescriptionTemplateFormDialog({
             excludeDrugIds={lines.map((l) => l.drugId)}
             disableFreeText
             onSelect={(drug) =>
-              setLines((prev) => [
+              setLines((prev) => toxicLinesFirst([
                 ...prev,
                 {
                   key: makeDraftId(),
@@ -365,9 +375,12 @@ function PrescriptionTemplateFormDialog({
                   singleDose: '',
                   quantity: '',
                   instruction: '',
+                  routeCode: '',
+                  usageTiming: null,
                   isSplittable: drug.isSplittable,
+                  isToxic: drug.isToxic,
                 },
-              ])
+              ]))
             }
             onAddFreeText={() => {}}
           />

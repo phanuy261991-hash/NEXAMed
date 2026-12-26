@@ -361,7 +361,7 @@ describe('HTTP e2e — Hồ sơ bệnh án: Số lưu trữ + Tóm tắt/Tình t
         data: { tenantId: fixture.tenantA.id, code: `DRG-${randomUUID().slice(0, 8)}`, name: drugName, baseUnitCode: 'VIEN', activeIngredient: 'Hoạt chất thử', createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR },
       });
       await addPrimaryDiagnosis(id);
-      const saved = await http().put(`/api/v1/encounters/${id}/prescription-items`).set(authed(doctorToken)).send({ items: [{ drugId: drug.id, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 1, durationDays: 7 }] });
+      const saved = await http().put(`/api/v1/encounters/${id}/prescription-items`).set(authed(doctorToken)).send({ items: [{ drugId: drug.id, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 1, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 7 }] });
       expect(saved.status, JSON.stringify(saved.body)).toBe(200);
       const signed = await http().post(`/api/v1/encounters/${id}/prescription/sign`).set(authed(doctorToken)).send({ version: saved.body.data.version });
       expect(signed.status, JSON.stringify(signed.body)).toBe(200);
@@ -425,7 +425,7 @@ describe('HTTP e2e — Hồ sơ bệnh án: Số lưu trữ + Tóm tắt/Tình t
       const { id } = await prepareEncounter();
       await saveNote(id, baseNote());
       await addPrimaryDiagnosis(id);
-      const saved = await http().put(`/api/v1/encounters/${id}/prescription-items`).set(authed(doctorToken)).send({ items: [{ drugId: drug.id, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 1, durationDays: 7 }] });
+      const saved = await http().put(`/api/v1/encounters/${id}/prescription-items`).set(authed(doctorToken)).send({ items: [{ drugId: drug.id, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 1, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 7 }] });
       expect(saved.status, JSON.stringify(saved.body)).toBe(200);
       await complete(id);
       const capture = captureHtml();
@@ -440,7 +440,7 @@ describe('HTTP e2e — Hồ sơ bệnh án: Số lưu trữ + Tóm tắt/Tình t
       const sameEncounter = await prepareEncounter();
       await saveNote(sameEncounter.id, baseNote());
       await addPrimaryDiagnosis(sameEncounter.id);
-      const saved2 = await http().put(`/api/v1/encounters/${sameEncounter.id}/prescription-items`).set(authed(doctorToken)).send({ items: [{ drugId: drug.id, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 1, durationDays: 7 }] });
+      const saved2 = await http().put(`/api/v1/encounters/${sameEncounter.id}/prescription-items`).set(authed(doctorToken)).send({ items: [{ drugId: drug.id, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 1, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 7 }] });
       expect(saved2.status, JSON.stringify(saved2.body)).toBe(200);
       const signed = await http().post(`/api/v1/encounters/${sameEncounter.id}/prescription/sign`).set(authed(doctorToken)).send({ version: saved2.body.data.version });
       expect(signed.status, JSON.stringify(signed.body)).toBe(200);

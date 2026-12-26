@@ -7,6 +7,8 @@ import {
   durationExceededText,
   durationIssueOfLine,
   durationMissingOfLine,
+  lineFieldsToFix,
+  routeMissingOfLine,
   openIssuesAfter,
   parseWeightGram,
   type PrescriptionLegalState,
@@ -62,4 +64,12 @@ it('openIssuesAfter bỏ mục đã bổ sung trong hộp Sửa đơn, giữ m�
   const none: PrescriptionLegalState = { escortName: null, escortRelation: null, stableConfirmed: false, treatmentTermN: null, treatmentTermH: null };
   expect(openIssuesAfter(issues, none)).toHaveLength(5);
   expect(openIssuesAfter(issues, { ...none, escortName: 'Lan', stableConfirmed: true, treatmentTermN: 'ACUTE' }).map((i) => [i.code, i.kind])).toEqual([['RESIDENCE_MISSING', null], ['TREATMENT_TERM_MISSING', 'H']]);
+});
+
+it('thiếu đường dùng, thời điểm dùng: báo theo thuốc và dẫn tới đúng ô', () => {
+  const issues = [issue({ code: 'ROUTE_MISSING', drugName: 'A' }), issue({ code: 'USAGE_TIMING_MISSING', drugName: 'A' })];
+  expect(blockingRows(issues).map((r) => [r.title, r.reason, r.target])).toEqual([['A', 'chưa chọn đường dùng', 'LINE'], ['A', 'chưa chọn thời điểm dùng', 'LINE']]);
+  expect([routeMissingOfLine(issues, 'A'), routeMissingOfLine(issues, 'B'), routeMissingOfLine(undefined, 'A')]).toEqual([true, false, false]);
+  expect(issues.map((i) => lineFieldsToFix(i.code))).toEqual([['route'], ['timing']]);
+  expect(lineFieldsToFix('DURATION_MISSING')).toEqual(['max-days', 'days']);
 });

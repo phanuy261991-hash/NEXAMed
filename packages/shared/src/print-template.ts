@@ -121,40 +121,31 @@ export const PRINT_MONEY_DOCUMENT_TYPES: PrintDocumentType[] = ['INVOICE', 'WALL
 
 const marginMm = z.number().int().min(0).max(40);
 
-/** Công tắc thông tin in trên đơn thuốc (mockup đã duyệt 20/10/2026, docs/DECISIONS.md #242). */
+/**
+ * Mục TUỲ CHỌN trên đơn thuốc in (docs/DECISIONS.md #242, #356). Nơi cư trú, số giấy tờ, thông tin trẻ dưới 72 tháng, đường dùng, số lượng hai chữ số, số lượng bằng chữ, số điện thoại
+ * là mục bắt buộc của Thông tư 26/2025/TT-BYT nên luôn in, không có công tắc; công tắc cũ còn trong bản mẫu đã lưu bị bỏ khi đọc.
+ */
 export const prescriptionInfoConfigSchema = z.object({
   showPatientCode: z.boolean(),
-  showNationalId: z.boolean(),
-  /** Bệnh nhân chưa có CCCD (vd. trẻ em): `hide` = ẩn cả dòng, `dots` = in dòng chấm để viết tay. */
-  nationalIdWhenMissing: z.enum(['hide', 'dots']),
-  showAddress: z.boolean(),
-  showPhone: z.boolean(),
+  /** Cân nặng người từ 72 tháng tuổi trở lên; trẻ nhỏ hơn luôn in. */
   showWeight: z.boolean(),
-  /** Người giám hộ — chỉ in cho trẻ dưới 72 tháng tuổi. */
-  showGuardian: z.boolean(),
   /** Đợt "từ ngày … đến hết ngày …" — chỉ đơn "N". */
   showCourse: z.boolean(),
-  /** Số lượng viết bằng chữ — chỉ đơn "N" (Thông tư 52/2017, điều 6). */
-  showQuantityInWords: z.boolean(),
-  /** Ô người nhận thuốc (ký, họ tên, số CCCD) — đơn "N" và "H". */
+  /** Dòng số giấy tờ của người nhận thuốc — đơn "N" và "H". */
   showReceiverBox: z.boolean(),
-  /** Số lượng dưới 10 in hai chữ số ("05 Gói", "01 Hộp") như toa mẫu — mặc định BẬT (docs/DECISIONS.md #267); bản mẫu lưu trước đó chưa có trường này = bật. */
-  padSmallQuantity: z.boolean().default(true),
+  /** "Nên mua thuốc trong 05 ngày kể từ ngày kê đơn." Bản mẫu lưu trước đó chưa có hai trường này = bật, 5 ngày. */
+  showPurchaseAdvice: z.boolean().default(true),
+  purchaseWithinDays: z.number().int().min(1).max(5).default(5),
 });
 export type PrescriptionInfoConfig = z.infer<typeof prescriptionInfoConfigSchema>;
 
 export const DEFAULT_PRESCRIPTION_INFO_CONFIG: PrescriptionInfoConfig = {
   showPatientCode: true,
-  showNationalId: true,
-  nationalIdWhenMissing: 'hide',
-  showAddress: true,
-  showPhone: true,
   showWeight: true,
-  showGuardian: true,
   showCourse: true,
-  showQuantityInWords: true,
   showReceiverBox: true,
-  padSmallQuantity: true,
+  showPurchaseAdvice: true,
+  purchaseWithinDays: 5,
 };
 
 /**
@@ -244,7 +235,7 @@ export const printTemplateConfigSchema = z.object({
   medicineLabel: medicineLabelConfigSchema.optional(),
   /** Nội dung phiếu hướng dẫn dùng thuốc (chỉ chứng từ MEDICATION_GUIDE, #351). Vắng = mặc định (xem `withDefaultMedicationGuideOptions`). */
   medicationGuide: medicationGuideConfigSchema.optional(),
-  /** Thông tin in THÊM trên đơn thuốc (chỉ chứng từ PRESCRIPTION, #242): thông tin bệnh nhân dùng chung mọi loại đơn + các mục riêng của đơn "N"/"H" (Thông tư 52/2017). Vắng = bật hết (xem `withDefaultPrescriptionInfo`). Họ tên, ngày sinh, giới tính, bác sĩ, chẩn đoán luôn in nên không có công tắc. */
+  /** Thông tin in THÊM trên đơn thuốc (chỉ chứng từ PRESCRIPTION, #242): thông tin bệnh nhân dùng chung mọi loại đơn + các mục riêng của đơn "N"/"H" (Thông tư 26/2025). Vắng = bật hết (xem `withDefaultPrescriptionInfo`). Họ tên, ngày sinh, giới tính, bác sĩ, chẩn đoán luôn in nên không có công tắc. */
   prescriptionInfo: prescriptionInfoConfigSchema.optional(),
   /** Dòng "Số thẻ BHYT" (S2-04, #243) — chỉ chứng từ ở `INSURANCE_PRINT_DOCUMENT_TYPES`. Vắng = tắt (xem `withDefaultInsuranceOptions`). */
   insurance: insurancePrintConfigSchema.optional(),
@@ -288,7 +279,8 @@ export function withDefaultPrescriptionInfo(documentType: PrintDocumentType, con
     void _dropped;
     return rest;
   }
-  return { ...config, prescriptionInfo: config.prescriptionInfo ?? { ...DEFAULT_PRESCRIPTION_INFO_CONFIG } };
+  // Bản mẫu lưu trước Thông tư 26/2025 còn công tắc đã bỏ và thiếu trường mới: đọc qua schema để ra đúng dạng hiện tại.
+  return { ...config, prescriptionInfo: prescriptionInfoConfigSchema.parse({ ...DEFAULT_PRESCRIPTION_INFO_CONFIG, ...config.prescriptionInfo }) };
 }
 
 /** Điền khối `insurance` mặc định (TẮT) cho chứng từ có dòng BHYT nếu CHƯA có, và bỏ khối này ở chứng từ khác — để web chỉ đọc `config.insurance`. */

@@ -91,6 +91,7 @@ import {
   evaluatePrescriptionCompliance,
   findLongTermDisease,
   hasPrescriptionResidence,
+  toxicFirst,
   MAX_DAYS_DEFAULT,
   PrescriptionNotCompliantError,
   type PrescriptionTreatmentTerm,
@@ -99,7 +100,7 @@ import {
   PrescriptionInteractionReasonRequiredError,
   type InteractionDrugLine,
 } from '@nexamed/core';
-import { FAMILY_RELATION_LABELS, TREATMENT_DIRECTION_LABELS, type PrescriptionKind, areItemDosesOnDrugGrid, calculateAgeMonths, calculateAgeYears, formatPatientDose, formatPrescriptionDose, hasFractionalPrescriptionDose, isPrescriptionDoseComplete, resolvePrescriptionItemDose } from '@nexamed/shared';
+import { FAMILY_RELATION_LABELS, TREATMENT_DIRECTION_LABELS, type PrescriptionKind, areItemDosesOnDrugGrid, calculateAgeMonths, calculateAgeYears, formatDrugUsage, formatPatientDose, formatPrescriptionDose, hasFractionalPrescriptionDose, isPrescriptionDoseComplete, resolvePrescriptionItemDose } from '@nexamed/shared';
 import type {
   AmendClinicalNoteRequest,
   AmendDiagnosesRequest,
@@ -159,7 +160,7 @@ import { EncounterRepository } from './encounter.repository';
 import { DiagnosisRepository, type DiagnosisWithIcd10Name } from './diagnosis.repository';
 import { ClinicalNoteRepository } from './clinical-note.repository';
 import { TreatmentPlanRepository, dbDateToDateString } from './treatment-plan.repository';
-import { PrescriptionRepository, type DrugDoseConfig, type PrescriptionLegalFields, type PrescriptionWithItems } from './prescription.repository';
+import { PrescriptionRepository, type CreatePrescriptionItemData, type DrugDoseConfig, type PrescriptionLegalFields, type PrescriptionWithItems } from './prescription.repository';
 import { appendPdfDocuments, loadPdfDocuments } from '../../common/pdf-merge';
 import { toEncounterSummary } from './encounter.mapper';
 import { PatientAllergenRepository } from '../patient/patient-allergen.repository';
@@ -1057,17 +1058,17 @@ export class EncounterService {
   }
 
   private toMedicalRecordRxItems(
-    row: { items: Array<Parameters<typeof formatPrescriptionDose>[0] & { drugName: string; durationDays: number | null; quantity: number; unitCode: string | null; instruction: string | null }> } | undefined,
+    row: { items: Array<Parameters<typeof formatPrescriptionDose>[0] & { printName: string; durationDays: number | null; quantity: number; unitCode: string | null } & Parameters<typeof formatDrugUsage>[0]> } | undefined,
     unitNames: Map<string, string>,
   ): EncounterMedicalRecordDocument['prescriptionItems'] {
     return (row?.items ?? []).map((i) => ({
-      drugName: i.drugName,
+      drugName: i.printName,
       doseSummary: formatPatientDose({ ...i, unitName: i.unitCode ? (unitNames.get(i.unitCode) ?? null) : null }),
       durationDays: i.durationDays,
       asNeeded: i.doseMode === 'AS_NEEDED',
       quantity: i.quantity,
       unitCode: i.unitCode ? (unitNames.get(i.unitCode) ?? i.unitCode) : null,
-      instruction: i.instruction,
+      instruction: formatDrugUsage(i) || null,
     }));
   }
 
@@ -1720,7 +1721,7 @@ export class EncounterService {
 
       const doseConfigs = await this.prescriptionRepository.findDrugDoseConfigs(tx, tenantId, realDrugIds);
       this.assertDrugsPrescribable(doseConfigs);
-      await this.prescriptionRepository.replaceItems(tx, tenantId, active.id, actorId, dto.items.map((item) => this.toCreateItemData(item, doseConfigs)));
+      await this.prescriptionRepository.replaceItems(tx, tenantId, active.id, actorId, await this.toCreateItems(tx, tenantId, dto.items, doseConfigs));
       // "Lời dặn của bác sĩ" riêng của đơn (#241) — không gửi = giữ nguyên, '' = xoá.
       // Chỉ ghi khi nội dung ĐỔI THẬT — lưu nháp lặp lại không làm nhảy `version` của đơn (ký/bỏ qua cảnh báo đang dùng version đã đọc).
       if (dto.doctorAdvice !== undefined) {
@@ -2058,6 +2059,7 @@ export class EncounterService {
           }
         }
       }
+      await this.prescriptionRepository.snapshotPrintNames(tx, tenantId, actorId, active.items);
       const count = await this.prescriptionRepository.sign(tx, tenantId, active.id, dto.version, actorId, signature.signedAt, signature.signedBy, prescriptionNo);
       if (count === 0) {
         throw new ConcurrentModificationError();
@@ -2193,15 +2195,16 @@ export class EncounterService {
       });
       const amendDoseConfigs = await this.prescriptionRepository.findDrugDoseConfigs(tx, tenantId, [...new Set(dto.items.map((i) => i.drugId).filter((v): v is string => v !== undefined))]);
       this.assertDrugsPrescribable(amendDoseConfigs);
-      await this.prescriptionRepository.createItems(tx, tenantId, created.id, actorId, dto.items.map((item) => this.toCreateItemData(item, amendDoseConfigs)));
+      await this.prescriptionRepository.createItems(tx, tenantId, created.id, actorId, await this.toCreateItems(tx, tenantId, dto.items, amendDoseConfigs));
+      const fresh = await this.prescriptionRepository.findById(tx, tenantId, created.id);
+      if (!fresh) {
+        throw new NotFoundException();
+      }
+      await this.prescriptionRepository.snapshotPrintNames(tx, tenantId, actorId, fresh.items);
       // Đơn gốc đã có mã chuẩn (ký lúc chế độ chuẩn bật): đơn pháp lý cùng loại GIỮ mã cũ, loại mới nhận mã mới, loại bị bỏ hết thì mã đó không dùng lại (#242).
       // Đơn gốc ký TRƯỚC ngày bật chế độ chuẩn (không có mã chuẩn) thì đính chính cũng không cấp mã chuẩn (không hồi tố).
       if (active.documents.length > 0) {
         await this.prescriptionRepository.supersedeDocuments(tx, tenantId, active.id, actorId);
-        const fresh = await this.prescriptionRepository.findById(tx, tenantId, created.id);
-        if (!fresh) {
-          throw new NotFoundException();
-        }
         const reuse = new Map<string, string>(active.documents.map((d) => [d.kind, d.nationalCode]));
         const reissued = await this.issuePrescriptionDocuments(tx, tenantId, actorId, created.id, fresh.items, kindCtx.mapping, facilityCode ?? active.documents[0]!.nationalCode.slice(0, 5), reuse);
         // Hàng chờ gửi: đơn pháp lý giữ mã nhưng là dòng mới → trỏ sang đơn mới; đã gửi rồi thì thành "Đính chính, chưa gửi"; loại mới xuất hiện thì xếp hàng (nếu đang bật liên thông).
@@ -2272,7 +2275,7 @@ export class EncounterService {
    * `quantity` của kiểu "Theo buổi" LUÔN do backend tính (docs/DECISIONS.md #196) = Sáng/Trưa/Chiều/Tối × Số ngày, theo đơn vị nhỏ nhất của thuốc (thuốc tính liều bằng ml thì chia cho dung tích mỗi Hộp
    * rồi làm tròn lên). Kiểu "Khi cần" lấy số lượng bác sĩ nhập. Kiểu kê + đơn vị liều chốt theo cấu hình thuốc hiện tại và CHỤP vào dòng (#267) — `resolvePrescriptionItemDose`.
    */
-  private toCreateItemData(item: SavePrescriptionItemsRequest['items'][number], doseConfigs: Map<string, DrugDoseConfig>) {
+  private toCreateItemData(item: SavePrescriptionItemsRequest['items'][number], doseConfigs: Map<string, DrugDoseConfig>, routeNames: Map<string, string>, sortOrder: number): CreatePrescriptionItemData {
     const config = item.drugId !== undefined ? (doseConfigs.get(item.drugId) ?? null) : null;
     // Lưới liều theo bước của thuốc (#334): thuốc không đặt bước 0,1 chỉ nhận bội của ¼ như trước; dòng tự do cũng chỉ ¼.
     if (!areItemDosesOnDrugGrid(item, config?.doseStep)) {
@@ -2283,6 +2286,9 @@ export class EncounterService {
       // Chỉ xảy ra khi thuốc tính liều bằng ml cấu hình "Theo buổi" mà khách gửi dòng "Khi cần" (bỏ số ngày) — không tự bịa số ngày.
       throw new BadRequestException('Thuốc này kê theo buổi nên cần nhập số ngày dùng.');
     }
+    // Mã khai ở thuốc nhưng đã mất khỏi danh mục thì để trống, bước ký báo thiếu.
+    const wanted = item.routeCode ?? config?.routeCode ?? null;
+    const routeCode = wanted !== null && routeNames.has(wanted) ? wanted : null;
     return {
       drugId: item.drugId ?? null,
       freeTextDrugName: item.freeTextDrugName ?? null,
@@ -2297,7 +2303,23 @@ export class EncounterService {
       dosePerBaseUnit: dose.dosePerBaseUnit,
       quantity: dose.quantity,
       instruction: item.instruction ?? null,
+      routeCode,
+      routeName: routeCode === null ? null : (routeNames.get(routeCode) ?? null),
+      usageTiming: item.usageTiming ?? null,
+      sortOrder,
     };
+  }
+
+  /** Dòng đơn sắp ghi: thuốc độc lên đầu, đường dùng không gửi thì lấy ở danh mục thuốc, tên đường dùng chụp luôn vào dòng (TT 26/2025). */
+  private async toCreateItems(tx: Prisma.TransactionClient, tenantId: string, items: SavePrescriptionItemsRequest['items'], doseConfigs: Map<string, DrugDoseConfig>): Promise<CreatePrescriptionItemData[]> {
+    const configOf = (item: (typeof items)[number]) => (item.drugId === undefined ? undefined : doseConfigs.get(item.drugId));
+    const codes = [...new Set(items.flatMap((i) => [i.routeCode, configOf(i)?.routeCode]).filter((c): c is string => c !== undefined && c !== null))];
+    const routeNames = await this.prescriptionRepository.findRouteNames(tx, tenantId, codes);
+    // Mã đã mất khỏi danh mục nhưng trùng đường dùng khai ở thuốc (đơn mẫu cũ): coi như chưa chọn, bước ký báo thiếu.
+    if (items.some((i) => i.routeCode !== undefined && !routeNames.has(i.routeCode) && i.routeCode !== configOf(i)?.routeCode)) {
+      throw new BadRequestException('Đường dùng đã chọn không có trong danh mục.');
+    }
+    return toxicFirst(items, (i) => configOf(i)?.isToxic ?? false).map((item, index) => this.toCreateItemData(item, doseConfigs, routeNames, index));
   }
 
   /**
@@ -2579,6 +2601,9 @@ export class EncounterService {
       drugName: item.drugName,
       kind: resolvePrescriptionKind({ isFreeText: item.drugId === null, controlType: item.controlType, isTraditional: item.isTraditional }, kindCtx.mapping),
       durationDays: item.durationDays,
+      hasRoute: item.routeName !== null,
+      hasUsageTiming: item.usageTiming !== null,
+      asNeeded: item.doseMode === 'AS_NEEDED',
     }));
     const issues = evaluatePrescriptionCompliance({
       hasResidence: hasPrescriptionResidence(info.addressJson as PatientAddress | null),
@@ -2699,6 +2724,9 @@ export class EncounterService {
       id: item.id,
       drugId: item.drugId,
       drugName: item.drugName,
+      printName: item.printName,
+      patientName: item.patientName,
+      isToxic: item.controlType === 'TOXIC',
       freeTextDrugName: item.freeTextDrugName,
       activeIngredient: item.activeIngredient,
       doseMorning: item.doseMorning,
@@ -2712,6 +2740,9 @@ export class EncounterService {
       dosePerBaseUnit: item.dosePerBaseUnit,
       quantity: item.quantity,
       unitCode: item.unitCode,
+      routeCode: item.routeCode,
+      routeName: item.routeName,
+      usageTiming: item.usageTiming,
       instruction: item.instruction,
       isSplittable: item.isSplittable,
       kind,

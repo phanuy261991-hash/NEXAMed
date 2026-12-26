@@ -1,12 +1,21 @@
 import { Injectable } from '@nestjs/common';
 import type { Prescription, PrescriptionDocument, Prisma } from '@prisma/client';
-import type { DoseMode, DrugControlType } from '@nexamed/shared';
+import { prescriptionDrugName, prescriptionRouteName } from '@nexamed/core';
+import type { DoseMode, DrugControlType, UsageTiming } from '@nexamed/shared';
 
 export interface PrescriptionItemWithDrug {
   id: string;
   /** `null` = dòng "kê thuốc tự do, không qua danh mục" — xem `freeTextDrugName`. */
   drugId: string | null;
   drugName: string;
+  /** Tên ghi trên đơn (TT 26/2025): bản chụp lúc ký; đơn nháp ghép theo danh mục hiện tại; đơn ký trước khi có bản chụp giữ `drugName`. */
+  printName: string;
+  /** Tên ghép theo danh mục HIỆN TẠI: `composedName` cho đơn (nguồn chụp lúc ký), `patientName` cho nhãn thuốc và phiếu hướng dẫn. */
+  composedName: string;
+  patientName: string;
+  routeCode: string | null;
+  routeName: string | null;
+  usageTiming: UsageTiming | null;
   /** Có giá trị CHỈ khi `drugId=null`. */
   freeTextDrugName: string | null;
   activeIngredient: string | null;
@@ -85,15 +94,20 @@ interface RawItemWithDrug {
   quantity: number;
   instruction: string | null;
   documentId: string | null;
+  routeCode: string | null;
+  routeName: string | null;
+  usageTiming: string | null;
+  printName: string | null;
   drug: {
     name: string;
+    concentration: string | null;
     activeIngredient: string | null;
     baseUnitCode: string | null;
     isSplittable: boolean;
     controlType: DrugControlType;
     isTraditional: boolean;
     nationalCode: string | null;
-    ingredients: { activeIngredientCode: string }[];
+    ingredients: { activeIngredientCode: string; strengthValue: number; strengthUnitCode: string }[];
   } | null;
 }
 
@@ -117,43 +131,84 @@ export interface IngredientInfo {
   groupAltNames: string[];
 }
 
-function toPrescriptionWithItems(row: RawPrescriptionWithItems, ingredientByCode: Map<string, IngredientInfo>): PrescriptionWithItems {
-  return { ...row, items: mapItems(row.items, ingredientByCode), documents: mapDocuments(row.documents) };
+/** Danh mục cần để ghép tên thuốc và soi hoạt chất: hoạt chất theo mã, ký hiệu đơn vị hàm lượng ("mg") theo mã. */
+export interface IngredientCatalog {
+  ingredientByCode: Map<string, IngredientInfo>;
+  strengthUnitByCode: Map<string, string>;
 }
 
-function mapItems(rows: RawItemWithDrug[], ingredientByCode: Map<string, IngredientInfo>): PrescriptionItemWithDrug[] {
-  return rows.map((row) => ({
-    id: row.id,
-    drugId: row.drugId,
-    freeTextDrugName: row.freeTextDrugName,
-    drugName: row.drug?.name ?? row.freeTextDrugName!,
-    activeIngredient: row.drug?.activeIngredient ?? null,
-    ingredientNames: (row.drug?.ingredients ?? []).map((i) => ingredientByCode.get(i.activeIngredientCode)?.name).filter((n): n is string => n !== undefined),
-    ingredientAliases: [...new Set((row.drug?.ingredients ?? []).flatMap((i) => ingredientByCode.get(i.activeIngredientCode)?.aliases ?? []))],
-    ingredientAltNames: [...new Set((row.drug?.ingredients ?? []).flatMap((i) => ingredientByCode.get(i.activeIngredientCode)?.altNames ?? []))],
-    ingredientGroupCodes: [...new Set((row.drug?.ingredients ?? []).map((i) => ingredientByCode.get(i.activeIngredientCode)?.groupCode).filter((g): g is string => g !== null && g !== undefined))],
-    ingredientDetails: (row.drug?.ingredients ?? []).flatMap((i) => {
-      const info = ingredientByCode.get(i.activeIngredientCode);
-      return info ? [{ name: info.name, altNames: info.altNames, groupName: info.groupName, groupAltNames: info.groupAltNames }] : [];
-    }),
-    doseMorning: Number(row.doseMorning),
-    doseNoon: Number(row.doseNoon),
-    doseAfternoon: Number(row.doseAfternoon),
-    doseEvening: Number(row.doseEvening),
-    durationDays: row.durationDays,
-    doseMode: row.doseMode,
-    singleDose: row.singleDose === null ? null : Number(row.singleDose),
-    doseUnitName: row.doseUnitName,
-    dosePerBaseUnit: row.dosePerBaseUnit === null ? null : Number(row.dosePerBaseUnit),
-    quantity: row.quantity,
-    unitCode: row.drug?.baseUnitCode ?? null,
-    instruction: row.instruction,
-    isSplittable: row.drug?.isSplittable ?? true,
-    controlType: row.drug?.controlType ?? null,
-    isTraditional: row.drug?.isTraditional ?? false,
-    nationalCode: row.drug?.nationalCode ?? null,
-    documentId: row.documentId,
-  }));
+export interface DrugNameSource {
+  name: string;
+  concentration: string | null;
+  isTraditional: boolean;
+  ingredients: { activeIngredientCode: string; strengthValue: number; strengthUnitCode: string }[];
+}
+
+/** Ghép tên thuốc theo Thông tư 26/2025 từ cấu hình thuốc hiện tại (hoạt chất chuẩn + hàm lượng). */
+export function composeDrugNames(
+  drug: DrugNameSource,
+  { ingredientByCode, strengthUnitByCode }: IngredientCatalog,
+): { composedName: string; patientName: string } {
+  const input = {
+    name: drug.name,
+    concentration: drug.concentration,
+    isTraditional: drug.isTraditional,
+    // Mã hoạt chất không còn trong danh mục thì tên trống, hàm ghép rơi về tên thương mại.
+    ingredients: drug.ingredients.map((i) => ({
+      name: ingredientByCode.get(i.activeIngredientCode)?.name ?? '',
+      strengthText: i.strengthValue > 0 ? `${(i.strengthValue / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 3 })}${strengthUnitByCode.get(i.strengthUnitCode) ?? i.strengthUnitCode}` : null,
+    })),
+  };
+  return { composedName: prescriptionDrugName(input), patientName: prescriptionDrugName(input, 'patient') };
+}
+
+function toPrescriptionWithItems(row: RawPrescriptionWithItems, catalog: IngredientCatalog): PrescriptionWithItems {
+  return { ...row, items: mapItems(row.items, catalog, row.signedAt !== null), documents: mapDocuments(row.documents) };
+}
+
+function mapItems(rows: RawItemWithDrug[], catalog: IngredientCatalog, signed: boolean): PrescriptionItemWithDrug[] {
+  const { ingredientByCode } = catalog;
+  return rows.map((row) => {
+    const drugName = row.drug?.name ?? row.freeTextDrugName!;
+    const names = row.drug ? composeDrugNames(row.drug, catalog) : { composedName: drugName, patientName: drugName };
+    return {
+      id: row.id,
+      drugId: row.drugId,
+      freeTextDrugName: row.freeTextDrugName,
+      drugName,
+      printName: row.printName ?? (signed ? drugName : names.composedName),
+      ...names,
+      routeCode: row.routeCode,
+      routeName: row.routeName,
+      usageTiming: row.usageTiming as UsageTiming | null,
+      activeIngredient: row.drug?.activeIngredient ?? null,
+      ingredientNames: (row.drug?.ingredients ?? []).map((i) => ingredientByCode.get(i.activeIngredientCode)?.name).filter((n): n is string => n !== undefined),
+      ingredientAliases: [...new Set((row.drug?.ingredients ?? []).flatMap((i) => ingredientByCode.get(i.activeIngredientCode)?.aliases ?? []))],
+      ingredientAltNames: [...new Set((row.drug?.ingredients ?? []).flatMap((i) => ingredientByCode.get(i.activeIngredientCode)?.altNames ?? []))],
+      ingredientGroupCodes: [...new Set((row.drug?.ingredients ?? []).map((i) => ingredientByCode.get(i.activeIngredientCode)?.groupCode).filter((g): g is string => g !== null && g !== undefined))],
+      ingredientDetails: (row.drug?.ingredients ?? []).flatMap((i) => {
+        const info = ingredientByCode.get(i.activeIngredientCode);
+        return info ? [{ name: info.name, altNames: info.altNames, groupName: info.groupName, groupAltNames: info.groupAltNames }] : [];
+      }),
+      doseMorning: Number(row.doseMorning),
+      doseNoon: Number(row.doseNoon),
+      doseAfternoon: Number(row.doseAfternoon),
+      doseEvening: Number(row.doseEvening),
+      durationDays: row.durationDays,
+      doseMode: row.doseMode,
+      singleDose: row.singleDose === null ? null : Number(row.singleDose),
+      doseUnitName: row.doseUnitName,
+      dosePerBaseUnit: row.dosePerBaseUnit === null ? null : Number(row.dosePerBaseUnit),
+      quantity: row.quantity,
+      unitCode: row.drug?.baseUnitCode ?? null,
+      instruction: row.instruction,
+      isSplittable: row.drug?.isSplittable ?? true,
+      controlType: row.drug?.controlType ?? null,
+      isTraditional: row.drug?.isTraditional ?? false,
+      nationalCode: row.drug?.nationalCode ?? null,
+      documentId: row.documentId,
+    };
+  });
 }
 
 const ITEMS_INCLUDE = {
@@ -162,28 +217,34 @@ const ITEMS_INCLUDE = {
     drug: {
       select: {
         name: true,
+        concentration: true,
         activeIngredient: true,
         baseUnitCode: true,
         isSplittable: true,
         controlType: true,
         isTraditional: true,
         nationalCode: true,
-        ingredients: { where: { deletedAt: null as null }, select: { activeIngredientCode: true } },
+        ingredients: { where: { deletedAt: null as null }, select: { activeIngredientCode: true, strengthValue: true, strengthUnitCode: true } },
       },
     },
   },
-  orderBy: { createdAt: 'asc' as const },
+  orderBy: [{ sortOrder: 'asc' as const }, { createdAt: 'asc' as const }, { id: 'asc' as const }],
 };
 
 /** Đơn pháp lý đang hiệu lực kèm đơn thuốc (#242). */
 const DOCUMENTS_INCLUDE = { where: { deletedAt: null as null }, orderBy: { createdAt: 'asc' as const } };
 
-/**
- * Tên hoạt chất chuẩn theo mã (`reference_catalog` category `ACTIVE_INGREDIENT`, danh mục dùng chung — không có
- * `tenant_id`) của MỌI dòng thuốc trong các đơn vừa đọc — 1 query cho cả lô.
- */
-async function loadIngredientNames(tx: Prisma.TransactionClient, tenantId: string, rows: RawItemWithDrug[]): Promise<Map<string, IngredientInfo>> {
-  return loadIngredientInfoByCodes(tx, tenantId, rows.flatMap((r) => (r.drug?.ingredients ?? []).map((i) => i.activeIngredientCode)));
+/** Danh mục hoạt chất + đơn vị hàm lượng của MỌI thuốc vừa đọc, đọc một lần cho cả lô. */
+export async function loadIngredientCatalog(tx: Prisma.TransactionClient, tenantId: string, drugs: (Pick<DrugNameSource, 'ingredients'> | null)[]): Promise<IngredientCatalog> {
+  const ingredients = drugs.flatMap((d) => d?.ingredients ?? []);
+  const unitCodes = [...new Set(ingredients.map((i) => i.strengthUnitCode))];
+  const units =
+    unitCodes.length === 0 ? [] : await tx.referenceCatalog.findMany({ where: { tenantId, category: 'UNIT', code: { in: unitCodes } }, select: { code: true, name: true, description: true } });
+  return {
+    ingredientByCode: await loadIngredientInfoByCodes(tx, tenantId, ingredients.map((i) => i.activeIngredientCode)),
+    // Danh mục đơn vị ghi tên đầy đủ ("Miligam"), ký hiệu nằm ở mô tả ("mg"); mô tả là câu dài thì dùng tên.
+    strengthUnitByCode: new Map(units.map((u) => [u.code, u.description && /^\S{1,6}$/.test(u.description) ? u.description : u.name])),
+  };
 }
 
 /** Thông tin hoạt chất theo MÃ (tên, tên khác, nhóm dị ứng chéo) — dùng cho dòng đơn thuốc và thuốc bệnh nhân đang dùng (#338). Mã không có trong danh mục thì vắng khỏi kết quả. */
@@ -229,6 +290,10 @@ export interface CreatePrescriptionItemData {
   dosePerBaseUnit: number | null;
   quantity: number;
   instruction: string | null;
+  routeCode: string | null;
+  routeName: string | null;
+  usageTiming: UsageTiming | null;
+  sortOrder: number;
 }
 
 /** Cấu hình "Cách kê liều" của một thuốc (#267) — nguồn để máy chủ quyết kiểu kê, chụp đơn vị liều và tính số lượng lúc lưu dòng đơn. */
@@ -242,6 +307,9 @@ export interface DrugDoseConfig {
   dosePerBaseUnit: number | null;
   /** Bước liều của thuốc (#334): 0,25 / 0,5 / 0,1 — quyết lưới liều được nhận (`isDoseOnDrugGrid`). */
   doseStep: number;
+  /** Đường dùng khai ở danh mục thuốc: mặc định cho dòng đơn không gửi đường dùng. */
+  routeCode: string | null;
+  isToxic: boolean;
 }
 
 /** Chỗ DUY NHẤT gọi Prisma cho bảng `prescription`/`prescription_item` (Sprint 4, S4-01/02/04) — theo .claude/docs/coding-standards.md. */
@@ -259,7 +327,7 @@ export class PrescriptionRepository {
     if (drugIds.length === 0) return new Map();
     const rows = await tx.drug.findMany({
       where: { tenantId, id: { in: drugIds }, deletedAt: null },
-      select: { id: true, name: true, internalUseOnly: true, doseMode: true, doseUnitCode: true, dosePerBaseUnit: true, doseStepMilli: true },
+      select: { id: true, name: true, internalUseOnly: true, doseMode: true, doseUnitCode: true, dosePerBaseUnit: true, doseStepMilli: true, routeCode: true, controlType: true },
     });
     // Đơn vị liều của thuốc lưu bằng MÃ danh mục "Đơn vị tính" — chụp vào dòng đơn bằng TÊN hiển thị (mã không còn nghĩa khi in). Không tìm thấy tên thì giữ mã.
     const unitCodes = [...new Set(rows.map((r) => r.doseUnitCode).filter((c): c is string => c !== null))];
@@ -268,9 +336,26 @@ export class PrescriptionRepository {
     return new Map(
       rows.map((r) => [
         r.id,
-        { internalUseOnly: r.internalUseOnly, name: r.name, doseMode: r.doseMode, doseUnitName: r.doseUnitCode === null ? null : (nameByCode.get(r.doseUnitCode) ?? r.doseUnitCode), dosePerBaseUnit: r.dosePerBaseUnit === null ? null : Number(r.dosePerBaseUnit), doseStep: r.doseStepMilli / 1000 },
+        { internalUseOnly: r.internalUseOnly, name: r.name, doseMode: r.doseMode, doseUnitName: r.doseUnitCode === null ? null : (nameByCode.get(r.doseUnitCode) ?? r.doseUnitCode), dosePerBaseUnit: r.dosePerBaseUnit === null ? null : Number(r.dosePerBaseUnit), doseStep: r.doseStepMilli / 1000, routeCode: r.routeCode, isToxic: r.controlType === 'TOXIC' },
       ]),
     );
+  }
+
+  /** Tên đường dùng ghi trên đơn theo mã danh mục (kể cả mã đã ẩn, vì thuốc cũ còn trỏ tới). Mã không có thì vắng khỏi kết quả. */
+  async findRouteNames(tx: Prisma.TransactionClient, tenantId: string, codes: string[]): Promise<Map<string, string>> {
+    if (codes.length === 0) return new Map();
+    const rows = await tx.referenceCatalog.findMany({ where: { tenantId, category: 'DRUG_ROUTE', code: { in: codes } }, select: { code: true, name: true, fullName: true } });
+    return new Map(rows.map((r) => [r.code, prescriptionRouteName(r)]));
+  }
+
+  /** Chụp tên ghi trên đơn vào từng dòng lúc ký hoặc đính chính, để in lại đơn cũ không đổi theo danh mục. */
+  async snapshotPrintNames(tx: Prisma.TransactionClient, tenantId: string, actorId: string, items: Pick<PrescriptionItemWithDrug, 'id' | 'composedName'>[]): Promise<void> {
+    for (const item of items) {
+      await tx.prescriptionItem.updateMany({
+        where: { tenantId, id: item.id, deletedAt: null, printName: null },
+        data: { printName: item.composedName, updatedBy: actorId, version: { increment: 1 } },
+      });
+    }
   }
 
   /** Đơn ĐANG HIỆU LỰC (nháp hoặc đã ký, chưa bị đính chính/xoá) của một lượt khám — tối đa 1 dòng (partial unique). */
@@ -280,7 +365,7 @@ export class PrescriptionRepository {
       include: { items: ITEMS_INCLUDE, documents: DOCUMENTS_INCLUDE },
     })) as RawPrescriptionWithItems | null;
     if (!row) return null;
-    return toPrescriptionWithItems(row, await loadIngredientNames(tx, tenantId, row.items));
+    return toPrescriptionWithItems(row, await loadIngredientCatalog(tx, tenantId, row.items.map((i) => i.drug)));
   }
 
   /** "Xuất bệnh án PDF" (S6-06) — đơn ĐANG HIỆU LỰC của NHIỀU lượt khám trong 1 query (partial
@@ -291,10 +376,10 @@ export class PrescriptionRepository {
       where: { tenantId, encounterId: { in: encounterIds }, deletedAt: null },
       include: { items: ITEMS_INCLUDE, documents: DOCUMENTS_INCLUDE },
     })) as RawPrescriptionWithItems[];
-    const ingredientByCode = await loadIngredientNames(tx, tenantId, rows.flatMap((r) => r.items));
+    const catalog = await loadIngredientCatalog(tx, tenantId, rows.flatMap((r) => r.items.map((i) => i.drug)));
     const result = new Map<string, PrescriptionWithItems>();
     for (const row of rows) {
-      result.set(row.encounterId, toPrescriptionWithItems(row, ingredientByCode));
+      result.set(row.encounterId, toPrescriptionWithItems(row, catalog));
     }
     return result;
   }
@@ -305,7 +390,7 @@ export class PrescriptionRepository {
       include: { items: ITEMS_INCLUDE, documents: DOCUMENTS_INCLUDE },
     })) as RawPrescriptionWithItems | null;
     if (!row) return null;
-    return toPrescriptionWithItems(row, await loadIngredientNames(tx, tenantId, row.items));
+    return toPrescriptionWithItems(row, await loadIngredientCatalog(tx, tenantId, row.items.map((i) => i.drug)));
   }
 
   /** "Sao chép đơn thuốc lần khám trước" (docs/DECISIONS.md #196, mockup đã duyệt) — đơn ĐÃ KÝ gần
@@ -323,7 +408,7 @@ export class PrescriptionRepository {
       include: { items: ITEMS_INCLUDE, documents: DOCUMENTS_INCLUDE },
     })) as RawPrescriptionWithItems | null;
     if (!row) return null;
-    return toPrescriptionWithItems(row, await loadIngredientNames(tx, tenantId, row.items));
+    return toPrescriptionWithItems(row, await loadIngredientCatalog(tx, tenantId, row.items.map((i) => i.drug)));
   }
 
   /**
@@ -336,8 +421,8 @@ export class PrescriptionRepository {
       orderBy: { signedAt: 'desc' },
       include: { items: ITEMS_INCLUDE, documents: DOCUMENTS_INCLUDE },
     })) as RawPrescriptionWithItems[];
-    const ingredientByCode = await loadIngredientNames(tx, tenantId, rows.flatMap((r) => r.items));
-    return rows.map((row) => toPrescriptionWithItems(row, ingredientByCode));
+    const catalog = await loadIngredientCatalog(tx, tenantId, rows.flatMap((r) => r.items.map((i) => i.drug)));
+    return rows.map((row) => toPrescriptionWithItems(row, catalog));
   }
 
   /**

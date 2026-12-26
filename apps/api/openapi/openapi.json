@@ -17324,6 +17324,15 @@
                                   "drugName": {
                                     "type": "string"
                                   },
+                                  "printName": {
+                                    "type": "string"
+                                  },
+                                  "patientName": {
+                                    "type": "string"
+                                  },
+                                  "isToxic": {
+                                    "type": "boolean"
+                                  },
                                   "freeTextDrugName": {
                                     "type": [
                                       "string",
@@ -17391,6 +17400,32 @@
                                       "null"
                                     ]
                                   },
+                                  "routeCode": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "routeName": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "usageTiming": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "enum": [
+                                      "BEFORE_MEAL",
+                                      "WITH_MEAL",
+                                      "AFTER_MEAL",
+                                      "BEFORE_SLEEP",
+                                      "ANY_TIME",
+                                      null
+                                    ]
+                                  },
                                   "instruction": {
                                     "type": [
                                       "string",
@@ -17422,6 +17457,9 @@
                                   "id",
                                   "drugId",
                                   "drugName",
+                                  "printName",
+                                  "patientName",
+                                  "isToxic",
                                   "freeTextDrugName",
                                   "activeIngredient",
                                   "doseMorning",
@@ -17436,6 +17474,9 @@
                                   "quantity",
                                   "isSplittable",
                                   "unitCode",
+                                  "routeCode",
+                                  "routeName",
+                                  "usageTiming",
                                   "instruction",
                                   "kind",
                                   "documentId"
@@ -17805,6 +17846,8 @@
                                           "STABLE_NOT_CONFIRMED",
                                           "DURATION_MISSING",
                                           "DURATION_EXCEEDED",
+                                          "ROUTE_MISSING",
+                                          "USAGE_TIMING_MISSING",
                                           "LICENSE_MISSING"
                                         ]
                                       },
@@ -21888,6 +21931,15 @@
                               "drugName": {
                                 "type": "string"
                               },
+                              "printName": {
+                                "type": "string"
+                              },
+                              "patientName": {
+                                "type": "string"
+                              },
+                              "isToxic": {
+                                "type": "boolean"
+                              },
                               "freeTextDrugName": {
                                 "type": [
                                   "string",
@@ -21955,6 +22007,32 @@
                                   "null"
                                 ]
                               },
+                              "routeCode": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "routeName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "usageTiming": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "BEFORE_MEAL",
+                                  "WITH_MEAL",
+                                  "AFTER_MEAL",
+                                  "BEFORE_SLEEP",
+                                  "ANY_TIME",
+                                  null
+                                ]
+                              },
                               "instruction": {
                                 "type": [
                                   "string",
@@ -21986,6 +22064,9 @@
                               "id",
                               "drugId",
                               "drugName",
+                              "printName",
+                              "patientName",
+                              "isToxic",
                               "freeTextDrugName",
                               "activeIngredient",
                               "doseMorning",
@@ -22000,6 +22081,9 @@
                               "quantity",
                               "isSplittable",
                               "unitCode",
+                              "routeCode",
+                              "routeName",
+                              "usageTiming",
                               "instruction",
                               "kind",
                               "documentId"
@@ -22369,6 +22453,8 @@
                                       "STABLE_NOT_CONFIRMED",
                                       "DURATION_MISSING",
                                       "DURATION_EXCEEDED",
+                                      "ROUTE_MISSING",
+                                      "USAGE_TIMING_MISSING",
                                       "LICENSE_MISSING"
                                     ]
                                   },
@@ -22840,6 +22926,25 @@
                           "minimum": 0,
                           "maximum": 9999
                         },
+                        "routeCode": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 50
+                        },
+                        "usageTiming": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "BEFORE_MEAL",
+                            "WITH_MEAL",
+                            "AFTER_MEAL",
+                            "BEFORE_SLEEP",
+                            "ANY_TIME",
+                            null
+                          ]
+                        },
                         "durationDays": {
                           "type": "integer",
                           "exclusiveMinimum": 0
@@ -22902,6 +23007,15 @@
                               },
                               "drugName": {
                                 "type": "string"
+                              },
+                              "printName": {
+                                "type": "string"
+                              },
+                              "patientName": {
+                                "type": "string"
+                              },
+                              "isToxic": {
+                                "type": "boolean"
                               },
                               "freeTextDrugName": {
                                 "type": [
@@ -22970,6 +23084,32 @@
                                   "null"
                                 ]
                               },
+                              "routeCode": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "routeName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "usageTiming": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "BEFORE_MEAL",
+                                  "WITH_MEAL",
+                                  "AFTER_MEAL",
+                                  "BEFORE_SLEEP",
+                                  "ANY_TIME",
+                                  null
+                                ]
+                              },
                               "instruction": {
                                 "type": [
                                   "string",
@@ -23001,6 +23141,9 @@
                               "id",
                               "drugId",
                               "drugName",
+                              "printName",
+                              "patientName",
+                              "isToxic",
                               "freeTextDrugName",
                               "activeIngredient",
                               "doseMorning",
@@ -23015,6 +23158,9 @@
                               "quantity",
                               "isSplittable",
                               "unitCode",
+                              "routeCode",
+                              "routeName",
+                              "usageTiming",
                               "instruction",
                               "kind",
                               "documentId"
@@ -23384,6 +23530,8 @@
                                       "STABLE_NOT_CONFIRMED",
                                       "DURATION_MISSING",
                                       "DURATION_EXCEEDED",
+                                      "ROUTE_MISSING",
+                                      "USAGE_TIMING_MISSING",
                                       "LICENSE_MISSING"
                                     ]
                                   },
@@ -23920,6 +24068,15 @@
                               "drugName": {
                                 "type": "string"
                               },
+                              "printName": {
+                                "type": "string"
+                              },
+                              "patientName": {
+                                "type": "string"
+                              },
+                              "isToxic": {
+                                "type": "boolean"
+                              },
                               "freeTextDrugName": {
                                 "type": [
                                   "string",
@@ -23987,6 +24144,32 @@
                                   "null"
                                 ]
                               },
+                              "routeCode": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "routeName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "usageTiming": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "BEFORE_MEAL",
+                                  "WITH_MEAL",
+                                  "AFTER_MEAL",
+                                  "BEFORE_SLEEP",
+                                  "ANY_TIME",
+                                  null
+                                ]
+                              },
                               "instruction": {
                                 "type": [
                                   "string",
@@ -24018,6 +24201,9 @@
                               "id",
                               "drugId",
                               "drugName",
+                              "printName",
+                              "patientName",
+                              "isToxic",
                               "freeTextDrugName",
                               "activeIngredient",
                               "doseMorning",
@@ -24032,6 +24218,9 @@
                               "quantity",
                               "isSplittable",
                               "unitCode",
+                              "routeCode",
+                              "routeName",
+                              "usageTiming",
                               "instruction",
                               "kind",
                               "documentId"
@@ -24401,6 +24590,8 @@
                                       "STABLE_NOT_CONFIRMED",
                                       "DURATION_MISSING",
                                       "DURATION_EXCEEDED",
+                                      "ROUTE_MISSING",
+                                      "USAGE_TIMING_MISSING",
                                       "LICENSE_MISSING"
                                     ]
                                   },
@@ -24813,6 +25004,15 @@
                               "drugName": {
                                 "type": "string"
                               },
+                              "printName": {
+                                "type": "string"
+                              },
+                              "patientName": {
+                                "type": "string"
+                              },
+                              "isToxic": {
+                                "type": "boolean"
+                              },
                               "freeTextDrugName": {
                                 "type": [
                                   "string",
@@ -24880,6 +25080,32 @@
                                   "null"
                                 ]
                               },
+                              "routeCode": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "routeName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "usageTiming": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "BEFORE_MEAL",
+                                  "WITH_MEAL",
+                                  "AFTER_MEAL",
+                                  "BEFORE_SLEEP",
+                                  "ANY_TIME",
+                                  null
+                                ]
+                              },
                               "instruction": {
                                 "type": [
                                   "string",
@@ -24911,6 +25137,9 @@
                               "id",
                               "drugId",
                               "drugName",
+                              "printName",
+                              "patientName",
+                              "isToxic",
                               "freeTextDrugName",
                               "activeIngredient",
                               "doseMorning",
@@ -24925,6 +25154,9 @@
                               "quantity",
                               "isSplittable",
                               "unitCode",
+                              "routeCode",
+                              "routeName",
+                              "usageTiming",
                               "instruction",
                               "kind",
                               "documentId"
@@ -25125,6 +25357,15 @@
                               "drugName": {
                                 "type": "string"
                               },
+                              "printName": {
+                                "type": "string"
+                              },
+                              "patientName": {
+                                "type": "string"
+                              },
+                              "isToxic": {
+                                "type": "boolean"
+                              },
                               "freeTextDrugName": {
                                 "type": [
                                   "string",
@@ -25192,6 +25433,32 @@
                                   "null"
                                 ]
                               },
+                              "routeCode": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "routeName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "usageTiming": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "BEFORE_MEAL",
+                                  "WITH_MEAL",
+                                  "AFTER_MEAL",
+                                  "BEFORE_SLEEP",
+                                  "ANY_TIME",
+                                  null
+                                ]
+                              },
                               "instruction": {
                                 "type": [
                                   "string",
@@ -25223,6 +25490,9 @@
                               "id",
                               "drugId",
                               "drugName",
+                              "printName",
+                              "patientName",
+                              "isToxic",
                               "freeTextDrugName",
                               "activeIngredient",
                               "doseMorning",
@@ -25237,6 +25507,9 @@
                               "quantity",
                               "isSplittable",
                               "unitCode",
+                              "routeCode",
+                              "routeName",
+                              "usageTiming",
                               "instruction",
                               "kind",
                               "documentId"
@@ -25606,6 +25879,8 @@
                                       "STABLE_NOT_CONFIRMED",
                                       "DURATION_MISSING",
                                       "DURATION_EXCEEDED",
+                                      "ROUTE_MISSING",
+                                      "USAGE_TIMING_MISSING",
                                       "LICENSE_MISSING"
                                     ]
                                   },
@@ -26057,6 +26332,15 @@
                               "drugName": {
                                 "type": "string"
                               },
+                              "printName": {
+                                "type": "string"
+                              },
+                              "patientName": {
+                                "type": "string"
+                              },
+                              "isToxic": {
+                                "type": "boolean"
+                              },
                               "freeTextDrugName": {
                                 "type": [
                                   "string",
@@ -26124,6 +26408,32 @@
                                   "null"
                                 ]
                               },
+                              "routeCode": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "routeName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "usageTiming": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "BEFORE_MEAL",
+                                  "WITH_MEAL",
+                                  "AFTER_MEAL",
+                                  "BEFORE_SLEEP",
+                                  "ANY_TIME",
+                                  null
+                                ]
+                              },
                               "instruction": {
                                 "type": [
                                   "string",
@@ -26155,6 +26465,9 @@
                               "id",
                               "drugId",
                               "drugName",
+                              "printName",
+                              "patientName",
+                              "isToxic",
                               "freeTextDrugName",
                               "activeIngredient",
                               "doseMorning",
@@ -26169,6 +26482,9 @@
                               "quantity",
                               "isSplittable",
                               "unitCode",
+                              "routeCode",
+                              "routeName",
+                              "usageTiming",
                               "instruction",
                               "kind",
                               "documentId"
@@ -26538,6 +26854,8 @@
                                       "STABLE_NOT_CONFIRMED",
                                       "DURATION_MISSING",
                                       "DURATION_EXCEEDED",
+                                      "ROUTE_MISSING",
+                                      "USAGE_TIMING_MISSING",
                                       "LICENSE_MISSING"
                                     ]
                                   },
@@ -26947,6 +27265,25 @@
                           "minimum": 0,
                           "maximum": 9999
                         },
+                        "routeCode": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 50
+                        },
+                        "usageTiming": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "BEFORE_MEAL",
+                            "WITH_MEAL",
+                            "AFTER_MEAL",
+                            "BEFORE_SLEEP",
+                            "ANY_TIME",
+                            null
+                          ]
+                        },
                         "durationDays": {
                           "type": "integer",
                           "exclusiveMinimum": 0
@@ -27052,6 +27389,15 @@
                               "drugName": {
                                 "type": "string"
                               },
+                              "printName": {
+                                "type": "string"
+                              },
+                              "patientName": {
+                                "type": "string"
+                              },
+                              "isToxic": {
+                                "type": "boolean"
+                              },
                               "freeTextDrugName": {
                                 "type": [
                                   "string",
@@ -27119,6 +27465,32 @@
                                   "null"
                                 ]
                               },
+                              "routeCode": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "routeName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "usageTiming": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "BEFORE_MEAL",
+                                  "WITH_MEAL",
+                                  "AFTER_MEAL",
+                                  "BEFORE_SLEEP",
+                                  "ANY_TIME",
+                                  null
+                                ]
+                              },
                               "instruction": {
                                 "type": [
                                   "string",
@@ -27150,6 +27522,9 @@
                               "id",
                               "drugId",
                               "drugName",
+                              "printName",
+                              "patientName",
+                              "isToxic",
                               "freeTextDrugName",
                               "activeIngredient",
                               "doseMorning",
@@ -27164,6 +27539,9 @@
                               "quantity",
                               "isSplittable",
                               "unitCode",
+                              "routeCode",
+                              "routeName",
+                              "usageTiming",
                               "instruction",
                               "kind",
                               "documentId"
@@ -27533,6 +27911,8 @@
                                       "STABLE_NOT_CONFIRMED",
                                       "DURATION_MISSING",
                                       "DURATION_EXCEEDED",
+                                      "ROUTE_MISSING",
+                                      "USAGE_TIMING_MISSING",
                                       "LICENSE_MISSING"
                                     ]
                                   },
@@ -57990,11 +58370,34 @@
                                         "null"
                                       ]
                                     },
+                                    "routeCode": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "usageTiming": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "enum": [
+                                        "BEFORE_MEAL",
+                                        "WITH_MEAL",
+                                        "AFTER_MEAL",
+                                        "BEFORE_SLEEP",
+                                        "ANY_TIME",
+                                        null
+                                      ]
+                                    },
                                     "instruction": {
                                       "type": "string"
                                     },
                                     "drugName": {
                                       "type": "string"
+                                    },
+                                    "isToxic": {
+                                      "type": "boolean"
                                     },
                                     "quantity": {
                                       "type": "integer"
@@ -58016,7 +58419,10 @@
                                     "durationDays",
                                     "doseMode",
                                     "singleDose",
+                                    "routeCode",
+                                    "usageTiming",
                                     "drugName",
+                                    "isToxic",
                                     "quantity",
                                     "unitCode"
                                   ]
@@ -58190,6 +58596,25 @@
                           "minimum": 0,
                           "maximum": 9999
                         },
+                        "routeCode": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 50
+                        },
+                        "usageTiming": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "BEFORE_MEAL",
+                            "WITH_MEAL",
+                            "AFTER_MEAL",
+                            "BEFORE_SLEEP",
+                            "ANY_TIME",
+                            null
+                          ]
+                        },
                         "durationDays": {
                           "type": "integer",
                           "exclusiveMinimum": 0
@@ -58283,11 +58708,34 @@
                                   "null"
                                 ]
                               },
+                              "routeCode": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "usageTiming": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "BEFORE_MEAL",
+                                  "WITH_MEAL",
+                                  "AFTER_MEAL",
+                                  "BEFORE_SLEEP",
+                                  "ANY_TIME",
+                                  null
+                                ]
+                              },
                               "instruction": {
                                 "type": "string"
                               },
                               "drugName": {
                                 "type": "string"
+                              },
+                              "isToxic": {
+                                "type": "boolean"
                               },
                               "quantity": {
                                 "type": "integer"
@@ -58309,7 +58757,10 @@
                               "durationDays",
                               "doseMode",
                               "singleDose",
+                              "routeCode",
+                              "usageTiming",
                               "drugName",
+                              "isToxic",
                               "quantity",
                               "unitCode"
                             ]
@@ -58521,6 +58972,25 @@
                           "minimum": 0,
                           "maximum": 9999
                         },
+                        "routeCode": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 50
+                        },
+                        "usageTiming": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "BEFORE_MEAL",
+                            "WITH_MEAL",
+                            "AFTER_MEAL",
+                            "BEFORE_SLEEP",
+                            "ANY_TIME",
+                            null
+                          ]
+                        },
                         "durationDays": {
                           "type": "integer",
                           "exclusiveMinimum": 0
@@ -58620,11 +59090,34 @@
                                   "null"
                                 ]
                               },
+                              "routeCode": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "usageTiming": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "BEFORE_MEAL",
+                                  "WITH_MEAL",
+                                  "AFTER_MEAL",
+                                  "BEFORE_SLEEP",
+                                  "ANY_TIME",
+                                  null
+                                ]
+                              },
                               "instruction": {
                                 "type": "string"
                               },
                               "drugName": {
                                 "type": "string"
+                              },
+                              "isToxic": {
+                                "type": "boolean"
                               },
                               "quantity": {
                                 "type": "integer"
@@ -58646,7 +59139,10 @@
                               "durationDays",
                               "doseMode",
                               "singleDose",
+                              "routeCode",
+                              "usageTiming",
                               "drugName",
+                              "isToxic",
                               "quantity",
                               "unitCode"
                             ]
@@ -131050,52 +131546,30 @@
                                       "showPatientCode": {
                                         "type": "boolean"
                                       },
-                                      "showNationalId": {
-                                        "type": "boolean"
-                                      },
-                                      "nationalIdWhenMissing": {
-                                        "type": "string",
-                                        "enum": [
-                                          "hide",
-                                          "dots"
-                                        ]
-                                      },
-                                      "showAddress": {
-                                        "type": "boolean"
-                                      },
-                                      "showPhone": {
-                                        "type": "boolean"
-                                      },
                                       "showWeight": {
-                                        "type": "boolean"
-                                      },
-                                      "showGuardian": {
                                         "type": "boolean"
                                       },
                                       "showCourse": {
                                         "type": "boolean"
                                       },
-                                      "showQuantityInWords": {
-                                        "type": "boolean"
-                                      },
                                       "showReceiverBox": {
                                         "type": "boolean"
                                       },
-                                      "padSmallQuantity": {
+                                      "showPurchaseAdvice": {
                                         "type": "boolean",
                                         "default": true
+                                      },
+                                      "purchaseWithinDays": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 5,
+                                        "default": 5
                                       }
                                     },
                                     "required": [
                                       "showPatientCode",
-                                      "showNationalId",
-                                      "nationalIdWhenMissing",
-                                      "showAddress",
-                                      "showPhone",
                                       "showWeight",
-                                      "showGuardian",
                                       "showCourse",
-                                      "showQuantityInWords",
                                       "showReceiverBox"
                                     ]
                                   },
@@ -131562,52 +132036,30 @@
                                         "showPatientCode": {
                                           "type": "boolean"
                                         },
-                                        "showNationalId": {
-                                          "type": "boolean"
-                                        },
-                                        "nationalIdWhenMissing": {
-                                          "type": "string",
-                                          "enum": [
-                                            "hide",
-                                            "dots"
-                                          ]
-                                        },
-                                        "showAddress": {
-                                          "type": "boolean"
-                                        },
-                                        "showPhone": {
-                                          "type": "boolean"
-                                        },
                                         "showWeight": {
-                                          "type": "boolean"
-                                        },
-                                        "showGuardian": {
                                           "type": "boolean"
                                         },
                                         "showCourse": {
                                           "type": "boolean"
                                         },
-                                        "showQuantityInWords": {
-                                          "type": "boolean"
-                                        },
                                         "showReceiverBox": {
                                           "type": "boolean"
                                         },
-                                        "padSmallQuantity": {
+                                        "showPurchaseAdvice": {
                                           "type": "boolean",
                                           "default": true
+                                        },
+                                        "purchaseWithinDays": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 5,
+                                          "default": 5
                                         }
                                       },
                                       "required": [
                                         "showPatientCode",
-                                        "showNationalId",
-                                        "nationalIdWhenMissing",
-                                        "showAddress",
-                                        "showPhone",
                                         "showWeight",
-                                        "showGuardian",
                                         "showCourse",
-                                        "showQuantityInWords",
                                         "showReceiverBox"
                                       ]
                                     },
@@ -131908,52 +132360,30 @@
                                         "showPatientCode": {
                                           "type": "boolean"
                                         },
-                                        "showNationalId": {
-                                          "type": "boolean"
-                                        },
-                                        "nationalIdWhenMissing": {
-                                          "type": "string",
-                                          "enum": [
-                                            "hide",
-                                            "dots"
-                                          ]
-                                        },
-                                        "showAddress": {
-                                          "type": "boolean"
-                                        },
-                                        "showPhone": {
-                                          "type": "boolean"
-                                        },
                                         "showWeight": {
-                                          "type": "boolean"
-                                        },
-                                        "showGuardian": {
                                           "type": "boolean"
                                         },
                                         "showCourse": {
                                           "type": "boolean"
                                         },
-                                        "showQuantityInWords": {
-                                          "type": "boolean"
-                                        },
                                         "showReceiverBox": {
                                           "type": "boolean"
                                         },
-                                        "padSmallQuantity": {
+                                        "showPurchaseAdvice": {
                                           "type": "boolean",
                                           "default": true
+                                        },
+                                        "purchaseWithinDays": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 5,
+                                          "default": 5
                                         }
                                       },
                                       "required": [
                                         "showPatientCode",
-                                        "showNationalId",
-                                        "nationalIdWhenMissing",
-                                        "showAddress",
-                                        "showPhone",
                                         "showWeight",
-                                        "showGuardian",
                                         "showCourse",
-                                        "showQuantityInWords",
                                         "showReceiverBox"
                                       ]
                                     },
@@ -132254,52 +132684,30 @@
                                         "showPatientCode": {
                                           "type": "boolean"
                                         },
-                                        "showNationalId": {
-                                          "type": "boolean"
-                                        },
-                                        "nationalIdWhenMissing": {
-                                          "type": "string",
-                                          "enum": [
-                                            "hide",
-                                            "dots"
-                                          ]
-                                        },
-                                        "showAddress": {
-                                          "type": "boolean"
-                                        },
-                                        "showPhone": {
-                                          "type": "boolean"
-                                        },
                                         "showWeight": {
-                                          "type": "boolean"
-                                        },
-                                        "showGuardian": {
                                           "type": "boolean"
                                         },
                                         "showCourse": {
                                           "type": "boolean"
                                         },
-                                        "showQuantityInWords": {
-                                          "type": "boolean"
-                                        },
                                         "showReceiverBox": {
                                           "type": "boolean"
                                         },
-                                        "padSmallQuantity": {
+                                        "showPurchaseAdvice": {
                                           "type": "boolean",
                                           "default": true
+                                        },
+                                        "purchaseWithinDays": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 5,
+                                          "default": 5
                                         }
                                       },
                                       "required": [
                                         "showPatientCode",
-                                        "showNationalId",
-                                        "nationalIdWhenMissing",
-                                        "showAddress",
-                                        "showPhone",
                                         "showWeight",
-                                        "showGuardian",
                                         "showCourse",
-                                        "showQuantityInWords",
                                         "showReceiverBox"
                                       ]
                                     },
@@ -132600,52 +133008,30 @@
                                         "showPatientCode": {
                                           "type": "boolean"
                                         },
-                                        "showNationalId": {
-                                          "type": "boolean"
-                                        },
-                                        "nationalIdWhenMissing": {
-                                          "type": "string",
-                                          "enum": [
-                                            "hide",
-                                            "dots"
-                                          ]
-                                        },
-                                        "showAddress": {
-                                          "type": "boolean"
-                                        },
-                                        "showPhone": {
-                                          "type": "boolean"
-                                        },
                                         "showWeight": {
-                                          "type": "boolean"
-                                        },
-                                        "showGuardian": {
                                           "type": "boolean"
                                         },
                                         "showCourse": {
                                           "type": "boolean"
                                         },
-                                        "showQuantityInWords": {
-                                          "type": "boolean"
-                                        },
                                         "showReceiverBox": {
                                           "type": "boolean"
                                         },
-                                        "padSmallQuantity": {
+                                        "showPurchaseAdvice": {
                                           "type": "boolean",
                                           "default": true
+                                        },
+                                        "purchaseWithinDays": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 5,
+                                          "default": 5
                                         }
                                       },
                                       "required": [
                                         "showPatientCode",
-                                        "showNationalId",
-                                        "nationalIdWhenMissing",
-                                        "showAddress",
-                                        "showPhone",
                                         "showWeight",
-                                        "showGuardian",
                                         "showCourse",
-                                        "showQuantityInWords",
                                         "showReceiverBox"
                                       ]
                                     },
@@ -132946,52 +133332,30 @@
                                         "showPatientCode": {
                                           "type": "boolean"
                                         },
-                                        "showNationalId": {
-                                          "type": "boolean"
-                                        },
-                                        "nationalIdWhenMissing": {
-                                          "type": "string",
-                                          "enum": [
-                                            "hide",
-                                            "dots"
-                                          ]
-                                        },
-                                        "showAddress": {
-                                          "type": "boolean"
-                                        },
-                                        "showPhone": {
-                                          "type": "boolean"
-                                        },
                                         "showWeight": {
-                                          "type": "boolean"
-                                        },
-                                        "showGuardian": {
                                           "type": "boolean"
                                         },
                                         "showCourse": {
                                           "type": "boolean"
                                         },
-                                        "showQuantityInWords": {
-                                          "type": "boolean"
-                                        },
                                         "showReceiverBox": {
                                           "type": "boolean"
                                         },
-                                        "padSmallQuantity": {
+                                        "showPurchaseAdvice": {
                                           "type": "boolean",
                                           "default": true
+                                        },
+                                        "purchaseWithinDays": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 5,
+                                          "default": 5
                                         }
                                       },
                                       "required": [
                                         "showPatientCode",
-                                        "showNationalId",
-                                        "nationalIdWhenMissing",
-                                        "showAddress",
-                                        "showPhone",
                                         "showWeight",
-                                        "showGuardian",
                                         "showCourse",
-                                        "showQuantityInWords",
                                         "showReceiverBox"
                                       ]
                                     },
@@ -133292,52 +133656,30 @@
                                         "showPatientCode": {
                                           "type": "boolean"
                                         },
-                                        "showNationalId": {
-                                          "type": "boolean"
-                                        },
-                                        "nationalIdWhenMissing": {
-                                          "type": "string",
-                                          "enum": [
-                                            "hide",
-                                            "dots"
-                                          ]
-                                        },
-                                        "showAddress": {
-                                          "type": "boolean"
-                                        },
-                                        "showPhone": {
-                                          "type": "boolean"
-                                        },
                                         "showWeight": {
-                                          "type": "boolean"
-                                        },
-                                        "showGuardian": {
                                           "type": "boolean"
                                         },
                                         "showCourse": {
                                           "type": "boolean"
                                         },
-                                        "showQuantityInWords": {
-                                          "type": "boolean"
-                                        },
                                         "showReceiverBox": {
                                           "type": "boolean"
                                         },
-                                        "padSmallQuantity": {
+                                        "showPurchaseAdvice": {
                                           "type": "boolean",
                                           "default": true
+                                        },
+                                        "purchaseWithinDays": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 5,
+                                          "default": 5
                                         }
                                       },
                                       "required": [
                                         "showPatientCode",
-                                        "showNationalId",
-                                        "nationalIdWhenMissing",
-                                        "showAddress",
-                                        "showPhone",
                                         "showWeight",
-                                        "showGuardian",
                                         "showCourse",
-                                        "showQuantityInWords",
                                         "showReceiverBox"
                                       ]
                                     },
@@ -133638,52 +133980,30 @@
                                         "showPatientCode": {
                                           "type": "boolean"
                                         },
-                                        "showNationalId": {
-                                          "type": "boolean"
-                                        },
-                                        "nationalIdWhenMissing": {
-                                          "type": "string",
-                                          "enum": [
-                                            "hide",
-                                            "dots"
-                                          ]
-                                        },
-                                        "showAddress": {
-                                          "type": "boolean"
-                                        },
-                                        "showPhone": {
-                                          "type": "boolean"
-                                        },
                                         "showWeight": {
-                                          "type": "boolean"
-                                        },
-                                        "showGuardian": {
                                           "type": "boolean"
                                         },
                                         "showCourse": {
                                           "type": "boolean"
                                         },
-                                        "showQuantityInWords": {
-                                          "type": "boolean"
-                                        },
                                         "showReceiverBox": {
                                           "type": "boolean"
                                         },
-                                        "padSmallQuantity": {
+                                        "showPurchaseAdvice": {
                                           "type": "boolean",
                                           "default": true
+                                        },
+                                        "purchaseWithinDays": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 5,
+                                          "default": 5
                                         }
                                       },
                                       "required": [
                                         "showPatientCode",
-                                        "showNationalId",
-                                        "nationalIdWhenMissing",
-                                        "showAddress",
-                                        "showPhone",
                                         "showWeight",
-                                        "showGuardian",
                                         "showCourse",
-                                        "showQuantityInWords",
                                         "showReceiverBox"
                                       ]
                                     },
@@ -133984,52 +134304,30 @@
                                         "showPatientCode": {
                                           "type": "boolean"
                                         },
-                                        "showNationalId": {
-                                          "type": "boolean"
-                                        },
-                                        "nationalIdWhenMissing": {
-                                          "type": "string",
-                                          "enum": [
-                                            "hide",
-                                            "dots"
-                                          ]
-                                        },
-                                        "showAddress": {
-                                          "type": "boolean"
-                                        },
-                                        "showPhone": {
-                                          "type": "boolean"
-                                        },
                                         "showWeight": {
-                                          "type": "boolean"
-                                        },
-                                        "showGuardian": {
                                           "type": "boolean"
                                         },
                                         "showCourse": {
                                           "type": "boolean"
                                         },
-                                        "showQuantityInWords": {
-                                          "type": "boolean"
-                                        },
                                         "showReceiverBox": {
                                           "type": "boolean"
                                         },
-                                        "padSmallQuantity": {
+                                        "showPurchaseAdvice": {
                                           "type": "boolean",
                                           "default": true
+                                        },
+                                        "purchaseWithinDays": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 5,
+                                          "default": 5
                                         }
                                       },
                                       "required": [
                                         "showPatientCode",
-                                        "showNationalId",
-                                        "nationalIdWhenMissing",
-                                        "showAddress",
-                                        "showPhone",
                                         "showWeight",
-                                        "showGuardian",
                                         "showCourse",
-                                        "showQuantityInWords",
                                         "showReceiverBox"
                                       ]
                                     },
@@ -134481,52 +134779,30 @@
                           "showPatientCode": {
                             "type": "boolean"
                           },
-                          "showNationalId": {
-                            "type": "boolean"
-                          },
-                          "nationalIdWhenMissing": {
-                            "type": "string",
-                            "enum": [
-                              "hide",
-                              "dots"
-                            ]
-                          },
-                          "showAddress": {
-                            "type": "boolean"
-                          },
-                          "showPhone": {
-                            "type": "boolean"
-                          },
                           "showWeight": {
-                            "type": "boolean"
-                          },
-                          "showGuardian": {
                             "type": "boolean"
                           },
                           "showCourse": {
                             "type": "boolean"
                           },
-                          "showQuantityInWords": {
-                            "type": "boolean"
-                          },
                           "showReceiverBox": {
                             "type": "boolean"
                           },
-                          "padSmallQuantity": {
+                          "showPurchaseAdvice": {
                             "type": "boolean",
                             "default": true
+                          },
+                          "purchaseWithinDays": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 5,
+                            "default": 5
                           }
                         },
                         "required": [
                           "showPatientCode",
-                          "showNationalId",
-                          "nationalIdWhenMissing",
-                          "showAddress",
-                          "showPhone",
                           "showWeight",
-                          "showGuardian",
                           "showCourse",
-                          "showQuantityInWords",
                           "showReceiverBox"
                         ]
                       },
@@ -134905,52 +135181,30 @@
                                 "showPatientCode": {
                                   "type": "boolean"
                                 },
-                                "showNationalId": {
-                                  "type": "boolean"
-                                },
-                                "nationalIdWhenMissing": {
-                                  "type": "string",
-                                  "enum": [
-                                    "hide",
-                                    "dots"
-                                  ]
-                                },
-                                "showAddress": {
-                                  "type": "boolean"
-                                },
-                                "showPhone": {
-                                  "type": "boolean"
-                                },
                                 "showWeight": {
-                                  "type": "boolean"
-                                },
-                                "showGuardian": {
                                   "type": "boolean"
                                 },
                                 "showCourse": {
                                   "type": "boolean"
                                 },
-                                "showQuantityInWords": {
-                                  "type": "boolean"
-                                },
                                 "showReceiverBox": {
                                   "type": "boolean"
                                 },
-                                "padSmallQuantity": {
+                                "showPurchaseAdvice": {
                                   "type": "boolean",
                                   "default": true
+                                },
+                                "purchaseWithinDays": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 5,
+                                  "default": 5
                                 }
                               },
                               "required": [
                                 "showPatientCode",
-                                "showNationalId",
-                                "nationalIdWhenMissing",
-                                "showAddress",
-                                "showPhone",
                                 "showWeight",
-                                "showGuardian",
                                 "showCourse",
-                                "showQuantityInWords",
                                 "showReceiverBox"
                               ]
                             },
@@ -135514,52 +135768,30 @@
                                       "showPatientCode": {
                                         "type": "boolean"
                                       },
-                                      "showNationalId": {
-                                        "type": "boolean"
-                                      },
-                                      "nationalIdWhenMissing": {
-                                        "type": "string",
-                                        "enum": [
-                                          "hide",
-                                          "dots"
-                                        ]
-                                      },
-                                      "showAddress": {
-                                        "type": "boolean"
-                                      },
-                                      "showPhone": {
-                                        "type": "boolean"
-                                      },
                                       "showWeight": {
-                                        "type": "boolean"
-                                      },
-                                      "showGuardian": {
                                         "type": "boolean"
                                       },
                                       "showCourse": {
                                         "type": "boolean"
                                       },
-                                      "showQuantityInWords": {
-                                        "type": "boolean"
-                                      },
                                       "showReceiverBox": {
                                         "type": "boolean"
                                       },
-                                      "padSmallQuantity": {
+                                      "showPurchaseAdvice": {
                                         "type": "boolean",
                                         "default": true
+                                      },
+                                      "purchaseWithinDays": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 5,
+                                        "default": 5
                                       }
                                     },
                                     "required": [
                                       "showPatientCode",
-                                      "showNationalId",
-                                      "nationalIdWhenMissing",
-                                      "showAddress",
-                                      "showPhone",
                                       "showWeight",
-                                      "showGuardian",
                                       "showCourse",
-                                      "showQuantityInWords",
                                       "showReceiverBox"
                                     ]
                                   },
@@ -135893,52 +136125,30 @@
                                             "showPatientCode": {
                                               "type": "boolean"
                                             },
-                                            "showNationalId": {
-                                              "type": "boolean"
-                                            },
-                                            "nationalIdWhenMissing": {
-                                              "type": "string",
-                                              "enum": [
-                                                "hide",
-                                                "dots"
-                                              ]
-                                            },
-                                            "showAddress": {
-                                              "type": "boolean"
-                                            },
-                                            "showPhone": {
-                                              "type": "boolean"
-                                            },
                                             "showWeight": {
-                                              "type": "boolean"
-                                            },
-                                            "showGuardian": {
                                               "type": "boolean"
                                             },
                                             "showCourse": {
                                               "type": "boolean"
                                             },
-                                            "showQuantityInWords": {
-                                              "type": "boolean"
-                                            },
                                             "showReceiverBox": {
                                               "type": "boolean"
                                             },
-                                            "padSmallQuantity": {
+                                            "showPurchaseAdvice": {
                                               "type": "boolean",
                                               "default": true
+                                            },
+                                            "purchaseWithinDays": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 5,
+                                              "default": 5
                                             }
                                           },
                                           "required": [
                                             "showPatientCode",
-                                            "showNationalId",
-                                            "nationalIdWhenMissing",
-                                            "showAddress",
-                                            "showPhone",
                                             "showWeight",
-                                            "showGuardian",
                                             "showCourse",
-                                            "showQuantityInWords",
                                             "showReceiverBox"
                                           ]
                                         },
@@ -136573,52 +136783,30 @@
                           "showPatientCode": {
                             "type": "boolean"
                           },
-                          "showNationalId": {
-                            "type": "boolean"
-                          },
-                          "nationalIdWhenMissing": {
-                            "type": "string",
-                            "enum": [
-                              "hide",
-                              "dots"
-                            ]
-                          },
-                          "showAddress": {
-                            "type": "boolean"
-                          },
-                          "showPhone": {
-                            "type": "boolean"
-                          },
                           "showWeight": {
-                            "type": "boolean"
-                          },
-                          "showGuardian": {
                             "type": "boolean"
                           },
                           "showCourse": {
                             "type": "boolean"
                           },
-                          "showQuantityInWords": {
-                            "type": "boolean"
-                          },
                           "showReceiverBox": {
                             "type": "boolean"
                           },
-                          "padSmallQuantity": {
+                          "showPurchaseAdvice": {
                             "type": "boolean",
                             "default": true
+                          },
+                          "purchaseWithinDays": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 5,
+                            "default": 5
                           }
                         },
                         "required": [
                           "showPatientCode",
-                          "showNationalId",
-                          "nationalIdWhenMissing",
-                          "showAddress",
-                          "showPhone",
                           "showWeight",
-                          "showGuardian",
                           "showCourse",
-                          "showQuantityInWords",
                           "showReceiverBox"
                         ]
                       },
@@ -137002,52 +137190,30 @@
                                 "showPatientCode": {
                                   "type": "boolean"
                                 },
-                                "showNationalId": {
-                                  "type": "boolean"
-                                },
-                                "nationalIdWhenMissing": {
-                                  "type": "string",
-                                  "enum": [
-                                    "hide",
-                                    "dots"
-                                  ]
-                                },
-                                "showAddress": {
-                                  "type": "boolean"
-                                },
-                                "showPhone": {
-                                  "type": "boolean"
-                                },
                                 "showWeight": {
-                                  "type": "boolean"
-                                },
-                                "showGuardian": {
                                   "type": "boolean"
                                 },
                                 "showCourse": {
                                   "type": "boolean"
                                 },
-                                "showQuantityInWords": {
-                                  "type": "boolean"
-                                },
                                 "showReceiverBox": {
                                   "type": "boolean"
                                 },
-                                "padSmallQuantity": {
+                                "showPurchaseAdvice": {
                                   "type": "boolean",
                                   "default": true
+                                },
+                                "purchaseWithinDays": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 5,
+                                  "default": 5
                                 }
                               },
                               "required": [
                                 "showPatientCode",
-                                "showNationalId",
-                                "nationalIdWhenMissing",
-                                "showAddress",
-                                "showPhone",
                                 "showWeight",
-                                "showGuardian",
                                 "showCourse",
-                                "showQuantityInWords",
                                 "showReceiverBox"
                               ]
                             },
@@ -153600,7 +153766,7 @@
                                 "type": "string",
                                 "format": "uuid"
                               },
-                              "drugName": {
+                              "patientName": {
                                 "type": "string"
                               },
                               "doseMorning": {
@@ -153646,6 +153812,26 @@
                                   "null"
                                 ]
                               },
+                              "routeName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "usageTiming": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "BEFORE_MEAL",
+                                  "WITH_MEAL",
+                                  "AFTER_MEAL",
+                                  "BEFORE_SLEEP",
+                                  "ANY_TIME",
+                                  null
+                                ]
+                              },
                               "instruction": {
                                 "type": [
                                   "string",
@@ -153655,7 +153841,7 @@
                             },
                             "required": [
                               "id",
-                              "drugName",
+                              "patientName",
                               "doseMorning",
                               "doseNoon",
                               "doseAfternoon",
@@ -153665,6 +153851,8 @@
                               "singleDose",
                               "doseUnitName",
                               "unitCode",
+                              "routeName",
+                              "usageTiming",
                               "instruction"
                             ]
                           }
@@ -153880,6 +154068,12 @@
                               "drugName": {
                                 "type": "string"
                               },
+                              "labelName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
                               "activeIngredient": {
                                 "type": [
                                   "string",
@@ -153938,6 +154132,26 @@
                                   "null"
                                 ]
                               },
+                              "routeName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "usageTiming": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "BEFORE_MEAL",
+                                  "WITH_MEAL",
+                                  "AFTER_MEAL",
+                                  "BEFORE_SLEEP",
+                                  "ANY_TIME",
+                                  null
+                                ]
+                              },
                               "instruction": {
                                 "type": [
                                   "string",
@@ -153971,6 +154185,7 @@
                               "prescriptionItemId",
                               "drugId",
                               "drugName",
+                              "labelName",
                               "activeIngredient",
                               "concentration",
                               "quantity",
@@ -153983,6 +154198,8 @@
                               "doseMode",
                               "singleDose",
                               "doseUnitName",
+                              "routeName",
+                              "usageTiming",
                               "instruction",
                               "batches"
                             ]

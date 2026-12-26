@@ -223,24 +223,18 @@ describe('HTTP e2e — thông tin bệnh nhân in trên đơn thuốc (#242)', (
   });
 
   describe('cấu hình bản mẫu in đơn thuốc (prescriptionInfo)', () => {
-    it('chưa lưu bản mẫu nào → bản dựng sẵn có prescriptionInfo bật hết, nationalIdWhenMissing = hide; chứng từ khác KHÔNG có khối này', async () => {
+    it('chưa lưu bản mẫu nào → bản dựng sẵn bật hết mục tuỳ chọn, khuyến cáo mua thuốc 5 ngày; chứng từ khác KHÔNG có khối này', async () => {
       const res = await http().get('/api/v1/print-templates/resolved').set(authed(doctorToken));
       expect(res.status, JSON.stringify(res.body)).toBe(200);
       const items = res.body.data.items as { documentType: string; config: { prescriptionInfo?: Record<string, unknown> } }[];
       const prescription = items.find((i) => i.documentType === 'PRESCRIPTION')!;
       expect(prescription.config.prescriptionInfo).toEqual({
         showPatientCode: true,
-        showNationalId: true,
-        nationalIdWhenMissing: 'hide',
-        showAddress: true,
-        showPhone: true,
         showWeight: true,
-        showGuardian: true,
         showCourse: true,
-        showQuantityInWords: true,
         showReceiverBox: true,
-        // Số lượng dưới 10 in hai chữ số (#267) — mặc định bật.
-        padSmallQuantity: true,
+        showPurchaseAdvice: true,
+        purchaseWithinDays: 5,
       });
       for (const other of items.filter((i) => i.documentType !== 'PRESCRIPTION')) {
         expect(other.config.prescriptionInfo).toBeUndefined();
@@ -250,13 +244,13 @@ describe('HTTP e2e — thông tin bệnh nhân in trên đơn thuốc (#242)', (
     it('lưu công tắc ở bản mẫu Đơn thuốc rồi đọc lại đúng; chứng từ khác không giữ khối này; giá trị sai → 400; chỉ vai trò có clinic_config.update mới lưu được', async () => {
       const resolved = await http().get('/api/v1/print-templates/resolved').set(authed(doctorToken));
       const rx = (resolved.body.data.items as { documentType: string; paperSize: string; config: Record<string, unknown> }[]).find((i) => i.documentType === 'PRESCRIPTION')!;
-      const changed = { ...rx.config, prescriptionInfo: { ...(rx.config.prescriptionInfo as Record<string, unknown>), showAddress: false, showQuantityInWords: false, nationalIdWhenMissing: 'dots' } };
+      const changed = { ...rx.config, prescriptionInfo: { ...(rx.config.prescriptionInfo as Record<string, unknown>), showWeight: false, showPurchaseAdvice: false, purchaseWithinDays: 3 } };
 
       expect((await http().post('/api/v1/print-templates').set(authed(doctorToken)).send({ documentType: 'PRESCRIPTION', name: 'Thử quyền', paperSize: rx.paperSize, config: changed })).status).toBe(403);
       const bad = await http()
         .post('/api/v1/print-templates')
         .set(authed(adminToken))
-        .send({ documentType: 'PRESCRIPTION', name: 'Sai giá trị', paperSize: rx.paperSize, config: { ...rx.config, prescriptionInfo: { ...(rx.config.prescriptionInfo as Record<string, unknown>), nationalIdWhenMissing: 'abc' } } });
+        .send({ documentType: 'PRESCRIPTION', name: 'Sai giá trị', paperSize: rx.paperSize, config: { ...rx.config, prescriptionInfo: { ...(rx.config.prescriptionInfo as Record<string, unknown>), purchaseWithinDays: 6 } } });
       expect(bad.status).toBe(400);
 
       const created = await http().post('/api/v1/print-templates').set(authed(adminToken)).send({ documentType: 'PRESCRIPTION', name: 'Đơn thuốc đã tắt vài mục', paperSize: rx.paperSize, config: changed, isDefault: true });
@@ -264,12 +258,12 @@ describe('HTTP e2e — thông tin bệnh nhân in trên đơn thuốc (#242)', (
 
       const after = await http().get('/api/v1/print-templates/resolved').set(authed(doctorToken));
       const saved = (after.body.data.items as { documentType: string; config: { prescriptionInfo?: Record<string, unknown> } }[]).find((i) => i.documentType === 'PRESCRIPTION')!;
-      expect(saved.config.prescriptionInfo).toMatchObject({ showAddress: false, showQuantityInWords: false, nationalIdWhenMissing: 'dots', showPatientCode: true });
+      expect(saved.config.prescriptionInfo).toMatchObject({ showWeight: false, showPurchaseAdvice: false, purchaseWithinDays: 3, showPatientCode: true });
       // In ra khổ giấy KHÁC khổ đã lưu (nút "In ▾") cũng phải áp đúng các công tắc đó — không được quay về "bật hết".
       const rxAfter = (after.body.data.items as { documentType: string; options: { paperSize: string; config: { prescriptionInfo?: Record<string, unknown> } }[] }[]).find((i) => i.documentType === 'PRESCRIPTION')!;
       expect(rxAfter.options.length).toBeGreaterThan(1);
       for (const option of rxAfter.options) {
-        expect(option.config.prescriptionInfo, `khổ ${option.paperSize}`).toMatchObject({ showAddress: false, showQuantityInWords: false, nationalIdWhenMissing: 'dots' });
+        expect(option.config.prescriptionInfo, `khổ ${option.paperSize}`).toMatchObject({ showWeight: false, showPurchaseAdvice: false, purchaseWithinDays: 3 });
       }
 
       // Khối này CHỈ của đơn thuốc: gắn vào chứng từ khác thì bị bỏ khi đọc.

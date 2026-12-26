@@ -117,12 +117,43 @@ export function refineDoseModeFields(data: { doseMode?: DoseMode; durationDays?:
   }
 }
 
+/** Thời điểm dùng thuốc so với bữa ăn (Thông tư 26/2025/TT-BYT). */
+export const usageTimingSchema = z.enum(['BEFORE_MEAL', 'WITH_MEAL', 'AFTER_MEAL', 'BEFORE_SLEEP', 'ANY_TIME']);
+export type UsageTiming = z.infer<typeof usageTimingSchema>;
+
+const USAGE_TIMING_TEXT: Record<UsageTiming, string> = {
+  BEFORE_MEAL: ' trước ăn',
+  WITH_MEAL: ' trong bữa ăn',
+  AFTER_MEAL: ' sau ăn',
+  BEFORE_SLEEP: ' trước khi ngủ',
+  ANY_TIME: ', không phụ thuộc bữa ăn',
+};
+
+/**
+ * Câu hướng dẫn in dưới tên thuốc: "Uống sau ăn. Uống nhiều nước". Phần bác sĩ gõ đã mở đầu bằng đúng cụm đường dùng, thời điểm (đơn cũ) thì không lặp lại.
+ * `apps/web` chỉ import kiểu từ gói này nên có bản riêng cùng quy tắc ở `prescription-usage.ts`.
+ */
+export function formatDrugUsage(item: { routeName: string | null; usageTiming: UsageTiming | null; instruction: string | null }): string {
+  const timing = item.usageTiming ? USAGE_TIMING_TEXT[item.usageTiming] : '';
+  const usage = item.routeName ? `${item.routeName}${timing}` : timing.replace(/^[ ,]+/, '').replace(/^./u, (c) => c.toUpperCase());
+  const extra = item.instruction?.trim() ?? '';
+  if (usage === '' || extra === '') return usage || extra;
+  return extra.toLowerCase().startsWith(usage.toLowerCase()) ? extra : `${usage}. ${extra}`;
+}
+
+/** Đường dùng và thời điểm dùng của một dòng thuốc. Không gửi `routeCode` = lấy đường dùng khai ở danh mục thuốc. */
+export const prescriptionUsageFieldsShape = {
+  routeCode: z.string().trim().min(1).max(50).optional(),
+  usageTiming: usageTimingSchema.nullable().optional(),
+};
+
 const prescriptionItemInputSchema = z
   .object({
     drugId: z.string().uuid().optional(),
     freeTextDrugName: z.string().min(1).max(200).optional(),
     ...prescriptionDosePeriodsInputShape,
     ...prescriptionDoseModeFieldsShape,
+    ...prescriptionUsageFieldsShape,
     durationDays: z.number().int().positive().optional(),
     instruction: z.string().optional(),
   })
@@ -328,6 +359,12 @@ export const prescriptionItemSchema = z.object({
   drugId: z.string().uuid().nullable(),
   /** Tên hiển thị — LUÔN có giá trị dù nguồn là thuốc thật hay tên tự do (server resolve sẵn). */
   drugName: z.string(),
+  /** Tên ghi trên đơn theo Thông tư 26/2025 ("paracetamol (Panadol) 500mg"); chụp lúc ký, đơn ký trước đó giữ tên trong danh mục. */
+  printName: z.string(),
+  /** Tên trên phiếu hướng dẫn cho người bệnh: "Panadol (paracetamol) 500mg". */
+  patientName: z.string(),
+  /** Thuốc độc luôn đứng đầu đơn. */
+  isToxic: z.boolean(),
   /** Có giá trị CHỈ khi `drugId=null` (dòng tự do) — dùng để phân biệt hiển thị badge "Ngoài danh mục". */
   freeTextDrugName: z.string().nullable(),
   activeIngredient: z.string().nullable(),
@@ -352,6 +389,10 @@ export const prescriptionItemSchema = z.object({
   /** Đơn vị nhỏ nhất của thuốc (`drug.baseUnitCode`), resolve qua JOIN — CHỈ hiển thị, không sửa
    * được (docs/DECISIONS.md #196). `null` cho dòng "kê thuốc tự do" hoặc thuốc chưa khai đơn vị cơ sở. */
   unitCode: z.string().nullable(),
+  /** Đường dùng: mã danh mục + tên chụp lúc lưu. */
+  routeCode: z.string().nullable(),
+  routeName: z.string().nullable(),
+  usageTiming: usageTimingSchema.nullable(),
   instruction: z.string().nullable(),
   /**
    * Loại đơn Bộ Y tế của dòng này (C/N/H/Y, #242) — CHỈ có giá trị khi phòng khám bật chế độ "Chuẩn Bộ Y tế" (`Prescription.standardMode`), `null` khi tắt hoặc đơn đã ký trước ngày bật.
@@ -508,6 +549,8 @@ export const prescriptionComplianceIssueSchema = z.object({
     'STABLE_NOT_CONFIRMED',
     'DURATION_MISSING',
     'DURATION_EXCEEDED',
+    'ROUTE_MISSING',
+    'USAGE_TIMING_MISSING',
     'LICENSE_MISSING',
   ]),
   /** `true` = phải bổ sung mới ký được; `false` = chỉ nhắc. */

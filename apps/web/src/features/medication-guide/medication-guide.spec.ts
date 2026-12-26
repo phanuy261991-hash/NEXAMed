@@ -4,7 +4,7 @@ import { buildGuideText } from './medication-guide';
 
 const item = (patch: Partial<MedicationGuideItem>): MedicationGuideItem => ({
   id: 'i1',
-  drugName: 'Thuốc A',
+  patientName: 'Thuốc A',
   doseMorning: 0,
   doseNoon: 0,
   doseAfternoon: 0,
@@ -14,6 +14,8 @@ const item = (patch: Partial<MedicationGuideItem>): MedicationGuideItem => ({
   singleDose: null,
   doseUnitName: null,
   unitCode: 'VIEN',
+  routeName: null,
+  usageTiming: null,
   instruction: null,
   ...patch,
 });
@@ -61,5 +63,10 @@ describe('buildGuideText', () => {
     );
     expect(text.scheduled).toEqual([{ id: 'x', no: 1, name: 'Thuốc A', days: 5, doses: null, instruction: 'Bôi vùng da khô' }]);
     expect(text.asNeeded).toMatchObject([{ id: 'prn', no: 2, dose: '5 ml' }]);
+  });
+
+  it('cách dùng ghép từ đường dùng, thời điểm và phần bác sĩ gõ thêm', () => {
+    const text = buildGuideText(guide({ items: [item({ routeName: 'Uống', usageTiming: 'BEFORE_MEAL', instruction: 'Lắc đều' })] }), () => '');
+    expect(text.scheduled[0]!.instruction).toBe('Uống trước ăn. Lắc đều');
   });
 });

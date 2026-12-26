@@ -1,6 +1,6 @@
 /**
  * Soạn nhanh câu dặn cho thuốc kiểu "Khi cần" (docs/DECISIONS.md #267, mockup màn 3). Hàm thuần: ghép từ các ô "Liều mỗi lần / Khi / Tối đa / Cách nhau tối thiểu" thành một câu
- * rồi chèn vào ô "Hướng dẫn dùng" — bác sĩ vẫn sửa tay được, KHÔNG lưu thành trường riêng.
+ * rồi chèn vào ô "Hướng dẫn thêm" — bác sĩ vẫn sửa tay được, KHÔNG lưu thành trường riêng.
  * Ví dụ: "Uống 1,5 gói khi sốt cao > 38,5 độ C kèm đừ, khó chịu, uống tối đa 5 lần / 24 tiếng, mỗi lần cách nhau tối thiểu 4 tiếng."
  */
 export interface AsNeededInstructionInput {

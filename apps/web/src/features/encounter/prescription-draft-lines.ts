@@ -13,6 +13,22 @@ export type DraftLine = DoseLineState & {
 
 export const DEFAULT_DURATION_DAYS = '5';
 
+/** Thuốc độc lên đầu đơn, còn lại giữ thứ tự đang có (khớp `toxicFirst` ở packages/core; máy chủ sắp lại cùng quy tắc khi lưu). */
+export function toxicLinesFirst<T extends { isToxic: boolean }>(lines: readonly T[]): T[] {
+  return [...lines.filter((l) => l.isToxic), ...lines.filter((l) => !l.isToxic)];
+}
+
+/** Chuyển dòng `key` tới vị trí của dòng `targetKey`. Không đổi gì thì trả lại đúng mảng cũ. */
+export function moveLine<T extends { key: string; isToxic: boolean }>(lines: T[], key: string, targetKey: string): T[] {
+  const from = lines.findIndex((l) => l.key === key);
+  const to = lines.findIndex((l) => l.key === targetKey);
+  if (from < 0 || to < 0 || from === to) return lines;
+  const rest = lines.filter((l) => l.key !== key);
+  rest.splice(to, 0, lines[from]!);
+  const next = toxicLinesFirst(rest);
+  return next.every((l, i) => l === lines[i]) ? lines : next;
+}
+
 /** Dòng giữ "số ngày chung" của đơn = thuốc "Theo buổi" ĐẦU TIÊN (dòng "Khi cần" không có số ngày nên không làm chuẩn). */
 export function masterLineOf(lines: DraftLine[]): DraftLine | undefined {
   return lines.find((l) => l.doseMode === 'SCHEDULED');
@@ -57,7 +73,10 @@ export function itemToDraft(item: PrescriptionItem): DraftLine {
     singleDose: singleDoseText(item.singleDose),
     quantity: item.doseMode === 'AS_NEEDED' ? String(item.quantity) : '',
     instruction: item.instruction ?? '',
+    routeCode: item.routeCode ?? '',
+    usageTiming: item.usageTiming,
     isSplittable: item.isSplittable,
+    isToxic: item.isToxic,
     daysOwn: false,
   };
 }
@@ -83,5 +102,5 @@ function duplicateKeyOf(drugId: string | null, drugName: string): string {
 export function appendPreviousPrescriptionItems(draftLines: DraftLine[], previousItems: PrescriptionItem[], makeKey: () => string): DraftLine[] {
   const existing = new Set(draftLines.map((l) => duplicateKeyOf(l.drugId, l.drugName)));
   const additions = previousItems.filter((item) => !existing.has(duplicateKeyOf(item.drugId, item.drugName))).map((item) => ({ ...itemToDraft(item), key: makeKey() }));
-  return markDaysOwn([...draftLines, ...additions]);
+  return markDaysOwn(toxicLinesFirst([...draftLines, ...additions]));
 }

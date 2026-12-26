@@ -283,3 +283,11 @@ Migration `20261226100000_prescription_tt26_compliance`, chỉ thêm cột và n
 - **`prescription`** thêm `escort_name`, `escort_relation` (người đưa trẻ dưới 72 tháng), `stable_confirmed` (mặc định `false`), `treatment_term_n`, `treatment_term_h` (`ACUTE` hoặc `LONG_TERM`, có CHECK). Cả năm cột bất biến sau khi ký (trigger).
 - **`prescription_item`, `prescription_template_item`**: dòng "Khi cần" được có `duration_days` (số ngày dùng tối đa) hoặc `NULL`.
 - Loại nơi cư trú nằm trong `patient.address_json` (`residenceType`: `PERMANENT`, `TEMPORARY`, `CURRENT`), không thêm cột. Danh mục Phụ lục VII là dữ liệu cố định trong `packages/core`, không có bảng.
+
+## Nội dung dòng đơn thuốc (v2.28, #356)
+
+Migration `20261227100000_prescription_tt26_content`, chỉ thêm cột:
+
+- **`prescription_item`** thêm `sort_order` (thứ tự in, mặc định 0), `print_name` (tên trên đơn, chụp lúc ký; `NULL` ở đơn nháp và đơn ký trước đó), `route_code` + `route_name` (đường dùng, chụp tên lúc lưu), `usage_timing` (`BEFORE_MEAL`, `WITH_MEAL`, `AFTER_MEAL`, `BEFORE_SLEEP`, `ANY_TIME`, có CHECK).
+- **`prescription_template_item`** thêm `sort_order`, `route_code`, `usage_timing` (cùng CHECK). Không chụp tên vì đơn mẫu luôn đọc danh mục hiện tại.
+- Dòng cũ để trống. Thiếu đường dùng hoặc thời điểm dùng bị chặn ở bước ký, không ở CSDL.

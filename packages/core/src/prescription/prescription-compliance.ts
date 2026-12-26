@@ -13,6 +13,8 @@ export type PrescriptionComplianceCode =
   | 'STABLE_NOT_CONFIRMED'
   | 'DURATION_MISSING'
   | 'DURATION_EXCEEDED'
+  | 'ROUTE_MISSING'
+  | 'USAGE_TIMING_MISSING'
   | 'LICENSE_MISSING';
 
 /** Đơn "N", "H" điều trị bệnh cấp tính hay cần chữa trị dài ngày: bác sĩ chọn cho từng đơn. */
@@ -24,6 +26,10 @@ export interface PrescriptionComplianceLine {
   kind: PrescriptionKind;
   /** Số ngày dùng; dòng "Khi cần" là số ngày dùng tối đa. */
   durationDays: number | null;
+  hasRoute: boolean;
+  hasUsageTiming: boolean;
+  /** Dòng "Khi cần": câu dặn thay cho thời điểm dùng. */
+  asNeeded: boolean;
 }
 
 export interface PrescriptionComplianceInput {
@@ -90,9 +96,11 @@ export function evaluatePrescriptionCompliance(input: PrescriptionComplianceInpu
   const longTermAllowed = input.icd10Codes.some((code) => findLongTermDisease(code) !== null);
   let needsStable = false;
   for (const line of input.lines) {
+    const at = { itemId: line.itemId, drugName: line.drugName };
+    if (!line.hasRoute) add('ROUTE_MISSING', `${line.drugName}: chưa chọn đường dùng.`, at);
+    if (!line.asNeeded && !line.hasUsageTiming) add('USAGE_TIMING_MISSING', `${line.drugName}: chưa chọn thời điểm dùng.`, at);
     // Thông tư chỉ áp dụng cho thuốc hoá dược, sinh phẩm (Điều 1): đơn "Y" không bị giới hạn số ngày.
     if (line.kind === 'Y') continue;
-    const at = { itemId: line.itemId, drugName: line.drugName };
     if (line.durationDays === null) {
       add('DURATION_MISSING', `${line.drugName}: chưa có số ngày dùng tối đa.`, at);
       continue;

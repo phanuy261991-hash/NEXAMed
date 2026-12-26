@@ -1,14 +1,14 @@
 import { Fragment, useMemo } from 'react';
-import type { PrescriptionDocument, PrescriptionItem, PrescriptionPrintInfo } from '@nexamed/shared';
+import type { PrescriptionDocument, PrescriptionItem, PrescriptionPrintInfo, PrintTemplateConfig } from '@nexamed/shared';
 import { formatPrintDate } from '../../shared/format/print-date';
 import { Code128Barcode } from '../../shared/print/Code128Barcode';
 import { PrintDocument } from '../../shared/print/PrintDocument';
-import { PRESCRIPTION_KIND_TEXT } from '../../shared/ui/PrescriptionKindChip';
 import { quantityInWords } from '../../shared/format/vietnamese-number-words';
 import { padSmallQuantity } from '../../shared/format/pad-small-quantity';
 import { useAllWardsQuery, useProvincesQuery } from '../geo/geo.queries';
 import { formatAddressLine, residenceTypeLabel } from '../patient/patient-form.utils';
 import { formatDurationPreview, formatPatientDosePreview } from './prescription-dose-preview';
+import { formatDrugUsage } from './prescription-usage';
 import { ALL_ON_PRESCRIPTION_INFO, resolvePrescriptionPrintFields, type PrintField } from './prescription-print-fields';
 import { formatInsurancePrintValue } from '../insurance-card/insurance-print';
 import { useUnitNameByCode, unitLabel } from '../drug/useUnitNameByCode';
@@ -26,7 +26,9 @@ interface PrescriptionPrintBodyProps {
   advice?: string;
   /** "Thứ Năm, 15/10/2026" — chỉ có khi bác sĩ chọn hướng "Hẹn tái khám"; rỗng thì không in. */
   followUpLabel?: string;
-  /** Thông tin bệnh nhân in thêm (mã BN, CCCD, địa chỉ, SĐT, cân nặng, giám hộ) — lấy khi bấm In; `null`/bỏ trống = chưa nạp, các ô phụ thuộc dữ liệu tự ẩn. */
+  /** Mã đơn của phòng khám — in ở góc phải khi đơn không có mã đơn thuốc chuẩn. */
+  prescriptionNo?: string | null;
+  /** Thông tin bệnh nhân (mã BN, số giấy tờ, nơi cư trú, SĐT, cân nặng, người đưa trẻ) — lấy khi bấm In; `null`/bỏ trống = chưa nạp. */
   printInfo?: PrescriptionPrintInfo | null;
 }
 
@@ -55,7 +57,7 @@ function FieldValue({ field }: { field: PrintField }) {
 }
 
 /**
- * Tiêu đề từng loại đơn (docs/DECISIONS.md #242). C/N/H đúng tên mẫu của Thông tư 52/2017/TT-BYT (Phụ lục I–III): "ĐƠN THUỐC", "ĐƠN THUỐC “N”", "ĐƠN THUỐC “H”" — dấu ngoặc kép CONG,
+ * Tiêu đề từng loại đơn (docs/DECISIONS.md #242). C/N/H đúng tên mẫu của Thông tư 26/2025/TT-BYT (Phụ lục I–III): "ĐƠN THUỐC", "ĐƠN THUỐC “N”", "ĐƠN THUỐC “H”" — dấu ngoặc kép CONG,
  * chữ in hoa do khung in tự viết hoa tiêu đề. Y (thuốc cổ truyền): chủ dự án chốt (20/10/2026) chỉ dùng "Đơn thuốc", như đơn C — không đặt tên mẫu riêng.
  */
 const KIND_TITLE: Record<PrescriptionDocument['kind'], string> = {
@@ -70,7 +72,7 @@ const KIND_TITLE: Record<PrescriptionDocument['kind'], string> = {
  * ("Quản lý mẫu in", docs/DECISIONS.md #211), file này chỉ giữ phần THÂN (thông tin bệnh nhân + bảng thuốc). Nhận dữ
  * liệu qua props, không tự gọi API nghiệp vụ.
  *
- * Đơn ký ở chế độ "Chuẩn Bộ Y tế" (#242) có `documents`: MỖI ĐƠN PHÁP LÝ MỘT TỜ (ngắt trang giữa các tờ), tiêu đề theo loại, mã cơ sở KCB ở ĐẦU PHIẾU (`headerExtra`), số đơn ở đầu thân, mã vạch
+ * Đơn ký ở chế độ "Chuẩn Bộ Y tế" (#242) có `documents`: MỖI ĐƠN PHÁP LÝ MỘT TỜ (ngắt trang giữa các tờ), tiêu đề theo loại, mã đơn ở góc phải đầu trang, mã vạch
  * Code 128 của mã đơn ở cuối thân (nhà thuốc quét để tra đơn). `printDocumentId` chọn in MỘT tờ; bỏ trống = in tất cả. Không có `documents` (đơn cũ hoặc chế độ tắt) = in như trước.
  */
 export function PrescriptionPrintView({
@@ -110,6 +112,7 @@ function PrescriptionSheet({
   signedAt,
   advice,
   followUpLabel,
+  prescriptionNo,
   printInfo = null,
   document,
   pageLabel,
@@ -120,100 +123,118 @@ function PrescriptionSheet({
   const provinceNameByCode = useMemo(() => Object.fromEntries((provincesQuery.data?.items ?? []).map((p) => [p.code, p.name])), [provincesQuery.data]);
   const wardNameByCode = useMemo(() => Object.fromEntries((wardsQuery.data?.items ?? []).map((w) => [w.code, w.name])), [wardsQuery.data]);
   const addressLine = formatAddressLine(printInfo?.address ?? null, provinceNameByCode, wardNameByCode);
+  const orderCode = document?.nationalCode ?? prescriptionNo ?? null;
+  const fieldsOf = (config: PrintTemplateConfig) => resolvePrescriptionPrintFields({ config: config.prescriptionInfo ?? ALL_ON_PRESCRIPTION_INFO, kind: document?.kind ?? null, printInfo, addressLine });
   return (
     <PrintDocument
       documentType="PRESCRIPTION"
       title={document ? KIND_TITLE[document.kind] : 'Đơn thuốc'}
-      // Đơn "N"/"H" có tên mẫu bắt buộc (Thông tư 52/2017) — bản mẫu in không được đổi thành "Toa thuốc"...
+      // Đơn "N"/"H" có tên mẫu bắt buộc (Thông tư 26/2025) — bản mẫu in không được đổi thành "Toa thuốc"...
       fixedTitle={document?.kind === 'N' || document?.kind === 'H'}
-      subtitle={document ? <span>Loại đơn: {document.kind} — {PRESCRIPTION_KIND_TEXT[document.kind]}</span> : undefined}
       signatureDateText={formatPrintDate(signedAt)}
-      signatures={[{ label: 'Bác sĩ kê đơn', name: doctorName }]}
-      headerExtra={
-        document ? (
+      signatures={[{ label: 'Bác sỹ khám bệnh', name: doctorName, hintWithName: true }]}
+      headerAside={
+        orderCode ? (
           <>
-            Mã cơ sở KCB: <strong>{document.nationalCode.slice(0, 5)}</strong>
+            <p>Mã đơn thuốc</p>
+            <p className="font-semibold">{orderCode}</p>
+            {pageLabel && <p className="text-xs">{pageLabel}</p>}
           </>
         ) : undefined
       }
+      afterSignature={({ config }) => {
+        const fields = fieldsOf(config);
+        return (
+          <>
+            <div className="mt-4 break-inside-avoid border-t border-slate-400 pt-2">
+              <p>- Khám bệnh lại xin mang theo đơn này.</p>
+              <p>
+                - Số điện thoại liên hệ: <FieldValue field={fields.phone} />
+              </p>
+              {fields.escort && (
+                <p>
+                  - Họ và tên người đưa trẻ đến khám bệnh, chữa bệnh:{' '}
+                  {fields.escort.name ? (
+                    <strong>
+                      {fields.escort.name}
+                      {fields.escort.relationship ? ` (${fields.escort.relationship})` : ''}
+                    </strong>
+                  ) : (
+                    <Dots className="min-w-[10rem]" />
+                  )}
+                </p>
+              )}
+              {fields.receiver && (
+                <p>
+                  - Số định danh cá nhân, căn cước hoặc hộ chiếu của người nhận thuốc: <Dots className="min-w-[8rem]" />
+                </p>
+              )}
+            </div>
+            {document && (
+              <div className="mt-3 flex flex-col items-center break-inside-avoid">
+                <Code128Barcode value={document.nationalCode} className="h-10 w-64 text-black" title={`Mã vạch ${document.nationalCode}`} />
+                <p className="mt-1 text-xs tracking-widest">{document.nationalCode}</p>
+              </div>
+            )}
+          </>
+        );
+      }}
     >
       {({ config, compact }) => {
-        const fields = resolvePrescriptionPrintFields({ config: config.prescriptionInfo ?? ALL_ON_PRESCRIPTION_INFO, kind: document?.kind ?? null, printInfo, addressLine });
-        // Số lượng dưới 10 in hai chữ số ("05 Gói") theo ô tích ở Quản lý mẫu in (#267); bản mẫu lưu trước đó chưa có trường này = bật.
-        const padQuantity = (config.prescriptionInfo ?? ALL_ON_PRESCRIPTION_INFO).padSmallQuantity !== false;
-        // Dòng "Số thẻ BHYT" (S2-04, #243) — chỉ khi ô tích của bản mẫu BẬT; `printInfo.insurance` đã là null khi công tắc "Áp dụng BHYT" tắt.
-        const insuranceValue = config.insurance?.show ? formatInsurancePrintValue(printInfo?.insurance, config.insurance.whenSelfPay) : null;
+        const fields = fieldsOf(config);
+        // Dòng "Mã số BHYT" (S2-04, #243) — chỉ khi ô tích của bản mẫu BẬT; `printInfo.insurance` đã là null khi công tắc "Áp dụng BHYT" tắt.
+        const insuranceLine = config.insurance?.show ? formatInsurancePrintValue(printInfo?.insurance, config.insurance.whenSelfPay) : null;
+        const insuranceValue = insuranceLine && (printInfo?.insurance?.cardNo ?? insuranceLine);
         return (
       <>
-      {document && (
-        <div className="mt-3 flex items-start justify-end gap-4 text-sm">
-          <p className="text-right">
-            {pageLabel && <span className="mr-3 text-xs text-slate-500">{pageLabel}</span>}
-            Số: <strong>{document.nationalCode}</strong>
+      <div className="mt-4 space-y-1">
+        <div className="flex flex-wrap justify-between gap-x-6">
+          <p>
+            Họ tên: <strong>{patientFullName}</strong>
+          </p>
+          {fields.patientCode.mode === 'value' && (
+            <p>
+              Mã bệnh nhân: <strong>{fields.patientCode.value}</strong>
+            </p>
+          )}
+        </div>
+        {fields.nationalId.mode === 'value' && (
+          <p>
+            Số định danh cá nhân: <strong>{fields.nationalId.value}</strong>
+          </p>
+        )}
+        <div className="flex flex-wrap gap-x-10">
+          <p>
+            Ngày sinh:{' '}
+            <strong>
+              {patientDob}
+              {fields.ageText ? ` (${fields.ageText})` : ''}
+            </strong>
+          </p>
+          {fields.weight.mode !== 'hidden' && (
+            <p>
+              Cân nặng: <FieldValue field={fields.weight} />
+            </p>
+          )}
+          <p>
+            Giới tính: <strong>{patientGender}</strong>
           </p>
         </div>
-      )}
-      <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-1">
-        <p>
-          Họ tên bệnh nhân: <strong>{patientFullName}</strong>
-        </p>
-        <p>
-          Ngày sinh: <strong>{patientDob}</strong> · Giới tính: <strong>{patientGender}</strong>
-        </p>
-        {fields.patientCode.mode === 'value' && (
-          <p>
-            Mã bệnh nhân: <strong>{fields.patientCode.value}</strong>
-          </p>
-        )}
-        {fields.nationalId.mode !== 'hidden' && (
-          <p>
-            CCCD: <FieldValue field={fields.nationalId} />
-          </p>
-        )}
         {insuranceValue && (
-          <p className="col-span-2">
-            Số thẻ BHYT: <strong>{insuranceValue}</strong>
-          </p>
-        )}
-        {fields.weight.mode !== 'hidden' && (
           <p>
-            Cân nặng: <FieldValue field={fields.weight} />
-          </p>
-        )}
-        {fields.phone.mode === 'value' && (
-          <p>
-            Điện thoại: <strong>{fields.phone.value}</strong>
+            Mã số BHYT: <strong>{insuranceValue}</strong>
           </p>
         )}
         <p>
-          Bác sĩ khám: <strong>{doctorName}</strong>
+          {printInfo?.address?.residenceType ? residenceTypeLabel(printInfo.address) : 'Nơi cư trú'}: <FieldValue field={fields.address} />
         </p>
-        {fields.address.mode === 'value' && (
-          <p className="col-span-2">
-            {residenceTypeLabel(printInfo?.address)}: <strong>{fields.address.value}</strong>
-          </p>
-        )}
-        {fields.guardian && (
-          <p className="col-span-2">
-            Người giám hộ (trẻ dưới 72 tháng):{' '}
-            {fields.guardian.name ? (
-              <strong>
-                {fields.guardian.name}
-                {fields.guardian.relationship ? ` (${fields.guardian.relationship})` : ''}
-              </strong>
-            ) : (
-              <Dots className="min-w-[9rem]" />
-            )}{' '}
-            · CCCD: <Dots />
-          </p>
-        )}
         {diagnosisLabel && (
-          <p className="col-span-2">
+          <p>
             Chẩn đoán: <strong>{diagnosisLabel}</strong>
           </p>
         )}
         {fields.course && (
-          <p className="col-span-2">
+          <p>
             Đợt <Dots className="min-w-[2.5rem]" /> (từ ngày <Dots className="min-w-[4rem]" /> đến hết ngày <Dots className="min-w-[4rem]" />)
           </p>
         )}
@@ -233,17 +254,17 @@ function PrescriptionSheet({
         {items.map((item, i) => {
           const unitName = item.unitCode ? unitLabel(unitNameByCode, item.unitCode) : '';
           const dose = <DoseText text={formatPatientDosePreview({ ...item, unitName })} />;
-          const instruction = item.instruction?.trim();
+          const usage = formatDrugUsage(item);
           return (
             <tbody key={item.id} className="break-inside-avoid border-b border-slate-300 align-top">
               <tr>
                 <td className="pt-1.5">{i + 1}</td>
-                <td className="pr-3 pt-1.5 font-semibold">{item.drugName}</td>
+                <td className="pr-3 pt-1.5 font-semibold">{item.printName}</td>
                 {!compact && <td className="pr-2 pt-1.5">{dose}</td>}
                 <td className="pt-1.5 text-center">{formatDurationPreview(item)}</td>
                 <td className="pt-1.5 text-center">
-                  {padQuantity ? padSmallQuantity(item.quantity) : item.quantity} {unitName}
-                  {/* Thuốc gây nghiện phải viết số lượng bằng chữ, chữ đầu viết hoa (Thông tư 52/2017/TT-BYT, điều 6). */}
+                  {padSmallQuantity(item.quantity)} {unitName}
+                  {/* Thuốc gây nghiện phải viết số lượng bằng chữ, chữ đầu viết hoa (Thông tư 26/2025/TT-BYT, Điều 6). */}
                   {fields.quantityInWords && <div className="text-xs italic">{quantityInWords(item.quantity, unitName)}</div>}
                 </td>
               </tr>
@@ -251,7 +272,7 @@ function PrescriptionSheet({
                 <td />
                 <td colSpan={compact ? 3 : 4} className="pb-1.5">
                   {compact && <p>Liều dùng: {dose}</p>}
-                  {instruction && <p>Hướng dẫn: {instruction}</p>}
+                  {usage && <p>Hướng dẫn: {usage}</p>}
                 </td>
               </tr>
             </tbody>
@@ -259,7 +280,7 @@ function PrescriptionSheet({
         })}
       </table>
 
-      {(advice?.trim() || followUpLabel) && (
+      {(advice?.trim() || followUpLabel || fields.purchaseWithinDays !== null) && (
         <div className="mt-5 space-y-1">
           {advice?.trim() && (
             <p className="whitespace-pre-line">
@@ -271,21 +292,10 @@ function PrescriptionSheet({
               Hẹn tái khám: <strong>{followUpLabel}</strong>
             </p>
           )}
+          {fields.purchaseWithinDays !== null && <p>Nên mua thuốc trong {padSmallQuantity(fields.purchaseWithinDays)} ngày kể từ ngày kê đơn.</p>}
         </div>
       )}
 
-      {fields.receiverBox && (
-        <div className="mt-4 break-inside-avoid border border-slate-700 px-3 py-2 text-sm">
-          Người nhận thuốc (ký, ghi rõ họ tên): <Dots className="min-w-[10rem]" /> · Số CCCD/CMND: <Dots className="min-w-[8rem]" />
-        </div>
-      )}
-
-      {document && (
-        <div className="mt-5 flex flex-col items-center break-inside-avoid">
-          <Code128Barcode value={document.nationalCode} className="h-10 w-64 text-black" title={`Mã vạch ${document.nationalCode}`} />
-          <p className="mt-1 text-xs tracking-widest">{document.nationalCode}</p>
-        </div>
-      )}
       </>
         );
       }}

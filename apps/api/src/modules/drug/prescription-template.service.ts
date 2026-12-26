@@ -124,6 +124,9 @@ export class PrescriptionTemplateService {
       doseMode: dose.doseMode,
       singleDose: dose.singleDose,
       quantity: dose.quantity,
+      // Không gửi thì theo đường dùng khai ở danh mục thuốc.
+      routeCode: item.routeCode ?? drug?.routeCode ?? null,
+      usageTiming: item.usageTiming ?? null,
       instruction: item.instruction ?? null,
     };
   }
@@ -145,6 +148,9 @@ export class PrescriptionTemplateService {
         singleDose: item.singleDose,
         quantity: item.quantity,
         unitCode: item.unitCode,
+        isToxic: item.isToxic,
+        routeCode: item.routeCode,
+        usageTiming: item.usageTiming,
         instruction: item.instruction ?? undefined,
       })),
       isActive: row.isActive,

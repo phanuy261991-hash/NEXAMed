@@ -39,6 +39,12 @@ export async function createTwoTenantFixture(prisma: PrismaClient, namePrefix = 
     data: { name: `${namePrefix} B ${randomUUID()}`, createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR },
   });
   const tenantIds = [tenantA.id, tenantB.id];
+  // Đường dùng: ký đơn bắt buộc có (Thông tư 26/2025). `TEST_ROUTE` là mã các spec khai ở danh mục thuốc.
+  await prisma.referenceCatalog.createMany({
+    data: tenantIds.flatMap((tenantId) =>
+      [{ code: 'U01', name: 'Uống' }, { code: 'TEST_ROUTE', name: 'Uống' }].map((r) => ({ tenantId, category: 'DRUG_ROUTE', ...r, createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR })),
+    ),
+  });
 
   return {
     tenantA: { id: tenantA.id },

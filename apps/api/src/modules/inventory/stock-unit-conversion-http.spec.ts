@@ -165,7 +165,7 @@ describe('HTTP e2e — quy đổi đơn vị kho (nhập đơn vị lớn → t�
     const saveRes = await request(app.getHttpServer())
       .put(`/api/v1/encounters/${encounterId}/prescription-items`)
       .set(authed(doctorToken))
-      .send({ items: lines.map((l) => ({ drugId: l.drugId, doseMorning: l.doseMorning, doseNoon: 0, doseAfternoon: 0, doseEvening: l.doseEvening ?? 0, durationDays: l.durationDays })) });
+      .send({ items: lines.map((l) => ({ drugId: l.drugId, doseMorning: l.doseMorning, doseNoon: 0, doseAfternoon: 0, doseEvening: l.doseEvening ?? 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: l.durationDays })) });
     expect(saveRes.status, JSON.stringify(saveRes.body)).toBe(200);
     const signRes = await request(app.getHttpServer())
       .post(`/api/v1/encounters/${encounterId}/prescription/sign`)

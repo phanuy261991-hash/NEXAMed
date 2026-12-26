@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma, PrescriptionTemplate } from '@prisma/client';
-import type { DoseMode } from '@nexamed/shared';
+import type { DoseMode, UsageTiming } from '@nexamed/shared';
 
 export interface PrescriptionTemplateItemWithDrug {
   id: string;
   drugId: string;
   drugName: string;
+  isToxic: boolean;
   doseMorning: number;
   doseNoon: number;
   doseAfternoon: number;
@@ -17,6 +18,8 @@ export interface PrescriptionTemplateItemWithDrug {
   quantity: number;
   /** Đơn vị nhỏ nhất của thuốc (`drug.baseUnitCode`) — CHỈ hiển thị, docs/DECISIONS.md #196. */
   unitCode: string | null;
+  routeCode: string | null;
+  usageTiming: UsageTiming | null;
   instruction: string | null;
 }
 
@@ -36,8 +39,10 @@ interface RawItemWithDrug {
   doseMode: DoseMode;
   singleDose: Prisma.Decimal | null;
   quantity: number;
+  routeCode: string | null;
+  usageTiming: string | null;
   instruction: string | null;
-  drug: { name: string; baseUnitCode: string | null };
+  drug: { name: string; baseUnitCode: string | null; controlType: string };
 }
 
 interface RawTemplateWithItems extends PrescriptionTemplate {
@@ -49,6 +54,7 @@ function mapItems(rows: RawItemWithDrug[]): PrescriptionTemplateItemWithDrug[] {
     id: row.id,
     drugId: row.drugId,
     drugName: row.drug.name,
+    isToxic: row.drug.controlType === 'TOXIC',
     doseMorning: Number(row.doseMorning),
     doseNoon: Number(row.doseNoon),
     doseAfternoon: Number(row.doseAfternoon),
@@ -58,14 +64,16 @@ function mapItems(rows: RawItemWithDrug[]): PrescriptionTemplateItemWithDrug[] {
     singleDose: row.singleDose === null ? null : Number(row.singleDose),
     quantity: row.quantity,
     unitCode: row.drug.baseUnitCode,
+    routeCode: row.routeCode,
+    usageTiming: row.usageTiming as UsageTiming | null,
     instruction: row.instruction,
   }));
 }
 
 const ITEMS_INCLUDE = {
   where: { deletedAt: null as null },
-  include: { drug: { select: { name: true, baseUnitCode: true } } },
-  orderBy: { createdAt: 'asc' as const },
+  include: { drug: { select: { name: true, baseUnitCode: true, controlType: true } } },
+  orderBy: [{ sortOrder: 'asc' as const }, { createdAt: 'asc' as const }, { id: 'asc' as const }],
 };
 
 export interface CreatePrescriptionTemplateItemData {
@@ -78,6 +86,8 @@ export interface CreatePrescriptionTemplateItemData {
   doseMode: DoseMode;
   singleDose: number | null;
   quantity: number;
+  routeCode: string | null;
+  usageTiming: UsageTiming | null;
   instruction: string | null;
 }
 
@@ -134,7 +144,7 @@ export class PrescriptionTemplateRepository {
     });
     if (items.length > 0) {
       await tx.prescriptionTemplateItem.createMany({
-        data: items.map((item) => ({ tenantId, templateId, ...item, createdBy: actorId, updatedBy: actorId })),
+        data: items.map((item, sortOrder) => ({ tenantId, templateId, sortOrder, ...item, createdBy: actorId, updatedBy: actorId })),
       });
     }
   }

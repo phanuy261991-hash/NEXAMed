@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildMedicineLabelInstruction, buildMedicineLabelTitle, formatLabelLots, formatLabelQuantity, padSmallQuantity } from './medicine-label';
 
-const noDose = { doseMorning: 0, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: null, doseMode: 'SCHEDULED' as const, singleDose: null, doseUnitName: null, instruction: null };
+const noDose = { doseMorning: 0, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: null, doseMode: 'SCHEDULED' as const, singleDose: null, doseUnitName: null, routeName: null, usageTiming: null, instruction: null };
 
 describe('padSmallQuantity / formatLabelQuantity', () => {
   it('dưới 10 viết hai chữ số, từ 10 trở lên giữ nguyên', () => {
@@ -22,21 +22,31 @@ describe('padSmallQuantity / formatLabelQuantity', () => {
 
 describe('buildMedicineLabelTitle', () => {
   it('thêm hoạt chất + hàm lượng chưa có trong tên', () => {
-    expect(buildMedicineLabelTitle({ drugName: 'Zyrtec Sol 60ml', activeIngredient: 'Cetirizin dihydroclorid', concentration: '1mg/ml' })).toBe('Zyrtec Sol 60ml (Cetirizin dihydroclorid 1mg/ml)');
+    expect(buildMedicineLabelTitle({ labelName: null, drugName: 'Zyrtec Sol 60ml', activeIngredient: 'Cetirizin dihydroclorid', concentration: '1mg/ml' })).toBe('Zyrtec Sol 60ml (Cetirizin dihydroclorid 1mg/ml)');
   });
   it('bỏ phần đã nằm trong tên (không phân biệt hoa/thường, khoảng trắng) để khỏi in lặp', () => {
-    expect(buildMedicineLabelTitle({ drugName: 'Hapacol 250mg', activeIngredient: 'Paracetamol', concentration: '250 MG' })).toBe('Hapacol 250mg (Paracetamol)');
-    expect(buildMedicineLabelTitle({ drugName: 'Paracetamol 500mg', activeIngredient: 'paracetamol', concentration: '500mg' })).toBe('Paracetamol 500mg');
+    expect(buildMedicineLabelTitle({ labelName: null, drugName: 'Hapacol 250mg', activeIngredient: 'Paracetamol', concentration: '250 MG' })).toBe('Hapacol 250mg (Paracetamol)');
+    expect(buildMedicineLabelTitle({ labelName: null, drugName: 'Paracetamol 500mg', activeIngredient: 'paracetamol', concentration: '500mg' })).toBe('Paracetamol 500mg');
+  });
+  it('máy chủ đã ghép tên cho thuốc một hoạt chất → in đúng tên đó', () => {
+    expect(buildMedicineLabelTitle({ labelName: 'Panadol (paracetamol) 500mg', drugName: 'Panadol 500mg', activeIngredient: 'Paracetamol', concentration: '500mg' })).toBe('Panadol (paracetamol) 500mg');
   });
   it('thiếu hoạt chất/hàm lượng thì chỉ có tên', () => {
-    expect(buildMedicineLabelTitle({ drugName: 'Siro ho', activeIngredient: null, concentration: null })).toBe('Siro ho');
-    expect(buildMedicineLabelTitle({ drugName: '  Siro ho  ', activeIngredient: '', concentration: '  ' })).toBe('Siro ho');
+    expect(buildMedicineLabelTitle({ labelName: null, drugName: 'Siro ho', activeIngredient: null, concentration: null })).toBe('Siro ho');
+    expect(buildMedicineLabelTitle({ labelName: null, drugName: '  Siro ho  ', activeIngredient: '', concentration: '  ' })).toBe('Siro ho');
   });
 });
 
 describe('buildMedicineLabelInstruction', () => {
   it('có liều theo buổi + số ngày + hướng dẫn', () => {
     expect(buildMedicineLabelInstruction({ ...noDose, doseMorning: 1, doseEvening: 1, durationDays: 5, unitName: 'Viên', instruction: 'Uống sau ăn' })).toBe('Sáng 1 viên, Tối 1 viên, 5 ngày. Uống sau ăn');
+  });
+  it('đường dùng + thời điểm dùng đứng sau liều; hướng dẫn cũ gõ sẵn cụm đó thì không lặp (TT 26/2025)', () => {
+    const line = { ...noDose, doseMorning: 1, durationDays: 5, unitName: 'Viên', routeName: 'Uống', usageTiming: 'AFTER_MEAL' as const };
+    expect(buildMedicineLabelInstruction(line)).toBe('Sáng 1 viên, 5 ngày. Uống sau ăn');
+    expect(buildMedicineLabelInstruction({ ...line, instruction: 'Uống nhiều nước' })).toBe('Sáng 1 viên, 5 ngày. Uống sau ăn. Uống nhiều nước');
+    expect(buildMedicineLabelInstruction({ ...line, instruction: 'Uống sau ăn no' })).toBe('Sáng 1 viên, 5 ngày. Uống sau ăn no');
+    expect(buildMedicineLabelInstruction({ ...noDose, doseMode: 'AS_NEEDED', singleDose: 1, durationDays: 3, unitName: 'Viên', routeName: 'Uống' })).toBe('Uống mỗi lần 1 viên, khi cần, tối đa 3 ngày.');
   });
   it('liều lẻ ½ hiện đúng ký hiệu', () => {
     expect(buildMedicineLabelInstruction({ ...noDose, doseMorning: 0.5, doseNoon: 0.5, doseEvening: 1.5, durationDays: 3, unitName: 'Viên', instruction: null })).toBe('Sáng ½ viên, Trưa ½ viên, Tối 1½ viên, 3 ngày.');

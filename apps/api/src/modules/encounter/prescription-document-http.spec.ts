@@ -97,7 +97,7 @@ describe('HTTP e2e — Đơn thuốc pháp lý C/N/H/Y (giai đoạn 2)', () => 
   }
 
   type Line = { drugId?: string; freeTextDrugName?: string };
-  const toItems = (lines: Line[]) => lines.map((l) => ({ ...l, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 1, durationDays: 3 }));
+  const toItems = (lines: Line[]) => lines.map((l) => ({ ...l, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 1, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 3 }));
 
   async function saveDraft(encounterId: string, lines: Line[]) {
     const res = await http().put(`/api/v1/encounters/${encounterId}/prescription-items`).set(authed(doctorToken)).send({ items: toItems(lines) });

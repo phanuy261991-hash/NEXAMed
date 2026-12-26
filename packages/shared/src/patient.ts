@@ -133,7 +133,7 @@ export function calculateAgeYears(dob: string, now: Date = new Date()): number {
   return age;
 }
 
-/** Số tháng tuổi tròn (theo lịch Asia/Saigon, cùng cách `calculateAgeYears`) — dùng cho mốc "trẻ dưới 72 tháng" trên đơn thuốc (Thông tư 52/2017). `now` chỉ để test tái lập được. */
+/** Số tháng tuổi tròn (theo lịch Asia/Saigon, cùng cách `calculateAgeYears`) — dùng cho mốc "trẻ dưới 72 tháng" trên đơn thuốc (Thông tư 26/2025). `now` chỉ để test tái lập được. */
 export function calculateAgeMonths(dob: string, now: Date = new Date()): number {
   const birth = toVietnamCalendarDay(new Date(dob));
   const today = toVietnamCalendarDay(now);

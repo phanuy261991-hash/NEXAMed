@@ -20,7 +20,7 @@ import {
   vietnamDayStartUtc,
   vietnamDayEndUtc,
 } from '@nexamed/core';
-import { formatPrescriptionDose, type MedicineLabelBatch, type MedicationGuide, type MedicineLabelItem, type MedicineLabelsResponse } from '@nexamed/shared';
+import { formatPrescriptionDose, type MedicineLabelBatch, type MedicationGuide, type MedicineLabelItem, type MedicineLabelsResponse, type UsageTiming } from '@nexamed/shared';
 import type {
   ApproveStockIssueRequest,
   CreateManualStockIssueRequest,
@@ -51,7 +51,7 @@ import type { DocumentBranchRef } from '../../common/document-branch-ref';
 import { BusinessCodeService } from '../clinic/business-code.service';
 import { DrugRepository, type DrugWithDetails } from '../drug/drug.repository';
 import { WarehouseRepository } from '../drug/warehouse.repository';
-import { PrescriptionRepository, type PrescriptionWithItems } from '../encounter/prescription.repository';
+import { PrescriptionRepository, composeDrugNames, loadIngredientCatalog, type PrescriptionWithItems } from '../encounter/prescription.repository';
 import { DiagnosisRepository } from '../encounter/diagnosis.repository';
 import { EncounterRepository } from '../encounter/encounter.repository';
 import { InvoiceRepository } from '../billing/invoice.repository';
@@ -965,8 +965,11 @@ export class StockIssueService {
    */
   async getMedicineLabels(tenantId: string, branchId: string, actorId: string, dataScope: DataScope, id: string): Promise<MedicineLabelsResponse> {
     const actorDepartmentId = await resolveActorDepartmentId(this.doctorDirectory, tenantId, actorId, dataScope);
-    const row = await this.unitOfWork.runInTenantScope(tenantId, (tx) => this.stockIssueRepository.findForMedicineLabels(tx, tenantId, branchId, id));
-    if (!row) throw new NotFoundException();
+    const { row, catalog } = await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
+      const found = await this.stockIssueRepository.findForMedicineLabels(tx, tenantId, branchId, id);
+      if (!found) throw new NotFoundException();
+      return { row: found, catalog: await loadIngredientCatalog(tx, tenantId, found.lines.map((l) => l.drug)) };
+    });
     assertWarehouseInScope(row.warehouse.departmentId, dataScope, actorDepartmentId);
 
     const patientRow = row.prescription?.encounter.patient ?? null;
@@ -984,11 +987,13 @@ export class StockIssueService {
           continue;
         }
         const item = line.prescriptionItem;
+        const { patientName } = composeDrugNames(line.drug, catalog);
         items.set(key, {
           key: line.prescriptionItemId ?? line.id,
           prescriptionItemId: line.prescriptionItemId,
           drugId: line.drugId,
           drugName: line.drug.name,
+          labelName: patientName === line.drug.name ? null : patientName,
           activeIngredient: line.drug.activeIngredient,
           concentration: line.drug.concentration,
           quantity: line.quantity,
@@ -1001,6 +1006,8 @@ export class StockIssueService {
           doseMode: item ? item.doseMode : 'SCHEDULED',
           singleDose: item && item.singleDose !== null ? Number(item.singleDose) : null,
           doseUnitName: item ? item.doseUnitName : null,
+          routeName: item?.routeName ?? null,
+          usageTiming: (item?.usageTiming ?? null) as UsageTiming | null,
           instruction: item?.instruction ?? null,
           batches: batch ? [batch] : [],
         });
@@ -1188,7 +1195,7 @@ export class StockIssueService {
       followUpDate: encounter.treatmentPlans[0]?.followUpDate?.toISOString().slice(0, 10) ?? null,
       items: prescription.items.map((i) => ({
         id: i.id,
-        drugName: i.drugName,
+        patientName: i.patientName,
         doseMorning: i.doseMorning,
         doseNoon: i.doseNoon,
         doseAfternoon: i.doseAfternoon,
@@ -1198,6 +1205,8 @@ export class StockIssueService {
         singleDose: i.singleDose,
         doseUnitName: i.doseUnitName,
         unitCode: i.unitCode,
+        routeName: i.routeName,
+        usageTiming: i.usageTiming,
         instruction: i.instruction,
       })),
     };

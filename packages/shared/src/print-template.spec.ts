@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_PRESCRIPTION_INFO_CONFIG,
   PRINT_DOCUMENT_TYPE_REGISTRY,
   buildDefaultPrintTemplateConfig,
   buildResolvedPrintTemplate,
   deriveConfigForPaper,
+  prescriptionInfoConfigSchema,
   printDocumentTypeSchema,
   printTemplateConfigSchema,
   withDefaultPrintOptions,
@@ -36,8 +38,12 @@ function customised(documentType: PrintDocumentType): PrintTemplateConfig {
     ...(base.prescriptionInfo
       ? {
           prescriptionInfo: {
-            ...(flip({ ...base.prescriptionInfo, nationalIdWhenMissing: false } as unknown as Record<string, boolean>) as unknown as typeof base.prescriptionInfo),
-            nationalIdWhenMissing: 'dots' as const,
+            showPatientCode: false,
+            showWeight: false,
+            showCourse: false,
+            showReceiverBox: false,
+            showPurchaseAdvice: false,
+            purchaseWithinDays: 3,
           },
         }
       : {}),
@@ -111,10 +117,22 @@ describe('buildResolvedPrintTemplate — các lựa chọn khổ giấy của m�
 
   it('khổ đã có bản mẫu riêng thì dùng ĐÚNG bản đó, không bị bản mặc định đè', () => {
     const base = customised('PRESCRIPTION');
-    const a4Own = { ...buildDefaultPrintTemplateConfig('A4'), prescriptionInfo: { ...base.prescriptionInfo!, showPhone: !base.prescriptionInfo!.showPhone } };
+    const a4Own = { ...buildDefaultPrintTemplateConfig('A4'), prescriptionInfo: { ...base.prescriptionInfo!, showWeight: !base.prescriptionInfo!.showWeight } };
     const resolved = buildResolvedPrintTemplate('PRESCRIPTION', 'A5', base, { A4: a4Own });
-    expect(resolved.options.find((o) => o.paperSize === 'A4')!.config.prescriptionInfo!.showPhone).toBe(a4Own.prescriptionInfo.showPhone);
+    expect(resolved.options.find((o) => o.paperSize === 'A4')!.config.prescriptionInfo!.showWeight).toBe(a4Own.prescriptionInfo.showWeight);
     expect(resolved.options.find((o) => o.paperSize === 'A5_LANDSCAPE')!.config.prescriptionInfo).toEqual(base.prescriptionInfo);
+  });
+});
+
+describe('prescriptionInfo (#356) — mục bắt buộc của Thông tư 26/2025 không tắt được', () => {
+  it('bản mẫu lưu trước đó: bỏ công tắc của mục bắt buộc, giữ lựa chọn còn lại, thêm khuyến cáo mua thuốc mặc định', () => {
+    const legacy = { ...buildDefaultPrintTemplateConfig('A5'), prescriptionInfo: { showPatientCode: false, showNationalId: false, nationalIdWhenMissing: 'dots', showAddress: false, showPhone: false, showWeight: true, showGuardian: false, showCourse: true, showQuantityInWords: false, showReceiverBox: false } } as unknown as PrintTemplateConfig;
+    expect(withDefaultPrintOptions('PRESCRIPTION', legacy).prescriptionInfo).toEqual({ showPatientCode: false, showWeight: true, showCourse: true, showReceiverBox: false, showPurchaseAdvice: true, purchaseWithinDays: 5 });
+  });
+
+  it('số ngày nên mua thuốc: từ 1 đến 5', () => {
+    const ok = (purchaseWithinDays: number) => prescriptionInfoConfigSchema.safeParse({ ...DEFAULT_PRESCRIPTION_INFO_CONFIG, purchaseWithinDays }).success;
+    expect([0, 1, 5, 6, 2.5].map(ok)).toEqual([false, true, true, false, false]);
   });
 });
 

@@ -31,60 +31,54 @@ describe('formatWeightKg', () => {
 });
 
 describe('resolvePrescriptionPrintFields', () => {
-  it('người lớn, đơn thường: có mã BN, CCCD, SĐT, cân nặng, địa chỉ; không giám hộ, không mục N/H', () => {
-    const f = resolve();
-    expect(f.patientCode).toEqual({ mode: 'value', value: 'BN2610003068' });
-    expect(f.nationalId).toEqual({ mode: 'value', value: '079188001234' });
-    expect(f.phone).toEqual({ mode: 'value', value: '0933555666' });
-    expect(f.weight).toEqual({ mode: 'value', value: '54 kg' });
-    expect(f.address).toEqual({ mode: 'value', value: '12 Lê Văn Sỹ, Phường 14' });
-    expect(f.guardian).toBeNull();
-    expect([f.course, f.quantityInWords, f.receiverBox]).toEqual([false, false, false]);
+  const HIDDEN = { mode: 'hidden' };
+  const DOTS = { mode: 'dots' };
+
+  it('người lớn, đơn thường: đủ thông tin; không tháng tuổi, không người đưa trẻ, không mục N/H', () => {
+    expect(resolve()).toEqual({
+      patientCode: { mode: 'value', value: 'BN2610003068' },
+      nationalId: { mode: 'value', value: '079188001234' },
+      phone: { mode: 'value', value: '0933555666' },
+      weight: { mode: 'value', value: '54 kg' },
+      address: { mode: 'value', value: '12 Lê Văn Sỹ, Phường 14' },
+      ageText: null,
+      escort: null,
+      course: false,
+      quantityInWords: false,
+      receiver: false,
+      purchaseWithinDays: 5,
+    });
   });
 
-  it('công tắc tắt → ô ẩn hẳn', () => {
-    const f = resolve({ config: { ...ALL_ON_PRESCRIPTION_INFO, showPatientCode: false, showNationalId: false, showPhone: false, showWeight: false, showAddress: false } });
-    expect([f.patientCode, f.nationalId, f.phone, f.weight, f.address]).toEqual(Array(5).fill({ mode: 'hidden' }));
+  it('tắt hết mục tuỳ chọn: mục bắt buộc của TT 26/2025 vẫn in', () => {
+    const off = { showPatientCode: false, showWeight: false, showCourse: false, showReceiverBox: false, showPurchaseAdvice: false, purchaseWithinDays: 5 };
+    const f = resolve({ config: off, kind: 'N' });
+    expect([f.patientCode, f.weight]).toEqual([HIDDEN, HIDDEN]);
+    expect(f).toMatchObject({ nationalId: { mode: 'value' }, phone: { mode: 'value' }, address: { mode: 'value' }, quantityInWords: true, course: false, receiver: false, purchaseWithinDays: null });
+    // Trẻ dưới 72 tháng: cân nặng, tháng tuổi, người đưa trẻ không tắt được.
+    expect(resolve({ config: off, printInfo: { ...child, weightGram: 14_000 } })).toMatchObject({ weight: { value: '14 kg' }, ageText: '48 tháng', escort: { name: 'Nguyễn Văn Nam', relationship: 'Bố' } });
   });
 
-  it('chưa có CCCD: mặc định ẩn dòng; chọn "dots" thì in dòng chấm', () => {
-    expect(resolve({ printInfo: child }).nationalId).toEqual({ mode: 'hidden' });
-    expect(resolve({ printInfo: child, config: { ...ALL_ON_PRESCRIPTION_INFO, nationalIdWhenMissing: 'dots' } }).nationalId).toEqual({ mode: 'dots' });
-    // Công tắc CCCD tắt thì dù chọn "dots" cũng không in gì.
-    expect(resolve({ printInfo: child, config: { ...ALL_ON_PRESCRIPTION_INFO, showNationalId: false, nationalIdWhenMissing: 'dots' } }).nationalId).toEqual({ mode: 'hidden' });
+  it('thiếu dữ liệu: số giấy tờ tự ẩn, nơi cư trú và điện thoại để dòng chấm', () => {
+    const f = resolve({ printInfo: { ...adult, nationalId: null, phone: '', weightGram: null }, addressLine: '' });
+    expect([f.nationalId, f.phone, f.address, f.weight]).toEqual([HIDDEN, DOTS, DOTS, HIDDEN]);
+    expect(resolve({ printInfo: child }).weight).toEqual(DOTS);
+    expect(resolve({ printInfo: { ...child, guardian: null } }).escort).toEqual({ name: null, relationship: null });
   });
 
-  it('cân nặng chưa đo (hoặc chưa nạp thông tin) → dòng chấm để viết tay', () => {
-    expect(resolve({ printInfo: child }).weight).toEqual({ mode: 'dots' });
-    expect(resolve({ printInfo: null }).weight).toEqual({ mode: 'dots' });
+  it('mốc 72 tháng', () => {
+    expect(resolve({ printInfo: { ...child, ageMonths: 71 } })).toMatchObject({ ageText: '71 tháng', escort: { name: 'Nguyễn Văn Nam' } });
+    expect(resolve({ printInfo: { ...child, ageMonths: 72 } })).toMatchObject({ ageText: null, escort: null });
   });
 
-  it('người giám hộ chỉ in cho trẻ dưới 72 tháng', () => {
-    expect(resolve({ printInfo: child }).guardian).toEqual({ name: 'Nguyễn Văn Nam', relationship: 'Bố' });
-    expect(resolve({ printInfo: { ...child, ageMonths: 71 } }).guardian).not.toBeNull();
-    expect(resolve({ printInfo: { ...child, ageMonths: 72 } }).guardian).toBeNull();
-    expect(resolve({ printInfo: adult }).guardian).toBeNull();
-    expect(resolve({ printInfo: child, config: { ...ALL_ON_PRESCRIPTION_INFO, showGuardian: false } }).guardian).toBeNull();
+  it('mục riêng đơn N/H; đơn N mua theo đợt nên không in câu thời hạn mua thuốc', () => {
+    expect(resolve({ kind: 'N' })).toMatchObject({ course: true, quantityInWords: true, receiver: true, purchaseWithinDays: null });
+    expect(resolve({ kind: 'H' })).toMatchObject({ course: false, quantityInWords: false, receiver: true, purchaseWithinDays: 5 });
+    for (const kind of ['C', 'Y', null] as const) expect(resolve({ kind })).toMatchObject({ course: false, quantityInWords: false, receiver: false });
+    expect(resolve({ config: { ...ALL_ON_PRESCRIPTION_INFO, purchaseWithinDays: 3 } }).purchaseWithinDays).toBe(3);
   });
 
-  it('trẻ dưới 72 tháng mà hồ sơ chưa ghi người thân → vẫn in dòng giám hộ (tên để chấm)', () => {
-    expect(resolve({ printInfo: { ...child, guardian: null } }).guardian).toEqual({ name: null, relationship: null });
-  });
-
-  it('mục riêng đơn N/H: Đợt và số lượng bằng chữ CHỈ đơn N; ô người nhận thuốc đơn N và H; đơn C/Y và đơn in kiểu cũ không có', () => {
-    expect(resolve({ kind: 'N' })).toMatchObject({ course: true, quantityInWords: true, receiverBox: true });
-    expect(resolve({ kind: 'H' })).toMatchObject({ course: false, quantityInWords: false, receiverBox: true });
-    for (const kind of ['C', 'Y', null] as const) expect(resolve({ kind })).toMatchObject({ course: false, quantityInWords: false, receiverBox: false });
-  });
-
-  it('tắt từng công tắc riêng của đơn N → mục đó biến mất, mục còn lại giữ nguyên', () => {
-    const f = resolve({ kind: 'N', config: { ...ALL_ON_PRESCRIPTION_INFO, showCourse: false, showQuantityInWords: false } });
-    expect(f).toMatchObject({ course: false, quantityInWords: false, receiverBox: true });
-  });
-
-  it('chưa nạp thông tin bệnh nhân (printInfo = null): mã BN, SĐT, CCCD ẩn, không giám hộ', () => {
-    const f = resolve({ printInfo: null });
-    expect([f.patientCode, f.phone, f.nationalId]).toEqual(Array(3).fill({ mode: 'hidden' }));
-    expect(f.guardian).toBeNull();
+  it('chưa nạp thông tin bệnh nhân (printInfo = null)', () => {
+    expect(resolve({ printInfo: null, addressLine: '' })).toMatchObject({ patientCode: HIDDEN, nationalId: HIDDEN, phone: DOTS, address: DOTS, weight: HIDDEN, ageText: null, escort: null });
   });
 });

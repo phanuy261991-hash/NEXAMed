@@ -143,7 +143,7 @@ describe('HTTP e2e — POST /api/v1/billing/invoices/:encounterId/refund-items (
     const saveRes = await request(app.getHttpServer())
       .put(`/api/v1/encounters/${encounterId}/prescription-items`)
       .set(authed(doctorToken))
-      .send({ items: [{ drugId, doseMorning: quantity, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 1 }] });
+      .send({ items: [{ drugId, doseMorning: quantity, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 1 }] });
     expect(saveRes.status).toBe(200);
     const signRes = await request(app.getHttpServer()).post(`/api/v1/encounters/${encounterId}/prescription/sign`).set(authed(doctorToken)).send({ version: saveRes.body.data.version });
     expect(signRes.status).toBe(200);

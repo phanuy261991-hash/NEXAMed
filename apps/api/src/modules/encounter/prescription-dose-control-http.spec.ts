@@ -138,6 +138,8 @@ describe('HTTP e2e — Kiểm soát liều khi kê đơn', () => {
     doseNoon: times >= 2 ? amount : 0,
     doseAfternoon: times >= 3 ? amount : 0,
     doseEvening: times >= 4 ? amount : 0,
+    routeCode: 'U01',
+    usageTiming: 'AFTER_MEAL',
     durationDays: 3,
   });
 
@@ -239,7 +241,7 @@ describe('HTTP e2e — Kiểm soát liều khi kê đơn', () => {
   });
 
   describe('lưới liều 1/20 và bước liều 0,1 mL (#335)', () => {
-    const scheduled = (drugId: string, dose: number, days = 5) => ({ drugId, doseMode: 'SCHEDULED', doseMorning: dose, doseNoon: dose, doseAfternoon: 0, doseEvening: dose, durationDays: days });
+    const scheduled = (drugId: string, dose: number, days = 5) => ({ drugId, doseMode: 'SCHEDULED', doseMorning: dose, doseNoon: dose, doseAfternoon: 0, doseEvening: dose, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: days });
 
     it('thuốc bước 0,1 nhận 4,5 và 4,1; tổng 4,5 × 3 lần × 5 ngày = 67,5 mL → 2 chai 60 mL', async () => {
       const drug = await createDrug('Siro bước 0,1');
@@ -254,7 +256,7 @@ describe('HTTP e2e — Kiểm soát liều khi kê đơn', () => {
       // "Khi cần": liều mỗi lần cũng theo bước 0,1 (thuốc cấu hình kiểu kê "Khi cần").
       const prn = await createDrug('Siro khi cần bước 0,1');
       expect((await setRules(prn, { doseStep: 0.1, doseMode: 'AS_NEEDED' })).status).toBe(200);
-      const asNeeded = await save(encounterId, [{ drugId: prn.id, doseMode: 'AS_NEEDED', singleDose: 2.3, quantity: 1 }]);
+      const asNeeded = await save(encounterId, [{ drugId: prn.id, doseMode: 'AS_NEEDED', routeCode: 'U01', singleDose: 2.3, quantity: 1 }]);
       expect(asNeeded.status, JSON.stringify(asNeeded.body)).toBe(200);
     });
 
@@ -282,7 +284,7 @@ describe('HTTP e2e — Kiểm soát liều khi kê đơn', () => {
       await setRules(fine, { doseStep: 0.1 });
       const coarse = await createDrug('Siro mẫu bước ¼');
       const post = (drugId: string) =>
-        http().post('/api/v1/prescription-templates').set(authed(clinicAdminToken)).send({ name: `Mẫu ${randomUUID().slice(0, 6)}`, items: [{ drugId, doseMorning: 4.1, doseNoon: 0, doseAfternoon: 0, doseEvening: 4.1, durationDays: 3 }] });
+        http().post('/api/v1/prescription-templates').set(authed(clinicAdminToken)).send({ name: `Mẫu ${randomUUID().slice(0, 6)}`, items: [{ drugId, doseMorning: 4.1, doseNoon: 0, doseAfternoon: 0, doseEvening: 4.1, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 3 }] });
       expect((await post(fine.id)).status).toBe(200);
       const refused = await post(coarse.id);
       expect(refused.status).toBe(400);
@@ -303,7 +305,7 @@ describe('HTTP e2e — Kiểm soát liều khi kê đơn', () => {
       const encounterId = await prepareEncounter('2023-01-01', 20_000);
       expect((await save(encounterId, [scheduled(drug.id, 4.5)])).status).toBe(200);
       const prescriptionId = (await privileged.prescription.findFirstOrThrow({ where: { tenantId: fixture.tenantA.id, encounterId } })).id as string;
-      const row = { tenantId: fixture.tenantA.id, prescriptionId, drugId: drug.id, doseMorning: 0.1, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 1, quantity: 1, createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR };
+      const row = { tenantId: fixture.tenantA.id, prescriptionId, drugId: drug.id, doseMorning: 0.1, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 1, quantity: 1, createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR };
       await expect(privileged.prescriptionItem.create({ data: { ...row, doseMorning: 0.33 } as never })).rejects.toThrow();
       await expect(privileged.prescriptionItem.create({ data: { ...row, doseMorning: 0.1 } as never })).resolves.toMatchObject({ prescriptionId });
     });
@@ -438,7 +440,7 @@ describe('HTTP e2e — Kiểm soát liều khi kê đơn', () => {
       const drug = await createDrug('Thuốc không dùng dưới 12 tuổi', false);
       await setRules(drug, { doseRules: [{ label: 'Trẻ em', ageTo: { value: 12, unit: 'YEAR' }, kind: 'CONTRAINDICATED' }] });
       const encounterId = await prepareEncounter('2023-01-01', 20_000);
-      const draft = await save(encounterId, [{ drugId: drug.id, doseMode: 'SCHEDULED', doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 3 }]);
+      const draft = await save(encounterId, [{ drugId: drug.id, doseMode: 'SCHEDULED', doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 3 }]);
       expect(draft.body.data.doseCheck.findings[0]).toMatchObject({ code: 'CONTRAINDICATED_AGE', severity: 'blockable' });
       // Mặc định chỉ cảnh báo → ký được; sau đó bật chặn thì đính chính chính thuốc đó bị chặn.
       const signed = await sign(encounterId, draft.body.data.version);
@@ -448,7 +450,7 @@ describe('HTTP e2e — Kiểm soát liều khi kê đơn', () => {
         const amend = await http()
           .post(`/api/v1/encounters/${encounterId}/prescription/amend`)
           .set(authed(doctorToken))
-          .send({ items: [{ drugId: drug.id, doseMode: 'SCHEDULED', doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 5 }], amendmentReason: 'Đổi số ngày', version: signed.body.data.version });
+          .send({ items: [{ drugId: drug.id, doseMode: 'SCHEDULED', doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 5 }], amendmentReason: 'Đổi số ngày', version: signed.body.data.version });
         expect(amend.status).toBe(422);
         expect(amend.body.error.code).toBe('PRESCRIPTION_DOSE_VIOLATION');
       } finally {

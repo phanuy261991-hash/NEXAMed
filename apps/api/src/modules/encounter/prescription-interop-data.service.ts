@@ -14,7 +14,7 @@ import {
   type InteropSubmissionInput,
   type ReferenceCatalogReaderPort,
 } from '@nexamed/core';
-import { EMPTY_INTEROP_KIND_INFO, calculateAgeMonths, formatPrescriptionDose, type InteropKindInfoValue, type PrescriptionKind } from '@nexamed/shared';
+import { EMPTY_INTEROP_KIND_INFO, calculateAgeMonths, formatDrugUsage, formatPrescriptionDose, type InteropKindInfoValue, type PrescriptionKind } from '@nexamed/shared';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { GeoRepository } from '../geo/geo.repository';
 import { PatientService } from '../patient/patient.service';
@@ -141,7 +141,7 @@ export class PrescriptionInteropDataService {
       const suggestedDose = group.kind === 'C' ? null : suggestInteropDosePeriod(vietnamDateOf(prescribedAt), longestDays);
       const items: InteropItemInput[] = group.items.map((i) => ({
         isFreeText: i.drugId === null,
-        drugName: i.drugName,
+        drugName: i.printName,
         drugNationalCode: i.nationalCode,
         activeIngredient: i.activeIngredient,
         unitName: i.unitCode ? (unitNames.get(i.unitCode) ?? i.unitCode) : null,
@@ -149,7 +149,7 @@ export class PrescriptionInteropDataService {
         doseSummary: formatPrescriptionDose({ ...i, unitName: i.unitCode ? (unitNames.get(i.unitCode) ?? null) : null }),
         durationDays: i.durationDays,
         asNeeded: i.doseMode === 'AS_NEEDED',
-        instruction: i.instruction,
+        instruction: formatDrugUsage(i) || null,
       }));
       const effectiveDose =
         group.kind === 'C'

@@ -68,7 +68,7 @@ describe('HTTP e2e — Kiểm đơn theo Thông tư 26/2025', () => {
     return { encounterId: encounter.id, patientId: patient.id };
   }
 
-  const line = (drugId: string, durationDays: number) => ({ drugId, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays });
+  const line = (drugId: string, durationDays: number) => ({ drugId, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays });
   async function save(encounterId: string, items: Record<string, unknown>[]) {
     const res = await http().put(`/api/v1/encounters/${encounterId}/prescription-items`).set(authed(doctorToken)).send({ items });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
@@ -117,7 +117,7 @@ describe('HTTP e2e — Kiểm đơn theo Thông tư 26/2025', () => {
     const { encounterId, patientId } = await prepare({ dob: dob.toISOString().slice(0, 10) });
     await privileged.vitalSign.create({ data: { tenantId, encounterId, pulse: 101, bpSystolic: 90, measuredAt: new Date(Date.now() - 60_000), ...audit } });
 
-    const draft = await save(encounterId, [{ drugId: adultDrug, doseMode: 'AS_NEEDED', singleDose: 1, quantity: 5 }]);
+    const draft = await save(encounterId, [{ drugId: adultDrug, doseMode: 'AS_NEEDED', routeCode: 'U01', singleDose: 1, quantity: 5 }]);
     expect(blockingCodes(draft.compliance.issues)).toEqual(['RESIDENCE_MISSING', 'CHILD_WEIGHT_MISSING', 'CHILD_ESCORT_MISSING', 'DURATION_MISSING']);
     expect(draft.compliance.issues.find((i: { code: string }) => i.code === 'LICENSE_MISSING').blocking).toBe(false);
 
@@ -144,7 +144,7 @@ describe('HTTP e2e — Kiểm đơn theo Thông tư 26/2025', () => {
     const log = await privileged.auditLog.findFirstOrThrow({ where: { tenantId, entityId: encounterId, action: 'prescription.required_info_saved' } });
     expect(JSON.stringify(log.afterJson)).not.toContain('Hoa');
 
-    const ready = await save(encounterId, [{ drugId: adultDrug, doseMode: 'AS_NEEDED', singleDose: 1, quantity: 5, durationDays: 3 }]);
+    const ready = await save(encounterId, [{ drugId: adultDrug, doseMode: 'AS_NEEDED', routeCode: 'U01', singleDose: 1, quantity: 5, durationDays: 3 }]);
     const signed = await sign(encounterId, ready.version);
     expect(signed.status, JSON.stringify(signed.body)).toBe(200);
     expect(signed.body.data).toMatchObject({ compliance: null, escortName: 'Lê Thị Hoa' });
