@@ -679,7 +679,7 @@ function NewCatalogTable({ items, labels }: { items: { category: string; name: s
   if (items.length === 0) return <p className="px-4 py-6 text-center text-sm text-slate-500">Mọi tên trong file đều đã có trong danh mục.</p>;
   return (
     <>
-      <p className="border-b border-slate-200 bg-amber-50 px-4 py-2 text-[12.5px] font-semibold text-amber-800">Các mục dưới đây chưa có trong danh mục dùng chung — sẽ được TẠO MỚI khi bạn xác nhận nhập.</p>
+      <p className="border-b border-slate-200 bg-amber-50 px-4 py-2 text-[12.5px] font-semibold text-amber-800">Các mục dưới đây chưa có trong danh mục dùng chung, sẽ được tạo mới khi bạn xác nhận nhập.</p>
       <table className="w-full border-collapse text-sm">
         <thead className="sticky top-0 z-10">
           <tr className={TABLE_HEAD_ROW_CLASS}>

@@ -111,7 +111,7 @@ export function lineHasDose(line: DoseLineState): boolean {
   return lineDoseNumbers(line).some((d) => d > 0);
 }
 
-/** Phần dòng gửi lên máy chủ (không gồm thuốc): "Khi cần" không gửi 4 buổi/số ngày; "Theo buổi" luôn kèm số ngày ≥ 1. */
+/** Phần dòng gửi lên máy chủ (không gồm thuốc): "Khi cần" không gửi 4 buổi, số ngày là mức dùng tối đa (trống thì không gửi); "Theo buổi" luôn kèm số ngày ≥ 1. */
 export function lineDoseRequest(line: DoseLineState): {
   doseMode: DoseMode;
   doseMorning: number;
@@ -124,6 +124,7 @@ export function lineDoseRequest(line: DoseLineState): {
 } {
   if (line.doseMode === 'AS_NEEDED') {
     const single = parseSingleDose(line.singleDose);
+    const maxDays = Math.floor(Number(line.durationDays) || 0);
     return {
       doseMode: 'AS_NEEDED',
       doseMorning: 0,
@@ -131,6 +132,7 @@ export function lineDoseRequest(line: DoseLineState): {
       doseAfternoon: 0,
       doseEvening: 0,
       ...(single > 0 ? { singleDose: single } : {}),
+      ...(maxDays > 0 ? { durationDays: maxDays } : {}),
       quantity: Math.max(0, Math.floor(Number(line.quantity) || 0)),
     };
   }
@@ -147,7 +149,7 @@ export function DoseLinePreview({ line }: { line: DoseLineState }) {
   const qtyText = quantity > 0 ? `SL ${padSmallQuantity(quantity)}${unitName ? ` ${unitName}` : ''}` : '';
   let text: string;
   if (line.doseMode === 'AS_NEEDED') {
-    text = [qtyText, line.instruction.trim() || formatPrescriptionDosePreview({ doseMode: 'AS_NEEDED', singleDose: parseSingleDose(line.singleDose), doseUnitName: config.doseUnitName, unitName: unitName, doseMorning: 0, doseNoon: 0, doseAfternoon: 0, doseEvening: 0 })]
+    text = [qtyText, Number(line.durationDays) > 0 ? `tối đa ${Number(line.durationDays)} ngày` : '', line.instruction.trim() || formatPrescriptionDosePreview({ doseMode: 'AS_NEEDED', singleDose: parseSingleDose(line.singleDose), doseUnitName: config.doseUnitName, unitName: unitName, doseMorning: 0, doseNoon: 0, doseAfternoon: 0, doseEvening: 0 })]
       .filter((s) => s !== '')
       .join(' · ');
   } else {
@@ -171,6 +173,7 @@ export function DoseLineEditor({
   quickDays,
   daysField,
   daysHint,
+  maxDaysError,
   onPatch,
   onCommit,
   onAppendInstruction,
@@ -186,6 +189,8 @@ export function DoseLineEditor({
   daysField: ReactNode;
   /** Dòng gợi ý dưới hàng liều ("Số ngày chung của đơn", nút "Theo chung"). */
   daysHint?: ReactNode;
+  /** Lỗi ở ô "Dùng tối đa" của kiểu "Khi cần" (TT 26/2025) — nơi gọi quyết; đơn mẫu không truyền vì được để trống. */
+  maxDaysError?: string;
   /** Sửa tạm trong bộ nhớ (đang gõ) — chưa lưu. */
   onPatch: (patch: Partial<DoseLineState>) => void;
   /** Chốt thay đổi (rời ô, chọn nhanh, bấm liều mẫu, đổi kiểu kê) — nơi gọi lưu nháp. */
@@ -218,7 +223,7 @@ export function DoseLineEditor({
   function switchToAsNeeded(info: { gap: number; maxPerDay: number; singleDose: string }) {
     setMaxPerDay(String(info.maxPerDay));
     setMinGap(String(info.gap));
-    onCommit({ doseMode: 'AS_NEEDED', singleDose: info.singleDose });
+    onCommit({ doseMode: 'AS_NEEDED', singleDose: info.singleDose, durationDays: '' });
   }
 
   function insertSentence() {
@@ -244,7 +249,8 @@ export function DoseLineEditor({
             type="button"
             aria-pressed={line.doseMode === mode}
             onClick={() => {
-              if (line.doseMode !== mode) onCommit({ doseMode: mode });
+              // Sang "Khi cần": xoá số ngày đang theo số ngày chung, bác sĩ tự nhập số ngày dùng tối đa.
+              if (line.doseMode !== mode) onCommit({ doseMode: mode, ...(mode === 'AS_NEEDED' ? { durationDays: '' } : {}) });
             }}
             className={`px-4 py-1.5 text-sm font-semibold first:border-0 [&+&]:border-l [&+&]:border-slate-300 ${
               line.doseMode === mode ? 'bg-brand-teal text-white' : 'bg-white text-slate-700 hover:bg-brand-teal-tint'
@@ -287,8 +293,20 @@ export function DoseLineEditor({
             onChange={(v) => onPatch({ quantity: v.replace(/[^\d]/g, '') })}
             onBlur={() => onCommit({})}
           />
+          <SuffixField
+            id={`${idPrefix}-max-days`}
+            label="Dùng tối đa"
+            required={maxDaysError !== undefined}
+            value={line.durationDays}
+            suffix="ngày"
+            suffixWidthClass="pr-14"
+            inputMode="numeric"
+            disabled={!canEdit}
+            error={line.durationDays.trim() === '' ? maxDaysError : undefined}
+            onChange={(v) => onPatch({ durationDays: v.replace(/[^\d]/g, '').slice(0, 3) })}
+            onBlur={() => onCommit({})}
+          />
         </div>
-        <p className="mt-1 text-xs text-slate-500">Số lượng kê là số xuất kho, không tính từ liều mỗi lần.</p>
         {canEdit && (
           <>
             <hr className="my-3 border-slate-200" />

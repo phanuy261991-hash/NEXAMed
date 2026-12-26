@@ -113,7 +113,10 @@ const dayAt = (days, time = '08:30') => `${new Date(Date.now() + days * 86_400_0
     await asDoctor('PUT', `/encounters/${id}/diagnoses`, { diagnoses: [{ icd10Code: 'J06.9', type: 'PRIMARY' }] });
     const drug = (await api('GET', '/drugs?page=1&pageSize=5')).items[0];
     const saved = await asDoctor('PUT', `/encounters/${id}/prescription-items`, { items: [{ drugId: drug.id, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 1, durationDays: 5 }] });
-    await asDoctor('POST', `/encounters/${id}/prescription/sign`, { version: saved.version });
+    // Trẻ dưới 72 tháng phải ghi người đưa trẻ mới ký được (TT 26/2025).
+    if (saved.escortName === null) await asDoctor('PUT', `/encounters/${id}/prescription/required-info`, { escortName: 'Trần Thị Mai', escortRelation: 'Mẹ' });
+    const rxVersion = (await asDoctor('GET', `/encounters/${id}/consultation`)).prescription.version;
+    await asDoctor('POST', `/encounters/${id}/prescription/sign`, { version: rxVersion });
     await asDoctor('POST', `/encounters/${id}/complete`, { version: await version() });
     if (vaccine && vaccine.doseCount >= 3) await api('POST', `/vaccination-records/patient/${patient.id}`, { vaccineId: vaccine.id, doseNo: 3, administeredDate: dayAt(0).slice(0, 10), place: 'Trạm y tế' });
     check('dựng bệnh nhi + tiền sử sinh + mũi tiêm + lượt khám đã hoàn tất', true, id);

@@ -22,6 +22,7 @@ import {
   saveDiagnosesRequestSchema,
   saveEncounterInteropInfoRequestSchema,
   savePrescriptionItemsRequestSchema,
+  savePrescriptionRequiredInfoRequestSchema,
   signPrescriptionRequestSchema,
   startConsultationRequestSchema,
 } from '@nexamed/shared';
@@ -312,6 +313,15 @@ export class EncounterController {
     const dto = acknowledgePrescriptionWarningRequestSchema.parse(body);
     const { userId, tenantId } = req.user!;
     return this.encounterService.acknowledgePrescriptionWarning(tenantId, requireBranchId(req.user!), userId, req.dataScope!, id, dto, extractRequestMeta(req));
+  }
+
+  /** Bổ sung thông tin còn thiếu để ký đơn (TT 26/2025). Địa chỉ/cân nặng đòi thêm `patient.update`/`vital_sign.create` — service kiểm. */
+  @Put(':id/prescription/required-info')
+  @RequirePermission('prescription', 'create', { entityIdParam: 'id' })
+  async savePrescriptionRequiredInfo(@Param('id') id: string, @Body() body: unknown, @Req() req: Request) {
+    const dto = savePrescriptionRequiredInfoRequestSchema.parse(body);
+    const { userId, tenantId } = req.user!;
+    return this.encounterService.savePrescriptionRequiredInfo(tenantId, requireBranchId(req.user!), userId, req.dataScope!, id, dto, extractRequestMeta(req));
   }
 
   /** "Sao chép đơn thuốc lần khám trước" (docs/DECISIONS.md #196) — đơn ĐÃ KÝ gần nhất của cùng bệnh

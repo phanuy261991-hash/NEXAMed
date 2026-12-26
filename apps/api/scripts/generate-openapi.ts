@@ -166,6 +166,8 @@ import {
   prescriptionResponseSchema,
   previousPrescriptionResponseSchema,
   savePrescriptionItemsRequestSchema,
+  savePrescriptionRequiredInfoRequestSchema,
+  longTermDiseaseListResponseSchema,
   acknowledgePrescriptionWarningRequestSchema,
   signPrescriptionRequestSchema,
   updateDrugRequestSchema,
@@ -1912,6 +1914,25 @@ registry.registerPath({
     404: errorResponse('Không tìm thấy (không tồn tại, thuộc tenant khác, hoặc ngoài scope personal)'),
     409: errorResponse('Lượt khám không ở trạng thái đang khám, hoặc đơn đã ký (PRESCRIPTION_ALREADY_SIGNED)'),
     422: errorResponse('Chưa có chẩn đoán chính (PRESCRIPTION_REQUIRES_DIAGNOSIS)'),
+  },
+});
+
+registry.registerPath({
+  method: 'put',
+  path: '/api/v1/encounters/{id}/prescription/required-info',
+  tags: ['encounter'],
+  summary: 'Bổ sung thông tin còn thiếu để ký đơn theo Thông tư 26/2025 (nơi cư trú, cân nặng, người đưa trẻ, thời hạn điều trị)',
+  security: [{ bearerAuth: [] }],
+  request: {
+    params: encounterActionIdParams,
+    body: { content: { 'application/json': { schema: savePrescriptionRequiredInfoRequestSchema } } },
+  },
+  responses: {
+    200: jsonResponse('Thành công — trả đơn thuốc sau khi cập nhật', envelope(prescriptionResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền prescription.create; gửi địa chỉ cần thêm patient.update, cân nặng cần thêm vital_sign.create'),
+    404: errorResponse('Không tìm thấy lượt khám hoặc chưa có đơn'),
+    409: errorResponse('Hồ sơ vừa được người khác sửa (CONCURRENT_MODIFICATION), hoặc đơn đã ký (PRESCRIPTION_ALREADY_SIGNED)'),
   },
 });
 
@@ -6144,6 +6165,19 @@ registry.registerPath({
   responses: {
     200: jsonResponse('Thành công', envelope(listIcd10CodesResponseSchema)),
     400: errorResponse('Thiếu groupCode'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền patient.read'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/icd10/long-term-diseases',
+  tags: ['icd10'],
+  summary: 'Bệnh được kê đơn trên 30 ngày (Phụ lục VII, Thông tư 26/2025) — chỉ đọc',
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: jsonResponse('Thành công', envelope(longTermDiseaseListResponseSchema)),
     401: errorResponse('Thiếu hoặc sai access token'),
     403: errorResponse('Không có quyền patient.read'),
   },

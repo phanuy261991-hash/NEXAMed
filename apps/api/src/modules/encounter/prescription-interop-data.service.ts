@@ -148,6 +148,7 @@ export class PrescriptionInteropDataService {
         quantity: i.quantity,
         doseSummary: formatPrescriptionDose({ ...i, unitName: i.unitCode ? (unitNames.get(i.unitCode) ?? null) : null }),
         durationDays: i.durationDays,
+        asNeeded: i.doseMode === 'AS_NEEDED',
         instruction: i.instruction,
       }));
       const effectiveDose =

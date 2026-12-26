@@ -210,11 +210,11 @@ export function PatientParaclinicalResultsTab({ patientId }: { patientId: string
         />
       )}
 
-      <p className="text-xs font-medium text-slate-500">
-        {effectiveView === 'trend'
-          ? 'Dải xanh là khoảng tham chiếu của lần đo gần nhất; bảng ghi khoảng tham chiếu đúng của từng lần. Bấm một điểm hoặc nút Xem để mở kết quả của lần đó.'
-          : 'Mới nhất ở trên · cuộn xuống tự tải thêm · tiêu đề đứng yên khi cuộn.'}
-      </p>
+      {effectiveView === 'trend' && (
+        <p className="text-xs font-medium text-slate-500">
+          Dải xanh là khoảng tham chiếu của lần đo gần nhất; bảng ghi khoảng tham chiếu đúng của từng lần. Bấm một điểm hoặc nút Xem để mở kết quả của lần đó.
+        </p>
+      )}
       {multiBranch && effectiveView === 'list' && <p className="text-xs font-medium text-slate-500">Dòng nền xanh nhạt là kết quả ở chi nhánh khác, nội dung xem đầy đủ.</p>}
 
       {viewing && <ParaclinicalResultViewDialog group={viewing.group} itemId={viewing.itemId} patientId={patientId} onClose={() => setViewing(null)} />}

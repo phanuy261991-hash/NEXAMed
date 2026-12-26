@@ -18,6 +18,7 @@ import type {
   PrescriptionPrintInfo,
   SaveDiagnosesResponse,
   SavePrescriptionItemsRequest,
+  SavePrescriptionRequiredInfoRequest,
   SignPrescriptionRequest,
   VitalSignResponse,
 } from '@nexamed/shared';
@@ -87,6 +88,12 @@ export async function recordVitalSigns(encounterId: string, body: RecordVitalSig
 export async function savePrescriptionItems(id: string, body: SavePrescriptionItemsRequest): Promise<PrescriptionResponse> {
   return unwrap(
     await getApiClient().PUT('/api/v1/encounters/{id}/prescription-items', { params: { path: { id } }, body }),
+  ) as PrescriptionResponse;
+}
+
+export async function savePrescriptionRequiredInfo(id: string, body: SavePrescriptionRequiredInfoRequest): Promise<PrescriptionResponse> {
+  return unwrap(
+    await getApiClient().PUT('/api/v1/encounters/{id}/prescription/required-info', { params: { path: { id } }, body }),
   ) as PrescriptionResponse;
 }
 

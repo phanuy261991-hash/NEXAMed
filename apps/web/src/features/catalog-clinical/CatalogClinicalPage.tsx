@@ -12,6 +12,7 @@ import { useModulePackEnabled } from '../module-pack/module-pack.queries';
 import { VaccinePane } from '../vaccine/VaccinePane';
 import { VaccinePackPane } from '../vaccine/VaccinePackPane';
 import { Icd10Pane } from './Icd10Pane';
+import { LongTermDiseasePane } from './LongTermDiseasePane';
 import { ReferenceCatalogPane } from '../reference-catalog/ReferenceCatalogPane';
 
 /**
@@ -27,6 +28,8 @@ import { ReferenceCatalogPane } from '../reference-catalog/ReferenceCatalogPane'
 // `permission` = quyền của API mỗi pill gọi (phải khớp `CLINICAL_CATALOG_PILL_PERMISSIONS` ở `auth/admin-permissions.ts`, dùng chung cho route/menu): chỉ hiện pill dùng được.
 const PILLS: ConfigScreenPill[] = [
   { key: 'icd10', label: 'ICD-10', permission: ['patient', 'read'] },
+  // Phụ lục VII, Thông tư 26/2025 (chỉ xem) — cùng quyền tra cứu với ICD-10.
+  { key: 'long-term-disease', label: 'Bệnh được kê trên 30 ngày', permission: ['patient', 'read'] },
   { key: 'icd10-abbreviation', label: 'Từ viết tắt chẩn đoán', permission: ['reference_catalog', 'read'] },
   { key: 'allergen', label: 'Dị nguyên', permission: ['allergen_catalog', 'read'] },
   { key: 'drug-interaction', label: 'Tương tác thuốc', permission: ['drug_interaction', 'read'] },
@@ -59,6 +62,7 @@ export function CatalogClinicalPage() {
   return (
     <ConfigScreenShell pageLabel="Danh mục Chuyên môn" pills={pills} activePillKey={activePillKey} onSelectPill={setActivePillKey}>
       {activePillKey === 'icd10' && <Icd10Pane />}
+      {activePillKey === 'long-term-disease' && <LongTermDiseasePane />}
       {activePillKey === 'icd10-abbreviation' && <ReferenceCatalogPane category="ICD10_ABBREVIATION" categoryLabel="Từ viết tắt chẩn đoán" />}
       {activePillKey === 'allergen' && <AllergenPane />}
       {activePillKey === 'drug-interaction' && <DrugInteractionPane />}

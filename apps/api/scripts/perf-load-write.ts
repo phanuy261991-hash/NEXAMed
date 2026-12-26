@@ -215,7 +215,7 @@ async function main() {
     const tag = Math.random().toString(36).slice(2, 8).toUpperCase();
     const patient = await call('/patients', rec, {
       method: 'POST',
-      body: JSON.stringify({ fullName: `ZZPERF Bệnh nhân ${tag}`, dob: '1990-01-01', gender: 'female', phone: '09' + Math.floor(10_000_000 + Math.random() * 89_999_999), nationalId: '079' + Math.floor(100_000_000 + Math.random() * 899_999_999) }),
+      body: JSON.stringify({ fullName: `ZZPERF Bệnh nhân ${tag}`, dob: '1990-01-01', address: { street: '12 Nguyễn Huệ' }, gender: 'female', phone: '09' + Math.floor(10_000_000 + Math.random() * 89_999_999), nationalId: '079' + Math.floor(100_000_000 + Math.random() * 899_999_999) }),
     });
     if (!record(STEPS[0], patient)) return false;
     const patientId = String(patient.json!.data!.id);

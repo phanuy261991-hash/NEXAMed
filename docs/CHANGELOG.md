@@ -2,6 +2,15 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 26/12/2026 (phần 4) — Kê đơn theo Thông tư 26/2025, Đợt 1
+
+- Ký đơn và sửa đơn kiểm đủ: nơi cư trú; trẻ dưới 72 tháng có cân nặng và người đưa trẻ; số ngày dùng tối đa. Thiếu thì khoá nút Ký, liệt kê hết một lần, mỗi mục có nút tới chỗ sửa.
+- Tối đa 30 ngày; bệnh thuộc Phụ lục VII tới 90 ngày khi bác sĩ xác nhận bệnh ổn định. Đơn N cấp tính 7 ngày, đơn H cấp tính 10 ngày, dài ngày 30 ngày.
+- Thuốc "Khi cần" có ô số ngày dùng tối đa, in trên đơn, nhãn, phiếu hướng dẫn và bệnh án.
+- Danh mục Chuyên môn thêm "Bệnh được kê trên 30 ngày" (252 dòng, chỉ xem). Chưa khai số giấy phép hành nghề thì chỉ nhắc.
+- Bỏ các dòng giải thích thừa còn sót từ mockup ở màn kê đơn, hồ sơ bệnh nhân, sổ chỉ định, tra kết quả và liên thông.
+- Kiểm trên Chrome qua IP LAN: `scripts/ui-audit/prescription-compliance-check.cjs`.
+
 ## 26/12/2026 (phần 3) — Đơn thuốc in ghi rõ liều mỗi lần, bỏ cột Hướng dẫn
 
 - Mọi đơn (thường, N, H) và mọi khổ giấy: cột Liều dùng ghi kèm đơn vị ("Sáng 1 viên, Tối 1 viên"), câu hướng dẫn nằm một dòng ngang dưới tên thuốc. Giấy K80 in liều dùng ở dòng riêng.

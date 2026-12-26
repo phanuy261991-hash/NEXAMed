@@ -1,6 +1,6 @@
 # ERD: NEXAMed v1
 
-**Version**: v2.25 — 25/12/2026 (xem mục 9 để biết 5 phiên bản mới nhất; lịch sử cũ ở `docs/archive/ERD-lich-su-phien-ban-v1.0-v1.77.md`, `docs/archive/ERD-lich-su-phien-ban-v1.75-v1.92.md` và `docs/archive/ERD-lich-su-phien-ban-v1.93-v2.13.md`)
+**Version**: v2.27 — 26/12/2026 (xem mục 9 để biết 5 phiên bản mới nhất; lịch sử cũ ở `docs/archive/ERD-lich-su-phien-ban-v1.0-v1.77.md`, `docs/archive/ERD-lich-su-phien-ban-v1.75-v1.92.md` và `docs/archive/ERD-lich-su-phien-ban-v1.93-v2.13.md`)
 **Cách đọc (chốt 20/10/2026)**: file này giữ sơ đồ tổng thể, nhóm bảng nền (3.1–3.5), ràng buộc, index, thứ tự tạo bảng. Nhóm bảng 3.6 trở đi (Thu ngân, Kho Thuốc & Vật tư, Công nợ NCC, và MỌI nhóm bảng mới) ở **`docs/ERD-2.md`** — mở khi làm việc với các bảng đó.
 **Phạm vi**: các bảng thuộc v1 (Đặt lịch, Tiếp nhận, Khám bệnh, Kê đơn) cộng các mở rộng phạm vi đã chốt (Thu ngân cơ bản, Sổ quỹ & Thu chi, Ví tạm ứng, Kho Thuốc & Vật tư y tế GĐ1→4, Công nợ nhà cung cấp Phần A→D — xem `CLAUDE.md`). Bảng của v2+ (viện phí đầy đủ, BHYT), Kho Thuốc GĐ5, và Công nợ NCC Phần E (chưa có mockup, chưa code) **không** tạo ở giai đoạn này.
 **Căn cứ**: `docs/product/prd.md` v1.0, `docs/product/plan.md` v1.0, `.claude/docs/data-model.md`
@@ -798,6 +798,7 @@ Khi thêm, các bảng này vẫn phải đủ 8 cột bắt buộc và tuân th
 
 | Version | Ngày | Thay đổi |
 |---|---|---|
+| v2.27 | 26/12/2026 | Đơn thuốc theo Thông tư 26/2025 (`docs/DECISIONS.md` #356). Migration `20261226100000_prescription_tt26_compliance`: `prescription` thêm người đưa trẻ, xác nhận bệnh ổn định, thời hạn điều trị đơn N và H; dòng "Khi cần" có số ngày tối đa. Chi tiết ở `docs/ERD-3.md`. |
 | v2.26 | 25/12/2026 | Liên thông tiêm chủng quốc gia (`docs/DECISIONS.md` #353). Migration `20261225110000_vaccination_interop`: bảng `vaccination_interop_credential`, `patient_immunization_profile`, `vaccination_submission`; `vaccine` thêm `interop_name`, `interop_antigen`; chi tiết ở `docs/ERD-3.md`. |
 | v2.25 | 25/12/2026 | Phiếu hướng dẫn dùng thuốc (`docs/DECISIONS.md` #351). Migration `20261225100000_print_medication_guide`: enum loại chứng từ in thêm `MEDICATION_GUIDE`; `print_template.config_json` thêm khối `medicationGuide`; cấu hình `medication_guide_enabled`. |
 | v2.24 | 22/12/2026 | Kế hoạch vắc-xin (`docs/DECISIONS.md` #345). Migration `20261222100000_vaccine_estimate`: bảng `vaccine_estimate`, `vaccine_estimate_line`; loại mã `VACCINE_ESTIMATE`; cấu hình `vaccine_stock_hold_days`; chi tiết ở `docs/ERD-3.md`. |

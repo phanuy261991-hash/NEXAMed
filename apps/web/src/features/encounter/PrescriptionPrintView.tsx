@@ -7,8 +7,8 @@ import { PRESCRIPTION_KIND_TEXT } from '../../shared/ui/PrescriptionKindChip';
 import { quantityInWords } from '../../shared/format/vietnamese-number-words';
 import { padSmallQuantity } from '../../shared/format/pad-small-quantity';
 import { useAllWardsQuery, useProvincesQuery } from '../geo/geo.queries';
-import { formatAddressLine } from '../patient/patient-form.utils';
-import { formatPatientDosePreview } from './prescription-dose-preview';
+import { formatAddressLine, residenceTypeLabel } from '../patient/patient-form.utils';
+import { formatDurationPreview, formatPatientDosePreview } from './prescription-dose-preview';
 import { ALL_ON_PRESCRIPTION_INFO, resolvePrescriptionPrintFields, type PrintField } from './prescription-print-fields';
 import { formatInsurancePrintValue } from '../insurance-card/insurance-print';
 import { useUnitNameByCode, unitLabel } from '../drug/useUnitNameByCode';
@@ -190,7 +190,7 @@ function PrescriptionSheet({
         </p>
         {fields.address.mode === 'value' && (
           <p className="col-span-2">
-            Địa chỉ: <strong>{fields.address.value}</strong>
+            {residenceTypeLabel(printInfo?.address)}: <strong>{fields.address.value}</strong>
           </p>
         )}
         {fields.guardian && (
@@ -240,7 +240,7 @@ function PrescriptionSheet({
                 <td className="pt-1.5">{i + 1}</td>
                 <td className="pr-3 pt-1.5 font-semibold">{item.drugName}</td>
                 {!compact && <td className="pr-2 pt-1.5">{dose}</td>}
-                <td className="pt-1.5 text-center">{item.durationDays ?? '—'}</td>
+                <td className="pt-1.5 text-center">{formatDurationPreview(item)}</td>
                 <td className="pt-1.5 text-center">
                   {padQuantity ? padSmallQuantity(item.quantity) : item.quantity} {unitName}
                   {/* Thuốc gây nghiện phải viết số lượng bằng chữ, chữ đầu viết hoa (Thông tư 52/2017/TT-BYT, điều 6). */}

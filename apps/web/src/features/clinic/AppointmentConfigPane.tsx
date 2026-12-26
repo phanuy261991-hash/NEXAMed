@@ -177,7 +177,7 @@ export function AppointmentConfigPane() {
           <div>
             <p className="text-[14.5px] font-semibold text-slate-900">Chặn cả khi bác sĩ không có ca nào trong ngày</p>
             <p className="mt-1 max-w-2xl text-[13px] leading-snug text-slate-500">
-              Bật: ngày phòng khám đã có bác sĩ đăng ký ca thì bác sĩ KHÔNG có ca nào hôm đó không đặt lịch hẹn và
+              Bật: ngày phòng khám đã có bác sĩ đăng ký ca thì bác sĩ không có ca nào hôm đó không đặt lịch hẹn và
               không tiếp nhận được (chặn cứng cả Lịch hẹn lẫn Tiếp nhận). Ngày không bác sĩ nào đăng ký ca thì
               không chặn. Chỉ có tác dụng khi công tắc &quot;Chặn đặt lịch ngoài ca đã đăng ký&quot; ở trên đang bật.
             </p>

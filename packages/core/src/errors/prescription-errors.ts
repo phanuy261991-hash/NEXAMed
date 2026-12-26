@@ -1,3 +1,4 @@
+import type { PrescriptionComplianceIssue } from '../prescription/prescription-compliance';
 import { DomainError } from './domain-error';
 
 /**
@@ -215,6 +216,15 @@ export class PrescriptionItemMissingDoseError extends DomainError {
   constructor(drugs: { drugId: string | null; drugName: string }[]) {
     super('Có thuốc chưa nhập liều dùng — nhập ít nhất 1 buổi trong ngày (Sáng/Trưa/Chiều/Tối) cho mọi thuốc trước khi ký đơn.');
     this.details = drugs;
+  }
+}
+
+/** Ký hoặc đính chính đơn còn thiếu nội dung bắt buộc của Thông tư 26/2025/TT-BYT — `issues` liệt kê ĐỦ mọi mục phải bổ sung trong một lần. 422 mặc định. */
+export class PrescriptionNotCompliantError extends DomainError {
+  readonly code = 'PRESCRIPTION_NOT_COMPLIANT';
+
+  constructor(readonly issues: PrescriptionComplianceIssue[]) {
+    super(`Chưa ký được đơn: ${issues.map((i) => i.message).join(' ')}`);
   }
 }
 

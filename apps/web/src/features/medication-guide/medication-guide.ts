@@ -25,6 +25,8 @@ export interface GuideAsNeededDrug {
   id: string;
   no: number;
   name: string;
+  /** Số ngày dùng tối đa; `null` với đơn cũ chưa ghi. */
+  maxDays: number | null;
   dose: string | null;
   instruction: string | null;
 }
@@ -79,6 +81,7 @@ export function buildGuideText(guide: MedicationGuide, unitName: (code: string) 
       id: item.id,
       no: scheduled.length + index + 1,
       name: item.drugName,
+      maxDays: item.durationDays,
       dose: item.singleDose !== null && item.singleDose > 0 ? doseText(item.singleDose, item, unitName) : null,
       instruction: item.instruction?.trim() || null,
     })),

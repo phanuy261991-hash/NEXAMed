@@ -53,7 +53,7 @@ describe('HTTP e2e — mã đơn thuốc theo khuôn tuỳ chỉnh khi ký (#248
     const patient = await http()
       .post('/api/v1/patients')
       .set(authed(receptionistToken))
-      .send({ fullName: 'Bệnh nhân e2e khuôn mã', dob: '1990-01-01', gender: 'female', phone: '0933555666', nationalId: '079' + Math.floor(100000000 + Math.random() * 899999999) });
+      .send({ address: { street: '12 Trần Thái Tông' }, fullName: 'Bệnh nhân e2e khuôn mã', dob: '1990-01-01', gender: 'female', phone: '0933555666', nationalId: '079' + Math.floor(100000000 + Math.random() * 899999999) });
     const direct = await http()
       .post('/api/v1/reception/direct')
       .set(authed(receptionistToken))

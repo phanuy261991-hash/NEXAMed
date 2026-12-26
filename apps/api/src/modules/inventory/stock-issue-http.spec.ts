@@ -138,7 +138,7 @@ describe('HTTP e2e — /api/v1/inventory (Phiếu xuất kho GĐ3)', () => {
     const patientRes = await request(app.getHttpServer())
       .post('/api/v1/patients')
       .set(authed(receptionistToken))
-      .send({ fullName: 'Bệnh nhân e2e phát thuốc', dob: '1985-01-01', gender: 'male', phone: `09${Math.floor(10000000 + Math.random() * 89999999)}`, nationalId: randomNationalId() });
+      .send({ address: { street: '12 Trần Thái Tông' }, fullName: 'Bệnh nhân e2e phát thuốc', dob: '1985-01-01', gender: 'male', phone: `09${Math.floor(10000000 + Math.random() * 89999999)}`, nationalId: randomNationalId() });
     const patient = patientRes.body.data as { id: string };
 
     const checkInRes = await request(app.getHttpServer())

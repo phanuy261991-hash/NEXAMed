@@ -77,7 +77,7 @@ describe('HTTP e2e — kiểm tương tác thuốc khi kê đơn', () => {
       await http().post('/api/v1/appointments').set(authed(receptionistToken)).send({ doctorId: doctorUserId, fullName: 'Khách e2e tương tác', phone: '0911222444', scheduledAt: new Date(Date.UTC(2026, 7, 28, hour, 0, 0)).toISOString(), source: 'phone' })
     ).body.data as { id: string; version: number };
     const patient = (
-      await http().post('/api/v1/patients').set(authed(receptionistToken)).send({ fullName: 'Bệnh nhân e2e tương tác', dob: '1990-01-01', gender: 'female', phone: '0933555666', nationalId: '079' + Math.floor(100000000 + Math.random() * 899999999) })
+      await http().post('/api/v1/patients').set(authed(receptionistToken)).send({ address: { street: '12 Trần Thái Tông' }, fullName: 'Bệnh nhân e2e tương tác', dob: '1990-01-01', gender: 'female', phone: '0933555666', nationalId: '079' + Math.floor(100000000 + Math.random() * 899999999) })
     ).body.data as { id: string };
     const checkIn = await http()
       .post('/api/v1/reception/check-in')

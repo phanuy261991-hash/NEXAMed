@@ -76,7 +76,7 @@ describe('HTTP e2e — thuốc bệnh nhân đang dùng', () => {
     const patient = await http()
       .post('/api/v1/patients')
       .set(authed(receptionistToken))
-      .send({ fullName: 'Bệnh nhân e2e thuốc đang dùng', dob: '1980-05-05', gender: 'male', phone: '0933555777', nationalId: '079' + Math.floor(100000000 + Math.random() * 899999999) });
+      .send({ address: { street: '12 Trần Thái Tông' }, fullName: 'Bệnh nhân e2e thuốc đang dùng', dob: '1980-05-05', gender: 'male', phone: '0933555777', nationalId: '079' + Math.floor(100000000 + Math.random() * 899999999) });
     return patient.body.data.id as string;
   }
 

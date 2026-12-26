@@ -97,7 +97,7 @@ const login = async (username, password) => (await call('POST', '/auth/login', n
     return { id: enc.id, patientId: patient.id, name: `KIEM346 ${label} ${stamp}`, inv: await invoicesOf(enc.id) };
   };
   const drugVisit = async () => {
-    const patient = await api('POST', '/patients', { fullName: `KIEM346 Mua thuốc ${stamp}`, dob: '1985-01-01', gender: 'female', phone: `09${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`, nationalId: `079${String(Math.floor(Math.random() * 1e9)).padStart(9, '0')}` });
+    const patient = await api('POST', '/patients', { fullName: `KIEM346 Mua thuốc ${stamp}`, dob: '1985-01-01', address: { street: '12 Nguyễn Huệ' }, gender: 'female', phone: `09${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`, nationalId: `079${String(Math.floor(Math.random() * 1e9)).padStart(9, '0')}` });
     const warehouse = (await api('GET', '/warehouses')).items[0];
     const drug = await api('POST', '/drugs', { code: `KIEM346-${stamp}`, name: `KIEM346 Paracetamol ${stamp}`, itemType: 'MEDICINE', baseUnitCode: 'VIEN', concentration: '500mg', manufacturerCode: 'TEST_MANUFACTURER', defaultSellPrice: 3000, registrationNumber: 'VD-KIEM346', dosageForm: 'Viên nén', countryOfOrigin: 'Việt Nam', ...(await drugCodes()), units: [], isBatchManaged: true, isPrescriptionOnly: true });
     drugId = drug.id;

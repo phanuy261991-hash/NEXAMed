@@ -47,9 +47,11 @@ export interface PrescriptionComplianceIssue {
   blocking: boolean;
   message: string;
   itemId: string | null;
+  /** Thuốc của dòng có lỗi; `null` với lỗi không gắn dòng nào. */
+  drugName: string | null;
   /** Mức tối đa để giao diện đặt nhanh; chỉ có ở `DURATION_EXCEEDED`. */
   maxDays: number | null;
-  /** Loại đơn liên quan; chỉ có ở `TREATMENT_TERM_MISSING`. */
+  /** Loại đơn liên quan; chỉ có ở `TREATMENT_TERM_MISSING` và `DURATION_EXCEEDED` của đơn "N", "H". */
   kind: 'N' | 'H' | null;
 }
 
@@ -71,7 +73,7 @@ export function hasPrescriptionResidence(address: { street?: string; neighborhoo
 export function evaluatePrescriptionCompliance(input: PrescriptionComplianceInput): PrescriptionComplianceIssue[] {
   const issues: PrescriptionComplianceIssue[] = [];
   const add = (code: PrescriptionComplianceCode, message: string, extra: Partial<PrescriptionComplianceIssue> = {}) =>
-    issues.push({ code, message, blocking: true, itemId: null, maxDays: null, kind: null, ...extra });
+    issues.push({ code, message, blocking: true, itemId: null, drugName: null, maxDays: null, kind: null, ...extra });
 
   if (!input.hasResidence) add('RESIDENCE_MISSING', 'Hồ sơ chưa có nơi cư trú.');
   if (input.ageMonths < CHILD_AGE_MONTHS_LIMIT) {
@@ -90,7 +92,7 @@ export function evaluatePrescriptionCompliance(input: PrescriptionComplianceInpu
   for (const line of input.lines) {
     // Thông tư chỉ áp dụng cho thuốc hoá dược, sinh phẩm (Điều 1): đơn "Y" không bị giới hạn số ngày.
     if (line.kind === 'Y') continue;
-    const at = { itemId: line.itemId };
+    const at = { itemId: line.itemId, drugName: line.drugName };
     if (line.durationDays === null) {
       add('DURATION_MISSING', `${line.drugName}: chưa có số ngày dùng tối đa.`, at);
       continue;
@@ -100,7 +102,7 @@ export function evaluatePrescriptionCompliance(input: PrescriptionComplianceInpu
       // Chưa chọn thì chỉ báo khi vượt cả mức dài ngày, để không đoán thay bác sĩ.
       const maxDays = MAX_DAYS_CONTROLLED[line.kind][term ?? 'LONG_TERM'];
       if (line.durationDays > maxDays) {
-        add('DURATION_EXCEEDED', `${line.drugName}: đơn “${line.kind}” ${term === 'ACUTE' ? 'điều trị cấp tính' : 'điều trị dài ngày'} chỉ được kê tối đa ${pad(maxDays)} ngày.`, { ...at, maxDays });
+        add('DURATION_EXCEEDED', `${line.drugName}: đơn “${line.kind}” ${term === 'ACUTE' ? 'điều trị cấp tính' : 'điều trị dài ngày'} chỉ được kê tối đa ${pad(maxDays)} ngày.`, { ...at, maxDays, kind: line.kind });
       }
       continue;
     }

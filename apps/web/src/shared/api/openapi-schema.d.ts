@@ -2309,6 +2309,8 @@ export interface paths {
                                         neighborhood?: string;
                                         district?: string;
                                         province?: string;
+                                        /** @enum {string} */
+                                        residenceType?: "PERMANENT" | "TEMPORARY" | "CURRENT";
                                     } | null;
                                     version: number;
                                 }[];
@@ -2403,6 +2405,8 @@ export interface paths {
                                         neighborhood?: string;
                                         district?: string;
                                         province?: string;
+                                        /** @enum {string} */
+                                        residenceType?: "PERMANENT" | "TEMPORARY" | "CURRENT";
                                     } | null;
                                     version: number;
                                 }[];
@@ -2499,6 +2503,8 @@ export interface paths {
                                         neighborhood?: string;
                                         district?: string;
                                         province?: string;
+                                        /** @enum {string} */
+                                        residenceType?: "PERMANENT" | "TEMPORARY" | "CURRENT";
                                     } | null;
                                     version: number;
                                 }[];
@@ -2572,6 +2578,8 @@ export interface paths {
                             neighborhood?: string;
                             district?: string;
                             province?: string;
+                            /** @enum {string} */
+                            residenceType?: "PERMANENT" | "TEMPORARY" | "CURRENT";
                         };
                         allergyNote?: string;
                         personalHistory?: string;
@@ -2616,6 +2624,8 @@ export interface paths {
                                     neighborhood?: string;
                                     district?: string;
                                     province?: string;
+                                    /** @enum {string} */
+                                    residenceType?: "PERMANENT" | "TEMPORARY" | "CURRENT";
                                 } | null;
                                 version: number;
                                 legacyCode: string | null;
@@ -2759,6 +2769,8 @@ export interface paths {
                                         neighborhood?: string;
                                         district?: string;
                                         province?: string;
+                                        /** @enum {string} */
+                                        residenceType?: "PERMANENT" | "TEMPORARY" | "CURRENT";
                                     } | null;
                                     version: number;
                                 }[];
@@ -2851,6 +2863,8 @@ export interface paths {
                                     neighborhood?: string;
                                     district?: string;
                                     province?: string;
+                                    /** @enum {string} */
+                                    residenceType?: "PERMANENT" | "TEMPORARY" | "CURRENT";
                                 } | null;
                                 version: number;
                                 legacyCode: string | null;
@@ -2980,6 +2994,8 @@ export interface paths {
                             neighborhood?: string;
                             district?: string;
                             province?: string;
+                            /** @enum {string} */
+                            residenceType?: "PERMANENT" | "TEMPORARY" | "CURRENT";
                         };
                         allergyNote?: string;
                         personalHistory?: string;
@@ -3025,6 +3041,8 @@ export interface paths {
                                     neighborhood?: string;
                                     district?: string;
                                     province?: string;
+                                    /** @enum {string} */
+                                    residenceType?: "PERMANENT" | "TEMPORARY" | "CURRENT";
                                 } | null;
                                 version: number;
                                 legacyCode: string | null;
@@ -3190,6 +3208,8 @@ export interface paths {
                                     neighborhood?: string;
                                     district?: string;
                                     province?: string;
+                                    /** @enum {string} */
+                                    residenceType?: "PERMANENT" | "TEMPORARY" | "CURRENT";
                                 } | null;
                                 version: number;
                                 legacyCode: string | null;
@@ -6864,6 +6884,28 @@ export interface paths {
                                         blockEnabled: boolean;
                                         unverifiedDrugNames: string[];
                                     } | null;
+                                    compliance: {
+                                        issues: {
+                                            /** @enum {string} */
+                                            code: "RESIDENCE_MISSING" | "CHILD_WEIGHT_MISSING" | "CHILD_ESCORT_MISSING" | "TREATMENT_TERM_MISSING" | "STABLE_NOT_CONFIRMED" | "DURATION_MISSING" | "DURATION_EXCEEDED" | "LICENSE_MISSING";
+                                            blocking: boolean;
+                                            message: string;
+                                            itemId: string | null;
+                                            drugName: string | null;
+                                            maxDays: number | null;
+                                            /** @enum {string|null} */
+                                            kind: "N" | "H" | null;
+                                        }[];
+                                        stableDiseaseName: string | null;
+                                        termKinds: ("N" | "H")[];
+                                    } | null;
+                                    escortName: string | null;
+                                    escortRelation: string | null;
+                                    stableConfirmed: boolean;
+                                    /** @enum {string|null} */
+                                    treatmentTermN: "ACUTE" | "LONG_TERM" | null;
+                                    /** @enum {string|null} */
+                                    treatmentTermH: "ACUTE" | "LONG_TERM" | null;
                                     prescriptionNo: string | null;
                                     standardMode: boolean;
                                     documents: {
@@ -7093,6 +7135,8 @@ export interface paths {
                                     neighborhood?: string;
                                     district?: string;
                                     province?: string;
+                                    /** @enum {string} */
+                                    residenceType?: "PERMANENT" | "TEMPORARY" | "CURRENT";
                                 } | null;
                                 phone: string;
                                 weightGram: number | null;
@@ -8394,6 +8438,28 @@ export interface paths {
                                     blockEnabled: boolean;
                                     unverifiedDrugNames: string[];
                                 } | null;
+                                compliance: {
+                                    issues: {
+                                        /** @enum {string} */
+                                        code: "RESIDENCE_MISSING" | "CHILD_WEIGHT_MISSING" | "CHILD_ESCORT_MISSING" | "TREATMENT_TERM_MISSING" | "STABLE_NOT_CONFIRMED" | "DURATION_MISSING" | "DURATION_EXCEEDED" | "LICENSE_MISSING";
+                                        blocking: boolean;
+                                        message: string;
+                                        itemId: string | null;
+                                        drugName: string | null;
+                                        maxDays: number | null;
+                                        /** @enum {string|null} */
+                                        kind: "N" | "H" | null;
+                                    }[];
+                                    stableDiseaseName: string | null;
+                                    termKinds: ("N" | "H")[];
+                                } | null;
+                                escortName: string | null;
+                                escortRelation: string | null;
+                                stableConfirmed: boolean;
+                                /** @enum {string|null} */
+                                treatmentTermN: "ACUTE" | "LONG_TERM" | null;
+                                /** @enum {string|null} */
+                                treatmentTermH: "ACUTE" | "LONG_TERM" | null;
                                 prescriptionNo: string | null;
                                 standardMode: boolean;
                                 documents: {
@@ -8660,6 +8726,28 @@ export interface paths {
                                     blockEnabled: boolean;
                                     unverifiedDrugNames: string[];
                                 } | null;
+                                compliance: {
+                                    issues: {
+                                        /** @enum {string} */
+                                        code: "RESIDENCE_MISSING" | "CHILD_WEIGHT_MISSING" | "CHILD_ESCORT_MISSING" | "TREATMENT_TERM_MISSING" | "STABLE_NOT_CONFIRMED" | "DURATION_MISSING" | "DURATION_EXCEEDED" | "LICENSE_MISSING";
+                                        blocking: boolean;
+                                        message: string;
+                                        itemId: string | null;
+                                        drugName: string | null;
+                                        maxDays: number | null;
+                                        /** @enum {string|null} */
+                                        kind: "N" | "H" | null;
+                                    }[];
+                                    stableDiseaseName: string | null;
+                                    termKinds: ("N" | "H")[];
+                                } | null;
+                                escortName: string | null;
+                                escortRelation: string | null;
+                                stableConfirmed: boolean;
+                                /** @enum {string|null} */
+                                treatmentTermN: "ACUTE" | "LONG_TERM" | null;
+                                /** @enum {string|null} */
+                                treatmentTermH: "ACUTE" | "LONG_TERM" | null;
                                 prescriptionNo: string | null;
                                 standardMode: boolean;
                                 documents: {
@@ -8745,6 +8833,278 @@ export interface paths {
                 };
                 /** @description Chưa có chẩn đoán chính (PRESCRIPTION_REQUIRES_DIAGNOSIS) */
                 422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/encounters/{id}/prescription/required-info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Bổ sung thông tin còn thiếu để ký đơn theo Thông tư 26/2025 (nơi cư trú, cân nặng, người đưa trẻ, thời hạn điều trị) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        escortName?: string;
+                        escortRelation?: string;
+                        stableConfirmed?: boolean;
+                        /** @enum {string|null} */
+                        treatmentTermN?: "ACUTE" | "LONG_TERM" | null;
+                        /** @enum {string|null} */
+                        treatmentTermH?: "ACUTE" | "LONG_TERM" | null;
+                        address?: {
+                            street?: string;
+                            ward?: string;
+                            neighborhood?: string;
+                            district?: string;
+                            province?: string;
+                            /** @enum {string} */
+                            residenceType?: "PERMANENT" | "TEMPORARY" | "CURRENT";
+                        };
+                        patientVersion?: number;
+                        weightGram?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công — trả đơn thuốc sau khi cập nhật */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                encounterId: string;
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    drugId: string | null;
+                                    drugName: string;
+                                    freeTextDrugName: string | null;
+                                    activeIngredient: string | null;
+                                    doseMorning: number;
+                                    doseNoon: number;
+                                    doseAfternoon: number;
+                                    doseEvening: number;
+                                    durationDays: number | null;
+                                    /** @enum {string} */
+                                    doseMode: "SCHEDULED" | "AS_NEEDED";
+                                    singleDose: number | null;
+                                    doseUnitName: string | null;
+                                    dosePerBaseUnit: number | null;
+                                    quantity: number;
+                                    isSplittable: boolean;
+                                    unitCode: string | null;
+                                    instruction: string | null;
+                                    /** @enum {string|null} */
+                                    kind: "C" | "N" | "H" | "Y" | null;
+                                    /** Format: uuid */
+                                    documentId: string | null;
+                                }[];
+                                doctorAdvice: string | null;
+                                warnings: {
+                                    /** @enum {string} */
+                                    kind: "duplicate_active_ingredient" | "allergy" | "stock_insufficient" | "not_splittable" | "interaction";
+                                    label: string;
+                                    drugNames: string[];
+                                    key: string;
+                                    acknowledged: {
+                                        at: string;
+                                        byName: string;
+                                        reason: string | null;
+                                    } | null;
+                                    explanation?: string | null;
+                                    /** @enum {string} */
+                                    severity?: "CONTRAINDICATED" | "CAUTION";
+                                    interaction?: {
+                                        /** @enum {string} */
+                                        tier: "BYT" | "CLINIC";
+                                        conditional: boolean;
+                                        mechanism: string | null;
+                                        consequence: string | null;
+                                        management: string | null;
+                                        parties?: {
+                                            name: string;
+                                            note: string;
+                                        }[];
+                                    };
+                                }[];
+                                doseCheck: {
+                                    blockEnabled: boolean;
+                                    unavailable: boolean;
+                                    findings: {
+                                        key: string;
+                                        /** @enum {string} */
+                                        code: "CONTRAINDICATED_AGE" | "OVER_MAX_PER_DOSE" | "OVER_MAX_PER_DAY" | "ABOVE_RULE_DOSE" | "BELOW_RULE_DOSE" | "DOSES_PER_DAY_OUT_OF_RULE";
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        /** @enum {string} */
+                                        severity: "warning" | "blockable";
+                                        message: string;
+                                        acknowledged: {
+                                            at: string;
+                                            byName: string;
+                                            reason: string | null;
+                                        } | null;
+                                    }[];
+                                    inRule: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        message: string;
+                                    }[];
+                                    suggestions: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        text: string;
+                                        low: number;
+                                        high: number;
+                                        applyValue: number;
+                                        unit: string;
+                                    }[];
+                                    weightNotice: {
+                                        /** @enum {string} */
+                                        code: "WEIGHT_MISSING" | "WEIGHT_STALE";
+                                        message: string;
+                                    } | null;
+                                } | null;
+                                interactionCheck: {
+                                    blockEnabled: boolean;
+                                    unverifiedDrugNames: string[];
+                                } | null;
+                                compliance: {
+                                    issues: {
+                                        /** @enum {string} */
+                                        code: "RESIDENCE_MISSING" | "CHILD_WEIGHT_MISSING" | "CHILD_ESCORT_MISSING" | "TREATMENT_TERM_MISSING" | "STABLE_NOT_CONFIRMED" | "DURATION_MISSING" | "DURATION_EXCEEDED" | "LICENSE_MISSING";
+                                        blocking: boolean;
+                                        message: string;
+                                        itemId: string | null;
+                                        drugName: string | null;
+                                        maxDays: number | null;
+                                        /** @enum {string|null} */
+                                        kind: "N" | "H" | null;
+                                    }[];
+                                    stableDiseaseName: string | null;
+                                    termKinds: ("N" | "H")[];
+                                } | null;
+                                escortName: string | null;
+                                escortRelation: string | null;
+                                stableConfirmed: boolean;
+                                /** @enum {string|null} */
+                                treatmentTermN: "ACUTE" | "LONG_TERM" | null;
+                                /** @enum {string|null} */
+                                treatmentTermH: "ACUTE" | "LONG_TERM" | null;
+                                prescriptionNo: string | null;
+                                standardMode: boolean;
+                                documents: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "C" | "N" | "H" | "Y";
+                                    nationalCode: string;
+                                    itemIds: string[];
+                                }[];
+                                signedAt: string | null;
+                                /** Format: uuid */
+                                signedBy: string | null;
+                                printedAt: string | null;
+                                /** Format: uuid */
+                                supersedesId: string | null;
+                                amendmentReason: string | null;
+                                version: number;
+                            } | null;
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền prescription.create; gửi địa chỉ cần thêm patient.update, cân nặng cần thêm vital_sign.create */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy lượt khám hoặc chưa có đơn */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Hồ sơ vừa được người khác sửa (CONCURRENT_MODIFICATION), hoặc đơn đã ký (PRESCRIPTION_ALREADY_SIGNED) */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -9023,6 +9383,28 @@ export interface paths {
                                     blockEnabled: boolean;
                                     unverifiedDrugNames: string[];
                                 } | null;
+                                compliance: {
+                                    issues: {
+                                        /** @enum {string} */
+                                        code: "RESIDENCE_MISSING" | "CHILD_WEIGHT_MISSING" | "CHILD_ESCORT_MISSING" | "TREATMENT_TERM_MISSING" | "STABLE_NOT_CONFIRMED" | "DURATION_MISSING" | "DURATION_EXCEEDED" | "LICENSE_MISSING";
+                                        blocking: boolean;
+                                        message: string;
+                                        itemId: string | null;
+                                        drugName: string | null;
+                                        maxDays: number | null;
+                                        /** @enum {string|null} */
+                                        kind: "N" | "H" | null;
+                                    }[];
+                                    stableDiseaseName: string | null;
+                                    termKinds: ("N" | "H")[];
+                                } | null;
+                                escortName: string | null;
+                                escortRelation: string | null;
+                                stableConfirmed: boolean;
+                                /** @enum {string|null} */
+                                treatmentTermN: "ACUTE" | "LONG_TERM" | null;
+                                /** @enum {string|null} */
+                                treatmentTermH: "ACUTE" | "LONG_TERM" | null;
                                 prescriptionNo: string | null;
                                 standardMode: boolean;
                                 documents: {
@@ -9265,6 +9647,28 @@ export interface paths {
                                     blockEnabled: boolean;
                                     unverifiedDrugNames: string[];
                                 } | null;
+                                compliance: {
+                                    issues: {
+                                        /** @enum {string} */
+                                        code: "RESIDENCE_MISSING" | "CHILD_WEIGHT_MISSING" | "CHILD_ESCORT_MISSING" | "TREATMENT_TERM_MISSING" | "STABLE_NOT_CONFIRMED" | "DURATION_MISSING" | "DURATION_EXCEEDED" | "LICENSE_MISSING";
+                                        blocking: boolean;
+                                        message: string;
+                                        itemId: string | null;
+                                        drugName: string | null;
+                                        maxDays: number | null;
+                                        /** @enum {string|null} */
+                                        kind: "N" | "H" | null;
+                                    }[];
+                                    stableDiseaseName: string | null;
+                                    termKinds: ("N" | "H")[];
+                                } | null;
+                                escortName: string | null;
+                                escortRelation: string | null;
+                                stableConfirmed: boolean;
+                                /** @enum {string|null} */
+                                treatmentTermN: "ACUTE" | "LONG_TERM" | null;
+                                /** @enum {string|null} */
+                                treatmentTermH: "ACUTE" | "LONG_TERM" | null;
                                 prescriptionNo: string | null;
                                 standardMode: boolean;
                                 documents: {
@@ -9385,6 +9789,13 @@ export interface paths {
                         doctorAdvice?: string;
                         amendmentReason: string;
                         version: number;
+                        escortName?: string;
+                        escortRelation?: string;
+                        stableConfirmed?: boolean;
+                        /** @enum {string|null} */
+                        treatmentTermN?: "ACUTE" | "LONG_TERM" | null;
+                        /** @enum {string|null} */
+                        treatmentTermH?: "ACUTE" | "LONG_TERM" | null;
                     };
                 };
             };
@@ -9504,6 +9915,28 @@ export interface paths {
                                     blockEnabled: boolean;
                                     unverifiedDrugNames: string[];
                                 } | null;
+                                compliance: {
+                                    issues: {
+                                        /** @enum {string} */
+                                        code: "RESIDENCE_MISSING" | "CHILD_WEIGHT_MISSING" | "CHILD_ESCORT_MISSING" | "TREATMENT_TERM_MISSING" | "STABLE_NOT_CONFIRMED" | "DURATION_MISSING" | "DURATION_EXCEEDED" | "LICENSE_MISSING";
+                                        blocking: boolean;
+                                        message: string;
+                                        itemId: string | null;
+                                        drugName: string | null;
+                                        maxDays: number | null;
+                                        /** @enum {string|null} */
+                                        kind: "N" | "H" | null;
+                                    }[];
+                                    stableDiseaseName: string | null;
+                                    termKinds: ("N" | "H")[];
+                                } | null;
+                                escortName: string | null;
+                                escortRelation: string | null;
+                                stableConfirmed: boolean;
+                                /** @enum {string|null} */
+                                treatmentTermN: "ACUTE" | "LONG_TERM" | null;
+                                /** @enum {string|null} */
+                                treatmentTermH: "ACUTE" | "LONG_TERM" | null;
                                 prescriptionNo: string | null;
                                 standardMode: boolean;
                                 documents: {
@@ -47677,6 +48110,83 @@ export interface paths {
                                 message: string;
                                 details?: unknown;
                             };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền patient.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/icd10/long-term-diseases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bệnh được kê đơn trên 30 ngày (Phụ lục VII, Thông tư 26/2025) — chỉ đọc */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    no: number;
+                                    itemNo: string;
+                                    name: string;
+                                    group: string;
+                                    icd10: string;
+                                }[];
+                            };
+                            meta: Record<string, never>;
                         };
                     };
                 };

@@ -1,7 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, CheckCircle, ClockCounterClockwise, Info, PencilSimple, Pill, Plus, Stack, Warning, X } from '@phosphor-icons/react';
-import type { DoseMode, PrescriptionItem, PrescriptionResponse, PrescriptionTemplate } from '@nexamed/shared';
-import { formatPatientDosePreview } from './prescription-dose-preview';
+import type { DoseMode, PrescriptionComplianceIssueDto, PrescriptionItem, PrescriptionResponse, PrescriptionTemplate, SavePrescriptionRequiredInfoRequest } from '@nexamed/shared';
+import { formatDurationPreview, formatPatientDosePreview } from './prescription-dose-preview';
+import { ComplianceBlockList, DurationExceededAlert, EscortLine, LicenseNotice, StableConfirmBox, TreatmentTermPicker } from './PrescriptionComplianceNotes';
+import { PrescriptionRequiredInfoDialog, type RequiredInfoParts } from './PrescriptionRequiredInfoDialog';
+import {
+  complianceIssuesOf,
+  durationIssueOfLine,
+  durationMissingOfLine,
+  openIssuesAfter,
+  type ComplianceRow,
+  type PrescriptionLegalState,
+} from './prescription-compliance-ui';
 import { DoseCheckBanner, DoseLineCheck } from './DoseCheckNotes';
 import { applySuggestionPatch, blockedDoseDrugNames } from './dose-check-ui';
 import { useInvalidateConsultation } from './encounter.queries';
@@ -9,6 +19,7 @@ import { DoseLineEditor, DoseLinePreview, lineDoseRequest, lineHasDose, singleDo
 import { AdviceTemplateDialog } from '../advice-template/AdviceTemplateDialog';
 import { Textarea } from '../../shared/ui/Textarea';
 import { ApiError } from '../../shared/api/client';
+import { describeSaveError } from '../../shared/api/save-error';
 import { useAuthStore } from '../auth/auth.store';
 import { useMedicationGuideEnabledQuery, usePharmacyStockTrackingEnabledQuery, usePrescriptionSplitBlockEnabledQuery, useSoloClinicWorkflowEnabledQuery } from '../clinic/clinic.queries';
 import { useHasPermission } from '../auth/usePermission';
@@ -33,13 +44,14 @@ import { PrescriptionNationalCode } from '../../shared/ui/PrescriptionNationalCo
 import { InteropInfoBlock } from '../prescription-interop/InteropInfoBlock';
 import { CurrentMedicationButton } from '../current-medication/CurrentMedicationButton';
 import { makeDraftId } from '../../shared/make-draft-id';
-import { DEFAULT_DURATION_DAYS, appendPreviousPrescriptionItems, itemToDraft, markDaysOwn, masterDaysOf, masterLineOf, type DraftLine } from './prescription-draft-lines';
+import { DEFAULT_DURATION_DAYS, appendPreviousPrescriptionItems, itemToDraft, markDaysOwn, masterDaysOf, masterLineOf, withLineDays, type DraftLine } from './prescription-draft-lines';
 import {
   useAmendPrescriptionMutation,
   useGetPreviousPrescriptionMutation,
   usePrescriptionPrintInfoQuery,
   usePrintPrescriptionMutation,
   useSavePrescriptionItemsMutation,
+  useSavePrescriptionRequiredInfoMutation,
   useAcknowledgePrescriptionWarningMutation,
   useSignPrescriptionMutation,
 } from './encounter.queries';
@@ -56,7 +68,8 @@ function emptyDoseLine(drug: { drugId: string | null; drugName: string; unitCode
     doseNoon: '',
     doseAfternoon: '',
     doseEvening: '',
-    durationDays,
+    // "Khi cần": số ngày dùng tối đa do bác sĩ nhập, không lấy số ngày chung.
+    durationDays: drug.doseMode === 'AS_NEEDED' ? '' : durationDays,
     singleDose: '',
     quantity: '',
     instruction: '',
@@ -73,6 +86,22 @@ function lineToItemInput(l: DraftLine) {
     instruction: l.instruction.trim() || undefined,
   };
 }
+
+/** Đưa tới chỗ cần sửa: cuộn vào giữa màn hình rồi đặt con trỏ. */
+function goToField(...ids: string[]): void {
+  const el = ids.map((id) => document.getElementById(id)).find((x) => x !== null);
+  el?.scrollIntoView({ block: 'center' });
+  el?.focus({ preventScroll: true });
+}
+
+const MAX_DAYS_ERROR = 'Nhập số ngày dùng tối đa';
+
+/** Dấu * và câu lỗi ở ô "Dùng tối đa": có khi máy chủ báo thiếu, hoặc ô đã nhập (giữ dấu *). Đơn cổ truyền để trống được nên không hiện. */
+function maxDaysErrorOf(issues: readonly PrescriptionComplianceIssueDto[] | undefined, line: DraftLine): string | undefined {
+  return line.durationDays !== '' || durationMissingOfLine(issues, line.drugName) ? MAX_DAYS_ERROR : undefined;
+}
+
+const NO_LEGAL: PrescriptionLegalState = { escortName: null, escortRelation: null, stableConfirmed: false, treatmentTermN: null, treatmentTermH: null };
 
 const WARNING_KIND_LABEL: Record<string, string> = {
   duplicate_active_ingredient: 'Trùng hoạt chất',
@@ -188,6 +217,10 @@ export function PrescriptionPanel({
   // "Bỏ qua cảnh báo này cho đơn hiện tại" (#228) — chỉ cảnh báo trùng hoạt chất, chỉ đơn nháp, lý do không bắt buộc.
   const ackMutation = useAcknowledgePrescriptionWarningMutation(encounterId);
   const refreshConsultation = useInvalidateConsultation(encounterId);
+  // Thông tư 26/2025: thông tin bắt buộc còn thiếu (nơi cư trú, cân nặng, người đưa trẻ) và ô chọn thời hạn điều trị.
+  const requiredInfoMutation = useSavePrescriptionRequiredInfoMutation(encounterId);
+  const [infoDialog, setInfoDialog] = useState<{ parts: RequiredInfoParts; target: 'draft' | 'amend' } | null>(null);
+  const [optionError, setOptionError] = useState<string | null>(null);
   const [doseRetrying, setDoseRetrying] = useState(false);
   const [ackOpenKey, setAckOpenKey] = useState<string | null>(null);
   const [ackReason, setAckReason] = useState('');
@@ -266,6 +299,8 @@ export function PrescriptionPanel({
   const [amendReason, setAmendReason] = useState('');
   const [amendAdvice, setAmendAdvice] = useState('');
   const [amendError, setAmendError] = useState<string | null>(null);
+  const [amendLegal, setAmendLegal] = useState<PrescriptionLegalState>(NO_LEGAL);
+  const [amendIssues, setAmendIssues] = useState<PrescriptionComplianceIssueDto[]>([]);
   const previousPrescriptionMutation = useGetPreviousPrescriptionMutation(encounterId);
   const [copyPreviousError, setCopyPreviousError] = useState<string | null>(null);
   const patchAmendLine = (key: string, patch: Partial<DraftLine>) => setAmendLines((prev) => prev.map((l) => (l.key === key ? { ...l, ...patch } : l)));
@@ -318,7 +353,7 @@ export function PrescriptionPanel({
         doseNoon: String(item.doseNoon),
         doseAfternoon: String(item.doseAfternoon),
         doseEvening: String(item.doseEvening),
-        durationDays: item.durationDays === null ? DEFAULT_DURATION_DAYS : String(item.durationDays),
+        durationDays: item.durationDays === null ? (item.doseMode === 'AS_NEEDED' ? '' : DEFAULT_DURATION_DAYS) : String(item.durationDays),
         singleDose: singleDoseText(item.singleDose),
         quantity: item.doseMode === 'AS_NEEDED' ? String(item.quantity) : '',
         instruction: item.instruction ?? '',
@@ -374,14 +409,46 @@ export function PrescriptionPanel({
    * tách riêng ("Chỉnh riêng") và không đổi theo nữa. Chưa lưu — lưu khi rời ô (`onBlurCommit`).
    */
   function handleDaysChange(key: string, value: string) {
-    setDraftLines((prev) => {
-      const masterKey = masterLineOf(prev)?.key;
-      return prev.map((l) => {
-        if (l.key === key) return { ...l, durationDays: value, daysOwn: key !== masterKey };
-        if (masterKey === key && l.doseMode === 'SCHEDULED' && !l.daysOwn) return { ...l, durationDays: value };
-        return l;
-      });
-    });
+    setDraftLines((prev) => withLineDays(prev, key, value));
+  }
+
+  /** Mở hộp bổ sung với đúng các phần đang thiếu. */
+  function openInfoDialog(issues: readonly PrescriptionComplianceIssueDto[], target: 'draft' | 'amend') {
+    const has = (code: PrescriptionComplianceIssueDto['code']) => issues.some((i) => i.code === code);
+    setInfoDialog({ parts: { residence: has('RESIDENCE_MISSING'), weight: has('CHILD_WEIGHT_MISSING'), escort: has('CHILD_ESCORT_MISSING') }, target });
+  }
+
+  /** "Nhập ngay" / "Tới dòng thuốc" / "Tới ô chọn" ở khung báo thiếu. */
+  function fixComplianceRow(row: ComplianceRow, target: 'draft' | 'amend') {
+    const amend = target === 'amend';
+    if (row.target === 'INFO') {
+      openInfoDialog(amend ? amendIssues : (prescription?.compliance?.issues ?? []), target);
+    } else if (row.target === 'LINE') {
+      const line = (amend ? amendLines : draftLines).find((l) => l.drugName === row.issue.drugName);
+      const prefix = amend ? 'amend-dose' : 'dose';
+      if (line) goToField(`${prefix}-${line.key}-max-days`, `${prefix}-${line.key}-days`);
+    } else {
+      const prefix = amend ? 'amend-rx' : 'rx';
+      goToField(row.issue.kind ? `${prefix}-term-${row.issue.kind}` : `${prefix}-stable`);
+    }
+  }
+
+  /** Lưu ngay lựa chọn cấp tính/dài ngày hoặc xác nhận bệnh ổn định của đơn nháp. */
+  function saveOption(body: SavePrescriptionRequiredInfoRequest) {
+    setOptionError(null);
+    requiredInfoMutation.mutate(body, { onError: (err) => setOptionError(describeSaveError(err)) });
+  }
+
+  async function submitRequiredInfo(body: SavePrescriptionRequiredInfoRequest) {
+    if (infoDialog?.target !== 'amend') {
+      await requiredInfoMutation.mutateAsync(body);
+      return;
+    }
+    // Đơn đã ký: địa chỉ, cân nặng lưu ngay; người đưa trẻ gửi kèm bản đính chính.
+    const { address, patientVersion, weightGram, escortName, escortRelation } = body;
+    if (address !== undefined || weightGram !== undefined) await requiredInfoMutation.mutateAsync({ address, patientVersion, weightGram });
+    if (escortName !== undefined) setAmendLegal((prev) => ({ ...prev, escortName, escortRelation: escortRelation ?? null }));
+    setAmendIssues((prev) => prev.filter((i) => !(i.code === 'RESIDENCE_MISSING' && address !== undefined) && !(i.code === 'CHILD_WEIGHT_MISSING' && weightGram !== undefined)));
   }
 
   /** "Theo chung (N ngày)" — nối lại dòng đã chỉnh riêng với số ngày chung. */
@@ -408,7 +475,13 @@ export function PrescriptionPanel({
     setSignError(null);
     signMutation.mutate(
       { version: prescription.version },
-      { onError: (err) => setSignError(err instanceof ApiError ? err.message : 'Không ký được đơn thuốc, vui lòng thử lại.') },
+      {
+        onError: (err) => {
+          // Máy chủ báo thiếu thông tin trong khi màn đang hiện bản cũ: nạp lại để khung "Chưa ký được" liệt kê đúng.
+          if (complianceIssuesOf(err)) void refreshConsultation();
+          setSignError(err instanceof ApiError ? err.message : 'Không ký được đơn thuốc, vui lòng thử lại.');
+        },
+      },
     );
   }
 
@@ -435,13 +508,31 @@ export function PrescriptionPanel({
     setAmendReason('');
     setAmendAdvice(prescription?.doctorAdvice ?? '');
     setAmendError(null);
+    setAmendIssues([]);
+    setAmendLegal(
+      prescription
+        ? {
+            escortName: prescription.escortName,
+            escortRelation: prescription.escortRelation,
+            stableConfirmed: prescription.stableConfirmed,
+            treatmentTermN: prescription.treatmentTermN,
+            treatmentTermH: prescription.treatmentTermH,
+          }
+        : NO_LEGAL,
+    );
     setAmendOpen(true);
   }
 
   function handleAmendSubmit() {
     if (!prescription || amendReason.trim() === '' || amendLines.length === 0) return;
+    setAmendError(null);
     amendMutation.mutate(
       {
+        escortName: amendLegal.escortName ?? '',
+        escortRelation: amendLegal.escortRelation ?? '',
+        stableConfirmed: amendLegal.stableConfirmed,
+        treatmentTermN: amendLegal.treatmentTermN,
+        treatmentTermH: amendLegal.treatmentTermH,
         amendmentReason: amendReason.trim(),
         doctorAdvice: amendAdvice,
         version: prescription.version,
@@ -449,7 +540,11 @@ export function PrescriptionPanel({
       },
       {
         onSuccess: () => setAmendOpen(false),
-        onError: (err) => setAmendError(err instanceof ApiError ? err.message : 'Không lưu được bản đính chính, vui lòng thử lại.'),
+        onError: (err) => {
+          const issues = complianceIssuesOf(err);
+          setAmendIssues(issues ?? []);
+          if (!issues) setAmendError(err instanceof ApiError ? err.message : 'Không lưu được bản đính chính, vui lòng thử lại.');
+        },
       },
     );
   }
@@ -472,6 +567,14 @@ export function PrescriptionPanel({
   const interactionBlockEnabled = prescription?.interactionCheck?.blockEnabled ?? false;
   const unverifiedInteractionNames = prescription?.interactionCheck?.unverifiedDrugNames ?? [];
   const doseBlockedNames = blockedDoseDrugNames(doseCheck, draftLines);
+  const compliance = prescription?.compliance ?? null;
+  const complianceIssues = compliance?.issues ?? [];
+  const complianceBlocked = complianceIssues.some((i) => i.blocking);
+  const termOf = (kind: 'N' | 'H') => (kind === 'N' ? prescription?.treatmentTermN : prescription?.treatmentTermH) ?? null;
+  const exceededKinds = new Set(complianceIssues.filter((i) => i.code === 'DURATION_EXCEEDED').map((i) => i.kind));
+  const openAmendIssues = openIssuesAfter(amendIssues, amendLegal);
+  const amendTermKinds = (['N', 'H'] as const).filter((kind) => amendLegal[`treatmentTerm${kind}`] !== null || amendIssues.some((i) => i.code === 'TREATMENT_TERM_MISSING' && i.kind === kind));
+  const amendAsksStable = amendLegal.stableConfirmed || amendIssues.some((i) => i.code === 'STABLE_NOT_CONFIRMED');
   const signBlockedMessage = splitBlocked
     ? 'Còn thuốc không chia được đang kê liều lẻ.'
     : doseBlockedNames.length > 0
@@ -709,7 +812,6 @@ export function PrescriptionPanel({
                 </div>
               </div>
               {copyPreviousError && <p className="mb-2 text-xs font-semibold text-amber-700">{copyPreviousError}</p>}
-              <p className="mb-2 text-xs text-slate-500">Kiểu "Theo buổi": số lượng = (Sáng + Trưa + Chiều + Tối) × Số ngày, luôn theo đơn vị nhỏ nhất của thuốc. Kiểu "Khi cần": bác sĩ nhập thẳng số lượng.</p>
               <DrugPicker ref={drugPickerRef} highlight excludeDrugIds={draftLines.map((l) => l.drugId)} onSelect={(drug) => handleAddDrug(drug)} onAddFreeText={handleAddFreeTextDrug} />
             </div>
             </div>
@@ -729,10 +831,13 @@ export function PrescriptionPanel({
                 const scheduledCount = draftLines.filter((l) => l.doseMode === 'SCHEDULED').length;
                 const daysHintText = isMasterDays ? (scheduledCount > 1 ? 'Số ngày chung của đơn' : 'Các thuốc thêm sau sẽ lấy số ngày này') : line.daysOwn ? 'Chỉnh riêng' : 'Theo số ngày chung';
                 const daysHintClass = isMasterDays ? 'text-brand-teal-active' : line.daysOwn ? 'text-amber-700' : 'text-slate-500';
+                const daysIssue = canEdit ? durationIssueOfLine(compliance, line.drugName) : null;
+                const maxDaysError = maxDaysErrorOf(compliance?.issues, line);
+                const lineInvalid = daysIssue !== null || (line.doseMode === 'AS_NEEDED' && line.durationDays === '' && maxDaysError !== undefined);
                 return (
                 <div
                   key={line.key}
-                  className={`group grid grid-cols-[1fr_auto] gap-2 rounded-md border p-3 ${splitState === 'warn' ? 'border-amber-300' : splitState === 'block' ? 'border-rose-300' : 'border-slate-200'}`}
+                  className={`group grid grid-cols-[1fr_auto] gap-2 rounded-md border p-3 ${splitState === 'block' || lineInvalid ? 'border-rose-300' : splitState === 'warn' ? 'border-amber-300' : 'border-slate-200'}`}
                 >
                   <div>
                     <div className="flex items-center gap-2">
@@ -764,7 +869,7 @@ export function PrescriptionPanel({
                       quickDays={{ onChange: (v) => handleDaysChange(line.key, v), onCommit: () => persistDraft(draftLines) }}
                       daysField={
                         <div className="w-16">
-                          <LineInput dense label="Số ngày" type="number" value={line.durationDays} onBlurCommit={() => persistDraft(draftLines)} onChange={(v) => handleDaysChange(line.key, v)} disabled={!canEdit} />
+                          <LineInput id={`dose-${line.key}-days`} invalid={daysIssue !== null} dense label="Số ngày" type="number" value={line.durationDays} onBlurCommit={() => persistDraft(draftLines)} onChange={(v) => handleDaysChange(line.key, v)} disabled={!canEdit} />
                         </div>
                       }
                       daysHint={
@@ -777,10 +882,14 @@ export function PrescriptionPanel({
                           )}
                         </p>
                       }
+                      maxDaysError={maxDaysError}
                       onPatch={(patch) => updateLine(line.key, patch)}
                       onCommit={(patch) => commitLine(line.key, patch)}
                       onAppendInstruction={(sentence) => appendInstruction(line.key, sentence)}
                     />
+                    {daysIssue && (
+                      <DurationExceededAlert issue={daysIssue} term={daysIssue.kind ? termOf(daysIssue.kind) : null} onApply={(days) => persistDraft(withLineDays(draftLines, line.key, String(days)))} />
+                    )}
                     {splitState && splitWarning && (
                       <SplitDoseAlert
                         state={splitState}
@@ -852,6 +961,36 @@ export function PrescriptionPanel({
             </div>
           )}
 
+          {canEdit && compliance && (compliance.termKinds.length > 0 || compliance.stableDiseaseName !== null) && (
+            <div className="mb-4 flex flex-col gap-2">
+              {compliance.termKinds.map((kind) => (
+                <TreatmentTermPicker
+                  key={kind}
+                  id={`rx-term-${kind}`}
+                  kind={kind}
+                  value={termOf(kind)}
+                  exceeded={exceededKinds.has(kind)}
+                  disabled={requiredInfoMutation.isPending}
+                  onChange={(term) => saveOption({ [`treatmentTerm${kind}`]: term })}
+                />
+              ))}
+              {compliance.stableDiseaseName !== null && (
+                <StableConfirmBox
+                  id="rx-stable"
+                  checked={prescription?.stableConfirmed ?? false}
+                  diseaseName={compliance.stableDiseaseName}
+                  disabled={requiredInfoMutation.isPending}
+                  onChange={(stableConfirmed) => saveOption({ stableConfirmed })}
+                />
+              )}
+              {optionError && (
+                <p role="alert" className="rounded-lg border border-rose-300 bg-rose-50 p-2.5 text-xs font-semibold text-rose-700">
+                  {optionError}
+                </p>
+              )}
+            </div>
+          )}
+
           {canEdit && (
             <div className="mt-4 border-t border-slate-200 pt-4">
               <div className="mb-1.5 flex items-end justify-between gap-2">
@@ -859,7 +998,6 @@ export function PrescriptionPanel({
                   <label htmlFor="prescription-advice" className="block text-sm font-semibold text-slate-800">
                     Lời dặn của bác sĩ
                   </label>
-                  <p className="text-xs text-slate-500">Riêng cho đơn thuốc này, in cuối đơn</p>
                 </div>
                 <Button type="button" variant="secondary" onClick={() => setAdviceDialogOpen(true)}>
                   Mẫu lời dặn
@@ -907,6 +1045,16 @@ export function PrescriptionPanel({
             </div>
           )}
 
+          {canEdit && prescription && prescription.items.length > 0 && (
+            <div className="mt-4 flex flex-col gap-2 empty:hidden">
+              {prescription.escortName && (
+                <EscortLine name={prescription.escortName} relation={prescription.escortRelation} onEdit={() => setInfoDialog({ parts: { residence: false, weight: false, escort: true }, target: 'draft' })} />
+              )}
+              <ComplianceBlockList issues={complianceIssues} onFix={(row) => fixComplianceRow(row, 'draft')} />
+              <LicenseNotice issues={complianceIssues} />
+            </div>
+          )}
+
           {canEdit && (
             <div className="mt-4 flex items-center justify-end gap-2">
               {signBlockedMessage ? (
@@ -914,11 +1062,9 @@ export function PrescriptionPanel({
                   {signBlockedMessage}
                 </p>
               ) : (
-                prescription?.interactionCheck && (
+                interactionBlockEnabled && (
                   <p className="mr-auto max-w-[60ch] text-xs text-slate-500">
-                    {interactionBlockEnabled
-                      ? 'Tương tác chống chỉ định phải được bỏ qua kèm lý do mới ký được.'
-                      : 'Cảnh báo chỉ nhắc, không chặn ký. Bật "Chặn ký" ở Cấu hình thì tương tác chống chỉ định phải được bỏ qua kèm lý do mới ký được.'}
+                    Tương tác chống chỉ định phải được bỏ qua kèm lý do mới ký được.
                   </p>
                 )
               )}
@@ -930,7 +1076,7 @@ export function PrescriptionPanel({
                 type="button"
                 onClick={handleSign}
                 loading={signMutation.isPending}
-                disabled={!prescription || prescription.items.length === 0 || signBlockedMessage !== ''}
+                disabled={!prescription || prescription.items.length === 0 || signBlockedMessage !== '' || complianceBlocked}
               >
                 {willSplit ? `Ký ${kindGroups.length} đơn` : 'Ký đơn'}
               </Button>
@@ -1022,9 +1168,10 @@ export function PrescriptionPanel({
                     showAids={false}
                     daysField={
                       <div className="w-16">
-                        <LineInput dense label="Số ngày" type="number" value={line.durationDays} onChange={(v) => patchAmendLine(line.key, { durationDays: v })} />
+                        <LineInput id={`amend-dose-${line.key}-days`} dense label="Số ngày" type="number" value={line.durationDays} onChange={(v) => patchAmendLine(line.key, { durationDays: v })} />
                       </div>
                     }
+                    maxDaysError={maxDaysErrorOf(amendIssues, line)}
                     onPatch={(patch) => patchAmendLine(line.key, patch)}
                     onCommit={(patch) => patchAmendLine(line.key, patch)}
                     onAppendInstruction={(sentence) => patchAmendLine(line.key, { instruction: appendSentence(line.instruction, sentence) })}
@@ -1041,6 +1188,27 @@ export function PrescriptionPanel({
                 onAddFreeText={(name) => setAmendLines((prev) => [...prev, emptyDoseLine({ drugId: null, drugName: name, unitCode: null, isSplittable: true }, masterDaysOf(prev))])}
               />
             </div>
+
+            {(amendTermKinds.length > 0 || amendAsksStable || amendLegal.escortName) && (
+              <div className="mt-3 flex flex-col gap-2">
+                {amendTermKinds.map((kind) => (
+                  <TreatmentTermPicker
+                    key={kind}
+                    id={`amend-rx-term-${kind}`}
+                    kind={kind}
+                    value={amendLegal[`treatmentTerm${kind}`]}
+                    exceeded
+                    onChange={(term) => setAmendLegal((prev) => ({ ...prev, [`treatmentTerm${kind}`]: term }))}
+                  />
+                ))}
+                {amendAsksStable && (
+                  <StableConfirmBox id="amend-rx-stable" checked={amendLegal.stableConfirmed} diseaseName={null} onChange={(stableConfirmed) => setAmendLegal((prev) => ({ ...prev, stableConfirmed }))} />
+                )}
+                {amendLegal.escortName && (
+                  <EscortLine name={amendLegal.escortName} relation={amendLegal.escortRelation} onEdit={() => setInfoDialog({ parts: { residence: false, weight: false, escort: true }, target: 'amend' })} />
+                )}
+              </div>
+            )}
 
             <div className="mt-3">
               <Textarea id="amend-advice" label="Lời dặn của bác sĩ" rows={2} value={amendAdvice} onChange={(e) => setAmendAdvice(e.target.value)} placeholder="Lời dặn riêng cho đơn thuốc này…" />
@@ -1059,6 +1227,11 @@ export function PrescriptionPanel({
               />
             </div>
 
+            {openAmendIssues.length > 0 && (
+              <div className="scroll-hover mt-3 max-h-48 shrink-0 overflow-y-auto">
+                <ComplianceBlockList title="Chưa lưu được" issues={openAmendIssues} onFix={(row) => fixComplianceRow(row, 'amend')} />
+              </div>
+            )}
             {amendError && (
               <p role="alert" className="mt-3 rounded-lg border border-rose-300 bg-rose-50 p-2.5 text-xs font-semibold text-rose-700">
                 {amendError}
@@ -1075,6 +1248,17 @@ export function PrescriptionPanel({
             </div>
           </div>
         </div>
+      )}
+
+      {infoDialog && (
+        <PrescriptionRequiredInfoDialog
+          patientId={patientId}
+          parts={infoDialog.parts}
+          escortName={(infoDialog.target === 'amend' ? amendLegal.escortName : prescription?.escortName) ?? null}
+          escortRelation={(infoDialog.target === 'amend' ? amendLegal.escortRelation : prescription?.escortRelation) ?? null}
+          onSubmit={submitRequiredInfo}
+          onClose={() => setInfoDialog(null)}
+        />
       )}
     </div>
   );
@@ -1331,6 +1515,7 @@ export function LineInput({
   disabled,
   dense = false,
   underline = false,
+  invalid = false,
 }: {
   id?: string;
   label: string;
@@ -1345,6 +1530,8 @@ export function LineInput({
   /** Kiểu GẠCH DƯỚI (docs/DECISIONS.md #196, mockup đã duyệt) thay khung viền cũ — dùng riêng được
    * (không hẹp) cho "Hướng dẫn dùng". */
   underline?: boolean;
+  /** Viền đỏ khi giá trị không hợp lệ (câu lỗi do nơi gọi hiện). */
+  invalid?: boolean;
 }) {
   const isUnderline = dense || underline;
   return (
@@ -1356,12 +1543,13 @@ export function LineInput({
         min={dense ? 0 : undefined}
         value={value}
         disabled={disabled}
+        aria-invalid={invalid || undefined}
         onChange={(e) => onChange(e.target.value)}
         onBlur={(e) => onBlurCommit?.(e.target.value)}
         onKeyDown={onKeyDown}
         className={
           isUnderline
-            ? `w-full border-0 border-b-2 border-slate-300 bg-transparent px-0 py-1 text-sm ${dense ? 'font-semibold' : 'font-medium'} text-slate-900 focus:border-blue-500 focus:outline-none disabled:text-slate-400 ${dense ? 'text-center' : ''}`
+            ? `w-full border-0 border-b-2 ${invalid ? 'border-rose-500' : 'border-slate-300'} bg-transparent px-0 py-1 text-sm ${dense ? 'font-semibold' : 'font-medium'} text-slate-900 focus:border-blue-500 focus:outline-none disabled:text-slate-400 ${dense ? 'text-center' : ''}`
             : 'rounded-md border border-slate-300 px-2 py-1.5 text-sm font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-50'
         }
       />
@@ -1392,7 +1580,7 @@ export function PrescriptionItemsTable({ items }: { items: PrescriptionItem[] })
       ),
     },
     { key: 'dose', header: 'Liều dùng', cell: (item) => formatPatientDosePreview({ ...item, unitName: unitOf(item) }) },
-    { key: 'days', header: 'Số ngày', align: 'right', nowrap: true, cell: (item) => item.durationDays ?? '—' },
+    { key: 'days', header: 'Số ngày', align: 'right', nowrap: true, cell: (item) => formatDurationPreview(item) },
     { key: 'quantity', header: 'SL', align: 'right', nowrap: true, cell: (item) => `${item.quantity} ${unitOf(item) ?? ''}`.trim() },
   ];
 

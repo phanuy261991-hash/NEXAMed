@@ -98,7 +98,7 @@ describe('HTTP e2e — Kiểm soát liều khi kê đơn', () => {
     const patientRes = await http()
       .post('/api/v1/patients')
       .set(authed(receptionistToken))
-      .send({ fullName: 'Bệnh nhân kiểm soát liều', dob, gender: 'male', phone: '0933555666', nationalId: '079' + Math.floor(100000000 + Math.random() * 899999999) });
+      .send({ address: { street: '12 Trần Thái Tông' }, fullName: 'Bệnh nhân kiểm soát liều', dob, gender: 'male', phone: '0933555666', nationalId: '079' + Math.floor(100000000 + Math.random() * 899999999) });
     const patientId = (patientRes.body.data as { id: string }).id;
     const checkInRes = await http()
       .post('/api/v1/reception/check-in')
@@ -122,7 +122,12 @@ describe('HTTP e2e — Kiểm soát liều khi kê đơn', () => {
     return encounterId;
   }
 
-  const save = (encounterId: string, items: Record<string, unknown>[]) => http().put(`/api/v1/encounters/${encounterId}/prescription-items`).set(authed(doctorToken)).send({ items });
+  /** Lưu nháp kèm người đưa trẻ: bệnh nhân ở đây là trẻ dưới 72 tháng, thiếu thì không ký được (TT 26/2025). */
+  const save = async (encounterId: string, items: Record<string, unknown>[]) => {
+    const res = await http().put(`/api/v1/encounters/${encounterId}/prescription-items`).set(authed(doctorToken)).send({ items });
+    if (res.status !== 200 || res.body.data.escortName) return res;
+    return http().put(`/api/v1/encounters/${encounterId}/prescription/required-info`).set(authed(doctorToken)).send({ escortName: 'Lê Thị Hoa' });
+  };
   const sign = (encounterId: string, version: number) => http().post(`/api/v1/encounters/${encounterId}/prescription/sign`).set(authed(doctorToken)).send({ version });
   const setting = (body: Record<string, unknown>) => http().patch('/api/v1/clinic-settings').set(authed(clinicAdminToken)).send(body);
   /** Mỗi buổi `ml` mL, cả 4 buổi (`times` buổi đầu), 3 ngày. */

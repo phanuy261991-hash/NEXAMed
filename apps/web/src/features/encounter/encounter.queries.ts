@@ -8,6 +8,7 @@ import type {
   SaveClinicalNoteRequest,
   SaveDiagnosesRequest,
   SavePrescriptionItemsRequest,
+  SavePrescriptionRequiredInfoRequest,
   AcknowledgePrescriptionWarningRequest,
   SignPrescriptionRequest,
 } from '@nexamed/shared';
@@ -27,6 +28,7 @@ import {
   saveClinicalNote,
   saveDiagnoses,
   savePrescriptionItems,
+  savePrescriptionRequiredInfo,
   acknowledgePrescriptionWarning,
   signPrescription,
   getPrescriptionPrintInfo,
@@ -141,6 +143,21 @@ export function useSavePrescriptionItemsMutation(id: string) {
   });
 }
 
+/** Bổ sung thông tin để ký đơn (TT 26/2025). Địa chỉ nằm ở hồ sơ, cân nặng ở sinh hiệu nên làm mới cả dữ liệu bệnh nhân. Chờ nạp lại xong mới coi là lưu xong để nút Ký dùng đúng phiên bản đơn. */
+export function useSavePrescriptionRequiredInfoMutation(id: string) {
+  const invalidate = useInvalidateConsultation(id);
+  const queryClient = useQueryClient();
+  const { tenantId } = useAppConfig();
+  return useMutation({
+    mutationFn: (body: SavePrescriptionRequiredInfoRequest) => savePrescriptionRequiredInfo(id, body),
+    onSuccess: async (_, body) => {
+      if (body.address !== undefined || body.weightGram !== undefined) void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'patient') });
+      void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'encounter', 'prescription-print-info', id) });
+      await invalidate();
+    },
+  });
+}
+
 /** "Bỏ qua cảnh báo này cho đơn hiện tại" (#228) — chỉ trùng hoạt chất, chỉ đơn nháp; `acknowledged=false` = bật lại. */
 export function useAcknowledgePrescriptionWarningMutation(id: string) {
   const invalidate = useInvalidateConsultation(id);
@@ -170,10 +187,16 @@ export function usePrintPrescriptionMutation(id: string) {
 
 /** "Sửa đơn" — đính chính đơn đã ký. */
 export function useAmendPrescriptionMutation(id: string) {
+  const queryClient = useQueryClient();
+  const { tenantId } = useAppConfig();
   const invalidate = useInvalidateConsultation(id);
   return useMutation({
     mutationFn: (body: AmendPrescriptionRequest) => amendPrescription(id, body),
-    onSuccess: () => void invalidate(),
+    onSuccess: () => {
+      void invalidate();
+      // Bản in lấy người đưa trẻ, địa chỉ từ thông tin in: không nạp lại thì in ra theo đơn cũ.
+      void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'encounter', 'prescription-print-info', id) });
+    },
   });
 }
 

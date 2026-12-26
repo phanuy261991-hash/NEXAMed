@@ -335,6 +335,25 @@ export class EncounterRepository {
     return { dob: patient.dob, weightGram: latest?.weightGram ?? null, weightMeasuredAt: latest?.measuredAt ?? null };
   }
 
+  /**
+   * Dữ liệu để kiểm đơn theo Thông tư 26/2025: ngày sinh, nơi cư trú trong hồ sơ và lần đo có cân nặng mới nhất CỦA CHÍNH lượt khám này
+   * (khác `findDoseCheckPatientInfo` lấy mọi lượt: cân nặng ghi trên đơn trẻ nhỏ phải là số đo hôm khám).
+   */
+  async findComplianceInfo(tx: Prisma.TransactionClient, tenantId: string, encounterId: string): Promise<{ dob: Date; addressJson: Prisma.JsonValue; weightGram: number | null } | null> {
+    const row = await tx.encounter.findFirst({
+      where: { tenantId, id: encounterId, deletedAt: null },
+      select: {
+        patient: { select: { dob: true, addressJson: true } },
+        vitalSigns: { where: { deletedAt: null, weightGram: { not: null } }, orderBy: { measuredAt: 'desc' }, take: 1, select: { weightGram: true } },
+      },
+    });
+    return row ? { ...row.patient, weightGram: row.vitalSigns[0]?.weightGram ?? null } : null;
+  }
+
+  findLatestVitalSign(tx: Prisma.TransactionClient, tenantId: string, encounterId: string): Promise<VitalSign | null> {
+    return tx.vitalSign.findFirst({ where: { tenantId, encounterId, deletedAt: null }, orderBy: { measuredAt: 'desc' } });
+  }
+
   findByIdWithConsultationContext(tx: Prisma.TransactionClient, tenantId: string, id: string): Promise<EncounterWithConsultationPatient | null> {
     return tx.encounter.findFirst({
       where: { tenantId, id, deletedAt: null },

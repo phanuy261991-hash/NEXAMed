@@ -275,3 +275,11 @@ Migration `20261225110000_vaccination_interop` (viết tay, forward-only). Cả 
 - **`vaccination_interop_credential`** — tài khoản THEO CHI NHÁNH (FK 2 cột, unique một phần mỗi chi nhánh một dòng): `facility_name`, `username`, `password_enc`, `token_enc` + `token_issued_at` (cùng có hoặc cùng NULL), `verified_at`. Mật khẩu và token mã hoá AES-256-GCM.
 - **`patient_immunization_profile`** — thông tin bổ sung CHUNG CÔNG TY (unique một phần mỗi bệnh nhân một dòng): `permanent_address`, `hometown`, `birth_place`, `birth_registration_place` (jsonb); họ tên và năm sinh bố, mẹ; `father_national_id_enc`, `mother_national_id_enc` mã hoá.
 - **`vaccination_submission`** — hàng chờ gửi THEO CHI NHÁNH nơi tiêm, mỗi mũi còn hiệu lực một dòng (unique một phần `(tenant_id, record_id)`): `status` `PENDING`/`SENT`/`FAILED`/`AMENDED`, `attempts`, `next_attempt_at`, `locked_until`, `last_http_status`, `errors`, `sent_at` (có khi và chỉ khi `SENT` hoặc `AMENDED`). Trạng thái "Thiếu thông tin" tính lúc đọc, không lưu. Không lưu gói dữ liệu gửi đi.
+
+## Đơn thuốc theo Thông tư 26/2025 (v2.27, #356)
+
+Migration `20261226100000_prescription_tt26_compliance`, chỉ thêm cột và nới ràng buộc:
+
+- **`prescription`** thêm `escort_name`, `escort_relation` (người đưa trẻ dưới 72 tháng), `stable_confirmed` (mặc định `false`), `treatment_term_n`, `treatment_term_h` (`ACUTE` hoặc `LONG_TERM`, có CHECK). Cả năm cột bất biến sau khi ký (trigger).
+- **`prescription_item`, `prescription_template_item`**: dòng "Khi cần" được có `duration_days` (số ngày dùng tối đa) hoặc `NULL`.
+- Loại nơi cư trú nằm trong `patient.address_json` (`residenceType`: `PERMANENT`, `TEMPORARY`, `CURRENT`), không thêm cột. Danh mục Phụ lục VII là dữ liệu cố định trong `packages/core`, không có bảng.

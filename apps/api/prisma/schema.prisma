@@ -3394,6 +3394,13 @@ model Prescription {
   // "Lời dặn của bác sĩ" riêng cho đơn thuốc này (#241) — in cuối đơn; để trống thì in lời dặn ở tab Điều
   // trị. Sửa được khi nháp; đã ký thì bất biến (trigger), đính chính chép sang bản mới.
   doctorAdvice         String?   @map("doctor_advice")
+  // Kê đơn theo TT 26/2025 (Đợt 1): người đưa trẻ dưới 72 tháng; xác nhận bệnh ổn định khi kê trên 30 ngày; đơn "N"/"H" điều trị
+  // cấp tính hay dài ngày ('ACUTE' | 'LONG_TERM', CHECK ở migration). Bất biến sau ký như doctorAdvice.
+  escortName           String?   @map("escort_name")
+  escortRelation       String?   @map("escort_relation")
+  stableConfirmed      Boolean   @default(false) @map("stable_confirmed")
+  treatmentTermN       String?   @map("treatment_term_n")
+  treatmentTermH       String?   @map("treatment_term_h")
 
   // 8 cột bắt buộc
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)

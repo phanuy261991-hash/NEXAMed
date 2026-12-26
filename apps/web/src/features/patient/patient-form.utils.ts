@@ -1,4 +1,4 @@
-import type { ConsultationPatient, CreatePatientRequest, PatientAddress, PatientDetail, PatientGender, UpdatePatientRequest } from '@nexamed/shared';
+import type { ConsultationPatient, CreatePatientRequest, PatientAddress, PatientDetail, PatientGender, ResidenceType, UpdatePatientRequest } from '@nexamed/shared';
 import { EMPTY_PATIENT_FORM, type FamilyHistoryRowDraft, type PatientFormValues } from './PatientFormFields';
 import { FAMILY_RELATION_LABELS } from './family-relation';
 import { makeDraftId } from '../../shared/make-draft-id';
@@ -45,6 +45,13 @@ function toAddress(values: PatientFormValues): CreatePatientRequest['address'] {
   };
   const hasAnyField = Object.values(address).some((v) => v !== undefined);
   return hasAnyField ? address : undefined;
+}
+
+export const RESIDENCE_TYPE_LABEL: Record<ResidenceType, string> = { PERMANENT: 'Nơi thường trú', TEMPORARY: 'Nơi tạm trú', CURRENT: 'Nơi ở hiện tại' };
+
+/** Nhãn in trước địa chỉ: loại nơi cư trú đã khai lúc kê đơn, chưa khai thì "Địa chỉ". */
+export function residenceTypeLabel(address: PatientAddress | null | undefined): string {
+  return address?.residenceType ? RESIDENCE_TYPE_LABEL[address.residenceType] : 'Địa chỉ';
 }
 
 export function toCreatePatientRequest(values: PatientFormValues): CreatePatientRequest {

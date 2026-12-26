@@ -1,6 +1,7 @@
 import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
-import { listIcd10CodesQuerySchema, listIcd10GroupsQuerySchema, searchIcd10QuerySchema } from '@nexamed/shared';
+import { LONG_TERM_DISEASES } from '@nexamed/core';
+import { listIcd10CodesQuerySchema, listIcd10GroupsQuerySchema, searchIcd10QuerySchema, type LongTermDiseaseListResponse } from '@nexamed/shared';
 import { JwtAuthGuard } from '../../common/jwt-auth.guard';
 import { PermissionGuard } from '../../common/permission.guard';
 import { RequirePermission } from '../../common/require-permission.decorator';
@@ -37,6 +38,13 @@ export class Icd10Controller {
     const { groupCode: parsed } = listIcd10CodesQuerySchema.parse({ groupCode });
     const { tenantId } = req.user!;
     return this.icd10Service.listCodes(tenantId, parsed);
+  }
+
+  /** Phụ lục VII, Thông tư 26/2025/TT-BYT: bệnh được kê đơn trên 30 ngày — danh mục cố định trong mã nguồn, không đọc CSDL. */
+  @Get('long-term-diseases')
+  @RequirePermission('patient', 'read')
+  listLongTermDiseases(): LongTermDiseaseListResponse {
+    return { items: LONG_TERM_DISEASES.map((d) => ({ ...d })) };
   }
 
   @Get()

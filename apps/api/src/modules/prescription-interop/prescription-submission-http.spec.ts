@@ -157,7 +157,10 @@ describe('HTTP e2e — Liên thông đơn thuốc: ô bổ sung, hàng chờ g�
   async function saveDraft(encounterId: string, drugIds: string[]): Promise<PrescriptionBody> {
     const res = await http().put(`/api/v1/encounters/${encounterId}/prescription-items`).set(authed(doctorToken)).send({ items: toItems(drugIds) });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
-    return res.body.data as PrescriptionBody;
+    // Đơn "N"/"H" phải chọn cấp tính/dài ngày mới ký được (TT 26/2025); bản đính chính kế thừa lựa chọn này.
+    const info = await http().put(`/api/v1/encounters/${encounterId}/prescription/required-info`).set(authed(doctorToken)).send({ treatmentTermN: 'ACUTE', treatmentTermH: 'ACUTE' });
+    expect(info.status, JSON.stringify(info.body)).toBe(200);
+    return info.body.data as PrescriptionBody;
   }
   async function sign(encounterId: string, version: number): Promise<PrescriptionBody> {
     const res = await http().post(`/api/v1/encounters/${encounterId}/prescription/sign`).set(authed(doctorToken)).send({ version });
@@ -701,6 +704,10 @@ describe('HTTP e2e — Liên thông đơn thuốc: ô bổ sung, hàng chờ g�
       const patientAfter = (await http().get(`/api/v1/patients/${child.patientId}`).set(authed(doctorToken))).body.data;
       expect(patientAfter).toMatchObject({ relativeFullName: 'Lê Thị Hoa', relativePhone: '0988777666', relativeAddress: '23 Nguyễn Trãi, Thanh Xuân' });
       expect(patientAfter.version).toBeGreaterThan(patientBefore.version);
+
+      // Trẻ dưới 72 tháng phải có cân nặng và người đưa trẻ mới ký được (TT 26/2025).
+      const info = await http().put(`/api/v1/encounters/${child.encounterId}/prescription/required-info`).set(authed(doctorToken)).send({ weightGram: 11_500, escortName: 'Lê Thị Hoa', escortRelation: 'Mẹ' });
+      expect(info.status, JSON.stringify(info.body)).toBe(200);
 
       // Gói gửi đi mang thông tin người giám hộ.
       const signed = await sign(child.encounterId, (await saveDraft(child.encounterId, [drug.id])).version);

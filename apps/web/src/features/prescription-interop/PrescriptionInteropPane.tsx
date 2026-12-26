@@ -282,7 +282,7 @@ export function PrescriptionInteropPane() {
                       {draft.gatewayUrl.trim() !== '' && !urlValid ? (
                         <p className="mt-1 text-xs font-semibold text-rose-700">Địa chỉ phải bắt đầu bằng https://.</p>
                       ) : (
-                        <p className="mt-1 text-xs text-slate-500">Địa chỉ theo Quyết định 808/QĐ-BYT. Tài liệu chưa nêu môi trường thử; khi đơn vị vận hành cấp địa chỉ thử thì đổi ở đây.</p>
+                        <p className="mt-1 text-xs text-slate-500">Chỉ đổi khi đơn vị vận hành cổng cấp địa chỉ khác.</p>
                       )}
                     </div>
                     <div className="md:col-span-2">
@@ -379,15 +379,14 @@ export function PrescriptionInteropPane() {
                   )}
                   {notice?.scope === 'doctor' && <InteropResultAlert result={notice.result} />}
                   <p className="mt-2 text-xs text-slate-500">
-                    Token của bác sĩ theo từng cặp bác sĩ và cơ sở: bác sĩ làm ở hai chi nhánh có hai token, đổi chi nhánh ở thanh trên cùng để xem cơ sở kia. "Thêm vào cơ sở" và "Xoá khỏi cơ sở" gọi API thêm/xoá bác sĩ
-                    của cổng bằng token cơ sở. Mỗi bác sĩ một tài khoản liên thông cho mọi chi nhánh; quản trị nhập hộ. Mật khẩu mã hoá khi lưu, không hiện lại.
+                    Mỗi bác sĩ dùng một tài khoản liên thông cho mọi chi nhánh. Đổi chi nhánh ở thanh trên cùng để xem cơ sở khác. Mật khẩu đã lưu không hiện lại.
                   </p>
                 </BoxedSection>
 
                 <BoxedSection badge="Khoá của nhà cung cấp phần mềm (app-name, app-key)">
                   <div className="flex flex-wrap items-center gap-3">
                     {settingsQuery.data?.appKeyConfigured ? <StatusBadge tone="success">Đã cấu hình</StatusBadge> : <StatusBadge tone="neutral">Chưa cấu hình</StatusBadge>}
-                    <span className="text-xs text-slate-500">Do đơn vị vận hành cổng cấp cho nhà cung cấp phần mềm, cài ở máy chủ, không nhập tại đây. Chỉ cần cho API nhà thuốc (lấy đơn, báo số lượng bán).</span>
+                    <span className="text-xs text-slate-500">Do nhà cung cấp phần mềm cài ở máy chủ, không nhập tại đây.</span>
                   </div>
                 </BoxedSection>
               </>

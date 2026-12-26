@@ -135,6 +135,7 @@ function AsNeededDrugs({ drugs }: { drugs: GuideAsNeededDrug[] }) {
             )}
           </div>
           {drug.instruction && <p className="whitespace-pre-line leading-[1.4]">{drug.instruction}</p>}
+          {drug.maxDays !== null && <p className="leading-[1.4]">Dùng tối đa {drug.maxDays} ngày.</p>}
         </div>
       ))}
     </div>

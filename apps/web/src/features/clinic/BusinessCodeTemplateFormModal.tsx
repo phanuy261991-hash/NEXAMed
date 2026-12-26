@@ -179,7 +179,7 @@ export function BusinessCodeTemplateFormModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4">
       <form className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg bg-white p-6 shadow-xl" onSubmit={handleSubmit}>
         <ModalHeader icon={Hash} title={`Sửa khuôn mẫu — ${item.label}`} subtitle="Cấu hình: Mẫu mã phát sinh" onClose={onCancel} />
-        <p className="-mt-2 mb-4 text-xs text-slate-500">Chỉ áp dụng cho mã tạo MỚI từ lúc lưu — mã đã cấp trước đó giữ nguyên.</p>
+        <p className="-mt-2 mb-4 text-xs text-slate-500">Chỉ áp dụng cho mã tạo từ lúc lưu, mã đã cấp trước đó giữ nguyên.</p>
 
         <div className="space-y-5">
           {supportsStandard && (

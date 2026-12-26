@@ -58,7 +58,7 @@ describe('evaluatePrescriptionCompliance', () => {
   ] as const)('đơn %s %s: tối đa %i ngày, kể cả khi bệnh thuộc Phụ lục VII', (kind, term, max) => {
     const over = (d: number) => ({ icd10Codes: ['C50.9'], stableConfirmed: true, termN: term, termH: term, lines: [line({ kind, durationDays: d })] });
     expect(codes(over(max))).toEqual([]);
-    expect(check(over(max + 1))).toMatchObject([{ code: 'DURATION_EXCEEDED', maxDays: max }]);
+    expect(check(over(max + 1))).toMatchObject([{ code: 'DURATION_EXCEEDED', maxDays: max, kind }]);
   });
 
   it('đơn N/H chưa chọn cấp tính hay dài ngày: báo theo từng loại, không đoán mức cấp tính', () => {

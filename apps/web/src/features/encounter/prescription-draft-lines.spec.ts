@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PrescriptionItem } from '@nexamed/shared';
-import { appendPreviousPrescriptionItems, itemToDraft, type DraftLine } from './prescription-draft-lines';
+import { appendPreviousPrescriptionItems, itemToDraft, withLineDays, type DraftLine } from './prescription-draft-lines';
 
 const DRUG_A = '00000000-0000-4000-8000-00000000000a';
 const DRUG_B = '00000000-0000-4000-8000-00000000000b';
@@ -69,6 +69,19 @@ function draftOf(drugId: string | null, overrides: Partial<DraftLine> = {}): Dra
   return { ...itemToDraft(item({ id: `existing-${drugId}`, drugId, drugName: 'Đã có' })), ...overrides };
 }
 
+describe('withLineDays (#241)', () => {
+  const lines = [draftOf(DRUG_A, { key: 'a' }), draftOf(DRUG_B, { key: 'b' }), draftOf(DRUG_C, { key: 'c', durationDays: '9', daysOwn: true }), draftOf(DRUG_C, { key: 'd', doseMode: 'AS_NEEDED', durationDays: '3' })];
+  const daysOf = (next: DraftLine[]) => next.map((l) => [l.durationDays, l.daysOwn]);
+
+  it('sửa thuốc đầu: dòng theo chung đổi theo, dòng chỉnh riêng và "Khi cần" giữ nguyên', () => {
+    expect(daysOf(withLineDays(lines, 'a', '30'))).toEqual([['30', false], ['30', false], ['9', true], ['3', false]]);
+  });
+  it('sửa dòng khác: chỉ dòng đó đổi; dòng "Khi cần" không thành chỉnh riêng', () => {
+    expect(daysOf(withLineDays(lines, 'b', '7'))).toEqual([['5', false], ['7', true], ['9', true], ['3', false]]);
+    expect(daysOf(withLineDays(lines, 'd', '2'))).toEqual([['5', false], ['5', false], ['9', true], ['2', false]]);
+  });
+});
+
 describe('itemToDraft — mang theo kiểu kê (#267)', () => {
   it('"Theo buổi": giữ 4 buổi và số ngày, không có liều mỗi lần / số lượng nhập tay', () => {
     const draft = itemToDraft(scheduled);
@@ -80,7 +93,8 @@ describe('itemToDraft — mang theo kiểu kê (#267)', () => {
     expect(draft.doseMode).toBe('AS_NEEDED');
     expect(draft.singleDose).toBe('1,5');
     expect(draft.quantity).toBe('5');
-    expect(draft.durationDays).toBe('5');
+    // Chưa có số ngày dùng tối đa thì để trống cho bác sĩ nhập (TT 26/2025).
+    expect(draft.durationDays).toBe('');
     expect(draft.instruction).toBe('Uống 1,5 gói khi sốt cao, tối đa 5 lần / 24 tiếng.');
     expect(draft.unitCode).toBe('DV-GOI');
   });

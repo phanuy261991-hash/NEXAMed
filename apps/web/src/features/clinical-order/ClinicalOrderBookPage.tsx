@@ -238,11 +238,6 @@ export function ClinicalOrderBookPage() {
           )}
           </>
         }
-        bottomBar={
-          <div className="border-t border-slate-200 py-2.5 text-center text-xs font-medium text-slate-500">
-            Cuộn xuống tự tải thêm · Mặc định hiện phiếu của hôm nay, đổi khoảng ngày để tra phiếu cũ
-          </div>
-        }
       />
 
       {branchName && <p className="text-xs font-medium text-slate-500">Chỉ hiện phiếu của chi nhánh đang làm việc ({branchName}). Đổi chi nhánh ở thanh trên để xem phiếu của nơi khác.</p>}

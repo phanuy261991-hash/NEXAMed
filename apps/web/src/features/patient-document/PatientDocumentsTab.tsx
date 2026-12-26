@@ -274,7 +274,6 @@ export function PatientDocumentsTab({ patientId, patientName, merged }: { patien
           </button>
         </p>
       )}
-      {!atRoot && items.length > 0 && <p className="text-xs font-medium text-slate-500">Mới nhất ở trên · cuộn xuống tự tải thêm.</p>}
       {multiBranch && view === 'type' && open && items.length > 0 && <p className="text-xs font-medium text-slate-500">Dòng nền xanh nhạt là tệp ở chi nhánh khác. Tệp lâm sàng xem đầy đủ khi mở đúng hồ sơ bệnh nhân.</p>}
 
       {uploading && (

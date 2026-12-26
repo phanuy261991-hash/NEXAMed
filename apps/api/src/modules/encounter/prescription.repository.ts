@@ -47,6 +47,15 @@ export interface PrescriptionItemWithDrug {
   documentId: string | null;
 }
 
+/** Các cột theo Thông tư 26/2025 trên `prescription`. */
+export interface PrescriptionLegalFields {
+  escortName: string | null;
+  escortRelation: string | null;
+  stableConfirmed: boolean;
+  treatmentTermN: string | null;
+  treatmentTermH: string | null;
+}
+
 /** Đơn thuốc pháp lý đang hiệu lực (mã chuẩn Bộ Y tế, #242) — thứ tự C, N, H, Y theo thời điểm tạo. */
 export interface PrescriptionDocumentRow {
   id: string;
@@ -343,6 +352,15 @@ export class PrescriptionRepository {
     return result.count;
   }
 
+  /** Thông tin theo Thông tư 26/2025 của đơn NHÁP (người đưa trẻ, bệnh ổn định, cấp tính/dài ngày) — cùng cách chặn đơn đã ký như `setDoctorAdvice`. */
+  async setLegalFields(tx: Prisma.TransactionClient, tenantId: string, id: string, fields: Partial<PrescriptionLegalFields>, actorId: string): Promise<number> {
+    const result = await tx.prescription.updateMany({
+      where: { tenantId, id, signedAt: null, deletedAt: null },
+      data: { ...fields, version: { increment: 1 }, updatedBy: actorId },
+    });
+    return result.count;
+  }
+
   /**
    * "Bỏ qua cảnh báo này cho đơn hiện tại" (#228) — ghi danh sách cảnh báo đã bỏ qua của đơn NHÁP (optimistic lock qua
    * `version`; `signedAt: null` thêm một lớp chặn nữa phía ứng dụng, trigger DB là lớp cuối). Trả số dòng đã cập nhật.
@@ -456,7 +474,7 @@ export class PrescriptionRepository {
     tenantId: string,
     encounterId: string,
     actorId: string,
-    data: { supersedesId: string; amendmentReason: string; signedAt: Date; signedBy: string; prescriptionNo: string | null; doctorAdvice: string | null },
+    data: { supersedesId: string; amendmentReason: string; signedAt: Date; signedBy: string; prescriptionNo: string | null; doctorAdvice: string | null } & PrescriptionLegalFields,
   ): Promise<Prescription> {
     return tx.prescription.create({
       data: { tenantId, encounterId, createdBy: actorId, updatedBy: actorId, ...data },

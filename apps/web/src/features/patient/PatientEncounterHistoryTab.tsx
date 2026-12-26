@@ -256,9 +256,6 @@ export function PatientEncounterHistoryTab({ patientId, mergedIntoId }: { patien
           </div>
         </div>
       )}
-      <p className="text-xs font-medium text-slate-500">
-        Mới nhất ở trên · cuộn xuống tự tải thêm · cột Ngày khám{canViewClinical ? ' và Thao tác' : ''} đứng yên khi cuộn ngang.
-      </p>
       {multiBranch && (
         <p className="text-xs font-medium text-slate-500">
           Dòng nền xanh nhạt = lượt khám ở chi nhánh khác — phần lâm sàng xem đầy đủ. Số tiền của chi nhánh bạn không được gán để dấu gạch.

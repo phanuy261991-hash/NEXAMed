@@ -42,8 +42,10 @@ export interface MedicalRecordPrescriptionItem {
    * `EncounterService` bằng `formatPatientDose()` (`@nexamed/shared`), `packages/core` không import
    * `@nexamed/shared` để tránh phụ thuộc ngược không cần thiết. */
   doseSummary: string;
-  /** `null` khi dòng kiểu "Khi cần" (#267) — in dấu gạch ngang. */
+  /** `null` = không ghi số ngày (dòng "Khi cần" của đơn cũ) — in dấu gạch ngang. */
   durationDays: number | null;
+  /** Dòng "Khi cần": số ngày là mức dùng tối đa. */
+  asNeeded?: boolean;
   quantity: number;
   unitCode: string | null;
   instruction: string | null;
@@ -208,7 +210,7 @@ function renderPrescription(items: MedicalRecordPrescriptionItem[], documents: M
   return `${codes}<table class="data-table"><thead><tr><th>Thuốc</th><th>Liều dùng</th><th>Số ngày</th><th>SL</th></tr></thead>${items
     .map(
       (i) =>
-        `<tbody class="rx-item"><tr><td><strong>${escapeHtml(i.drugName)}</strong></td><td>${escapeHtml(i.doseSummary)}</td><td>${i.durationDays ?? '—'}</td><td>${i.quantity}${i.unitCode ? ` ${escapeHtml(i.unitCode)}` : ''}</td></tr>${i.instruction?.trim() ? `<tr><td colspan="4">Hướng dẫn: ${escapeHtml(i.instruction.trim())}</td></tr>` : ''}</tbody>`,
+        `<tbody class="rx-item"><tr><td><strong>${escapeHtml(i.drugName)}</strong></td><td>${escapeHtml(i.doseSummary)}</td><td>${i.durationDays === null ? '—' : i.asNeeded ? `tối đa ${i.durationDays}` : i.durationDays}</td><td>${i.quantity}${i.unitCode ? ` ${escapeHtml(i.unitCode)}` : ''}</td></tr>${i.instruction?.trim() ? `<tr><td colspan="4">Hướng dẫn: ${escapeHtml(i.instruction.trim())}</td></tr>` : ''}</tbody>`,
     )
     .join('')}</table>`;
 }

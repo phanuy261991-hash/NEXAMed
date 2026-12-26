@@ -75,7 +75,7 @@ describe('HTTP e2e — Đơn thuốc pháp lý C/N/H/Y (giai đoạn 2)', () => 
     const patientRes = await http()
       .post('/api/v1/patients')
       .set(authed(receptionistToken))
-      .send({ fullName: 'Bệnh nhân e2e đơn pháp lý', dob: '1990-01-01', gender: 'female', phone: '0933555666', nationalId });
+      .send({ address: { street: '12 Trần Thái Tông' }, fullName: 'Bệnh nhân e2e đơn pháp lý', dob: '1990-01-01', gender: 'female', phone: '0933555666', nationalId });
     const patientId = (patientRes.body.data as { id: string }).id;
     const checkIn = await http()
       .post('/api/v1/reception/check-in')
@@ -102,7 +102,10 @@ describe('HTTP e2e — Đơn thuốc pháp lý C/N/H/Y (giai đoạn 2)', () => 
   async function saveDraft(encounterId: string, lines: Line[]) {
     const res = await http().put(`/api/v1/encounters/${encounterId}/prescription-items`).set(authed(doctorToken)).send({ items: toItems(lines) });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
-    return res.body.data as PrescriptionBody;
+    // Đơn "N"/"H" phải chọn cấp tính/dài ngày mới ký được (TT 26/2025); bản đính chính kế thừa lựa chọn này.
+    const info = await http().put(`/api/v1/encounters/${encounterId}/prescription/required-info`).set(authed(doctorToken)).send({ treatmentTermN: 'ACUTE', treatmentTermH: 'ACUTE' });
+    expect(info.status, JSON.stringify(info.body)).toBe(200);
+    return info.body.data as PrescriptionBody;
   }
 
   async function sign(encounterId: string, version: number) {

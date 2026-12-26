@@ -45,6 +45,10 @@ export class DoctorDirectoryAdapter implements DoctorDirectoryPort {
     return new Map(rows.map((r) => [r.id, r.fullName]));
   }
 
+  async getUserLicenseNo(tenantId: string, userId: string): Promise<string | null> {
+    return this.unitOfWork.runInTenantScope(tenantId, (tx) => this.userAccountRepository.findLicenseNo(tx, tenantId, userId));
+  }
+
   async getDepartmentNames(tenantId: string): Promise<Map<string, string>> {
     const rows = await this.unitOfWork.runInTenantScope(tenantId, (tx) => this.departmentRepository.listActiveOptions(tx, tenantId, false));
     return new Map(rows.map((r) => [r.id, r.name]));

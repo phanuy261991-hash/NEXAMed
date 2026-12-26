@@ -30,6 +30,16 @@ export function markDaysOwn(lines: DraftLine[]): DraftLine[] {
   return lines.map((l) => ({ ...l, daysOwn: l.doseMode === 'SCHEDULED' && l !== master && l.durationDays !== masterDays }));
 }
 
+/** Đổi số ngày của một dòng: dòng giữ "số ngày chung" thì mọi dòng đang theo chung đổi theo; dòng khác thì thành "chỉnh riêng" (#241). */
+export function withLineDays(lines: DraftLine[], key: string, value: string): DraftLine[] {
+  const masterKey = masterLineOf(lines)?.key;
+  return lines.map((l) => {
+    if (l.key === key) return { ...l, durationDays: value, daysOwn: l.doseMode === 'SCHEDULED' && key !== masterKey };
+    if (masterKey === key && l.doseMode === 'SCHEDULED' && !l.daysOwn) return { ...l, durationDays: value };
+    return l;
+  });
+}
+
 /** Dòng đã lưu → dòng đang soạn; mang theo kiểu kê (#267): "Khi cần" giữ liều mỗi lần + số lượng, không có số ngày (lấy số ngày mặc định để đổi sang "Theo buổi" được). */
 export function itemToDraft(item: PrescriptionItem): DraftLine {
   return {
@@ -42,7 +52,8 @@ export function itemToDraft(item: PrescriptionItem): DraftLine {
     doseNoon: String(item.doseNoon),
     doseAfternoon: String(item.doseAfternoon),
     doseEvening: String(item.doseEvening),
-    durationDays: item.durationDays === null ? DEFAULT_DURATION_DAYS : String(item.durationDays),
+    // Dòng "Khi cần" chưa có số ngày tối đa thì để TRỐNG cho bác sĩ nhập, không tự điền.
+    durationDays: item.durationDays === null ? (item.doseMode === 'AS_NEEDED' ? '' : DEFAULT_DURATION_DAYS) : String(item.durationDays),
     singleDose: singleDoseText(item.singleDose),
     quantity: item.doseMode === 'AS_NEEDED' ? String(item.quantity) : '',
     instruction: item.instruction ?? '',

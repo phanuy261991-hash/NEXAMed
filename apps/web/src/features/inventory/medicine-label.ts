@@ -41,8 +41,10 @@ export function buildMedicineLabelInstruction(
 ): string | null {
   const instruction = item.instruction?.trim() ?? '';
   if (item.doseMode === 'AS_NEEDED') {
-    if (instruction !== '') return instruction;
-    return (item.singleDose ?? 0) > 0 ? `${formatPatientDosePreview(item)}.` : 'Khi cần.';
+    // Số ngày dùng tối đa phải tới tay người bệnh (TT 26/2025); câu dặn bác sĩ soạn không có phần này.
+    const maxDays = item.durationDays ? `tối đa ${item.durationDays} ngày` : '';
+    if (instruction !== '') return maxDays ? `${/[.!?…]$/.test(instruction) ? instruction : `${instruction}.`} Dùng ${maxDays}.` : instruction;
+    return `${[(item.singleDose ?? 0) > 0 ? formatPatientDosePreview(item) : 'Khi cần', maxDays].filter((s) => s !== '').join(', ')}.`;
   }
   const doses = formatPatientDosePreview(item);
   const hasDose = doses !== '—';

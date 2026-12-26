@@ -116,7 +116,7 @@ describe('HTTP e2e — POST /api/v1/billing/invoices/:encounterId/refund-items (
     const patientRes = await request(app.getHttpServer())
       .post('/api/v1/patients')
       .set(authed(receptionistToken))
-      .send({ fullName: 'Bệnh nhân e2e hoàn tiền', dob: '1985-01-01', gender: 'male', phone: `09${Math.floor(10000000 + Math.random() * 89999999)}`, nationalId: randomNationalId() });
+      .send({ address: { street: '12 Trần Thái Tông' }, fullName: 'Bệnh nhân e2e hoàn tiền', dob: '1985-01-01', gender: 'male', phone: `09${Math.floor(10000000 + Math.random() * 89999999)}`, nationalId: randomNationalId() });
     const patientId = patientRes.body.data.id as string;
     const checkIn = await request(app.getHttpServer())
       .post('/api/v1/reception/check-in')

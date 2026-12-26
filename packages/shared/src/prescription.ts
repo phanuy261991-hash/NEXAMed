@@ -109,7 +109,7 @@ export const prescriptionDoseModeFieldsShape = {
 };
 
 /**
- * "Theo buổi" (gửi tường minh) bắt buộc có số ngày; "Khi cần" không có số ngày. Bỏ trống `doseMode` thì máy chủ quyết theo cấu hình thuốc và tự từ chối nếu hoá ra "Theo buổi" mà thiếu số ngày.
+ * "Theo buổi" (gửi tường minh) bắt buộc có số ngày; "Khi cần" thì số ngày là mức dùng tối đa, được để trống khi còn nháp. Bỏ trống `doseMode` thì máy chủ quyết theo cấu hình thuốc và tự từ chối nếu hoá ra "Theo buổi" mà thiếu số ngày.
  */
 export function refineDoseModeFields(data: { doseMode?: DoseMode; durationDays?: number }, ctx: z.RefinementCtx): void {
   if (data.doseMode === 'SCHEDULED' && data.durationDays === undefined) {
@@ -201,7 +201,7 @@ export interface PrescriptionItemDoseInput extends PrescriptionDosePeriods {
 export interface ResolvedPrescriptionItemDose extends PrescriptionDosePeriods {
   doseMode: DoseMode;
   singleDose: number | null;
-  /** `null` khi "Khi cần". Dòng "Theo buổi" thiếu số ngày thì `null` — nơi gọi phải từ chối (không tự bịa số ngày). */
+  /** "Khi cần": số ngày dùng TỐI ĐA, `null` = chưa nhập (chặn ở bước ký, TT 26/2025). Dòng "Theo buổi" thiếu số ngày thì `null` — nơi gọi phải từ chối (không tự bịa số ngày). */
   durationDays: number | null;
   doseUnitName: string | null;
   dosePerBaseUnit: number | null;
@@ -211,7 +211,7 @@ export interface ResolvedPrescriptionItemDose extends PrescriptionDosePeriods {
 /**
  * Chốt kiểu kê + số lượng của một dòng đơn (#267). Quy tắc:
  * - Thuốc có ĐƠN VỊ LIỀU (ml...): kiểu kê cố định theo cấu hình thuốc, bỏ qua `doseMode` khách gửi. Thuốc viên/gói: theo khách gửi, bỏ trống thì theo cấu hình thuốc; dòng tự do (không có cấu hình) bỏ trống = "Theo buổi".
- * - "Theo buổi": số lượng LUÔN do máy chủ tính = LÀM TRÒN LÊN(tổng liều × số ngày ÷ dung tích mỗi đơn vị nhỏ nhất). "Khi cần": 4 liều theo buổi = 0, không số ngày, số lượng lấy thẳng từ bác sĩ.
+ * - "Theo buổi": số lượng LUÔN do máy chủ tính = LÀM TRÒN LÊN(tổng liều × số ngày ÷ dung tích mỗi đơn vị nhỏ nhất). "Khi cần": 4 liều theo buổi = 0, số ngày là số ngày dùng tối đa (không tính vào số lượng), số lượng lấy thẳng từ bác sĩ.
  * - Đơn vị liều + dung tích CHỤP vào dòng để đơn đã ký không đổi khi thuốc đổi cấu hình sau này.
  */
 export function resolvePrescriptionItemDose(item: PrescriptionItemDoseInput, config: DrugDoseConfigLike | null): ResolvedPrescriptionItemDose {
@@ -226,7 +226,7 @@ export function resolvePrescriptionItemDose(item: PrescriptionItemDoseInput, con
       doseAfternoon: 0,
       doseEvening: 0,
       singleDose: item.singleDose ?? null,
-      durationDays: null,
+      durationDays: item.durationDays ?? null,
       doseUnitName,
       dosePerBaseUnit,
       quantity: item.quantity ?? 0,
@@ -335,7 +335,7 @@ export const prescriptionItemSchema = z.object({
   doseNoon: z.number(),
   doseAfternoon: z.number(),
   doseEvening: z.number(),
-  /** `null` khi dòng kiểu "Khi cần" (#267) — không có số ngày. */
+  /** Dòng "Khi cần": số ngày dùng tối đa, `null` = chưa nhập hoặc đơn ký trước khi có quy định này. */
   durationDays: z.number().int().nullable(),
   /** Kiểu kê của dòng này (#267): theo buổi hay "Khi cần". */
   doseMode: doseModeSchema,
@@ -494,6 +494,79 @@ export const prescriptionInteractionCheckSchema = z.object({
 });
 export type PrescriptionInteractionCheck = z.infer<typeof prescriptionInteractionCheckSchema>;
 
+/** Đơn "N"/"H" điều trị bệnh cấp tính hay cần chữa trị dài ngày. */
+export const prescriptionTreatmentTermSchema = z.enum(['ACUTE', 'LONG_TERM']);
+export type PrescriptionTreatmentTermValue = z.infer<typeof prescriptionTreatmentTermSchema>;
+
+/** Kiểm đơn theo Thông tư 26/2025/TT-BYT — máy chủ tính, chỉ có ở đơn NHÁP. */
+export const prescriptionComplianceIssueSchema = z.object({
+  code: z.enum([
+    'RESIDENCE_MISSING',
+    'CHILD_WEIGHT_MISSING',
+    'CHILD_ESCORT_MISSING',
+    'TREATMENT_TERM_MISSING',
+    'STABLE_NOT_CONFIRMED',
+    'DURATION_MISSING',
+    'DURATION_EXCEEDED',
+    'LICENSE_MISSING',
+  ]),
+  /** `true` = phải bổ sung mới ký được; `false` = chỉ nhắc. */
+  blocking: z.boolean(),
+  message: z.string(),
+  itemId: z.string().nullable(),
+  /** Tên thuốc của dòng có lỗi; `null` với lỗi không gắn dòng nào. */
+  drugName: z.string().nullable(),
+  maxDays: z.number().int().nullable(),
+  kind: z.enum(['N', 'H']).nullable(),
+});
+export type PrescriptionComplianceIssueDto = z.infer<typeof prescriptionComplianceIssueSchema>;
+
+export const prescriptionComplianceSchema = z.object({
+  issues: z.array(prescriptionComplianceIssueSchema),
+  /** Tên chẩn đoán thuộc Phụ lục VII khi đơn đang kê trên 30 ngày: web hiện ô xác nhận "Bệnh đang ổn định". `null` = không cần. */
+  stableDiseaseName: z.string().nullable(),
+  /** Các loại đơn phải chọn cấp tính/dài ngày. */
+  termKinds: z.array(z.enum(['N', 'H'])),
+});
+export type PrescriptionCompliance = z.infer<typeof prescriptionComplianceSchema>;
+
+/** Phần thông tin theo Thông tư 26/2025 lưu CÙNG đơn; không gửi = giữ nguyên, `''`/`null` = xoá. */
+const prescriptionLegalFieldsShape = {
+  escortName: z.string().trim().max(200).optional(),
+  escortRelation: z.string().trim().max(100).optional(),
+  stableConfirmed: z.boolean().optional(),
+  treatmentTermN: prescriptionTreatmentTermSchema.nullable().optional(),
+  treatmentTermH: prescriptionTreatmentTermSchema.nullable().optional(),
+};
+
+/**
+ * `PUT /encounters/:id/prescription/required-info` — bổ sung thông tin còn thiếu để ký đơn, lưu trong MỘT giao dịch: địa chỉ vào hồ sơ bệnh nhân (cần thêm quyền sửa hồ sơ), cân nặng vào
+ * sinh hiệu của lượt khám (cần thêm quyền ghi sinh hiệu), phần còn lại vào đơn nháp. Đơn đã ký thì chỉ nhận địa chỉ và cân nặng; phần còn lại gửi kèm yêu cầu đính chính.
+ */
+export const savePrescriptionRequiredInfoRequestSchema = z
+  .object({
+    ...prescriptionLegalFieldsShape,
+    address: patientAddressSchema.optional(),
+    /** Bắt buộc khi gửi `address` — chống ghi đè hồ sơ vừa được người khác sửa. */
+    patientVersion: z.number().int().optional(),
+    weightGram: z.number().int().min(500, 'Cân nặng không hợp lệ.').max(300_000, 'Cân nặng không hợp lệ.').optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.address !== undefined && data.patientVersion === undefined) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Thiếu phiên bản hồ sơ bệnh nhân.', path: ['patientVersion'] });
+    }
+    if (Object.values(data).every((v) => v === undefined)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Chưa có thông tin nào để lưu.' });
+    }
+  });
+export type SavePrescriptionRequiredInfoRequest = z.infer<typeof savePrescriptionRequiredInfoRequestSchema>;
+
+/** `GET /icd10/long-term-diseases` — Phụ lục VII, Thông tư 26/2025: bệnh được kê đơn trên 30 ngày (tối đa 90). Chỉ đọc. */
+export const longTermDiseaseListResponseSchema = z.object({
+  items: z.array(z.object({ no: z.number().int(), itemNo: z.string(), name: z.string(), group: z.string(), icd10: z.string() })),
+});
+export type LongTermDiseaseListResponse = z.infer<typeof longTermDiseaseListResponseSchema>;
+
 export const prescriptionSchema = z.object({
   id: z.string().uuid(),
   encounterId: z.string().uuid(),
@@ -506,6 +579,15 @@ export const prescriptionSchema = z.object({
   doseCheck: prescriptionDoseCheckSchema.nullable(),
   /** Kiểm tương tác thuốc (#338); `null` = công tắc tắt hoặc đơn đã ký. Cảnh báo tương tác nằm trong `warnings` (kind `interaction`). */
   interactionCheck: prescriptionInteractionCheckSchema.nullable(),
+  /** Kiểm đơn theo Thông tư 26/2025; `null` = đơn đã ký. */
+  compliance: prescriptionComplianceSchema.nullable(),
+  /** Người đưa trẻ dưới 72 tháng đến khám, ghi trên đơn. */
+  escortName: z.string().nullable(),
+  escortRelation: z.string().nullable(),
+  /** Bác sĩ xác nhận bệnh đang ổn định để kê trên 30 ngày. */
+  stableConfirmed: z.boolean(),
+  treatmentTermN: prescriptionTreatmentTermSchema.nullable(),
+  treatmentTermH: prescriptionTreatmentTermSchema.nullable(),
   /** "Mã đơn thuốc thật" (docs/DECISIONS.md #169) — sinh lúc KÝ (`null` khi còn nháp). Đính chính
    * (`amend`) GIỮ NGUYÊN mã của bản gốc, không sinh mã mới. */
   prescriptionNo: z.string().nullable(),
@@ -541,6 +623,7 @@ export const amendPrescriptionRequestSchema = savePrescriptionItemsRequestSchema
   .extend({
     amendmentReason: z.string().min(1, 'Phải nhập lý do đính chính.'),
     version: z.number().int(),
+    ...prescriptionLegalFieldsShape,
   })
   .superRefine((data, ctx) => {
     // Đính chính là bản ĐÃ KÝ ngay nên mọi dòng phải có liều (khác lưu nháp).

@@ -60,7 +60,7 @@ describe('HTTP e2e — Hồ sơ bệnh án: Số lưu trữ + Tóm tắt/Tình t
       const patientRes = await http()
         .post('/api/v1/patients')
         .set(authed(receptionist))
-        .send({ fullName: 'Bệnh nhân e2e bệnh án', dob: '1988-03-04', gender: 'female', phone: `09${Math.floor(10000000 + Math.random() * 89999999)}`, nationalId: randomNationalId() });
+        .send({ address: { street: '12 Trần Thái Tông' }, fullName: 'Bệnh nhân e2e bệnh án', dob: '1988-03-04', gender: 'female', phone: `09${Math.floor(10000000 + Math.random() * 89999999)}`, nationalId: randomNationalId() });
       expect(patientRes.status, JSON.stringify(patientRes.body)).toBe(200);
       pid = patientRes.body.data.id as string;
     }

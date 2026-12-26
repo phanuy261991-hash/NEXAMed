@@ -29,6 +29,8 @@ export interface DoctorDirectoryPort {
    * hoặc ngoài tenant) thì bỏ qua thay vì lỗi — caller tự quyết định fallback hiển thị.
    */
   getUserFullNames(tenantId: string, userIds: string[]): Promise<Map<string, string>>;
+  /** Số chứng chỉ/giấy phép hành nghề của một tài khoản; `null` = chưa khai (nhắc khi ký đơn, TT 26/2025). */
+  getUserLicenseNo(tenantId: string, userId: string): Promise<string | null>;
   /**
    * Tên mọi Khoa/Phòng đang active theo id — dùng cho "Xuất Excel" Danh sách tiếp nhận (đúng dữ
    * liệu `departmentNameById` mà `ReceptionListPage.tsx` đã tự tra qua `GET /departments/options`,

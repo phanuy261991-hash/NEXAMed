@@ -786,7 +786,7 @@ function OpeningBalanceDialog({ supplierId, supplierName, onClose }: { supplierI
             />
           </div>
           <p className="rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-medium text-blue-900">
-            Chỉ khai được 1 lần, chỉ khi NCC chưa có phát sinh nào trên phần mềm. Khai sai → sửa bằng Phiếu điều chỉnh (có duyệt, sẽ có ở giai đoạn sau).
+            Chỉ khai được 1 lần, chỉ khi NCC chưa có phát sinh nào trên phần mềm. Khai sai thì sửa bằng Phiếu điều chỉnh.
           </p>
         </div>
         <div className="mt-5 flex justify-end gap-2">

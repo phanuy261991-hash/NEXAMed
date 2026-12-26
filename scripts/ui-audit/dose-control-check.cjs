@@ -78,7 +78,7 @@ function dateAgo(years, days = 0) {
   const phone = () => '09' + String(Math.floor(10000000 + Math.random() * 89999999));
   const newPatient = async (name, dob) => {
     const adult = Number(dob.slice(0, 4)) <= new Date().getFullYear() - 18 ? { nationalId: '079' + String(Math.floor(100000000 + Math.random() * 899999999)) } : {};
-    return (await api('POST', '/patients', { fullName: `${stamp} ${name}`, dob, gender: 'male', phone: phone(), ...adult })).body;
+    return (await api('POST', '/patients', { fullName: `${stamp} ${name}`, dob, gender: 'male', phone: phone(), address: { street: '12 Nguyễn Huệ' }, ...adult })).body;
   };
   /** Lượt khám đang khám, có (hoặc không có) cân nặng; trả về id lượt khám. */
   const encounterFor = async (patient, weightKg) => {

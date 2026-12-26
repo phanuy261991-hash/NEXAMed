@@ -64,6 +64,7 @@ const ADMIN = { username: 'dev.admin', password: 'Dev@12345' };
       gender: 'female',
       phone: `09${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`,
       nationalId: `079${String(Math.floor(Math.random() * 1e9)).padStart(9, '0')}`,
+      address: { street: '12 Nguyễn Huệ' },
     });
     const enc = await api('POST', '/reception/direct', {
       patientId: patient.id,

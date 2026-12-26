@@ -34,9 +34,9 @@ describe('unitsPerBaseUnit / computePrescriptionQuantity với dung tích (#267)
 });
 
 describe('resolvePrescriptionItemDose (#267)', () => {
-  it('"Khi cần": 4 buổi = 0, không số ngày, số lượng lấy thẳng từ bác sĩ (không tính từ liều)', () => {
+  it('"Khi cần": 4 buổi = 0, giữ số ngày dùng tối đa, số lượng lấy thẳng từ bác sĩ (không tính từ liều)', () => {
     const r = resolvePrescriptionItemDose({ ...NO_PERIODS, doseMorning: 9, doseMode: 'AS_NEEDED', singleDose: 1.5, quantity: 5, durationDays: 7 }, null);
-    expect(r).toMatchObject({ doseMode: 'AS_NEEDED', doseMorning: 0, durationDays: null, singleDose: 1.5, quantity: 5, doseUnitName: null, dosePerBaseUnit: null });
+    expect(r).toMatchObject({ doseMode: 'AS_NEEDED', doseMorning: 0, durationDays: 7, singleDose: 1.5, quantity: 5, doseUnitName: null, dosePerBaseUnit: null });
   });
 
   it('bỏ trống doseMode → theo cấu hình thuốc; dòng tự do (không cấu hình) → "Theo buổi"', () => {

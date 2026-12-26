@@ -113,7 +113,6 @@ const json = (status, data) => ({ status, contentType: 'application/json', body:
     const panelText = await page.locator('body').innerText();
     check('lời giải thích cảnh báo dị ứng chéo', panelText.includes('Amoxicillin thuộc nhóm dị ứng chéo Penicillin.'));
     check('cảnh báo tương tác ghi rõ nguồn từng thuốc', panelText.includes('Erythromycin 500mg (đơn này), Fluconazol 150mg (đơn đã ký 08/12/2026, còn 3 ngày)'));
-    check('chú thích cạnh nút Ký đơn', panelText.includes('Cảnh báo chỉ nhắc, không chặn ký.') && panelText.includes('Chặn ký'));
     await page.screenshot({ path: path.join(OUT, 'panel.png') });
 
     // ═══ Hộp "Thuốc đang dùng" ═══

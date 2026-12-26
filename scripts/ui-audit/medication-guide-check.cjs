@@ -79,7 +79,7 @@ const stamp = Date.now() % 1000000;
     const [receptionType, examForm, examType] = [await first('RECEPTION_TYPE'), await first('EXAM_FORM'), await first('EXAM_TYPE')];
     const visit = async (fullName, dob, items, extra = {}) => {
       const patient = await api('POST', '/patients', {
-        fullName, dob, gender: 'female', phone: '09' + String(Math.floor(10000000 + Math.random() * 89999999)), relativeFullName: 'Trần Thị Mai', relativeRelationship: 'mẹ', relativePhone: '0900000001',
+        fullName, dob, gender: 'female', phone: '09' + String(Math.floor(10000000 + Math.random() * 89999999)), relativeFullName: 'Trần Thị Mai', relativeRelationship: 'mẹ', relativePhone: '0900000001', address: { street: '12 Nguyễn Huệ' },
         ...(dob < '2008' ? { nationalId: `079${String(Math.floor(Math.random() * 1e9)).padStart(9, '0')}` } : {}),
       });
       const rec = await api('POST', '/reception/direct', {
@@ -98,14 +98,16 @@ const stamp = Date.now() % 1000000;
       });
       await mine('PUT', `/encounters/${id}/diagnoses`, { diagnoses: [{ icd10Code: 'J06.9', type: 'PRIMARY' }] });
       const saved = await mine('PUT', `/encounters/${id}/prescription-items`, { items });
-      const signed = await mine('POST', `/encounters/${id}/prescription/sign`, { version: saved.version });
+      // Trẻ dưới 72 tháng phải ghi người đưa trẻ mới ký được (TT 26/2025).
+      if (extra.weightGram) await mine('PUT', `/encounters/${id}/prescription/required-info`, { escortName: 'Trần Thị Mai', escortRelation: 'Mẹ' });
+      const signed = await mine('POST', `/encounters/${id}/prescription/sign`, { version: extra.weightGram ? (await mine('GET', `/encounters/${id}/consultation`)).prescription.version : saved.version });
       return { id, fullName, prescriptionId: signed.id };
     };
     const childName = `KIEMHD Bé Gia Bảo ${stamp}`;
     const day = (drug, m, n, a, e, days, instruction) => ({ drugId: drug.id, doseMode: 'SCHEDULED', doseMorning: m, doseNoon: n, doseAfternoon: a, doseEvening: e, durationDays: days, instruction });
     const child = await visit(childName, vnDay(-14 * 30.5), [
       day(drugs[0], 5, 0, 0, 5, 5, 'Uống sau ăn. Lắc đều chai trước khi rót.'),
-      { drugId: drugs[3].id, doseMode: 'AS_NEEDED', singleDose: 0.5, quantity: 6, instruction: 'Uống khi sốt từ 38,5 °C. Hai lần uống cách nhau ít nhất 4 đến 6 giờ, không quá 4 lần một ngày.' },
+      { drugId: drugs[3].id, doseMode: 'AS_NEEDED', singleDose: 0.5, quantity: 6, durationDays: 3, instruction: 'Uống khi sốt từ 38,5 °C. Hai lần uống cách nhau ít nhất 4 đến 6 giờ, không quá 4 lần một ngày.' },
       day(drugs[1], 0, 0, 0, 2.5, 5, 'Uống trước khi đi ngủ.'),
       day(drugs[2], 2, 2, 0, 2, 5, 'Nhỏ mỗi bên mũi, lau sạch mũi trước khi nhỏ.'),
     ], { weightGram: 9800, heightMm: 770 });

@@ -243,9 +243,6 @@ export function ParaclinicalResultLookupPage() {
           )}
           </>
         }
-        bottomBar={
-          <div className="border-t border-slate-200 py-2.5 text-center text-xs font-medium text-slate-500">Cuộn xuống tự tải thêm · Mặc định 7 ngày gần nhất</div>
-        }
       />
 
       <p className="text-xs font-medium text-slate-500">

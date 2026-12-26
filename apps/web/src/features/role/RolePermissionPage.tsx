@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { ConfigScreenShell, type ConfigScreenPill } from '../../shared/ui/ConfigScreenShell';
 import { RolePermissionPane } from './RolePermissionPane';
@@ -28,7 +29,7 @@ const PILLS: ConfigScreenPill[] = [
 
 export function RolePermissionPage() {
   const pills = useFilterByPermission(PILLS);
-  const [selectedPillKey, setActivePillKey] = useState<string | null>(null);
+  const [selectedPillKey, setActivePillKey] = useState<string | null>((useLocation().state as { pillKey?: string } | null)?.pillKey ?? null);
   const activePill = pills.find((p) => p.key === selectedPillKey) ?? pills[0];
   const activePillKey = activePill?.key ?? '';
 

@@ -1,6 +1,6 @@
 # Kê đơn theo Thông tư 26/2025/TT-BYT: rà soát và kế hoạch
 
-Rà ngày 26/12/2026 bằng cách đọc mã nguồn. **Trạng thái: mockup Đợt 1 và 2 đã duyệt (https://claude.ai/artifact/RYVNCMNdsVJbeMc8LDHMXe), đang viết Đợt 1. Tiến độ ở mục 5.**
+Rà ngày 26/12/2026 bằng cách đọc mã nguồn. **Trạng thái: mockup Đợt 1 và 2 đã duyệt (https://claude.ai/artifact/RYVNCMNdsVJbeMc8LDHMXe), Đợt 1 xong, tới Đợt 2. Tiến độ ở mục 5.**
 
 Căn cứ: nguyên văn Thông tư 26/2025/TT-BYT (30/06/2025, hiệu lực 01/07/2025, thay các Thông tư 52/2017, 18/2018, 04/2022, 27/2021), bản PDF ở https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/7/26-byt.pdf, và bản đặc tả chủ dự án gửi. Hai nguồn khác nhau thì theo Thông tư.
 
@@ -62,7 +62,7 @@ Ngoài ra: mã nguồn còn dẫn Thông tư 52/2017 đã hết hiệu lực ở
 3. Đường dùng lấy từ danh mục, sửa được theo dòng; thời điểm dùng có lựa chọn nhanh.
 4. Bản in theo Phụ lục I–III: số tháng tuổi, người đưa trẻ, dòng cuối đơn, thời hạn mua thuốc. Mục bắt buộc không cho tắt ở Quản lý mẫu in.
 5. Đổi mọi chỗ dẫn Thông tư 52/2017 sang Thông tư 26/2025.
-6. Phiếu hướng dẫn dùng thuốc, nhãn thuốc, bệnh án và gói gửi cổng dùng cùng tên thuốc và đường dùng mới.
+6. Phiếu hướng dẫn dùng thuốc, nhãn thuốc, bệnh án và gói gửi cổng dùng tên thuốc và đường dùng mới (thứ tự tên theo mục 4, điểm 14).
 
 **Đợt 3. Thuốc gây nghiện, hướng thần, tiền chất** (làm đủ, vì phòng khám của khách có kê cả hai)
 1. Công tắc "Được kê đơn N", mặc định tắt, kèm lời nhắc Điều 7.1: đơn N chỉ dùng ở cơ sở **có giường bệnh**. Phòng khám không có giường bệnh thì phải hỏi Sở Y tế trước khi bật.
@@ -94,12 +94,14 @@ Chốt thêm khi xem mockup (26/12/2026; đây là trả lời câu hỏi, mocku
 10. Dòng khuyến cáo mua thuốc **in sẵn 5 ngày**, chỉnh được từ 1 đến 5 ngày hoặc tắt ở Quản lý mẫu in.
 11. Bảng thuốc trên bản in áp cho cả đơn thường, N và H: giữ cột "Tên thuốc", "Liều dùng", "Số ngày", "SL"; **bỏ cột "Hướng dẫn"**, câu hướng dẫn (gồm đường dùng, thời điểm dùng) in một dòng ngang ngay dưới tên thuốc.
 12. Mockup Đợt 1 và 2 **đã duyệt** (26/12/2026). Làm xong thì ghi vào `docs/SO-DO-CHUC-NANG.md` một đoạn các thông tư, quy định phần mềm đã đáp ứng.
+13. **Đơn mẫu lưu luôn đường dùng và thời điểm dùng** của từng thuốc (ngoài mockup, chốt 26/12/2026), để áp đơn mẫu không phải chọn lại.
+14. Thứ tự tên của thuốc một hoạt chất **tách theo nơi dùng** (chốt 26/12/2026): đơn in, bệnh án, gói gửi cổng ghi "paracetamol (Panadol) 500mg" (Điều 6 khoản 5a chỉ cho thứ tự này); nhãn thuốc và phiếu hướng dẫn cho người bệnh ghi "Panadol (paracetamol) 500mg"; ô tìm, chọn thuốc giữ tên thương mại.
 
 ## 5. Tiến độ Đợt 1
 
 - [x] Bản in, bệnh án, nhãn thuốc: liều ghi kèm đơn vị, bỏ cột Hướng dẫn.
 - [x] Hàm thuần `evaluatePrescriptionCompliance` và danh mục Phụ lục VII ở `packages/core/src/prescription`, có test. Đơn "Y" không bị giới hạn số ngày vì Thông tư chỉ áp dụng cho thuốc hoá dược, sinh phẩm (Điều 1).
-- [ ] Migration: số ngày tối đa cho dòng "Khi cần" (nới hai CHECK `*_dose_mode_check`); cột người đưa trẻ, xác nhận ổn định, cấp tính hoặc dài ngày của đơn N và H trên `prescription`; mở rộng trigger bất biến sau ký.
-- [ ] API: `compliance` trong phản hồi đơn nháp; chặn khi ký và đính chính; bổ sung địa chỉ, cân nặng, người đưa trẻ; đọc danh mục Phụ lục VII.
-- [ ] Giao diện theo mockup màn 1, 2, 3, 8.
-- [ ] Sửa các ca test và script kiểm ký đơn vì bệnh nhân thử chưa có địa chỉ; ca công ty khác, chi nhánh khác, phân quyền.
+- [x] Migration: số ngày tối đa cho dòng "Khi cần" (nới hai CHECK `*_dose_mode_check`); cột người đưa trẻ, xác nhận ổn định, cấp tính hoặc dài ngày của đơn N và H trên `prescription`; mở rộng trigger bất biến sau ký.
+- [x] API: `compliance` trong phản hồi đơn nháp; chặn khi ký và đính chính; bổ sung địa chỉ, cân nặng, người đưa trẻ; đọc danh mục Phụ lục VII.
+- [x] Giao diện theo mockup màn 1, 2, 3, 8.
+- [x] Sửa các ca test và script kiểm ký đơn vì bệnh nhân thử chưa có địa chỉ; ca công ty khác, chi nhánh khác, phân quyền.

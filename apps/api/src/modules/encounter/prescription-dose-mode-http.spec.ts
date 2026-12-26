@@ -79,7 +79,7 @@ describe('HTTP e2e — Kê đơn theo kiểu kê của thuốc (Khi cần / ml)'
     const patientRes = await request(app.getHttpServer())
       .post('/api/v1/patients')
       .set(authed(receptionistToken))
-      .send({ fullName: 'Bệnh nhân kiểu kê', dob: '2019-01-01', gender: 'male', phone: '0933555666', nationalId: '079' + Math.floor(100000000 + Math.random() * 899999999) });
+      .send({ address: { street: '12 Trần Thái Tông' }, fullName: 'Bệnh nhân kiểu kê', dob: '2019-01-01', gender: 'male', phone: '0933555666', nationalId: '079' + Math.floor(100000000 + Math.random() * 899999999) });
     const patientId = (patientRes.body.data as { id: string }).id;
     const checkInRes = await request(app.getHttpServer())
       .post('/api/v1/reception/check-in')
@@ -141,17 +141,17 @@ describe('HTTP e2e — Kê đơn theo kiểu kê của thuốc (Khi cần / ml)'
   });
 
   describe('kiểu "Khi cần"', () => {
-    it('Hapacol: liều 1,5 gói/lần nhưng số lượng kê 5 gói là số xuất — không tính từ liều; không có số ngày; ký được', async () => {
+    it('Hapacol: liều 1,5 gói/lần nhưng số lượng kê 5 gói là số xuất — không tính từ liều; có số ngày dùng tối đa thì ký được', async () => {
       const encounterId = await prepareEncounterInConsultation();
       const drugId = await createDrug({ name: 'Hapacol 250mg (khi cần)', doseMode: 'AS_NEEDED' });
 
-      const res = await save(encounterId, [{ drugId, doseMode: 'AS_NEEDED', singleDose: 1.5, quantity: 5, instruction: 'Uống 1,5 gói khi sốt cao' }]);
+      const res = await save(encounterId, [{ drugId, doseMode: 'AS_NEEDED', singleDose: 1.5, quantity: 5, durationDays: 3, instruction: 'Uống 1,5 gói khi sốt cao' }]);
       expect(res.status).toBe(200);
-      expect(res.body.data.items[0]).toMatchObject({ doseMode: 'AS_NEEDED', singleDose: 1.5, durationDays: null, quantity: 5, doseMorning: 0, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, doseUnitName: null });
+      expect(res.body.data.items[0]).toMatchObject({ doseMode: 'AS_NEEDED', singleDose: 1.5, durationDays: 3, quantity: 5, doseMorning: 0, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, doseUnitName: null });
 
       const signed = await request(app.getHttpServer()).post(`/api/v1/encounters/${encounterId}/prescription/sign`).set(authed(doctorToken)).send({ version: res.body.data.version });
       expect(signed.status).toBe(200);
-      expect(signed.body.data.items[0]).toMatchObject({ doseMode: 'AS_NEEDED', quantity: 5, durationDays: null });
+      expect(signed.body.data.items[0]).toMatchObject({ doseMode: 'AS_NEEDED', quantity: 5, durationDays: 3 });
     });
 
     it('bỏ trống doseMode → theo cấu hình thuốc ("Khi cần"); đổi liều mỗi lần không làm đổi số lượng', async () => {
@@ -214,7 +214,7 @@ describe('HTTP e2e — Kê đơn theo kiểu kê của thuốc (Khi cần / ml)'
     it('đính chính đơn đã ký sang/giữ kiểu "Khi cần": ghi bản mới, thiếu số lượng bị từ chối', async () => {
       const encounterId = await prepareEncounterInConsultation();
       const drugId = await createDrug({ name: 'Thuốc khi cần đính chính', doseMode: 'AS_NEEDED' });
-      const draft = await save(encounterId, [{ drugId, doseMode: 'AS_NEEDED', singleDose: 1, quantity: 4 }]);
+      const draft = await save(encounterId, [{ drugId, doseMode: 'AS_NEEDED', singleDose: 1, quantity: 4, durationDays: 3 }]);
       const signed = await request(app.getHttpServer()).post(`/api/v1/encounters/${encounterId}/prescription/sign`).set(authed(doctorToken)).send({ version: draft.body.data.version });
       const amend = (items: Record<string, unknown>[]) =>
         request(app.getHttpServer())
@@ -224,9 +224,9 @@ describe('HTTP e2e — Kê đơn theo kiểu kê của thuốc (Khi cần / ml)'
       const bad = await amend([{ drugId, doseMode: 'AS_NEEDED', singleDose: 1, quantity: 0 }]);
       expect(bad.status).toBeGreaterThanOrEqual(400);
       expect(bad.status).toBeLessThan(500);
-      const ok = await amend([{ drugId, doseMode: 'AS_NEEDED', singleDose: 1, quantity: 6 }]);
+      const ok = await amend([{ drugId, doseMode: 'AS_NEEDED', singleDose: 1, quantity: 6, durationDays: 5 }]);
       expect(ok.status).toBe(200);
-      expect(ok.body.data.items[0]).toMatchObject({ doseMode: 'AS_NEEDED', quantity: 6, durationDays: null });
+      expect(ok.body.data.items[0]).toMatchObject({ doseMode: 'AS_NEEDED', quantity: 6, durationDays: 5 });
     });
   });
 
@@ -307,13 +307,13 @@ describe('HTTP e2e — Kê đơn theo kiểu kê của thuốc (Khi cần / ml)'
   });
 
   describe('CHECK ở cơ sở dữ liệu (lớp cuối)', () => {
-    it('dòng "Khi cần" có số ngày hoặc liều theo buổi khác 0 bị DB từ chối; "Theo buổi" thiếu số ngày cũng vậy', async () => {
+    it('dòng "Khi cần" có số ngày bằng 0 hoặc liều theo buổi khác 0 bị DB từ chối; "Theo buổi" thiếu số ngày cũng vậy', async () => {
       const encounterId = await prepareEncounterInConsultation();
       const drugId = await createDrug({ name: 'Thuốc CHECK DB', doseMode: 'AS_NEEDED' });
       const draft = await save(encounterId, [{ drugId, doseMode: 'AS_NEEDED', singleDose: 1, quantity: 2 }]);
       const prescriptionId = draft.body.data.id as string;
       const base = { tenantId: fixture.tenantA.id, prescriptionId, drugId, quantity: 1, createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR };
-      await expect(privileged.prescriptionItem.create({ data: { ...base, doseMode: 'AS_NEEDED', durationDays: 3 } })).rejects.toThrow();
+      await expect(privileged.prescriptionItem.create({ data: { ...base, doseMode: 'AS_NEEDED', durationDays: 0 } })).rejects.toThrow();
       await expect(privileged.prescriptionItem.create({ data: { ...base, doseMode: 'AS_NEEDED', durationDays: null, doseMorning: 1 } })).rejects.toThrow();
       await expect(privileged.prescriptionItem.create({ data: { ...base, doseMode: 'SCHEDULED', durationDays: null } })).rejects.toThrow();
       await expect(privileged.prescriptionItem.create({ data: { ...base, doseMode: 'SCHEDULED', durationDays: 3, doseUnitName: 'ml', dosePerBaseUnit: null } })).rejects.toThrow();

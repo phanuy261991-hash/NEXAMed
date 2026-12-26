@@ -21,6 +21,7 @@ const ACTION_LABELS: Record<string, string> = {
   'diagnosis.amended': 'Đính chính chẩn đoán',
   'clinical_note.amended': 'Đính chính hồ sơ khám',
   'prescription.items_saved': 'Lưu đơn thuốc',
+  'prescription.required_info_saved': 'Bổ sung thông tin để ký đơn thuốc',
   'prescription.signed': 'Ký đơn thuốc',
   'prescription.signed_with_warnings': 'Ký đơn thuốc (có cảnh báo)',
   'prescription.printed': 'In đơn thuốc',

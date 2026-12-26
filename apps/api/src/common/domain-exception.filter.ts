@@ -325,7 +325,9 @@ export class DomainExceptionFilter implements ExceptionFilter {
             })()
           : 'details' in exception
             ? { shortages: (exception as { details: unknown }).details }
-            : undefined;
+            : 'issues' in exception
+              ? { issues: (exception as { issues: unknown }).issues }
+              : undefined;
       response.status(status).json({ error: { code: exception.code, message: exception.message, details } });
       return;
     }

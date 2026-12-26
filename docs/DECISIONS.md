@@ -441,3 +441,11 @@ Bảng đối chiếu, kế hoạch 4 đợt: `docs/product/prescription-tt26-pl
 - **Ký số để sau v1**. Phần kê đơn điện tử vì vậy chưa đủ theo Điều 10; không giới thiệu với khách là đã đáp ứng.
 - **Cảnh báo thai kỳ, cho con bú** làm riêng sau Đợt 2.
 - **Không theo đặc tả** ở: cảnh báo 10 ngày cho đơn thường (không có trong Thông tư), chuỗi trạng thái và API mới (ký, gửi cổng, phát thuốc đã tách riêng).
+
+**Đợt 1 đã làm (26/12/2026)**, thêm các điểm chọn khi viết mã:
+
+- **Quyền khi bổ sung thông tin**: lưu địa chỉ cần thêm `patient.update`, lưu cân nặng cần thêm `vital_sign.create`; máy chủ kiểm trong cùng yêu cầu. Thiếu quyền thì hộp bổ sung nói nhờ ai.
+- **Số giấy phép** chỉ quản trị sửa được (quy ước sẵn có), nên nút "Khai số giấy phép" chỉ hiện với người quản lý tài khoản; bác sĩ thấy câu nhờ quản trị.
+- **Nơi cư trú** đủ khi có phường, xã hoặc số nhà, đường; chỉ có tỉnh là thiếu, không bắt buộc số nhà (chủ dự án chốt 26/12/2026). **Đơn cổ truyền** không bị giới hạn số ngày vì Thông tư chỉ áp dụng cho thuốc hoá dược, sinh phẩm (Điều 1; chủ dự án chốt 26/12/2026).
+- **Cân nặng nhập lúc ký** tạo dòng sinh hiệu mới, chép các chỉ số đo gần nhất để không che mất mạch, huyết áp.
+- **Tên bệnh ở ô "Bệnh đang ổn định"** lấy theo chẩn đoán đã chọn, vì Phụ lục VII có nhiều dòng cùng một mã.

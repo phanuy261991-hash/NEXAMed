@@ -99,6 +99,8 @@ export function SuffixField({
   onBlur,
   onFocus,
   onKeyDown,
+  required = false,
+  error,
 }: {
   id: string;
   label: string;
@@ -111,11 +113,16 @@ export function SuffixField({
   onBlur?: () => void;
   onFocus?: () => void;
   onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
+  /** Dấu sao bên nhãn; việc kiểm do nơi gọi làm. */
+  required?: boolean;
+  /** Câu lỗi dưới ô, kèm viền đỏ. */
+  error?: string;
 }) {
   return (
     <div>
       <label htmlFor={id} className="mb-1 block text-[13px] font-semibold text-slate-800">
         {label}
+        {required && <span className="text-rose-600"> *</span>}
       </label>
       <div className="relative">
         <input
@@ -132,10 +139,17 @@ export function SuffixField({
             onFocus?.();
           }}
           onKeyDown={onKeyDown}
-          className={`${INPUT_BOX} ${suffixWidthClass}`}
+          aria-invalid={error !== undefined}
+          aria-describedby={error !== undefined ? `${id}-error` : undefined}
+          className={`${INPUT_BOX} ${suffixWidthClass} ${error !== undefined ? 'border-rose-500!' : ''}`}
         />
         <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-600">{suffix}</span>
       </div>
+      {error !== undefined && (
+        <p id={`${id}-error`} className="mt-1 text-xs font-semibold text-rose-700">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

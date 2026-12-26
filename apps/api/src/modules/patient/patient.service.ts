@@ -287,7 +287,11 @@ export class PatientService {
       if (dto.phone !== undefined) patch.phone = dto.phone;
       if (dto.allergyNote !== undefined) patch.allergyNote = dto.allergyNote;
       if (dto.personalHistory !== undefined) patch.personalHistory = dto.personalHistory;
-      if (dto.address !== undefined) patch.addressJson = dto.address ?? Prisma.JsonNull;
+      // Biểu mẫu hồ sơ không có ô "Loại nơi cư trú" (khai lúc kê đơn, TT 26/2025) — không gửi thì giữ loại đang lưu.
+      if (dto.address !== undefined) {
+        const residenceType = dto.address?.residenceType ?? (existing.addressJson as PatientAddress | null)?.residenceType;
+        patch.addressJson = dto.address ? { ...dto.address, ...(residenceType ? { residenceType } : {}) } : Prisma.JsonNull;
+      }
       if (dto.nationalId !== undefined) {
         patch.nationalIdEnc = dto.nationalId ? encryptPii(dto.nationalId, encryptionKey) : null;
         patch.nationalIdHash = dto.nationalId ? hashForLookup(dto.nationalId, encryptionKey) : null;

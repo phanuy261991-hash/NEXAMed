@@ -71,7 +71,7 @@ export function BusinessCodeTemplatePane() {
   return (
     <div className="flex h-full flex-col">
       <p className="mb-4 text-xs text-slate-500">
-        Danh sách mẫu mã tự sinh cho mọi loại mã nghiệp vụ hiện có. Đổi khuôn mẫu chỉ áp dụng cho mã tạo MỚI từ lúc lưu — mã đã cấp trước đó giữ nguyên.
+        Đổi khuôn mẫu chỉ áp dụng cho mã tạo từ lúc lưu, mã đã cấp trước đó giữ nguyên.
       </p>
 
       {query.isError && <ErrorBanner message="Không tải được cấu hình mẫu mã phát sinh." onRetry={() => query.refetch()} />}

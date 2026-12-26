@@ -177,6 +177,11 @@ export class UserAccountRepository {
     });
   }
 
+  async findLicenseNo(tx: Prisma.TransactionClient, tenantId: string, id: string): Promise<string | null> {
+    const row = await tx.userAccount.findFirst({ where: { tenantId, id, deletedAt: null }, select: { licenseNo: true } });
+    return row?.licenseNo?.trim() || null;
+  }
+
   /**
    * Bác sĩ đang active — phục vụ `DoctorDirectoryPort` (S2-09, cột bác sĩ trên màn hình Lịch
    * hẹn). Sắp theo `fullName` để cột trên lưới ổn định thứ tự (khác `list()` sắp theo `id`, mục

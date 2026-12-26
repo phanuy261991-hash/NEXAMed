@@ -5212,6 +5212,14 @@
                                   "province": {
                                     "type": "string",
                                     "minLength": 1
+                                  },
+                                  "residenceType": {
+                                    "type": "string",
+                                    "enum": [
+                                      "PERMANENT",
+                                      "TEMPORARY",
+                                      "CURRENT"
+                                    ]
                                   }
                                 }
                               },
@@ -5426,6 +5434,14 @@
                                   "province": {
                                     "type": "string",
                                     "minLength": 1
+                                  },
+                                  "residenceType": {
+                                    "type": "string",
+                                    "enum": [
+                                      "PERMANENT",
+                                      "TEMPORARY",
+                                      "CURRENT"
+                                    ]
                                   }
                                 }
                               },
@@ -5620,6 +5636,14 @@
                       "province": {
                         "type": "string",
                         "minLength": 1
+                      },
+                      "residenceType": {
+                        "type": "string",
+                        "enum": [
+                          "PERMANENT",
+                          "TEMPORARY",
+                          "CURRENT"
+                        ]
                       }
                     }
                   },
@@ -5773,6 +5797,14 @@
                             "province": {
                               "type": "string",
                               "minLength": 1
+                            },
+                            "residenceType": {
+                              "type": "string",
+                              "enum": [
+                                "PERMANENT",
+                                "TEMPORARY",
+                                "CURRENT"
+                              ]
                             }
                           }
                         },
@@ -6236,6 +6268,14 @@
                                   "province": {
                                     "type": "string",
                                     "minLength": 1
+                                  },
+                                  "residenceType": {
+                                    "type": "string",
+                                    "enum": [
+                                      "PERMANENT",
+                                      "TEMPORARY",
+                                      "CURRENT"
+                                    ]
                                   }
                                 }
                               },
@@ -6456,6 +6496,14 @@
                                   "province": {
                                     "type": "string",
                                     "minLength": 1
+                                  },
+                                  "residenceType": {
+                                    "type": "string",
+                                    "enum": [
+                                      "PERMANENT",
+                                      "TEMPORARY",
+                                      "CURRENT"
+                                    ]
                                   }
                                 }
                               },
@@ -6655,6 +6703,14 @@
                             "province": {
                               "type": "string",
                               "minLength": 1
+                            },
+                            "residenceType": {
+                              "type": "string",
+                              "enum": [
+                                "PERMANENT",
+                                "TEMPORARY",
+                                "CURRENT"
+                              ]
                             }
                           }
                         },
@@ -7085,6 +7141,14 @@
                       "province": {
                         "type": "string",
                         "minLength": 1
+                      },
+                      "residenceType": {
+                        "type": "string",
+                        "enum": [
+                          "PERMANENT",
+                          "TEMPORARY",
+                          "CURRENT"
+                        ]
                       }
                     }
                   },
@@ -7239,6 +7303,14 @@
                             "province": {
                               "type": "string",
                               "minLength": 1
+                            },
+                            "residenceType": {
+                              "type": "string",
+                              "enum": [
+                                "PERMANENT",
+                                "TEMPORARY",
+                                "CURRENT"
+                              ]
                             }
                           }
                         },
@@ -7720,6 +7792,14 @@
                             "province": {
                               "type": "string",
                               "minLength": 1
+                            },
+                            "residenceType": {
+                              "type": "string",
+                              "enum": [
+                                "PERMANENT",
+                                "TEMPORARY",
+                                "CURRENT"
+                              ]
                             }
                           }
                         },
@@ -17704,6 +17784,137 @@
                                 "unverifiedDrugNames"
                               ]
                             },
+                            "compliance": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "issues": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "code": {
+                                        "type": "string",
+                                        "enum": [
+                                          "RESIDENCE_MISSING",
+                                          "CHILD_WEIGHT_MISSING",
+                                          "CHILD_ESCORT_MISSING",
+                                          "TREATMENT_TERM_MISSING",
+                                          "STABLE_NOT_CONFIRMED",
+                                          "DURATION_MISSING",
+                                          "DURATION_EXCEEDED",
+                                          "LICENSE_MISSING"
+                                        ]
+                                      },
+                                      "blocking": {
+                                        "type": "boolean"
+                                      },
+                                      "message": {
+                                        "type": "string"
+                                      },
+                                      "itemId": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "drugName": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "maxDays": {
+                                        "type": [
+                                          "integer",
+                                          "null"
+                                        ]
+                                      },
+                                      "kind": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ],
+                                        "enum": [
+                                          "N",
+                                          "H",
+                                          null
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "code",
+                                      "blocking",
+                                      "message",
+                                      "itemId",
+                                      "drugName",
+                                      "maxDays",
+                                      "kind"
+                                    ]
+                                  }
+                                },
+                                "stableDiseaseName": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "termKinds": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "enum": [
+                                      "N",
+                                      "H"
+                                    ]
+                                  }
+                                }
+                              },
+                              "required": [
+                                "issues",
+                                "stableDiseaseName",
+                                "termKinds"
+                              ]
+                            },
+                            "escortName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "escortRelation": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "stableConfirmed": {
+                              "type": "boolean"
+                            },
+                            "treatmentTermN": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "enum": [
+                                "ACUTE",
+                                "LONG_TERM",
+                                null
+                              ]
+                            },
+                            "treatmentTermH": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "enum": [
+                                "ACUTE",
+                                "LONG_TERM",
+                                null
+                              ]
+                            },
                             "prescriptionNo": {
                               "type": [
                                 "string",
@@ -17794,6 +18005,12 @@
                             "warnings",
                             "doseCheck",
                             "interactionCheck",
+                            "compliance",
+                            "escortName",
+                            "escortRelation",
+                            "stableConfirmed",
+                            "treatmentTermN",
+                            "treatmentTermH",
                             "prescriptionNo",
                             "standardMode",
                             "documents",
@@ -18272,6 +18489,14 @@
                             "province": {
                               "type": "string",
                               "minLength": 1
+                            },
+                            "residenceType": {
+                              "type": "string",
+                              "enum": [
+                                "PERMANENT",
+                                "TEMPORARY",
+                                "CURRENT"
+                              ]
                             }
                           }
                         },
@@ -22123,6 +22348,137 @@
                             "unverifiedDrugNames"
                           ]
                         },
+                        "compliance": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "issues": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "code": {
+                                    "type": "string",
+                                    "enum": [
+                                      "RESIDENCE_MISSING",
+                                      "CHILD_WEIGHT_MISSING",
+                                      "CHILD_ESCORT_MISSING",
+                                      "TREATMENT_TERM_MISSING",
+                                      "STABLE_NOT_CONFIRMED",
+                                      "DURATION_MISSING",
+                                      "DURATION_EXCEEDED",
+                                      "LICENSE_MISSING"
+                                    ]
+                                  },
+                                  "blocking": {
+                                    "type": "boolean"
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  },
+                                  "itemId": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "drugName": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "maxDays": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ]
+                                  },
+                                  "kind": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "enum": [
+                                      "N",
+                                      "H",
+                                      null
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "code",
+                                  "blocking",
+                                  "message",
+                                  "itemId",
+                                  "drugName",
+                                  "maxDays",
+                                  "kind"
+                                ]
+                              }
+                            },
+                            "stableDiseaseName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "termKinds": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "N",
+                                  "H"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "issues",
+                            "stableDiseaseName",
+                            "termKinds"
+                          ]
+                        },
+                        "escortName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "escortRelation": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "stableConfirmed": {
+                          "type": "boolean"
+                        },
+                        "treatmentTermN": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "ACUTE",
+                            "LONG_TERM",
+                            null
+                          ]
+                        },
+                        "treatmentTermH": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "ACUTE",
+                            "LONG_TERM",
+                            null
+                          ]
+                        },
                         "prescriptionNo": {
                           "type": [
                             "string",
@@ -22213,6 +22569,12 @@
                         "warnings",
                         "doseCheck",
                         "interactionCheck",
+                        "compliance",
+                        "escortName",
+                        "escortRelation",
+                        "stableConfirmed",
+                        "treatmentTermN",
+                        "treatmentTermH",
                         "prescriptionNo",
                         "standardMode",
                         "documents",
@@ -23001,6 +23363,137 @@
                             "unverifiedDrugNames"
                           ]
                         },
+                        "compliance": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "issues": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "code": {
+                                    "type": "string",
+                                    "enum": [
+                                      "RESIDENCE_MISSING",
+                                      "CHILD_WEIGHT_MISSING",
+                                      "CHILD_ESCORT_MISSING",
+                                      "TREATMENT_TERM_MISSING",
+                                      "STABLE_NOT_CONFIRMED",
+                                      "DURATION_MISSING",
+                                      "DURATION_EXCEEDED",
+                                      "LICENSE_MISSING"
+                                    ]
+                                  },
+                                  "blocking": {
+                                    "type": "boolean"
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  },
+                                  "itemId": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "drugName": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "maxDays": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ]
+                                  },
+                                  "kind": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "enum": [
+                                      "N",
+                                      "H",
+                                      null
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "code",
+                                  "blocking",
+                                  "message",
+                                  "itemId",
+                                  "drugName",
+                                  "maxDays",
+                                  "kind"
+                                ]
+                              }
+                            },
+                            "stableDiseaseName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "termKinds": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "N",
+                                  "H"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "issues",
+                            "stableDiseaseName",
+                            "termKinds"
+                          ]
+                        },
+                        "escortName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "escortRelation": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "stableConfirmed": {
+                          "type": "boolean"
+                        },
+                        "treatmentTermN": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "ACUTE",
+                            "LONG_TERM",
+                            null
+                          ]
+                        },
+                        "treatmentTermH": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "ACUTE",
+                            "LONG_TERM",
+                            null
+                          ]
+                        },
                         "prescriptionNo": {
                           "type": [
                             "string",
@@ -23091,6 +23584,12 @@
                         "warnings",
                         "doseCheck",
                         "interactionCheck",
+                        "compliance",
+                        "escortName",
+                        "escortRelation",
+                        "stableConfirmed",
+                        "treatmentTermN",
+                        "treatmentTermH",
                         "prescriptionNo",
                         "standardMode",
                         "documents",
@@ -23241,6 +23740,992 @@
           },
           "422": {
             "description": "Chưa có chẩn đoán chính (PRESCRIPTION_REQUIRES_DIAGNOSIS)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/encounters/{id}/prescription/required-info": {
+      "put": {
+        "tags": [
+          "encounter"
+        ],
+        "summary": "Bổ sung thông tin còn thiếu để ký đơn theo Thông tư 26/2025 (nơi cư trú, cân nặng, người đưa trẻ, thời hạn điều trị)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "escortName": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "escortRelation": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "stableConfirmed": {
+                    "type": "boolean"
+                  },
+                  "treatmentTermN": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "ACUTE",
+                      "LONG_TERM",
+                      null
+                    ]
+                  },
+                  "treatmentTermH": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "ACUTE",
+                      "LONG_TERM",
+                      null
+                    ]
+                  },
+                  "address": {
+                    "type": "object",
+                    "properties": {
+                      "street": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "ward": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "neighborhood": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "district": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "province": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "residenceType": {
+                        "type": "string",
+                        "enum": [
+                          "PERMANENT",
+                          "TEMPORARY",
+                          "CURRENT"
+                        ]
+                      }
+                    }
+                  },
+                  "patientVersion": {
+                    "type": "integer"
+                  },
+                  "weightGram": {
+                    "type": "integer",
+                    "minimum": 500,
+                    "maximum": 300000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công — trả đơn thuốc sau khi cập nhật",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "encounterId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "drugId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
+                              },
+                              "drugName": {
+                                "type": "string"
+                              },
+                              "freeTextDrugName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "activeIngredient": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "doseMorning": {
+                                "type": "number"
+                              },
+                              "doseNoon": {
+                                "type": "number"
+                              },
+                              "doseAfternoon": {
+                                "type": "number"
+                              },
+                              "doseEvening": {
+                                "type": "number"
+                              },
+                              "durationDays": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "doseMode": {
+                                "type": "string",
+                                "enum": [
+                                  "SCHEDULED",
+                                  "AS_NEEDED"
+                                ]
+                              },
+                              "singleDose": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "doseUnitName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "dosePerBaseUnit": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "quantity": {
+                                "type": "integer"
+                              },
+                              "isSplittable": {
+                                "type": "boolean"
+                              },
+                              "unitCode": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "instruction": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "kind": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "C",
+                                  "N",
+                                  "H",
+                                  "Y",
+                                  null
+                                ]
+                              },
+                              "documentId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "drugId",
+                              "drugName",
+                              "freeTextDrugName",
+                              "activeIngredient",
+                              "doseMorning",
+                              "doseNoon",
+                              "doseAfternoon",
+                              "doseEvening",
+                              "durationDays",
+                              "doseMode",
+                              "singleDose",
+                              "doseUnitName",
+                              "dosePerBaseUnit",
+                              "quantity",
+                              "isSplittable",
+                              "unitCode",
+                              "instruction",
+                              "kind",
+                              "documentId"
+                            ]
+                          }
+                        },
+                        "doctorAdvice": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "warnings": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "duplicate_active_ingredient",
+                                  "allergy",
+                                  "stock_insufficient",
+                                  "not_splittable",
+                                  "interaction"
+                                ]
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "drugNames": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "key": {
+                                "type": "string"
+                              },
+                              "acknowledged": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "at": {
+                                    "type": "string"
+                                  },
+                                  "byName": {
+                                    "type": "string"
+                                  },
+                                  "reason": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "at",
+                                  "byName",
+                                  "reason"
+                                ]
+                              },
+                              "explanation": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "severity": {
+                                "type": "string",
+                                "enum": [
+                                  "CONTRAINDICATED",
+                                  "CAUTION"
+                                ]
+                              },
+                              "interaction": {
+                                "type": "object",
+                                "properties": {
+                                  "tier": {
+                                    "type": "string",
+                                    "enum": [
+                                      "BYT",
+                                      "CLINIC"
+                                    ]
+                                  },
+                                  "conditional": {
+                                    "type": "boolean"
+                                  },
+                                  "mechanism": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "consequence": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "management": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "parties": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "name": {
+                                          "type": "string"
+                                        },
+                                        "note": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "name",
+                                        "note"
+                                      ]
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "tier",
+                                  "conditional",
+                                  "mechanism",
+                                  "consequence",
+                                  "management"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "label",
+                              "drugNames",
+                              "key",
+                              "acknowledged"
+                            ]
+                          }
+                        },
+                        "doseCheck": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "blockEnabled": {
+                              "type": "boolean"
+                            },
+                            "unavailable": {
+                              "type": "boolean"
+                            },
+                            "findings": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "code": {
+                                    "type": "string",
+                                    "enum": [
+                                      "CONTRAINDICATED_AGE",
+                                      "OVER_MAX_PER_DOSE",
+                                      "OVER_MAX_PER_DAY",
+                                      "ABOVE_RULE_DOSE",
+                                      "BELOW_RULE_DOSE",
+                                      "DOSES_PER_DAY_OUT_OF_RULE"
+                                    ]
+                                  },
+                                  "itemId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "severity": {
+                                    "type": "string",
+                                    "enum": [
+                                      "warning",
+                                      "blockable"
+                                    ]
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  },
+                                  "acknowledged": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "at": {
+                                        "type": "string"
+                                      },
+                                      "byName": {
+                                        "type": "string"
+                                      },
+                                      "reason": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "at",
+                                      "byName",
+                                      "reason"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "code",
+                                  "itemId",
+                                  "drugId",
+                                  "severity",
+                                  "message",
+                                  "acknowledged"
+                                ]
+                              }
+                            },
+                            "inRule": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "itemId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "itemId",
+                                  "drugId",
+                                  "message"
+                                ]
+                              }
+                            },
+                            "suggestions": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "itemId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "text": {
+                                    "type": "string"
+                                  },
+                                  "low": {
+                                    "type": "number"
+                                  },
+                                  "high": {
+                                    "type": "number"
+                                  },
+                                  "applyValue": {
+                                    "type": "number"
+                                  },
+                                  "unit": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "itemId",
+                                  "drugId",
+                                  "text",
+                                  "low",
+                                  "high",
+                                  "applyValue",
+                                  "unit"
+                                ]
+                              }
+                            },
+                            "weightNotice": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "code": {
+                                  "type": "string",
+                                  "enum": [
+                                    "WEIGHT_MISSING",
+                                    "WEIGHT_STALE"
+                                  ]
+                                },
+                                "message": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "message"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "blockEnabled",
+                            "unavailable",
+                            "findings",
+                            "inRule",
+                            "suggestions",
+                            "weightNotice"
+                          ]
+                        },
+                        "interactionCheck": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "blockEnabled": {
+                              "type": "boolean"
+                            },
+                            "unverifiedDrugNames": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "required": [
+                            "blockEnabled",
+                            "unverifiedDrugNames"
+                          ]
+                        },
+                        "compliance": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "issues": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "code": {
+                                    "type": "string",
+                                    "enum": [
+                                      "RESIDENCE_MISSING",
+                                      "CHILD_WEIGHT_MISSING",
+                                      "CHILD_ESCORT_MISSING",
+                                      "TREATMENT_TERM_MISSING",
+                                      "STABLE_NOT_CONFIRMED",
+                                      "DURATION_MISSING",
+                                      "DURATION_EXCEEDED",
+                                      "LICENSE_MISSING"
+                                    ]
+                                  },
+                                  "blocking": {
+                                    "type": "boolean"
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  },
+                                  "itemId": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "drugName": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "maxDays": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ]
+                                  },
+                                  "kind": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "enum": [
+                                      "N",
+                                      "H",
+                                      null
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "code",
+                                  "blocking",
+                                  "message",
+                                  "itemId",
+                                  "drugName",
+                                  "maxDays",
+                                  "kind"
+                                ]
+                              }
+                            },
+                            "stableDiseaseName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "termKinds": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "N",
+                                  "H"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "issues",
+                            "stableDiseaseName",
+                            "termKinds"
+                          ]
+                        },
+                        "escortName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "escortRelation": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "stableConfirmed": {
+                          "type": "boolean"
+                        },
+                        "treatmentTermN": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "ACUTE",
+                            "LONG_TERM",
+                            null
+                          ]
+                        },
+                        "treatmentTermH": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "ACUTE",
+                            "LONG_TERM",
+                            null
+                          ]
+                        },
+                        "prescriptionNo": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "standardMode": {
+                          "type": "boolean"
+                        },
+                        "documents": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "C",
+                                  "N",
+                                  "H",
+                                  "Y"
+                                ]
+                              },
+                              "nationalCode": {
+                                "type": "string"
+                              },
+                              "itemIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "kind",
+                              "nationalCode",
+                              "itemIds"
+                            ]
+                          }
+                        },
+                        "signedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "signedBy": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
+                        },
+                        "printedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "supersedesId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
+                        },
+                        "amendmentReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "encounterId",
+                        "items",
+                        "doctorAdvice",
+                        "warnings",
+                        "doseCheck",
+                        "interactionCheck",
+                        "compliance",
+                        "escortName",
+                        "escortRelation",
+                        "stableConfirmed",
+                        "treatmentTermN",
+                        "treatmentTermH",
+                        "prescriptionNo",
+                        "standardMode",
+                        "documents",
+                        "signedAt",
+                        "signedBy",
+                        "printedAt",
+                        "supersedesId",
+                        "amendmentReason",
+                        "version"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền prescription.create; gửi địa chỉ cần thêm patient.update, cân nặng cần thêm vital_sign.create",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy lượt khám hoặc chưa có đơn",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Hồ sơ vừa được người khác sửa (CONCURRENT_MODIFICATION), hoặc đơn đã ký (PRESCRIPTION_ALREADY_SIGNED)",
             "content": {
               "application/json": {
                 "schema": {
@@ -24100,6 +25585,137 @@
                             "unverifiedDrugNames"
                           ]
                         },
+                        "compliance": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "issues": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "code": {
+                                    "type": "string",
+                                    "enum": [
+                                      "RESIDENCE_MISSING",
+                                      "CHILD_WEIGHT_MISSING",
+                                      "CHILD_ESCORT_MISSING",
+                                      "TREATMENT_TERM_MISSING",
+                                      "STABLE_NOT_CONFIRMED",
+                                      "DURATION_MISSING",
+                                      "DURATION_EXCEEDED",
+                                      "LICENSE_MISSING"
+                                    ]
+                                  },
+                                  "blocking": {
+                                    "type": "boolean"
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  },
+                                  "itemId": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "drugName": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "maxDays": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ]
+                                  },
+                                  "kind": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "enum": [
+                                      "N",
+                                      "H",
+                                      null
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "code",
+                                  "blocking",
+                                  "message",
+                                  "itemId",
+                                  "drugName",
+                                  "maxDays",
+                                  "kind"
+                                ]
+                              }
+                            },
+                            "stableDiseaseName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "termKinds": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "N",
+                                  "H"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "issues",
+                            "stableDiseaseName",
+                            "termKinds"
+                          ]
+                        },
+                        "escortName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "escortRelation": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "stableConfirmed": {
+                          "type": "boolean"
+                        },
+                        "treatmentTermN": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "ACUTE",
+                            "LONG_TERM",
+                            null
+                          ]
+                        },
+                        "treatmentTermH": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "ACUTE",
+                            "LONG_TERM",
+                            null
+                          ]
+                        },
                         "prescriptionNo": {
                           "type": [
                             "string",
@@ -24190,6 +25806,12 @@
                         "warnings",
                         "doseCheck",
                         "interactionCheck",
+                        "compliance",
+                        "escortName",
+                        "escortRelation",
+                        "stableConfirmed",
+                        "treatmentTermN",
+                        "treatmentTermH",
                         "prescriptionNo",
                         "standardMode",
                         "documents",
@@ -24895,6 +26517,137 @@
                             "unverifiedDrugNames"
                           ]
                         },
+                        "compliance": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "issues": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "code": {
+                                    "type": "string",
+                                    "enum": [
+                                      "RESIDENCE_MISSING",
+                                      "CHILD_WEIGHT_MISSING",
+                                      "CHILD_ESCORT_MISSING",
+                                      "TREATMENT_TERM_MISSING",
+                                      "STABLE_NOT_CONFIRMED",
+                                      "DURATION_MISSING",
+                                      "DURATION_EXCEEDED",
+                                      "LICENSE_MISSING"
+                                    ]
+                                  },
+                                  "blocking": {
+                                    "type": "boolean"
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  },
+                                  "itemId": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "drugName": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "maxDays": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ]
+                                  },
+                                  "kind": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "enum": [
+                                      "N",
+                                      "H",
+                                      null
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "code",
+                                  "blocking",
+                                  "message",
+                                  "itemId",
+                                  "drugName",
+                                  "maxDays",
+                                  "kind"
+                                ]
+                              }
+                            },
+                            "stableDiseaseName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "termKinds": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "N",
+                                  "H"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "issues",
+                            "stableDiseaseName",
+                            "termKinds"
+                          ]
+                        },
+                        "escortName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "escortRelation": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "stableConfirmed": {
+                          "type": "boolean"
+                        },
+                        "treatmentTermN": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "ACUTE",
+                            "LONG_TERM",
+                            null
+                          ]
+                        },
+                        "treatmentTermH": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "ACUTE",
+                            "LONG_TERM",
+                            null
+                          ]
+                        },
                         "prescriptionNo": {
                           "type": [
                             "string",
@@ -24985,6 +26738,12 @@
                         "warnings",
                         "doseCheck",
                         "interactionCheck",
+                        "compliance",
+                        "escortName",
+                        "escortRelation",
+                        "stableConfirmed",
+                        "treatmentTermN",
+                        "treatmentTermH",
                         "prescriptionNo",
                         "standardMode",
                         "documents",
@@ -25208,6 +26967,39 @@
                   },
                   "version": {
                     "type": "integer"
+                  },
+                  "escortName": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "escortRelation": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "stableConfirmed": {
+                    "type": "boolean"
+                  },
+                  "treatmentTermN": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "ACUTE",
+                      "LONG_TERM",
+                      null
+                    ]
+                  },
+                  "treatmentTermH": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "ACUTE",
+                      "LONG_TERM",
+                      null
+                    ]
                   }
                 },
                 "required": [
@@ -25720,6 +27512,137 @@
                             "unverifiedDrugNames"
                           ]
                         },
+                        "compliance": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "issues": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "code": {
+                                    "type": "string",
+                                    "enum": [
+                                      "RESIDENCE_MISSING",
+                                      "CHILD_WEIGHT_MISSING",
+                                      "CHILD_ESCORT_MISSING",
+                                      "TREATMENT_TERM_MISSING",
+                                      "STABLE_NOT_CONFIRMED",
+                                      "DURATION_MISSING",
+                                      "DURATION_EXCEEDED",
+                                      "LICENSE_MISSING"
+                                    ]
+                                  },
+                                  "blocking": {
+                                    "type": "boolean"
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  },
+                                  "itemId": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "drugName": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "maxDays": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ]
+                                  },
+                                  "kind": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "enum": [
+                                      "N",
+                                      "H",
+                                      null
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "code",
+                                  "blocking",
+                                  "message",
+                                  "itemId",
+                                  "drugName",
+                                  "maxDays",
+                                  "kind"
+                                ]
+                              }
+                            },
+                            "stableDiseaseName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "termKinds": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "N",
+                                  "H"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "issues",
+                            "stableDiseaseName",
+                            "termKinds"
+                          ]
+                        },
+                        "escortName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "escortRelation": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "stableConfirmed": {
+                          "type": "boolean"
+                        },
+                        "treatmentTermN": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "ACUTE",
+                            "LONG_TERM",
+                            null
+                          ]
+                        },
+                        "treatmentTermH": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "ACUTE",
+                            "LONG_TERM",
+                            null
+                          ]
+                        },
                         "prescriptionNo": {
                           "type": [
                             "string",
@@ -25810,6 +27733,12 @@
                         "warnings",
                         "doseCheck",
                         "interactionCheck",
+                        "compliance",
+                        "escortName",
+                        "escortRelation",
+                        "stableConfirmed",
+                        "treatmentTermN",
+                        "treatmentTermH",
                         "prescriptionNo",
                         "standardMode",
                         "documents",
@@ -125463,6 +127392,141 @@
                   },
                   "required": [
                     "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền patient.read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/icd10/long-term-diseases": {
+      "get": {
+        "tags": [
+          "icd10"
+        ],
+        "summary": "Bệnh được kê đơn trên 30 ngày (Phụ lục VII, Thông tư 26/2025) — chỉ đọc",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "no": {
+                                "type": "integer"
+                              },
+                              "itemNo": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "group": {
+                                "type": "string"
+                              },
+                              "icd10": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "no",
+                              "itemNo",
+                              "name",
+                              "group",
+                              "icd10"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
                   ]
                 }
               }

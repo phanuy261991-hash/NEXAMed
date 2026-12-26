@@ -8,6 +8,10 @@ export const PATIENT_GENDERS = ['male', 'female', 'other'] as const;
 export const patientGenderSchema = z.enum(PATIENT_GENDERS);
 export type PatientGender = z.infer<typeof patientGenderSchema>;
 
+/** Nơi thường trú / nơi tạm trú / nơi ở hiện tại (Phụ lục I–III, Thông tư 26/2025/TT-BYT). */
+export const RESIDENCE_TYPES = ['PERMANENT', 'TEMPORARY', 'CURRENT'] as const;
+export type ResidenceType = (typeof RESIDENCE_TYPES)[number];
+
 /**
  * Địa chỉ — cấu trúc tối thiểu cho v1 (chưa dùng mã địa giới hành chính chuẩn, xem
  * docs/product/future-modules-reference.md mục 2.1, để dành cho v3+ khi làm XML BHYT).
@@ -20,6 +24,8 @@ export const patientAddressSchema = z.object({
   neighborhood: z.string().min(1).optional(),
   district: z.string().min(1).optional(),
   province: z.string().min(1).optional(),
+  /** Loại nơi cư trú ghi trên đơn thuốc (TT 26/2025); bỏ trống = chưa phân loại. */
+  residenceType: z.enum(RESIDENCE_TYPES).optional(),
 });
 export type PatientAddress = z.infer<typeof patientAddressSchema>;
 

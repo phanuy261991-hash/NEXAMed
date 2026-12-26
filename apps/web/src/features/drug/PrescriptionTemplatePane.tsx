@@ -44,7 +44,7 @@ function itemToDraft(item: PrescriptionTemplateItem): TemplateDraftLine {
     doseNoon: String(item.doseNoon),
     doseAfternoon: String(item.doseAfternoon),
     doseEvening: String(item.doseEvening),
-    durationDays: item.durationDays === null ? '5' : String(item.durationDays),
+    durationDays: item.durationDays === null ? (item.doseMode === 'AS_NEEDED' ? '' : '5') : String(item.durationDays),
     singleDose: singleDoseText(item.singleDose),
     quantity: item.doseMode === 'AS_NEEDED' ? String(item.quantity) : '',
     instruction: item.instruction ?? '',
