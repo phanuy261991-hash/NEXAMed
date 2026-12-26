@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { MedicineLabelItem } from '@nexamed/shared';
 import { Minus, Plus, Printer } from '@phosphor-icons/react';
 import { ApiError } from '../../shared/api/client';
 import { Button } from '../../shared/ui/Button';
@@ -32,6 +33,9 @@ export function MedicineLabelPrintPanel({ issueId }: { issueId: string }) {
   const copiesOf = (key: string) => copies[key] ?? MIN_COPIES;
   const isSelected = (key: string) => !unselected.has(key);
 
+  const unitNameOf = (item: MedicineLabelItem) => (item.unitCode ? unitLabel(unitNameByCode, item.unitCode) : null);
+  const instructionOf = (item: MedicineLabelItem) => buildMedicineLabelInstruction({ ...item, unitName: unitNameOf(item) });
+
   function toggle(key: string) {
     setUnselected((prev) => {
       const next = new Set(prev);
@@ -54,8 +58,8 @@ export function MedicineLabelPrintPanel({ issueId }: { issueId: string }) {
             patientName: patient.fullName,
             birthYear: patient.birthYear,
             title: buildMedicineLabelTitle(item),
-            quantityText: formatLabelQuantity(item.quantity, item.unitCode ? unitLabel(unitNameByCode, item.unitCode) : null),
-            instruction: buildMedicineLabelInstruction(item),
+            quantityText: formatLabelQuantity(item.quantity, unitNameOf(item)),
+            instruction: instructionOf(item),
             lotText: formatLabelLots(item.batches),
           })),
         )
@@ -102,8 +106,8 @@ export function MedicineLabelPrintPanel({ issueId }: { issueId: string }) {
               columns={[
                 { key: 'select', header: 'In', align: 'center', widthClassName: 'w-14', cell: (item) => <SelectionCheckbox checked={isSelected(item.key)} onChange={() => toggle(item.key)} ariaLabel={`In nhãn ${item.drugName}`} /> },
                 { key: 'drug', header: 'Thuốc', widthClassName: 'w-[32%]', cell: (item) => <span className="font-semibold">{buildMedicineLabelTitle(item)}</span> },
-                { key: 'instruction', header: 'Câu dặn trên nhãn', widthClassName: 'w-[34%]', truncate: true, cell: (item) => <span title={buildMedicineLabelInstruction(item) ?? undefined}>{buildMedicineLabelInstruction(item) ?? '—'}</span> },
-                { key: 'quantity', header: 'Số lượng phát', align: 'right', nowrap: true, cell: (item) => formatLabelQuantity(item.quantity, item.unitCode ? unitLabel(unitNameByCode, item.unitCode) : null) },
+                { key: 'instruction', header: 'Câu dặn trên nhãn', widthClassName: 'w-[34%]', truncate: true, cell: (item) => <span title={instructionOf(item) ?? undefined}>{instructionOf(item) ?? '—'}</span> },
+                { key: 'quantity', header: 'Số lượng phát', align: 'right', nowrap: true, cell: (item) => formatLabelQuantity(item.quantity, unitNameOf(item)) },
                 {
                   key: 'copies',
                   header: 'Số bản',

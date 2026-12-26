@@ -36,10 +36,10 @@ describe('buildMedicineLabelTitle', () => {
 
 describe('buildMedicineLabelInstruction', () => {
   it('có liều theo buổi + số ngày + hướng dẫn', () => {
-    expect(buildMedicineLabelInstruction({ ...noDose, doseMorning: 1, doseEvening: 1, durationDays: 5, instruction: 'Uống sau ăn' })).toBe('Sáng 1 - Tối 1, 5 ngày. Uống sau ăn');
+    expect(buildMedicineLabelInstruction({ ...noDose, doseMorning: 1, doseEvening: 1, durationDays: 5, unitName: 'Viên', instruction: 'Uống sau ăn' })).toBe('Sáng 1 viên, Tối 1 viên, 5 ngày. Uống sau ăn');
   });
   it('liều lẻ ½ hiện đúng ký hiệu', () => {
-    expect(buildMedicineLabelInstruction({ ...noDose, doseMorning: 0.5, doseNoon: 0.5, doseEvening: 1.5, durationDays: 3, instruction: null })).toBe('Sáng ½ - Trưa ½ - Tối 1½, 3 ngày.');
+    expect(buildMedicineLabelInstruction({ ...noDose, doseMorning: 0.5, doseNoon: 0.5, doseEvening: 1.5, durationDays: 3, unitName: 'Viên', instruction: null })).toBe('Sáng ½ viên, Trưa ½ viên, Tối 1½ viên, 3 ngày.');
   });
   it('chỉ có hướng dẫn (hàng không có liều) → đúng nguyên văn hướng dẫn', () => {
     expect(buildMedicineLabelInstruction({ ...noDose, instruction: '  Uống 1,5 gói khi sốt cao  ' })).toBe('Uống 1,5 gói khi sốt cao');
@@ -52,14 +52,14 @@ describe('buildMedicineLabelInstruction', () => {
     expect(buildMedicineLabelInstruction({ ...noDose, doseMorning: 1, durationDays: null })).toBe('Sáng 1.');
   });
   it('dung dịch tính theo ml: hiện đơn vị liều và số thập phân (#267)', () => {
-    expect(buildMedicineLabelInstruction({ ...noDose, doseMorning: 5, doseEvening: 5, durationDays: 5, doseUnitName: 'ml', instruction: null })).toBe('Sáng 5 ml - Tối 5 ml, 5 ngày.');
-    expect(buildMedicineLabelInstruction({ ...noDose, doseMorning: 2.5, doseEvening: 2.5, durationDays: 3, doseUnitName: 'ml', instruction: 'Uống sau ăn' })).toBe('Sáng 2,5 ml - Tối 2,5 ml, 3 ngày. Uống sau ăn');
+    expect(buildMedicineLabelInstruction({ ...noDose, doseMorning: 5, doseEvening: 5, durationDays: 5, doseUnitName: 'ml', instruction: null })).toBe('Sáng 5 ml, Tối 5 ml, 5 ngày.');
+    expect(buildMedicineLabelInstruction({ ...noDose, doseMorning: 2.5, doseEvening: 2.5, durationDays: 3, doseUnitName: 'ml', instruction: 'Uống sau ăn' })).toBe('Sáng 2,5 ml, Tối 2,5 ml, 3 ngày. Uống sau ăn');
   });
   it('"Khi cần": in đúng câu dặn bác sĩ soạn, không ghép thêm liều/số ngày', () => {
     expect(buildMedicineLabelInstruction({ ...noDose, doseMode: 'AS_NEEDED', singleDose: 1.5, instruction: 'Uống 1,5 gói khi sốt cao.' })).toBe('Uống 1,5 gói khi sốt cao.');
   });
   it('"Khi cần" chưa soạn câu dặn → rơi về liều mỗi lần', () => {
-    expect(buildMedicineLabelInstruction({ ...noDose, doseMode: 'AS_NEEDED', singleDose: 1.5, instruction: null })).toBe('Mỗi lần 1,5, khi cần.');
+    expect(buildMedicineLabelInstruction({ ...noDose, doseMode: 'AS_NEEDED', singleDose: 1.5, unitName: 'Gói', instruction: null })).toBe('Mỗi lần 1,5 gói, khi cần.');
     expect(buildMedicineLabelInstruction({ ...noDose, doseMode: 'AS_NEEDED', singleDose: null, instruction: null })).toBe('Khi cần.');
   });
 });

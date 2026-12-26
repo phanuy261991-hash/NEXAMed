@@ -295,8 +295,8 @@ export function formatPrescriptionDose(
 }
 
 /**
- * Liều ghi cho NGƯỜI BỆNH đọc trên đơn in, bệnh án và bảng đơn đã ký: mỗi buổi kèm đơn vị, "Sáng 1 viên, Tối ½ viên" (TT 26/2025: ghi rõ liều mỗi lần).
- * Khác `formatPrescriptionDose` (chuỗi gọn, dùng ở nhãn thuốc, gói liên thông, nhật ký) ở đơn vị và dấu phẩy. Không biết đơn vị thì chỉ ghi số.
+ * Liều ghi cho NGƯỜI BỆNH đọc trên đơn in, bệnh án, nhãn thuốc và bảng đơn đã ký: mỗi buổi kèm đơn vị, "Sáng 1 viên, Tối ½ viên" (TT 26/2025: ghi rõ liều mỗi lần).
+ * Khác `formatPrescriptionDose` (chuỗi gọn, dùng ở gói liên thông, nhật ký) ở đơn vị và dấu phẩy. Không biết đơn vị thì chỉ ghi số.
  */
 export function formatPatientDose(item: Parameters<typeof formatPrescriptionDose>[0]): string {
   // "Giọt" → "giọt"; giữ nguyên ký hiệu như "ml", "IU".

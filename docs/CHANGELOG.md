@@ -6,7 +6,8 @@
 
 - Mọi đơn (thường, N, H) và mọi khổ giấy: cột Liều dùng ghi kèm đơn vị ("Sáng 1 viên, Tối 1 viên"), câu hướng dẫn nằm một dòng ngang dưới tên thuốc. Giấy K80 in liều dùng ở dòng riêng.
 - Đơn thuốc trong PDF bệnh án và bảng đơn đã ký trên màn hình theo cùng cách trình bày.
-- Không đổi: nhãn thuốc, phiếu hướng dẫn dùng thuốc, dữ liệu gửi cổng liên thông.
+- Nhãn dán bì thuốc cũng ghi liều kèm đơn vị: "Sáng 1 viên, Tối 1 viên, 5 ngày. Uống sau ăn".
+- Không đổi: phiếu hướng dẫn dùng thuốc, dữ liệu gửi cổng liên thông.
 
 ## 26/12/2026 (phần 2) — Phát hành `0.11.0`, rà kê đơn theo Thông tư 26/2025
 

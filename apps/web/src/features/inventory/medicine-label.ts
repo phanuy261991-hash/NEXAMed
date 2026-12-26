@@ -1,6 +1,6 @@
 import type { MedicineLabelItem } from '@nexamed/shared';
 import { padSmallQuantity } from '../../shared/format/pad-small-quantity';
-import { formatPrescriptionDosePreview } from '../encounter/prescription-dose-preview';
+import { formatPatientDosePreview } from '../encounter/prescription-dose-preview';
 
 /**
  * Ghép chữ lên "Nhãn dán bì thuốc" (docs/DECISIONS.md #267, mockup đã chốt 28/10/2026) từ dữ liệu thô của `GET /inventory/issues/:id/medicine-labels`.
@@ -31,19 +31,20 @@ export function buildMedicineLabelTitle(item: Pick<MedicineLabelItem, 'drugName'
 }
 
 /**
- * Câu dặn trên nhãn. "Theo buổi": liều theo buổi (kèm đơn vị liều, vd "Sáng 5 ml - Tối 5 ml") + số ngày, rồi hướng dẫn bác sĩ gõ. "Khi cần" (#267): bác sĩ đã soạn câu dặn đầy đủ nên in đúng câu đó;
- * chưa soạn thì rơi về "Mỗi lần 1,5, khi cần". Hàng không theo đơn không có câu dặn (`null`).
- * Ví dụ: "Sáng 1 - Tối 1, 5 ngày. Uống sau ăn." / "Uống 1,5 gói khi sốt cao…".
+ * Câu dặn trên nhãn. "Theo buổi": liều theo buổi (kèm đơn vị liều, vd "Sáng 5 ml, Tối 5 ml") + số ngày, rồi hướng dẫn bác sĩ gõ. "Khi cần" (#267): bác sĩ đã soạn câu dặn đầy đủ nên in đúng câu đó;
+ * chưa soạn thì rơi về "Mỗi lần 1,5 gói, khi cần". Hàng không theo đơn không có câu dặn (`null`).
+ * Ví dụ: "Sáng 1 viên, Tối 1 viên, 5 ngày. Uống sau ăn." / "Uống 1,5 gói khi sốt cao…".
+ * `unitName` = tên đơn vị nhỏ nhất của thuốc ("Viên"), để người bệnh đọc được mỗi lần dùng bao nhiêu.
  */
 export function buildMedicineLabelInstruction(
-  item: Pick<MedicineLabelItem, 'doseMorning' | 'doseNoon' | 'doseAfternoon' | 'doseEvening' | 'durationDays' | 'doseMode' | 'singleDose' | 'doseUnitName' | 'instruction'>,
+  item: Pick<MedicineLabelItem, 'doseMorning' | 'doseNoon' | 'doseAfternoon' | 'doseEvening' | 'durationDays' | 'doseMode' | 'singleDose' | 'doseUnitName' | 'instruction'> & { unitName?: string | null },
 ): string | null {
   const instruction = item.instruction?.trim() ?? '';
   if (item.doseMode === 'AS_NEEDED') {
     if (instruction !== '') return instruction;
-    return (item.singleDose ?? 0) > 0 ? `${formatPrescriptionDosePreview(item)}.` : 'Khi cần.';
+    return (item.singleDose ?? 0) > 0 ? `${formatPatientDosePreview(item)}.` : 'Khi cần.';
   }
-  const doses = formatPrescriptionDosePreview(item);
+  const doses = formatPatientDosePreview(item);
   const hasDose = doses !== '—';
   const dosePart = hasDose ? `${doses}${item.durationDays ? `, ${item.durationDays} ngày` : ''}` : '';
   if (dosePart && instruction) return `${dosePart}. ${instruction}`;
