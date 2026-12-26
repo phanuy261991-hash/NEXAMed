@@ -457,6 +457,6 @@ Kế hoạch: `docs/product/obgyn-pack-plan.md`.
 - Là loại phòng khám theo chi nhánh, không tính tiền riêng, giống Nhi. **Một chi nhánh chọn được nhiều loại** (đổi so với #329, bản đầu chỉ cho một loại).
 - Bản đầu gồm loại phòng khám và hồ sơ dài hạn, tiền sử sản phụ khoa, hồ sơ thai kỳ, khám thai và sổ khám thai, siêu âm.
 - Có làm hồ sơ phá thai, thành giai đoạn riêng, công tắc mặc định tắt.
-- Quy tắc thuốc cho thai kỳ, cho con bú do phòng khám tự nhập. Biểu đồ số đo thai chưa có đường chuẩn. Ngày dự sinh theo kinh cuối cộng đúng 280 ngày.
+- Quy tắc thuốc cho thai kỳ, cho con bú do phòng khám tự nhập. Biểu đồ số đo thai **có đường chuẩn ngay bản đầu** (chủ dự án đổi cùng ngày), nguồn dự kiến là bảng của WHO 2017, phải xác nhận giấy phép trước khi nạp; không dùng bảng tách theo giới tính thai. Ngày dự sinh theo kinh cuối cộng đúng 280 ngày.
 - Che thông tin nhạy cảm (phá thai, bệnh lây qua đường tình dục, HIV) ngay từ giai đoạn tiền sử.
 - **Không có ô giới tính thai nhi và chặn lộ giới tính trong kết quả siêu âm, NIPT**, vì Luật Dân số 113/2025/QH15 cấm thông báo, tiết lộ.

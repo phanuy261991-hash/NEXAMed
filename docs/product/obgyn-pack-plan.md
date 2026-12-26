@@ -90,7 +90,12 @@ Cỡ việc: S nhỏ, M vừa, L lớn.
 
 ### S4. Siêu âm sản phụ khoa (M–L)
 - Mẫu kết quả có ô số: thai sớm, quý I có độ mờ da gáy, hình thái, quý III, phụ khoa, nang noãn. Tự tính tuổi thai theo số đo và cân nặng ước tính.
-- Biểu đồ số đo thai qua các lần, tách từng thai. Bản đầu chưa có đường chuẩn, vì chưa rõ điều khoản dùng bảng INTERGROWTH-21st trong phần mềm bán.
+- Biểu đồ số đo thai, **có đường chuẩn ngay bản đầu**:
+  - Mỗi số đo một biểu đồ: đường kính lưỡng đỉnh, chu vi đầu, chu vi bụng, chiều dài xương đùi, cân nặng ước tính. Trục ngang là tuổi thai theo ngày dự sinh đã chốt, trục đứng là số đo.
+  - Nền là các đường bách phân vị; mỗi lần siêu âm một điểm, nối thành đường. Đa thai vẽ từng thai riêng. Di chuột xem ngày, tuổi thai, số đo, khoảng bách phân vị.
+  - Đổi ngày dự sinh thì các điểm tính lại tuổi thai. Ngoài khoảng tuần của bảng chuẩn thì vẫn vẽ điểm, không vẽ đường và không ghi bách phân vị.
+  - Dùng lại khung biểu đồ tăng trưởng của gói Nhi (`GrowthChart`). Chỉ hiện vị trí so với đường chuẩn, không tự kết luận thai chậm tăng trưởng.
+  - Nguồn dự kiến: biểu đồ của WHO (Kiserud và cộng sự, PLoS Med 2017, 14(1):e1002220). Phải mở trang bài báo để xác nhận giấy phép (bản ghi thư viện ghi CC BY 4.0), khoảng tuần, và dùng số theo bản đính chính 07/01/2021. Chỉ dùng bảng chung, không dùng bảng tách theo giới tính thai. INTERGROWTH-21st chưa tìm được điều khoản dùng trong phần mềm bán.
 - **Chặn lộ giới tính thai**: không có ô giới tính thai; quét chữ trong kết luận và mô tả, thấy từ chỉ giới tính thì chặn duyệt; nhắc khi in hoặc gửi ảnh. Kết quả NIPT do đối tác trả về dạng tệp có thể ghi giới tính, nên phải có bước kiểm tệp trước khi cho in hoặc đưa người bệnh.
 
 ### S5. Cảnh báo thuốc cho thai phụ và người cho con bú (L)
@@ -152,7 +157,7 @@ Cỡ việc: S nhỏ, M vừa, L lớn.
 3. **Bản đầu gồm phần khám thai: S0 đến S4.** S5 đến S9 làm tiếp.
 4. **Phá thai làm trong gói**, thành giai đoạn riêng S6. Chủ dự án chưa nói có cần trong bản đầu không, nên đang xếp sau S4.
 5. Dữ liệu thuốc cho thai kỳ, cho con bú: **phòng khám tự nhập**, không nạp sẵn.
-6. Biểu đồ số đo thai: **chỉ vẽ số đo** qua các lần, chưa có đường chuẩn.
+6. Biểu đồ số đo thai: **vẽ luôn đường chuẩn ở bản đầu** (đổi cùng ngày; lúc đầu chốt chỉ vẽ số đo).
 7. Ngày dự sinh theo kinh cuối: **cộng đúng 280 ngày**.
 8. Che thông tin nhạy cảm: **làm ngay từ S1**.
 
