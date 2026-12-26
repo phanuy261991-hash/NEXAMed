@@ -75,7 +75,10 @@ export function buildSamplePrescriptionVariant(variant: SamplePrescriptionVarian
     quantity: variant === 'N' ? 6 : variant === 'CHILD' ? 2 : base.quantity,
     kind,
     documentId: ID(902),
-    unitCode: variant === 'CHILD' ? 'CHAI' : 'VIEN',
+    // Danh mục đơn vị của phòng khám không có mã mẫu nên ghi thẳng tên hiển thị.
+    unitCode: variant === 'CHILD' ? 'Chai' : 'Viên',
+    ...(variant === 'CHILD' ? { doseMorning: 5, doseEvening: 5, doseUnitName: 'ml', dosePerBaseUnit: 60, durationDays: 7 } : {}),
+    ...(variant === 'N' ? { durationDays: 3 } : {}),
   });
   const documents: PrescriptionDocument[] = [{ id: ID(902), kind, nationalCode: `${SAMPLE_CODE_PREFIX}0000001-${kind}`, itemIds: [item.id] }];
   const adult: PrescriptionPrintInfo = {
@@ -148,7 +151,7 @@ export const SAMPLE_PRESCRIPTION_ITEMS: PrescriptionItem[] = [
     isSplittable: true,
     kind: null,
     documentId: null,
-    unitCode: 'VIEN',
+    unitCode: 'Viên',
     instruction: 'Uống sau ăn',
   },
   {
@@ -193,7 +196,7 @@ export const SAMPLE_PRESCRIPTION_ITEMS: PrescriptionItem[] = [
     isSplittable: true,
     kind: null,
     documentId: null,
-    unitCode: 'VIEN',
+    unitCode: 'Viên',
     instruction: 'Uống khi sốt trên 38,5°C, cách nhau 6 giờ',
   },
 ];

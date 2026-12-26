@@ -61,7 +61,7 @@ const cls = (name: string, abnormal = false) => ({
   conclusionText: 'Bạch cầu tăng nhẹ',
   imageCount: 0,
 });
-const rx = [{ drugName: 'Paracetamol 500 mg', doseSummary: 'Sáng 1 - Chiều 1', durationDays: 5, quantity: 10, unitCode: 'VIEN', instruction: 'Uống sau ăn' }];
+const rx = [{ drugName: 'Paracetamol 500 mg', doseSummary: 'Sáng 1 viên, Chiều 1 viên', durationDays: 5, quantity: 10, unitCode: 'VIEN', instruction: 'Uống sau ăn' }];
 /** Số trang kèm theo (phiếu kết quả, đơn thuốc) sau hai trang mẫu. */
 const attachedPages = (html: string): number => (html.match(/<section class="attached">/g) ?? []).length;
 const formPages = (html: string): string[] => html.split('<section class="ms15">').slice(1);
@@ -497,5 +497,15 @@ describe('renderMedicalRecordHtml — nhiều lượt khám trong một tệp (#
     const doc = visit('LK-A', { paraclinicalResults: [cls('Công thức máu')], prescriptionItems: rx });
     const html = renderMedicalRecordHtml([doc, doc], { header: { showClinicName: true, showAddress: true, showPhone: true, showTaxCode: false, showDivider: true }, footerNote: null, bundle: { includeParaclinical: false, includePrescriptions: false } });
     expect(attachedPages(html)).toBe(0);
+  });
+});
+
+describe('renderEncounterMedicalRecordHtml — bảng đơn thuốc 4 cột, hướng dẫn nằm dưới tên thuốc', () => {
+  it('có hướng dẫn thì in một dòng ngang; không có thì không in dòng trống', () => {
+    const html = renderEncounterMedicalRecordHtml(base({ prescriptionItems: [rx[0]!, { ...rx[0]!, drugName: 'Vitamin C', instruction: null }] }));
+    expect(html).toContain('<th>Thuốc</th><th>Liều dùng</th><th>Số ngày</th><th>SL</th></tr>');
+    expect(html.match(/Hướng dẫn: Uống sau ăn/g)).toHaveLength(1);
+    expect(html.match(/Hướng dẫn:/g)).toHaveLength(1);
+    expect(html).not.toContain('Cách dùng</th>');
   });
 });

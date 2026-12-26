@@ -92,3 +92,5 @@ Chốt thêm khi xem mockup (26/12/2026; đây là trả lời câu hỏi, mocku
 8. Đơn N và H: **bác sĩ chọn "Cấp tính" hoặc "Dài ngày" cho từng đơn**, không chọn sẵn, chưa chọn thì chưa ký được.
 9. Thời điểm dùng **bắt buộc**, thêm lựa chọn "Không phụ thuộc bữa ăn"; thuốc "Khi cần" dùng câu dặn thay thế.
 10. Dòng khuyến cáo mua thuốc **in sẵn 5 ngày**, chỉnh được từ 1 đến 5 ngày hoặc tắt ở Quản lý mẫu in.
+11. Bảng thuốc trên bản in áp cho cả đơn thường, N và H: giữ cột "Tên thuốc", "Liều dùng", "Số ngày", "SL"; **bỏ cột "Hướng dẫn"**, câu hướng dẫn (gồm đường dùng, thời điểm dùng) in một dòng ngang ngay dưới tên thuốc.
+12. Mockup Đợt 1 và 2 **đã duyệt** (26/12/2026). Làm xong thì ghi vào `docs/SO-DO-CHUC-NANG.md` một đoạn các thông tư, quy định phần mềm đã đáp ứng.

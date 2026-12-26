@@ -38,8 +38,8 @@ export interface MedicalRecordDiagnosis {
 
 export interface MedicalRecordPrescriptionItem {
   drugName: string;
-  /** Chuỗi "Sáng 1 - Chiều 1..." đã format sẵn (docs/DECISIONS.md #196) — resolve ở
-   * `EncounterService` bằng `formatDoseSummary()` (`@nexamed/shared`), `packages/core` không import
+  /** Chuỗi "Sáng 1 viên, Chiều 1 viên..." đã format sẵn (docs/DECISIONS.md #196) — resolve ở
+   * `EncounterService` bằng `formatPatientDose()` (`@nexamed/shared`), `packages/core` không import
    * `@nexamed/shared` để tránh phụ thuộc ngược không cần thiết. */
   doseSummary: string;
   /** `null` khi dòng kiểu "Khi cần" (#267) — in dấu gạch ngang. */
@@ -205,12 +205,12 @@ function renderPrescription(items: MedicalRecordPrescriptionItem[], documents: M
     documents.length > 0
       ? `<p class="meta">Mã đơn: ${documents.map((d) => `<strong>${escapeHtml(d.nationalCode)}</strong> (${PRESCRIPTION_KIND_TEXT[d.kind]})`).join(' · ')}</p>`
       : '';
-  return `${codes}<table class="data-table"><thead><tr><th>Thuốc</th><th>Liều dùng</th><th>Số ngày</th><th>SL</th><th>Cách dùng</th></tr></thead><tbody>${items
+  return `${codes}<table class="data-table"><thead><tr><th>Thuốc</th><th>Liều dùng</th><th>Số ngày</th><th>SL</th></tr></thead>${items
     .map(
       (i) =>
-        `<tr><td>${escapeHtml(i.drugName)}</td><td>${escapeHtml(i.doseSummary)}</td><td>${i.durationDays ?? '—'}</td><td>${i.quantity}${i.unitCode ? ` ${escapeHtml(i.unitCode)}` : ''}</td><td>${i.instruction ? escapeHtml(i.instruction) : '—'}</td></tr>`,
+        `<tbody class="rx-item"><tr><td><strong>${escapeHtml(i.drugName)}</strong></td><td>${escapeHtml(i.doseSummary)}</td><td>${i.durationDays ?? '—'}</td><td>${i.quantity}${i.unitCode ? ` ${escapeHtml(i.unitCode)}` : ''}</td></tr>${i.instruction?.trim() ? `<tr><td colspan="4">Hướng dẫn: ${escapeHtml(i.instruction.trim())}</td></tr>` : ''}</tbody>`,
     )
-    .join('')}</tbody></table>`;
+    .join('')}</table>`;
 }
 
 export interface EncounterMedicalRecordDocument {
@@ -324,6 +324,7 @@ export function renderMedicalRecordHtml(docs: EncounterMedicalRecordDocument[], 
   .doc-title { text-align: center; font-size: 16px; font-weight: 700; margin: 6px 0 8px; text-transform: uppercase; }
   table { width: 100%; border-collapse: collapse; }
   table.data-table th, table.data-table td { border: 1px solid #cbd5e1; padding: 4px 6px; font-size: 11px; }
+  table.data-table tbody.rx-item { break-inside: avoid; }
   table.data-table th { background: #eff6ff; text-align: left; }
   .note-section { margin: 2px 0; white-space: pre-line; }
   .paraclinical-result { margin: 4px 0 8px; page-break-inside: avoid; }

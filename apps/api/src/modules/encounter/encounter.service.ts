@@ -93,7 +93,7 @@ import {
   PrescriptionInteractionReasonRequiredError,
   type InteractionDrugLine,
 } from '@nexamed/core';
-import { FAMILY_RELATION_LABELS, TREATMENT_DIRECTION_LABELS, type PrescriptionKind, areItemDosesOnDrugGrid, calculateAgeMonths, calculateAgeYears, formatPrescriptionDose, hasFractionalPrescriptionDose, isPrescriptionDoseComplete, resolvePrescriptionItemDose } from '@nexamed/shared';
+import { FAMILY_RELATION_LABELS, TREATMENT_DIRECTION_LABELS, type PrescriptionKind, areItemDosesOnDrugGrid, calculateAgeMonths, calculateAgeYears, formatPatientDose, formatPrescriptionDose, hasFractionalPrescriptionDose, isPrescriptionDoseComplete, resolvePrescriptionItemDose } from '@nexamed/shared';
 import type {
   AmendClinicalNoteRequest,
   AmendDiagnosesRequest,
@@ -1023,7 +1023,7 @@ export class EncounterService {
   ): EncounterMedicalRecordDocument['prescriptionItems'] {
     return (row?.items ?? []).map((i) => ({
       drugName: i.drugName,
-      doseSummary: formatPrescriptionDose(i),
+      doseSummary: formatPatientDose({ ...i, unitName: i.unitCode ? (unitNames.get(i.unitCode) ?? null) : null }),
       durationDays: i.durationDays,
       quantity: i.quantity,
       unitCode: i.unitCode ? (unitNames.get(i.unitCode) ?? i.unitCode) : null,

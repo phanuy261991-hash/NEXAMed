@@ -72,6 +72,7 @@ describe('tổng số / hiển thị liều lẻ (khớp bản gốc ở package
 // ---- Bản sao client khớp bản gốc ở shared (docs/DECISIONS.md #267)
 import {
   formatDoseDecimalPreview,
+  formatPatientDosePreview,
   formatPrescriptionDosePreview,
   unitsPerBaseUnitPreview,
 } from './prescription-dose-preview';
@@ -95,4 +96,17 @@ describe('bản sao client của kiểu kê "Khi cần"/ml (#267)', () => {
     expect(formatPrescriptionDosePreview({ ...none, doseMode: 'AS_NEEDED', singleDose: 2.5, doseUnitName: 'ml' })).toBe('Mỗi lần 2,5 ml, khi cần');
     expect(formatPrescriptionDosePreview({ ...none, doseMode: 'AS_NEEDED', singleDose: null })).toBe('Khi cần');
   });
+});
+
+describe('formatPatientDosePreview (liều cho người bệnh đọc)', () => {
+  const none = { doseMorning: 0, doseNoon: 0, doseAfternoon: 0, doseEvening: 0 };
+  it.each([
+    [{ ...none, doseMorning: 1, doseEvening: 0.5, unitName: 'Viên' }, 'Sáng 1 viên, Tối ½ viên'],
+    [{ ...none, doseMorning: 2.5, doseNoon: 5, doseUnitName: 'ml', unitName: 'Chai' }, 'Sáng 2,5 ml, Trưa 5 ml'],
+    [{ ...none, doseAfternoon: 1, unitName: null }, 'Chiều 1'],
+    [{ ...none, doseNoon: 2, doseUnitName: 'Giọt' }, 'Trưa 2 giọt'],
+    [{ ...none, doseNoon: 100, doseUnitName: 'IU' }, 'Trưa 100 IU'],
+    [{ ...none, doseMode: 'AS_NEEDED' as const, singleDose: 1.5, unitName: 'Gói' }, 'Mỗi lần 1,5 gói, khi cần'],
+    [{ ...none, unitName: 'Viên' }, '—'],
+  ])('%j → %s', (item, text) => expect(formatPatientDosePreview(item)).toBe(text));
 });

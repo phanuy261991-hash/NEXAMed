@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { Fragment, useMemo } from 'react';
 import type { PrescriptionDocument, PrescriptionItem, PrescriptionPrintInfo } from '@nexamed/shared';
 import { formatPrintDate } from '../../shared/format/print-date';
 import { Code128Barcode } from '../../shared/print/Code128Barcode';
@@ -8,7 +8,7 @@ import { quantityInWords } from '../../shared/format/vietnamese-number-words';
 import { padSmallQuantity } from '../../shared/format/pad-small-quantity';
 import { useAllWardsQuery, useProvincesQuery } from '../geo/geo.queries';
 import { formatAddressLine } from '../patient/patient-form.utils';
-import { formatPrescriptionDosePreview } from './prescription-dose-preview';
+import { formatPatientDosePreview } from './prescription-dose-preview';
 import { ALL_ON_PRESCRIPTION_INFO, resolvePrescriptionPrintFields, type PrintField } from './prescription-print-fields';
 import { formatInsurancePrintValue } from '../insurance-card/insurance-print';
 import { useUnitNameByCode, unitLabel } from '../drug/useUnitNameByCode';
@@ -33,6 +33,20 @@ interface PrescriptionPrintBodyProps {
 /** Dòng chấm để viết tay (đơn "N"/"H", cân nặng chưa đo...). */
 function Dots({ className = 'min-w-[7rem]' }: { className?: string }) {
   return <span className={`inline-block h-[1em] border-b border-dotted border-slate-700 align-baseline ${className}`} aria-hidden="true" />;
+}
+
+/** Liều dùng: chỉ xuống dòng giữa các buổi, không tách "Sáng 1" khỏi "viên". */
+function DoseText({ text }: { text: string }) {
+  const parts = text.split(', ');
+  return (
+    <strong>
+      {parts.map((part, i) => (
+        <Fragment key={part}>
+          <span className="whitespace-nowrap">{i < parts.length - 1 ? `${part},` : part}</span>{' '}
+        </Fragment>
+      ))}
+    </strong>
+  );
 }
 
 /** Giá trị của một ô: có chữ thì in đậm, chưa có thì dòng chấm. */
@@ -123,7 +137,7 @@ function PrescriptionSheet({
         ) : undefined
       }
     >
-      {({ config }) => {
+      {({ config, compact }) => {
         const fields = resolvePrescriptionPrintFields({ config: config.prescriptionInfo ?? ALL_ON_PRESCRIPTION_INFO, kind: document?.kind ?? null, printInfo, addressLine });
         // Số lượng dưới 10 in hai chữ số ("05 Gói") theo ô tích ở Quản lý mẫu in (#267); bản mẫu lưu trước đó chưa có trường này = bật.
         const padQuantity = (config.prescriptionInfo ?? ALL_ON_PRESCRIPTION_INFO).padSmallQuantity !== false;
@@ -210,28 +224,39 @@ function PrescriptionSheet({
           <tr className="border-b-2 border-slate-800 text-left">
             <th className="w-8 py-1.5">#</th>
             <th className="py-1.5">Tên thuốc</th>
-            <th className="py-1.5">Liều dùng</th>
+            {!compact && <th className="py-1.5">Liều dùng</th>}
             <th className="w-16 py-1.5 text-center">Số ngày</th>
             <th className="w-20 py-1.5 text-center">SL</th>
-            <th className="py-1.5">Hướng dẫn</th>
           </tr>
         </thead>
-        <tbody>
-          {items.map((item, i) => (
-            <tr key={item.id} className="border-b border-slate-300 align-top">
-              <td className="py-1.5">{i + 1}</td>
-              <td className="py-1.5 font-semibold">{item.drugName}</td>
-              <td className="py-1.5">{formatPrescriptionDosePreview({ ...item, unitName: item.unitCode ? unitLabel(unitNameByCode, item.unitCode) : null })}</td>
-              <td className="py-1.5 text-center">{item.durationDays ?? '—'}</td>
-              <td className="py-1.5 text-center">
-                {padQuantity ? padSmallQuantity(item.quantity) : item.quantity} {item.unitCode ? unitLabel(unitNameByCode, item.unitCode) : ''}
-                {/* Thuốc gây nghiện phải viết số lượng bằng chữ, chữ đầu viết hoa (Thông tư 52/2017/TT-BYT, điều 6). */}
-                {fields.quantityInWords && <div className="text-xs italic">{quantityInWords(item.quantity, item.unitCode ? unitLabel(unitNameByCode, item.unitCode) : '')}</div>}
-              </td>
-              <td className="py-1.5">{item.instruction ?? '—'}</td>
-            </tr>
-          ))}
-        </tbody>
+        {/* Mỗi thuốc một <tbody>: dòng tên + liều, dòng hướng dẫn nằm ngang bên dưới; các dòng không bị tách sang hai trang. Giấy cuộn K80 quá hẹp nên liều dùng xuống dòng riêng.  */}
+        {items.map((item, i) => {
+          const unitName = item.unitCode ? unitLabel(unitNameByCode, item.unitCode) : '';
+          const dose = <DoseText text={formatPatientDosePreview({ ...item, unitName })} />;
+          const instruction = item.instruction?.trim();
+          return (
+            <tbody key={item.id} className="break-inside-avoid border-b border-slate-300 align-top">
+              <tr>
+                <td className="pt-1.5">{i + 1}</td>
+                <td className="pr-3 pt-1.5 font-semibold">{item.drugName}</td>
+                {!compact && <td className="pr-2 pt-1.5">{dose}</td>}
+                <td className="pt-1.5 text-center">{item.durationDays ?? '—'}</td>
+                <td className="pt-1.5 text-center">
+                  {padQuantity ? padSmallQuantity(item.quantity) : item.quantity} {unitName}
+                  {/* Thuốc gây nghiện phải viết số lượng bằng chữ, chữ đầu viết hoa (Thông tư 52/2017/TT-BYT, điều 6). */}
+                  {fields.quantityInWords && <div className="text-xs italic">{quantityInWords(item.quantity, unitName)}</div>}
+                </td>
+              </tr>
+              <tr>
+                <td />
+                <td colSpan={compact ? 3 : 4} className="pb-1.5">
+                  {compact && <p>Liều dùng: {dose}</p>}
+                  {instruction && <p>Hướng dẫn: {instruction}</p>}
+                </td>
+              </tr>
+            </tbody>
+          );
+        })}
       </table>
 
       {(advice?.trim() || followUpLabel) && (

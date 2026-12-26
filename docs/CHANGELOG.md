@@ -2,6 +2,12 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 26/12/2026 (phần 3) — Đơn thuốc in ghi rõ liều mỗi lần, bỏ cột Hướng dẫn
+
+- Mọi đơn (thường, N, H) và mọi khổ giấy: cột Liều dùng ghi kèm đơn vị ("Sáng 1 viên, Tối 1 viên"), câu hướng dẫn nằm một dòng ngang dưới tên thuốc. Giấy K80 in liều dùng ở dòng riêng.
+- Đơn thuốc trong PDF bệnh án và bảng đơn đã ký trên màn hình theo cùng cách trình bày.
+- Không đổi: nhãn thuốc, phiếu hướng dẫn dùng thuốc, dữ liệu gửi cổng liên thông.
+
 ## 26/12/2026 (phần 2) — Phát hành `0.11.0`, rà kê đơn theo Thông tư 26/2025
 
 - Tag `v0.11.0` (`e777c3b8`, bản dựng 600), gồm mọi thay đổi sau `0.10.3`, 3 migration chỉ thêm bảng và cột. Đã dựng gói giao khách, chưa cài thử.

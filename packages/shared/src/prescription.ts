@@ -294,6 +294,26 @@ export function formatPrescriptionDose(
   return formatDoseSummary(item, item.doseUnitName);
 }
 
+/**
+ * Liều ghi cho NGƯỜI BỆNH đọc trên đơn in, bệnh án và bảng đơn đã ký: mỗi buổi kèm đơn vị, "Sáng 1 viên, Tối ½ viên" (TT 26/2025: ghi rõ liều mỗi lần).
+ * Khác `formatPrescriptionDose` (chuỗi gọn, dùng ở nhãn thuốc, gói liên thông, nhật ký) ở đơn vị và dấu phẩy. Không biết đơn vị thì chỉ ghi số.
+ */
+export function formatPatientDose(item: Parameters<typeof formatPrescriptionDose>[0]): string {
+  // "Giọt" → "giọt"; giữ nguyên ký hiệu như "ml", "IU".
+  const doseUnitName = item.doseUnitName?.replace(/^\p{Lu}(?=\p{Ll})/u, (c) => c.toLocaleLowerCase('vi-VN'));
+  if (item.doseMode === 'AS_NEEDED') return formatPrescriptionDose({ ...item, doseUnitName });
+  const unit = doseUnitName ?? item.unitName?.trim().toLocaleLowerCase('vi-VN') ?? '';
+  const amount = item.doseUnitName ? formatDoseDecimal : formatDoseAmount;
+  const periods: Array<[string, number]> = [
+    ['Sáng', item.doseMorning],
+    ['Trưa', item.doseNoon],
+    ['Chiều', item.doseAfternoon],
+    ['Tối', item.doseEvening],
+  ];
+  const parts = periods.filter(([, dose]) => dose > 0).map(([label, dose]) => `${label} ${amount(dose)} ${unit}`.trim());
+  return parts.length > 0 ? parts.join(', ') : '—';
+}
+
 /** `PUT /encounters/:id/prescription-items` — thay thế TOÀN BỘ danh sách dòng thuốc của đơn nháp hiện tại (tạo đơn nháp nếu chưa có). Chỉ dùng được khi đơn CHƯA ký (`PrescriptionAlreadySignedError` nếu đã ký). */
 export const savePrescriptionItemsRequestSchema = z.object({
   items: z.array(prescriptionItemInputSchema),

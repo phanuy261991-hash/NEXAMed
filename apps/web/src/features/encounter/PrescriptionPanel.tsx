@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, CheckCircle, ClockCounterClockwise, Info, PencilSimple, Pill, Plus, Stack, Warning, X } from '@phosphor-icons/react';
 import type { DoseMode, PrescriptionItem, PrescriptionResponse, PrescriptionTemplate } from '@nexamed/shared';
-import { formatPrescriptionDosePreview } from './prescription-dose-preview';
+import { formatPatientDosePreview } from './prescription-dose-preview';
 import { DoseCheckBanner, DoseLineCheck } from './DoseCheckNotes';
 import { applySuggestionPatch, blockedDoseDrugNames } from './dose-check-ui';
 import { useInvalidateConsultation } from './encounter.queries';
@@ -1379,19 +1379,21 @@ export function PrescriptionItemsTable({ items }: { items: PrescriptionItem[] })
     {
       key: 'name',
       header: 'Tên thuốc',
-      widthClassName: 'w-[32%]',
+      widthClassName: 'w-[46%]',
       cell: (item) => (
-        <span className="font-semibold">
-          {item.kind && <PrescriptionKindChip kind={item.kind} className="mr-2 align-middle" />}
-          {item.drugName}
-          {item.drugId === null && <span className="ml-1.5 whitespace-nowrap rounded-full border border-slate-300 bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600">Ngoài danh mục</span>}
-        </span>
+        <>
+          <span className="font-semibold">
+            {item.kind && <PrescriptionKindChip kind={item.kind} className="mr-2 align-middle" />}
+            {item.drugName}
+            {item.drugId === null && <span className="ml-1.5 whitespace-nowrap rounded-full border border-slate-300 bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600">Ngoài danh mục</span>}
+          </span>
+          {item.instruction?.trim() && <div className="mt-0.5 text-slate-600">{item.instruction.trim()}</div>}
+        </>
       ),
     },
-    { key: 'dose', header: 'Liều dùng', cell: (item) => formatPrescriptionDosePreview({ ...item, unitName: unitOf(item) }) },
+    { key: 'dose', header: 'Liều dùng', cell: (item) => formatPatientDosePreview({ ...item, unitName: unitOf(item) }) },
     { key: 'days', header: 'Số ngày', align: 'right', nowrap: true, cell: (item) => item.durationDays ?? '—' },
     { key: 'quantity', header: 'SL', align: 'right', nowrap: true, cell: (item) => `${item.quantity} ${unitOf(item) ?? ''}`.trim() },
-    { key: 'instruction', header: 'Hướng dẫn', cell: (item) => item.instruction ?? '—' },
   ];
 
   return (
