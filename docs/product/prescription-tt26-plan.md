@@ -1,6 +1,6 @@
 # Kê đơn theo Thông tư 26/2025/TT-BYT: rà soát và kế hoạch
 
-Rà ngày 26/12/2026 bằng cách đọc mã nguồn, chưa viết mã. **Trạng thái: chủ dự án đã chốt 6 câu ngày 26/12/2026 (mục 4), việc kế tiếp là mockup Đợt 1 và 2.**
+Rà ngày 26/12/2026 bằng cách đọc mã nguồn, chưa viết mã. **Trạng thái: chủ dự án đã chốt 6 câu ngày 26/12/2026 (mục 4), mockup Đợt 1 và 2 đang chờ duyệt: https://claude.ai/artifact/RYVNCMNdsVJbeMc8LDHMXe**
 
 Căn cứ: nguyên văn Thông tư 26/2025/TT-BYT (30/06/2025, hiệu lực 01/07/2025, thay các Thông tư 52/2017, 18/2018, 04/2022, 27/2021), bản PDF ở https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/7/26-byt.pdf, và bản đặc tả chủ dự án gửi. Hai nguồn khác nhau thì theo Thông tư.
 

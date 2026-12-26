@@ -4,7 +4,7 @@
 
 ## 26/12/2026 (phần 2) — Phát hành `0.11.0`, rà kê đơn theo Thông tư 26/2025
 
-- Tag `v0.11.0` (`e777c3b8`, bản dựng 600), gồm mọi thay đổi sau `0.10.3`, 3 migration chỉ thêm bảng và cột. Chưa dựng gói giao khách, chưa cài thử.
+- Tag `v0.11.0` (`e777c3b8`, bản dựng 600), gồm mọi thay đổi sau `0.10.3`, 3 migration chỉ thêm bảng và cột. Đã dựng gói giao khách, chưa cài thử.
 - Rà phần kê đơn với nguyên văn Thông tư 26/2025: chưa đủ, có kế hoạch 4 đợt ở `docs/product/prescription-tt26-plan.md` (#356). Chưa viết mã.
 
 ## 26/12/2026 — Ngày mặc định sai trước 7 giờ sáng
