@@ -68,6 +68,10 @@ import {
   findNonSplittableFractionalDoses,
   formatDateStringVi,
   getVietnamDateString,
+  addDaysToDateString,
+  NARCOTIC_START_MAX_DAYS_AHEAD,
+  planNarcoticCourses,
+  resolveNarcoticStartDate,
   resolveFollowUpFromDate,
   vietnameseWeekdayLabel,
   resolveDoctorDepartmentRouting,
@@ -160,6 +164,7 @@ import { EncounterRepository } from './encounter.repository';
 import { DiagnosisRepository, type DiagnosisWithIcd10Name } from './diagnosis.repository';
 import { ClinicalNoteRepository } from './clinical-note.repository';
 import { TreatmentPlanRepository, dbDateToDateString } from './treatment-plan.repository';
+import { NarcoticCommitmentRepository } from './narcotic-commitment.repository';
 import { PrescriptionRepository, type CreatePrescriptionItemData, type DrugDoseConfig, type PrescriptionLegalFields, type PrescriptionWithItems } from './prescription.repository';
 import { appendPdfDocuments, loadPdfDocuments } from '../../common/pdf-merge';
 import { toEncounterSummary } from './encounter.mapper';
@@ -230,7 +235,13 @@ interface PrescriptionKindContext {
   mapping: PrescriptionKindMapping;
   /** Số giấy phép hành nghề của người đang thao tác; `null` = chưa khai (TT 26/2025, bản này chỉ nhắc). */
   signerLicenseNo: string | null;
+  actorId: string;
+  /** “Được kê đơn N” đang bật cho công ty. */
+  narcoticEnabled: boolean;
 }
+
+/** Cách đánh mã các tờ khi tách đơn: mã chuẩn Bộ Y tế, hoặc mã đơn nội bộ thêm đuôi `-N`, `-H`. */
+type PrescriptionDocumentCoding = { type: 'NATIONAL'; facilityCode: string; reuse: Map<string, string> | null } | { type: 'INTERNAL'; prescriptionNo: string };
 
 function toTreatmentTerm(value: string | null): PrescriptionTreatmentTerm | null {
   return value === 'ACUTE' || value === 'LONG_TERM' ? value : null;
@@ -238,18 +249,19 @@ function toTreatmentTerm(value: string | null): PrescriptionTreatmentTerm | null
 
 /** Phần thông tin theo TT 26/2025 của đơn gốc, để bản đính chính kế thừa. */
 function pickLegalFields(row: PrescriptionLegalFields): PrescriptionLegalFields {
-  const { escortName, escortRelation, stableConfirmed, treatmentTermN, treatmentTermH } = row;
-  return { escortName, escortRelation, stableConfirmed, treatmentTermN, treatmentTermH };
+  const { escortName, escortRelation, stableConfirmed, treatmentTermN, treatmentTermH, narcoticStartDate } = row;
+  return { escortName, escortRelation, stableConfirmed, treatmentTermN, treatmentTermH, narcoticStartDate };
 }
 
 /** Chỉ các trường khách THẬT SỰ gửi; chuỗi rỗng = xoá. */
-function toLegalFieldsPatch(dto: Pick<SavePrescriptionRequiredInfoRequest, keyof PrescriptionLegalFields>): Partial<PrescriptionLegalFields> {
+function toLegalFieldsPatch(dto: Partial<Pick<SavePrescriptionRequiredInfoRequest, keyof PrescriptionLegalFields>>): Partial<PrescriptionLegalFields> {
   const patch: Partial<PrescriptionLegalFields> = {};
   if (dto.escortName !== undefined) patch.escortName = dto.escortName || null;
   if (dto.escortRelation !== undefined) patch.escortRelation = dto.escortRelation || null;
   if (dto.stableConfirmed !== undefined) patch.stableConfirmed = dto.stableConfirmed;
   if (dto.treatmentTermN !== undefined) patch.treatmentTermN = dto.treatmentTermN;
   if (dto.treatmentTermH !== undefined) patch.treatmentTermH = dto.treatmentTermH;
+  if (dto.narcoticStartDate !== undefined) patch.narcoticStartDate = dto.narcoticStartDate === null ? null : new Date(dto.narcoticStartDate);
   return patch;
 }
 
@@ -326,6 +338,7 @@ export class EncounterService {
     private readonly currentMedicationService: CurrentMedicationService,
     private readonly patientRepository: PatientRepository,
     private readonly vitalSignRepository: VitalSignRepository,
+    private readonly narcoticCommitmentRepository: NarcoticCommitmentRepository,
   ) {}
 
   /**
@@ -1716,7 +1729,7 @@ export class EncounterService {
       }
       if (!active) {
         const created = await this.prescriptionRepository.createDraft(tx, tenantId, id, actorId);
-        active = { ...created, items: [], documents: [] };
+        active = { ...created, items: [], documents: [], narcoticCommitment: null };
       }
 
       const doseConfigs = await this.prescriptionRepository.findDrugDoseConfigs(tx, tenantId, realDrugIds);
@@ -1847,6 +1860,12 @@ export class EncounterService {
     dto: SavePrescriptionRequiredInfoRequest,
     meta: RequestMeta,
   ): Promise<PrescriptionResponse> {
+    if (dto.narcoticStartDate) {
+      const today = getVietnamDateString(new Date());
+      if (dto.narcoticStartDate < today || dto.narcoticStartDate > addDaysToDateString(today, NARCOTIC_START_MAX_DAYS_AHEAD)!) {
+        throw new BadRequestException(`Ngày bắt đầu đơn “N” phải từ hôm nay đến ${NARCOTIC_START_MAX_DAYS_AHEAD} ngày sau.`);
+      }
+    }
     const onHandByDrugId = await this.loadDraftOnHand(tenantId, branchId, id);
     const kindCtx = await this.loadKindContext(tenantId, actorId);
     const doseCtx = await this.loadDoseContext(tenantId, { encounterId: id });
@@ -2043,7 +2062,7 @@ export class EncounterService {
       const prescriptionNo = await this.businessCodeService.generate(tx, tenantId, actorId, 'PRESCRIPTION', signature.signedAt, { facilityCode: templateFacilityCode ?? undefined });
       // Chế độ "Chuẩn Bộ Y tế": tách theo loại đơn C/N/H/Y, mỗi loại một đơn pháp lý có mã chuẩn riêng (#242).
       if (kindCtx.standardMode && facilityCode !== null) {
-        const documents = await this.issuePrescriptionDocuments(tx, tenantId, actorId, active.id, active.items, kindCtx.mapping, facilityCode, null);
+        const documents = await this.issuePrescriptionDocuments(tx, tenantId, actorId, active.id, active.items, kindCtx.mapping, { type: 'NATIONAL', facilityCode, reuse: null });
         if (interopEnabled) {
           // Đơn ký lúc công tắc liên thông đang TẮT không tự xếp hàng khi bật lại (đã chốt, #242 bổ sung 5).
           for (const doc of documents) {
@@ -2058,9 +2077,12 @@ export class EncounterService {
             });
           }
         }
+      } else {
+        // Chưa bật mã chuẩn: Thông tư 26/2025 vẫn bắt buộc đơn “N”, “H” là tờ riêng. Không xếp hàng gửi cổng.
+        await this.issuePrescriptionDocuments(tx, tenantId, actorId, active.id, active.items, kindCtx.mapping, { type: 'INTERNAL', prescriptionNo });
       }
       await this.prescriptionRepository.snapshotPrintNames(tx, tenantId, actorId, active.items);
-      const count = await this.prescriptionRepository.sign(tx, tenantId, active.id, dto.version, actorId, signature.signedAt, signature.signedBy, prescriptionNo);
+      const count = await this.prescriptionRepository.sign(tx, tenantId, active.id, dto.version, actorId, signature.signedAt, signature.signedBy, prescriptionNo, this.narcoticStartAt(active, kindCtx.mapping, signature.signedAt));
       if (count === 0) {
         throw new ConcurrentModificationError();
       }
@@ -2192,7 +2214,10 @@ export class EncounterService {
         doctorAdvice: dto.doctorAdvice === undefined ? active.doctorAdvice : dto.doctorAdvice.trim() || null,
         ...pickLegalFields(active),
         ...toLegalFieldsPatch(dto),
+        // Các đợt giữ theo đơn gốc; đơn gốc chưa có thuốc “N” thì bắt đầu từ hôm nay (không dùng tới nếu bản mới cũng không có thuốc “N”).
+        narcoticStartDate: active.narcoticStartDate ?? new Date(getVietnamDateString(signature.signedAt)),
       });
+      await this.narcoticCommitmentRepository.copyToAmendment(tx, tenantId, active.id, created.id, actorId);
       const amendDoseConfigs = await this.prescriptionRepository.findDrugDoseConfigs(tx, tenantId, [...new Set(dto.items.map((i) => i.drugId).filter((v): v is string => v !== undefined))]);
       this.assertDrugsPrescribable(amendDoseConfigs);
       await this.prescriptionRepository.createItems(tx, tenantId, created.id, actorId, await this.toCreateItems(tx, tenantId, dto.items, amendDoseConfigs));
@@ -2203,10 +2228,10 @@ export class EncounterService {
       await this.prescriptionRepository.snapshotPrintNames(tx, tenantId, actorId, fresh.items);
       // Đơn gốc đã có mã chuẩn (ký lúc chế độ chuẩn bật): đơn pháp lý cùng loại GIỮ mã cũ, loại mới nhận mã mới, loại bị bỏ hết thì mã đó không dùng lại (#242).
       // Đơn gốc ký TRƯỚC ngày bật chế độ chuẩn (không có mã chuẩn) thì đính chính cũng không cấp mã chuẩn (không hồi tố).
-      if (active.documents.length > 0) {
+      if (active.documents.some((d) => d.isNational)) {
         await this.prescriptionRepository.supersedeDocuments(tx, tenantId, active.id, actorId);
         const reuse = new Map<string, string>(active.documents.map((d) => [d.kind, d.nationalCode]));
-        const reissued = await this.issuePrescriptionDocuments(tx, tenantId, actorId, created.id, fresh.items, kindCtx.mapping, facilityCode ?? active.documents[0]!.nationalCode.slice(0, 5), reuse);
+        const reissued = await this.issuePrescriptionDocuments(tx, tenantId, actorId, created.id, fresh.items, kindCtx.mapping, { type: 'NATIONAL', facilityCode: facilityCode ?? active.documents[0]!.nationalCode.slice(0, 5), reuse });
         // Hàng chờ gửi: đơn pháp lý giữ mã nhưng là dòng mới → trỏ sang đơn mới; đã gửi rồi thì thành "Đính chính, chưa gửi"; loại mới xuất hiện thì xếp hàng (nếu đang bật liên thông).
         await this.submissionRepository.syncAfterAmend(tx, tenantId, actorId, {
           branchId: existing.branchId,
@@ -2217,6 +2242,9 @@ export class EncounterService {
           signedAt: signature.signedAt,
           enqueueNew: interopEnabled,
         });
+      } else if (active.prescriptionNo !== null) {
+        await this.prescriptionRepository.supersedeDocuments(tx, tenantId, active.id, actorId);
+        await this.issuePrescriptionDocuments(tx, tenantId, actorId, created.id, fresh.items, kindCtx.mapping, { type: 'INTERNAL', prescriptionNo: active.prescriptionNo });
       }
 
       await writeAuditLog(tx, tenantId, {
@@ -2615,7 +2643,13 @@ export class EncounterService {
       termN: toTreatmentTerm(row.treatmentTermN),
       termH: toTreatmentTerm(row.treatmentTermH),
       licenseNo: kindCtx.signerLicenseNo,
-      narcotic: null,
+      narcotic: lines.some((l) => l.kind === 'N')
+        ? {
+            enabled: kindCtx.narcoticEnabled,
+            signerListed: await this.narcoticCommitmentRepository.isPrescriberListed(tx, tenantId, kindCtx.actorId),
+            hasCommitment: row.narcoticCommitment?.signedCopyReceived ?? false,
+          }
+        : null,
       lines,
     });
     const over30 = lines.some((l) => l.kind === 'C' && (l.durationDays ?? 0) > MAX_DAYS_DEFAULT);
@@ -2635,16 +2669,18 @@ export class EncounterService {
 
   /** Chế độ mã đơn chuẩn + bảng ánh xạ loại thuốc → loại đơn (#242) và số giấy phép hành nghề của người thao tác (TT 26/2025) — đọc TRƯỚC transaction chính. */
   private async loadKindContext(tenantId: string, actorId: string): Promise<PrescriptionKindContext> {
-    const [standardMode, mapping] = await Promise.all([
+    const [standardMode, mapping, narcoticEnabled] = await Promise.all([
       this.clinicConfigReader.getPrescriptionStandardMode(tenantId),
       this.clinicConfigReader.getPrescriptionKindMapping(tenantId),
+      this.clinicConfigReader.getNarcoticPrescriptionEnabled(tenantId),
     ]);
-    return { standardMode, mapping, signerLicenseNo: await this.doctorDirectory.getUserLicenseNo(tenantId, actorId) };
+    return { standardMode, mapping, actorId, narcoticEnabled, signerLicenseNo: await this.doctorDirectory.getUserLicenseNo(tenantId, actorId) };
   }
 
   /**
-   * Tách đơn theo loại C/N/H/Y và cấp mã chuẩn cho từng đơn pháp lý (#242). Chạy TRONG transaction ký/đính chính. `reuse` (đính chính): loại đã có đơn pháp lý ở bản gốc
+   * Tách đơn theo loại C/N/H/Y và cấp mã cho từng tờ (#242). Chạy TRONG transaction ký/đính chính. `reuse` (đính chính): loại đã có đơn pháp lý ở bản gốc
    * giữ nguyên mã cũ, loại chưa có mới sinh mã. Thứ tự cấp mã C, N, H, Y.
+   * Mã nội bộ (`INTERNAL`): chỉ tách khi có thuốc “N” hoặc “H”; thuốc còn lại, gồm cả cổ truyền, nằm chung tờ mang đúng mã đơn.
    */
   private async issuePrescriptionDocuments(
     tx: Prisma.TransactionClient,
@@ -2653,21 +2689,45 @@ export class EncounterService {
     prescriptionId: string,
     items: PrescriptionWithItems['items'],
     mapping: PrescriptionKindMapping,
-    facilityCode: string,
-    reuse: Map<string, string> | null,
+    coding: PrescriptionDocumentCoding,
   ): Promise<{ id: string; kind: PrescriptionKind; nationalCode: string }[]> {
     const issued: { id: string; kind: PrescriptionKind; nationalCode: string }[] = [];
-    const withKind = items.map((i) => ({
-      id: i.id,
-      kind: resolvePrescriptionKind({ isFreeText: i.drugId === null, controlType: i.controlType, isTraditional: i.isTraditional }, mapping),
-    }));
+    const withKind = items.map((i) => {
+      const kind = this.kindByMapping(i, mapping);
+      return { id: i.id, kind: coding.type === 'INTERNAL' && kind === 'Y' ? ('C' as const) : kind };
+    });
+    if (coding.type === 'INTERNAL' && !withKind.some((i) => i.kind === 'N' || i.kind === 'H')) return [];
     for (const group of groupByPrescriptionKind(withKind)) {
-      const nationalCode = reuse?.get(group.kind) ?? (await this.businessCodeService.generatePrescriptionNationalCode(tx, tenantId, actorId, facilityCode, group.kind));
-      const document = await this.prescriptionRepository.createDocument(tx, tenantId, prescriptionId, actorId, { kind: group.kind, nationalCode });
+      const nationalCode =
+        coding.type === 'INTERNAL'
+          ? group.kind === 'C' ? coding.prescriptionNo : `${coding.prescriptionNo}-${group.kind}`
+          : (coding.reuse?.get(group.kind) ?? (await this.businessCodeService.generatePrescriptionNationalCode(tx, tenantId, actorId, coding.facilityCode, group.kind)));
+      const document = await this.prescriptionRepository.createDocument(tx, tenantId, prescriptionId, actorId, { kind: group.kind, nationalCode, isNational: coding.type === 'NATIONAL' });
       await this.prescriptionRepository.assignItemsToDocument(tx, tenantId, group.items.map((i) => i.id), document.id, actorId);
       issued.push({ id: document.id, kind: group.kind, nationalCode });
     }
     return issued;
+  }
+
+  private kindByMapping(item: PrescriptionWithItems['items'][number], mapping: PrescriptionKindMapping): PrescriptionKind {
+    return resolvePrescriptionKind({ isFreeText: item.drugId === null, controlType: item.controlType, isTraditional: item.isTraditional }, mapping);
+  }
+
+  /** Ngày bắt đầu chốt lúc ký; `null` khi đơn không có thuốc “N”. */
+  private narcoticStartAt(row: PrescriptionWithItems, mapping: PrescriptionKindMapping, signedAt: Date): Date | null {
+    if (!row.items.some((i) => this.kindByMapping(i, mapping) === 'N')) return null;
+    return new Date(resolveNarcoticStartDate(row.narcoticStartDate?.toISOString().slice(0, 10) ?? null, getVietnamDateString(signedAt)));
+  }
+
+  /** Các đợt của đơn “N”. Đơn đã ký tính theo tờ “N” và ngày bắt đầu đã chốt; đơn nháp tính như thể ký hôm nay. */
+  private buildNarcoticCourses(row: PrescriptionWithItems, mapping: PrescriptionKindMapping): PrescriptionDto['narcoticCourses'] {
+    const signed = row.signedAt !== null;
+    const narcoticDocumentId = row.documents.find((d) => d.kind === 'N')?.id;
+    const items = row.items.filter((i) => (signed ? narcoticDocumentId !== undefined && i.documentId === narcoticDocumentId : this.kindByMapping(i, mapping) === 'N'));
+    const chosen = row.narcoticStartDate?.toISOString().slice(0, 10) ?? null;
+    const start = signed ? chosen : resolveNarcoticStartDate(chosen, getVietnamDateString(new Date()));
+    if (start === null) return [];
+    return planNarcoticCourses(start, items.map((i) => ({ itemId: i.id, quantity: i.quantity, durationDays: i.durationDays ?? 0 })));
   }
 
   private toPrescriptionResponse(
@@ -2684,7 +2744,7 @@ export class EncounterService {
       // Đã có đơn pháp lý: loại cố định theo đơn đã cấp mã. Còn nháp ở chế độ chuẩn: tính theo ánh xạ HIỆN TẠI. Còn lại (chế độ tắt, đơn cũ): không có loại.
       if (item.documentId !== null) return documentKindById.get(item.documentId) ?? null;
       if (kindCtx.standardMode && row.signedAt === null) {
-        return resolvePrescriptionKind({ isFreeText: item.drugId === null, controlType: item.controlType, isTraditional: item.isTraditional }, kindCtx.mapping);
+        return this.kindByMapping(item, kindCtx.mapping);
       }
       return null;
     };
@@ -2692,6 +2752,7 @@ export class EncounterService {
       id: d.id,
       kind: d.kind,
       nationalCode: d.nationalCode,
+      isNational: d.isNational,
       itemIds: row.items.filter((i) => i.documentId === d.id).map((i) => i.id),
     }));
     return {
@@ -2709,6 +2770,13 @@ export class EncounterService {
       stableConfirmed: row.stableConfirmed,
       treatmentTermN: toTreatmentTerm(row.treatmentTermN),
       treatmentTermH: toTreatmentTerm(row.treatmentTermH),
+      narcoticCourses: this.buildNarcoticCourses(row, kindCtx.mapping),
+      narcoticCommitment: row.narcoticCommitment && {
+        signerType: row.narcoticCommitment.signerType === 'REPRESENTATIVE' ? 'REPRESENTATIVE' : 'PATIENT',
+        signerName: row.narcoticCommitment.signerName,
+        signedDate: row.narcoticCommitment.signedDate.toISOString().slice(0, 10),
+        signedCopyReceived: row.narcoticCommitment.signedCopyReceived,
+      },
       doctorAdvice: row.doctorAdvice,
       prescriptionNo: row.prescriptionNo,
       signedAt: row.signedAt ? row.signedAt.toISOString() : null,

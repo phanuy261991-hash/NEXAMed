@@ -2,6 +2,14 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 26/12/2026 (phần 7) — Đơn thuốc “N”, “H” theo Thông tư 26/2025, Đợt 3 lát 2
+
+- Đơn có thuốc gây nghiện chỉ ký được khi công ty đã bật kê đơn “N”, người ký có trong danh sách và người bệnh đã ký cam kết. Màn lập cam kết và màn cấu hình ở lát 3, 4.
+- Đơn “N”, “H” in thành tờ riêng cả ở phòng khám chưa bật mã đơn chuẩn; mã tờ là mã đơn nội bộ thêm đuôi `-N`, `-H`, không gửi cổng liên thông.
+- Đơn “N” có danh sách đợt điều trị kèm ngày được lĩnh, chốt lúc ký. Đính chính giữ nguyên mã, đợt và cam kết.
+- Số giấy tờ của người cam kết lưu mã hoá, không vào nhật ký; mỗi lần xem có ghi nhật ký.
+- Migration `20261229100000_prescription_internal_documents`, chỉ thêm cột và nới ràng buộc.
+
 ## 26/12/2026 (phần 6) — Đơn thuốc “N”, “H” theo Thông tư 26/2025, Đợt 3 lát 1
 
 - Đơn “N” dài ngày chỉ ký được khi có chẩn đoán ung thư (C00 đến C97); bệnh khác tối đa 7 ngày.

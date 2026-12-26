@@ -166,6 +166,8 @@ const PRESCRIPTION_SPLIT_BLOCK_ENABLED_KEY = 'prescription_split_block_enabled';
 const prescriptionSplitBlockEnabledSchema = z.boolean();
 /** "Phiếu hướng dẫn dùng thuốc" (#351). */
 const MEDICATION_GUIDE_ENABLED_KEY = 'medication_guide_enabled';
+// “Được kê đơn N” (Thông tư 26/2025, Đợt 3) — tắt theo mặc định; migration 20261228100000 tự bật cho công ty đã từng kê.
+const NARCOTIC_PRESCRIPTION_ENABLED_KEY = 'narcotic_prescription_enabled';
 // "Kiểm soát liều khi kê đơn" (#334) — bật theo mặc định; "Chặn ký khi liều vi phạm" tắt theo mặc định.
 const PRESCRIPTION_DOSE_CONTROL_ENABLED_KEY = 'prescription_dose_control_enabled';
 const PRESCRIPTION_DOSE_BLOCK_ENABLED_KEY = 'prescription_dose_block_enabled';
@@ -574,6 +576,12 @@ export class ClinicSettingsRepository {
 
   upsertPrescriptionSplitBlockEnabled(tx: Prisma.TransactionClient, tenantId: string, actorId: string, value: boolean) {
     return this.upsert(tx, tenantId, actorId, PRESCRIPTION_SPLIT_BLOCK_ENABLED_KEY, value);
+  }
+
+  async getNarcoticPrescriptionEnabled(tx: Prisma.TransactionClient, tenantId: string): Promise<boolean> {
+    const setting = await tx.tenantSetting.findFirst({ where: { tenantId, key: NARCOTIC_PRESCRIPTION_ENABLED_KEY } });
+    const parsed = z.boolean().safeParse(setting?.valueJson);
+    return parsed.success && parsed.data;
   }
 
   async getMedicationGuideEnabled(tx: Prisma.TransactionClient, tenantId: string): Promise<boolean> {

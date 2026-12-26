@@ -17843,6 +17843,10 @@
                                           "CHILD_WEIGHT_MISSING",
                                           "CHILD_ESCORT_MISSING",
                                           "TREATMENT_TERM_MISSING",
+                                          "LONG_TERM_NOT_CANCER",
+                                          "NARCOTIC_DISABLED",
+                                          "NARCOTIC_PRESCRIBER_NOT_LISTED",
+                                          "NARCOTIC_COMMITMENT_MISSING",
                                           "STABLE_NOT_CONFIRMED",
                                           "DURATION_MISSING",
                                           "DURATION_EXCEEDED",
@@ -17958,6 +17962,89 @@
                                 null
                               ]
                             },
+                            "narcoticCourses": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "no": {
+                                    "type": "integer"
+                                  },
+                                  "from": {
+                                    "type": "string"
+                                  },
+                                  "to": {
+                                    "type": "string"
+                                  },
+                                  "days": {
+                                    "type": "integer"
+                                  },
+                                  "pickupFrom": {
+                                    "type": "string"
+                                  },
+                                  "pickupTo": {
+                                    "type": "string"
+                                  },
+                                  "lines": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "itemId": {
+                                          "type": "string"
+                                        },
+                                        "quantity": {
+                                          "type": "integer"
+                                        }
+                                      },
+                                      "required": [
+                                        "itemId",
+                                        "quantity"
+                                      ]
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "no",
+                                  "from",
+                                  "to",
+                                  "days",
+                                  "pickupFrom",
+                                  "pickupTo",
+                                  "lines"
+                                ]
+                              }
+                            },
+                            "narcoticCommitment": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "signerType": {
+                                  "type": "string",
+                                  "enum": [
+                                    "PATIENT",
+                                    "REPRESENTATIVE"
+                                  ]
+                                },
+                                "signerName": {
+                                  "type": "string"
+                                },
+                                "signedDate": {
+                                  "type": "string"
+                                },
+                                "signedCopyReceived": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "signerType",
+                                "signerName",
+                                "signedDate",
+                                "signedCopyReceived"
+                              ]
+                            },
                             "prescriptionNo": {
                               "type": [
                                 "string",
@@ -17988,6 +18075,9 @@
                                   "nationalCode": {
                                     "type": "string"
                                   },
+                                  "isNational": {
+                                    "type": "boolean"
+                                  },
                                   "itemIds": {
                                     "type": "array",
                                     "items": {
@@ -18000,6 +18090,7 @@
                                   "id",
                                   "kind",
                                   "nationalCode",
+                                  "isNational",
                                   "itemIds"
                                 ]
                               }
@@ -18054,6 +18145,8 @@
                             "stableConfirmed",
                             "treatmentTermN",
                             "treatmentTermH",
+                            "narcoticCourses",
+                            "narcoticCommitment",
                             "prescriptionNo",
                             "standardMode",
                             "documents",
@@ -22450,6 +22543,10 @@
                                       "CHILD_WEIGHT_MISSING",
                                       "CHILD_ESCORT_MISSING",
                                       "TREATMENT_TERM_MISSING",
+                                      "LONG_TERM_NOT_CANCER",
+                                      "NARCOTIC_DISABLED",
+                                      "NARCOTIC_PRESCRIBER_NOT_LISTED",
+                                      "NARCOTIC_COMMITMENT_MISSING",
                                       "STABLE_NOT_CONFIRMED",
                                       "DURATION_MISSING",
                                       "DURATION_EXCEEDED",
@@ -22565,6 +22662,89 @@
                             null
                           ]
                         },
+                        "narcoticCourses": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "no": {
+                                "type": "integer"
+                              },
+                              "from": {
+                                "type": "string"
+                              },
+                              "to": {
+                                "type": "string"
+                              },
+                              "days": {
+                                "type": "integer"
+                              },
+                              "pickupFrom": {
+                                "type": "string"
+                              },
+                              "pickupTo": {
+                                "type": "string"
+                              },
+                              "lines": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "itemId": {
+                                      "type": "string"
+                                    },
+                                    "quantity": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "itemId",
+                                    "quantity"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "no",
+                              "from",
+                              "to",
+                              "days",
+                              "pickupFrom",
+                              "pickupTo",
+                              "lines"
+                            ]
+                          }
+                        },
+                        "narcoticCommitment": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "signerType": {
+                              "type": "string",
+                              "enum": [
+                                "PATIENT",
+                                "REPRESENTATIVE"
+                              ]
+                            },
+                            "signerName": {
+                              "type": "string"
+                            },
+                            "signedDate": {
+                              "type": "string"
+                            },
+                            "signedCopyReceived": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "signerType",
+                            "signerName",
+                            "signedDate",
+                            "signedCopyReceived"
+                          ]
+                        },
                         "prescriptionNo": {
                           "type": [
                             "string",
@@ -22595,6 +22775,9 @@
                               "nationalCode": {
                                 "type": "string"
                               },
+                              "isNational": {
+                                "type": "boolean"
+                              },
                               "itemIds": {
                                 "type": "array",
                                 "items": {
@@ -22607,6 +22790,7 @@
                               "id",
                               "kind",
                               "nationalCode",
+                              "isNational",
                               "itemIds"
                             ]
                           }
@@ -22661,6 +22845,8 @@
                         "stableConfirmed",
                         "treatmentTermN",
                         "treatmentTermH",
+                        "narcoticCourses",
+                        "narcoticCommitment",
                         "prescriptionNo",
                         "standardMode",
                         "documents",
@@ -23527,6 +23713,10 @@
                                       "CHILD_WEIGHT_MISSING",
                                       "CHILD_ESCORT_MISSING",
                                       "TREATMENT_TERM_MISSING",
+                                      "LONG_TERM_NOT_CANCER",
+                                      "NARCOTIC_DISABLED",
+                                      "NARCOTIC_PRESCRIBER_NOT_LISTED",
+                                      "NARCOTIC_COMMITMENT_MISSING",
                                       "STABLE_NOT_CONFIRMED",
                                       "DURATION_MISSING",
                                       "DURATION_EXCEEDED",
@@ -23642,6 +23832,89 @@
                             null
                           ]
                         },
+                        "narcoticCourses": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "no": {
+                                "type": "integer"
+                              },
+                              "from": {
+                                "type": "string"
+                              },
+                              "to": {
+                                "type": "string"
+                              },
+                              "days": {
+                                "type": "integer"
+                              },
+                              "pickupFrom": {
+                                "type": "string"
+                              },
+                              "pickupTo": {
+                                "type": "string"
+                              },
+                              "lines": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "itemId": {
+                                      "type": "string"
+                                    },
+                                    "quantity": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "itemId",
+                                    "quantity"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "no",
+                              "from",
+                              "to",
+                              "days",
+                              "pickupFrom",
+                              "pickupTo",
+                              "lines"
+                            ]
+                          }
+                        },
+                        "narcoticCommitment": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "signerType": {
+                              "type": "string",
+                              "enum": [
+                                "PATIENT",
+                                "REPRESENTATIVE"
+                              ]
+                            },
+                            "signerName": {
+                              "type": "string"
+                            },
+                            "signedDate": {
+                              "type": "string"
+                            },
+                            "signedCopyReceived": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "signerType",
+                            "signerName",
+                            "signedDate",
+                            "signedCopyReceived"
+                          ]
+                        },
                         "prescriptionNo": {
                           "type": [
                             "string",
@@ -23672,6 +23945,9 @@
                               "nationalCode": {
                                 "type": "string"
                               },
+                              "isNational": {
+                                "type": "boolean"
+                              },
                               "itemIds": {
                                 "type": "array",
                                 "items": {
@@ -23684,6 +23960,7 @@
                               "id",
                               "kind",
                               "nationalCode",
+                              "isNational",
                               "itemIds"
                             ]
                           }
@@ -23738,6 +24015,8 @@
                         "stableConfirmed",
                         "treatmentTermN",
                         "treatmentTermH",
+                        "narcoticCourses",
+                        "narcoticCommitment",
                         "prescriptionNo",
                         "standardMode",
                         "documents",
@@ -24021,6 +24300,13 @@
                     "type": "integer",
                     "minimum": 500,
                     "maximum": 300000
+                  },
+                  "narcoticStartDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
                   }
                 }
               }
@@ -24587,6 +24873,10 @@
                                       "CHILD_WEIGHT_MISSING",
                                       "CHILD_ESCORT_MISSING",
                                       "TREATMENT_TERM_MISSING",
+                                      "LONG_TERM_NOT_CANCER",
+                                      "NARCOTIC_DISABLED",
+                                      "NARCOTIC_PRESCRIBER_NOT_LISTED",
+                                      "NARCOTIC_COMMITMENT_MISSING",
                                       "STABLE_NOT_CONFIRMED",
                                       "DURATION_MISSING",
                                       "DURATION_EXCEEDED",
@@ -24702,6 +24992,89 @@
                             null
                           ]
                         },
+                        "narcoticCourses": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "no": {
+                                "type": "integer"
+                              },
+                              "from": {
+                                "type": "string"
+                              },
+                              "to": {
+                                "type": "string"
+                              },
+                              "days": {
+                                "type": "integer"
+                              },
+                              "pickupFrom": {
+                                "type": "string"
+                              },
+                              "pickupTo": {
+                                "type": "string"
+                              },
+                              "lines": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "itemId": {
+                                      "type": "string"
+                                    },
+                                    "quantity": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "itemId",
+                                    "quantity"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "no",
+                              "from",
+                              "to",
+                              "days",
+                              "pickupFrom",
+                              "pickupTo",
+                              "lines"
+                            ]
+                          }
+                        },
+                        "narcoticCommitment": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "signerType": {
+                              "type": "string",
+                              "enum": [
+                                "PATIENT",
+                                "REPRESENTATIVE"
+                              ]
+                            },
+                            "signerName": {
+                              "type": "string"
+                            },
+                            "signedDate": {
+                              "type": "string"
+                            },
+                            "signedCopyReceived": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "signerType",
+                            "signerName",
+                            "signedDate",
+                            "signedCopyReceived"
+                          ]
+                        },
                         "prescriptionNo": {
                           "type": [
                             "string",
@@ -24732,6 +25105,9 @@
                               "nationalCode": {
                                 "type": "string"
                               },
+                              "isNational": {
+                                "type": "boolean"
+                              },
                               "itemIds": {
                                 "type": "array",
                                 "items": {
@@ -24744,6 +25120,7 @@
                               "id",
                               "kind",
                               "nationalCode",
+                              "isNational",
                               "itemIds"
                             ]
                           }
@@ -24798,6 +25175,8 @@
                         "stableConfirmed",
                         "treatmentTermN",
                         "treatmentTermH",
+                        "narcoticCourses",
+                        "narcoticCommitment",
                         "prescriptionNo",
                         "standardMode",
                         "documents",
@@ -25876,6 +26255,10 @@
                                       "CHILD_WEIGHT_MISSING",
                                       "CHILD_ESCORT_MISSING",
                                       "TREATMENT_TERM_MISSING",
+                                      "LONG_TERM_NOT_CANCER",
+                                      "NARCOTIC_DISABLED",
+                                      "NARCOTIC_PRESCRIBER_NOT_LISTED",
+                                      "NARCOTIC_COMMITMENT_MISSING",
                                       "STABLE_NOT_CONFIRMED",
                                       "DURATION_MISSING",
                                       "DURATION_EXCEEDED",
@@ -25991,6 +26374,89 @@
                             null
                           ]
                         },
+                        "narcoticCourses": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "no": {
+                                "type": "integer"
+                              },
+                              "from": {
+                                "type": "string"
+                              },
+                              "to": {
+                                "type": "string"
+                              },
+                              "days": {
+                                "type": "integer"
+                              },
+                              "pickupFrom": {
+                                "type": "string"
+                              },
+                              "pickupTo": {
+                                "type": "string"
+                              },
+                              "lines": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "itemId": {
+                                      "type": "string"
+                                    },
+                                    "quantity": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "itemId",
+                                    "quantity"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "no",
+                              "from",
+                              "to",
+                              "days",
+                              "pickupFrom",
+                              "pickupTo",
+                              "lines"
+                            ]
+                          }
+                        },
+                        "narcoticCommitment": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "signerType": {
+                              "type": "string",
+                              "enum": [
+                                "PATIENT",
+                                "REPRESENTATIVE"
+                              ]
+                            },
+                            "signerName": {
+                              "type": "string"
+                            },
+                            "signedDate": {
+                              "type": "string"
+                            },
+                            "signedCopyReceived": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "signerType",
+                            "signerName",
+                            "signedDate",
+                            "signedCopyReceived"
+                          ]
+                        },
                         "prescriptionNo": {
                           "type": [
                             "string",
@@ -26021,6 +26487,9 @@
                               "nationalCode": {
                                 "type": "string"
                               },
+                              "isNational": {
+                                "type": "boolean"
+                              },
                               "itemIds": {
                                 "type": "array",
                                 "items": {
@@ -26033,6 +26502,7 @@
                               "id",
                               "kind",
                               "nationalCode",
+                              "isNational",
                               "itemIds"
                             ]
                           }
@@ -26087,6 +26557,8 @@
                         "stableConfirmed",
                         "treatmentTermN",
                         "treatmentTermH",
+                        "narcoticCourses",
+                        "narcoticCommitment",
                         "prescriptionNo",
                         "standardMode",
                         "documents",
@@ -26851,6 +27323,10 @@
                                       "CHILD_WEIGHT_MISSING",
                                       "CHILD_ESCORT_MISSING",
                                       "TREATMENT_TERM_MISSING",
+                                      "LONG_TERM_NOT_CANCER",
+                                      "NARCOTIC_DISABLED",
+                                      "NARCOTIC_PRESCRIBER_NOT_LISTED",
+                                      "NARCOTIC_COMMITMENT_MISSING",
                                       "STABLE_NOT_CONFIRMED",
                                       "DURATION_MISSING",
                                       "DURATION_EXCEEDED",
@@ -26966,6 +27442,89 @@
                             null
                           ]
                         },
+                        "narcoticCourses": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "no": {
+                                "type": "integer"
+                              },
+                              "from": {
+                                "type": "string"
+                              },
+                              "to": {
+                                "type": "string"
+                              },
+                              "days": {
+                                "type": "integer"
+                              },
+                              "pickupFrom": {
+                                "type": "string"
+                              },
+                              "pickupTo": {
+                                "type": "string"
+                              },
+                              "lines": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "itemId": {
+                                      "type": "string"
+                                    },
+                                    "quantity": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "itemId",
+                                    "quantity"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "no",
+                              "from",
+                              "to",
+                              "days",
+                              "pickupFrom",
+                              "pickupTo",
+                              "lines"
+                            ]
+                          }
+                        },
+                        "narcoticCommitment": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "signerType": {
+                              "type": "string",
+                              "enum": [
+                                "PATIENT",
+                                "REPRESENTATIVE"
+                              ]
+                            },
+                            "signerName": {
+                              "type": "string"
+                            },
+                            "signedDate": {
+                              "type": "string"
+                            },
+                            "signedCopyReceived": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "signerType",
+                            "signerName",
+                            "signedDate",
+                            "signedCopyReceived"
+                          ]
+                        },
                         "prescriptionNo": {
                           "type": [
                             "string",
@@ -26996,6 +27555,9 @@
                               "nationalCode": {
                                 "type": "string"
                               },
+                              "isNational": {
+                                "type": "boolean"
+                              },
                               "itemIds": {
                                 "type": "array",
                                 "items": {
@@ -27008,6 +27570,7 @@
                               "id",
                               "kind",
                               "nationalCode",
+                              "isNational",
                               "itemIds"
                             ]
                           }
@@ -27062,6 +27625,8 @@
                         "stableConfirmed",
                         "treatmentTermN",
                         "treatmentTermH",
+                        "narcoticCourses",
+                        "narcoticCommitment",
                         "prescriptionNo",
                         "standardMode",
                         "documents",
@@ -27908,6 +28473,10 @@
                                       "CHILD_WEIGHT_MISSING",
                                       "CHILD_ESCORT_MISSING",
                                       "TREATMENT_TERM_MISSING",
+                                      "LONG_TERM_NOT_CANCER",
+                                      "NARCOTIC_DISABLED",
+                                      "NARCOTIC_PRESCRIBER_NOT_LISTED",
+                                      "NARCOTIC_COMMITMENT_MISSING",
                                       "STABLE_NOT_CONFIRMED",
                                       "DURATION_MISSING",
                                       "DURATION_EXCEEDED",
@@ -28023,6 +28592,89 @@
                             null
                           ]
                         },
+                        "narcoticCourses": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "no": {
+                                "type": "integer"
+                              },
+                              "from": {
+                                "type": "string"
+                              },
+                              "to": {
+                                "type": "string"
+                              },
+                              "days": {
+                                "type": "integer"
+                              },
+                              "pickupFrom": {
+                                "type": "string"
+                              },
+                              "pickupTo": {
+                                "type": "string"
+                              },
+                              "lines": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "itemId": {
+                                      "type": "string"
+                                    },
+                                    "quantity": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "itemId",
+                                    "quantity"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "no",
+                              "from",
+                              "to",
+                              "days",
+                              "pickupFrom",
+                              "pickupTo",
+                              "lines"
+                            ]
+                          }
+                        },
+                        "narcoticCommitment": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "signerType": {
+                              "type": "string",
+                              "enum": [
+                                "PATIENT",
+                                "REPRESENTATIVE"
+                              ]
+                            },
+                            "signerName": {
+                              "type": "string"
+                            },
+                            "signedDate": {
+                              "type": "string"
+                            },
+                            "signedCopyReceived": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "signerType",
+                            "signerName",
+                            "signedDate",
+                            "signedCopyReceived"
+                          ]
+                        },
                         "prescriptionNo": {
                           "type": [
                             "string",
@@ -28053,6 +28705,9 @@
                               "nationalCode": {
                                 "type": "string"
                               },
+                              "isNational": {
+                                "type": "boolean"
+                              },
                               "itemIds": {
                                 "type": "array",
                                 "items": {
@@ -28065,6 +28720,7 @@
                               "id",
                               "kind",
                               "nationalCode",
+                              "isNational",
                               "itemIds"
                             ]
                           }
@@ -28119,6 +28775,8 @@
                         "stableConfirmed",
                         "treatmentTermN",
                         "treatmentTermH",
+                        "narcoticCourses",
+                        "narcoticCommitment",
                         "prescriptionNo",
                         "standardMode",
                         "documents",

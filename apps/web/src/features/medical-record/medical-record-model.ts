@@ -303,7 +303,7 @@ export function buildMedicalRecordView(input: {
       .map((d) => ({ code: d.icd10Code, name: d.icd10Name, primary: d.type === 'PRIMARY' })),
     directions: (plan?.directions ?? []).map((d) => TREATMENT_DIRECTION_LABEL[d]),
     followUp: followUpDate ? `${vietnameseWeekdayLabel(followUpDate)}, ${formatDateStringVi(followUpDate)}` : null,
-    nationalCodes: (detail.prescription?.documents ?? []).map((d) => d.nationalCode),
+    nationalCodes: (detail.prescription?.documents ?? []).filter((d) => d.isNational).map((d) => d.nationalCode),
     prescription: detail.prescription,
     cls: paraclinical,
     declined,

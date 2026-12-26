@@ -122,7 +122,7 @@ Chốt cho Đợt 3 (26/12/2026, mockup **đã duyệt**: https://claude.ai/arti
 Chi nhánh: công tắc, danh sách người được kê chung cả công ty; đợt điều trị, cam kết theo đơn nên theo chi nhánh của lượt khám; phiếu phát theo kho; sổ nhận lại có `branch_id`.
 
 - [x] **Lát 1, dữ liệu và luật kiểm** (26/12/2026): chia đợt, ngày được lĩnh, số lượng từng đợt ở `packages/core/src/prescription/narcotic-course.ts`; bốn mã lỗi mới, trong đó luật “Dài ngày chỉ cho ung thư” đã áp dụng ngay, ba điều kiện còn lại (bật đơn N, danh sách, cam kết) nối vào bước ký ở lát 2. Migration `20261228100000_prescription_tt26_narcotic` (ERD v2.29). **Không có bảng đợt điều trị**: chỉ lưu ngày bắt đầu trên đơn, đợt luôn tính lại từ đó.
-- [ ] **Lát 2, ký và đính chính**: tách tờ N, H kể cả khi chưa bật mã chuẩn, mã tờ là mã đơn nội bộ kèm đuôi `-N`, `-H`; các tờ này không vào hàng chờ liên thông. Cam kết và đợt bất biến sau khi ký; đính chính chép sang bản mới.
+- [x] **Lát 2, ký và đính chính** (26/12/2026): bước ký kiểm đủ ba điều kiện của đơn “N” (đã bật, có trong danh sách, có cam kết đã nhận bản ký). Tách tờ “N”, “H” kể cả khi chưa bật mã chuẩn, mã tờ là mã đơn nội bộ kèm đuôi `-N`, `-H`, không vào hàng chờ liên thông. API cam kết `GET`/`PUT /encounters/:id/prescription/narcotic-commitment`. Ngày bắt đầu đặt được từ hôm nay đến 5 ngày sau, chốt lúc ký. Đính chính giữ mã, đợt và cam kết. **Chưa đóng gói giao khách trước khi xong lát 4**: đơn “N” đã bị chặn khi thiếu điều kiện mà chưa có màn để lập cam kết (lát 3), bật công tắc (lát 4).
 - [ ] **Lát 3, màn kê đơn và bản in** (mockup 1 đến 6): đợt, cam kết, 3 liên.
 - [ ] **Lát 4, cấu hình** (mockup 7, 8): công tắc, danh sách, in chữ ký mẫu.
 - [ ] **Lát 5, quầy thuốc** (mockup 9): phát theo đợt, người nhận, lý do phát ngoài ngày.

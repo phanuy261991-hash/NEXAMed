@@ -196,7 +196,7 @@ Trong màn khám, mục Kê đơn thuốc
 | KD-06 | Cảnh báo tương tác thuốc | Tính cả thuốc đang dùng, có thể chặn ký | Công tắc |
 | KD-07 | Kiểm soát liều | Theo cân nặng, tuổi, liều tối đa, có thể chặn ký | Công tắc |
 | KD-08 | Ký, in, sửa đơn đã ký | In mã vạch, sửa đơn phải tạo bản mới | |
-| KD-09 | Mã đơn chuẩn Bộ Y tế | Tự tách đơn thường, gây nghiện, hướng thần, Đông y | Cần khai mã cơ sở |
+| KD-09 | Mã đơn chuẩn Bộ Y tế | Tự tách đơn thường, gây nghiện, hướng thần, Đông y; chưa bật mã chuẩn thì vẫn tách riêng tờ gây nghiện, hướng thần | Cần khai mã cơ sở |
 | KD-10 | Liên thông đơn thuốc | Gửi đơn lên cổng, gửi lại khi lỗi. Theo dõi ở menu Liên thông › Đơn thuốc (`/prescription-interop/submissions`). Mới thử với cổng giả lập, chưa thử cổng thật | Cần khai tài khoản liên thông |
 | KD-11 | Phiếu hướng dẫn dùng thuốc | In phiếu chữ lớn cho người nhà: từng thuốc uống buổi nào, bao nhiêu, mấy ngày, thuốc nào chỉ dùng khi cần. In ở màn khám sau khi ký đơn hoặc ở quầy sau khi phát thuốc | Công tắc |
 | KD-12 | Kiểm đơn theo Thông tư 26/2025 | Khoá ký khi thiếu nơi cư trú, cân nặng hoặc người đưa trẻ dưới 72 tháng, số ngày dùng, đường dùng, thời điểm dùng; khi vượt số ngày cho phép. Bổ sung ngay trong màn kê đơn | |
@@ -473,6 +473,6 @@ Các văn bản của Bộ Y tế mà phần mềm đang theo, và phần còn t
 | Thông tư 32/2023/TT-BYT, mẫu hồ sơ bệnh án | Bệnh án ngoại trú đúng mẫu MS 15/BV-01 (Phụ lục XXVIII) | Các mẫu ngoại trú Răng Hàm Mặt, Y học cổ truyền, Phục hồi chức năng |
 | Thông tư 13/2025/TT-BYT, bệnh án điện tử | Bệnh án đã ký không sửa đè được, sửa phải tạo bản mới có lý do, mọi thay đổi có lưu vết | Chưa có chữ ký điện tử có chứng thư (mốc 31/12/2026) |
 | Thông tư 10/2024/TT-BYT, tiêm chủng bắt buộc | Nạp sẵn 16 vắc-xin trẻ em và lịch mũi | Chưa nạp vắc-xin uốn ván cho phụ nữ có thai |
-| Thông tư 20/2017/TT-BYT, thuốc kiểm soát đặc biệt | Phân loại thuốc gây nghiện, hướng thần, tiền chất, thuốc độc; tách đơn theo loại khi bật mã đơn chuẩn | Chưa có mẫu báo cáo gửi cơ quan quản lý |
+| Thông tư 20/2017/TT-BYT, thuốc kiểm soát đặc biệt | Phân loại thuốc gây nghiện, hướng thần, tiền chất, thuốc độc; tờ gây nghiện, hướng thần luôn tách riêng khi ký | Chưa có mẫu báo cáo gửi cơ quan quản lý |
 
 Mã bệnh dùng danh mục ICD-10 của Bộ Y tế, không cho nhập mã tự do.

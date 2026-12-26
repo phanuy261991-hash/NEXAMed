@@ -831,6 +831,10 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
     return this.unitOfWork.runInTenantScope(tenantId, (tx) => this.clinicSettingsRepository.getPrescriptionSplitBlockEnabled(tx, tenantId));
   }
 
+  getNarcoticPrescriptionEnabled(tenantId: string): Promise<boolean> {
+    return this.unitOfWork.runInTenantScope(tenantId, (tx) => this.clinicSettingsRepository.getNarcoticPrescriptionEnabled(tx, tenantId));
+  }
+
   getPrescriptionStockBlockEnabled(tenantId: string): ReturnType<ClinicConfigReaderPort['getPrescriptionStockBlockEnabled']> {
     return this.unitOfWork.runInTenantScope(tenantId, (tx) => this.clinicSettingsRepository.getPrescriptionStockBlockEnabled(tx, tenantId));
   }

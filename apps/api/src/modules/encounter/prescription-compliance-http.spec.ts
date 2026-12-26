@@ -9,6 +9,7 @@ import * as argon2 from 'argon2';
 import { AppModule } from '../../app.module';
 import { ResponseInterceptor } from '../../common/response.interceptor';
 import { DomainExceptionFilter } from '../../common/domain-exception.filter';
+import { addNarcoticCommitment, allowNarcoticPrescribing } from '../../testing/narcotic-fixture';
 import { createTwoTenantFixture, getDefaultBranchId, SYSTEM_TEST_ACTOR, type TwoTenantFixture } from '../../testing/tenant-fixture';
 import { seedPermissionCatalog } from '../../infrastructure/persistence/seed-permissions';
 import { seedDefaultRolesForTenant } from '../../infrastructure/persistence/seed-tenant-roles';
@@ -100,6 +101,7 @@ describe('HTTP e2e — Kiểm đơn theo Thông tư 26/2025', () => {
     receptionistToken = (await createUser(tenantId, 'receptionist')).token;
     doctorBToken = (await createUser(fixture.tenantB.id, 'doctor')).token;
     adultDrug = await createDrug('Amlodipin 5mg');
+    await allowNarcoticPrescribing(privileged, tenantId, [doctorId]);
     narcoticDrug = await createDrug('Morphin 10mg', { controlType: 'NARCOTIC' });
     psychoDrug = await createDrug('Diazepam 5mg', { controlType: 'PSYCHOTROPIC' });
     herbalDrug = await createDrug('Cao Actiso', { isTraditional: true });
@@ -200,6 +202,8 @@ describe('HTTP e2e — Kiểm đơn theo Thông tư 26/2025', () => {
 
   it('đơn N, H: chưa chọn thì chưa ký được; cấp tính tối đa 7 và 10 ngày; đơn Y không giới hạn', async () => {
     const { encounterId } = await prepare({ address: ADDRESS, icd10: 'C34.9' });
+    await save(encounterId, [line(narcoticDrug, 10), line(psychoDrug, 10), line(herbalDrug, 45)]);
+    await addNarcoticCommitment(privileged, tenantId, encounterId);
     const draft = await save(encounterId, [line(narcoticDrug, 10), line(psychoDrug, 10), line(herbalDrug, 45)]);
     expect(draft.compliance.termKinds).toEqual(['N', 'H']);
     expect(blockingCodes(draft.compliance.issues)).toEqual(['TREATMENT_TERM_MISSING', 'TREATMENT_TERM_MISSING']);
@@ -213,6 +217,7 @@ describe('HTTP e2e — Kiểm đơn theo Thông tư 26/2025', () => {
   it('đơn N dài ngày cho bệnh không phải ung thư: ký bị chặn, đổi sang cấp tính thì ký được', async () => {
     const { encounterId } = await prepare({ address: ADDRESS });
     await save(encounterId, [line(narcoticDrug, 7)]);
+    await addNarcoticCommitment(privileged, tenantId, encounterId);
     const long = await info(encounterId, { treatmentTermN: 'LONG_TERM' });
     expect(blockingCodes(long.body.data.compliance.issues)).toEqual(['LONG_TERM_NOT_CANCER']);
     const blocked = await sign(encounterId, long.body.data.version);

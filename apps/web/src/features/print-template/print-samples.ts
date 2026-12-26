@@ -80,7 +80,7 @@ export function buildSamplePrescriptionVariant(variant: SamplePrescriptionVarian
     ...(variant === 'CHILD' ? { doseMorning: 5, doseEvening: 5, doseUnitName: 'ml', dosePerBaseUnit: 60, durationDays: 7 } : {}),
     ...(variant === 'N' ? { durationDays: 3 } : {}),
   });
-  const documents: PrescriptionDocument[] = [{ id: ID(902), kind, nationalCode: `${SAMPLE_CODE_PREFIX}0000001-${kind}`, itemIds: [item.id] }];
+  const documents: PrescriptionDocument[] = [{ id: ID(902), kind, nationalCode: `${SAMPLE_CODE_PREFIX}0000001-${kind}`, isNational: true, itemIds: [item.id] }];
   const adult: PrescriptionPrintInfo = {
     patientCode: 'BN2610000148',
     nationalId: '079187001234',

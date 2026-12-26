@@ -464,7 +464,9 @@ Bảng đối chiếu, kế hoạch 4 đợt: `docs/product/prescription-tt26-pl
 - **Không lưu bảng đợt điều trị**: chỉ lưu ngày bắt đầu, đợt luôn tính lại, để đợt không lệch với số ngày trên đơn.
 - **Số lượng từng đợt làm tròn lên theo luỹ kế**: không đợt nào thiếu thuốc, tổng đúng bằng số lượng trên đơn.
 - **Ung thư** là mã C00 đến C97; u tại chỗ (D00 đến D09) không tính.
-- **Cam kết bất biến khi đơn đã ký**, trừ bản chụp đính kèm.
+- **Cam kết bất biến khi đơn đã ký**, trừ bản chụp đính kèm. Đơn đã ký mà chưa có cam kết (ký trước khi có chức năng, hoặc sắp thêm thuốc gây nghiện khi đính chính) được lập một lần.
+- **Mã nội bộ chỉ tách tờ khi có thuốc “N” hoặc “H”**; thuốc còn lại, gồm cả cổ truyền, nằm chung tờ mang đúng mã đơn.
+- **Ngày bắt đầu đã qua thì tính lại từ ngày ký**, vì đơn nháp có thể để qua ngày.
 
 ## 357 — Phạm vi gói Sản phụ khoa (26/12/2026, chủ dự án chốt 8 câu)
 

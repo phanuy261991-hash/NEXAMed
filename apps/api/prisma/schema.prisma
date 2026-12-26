@@ -6157,6 +6157,8 @@ model PrescriptionDocument {
   prescriptionId String @map("prescription_id") @db.Uuid
   kind           String
   nationalCode   String @map("national_code")
+  // false = tờ "N"/"H" (và phần còn lại) của phòng khám chưa bật mã chuẩn: national_code là mã đơn nội bộ, không gửi cổng liên thông.
+  isNational     Boolean @default(true) @map("is_national")
 
   // 8 cột bắt buộc
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)

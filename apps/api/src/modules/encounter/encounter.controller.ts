@@ -22,6 +22,7 @@ import {
   saveDiagnosesRequestSchema,
   saveEncounterInteropInfoRequestSchema,
   savePrescriptionItemsRequestSchema,
+  saveNarcoticCommitmentRequestSchema,
   savePrescriptionRequiredInfoRequestSchema,
   signPrescriptionRequestSchema,
   startConsultationRequestSchema,
@@ -34,6 +35,7 @@ import { requireBranchId } from '../../common/branch-context';
 import { DiagnosisSuggestionService } from './diagnosis-suggestion.service';
 import { EncounterInteropInfoService } from './encounter-interop-info.service';
 import { EncounterService } from './encounter.service';
+import { NarcoticCommitmentService } from './narcotic-commitment.service';
 
 /** Transition endpoints của lượt khám (Sprint 3) — tạo encounter (check-in) thuộc `reception.controller.ts`, không phải đây. */
 @Controller('encounters')
@@ -43,6 +45,7 @@ export class EncounterController {
     private readonly encounterService: EncounterService,
     private readonly diagnosisSuggestionService: DiagnosisSuggestionService,
     private readonly interopInfoService: EncounterInteropInfoService,
+    private readonly narcoticCommitmentService: NarcoticCommitmentService,
   ) {}
 
   /**
@@ -322,6 +325,24 @@ export class EncounterController {
     const dto = savePrescriptionRequiredInfoRequestSchema.parse(body);
     const { userId, tenantId } = req.user!;
     return this.encounterService.savePrescriptionRequiredInfo(tenantId, requireBranchId(req.user!), userId, req.dataScope!, id, dto, extractRequestMeta(req));
+  }
+
+  /** Cam kết sử dụng thuốc gây nghiện của đơn “N” (TT 26/2025). Trả ĐỦ số giấy tờ để in bản cam kết nên cần quyền kê đơn, không chỉ quyền xem. */
+  @Get(':id/prescription/narcotic-commitment')
+  @RequirePermission('prescription', 'create', { entityIdParam: 'id' })
+  @AuditView('encounter')
+  @UseInterceptors(AuditViewInterceptor)
+  async getNarcoticCommitment(@Param('id') id: string, @Req() req: Request) {
+    const { userId, tenantId } = req.user!;
+    return this.narcoticCommitmentService.get(tenantId, requireBranchId(req.user!), userId, req.dataScope!, id);
+  }
+
+  @Put(':id/prescription/narcotic-commitment')
+  @RequirePermission('prescription', 'create', { entityIdParam: 'id' })
+  async saveNarcoticCommitment(@Param('id') id: string, @Body() body: unknown, @Req() req: Request) {
+    const dto = saveNarcoticCommitmentRequestSchema.parse(body);
+    const { userId, tenantId } = req.user!;
+    return this.narcoticCommitmentService.save(tenantId, requireBranchId(req.user!), userId, req.dataScope!, id, dto, extractRequestMeta(req));
   }
 
   /** "Sao chép đơn thuốc lần khám trước" (docs/DECISIONS.md #196) — đơn ĐÃ KÝ gần nhất của cùng bệnh

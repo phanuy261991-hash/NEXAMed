@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Prescription, PrescriptionDocument, Prisma } from '@prisma/client';
+import type { NarcoticCommitment, Prescription, PrescriptionDocument, Prisma } from '@prisma/client';
 import { prescriptionDrugName, prescriptionRouteName } from '@nexamed/core';
 import type { DoseMode, DrugControlType, UsageTiming } from '@nexamed/shared';
 
@@ -63,18 +63,25 @@ export interface PrescriptionLegalFields {
   stableConfirmed: boolean;
   treatmentTermN: string | null;
   treatmentTermH: string | null;
+  narcoticStartDate: Date | null;
 }
+
+/** Phần cam kết của đơn “N” đi kèm đơn thuốc; số giấy tờ chỉ đọc ở `NarcoticCommitmentService`. */
+export type PrescriptionCommitmentRow = Pick<NarcoticCommitment, 'signerType' | 'signerName' | 'signedDate' | 'signedCopyReceived'>;
 
 /** Đơn thuốc pháp lý đang hiệu lực (mã chuẩn Bộ Y tế, #242) — thứ tự C, N, H, Y theo thời điểm tạo. */
 export interface PrescriptionDocumentRow {
   id: string;
   kind: 'C' | 'N' | 'H' | 'Y';
   nationalCode: string;
+  /** `false` = mã nội bộ của phòng khám chưa bật mã chuẩn. */
+  isNational: boolean;
 }
 
 export interface PrescriptionWithItems extends Prescription {
   items: PrescriptionItemWithDrug[];
   documents: PrescriptionDocumentRow[];
+  narcoticCommitment: PrescriptionCommitmentRow | null;
 }
 
 interface RawItemWithDrug {
@@ -114,10 +121,11 @@ interface RawItemWithDrug {
 interface RawPrescriptionWithItems extends Prescription {
   items: RawItemWithDrug[];
   documents: PrescriptionDocument[];
+  narcoticCommitments: PrescriptionCommitmentRow[];
 }
 
 function mapDocuments(rows: PrescriptionDocument[]): PrescriptionDocumentRow[] {
-  return rows.map((d) => ({ id: d.id, kind: d.kind as PrescriptionDocumentRow['kind'], nationalCode: d.nationalCode }));
+  return rows.map((d) => ({ id: d.id, kind: d.kind as PrescriptionDocumentRow['kind'], nationalCode: d.nationalCode, isNational: d.isNational }));
 }
 
 /** Dựng `PrescriptionWithItems` từ dòng thô (items + documents) — dùng chung mọi hàm đọc. */
@@ -163,7 +171,7 @@ export function composeDrugNames(
 }
 
 function toPrescriptionWithItems(row: RawPrescriptionWithItems, catalog: IngredientCatalog): PrescriptionWithItems {
-  return { ...row, items: mapItems(row.items, catalog, row.signedAt !== null), documents: mapDocuments(row.documents) };
+  return { ...row, items: mapItems(row.items, catalog, row.signedAt !== null), documents: mapDocuments(row.documents), narcoticCommitment: row.narcoticCommitments[0] ?? null };
 }
 
 function mapItems(rows: RawItemWithDrug[], catalog: IngredientCatalog, signed: boolean): PrescriptionItemWithDrug[] {
@@ -233,6 +241,7 @@ const ITEMS_INCLUDE = {
 
 /** Đơn pháp lý đang hiệu lực kèm đơn thuốc (#242). */
 const DOCUMENTS_INCLUDE = { where: { deletedAt: null as null }, orderBy: { createdAt: 'asc' as const } };
+const COMMITMENT_INCLUDE = { where: { deletedAt: null as null }, take: 1, select: { signerType: true, signerName: true, signedDate: true, signedCopyReceived: true } };
 
 /** Danh mục hoạt chất + đơn vị hàm lượng của MỌI thuốc vừa đọc, đọc một lần cho cả lô. */
 export async function loadIngredientCatalog(tx: Prisma.TransactionClient, tenantId: string, drugs: (Pick<DrugNameSource, 'ingredients'> | null)[]): Promise<IngredientCatalog> {
@@ -362,7 +371,7 @@ export class PrescriptionRepository {
   async findActiveForEncounter(tx: Prisma.TransactionClient, tenantId: string, encounterId: string): Promise<PrescriptionWithItems | null> {
     const row = (await tx.prescription.findFirst({
       where: { tenantId, encounterId, deletedAt: null },
-      include: { items: ITEMS_INCLUDE, documents: DOCUMENTS_INCLUDE },
+      include: { items: ITEMS_INCLUDE, documents: DOCUMENTS_INCLUDE, narcoticCommitments: COMMITMENT_INCLUDE },
     })) as RawPrescriptionWithItems | null;
     if (!row) return null;
     return toPrescriptionWithItems(row, await loadIngredientCatalog(tx, tenantId, row.items.map((i) => i.drug)));
@@ -374,7 +383,7 @@ export class PrescriptionRepository {
     if (encounterIds.length === 0) return new Map();
     const rows = (await tx.prescription.findMany({
       where: { tenantId, encounterId: { in: encounterIds }, deletedAt: null },
-      include: { items: ITEMS_INCLUDE, documents: DOCUMENTS_INCLUDE },
+      include: { items: ITEMS_INCLUDE, documents: DOCUMENTS_INCLUDE, narcoticCommitments: COMMITMENT_INCLUDE },
     })) as RawPrescriptionWithItems[];
     const catalog = await loadIngredientCatalog(tx, tenantId, rows.flatMap((r) => r.items.map((i) => i.drug)));
     const result = new Map<string, PrescriptionWithItems>();
@@ -387,7 +396,7 @@ export class PrescriptionRepository {
   async findById(tx: Prisma.TransactionClient, tenantId: string, id: string): Promise<PrescriptionWithItems | null> {
     const row = (await tx.prescription.findFirst({
       where: { tenantId, id, deletedAt: null },
-      include: { items: ITEMS_INCLUDE, documents: DOCUMENTS_INCLUDE },
+      include: { items: ITEMS_INCLUDE, documents: DOCUMENTS_INCLUDE, narcoticCommitments: COMMITMENT_INCLUDE },
     })) as RawPrescriptionWithItems | null;
     if (!row) return null;
     return toPrescriptionWithItems(row, await loadIngredientCatalog(tx, tenantId, row.items.map((i) => i.drug)));
@@ -405,7 +414,7 @@ export class PrescriptionRepository {
     const row = (await tx.prescription.findFirst({
       where: { tenantId, deletedAt: null, signedAt: { not: null }, encounterId: { not: excludeEncounterId }, encounter: { patientId } },
       orderBy: { signedAt: 'desc' },
-      include: { items: ITEMS_INCLUDE, documents: DOCUMENTS_INCLUDE },
+      include: { items: ITEMS_INCLUDE, documents: DOCUMENTS_INCLUDE, narcoticCommitments: COMMITMENT_INCLUDE },
     })) as RawPrescriptionWithItems | null;
     if (!row) return null;
     return toPrescriptionWithItems(row, await loadIngredientCatalog(tx, tenantId, row.items.map((i) => i.drug)));
@@ -419,7 +428,7 @@ export class PrescriptionRepository {
     const rows = (await tx.prescription.findMany({
       where: { tenantId, deletedAt: null, signedAt: { not: null, gte: signedSince }, ...(excludeEncounterId ? { encounterId: { not: excludeEncounterId } } : {}), encounter: { patientId, deletedAt: null } },
       orderBy: { signedAt: 'desc' },
-      include: { items: ITEMS_INCLUDE, documents: DOCUMENTS_INCLUDE },
+      include: { items: ITEMS_INCLUDE, documents: DOCUMENTS_INCLUDE, narcoticCommitments: COMMITMENT_INCLUDE },
     })) as RawPrescriptionWithItems[];
     const catalog = await loadIngredientCatalog(tx, tenantId, rows.flatMap((r) => r.items.map((i) => i.drug)));
     return rows.map((row) => toPrescriptionWithItems(row, catalog));
@@ -500,7 +509,7 @@ export class PrescriptionRepository {
     tenantId: string,
     prescriptionId: string,
     actorId: string,
-    data: { kind: PrescriptionDocumentRow['kind']; nationalCode: string },
+    data: Omit<PrescriptionDocumentRow, 'id'>,
   ): Promise<PrescriptionDocument> {
     return tx.prescriptionDocument.create({ data: { tenantId, prescriptionId, ...data, createdBy: actorId, updatedBy: actorId } });
   }
@@ -525,10 +534,10 @@ export class PrescriptionRepository {
   /** Ký đơn nháp — `WHERE signed_at IS NULL` chống ký trùng khi 2 request gần như đồng thời (cùng
    * tinh thần các `updateMany` có điều kiện khác trong dự án). `prescriptionNo` sinh lúc ký (#169),
    * không lúc tạo nháp — nháp có thể sửa/xoá nhiều lần, không cần mã. */
-  async sign(tx: Prisma.TransactionClient, tenantId: string, id: string, expectedVersion: number, actorId: string, signedAt: Date, signedBy: string, prescriptionNo: string): Promise<number> {
+  async sign(tx: Prisma.TransactionClient, tenantId: string, id: string, expectedVersion: number, actorId: string, signedAt: Date, signedBy: string, prescriptionNo: string, narcoticStartDate: Date | null): Promise<number> {
     const result = await tx.prescription.updateMany({
       where: { tenantId, id, version: expectedVersion, deletedAt: null, signedAt: null },
-      data: { signedAt, signedBy, prescriptionNo, updatedBy: actorId, version: { increment: 1 } },
+      data: { signedAt, signedBy, prescriptionNo, narcoticStartDate, updatedBy: actorId, version: { increment: 1 } },
     });
     return result.count;
   }

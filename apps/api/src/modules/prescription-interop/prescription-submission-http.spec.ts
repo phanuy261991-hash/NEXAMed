@@ -12,6 +12,7 @@ import * as argon2 from 'argon2';
 import { AppModule } from '../../app.module';
 import { ResponseInterceptor } from '../../common/response.interceptor';
 import { DomainExceptionFilter } from '../../common/domain-exception.filter';
+import { addNarcoticCommitment, allowNarcoticPrescribing } from '../../testing/narcotic-fixture';
 import { createTwoTenantFixture, getDefaultBranchId, SYSTEM_TEST_ACTOR, type TwoTenantFixture } from '../../testing/tenant-fixture';
 import { seedPermissionCatalog } from '../../infrastructure/persistence/seed-permissions';
 import { seedDefaultRolesForTenant } from '../../infrastructure/persistence/seed-tenant-roles';
@@ -160,6 +161,7 @@ describe('HTTP e2e — Liên thông đơn thuốc: ô bổ sung, hàng chờ g�
     // Đơn "N"/"H" phải chọn cấp tính/dài ngày mới ký được (TT 26/2025); bản đính chính kế thừa lựa chọn này.
     const info = await http().put(`/api/v1/encounters/${encounterId}/prescription/required-info`).set(authed(doctorToken)).send({ treatmentTermN: 'ACUTE', treatmentTermH: 'ACUTE' });
     expect(info.status, JSON.stringify(info.body)).toBe(200);
+    await addNarcoticCommitment(privileged, fixture.tenantA.id, encounterId);
     return info.body.data as PrescriptionBody;
   }
   async function sign(encounterId: string, version: number): Promise<PrescriptionBody> {
@@ -251,6 +253,7 @@ describe('HTTP e2e — Liên thông đơn thuốc: ô bổ sung, hàng chờ g�
     const doctor = await createUser(fixture.tenantA.id, 'doctor', 'doctorA', branchA);
     doctorToken = doctor.token;
     doctorUserId = doctor.id;
+    await allowNarcoticPrescribing(privileged, fixture.tenantA.id, [doctorUserId]);
     const doctorB = await createUser(fixture.tenantA.id, 'doctor', 'doctorB', branchB);
     doctorBToken = doctorB.token;
     doctorBUserId = doctorB.id;

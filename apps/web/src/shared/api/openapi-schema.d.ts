@@ -6894,7 +6894,7 @@ export interface paths {
                                     compliance: {
                                         issues: {
                                             /** @enum {string} */
-                                            code: "RESIDENCE_MISSING" | "CHILD_WEIGHT_MISSING" | "CHILD_ESCORT_MISSING" | "TREATMENT_TERM_MISSING" | "STABLE_NOT_CONFIRMED" | "DURATION_MISSING" | "DURATION_EXCEEDED" | "ROUTE_MISSING" | "USAGE_TIMING_MISSING" | "LICENSE_MISSING";
+                                            code: "RESIDENCE_MISSING" | "CHILD_WEIGHT_MISSING" | "CHILD_ESCORT_MISSING" | "TREATMENT_TERM_MISSING" | "LONG_TERM_NOT_CANCER" | "NARCOTIC_DISABLED" | "NARCOTIC_PRESCRIBER_NOT_LISTED" | "NARCOTIC_COMMITMENT_MISSING" | "STABLE_NOT_CONFIRMED" | "DURATION_MISSING" | "DURATION_EXCEEDED" | "ROUTE_MISSING" | "USAGE_TIMING_MISSING" | "LICENSE_MISSING";
                                             blocking: boolean;
                                             message: string;
                                             itemId: string | null;
@@ -6913,6 +6913,25 @@ export interface paths {
                                     treatmentTermN: "ACUTE" | "LONG_TERM" | null;
                                     /** @enum {string|null} */
                                     treatmentTermH: "ACUTE" | "LONG_TERM" | null;
+                                    narcoticCourses: {
+                                        no: number;
+                                        from: string;
+                                        to: string;
+                                        days: number;
+                                        pickupFrom: string;
+                                        pickupTo: string;
+                                        lines: {
+                                            itemId: string;
+                                            quantity: number;
+                                        }[];
+                                    }[];
+                                    narcoticCommitment: {
+                                        /** @enum {string} */
+                                        signerType: "PATIENT" | "REPRESENTATIVE";
+                                        signerName: string;
+                                        signedDate: string;
+                                        signedCopyReceived: boolean;
+                                    } | null;
                                     prescriptionNo: string | null;
                                     standardMode: boolean;
                                     documents: {
@@ -6921,6 +6940,7 @@ export interface paths {
                                         /** @enum {string} */
                                         kind: "C" | "N" | "H" | "Y";
                                         nationalCode: string;
+                                        isNational: boolean;
                                         itemIds: string[];
                                     }[];
                                     signedAt: string | null;
@@ -8455,7 +8475,7 @@ export interface paths {
                                 compliance: {
                                     issues: {
                                         /** @enum {string} */
-                                        code: "RESIDENCE_MISSING" | "CHILD_WEIGHT_MISSING" | "CHILD_ESCORT_MISSING" | "TREATMENT_TERM_MISSING" | "STABLE_NOT_CONFIRMED" | "DURATION_MISSING" | "DURATION_EXCEEDED" | "ROUTE_MISSING" | "USAGE_TIMING_MISSING" | "LICENSE_MISSING";
+                                        code: "RESIDENCE_MISSING" | "CHILD_WEIGHT_MISSING" | "CHILD_ESCORT_MISSING" | "TREATMENT_TERM_MISSING" | "LONG_TERM_NOT_CANCER" | "NARCOTIC_DISABLED" | "NARCOTIC_PRESCRIBER_NOT_LISTED" | "NARCOTIC_COMMITMENT_MISSING" | "STABLE_NOT_CONFIRMED" | "DURATION_MISSING" | "DURATION_EXCEEDED" | "ROUTE_MISSING" | "USAGE_TIMING_MISSING" | "LICENSE_MISSING";
                                         blocking: boolean;
                                         message: string;
                                         itemId: string | null;
@@ -8474,6 +8494,25 @@ export interface paths {
                                 treatmentTermN: "ACUTE" | "LONG_TERM" | null;
                                 /** @enum {string|null} */
                                 treatmentTermH: "ACUTE" | "LONG_TERM" | null;
+                                narcoticCourses: {
+                                    no: number;
+                                    from: string;
+                                    to: string;
+                                    days: number;
+                                    pickupFrom: string;
+                                    pickupTo: string;
+                                    lines: {
+                                        itemId: string;
+                                        quantity: number;
+                                    }[];
+                                }[];
+                                narcoticCommitment: {
+                                    /** @enum {string} */
+                                    signerType: "PATIENT" | "REPRESENTATIVE";
+                                    signerName: string;
+                                    signedDate: string;
+                                    signedCopyReceived: boolean;
+                                } | null;
                                 prescriptionNo: string | null;
                                 standardMode: boolean;
                                 documents: {
@@ -8482,6 +8521,7 @@ export interface paths {
                                     /** @enum {string} */
                                     kind: "C" | "N" | "H" | "Y";
                                     nationalCode: string;
+                                    isNational: boolean;
                                     itemIds: string[];
                                 }[];
                                 signedAt: string | null;
@@ -8753,7 +8793,7 @@ export interface paths {
                                 compliance: {
                                     issues: {
                                         /** @enum {string} */
-                                        code: "RESIDENCE_MISSING" | "CHILD_WEIGHT_MISSING" | "CHILD_ESCORT_MISSING" | "TREATMENT_TERM_MISSING" | "STABLE_NOT_CONFIRMED" | "DURATION_MISSING" | "DURATION_EXCEEDED" | "ROUTE_MISSING" | "USAGE_TIMING_MISSING" | "LICENSE_MISSING";
+                                        code: "RESIDENCE_MISSING" | "CHILD_WEIGHT_MISSING" | "CHILD_ESCORT_MISSING" | "TREATMENT_TERM_MISSING" | "LONG_TERM_NOT_CANCER" | "NARCOTIC_DISABLED" | "NARCOTIC_PRESCRIBER_NOT_LISTED" | "NARCOTIC_COMMITMENT_MISSING" | "STABLE_NOT_CONFIRMED" | "DURATION_MISSING" | "DURATION_EXCEEDED" | "ROUTE_MISSING" | "USAGE_TIMING_MISSING" | "LICENSE_MISSING";
                                         blocking: boolean;
                                         message: string;
                                         itemId: string | null;
@@ -8772,6 +8812,25 @@ export interface paths {
                                 treatmentTermN: "ACUTE" | "LONG_TERM" | null;
                                 /** @enum {string|null} */
                                 treatmentTermH: "ACUTE" | "LONG_TERM" | null;
+                                narcoticCourses: {
+                                    no: number;
+                                    from: string;
+                                    to: string;
+                                    days: number;
+                                    pickupFrom: string;
+                                    pickupTo: string;
+                                    lines: {
+                                        itemId: string;
+                                        quantity: number;
+                                    }[];
+                                }[];
+                                narcoticCommitment: {
+                                    /** @enum {string} */
+                                    signerType: "PATIENT" | "REPRESENTATIVE";
+                                    signerName: string;
+                                    signedDate: string;
+                                    signedCopyReceived: boolean;
+                                } | null;
                                 prescriptionNo: string | null;
                                 standardMode: boolean;
                                 documents: {
@@ -8780,6 +8839,7 @@ export interface paths {
                                     /** @enum {string} */
                                     kind: "C" | "N" | "H" | "Y";
                                     nationalCode: string;
+                                    isNational: boolean;
                                     itemIds: string[];
                                 }[];
                                 signedAt: string | null;
@@ -8918,6 +8978,7 @@ export interface paths {
                         };
                         patientVersion?: number;
                         weightGram?: number;
+                        narcoticStartDate?: string | null;
                     };
                 };
             };
@@ -9047,7 +9108,7 @@ export interface paths {
                                 compliance: {
                                     issues: {
                                         /** @enum {string} */
-                                        code: "RESIDENCE_MISSING" | "CHILD_WEIGHT_MISSING" | "CHILD_ESCORT_MISSING" | "TREATMENT_TERM_MISSING" | "STABLE_NOT_CONFIRMED" | "DURATION_MISSING" | "DURATION_EXCEEDED" | "ROUTE_MISSING" | "USAGE_TIMING_MISSING" | "LICENSE_MISSING";
+                                        code: "RESIDENCE_MISSING" | "CHILD_WEIGHT_MISSING" | "CHILD_ESCORT_MISSING" | "TREATMENT_TERM_MISSING" | "LONG_TERM_NOT_CANCER" | "NARCOTIC_DISABLED" | "NARCOTIC_PRESCRIBER_NOT_LISTED" | "NARCOTIC_COMMITMENT_MISSING" | "STABLE_NOT_CONFIRMED" | "DURATION_MISSING" | "DURATION_EXCEEDED" | "ROUTE_MISSING" | "USAGE_TIMING_MISSING" | "LICENSE_MISSING";
                                         blocking: boolean;
                                         message: string;
                                         itemId: string | null;
@@ -9066,6 +9127,25 @@ export interface paths {
                                 treatmentTermN: "ACUTE" | "LONG_TERM" | null;
                                 /** @enum {string|null} */
                                 treatmentTermH: "ACUTE" | "LONG_TERM" | null;
+                                narcoticCourses: {
+                                    no: number;
+                                    from: string;
+                                    to: string;
+                                    days: number;
+                                    pickupFrom: string;
+                                    pickupTo: string;
+                                    lines: {
+                                        itemId: string;
+                                        quantity: number;
+                                    }[];
+                                }[];
+                                narcoticCommitment: {
+                                    /** @enum {string} */
+                                    signerType: "PATIENT" | "REPRESENTATIVE";
+                                    signerName: string;
+                                    signedDate: string;
+                                    signedCopyReceived: boolean;
+                                } | null;
                                 prescriptionNo: string | null;
                                 standardMode: boolean;
                                 documents: {
@@ -9074,6 +9154,7 @@ export interface paths {
                                     /** @enum {string} */
                                     kind: "C" | "N" | "H" | "Y";
                                     nationalCode: string;
+                                    isNational: boolean;
                                     itemIds: string[];
                                 }[];
                                 signedAt: string | null;
@@ -9431,7 +9512,7 @@ export interface paths {
                                 compliance: {
                                     issues: {
                                         /** @enum {string} */
-                                        code: "RESIDENCE_MISSING" | "CHILD_WEIGHT_MISSING" | "CHILD_ESCORT_MISSING" | "TREATMENT_TERM_MISSING" | "STABLE_NOT_CONFIRMED" | "DURATION_MISSING" | "DURATION_EXCEEDED" | "ROUTE_MISSING" | "USAGE_TIMING_MISSING" | "LICENSE_MISSING";
+                                        code: "RESIDENCE_MISSING" | "CHILD_WEIGHT_MISSING" | "CHILD_ESCORT_MISSING" | "TREATMENT_TERM_MISSING" | "LONG_TERM_NOT_CANCER" | "NARCOTIC_DISABLED" | "NARCOTIC_PRESCRIBER_NOT_LISTED" | "NARCOTIC_COMMITMENT_MISSING" | "STABLE_NOT_CONFIRMED" | "DURATION_MISSING" | "DURATION_EXCEEDED" | "ROUTE_MISSING" | "USAGE_TIMING_MISSING" | "LICENSE_MISSING";
                                         blocking: boolean;
                                         message: string;
                                         itemId: string | null;
@@ -9450,6 +9531,25 @@ export interface paths {
                                 treatmentTermN: "ACUTE" | "LONG_TERM" | null;
                                 /** @enum {string|null} */
                                 treatmentTermH: "ACUTE" | "LONG_TERM" | null;
+                                narcoticCourses: {
+                                    no: number;
+                                    from: string;
+                                    to: string;
+                                    days: number;
+                                    pickupFrom: string;
+                                    pickupTo: string;
+                                    lines: {
+                                        itemId: string;
+                                        quantity: number;
+                                    }[];
+                                }[];
+                                narcoticCommitment: {
+                                    /** @enum {string} */
+                                    signerType: "PATIENT" | "REPRESENTATIVE";
+                                    signerName: string;
+                                    signedDate: string;
+                                    signedCopyReceived: boolean;
+                                } | null;
                                 prescriptionNo: string | null;
                                 standardMode: boolean;
                                 documents: {
@@ -9458,6 +9558,7 @@ export interface paths {
                                     /** @enum {string} */
                                     kind: "C" | "N" | "H" | "Y";
                                     nationalCode: string;
+                                    isNational: boolean;
                                     itemIds: string[];
                                 }[];
                                 signedAt: string | null;
@@ -9702,7 +9803,7 @@ export interface paths {
                                 compliance: {
                                     issues: {
                                         /** @enum {string} */
-                                        code: "RESIDENCE_MISSING" | "CHILD_WEIGHT_MISSING" | "CHILD_ESCORT_MISSING" | "TREATMENT_TERM_MISSING" | "STABLE_NOT_CONFIRMED" | "DURATION_MISSING" | "DURATION_EXCEEDED" | "ROUTE_MISSING" | "USAGE_TIMING_MISSING" | "LICENSE_MISSING";
+                                        code: "RESIDENCE_MISSING" | "CHILD_WEIGHT_MISSING" | "CHILD_ESCORT_MISSING" | "TREATMENT_TERM_MISSING" | "LONG_TERM_NOT_CANCER" | "NARCOTIC_DISABLED" | "NARCOTIC_PRESCRIBER_NOT_LISTED" | "NARCOTIC_COMMITMENT_MISSING" | "STABLE_NOT_CONFIRMED" | "DURATION_MISSING" | "DURATION_EXCEEDED" | "ROUTE_MISSING" | "USAGE_TIMING_MISSING" | "LICENSE_MISSING";
                                         blocking: boolean;
                                         message: string;
                                         itemId: string | null;
@@ -9721,6 +9822,25 @@ export interface paths {
                                 treatmentTermN: "ACUTE" | "LONG_TERM" | null;
                                 /** @enum {string|null} */
                                 treatmentTermH: "ACUTE" | "LONG_TERM" | null;
+                                narcoticCourses: {
+                                    no: number;
+                                    from: string;
+                                    to: string;
+                                    days: number;
+                                    pickupFrom: string;
+                                    pickupTo: string;
+                                    lines: {
+                                        itemId: string;
+                                        quantity: number;
+                                    }[];
+                                }[];
+                                narcoticCommitment: {
+                                    /** @enum {string} */
+                                    signerType: "PATIENT" | "REPRESENTATIVE";
+                                    signerName: string;
+                                    signedDate: string;
+                                    signedCopyReceived: boolean;
+                                } | null;
                                 prescriptionNo: string | null;
                                 standardMode: boolean;
                                 documents: {
@@ -9729,6 +9849,7 @@ export interface paths {
                                     /** @enum {string} */
                                     kind: "C" | "N" | "H" | "Y";
                                     nationalCode: string;
+                                    isNational: boolean;
                                     itemIds: string[];
                                 }[];
                                 signedAt: string | null;
@@ -9980,7 +10101,7 @@ export interface paths {
                                 compliance: {
                                     issues: {
                                         /** @enum {string} */
-                                        code: "RESIDENCE_MISSING" | "CHILD_WEIGHT_MISSING" | "CHILD_ESCORT_MISSING" | "TREATMENT_TERM_MISSING" | "STABLE_NOT_CONFIRMED" | "DURATION_MISSING" | "DURATION_EXCEEDED" | "ROUTE_MISSING" | "USAGE_TIMING_MISSING" | "LICENSE_MISSING";
+                                        code: "RESIDENCE_MISSING" | "CHILD_WEIGHT_MISSING" | "CHILD_ESCORT_MISSING" | "TREATMENT_TERM_MISSING" | "LONG_TERM_NOT_CANCER" | "NARCOTIC_DISABLED" | "NARCOTIC_PRESCRIBER_NOT_LISTED" | "NARCOTIC_COMMITMENT_MISSING" | "STABLE_NOT_CONFIRMED" | "DURATION_MISSING" | "DURATION_EXCEEDED" | "ROUTE_MISSING" | "USAGE_TIMING_MISSING" | "LICENSE_MISSING";
                                         blocking: boolean;
                                         message: string;
                                         itemId: string | null;
@@ -9999,6 +10120,25 @@ export interface paths {
                                 treatmentTermN: "ACUTE" | "LONG_TERM" | null;
                                 /** @enum {string|null} */
                                 treatmentTermH: "ACUTE" | "LONG_TERM" | null;
+                                narcoticCourses: {
+                                    no: number;
+                                    from: string;
+                                    to: string;
+                                    days: number;
+                                    pickupFrom: string;
+                                    pickupTo: string;
+                                    lines: {
+                                        itemId: string;
+                                        quantity: number;
+                                    }[];
+                                }[];
+                                narcoticCommitment: {
+                                    /** @enum {string} */
+                                    signerType: "PATIENT" | "REPRESENTATIVE";
+                                    signerName: string;
+                                    signedDate: string;
+                                    signedCopyReceived: boolean;
+                                } | null;
                                 prescriptionNo: string | null;
                                 standardMode: boolean;
                                 documents: {
@@ -10007,6 +10147,7 @@ export interface paths {
                                     /** @enum {string} */
                                     kind: "C" | "N" | "H" | "Y";
                                     nationalCode: string;
+                                    isNational: boolean;
                                     itemIds: string[];
                                 }[];
                                 signedAt: string | null;

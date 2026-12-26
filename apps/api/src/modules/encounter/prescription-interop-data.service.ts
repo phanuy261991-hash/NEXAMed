@@ -209,7 +209,7 @@ export class PrescriptionInteropDataService {
 
   /**
    * Các loại đơn của lượt khám: đã ký ở chế độ chuẩn → theo đơn pháp lý (có mã); còn nháp ở chế độ chuẩn → theo ánh xạ loại thuốc HIỆN TẠI (chưa có mã); còn lại (chế độ chuẩn tắt,
-   * hoặc đơn ký trước ngày bật chế độ chuẩn) → không có đơn pháp lý nên không có gì để gửi.
+   * hoặc đơn ký trước ngày bật chế độ chuẩn; tờ “N”, “H” mang mã nội bộ cũng vậy) → không có mã chuẩn nên không có gì để gửi.
    */
   private buildKindGroups(
     prescription: PrescriptionWithItems | null,
@@ -218,7 +218,7 @@ export class PrescriptionInteropDataService {
   ): { kind: PrescriptionKind; nationalCode: string | null; documentId: string | null; items: PrescriptionWithItems['items'] }[] {
     if (!prescription || prescription.items.length === 0) return [];
     if (prescription.signedAt !== null) {
-      return prescription.documents.map((doc) => ({ kind: doc.kind, nationalCode: doc.nationalCode, documentId: doc.id, items: prescription.items.filter((i) => i.documentId === doc.id) }));
+      return prescription.documents.filter((doc) => doc.isNational).map((doc) => ({ kind: doc.kind, nationalCode: doc.nationalCode, documentId: doc.id, items: prescription.items.filter((i) => i.documentId === doc.id) }));
     }
     if (!standardMode) return [];
     const withKind = prescription.items.map((i) => ({ item: i, kind: resolvePrescriptionKind({ isFreeText: i.drugId === null, controlType: i.controlType, isTraditional: i.isTraditional }, mapping) }));

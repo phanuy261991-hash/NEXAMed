@@ -413,6 +413,8 @@ export const prescriptionDocumentSchema = z.object({
   kind: prescriptionKindSchema,
   /** Mã chuẩn 14 ký tự, ví dụ `790010000043-C`. */
   nationalCode: z.string(),
+  /** `false` = phòng khám chưa bật mã chuẩn: `nationalCode` là mã đơn nội bộ (thêm đuôi `-N`, `-H`), không gửi cổng liên thông. */
+  isNational: z.boolean(),
   /** Các dòng thuốc (`PrescriptionItem.id`) thuộc đơn pháp lý này. */
   itemIds: z.array(z.string().uuid()),
 });
@@ -577,6 +579,8 @@ export const prescriptionComplianceSchema = z.object({
 });
 export type PrescriptionCompliance = z.infer<typeof prescriptionComplianceSchema>;
 
+const isoDaySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày không hợp lệ.').refine((v) => !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().startsWith(v), 'Ngày không hợp lệ.');
+
 /** Phần thông tin theo Thông tư 26/2025 lưu CÙNG đơn; không gửi = giữ nguyên, `''`/`null` = xoá. */
 const prescriptionLegalFieldsShape = {
   escortName: z.string().trim().max(200).optional(),
@@ -597,6 +601,8 @@ export const savePrescriptionRequiredInfoRequestSchema = z
     /** Bắt buộc khi gửi `address` — chống ghi đè hồ sơ vừa được người khác sửa. */
     patientVersion: z.number().int().optional(),
     weightGram: z.number().int().min(500, 'Cân nặng không hợp lệ.').max(300_000, 'Cân nặng không hợp lệ.').optional(),
+    /** Ngày bắt đầu đơn “N”: từ hôm nay đến 5 ngày sau. `null` = theo ngày ký. */
+    narcoticStartDate: isoDaySchema.nullable().optional(),
   })
   .superRefine((data, ctx) => {
     if (data.address !== undefined && data.patientVersion === undefined) {
@@ -613,6 +619,48 @@ export const longTermDiseaseListResponseSchema = z.object({
   items: z.array(z.object({ no: z.number().int(), itemNo: z.string(), name: z.string(), group: z.string(), icd10: z.string() })),
 });
 export type LongTermDiseaseListResponse = z.infer<typeof longTermDiseaseListResponseSchema>;
+
+/** Người ký cam kết sử dụng thuốc gây nghiện. */
+export const narcoticSignerTypeSchema = z.enum(['PATIENT', 'REPRESENTATIVE']);
+
+/** `PUT /encounters/:id/prescription/narcotic-commitment` — cam kết của đơn “N” (Phụ lục IV, Thông tư 26/2025). `version` bắt buộc khi sửa bản đã có. */
+export const saveNarcoticCommitmentRequestSchema = z.object({
+  signerType: narcoticSignerTypeSchema,
+  signerName: z.string().trim().min(1, 'Phải nhập họ tên người cam kết.').max(200),
+  signerIdNo: z.string().trim().regex(/^[0-9A-Za-z]{6,20}$/, 'Số CCCD hoặc hộ chiếu không hợp lệ.'),
+  signerAddress: z.string().trim().max(500).optional(),
+  signerPhone: z.string().trim().max(20).optional(),
+  signedDate: isoDaySchema,
+  signedCopyReceived: z.boolean(),
+  version: z.number().int().optional(),
+});
+export type SaveNarcoticCommitmentRequest = z.infer<typeof saveNarcoticCommitmentRequestSchema>;
+
+export const narcoticCommitmentSchema = z.object({
+  signerType: narcoticSignerTypeSchema,
+  signerName: z.string(),
+  /** `null` = không giải mã được bằng khoá hiện tại. */
+  signerIdNo: z.string().nullable(),
+  signerAddress: z.string().nullable(),
+  signerPhone: z.string().nullable(),
+  signedDate: z.string(),
+  signedCopyReceived: z.boolean(),
+  version: z.number().int(),
+});
+/** `null` = đơn chưa có cam kết. */
+export const narcoticCommitmentResponseSchema = narcoticCommitmentSchema.nullable();
+export type NarcoticCommitmentResponse = z.infer<typeof narcoticCommitmentResponseSchema>;
+
+/** Một đợt của đơn “N”: tính từ ngày bắt đầu, không lưu riêng. Đợt 2, 3 lĩnh trước ngày bắt đầu 1 đến 3 ngày. */
+export const narcoticCourseSchema = z.object({
+  no: z.number().int(),
+  from: z.string(),
+  to: z.string(),
+  days: z.number().int(),
+  pickupFrom: z.string(),
+  pickupTo: z.string(),
+  lines: z.array(z.object({ itemId: z.string(), quantity: z.number().int() })),
+});
 
 export const prescriptionSchema = z.object({
   id: z.string().uuid(),
@@ -635,6 +683,10 @@ export const prescriptionSchema = z.object({
   stableConfirmed: z.boolean(),
   treatmentTermN: prescriptionTreatmentTermSchema.nullable(),
   treatmentTermH: prescriptionTreatmentTermSchema.nullable(),
+  /** Các đợt của đơn “N”; rỗng = không có thuốc “N”, thuốc chưa có số ngày, hoặc đơn ký trước khi có chức năng này. */
+  narcoticCourses: z.array(narcoticCourseSchema),
+  /** Cam kết của đơn “N”, không kèm số giấy tờ (xem `GET …/narcotic-commitment`). */
+  narcoticCommitment: narcoticCommitmentSchema.pick({ signerType: true, signerName: true, signedDate: true, signedCopyReceived: true }).nullable(),
   /** "Mã đơn thuốc thật" (docs/DECISIONS.md #169) — sinh lúc KÝ (`null` khi còn nháp). Đính chính
    * (`amend`) GIỮ NGUYÊN mã của bản gốc, không sinh mã mới. */
   prescriptionNo: z.string().nullable(),

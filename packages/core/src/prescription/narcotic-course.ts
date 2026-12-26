@@ -6,6 +6,8 @@ import { addDaysToDateString, diffDateStrings } from '../encounter/follow-up-dat
  */
 export const NARCOTIC_COURSE_MAX_DAYS = 10;
 export const NARCOTIC_COURSE_MAX_COUNT = 3;
+/** Đơn có giá trị lĩnh thuốc tối đa 5 ngày kể từ ngày kê, nên đợt 1 không bắt đầu muộn hơn. */
+export const NARCOTIC_START_MAX_DAYS_AHEAD = 5;
 /** Đợt 2, 3 lĩnh trong 1 đến 3 ngày trước khi đợt đó bắt đầu. */
 const PICKUP_EARLIEST_DAYS_BEFORE = 3;
 const PICKUP_LATEST_DAYS_BEFORE = 1;
@@ -61,6 +63,11 @@ export function planNarcoticCourses(startDate: string, lines: readonly NarcoticC
     });
   }
   return courses;
+}
+
+/** Ngày bắt đầu áp dụng khi ký vào `today`: ngày bác sĩ đã đặt, hoặc hôm nay nếu chưa đặt hay đã qua. */
+export function resolveNarcoticStartDate(chosen: string | null, today: string): string {
+  return chosen !== null && chosen > today ? chosen : today;
 }
 
 export type NarcoticPickupTiming = 'ON_TIME' | 'EARLY' | 'LATE';

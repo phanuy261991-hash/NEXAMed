@@ -9,6 +9,7 @@ import * as argon2 from 'argon2';
 import { AppModule } from '../../app.module';
 import { ResponseInterceptor } from '../../common/response.interceptor';
 import { DomainExceptionFilter } from '../../common/domain-exception.filter';
+import { addNarcoticCommitment, allowNarcoticPrescribing } from '../../testing/narcotic-fixture';
 import { createTwoTenantFixture, getDefaultBranchId, SYSTEM_TEST_ACTOR, type TwoTenantFixture } from '../../testing/tenant-fixture';
 import { seedPermissionCatalog } from '../../infrastructure/persistence/seed-permissions';
 import { seedDefaultRolesForTenant } from '../../infrastructure/persistence/seed-tenant-roles';
@@ -105,6 +106,7 @@ describe('HTTP e2e — Đơn thuốc pháp lý C/N/H/Y (giai đoạn 2)', () => 
     // Đơn "N"/"H" phải chọn cấp tính/dài ngày mới ký được (TT 26/2025); bản đính chính kế thừa lựa chọn này.
     const info = await http().put(`/api/v1/encounters/${encounterId}/prescription/required-info`).set(authed(doctorToken)).send({ treatmentTermN: 'ACUTE', treatmentTermH: 'ACUTE' });
     expect(info.status, JSON.stringify(info.body)).toBe(200);
+    await addNarcoticCommitment(privileged, fixture.tenantA.id, encounterId);
     return info.body.data as PrescriptionBody;
   }
 
@@ -155,6 +157,7 @@ describe('HTTP e2e — Đơn thuốc pháp lý C/N/H/Y (giai đoạn 2)', () => 
     const doctor = await createUserWithRole(fixture.tenantA.id, 'doctor');
     doctorToken = doctor.token;
     doctorUserId = doctor.userId;
+    await allowNarcoticPrescribing(privileged, fixture.tenantA.id, [doctorUserId]);
     tenantBAdminToken = (await createUserWithRole(fixture.tenantB.id, 'clinic_admin')).token;
 
     // Cho phép kê thuốc tự do (dòng tự do phải là loại C) và đặt mã cơ sở KCB cho chi nhánh.
@@ -203,7 +206,7 @@ describe('HTTP e2e — Đơn thuốc pháp lý C/N/H/Y (giai đoạn 2)', () => 
   });
 
   // ------------------------------------------------------------------ chế độ tắt: giữ nguyên hành vi cũ
-  it('chế độ chuẩn TẮT: không có loại đơn, không tách đơn, ký như cũ (mã DT)', async () => {
+  it('chế độ chuẩn TẮT: nháp không có loại đơn; ký giữ mã DT, thuốc gây nghiện vẫn tách tờ riêng mang mã DT kèm đuôi -N', async () => {
     const encounterId = await prepareEncounter();
     const normal = await createDrug('Amoxicillin (tắt)');
     const narcotic = await createDrug('Morphin (tắt)', { controlType: 'NARCOTIC' });
@@ -214,9 +217,9 @@ describe('HTTP e2e — Đơn thuốc pháp lý C/N/H/Y (giai đoạn 2)', () => 
 
     const signed = await sign(encounterId, draft.version);
     expect(signed.status).toBe(200);
-    expect(signed.body.data.documents).toEqual([]);
-    expect(signed.body.data.prescriptionNo).toMatch(/^DT/);
-    expect(await privileged.prescriptionDocument.count({ where: { tenantId: fixture.tenantA.id } })).toBe(0);
+    const no = signed.body.data.prescriptionNo as string;
+    expect(no).toMatch(/^DT/);
+    expect(signed.body.data.documents.map((d: { kind: string; nationalCode: string; isNational: boolean }) => [d.kind, d.nationalCode, d.isNational])).toEqual([['C', no, false], ['N', `${no}-N`, false]]);
   });
 
   // ------------------------------------------------------------------ chế độ chuẩn: tách đơn
@@ -361,7 +364,7 @@ describe('HTTP e2e — Đơn thuốc pháp lý C/N/H/Y (giai đoạn 2)', () => 
         .set(authed(doctorToken))
         .send({ items: toItems([{ drugId: normalA }, { drugId: narcoticDrug }]), amendmentReason: 'Thêm thuốc', version: signed.version });
       expect(amended.status).toBe(200);
-      expect(amended.body.data.documents).toEqual([]);
+      expect(amended.body.data.documents.map((d: { nationalCode: string; isNational: boolean }) => [d.nationalCode, d.isNational])).toEqual([[signed.prescriptionNo, false], [`${signed.prescriptionNo}-N`, false]]);
     });
 
     it('4 đơn ký ĐỒNG THỜI → mọi mã chuẩn khác nhau và liên tục (không hụt số, không trùng)', async () => {
