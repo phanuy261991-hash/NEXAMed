@@ -1,0 +1,171 @@
+# Kế hoạch gói Sản phụ khoa
+
+Lập ngày 26/12/2026. **Trạng thái: bản đề xuất, chờ chủ dự án chốt các câu ở mục 7. Chưa có mockup, chưa có mã.** Mỗi giai đoạn đi theo thứ tự: mockup, chủ dự án duyệt rõ ràng, viết mã, kiểm tra.
+
+Căn cứ: tài liệu chức năng chủ dự án gửi (tham khảo, không bắt buộc theo hết), các văn bản ở mục 2, mã nguồn hiện có, và quyết định cũ: "Nhi trước, Sản sau" (#070), hồ sơ quản lý dài hạn làm cùng gói Sản (#349), cảnh báo thuốc thai kỳ làm riêng sau Đợt 2 kê đơn (#356).
+
+## 1. Cách bật gói
+
+Giống gói Nhi: thêm loại phòng khám **"Sản phụ khoa"** vào Cấu hình chi nhánh, cạnh "Đa khoa" và "Nhi khoa". Chi nhánh chọn loại này thì hiện các phần dưới đây; chi nhánh khác giữ nguyên.
+
+- Mỗi phần là một "khả năng" trong bảng `SPECIALTY_CAPABILITIES`; nơi dùng tra bảng, không viết điều kiện theo tên loại.
+- Chi nhánh không phải Sản vẫn **xem** được thai kỳ của người bệnh khi mở đúng hồ sơ, vì bác sĩ nào kê đơn cũng cần biết người bệnh đang mang thai.
+- Tắt gói thì ẩn chỗ nhập, không mất dữ liệu.
+- CSDL đã lưu loại phòng khám dạng danh sách, nên cho một chi nhánh chọn "Sản + Nhi" không phải đổi dữ liệu (câu 1).
+
+## 2. Quy định đã đối chiếu
+
+| Văn bản | Nội dung dùng cho gói | Đã đọc nguyên văn |
+|---|---|---|
+| [Quyết định 1139/QĐ-BYT](https://storage-vnportal.vnpt.vn/gov-tha/6344/FileQuanTriTinTuc/QD-1139-Tai-lieu-huong-dan-cham-soc-SKSS639196186969239289.pdf) (23/04/2026) | Khám thai: lịch khám, 9 nội dung khám, PARA, cách tính ngày dự sinh, tăng cân theo BMI, mốc sàng lọc. Thay phần chăm sóc trước sinh của Quyết định 4128/QĐ-BYT | Có |
+| Sổ khám thai A3/CSYT, Thông tư 23/2025/TT-BYT | Sổ khám thai 29 cột, bắt buộc ghi ở mọi cơ sở có khám thai. Khuyến khích số hoá | Mẫu sổ đọc qua Quyết định 1139 |
+| [Luật Dân số 113/2025/QH15](https://cdn.thuvienphapluat.vn/uploads/khoinghiep/2025/12/22/D09_L113_Luat-Dan-so.pdf) (hiệu lực 01/07/2026) | **Cấm thông báo, tiết lộ giới tính thai nhi**, trừ trường hợp Bộ Y tế quy định; tiết lộ để phá thai bị đình chỉ hành nghề | Có |
+| [Quyết định 1359/QĐ-BYT](https://qlcl.net/sites/default/files/cong-van/2026-06/Quye%CC%82%CC%81t-%C4%91i%CC%A3nh-1359-Q%C4%90-BYT.pdf) (12/05/2026) | Kế hoạch hoá gia đình; phá thai an toàn: giới hạn tuổi thai theo phương pháp, cam kết tự nguyện, dưới 18 tuổi cần thêm cam kết | Một phần |
+| Mẫu bệnh án Phụ khoa, Sản khoa, Thông tư 32/2023/TT-BYT ([Phụ khoa](https://hsba.kcb.vn/rendered-reference-specifications/D32-BA-04.pdf), [Sản khoa](https://hsba.kcb.vn/rendered-reference-specifications/D32-BA-05.pdf)) | Danh sách trường PARA, kinh nguyệt | Đặc tả trường |
+| [Quyết định 2818/QĐ-BYT](https://vnpa.moh.gov.vn/wp-content/uploads/2026/09/Quyet-dinh-2818.pdf) (2026), chẩn đoán trước sinh | Cửa sổ tuần thai của từng xét nghiệm sàng lọc | **Chưa**, tải không được; đọc trước khi làm S3 |
+| Quyết định 1154, 1470, 3792/QĐ-BYT (2024) | Tiền sản giật, đái tháo đường thai kỳ, ung thư cổ tử cung | **Chưa**; đọc trước khi làm S3, S6 |
+
+**Khác với tài liệu đã gửi:**
+1. Tài liệu không nhắc lệnh cấm tiết lộ giới tính thai. Đây là rủi ro pháp lý lớn nhất của gói, phải chặn ngay từ thiết kế (S4).
+2. Bệnh án ngoại trú vẫn dùng mẫu MS 15 như gói Nhi. Theo danh mục đã tra khi làm gói Nhi, Bộ Y tế không có mẫu ngoại trú riêng cho sản phụ khoa; mẫu Phụ khoa và Sản khoa dùng cho nội trú.
+3. Quyết định 1139 ghi hai con số cho số lần khám thai: mục tiêu ít nhất 6 lần, lịch tối thiểu 4 lần. Phần mềm lấy lịch theo tuần thai và cho phòng khám sửa.
+4. Kê đơn Thông tư 26/2025 (mục 8 của tài liệu) đã có kế hoạch riêng, không làm lại ở đây.
+
+## 3. Phần sẵn có, dùng lại
+
+| Cần cho gói Sản | Dùng lại |
+|---|---|
+| Lịch hẹn, tái khám, nhắc hẹn thủ công | Nhóm Lịch hẹn; loại lịch hẹn |
+| Xét nghiệm, siêu âm, đính ảnh, DICOM, so kết quả cũ | Nhóm Cận lâm sàng, tab Hình ảnh & Tài liệu |
+| Bán gói thu tiền trước, theo dõi phần đã dùng, đổi, hoàn | Cách làm của gói tiêm; ví tạm ứng, hoá đơn |
+| Tiêm uốn ván, cúm cho thai phụ | Gói Tiêm chủng (nếu công ty có bật) |
+| Tiền sử sinh, biểu đồ tăng trưởng của bé | Gói Nhi |
+| Kiểm tương tác, dị ứng, công tắc cảnh báo hoặc chặn, bỏ qua có lý do | Nhóm Kê đơn |
+| Bệnh án in đúng mẫu MS 15, ghép tiền sử vào mục III.2 | Cách làm của gói Nhi |
+
+## 4. Các giai đoạn
+
+Cỡ việc: S nhỏ, M vừa, L lớn.
+
+### S0. Loại phòng khám và khung hồ sơ dài hạn (M)
+- Thêm loại "Sản phụ khoa".
+- **Hồ sơ quản lý dài hạn**: một hồ sơ có mở, có đóng, gom nhiều lượt khám. Thai kỳ là loại đầu tiên; thiết kế để sau này thêm bệnh mạn tính (#349).
+- Tab "Hồ sơ bệnh án" gom lượt khám theo hồ sơ.
+
+### S1. Tiền sử sản phụ khoa (M)
+- PARA 4 số (sinh đủ tháng, sinh non, sẩy hoặc phá thai hoặc thai ngoài tử cung, con hiện sống) và chi tiết từng lần mang thai trước.
+- Kinh nguyệt: tuổi có kinh, chu kỳ, số ngày, lượng, đau bụng kinh, ngày kinh cuối, mãn kinh. Có ô "không nhớ ngày kinh cuối".
+- Biện pháp tránh thai đã dùng, phẫu thuật và bệnh phụ khoa cũ.
+- Tự điền vào mục III.2 của bệnh án in.
+
+### S2. Hồ sơ thai kỳ (L)
+- Mỗi lần mang thai một hồ sơ, tối đa một hồ sơ đang mở cho mỗi người bệnh.
+- **Ngày dự sinh** theo ngày kinh cuối, siêu âm, bơm tinh trùng (IUI) hoặc chuyển phôi ngày 3, ngày 5. Lưu cách tính, người chốt, lý do đổi. Siêu âm lệch nhiều thì **gợi ý** hiệu chỉnh, bác sĩ quyết.
+- Tuổi thai "24 tuần 3 ngày" hiện ở hàng đợi, màn khám, phiếu chỉ định, đơn thuốc.
+- Đa thai: số thai, chỉ số ghi riêng từng thai.
+- Yếu tố nguy cơ và mức nguy cơ do bác sĩ chọn, phần mềm gợi ý (tuổi từ 35, mổ lấy thai cũ, tăng huyết áp, Rh âm...). Thai nguy cơ cao có nhãn ở hàng đợi.
+- Kết thúc thai kỳ: sinh (nơi sinh, cách sinh, cân nặng bé), sẩy, chấm dứt, chuyển tuyến, mất theo dõi. Sinh xong có thể tạo hồ sơ bé, liên kết mẹ và con, chuyển sang Tiền sử sinh của gói Nhi.
+
+### S3. Khám thai và sổ khám thai (L)
+- Mỗi lần khám ghi: cân nặng, huyết áp, bề cao tử cung, vòng bụng, phù, protein niệu, tim thai, ngôi thai, cử động thai. Có đủ cột của sổ A3/CSYT.
+- Biểu đồ cân nặng mẹ so với mức tăng khuyến nghị theo BMI trước mang thai, huyết áp, bề cao tử cung.
+- **Lịch khám và mốc sàng lọc** theo tuần thai, sửa được ở danh mục. Nạp sẵn theo Quyết định 1139:
+
+| Tuần thai | Mốc |
+|---|---|
+| Sau trễ kinh 2–3 tuần | Khám lần đầu, siêu âm xác định thai |
+| Từ 10 | NIPT (nếu chọn) |
+| 11 đến 13 tuần 6 ngày | Khám, đo độ mờ da gáy, Double test |
+| 15–20 | Triple test (nếu chưa sàng lọc quý I) |
+| 18–22 | Khám (18–20), siêu âm hình thái |
+| 24 đến 27 tuần 6 ngày | Khám, sàng lọc đái tháo đường thai kỳ |
+| 28–32 | Khám, công thức máu; anti-D nếu Rh âm |
+| 36–40 | Khám, liên cầu nhóm B, bàn nơi sinh |
+
+  Mốc đái tháo đường và liên cầu nhóm B theo thông lệ, đối chiếu lại văn bản gốc trước khi nạp.
+- Màn khám hiện "mốc đang tới, mốc đã qua chưa làm". Phần mềm gợi ý chỉ định, bác sĩ bấm chọn. Quyết định 1139 yêu cầu không chỉ định nhiều xét nghiệm sàng lọc lệch bội cùng lúc nên có cảnh báo.
+- **Cảnh báo đỏ**: huyết áp từ 140/90, protein niệu dương tính, tim thai ngoài khoảng, tăng cân bất thường.
+- In: phiếu khám thai cho mẹ, Sổ khám thai theo mẫu A3/CSYT (Excel và In).
+
+### S4. Siêu âm sản phụ khoa (M–L)
+- Mẫu kết quả có ô số: thai sớm, quý I có độ mờ da gáy, hình thái, quý III, phụ khoa, nang noãn. Tự tính tuổi thai theo số đo và cân nặng ước tính.
+- Biểu đồ số đo thai qua các lần, tách từng thai. Chuẩn so sánh cần kiểm điều khoản sử dụng trước (câu 6).
+- **Chặn lộ giới tính thai**: không có ô giới tính thai; quét chữ trong kết luận và mô tả, thấy từ chỉ giới tính thì chặn duyệt; nhắc khi in hoặc gửi ảnh. Kết quả NIPT do đối tác trả về dạng tệp có thể ghi giới tính, nên phải có bước kiểm tệp trước khi cho in hoặc đưa người bệnh.
+
+### S5. Cảnh báo thuốc cho thai phụ và người cho con bú (L)
+- Phòng khám khai theo hoạt chất: chống chỉ định hoặc thận trọng, theo tam cá nguyệt và cho con bú, kèm lý do và nguồn.
+- Lúc kê đơn: tự biết tuổi thai từ hồ sơ thai kỳ; người bệnh nữ 15–49 tuổi chưa có hồ sơ thì hỏi nhanh "đang mang thai, cho con bú?".
+- Công tắc cảnh báo hoặc chặn, bỏ qua phải ghi lý do, như phần tương tác thuốc.
+- Có ích cho cả phòng khám đa khoa nên bật được ở mọi loại phòng khám.
+
+### S6. Phụ khoa và kế hoạch hoá gia đình (L)
+- Phiếu khám phụ khoa: âm hộ, âm đạo, cổ tử cung, tử cung, hai phần phụ, khí hư; hình vẽ đánh dấu vị trí.
+- **Tầm soát cổ tử cung**: kết quả Pap, HPV, soi, sinh thiết trên một dòng thời gian; hẹn lần sau theo kết quả; danh sách quá hạn tầm soát.
+- **Vòng, que cấy, thuốc tiêm tránh thai**: ngày đặt, loại, lô, hạn thay; danh sách sắp đến hạn.
+- Thủ thuật nhỏ: phiếu thủ thuật, phiếu cam kết in ra ký tay, vật tư theo định mức.
+
+### S7. Gói thai sản trả trước (L)
+- Gói gồm số lần khám, siêu âm, xét nghiệm theo mốc tuần thai; thu một lần hoặc trừ ví tạm ứng.
+- Mỗi lần làm dịch vụ có trong gói thì trừ lượt, không thu lại; dịch vụ ngoài gói thu thêm.
+- Đổi, huỷ, hoàn phần chưa dùng, kể cả khi sẩy thai hoặc chuyển nơi khác.
+- Cần kiểm đủ vòng bán, thu, dùng, in, hoàn và đối chiếu tiền như gói tiêm.
+
+### S8. Sau sinh, hồ sơ nhạy cảm và báo cáo (M–L)
+- Khám hậu sản: co hồi tử cung, sản dịch, vết mổ, tuyến sữa, sàng lọc trầm cảm sau sinh, tránh thai sau sinh.
+- **Che thông tin nhạy cảm**: phá thai, bệnh lây qua đường tình dục, HIV chỉ hiện với bác sĩ điều trị và người có quyền; người khác thấy "Có thông tin hạn chế" và mở khẩn phải ghi lý do.
+- Báo cáo (Excel và In): thai phụ theo tháng dự sinh, thai nguy cơ cao, quá hẹn khám thai, tỷ lệ khám đủ mốc, tầm soát cổ tử cung quá hạn, doanh thu và tiến độ gói thai sản.
+
+## 5. Chức năng gợi ý thêm (không có trong tài liệu)
+
+| Chức năng | Vì sao | Xếp vào |
+|---|---|---|
+| Bảng thai phụ theo tháng dự sinh | Theo cách "bảng quản lý thai sản" của Bộ Y tế; thấy ngay ai sắp sinh, ai quá ngày | S8 |
+| Danh sách gọi lại thai phụ lỡ mốc | Giữ khách và giảm sót sàng lọc | S3 |
+| Tóm tắt thai kỳ 1 trang để chuyển viện hoặc đi sinh | Phòng khám thường không đỡ đẻ, bệnh viện cần đủ nhóm máu, dị ứng, kết quả sàng lọc | S3 |
+| Tờ dặn dấu hiệu nguy hiểm theo quý | In kèm mỗi lần khám | S3 |
+| Phiếu đếm cử động thai để mẹ tự ghi | Chưa có ứng dụng cho người bệnh nên dùng giấy | S3 |
+| Theo dõi nang noãn nhiều lần trong một chu kỳ | Phòng khám hiếm muộn nhẹ dùng nhiều, không cần phòng lab | S4 |
+| Hồ sơ người chồng (nhóm máu, Thalassemia, tinh dịch đồ) liên kết với vợ | Cần cho Rh, Thalassemia, hiếm muộn | S2 |
+
+## 6. Chưa đưa vào gói
+
+| Phần | Lý do |
+|---|---|
+| Ứng dụng cho thai phụ, Zalo, tư vấn từ xa | Cần Internet và kênh gửi tin; dự án để sau v1 |
+| Chọc hút, chuyển phôi, phòng lab IVF | Quy trình bệnh viện chuyên sâu. Chỉ lưu ngày chuyển phôi để tính tuổi thai |
+| Đỡ đẻ, mổ lấy thai, giấy chứng sinh điện tử | Cần cơ sở có giường và được cấp phép |
+| Nối thẳng máy siêu âm, máy CTG, LIS, PACS | Ngoài v1. Kết quả CTG đính tệp hoặc ảnh |
+| BHYT chi trả, XML 130 | Ngoài v1 |
+| Tự tính nguy cơ tiền sản giật, lệch bội | Thuật toán có bản quyền và trách nhiệm chuyên môn. Chỉ nhập kết quả |
+
+## 7. Câu cần chủ dự án chốt
+
+Đề xuất của tôi ghi trước.
+
+1. **Chi nhánh chọn được nhiều loại không** (ví dụ "Sản + Nhi")? Đề xuất: có, vì phòng khám Sản Nhi khá phổ biến.
+2. **Gói có tính tiền riêng không?** Đề xuất: không, theo loại phòng khám giống Nhi. Tính tiền thì theo cách của gói Tiêm chủng.
+3. **Bản đầu gồm những gì?** Đề xuất: S0 đến S4, đủ cho phòng khám thai bán được; S5 đến S8 làm tiếp.
+4. **Phá thai**: có làm hồ sơ riêng không? Đề xuất: chưa làm, chỉ ghi tiền sử và che thông tin; làm khi khách có giấy phép kỹ thuật này yêu cầu.
+5. **Dữ liệu thuốc cho thai kỳ** (S5): phòng khám tự nhập hay nạp sẵn? Đề xuất: nạp sẵn một danh sách ngắn có nguồn, mặc định tắt từng dòng cho tới khi bác sĩ duyệt.
+6. **Chuẩn biểu đồ số đo thai** (S4): INTERGROWTH-21st hay chuẩn khác? Đề xuất: chỉ vẽ số đo qua các lần, chưa vẽ đường chuẩn cho tới khi rõ điều khoản sử dụng.
+7. **Ngày dự sinh theo kinh cuối**: đúng 280 ngày hay công thức "ngày +7, tháng −3"? Đề xuất: 280 ngày, vì khớp với cách tính tuổi thai. Hai cách lệch tối đa khoảng 3 ngày (đã thử vài mốc); ví dụ trong Quyết định 1139 (kinh cuối 15/09/2023) ra 22/06/2024, còn 280 ngày ra 21/06/2024.
+8. **Hồ sơ nhạy cảm** (S8): che ngay từ bản đầu hay làm sau? Đề xuất: làm cùng S1, vì tiền sử phá thai và bệnh lây qua đường tình dục có từ S1.
+9. **Bác sĩ sản phụ khoa thẩm định**: ai duyệt mốc sàng lọc, ngưỡng cảnh báo, mẫu siêu âm trước khi giao khách?
+
+## 8. Bốn câu hỏi chi nhánh
+
+| Dữ liệu | Phạm vi |
+|---|---|
+| Tiền sử, hồ sơ thai kỳ, tầm soát, dụng cụ tránh thai, liên kết mẹ con | Chung công ty, đi theo người bệnh |
+| Lần khám thai, kết quả siêu âm, thủ thuật | Theo chi nhánh của lượt khám; mở đúng hồ sơ thì xem được liên chi nhánh |
+| Gói thai sản đã bán, tiền | Theo chi nhánh bán; dùng được ở chi nhánh khác như gói tiêm |
+| Danh mục mốc khám, mẫu siêu âm, quy tắc thuốc | Chung công ty |
+| Sổ khám thai, báo cáo | Theo chi nhánh; xem gộp cần quyền báo cáo công ty |
+
+Mỗi giai đoạn có test công ty khác, chi nhánh khác, từng vai trò; kiểm bằng Chrome qua địa chỉ IP trong mạng nội bộ. Công ty một chi nhánh thì giao diện không đổi.
+
+## 9. Thứ tự đề xuất
+
+1. Xong Đợt 2 kê đơn (thêm đường dùng, thời điểm dùng; S5 dựa vào phần này).
+2. S0 → S1 (kèm che thông tin nhạy cảm) → S2 → S3 → S4.
+3. S5 → S6 → S7 → S8. Khách bán gói thai sản nhiều thì đưa S7 lên trước S6.
