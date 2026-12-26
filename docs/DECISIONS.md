@@ -449,3 +449,14 @@ Bảng đối chiếu, kế hoạch 4 đợt: `docs/product/prescription-tt26-pl
 - **Nơi cư trú** đủ khi có phường, xã hoặc số nhà, đường; chỉ có tỉnh là thiếu, không bắt buộc số nhà (chủ dự án chốt 26/12/2026). **Đơn cổ truyền** không bị giới hạn số ngày vì Thông tư chỉ áp dụng cho thuốc hoá dược, sinh phẩm (Điều 1; chủ dự án chốt 26/12/2026).
 - **Cân nặng nhập lúc ký** tạo dòng sinh hiệu mới, chép các chỉ số đo gần nhất để không che mất mạch, huyết áp.
 - **Tên bệnh ở ô "Bệnh đang ổn định"** lấy theo chẩn đoán đã chọn, vì Phụ lục VII có nhiều dòng cùng một mã.
+
+## 357 — Phạm vi gói Sản phụ khoa (26/12/2026, chủ dự án chốt 8 câu)
+
+Kế hoạch: `docs/product/obgyn-pack-plan.md`.
+
+- Là loại phòng khám theo chi nhánh, không tính tiền riêng, giống Nhi. **Một chi nhánh chọn được nhiều loại** (đổi so với #329, bản đầu chỉ cho một loại).
+- Bản đầu gồm loại phòng khám và hồ sơ dài hạn, tiền sử sản phụ khoa, hồ sơ thai kỳ, khám thai và sổ khám thai, siêu âm.
+- Có làm hồ sơ phá thai, thành giai đoạn riêng, công tắc mặc định tắt.
+- Quy tắc thuốc cho thai kỳ, cho con bú do phòng khám tự nhập. Biểu đồ số đo thai chưa có đường chuẩn. Ngày dự sinh theo kinh cuối cộng đúng 280 ngày.
+- Che thông tin nhạy cảm (phá thai, bệnh lây qua đường tình dục, HIV) ngay từ giai đoạn tiền sử.
+- **Không có ô giới tính thai nhi và chặn lộ giới tính trong kết quả siêu âm, NIPT**, vì Luật Dân số 113/2025/QH15 cấm thông báo, tiết lộ.

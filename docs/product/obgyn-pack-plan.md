@@ -1,6 +1,6 @@
 # Kế hoạch gói Sản phụ khoa
 
-Lập ngày 26/12/2026. **Trạng thái: bản đề xuất, chờ chủ dự án chốt các câu ở mục 7. Chưa có mockup, chưa có mã.** Mỗi giai đoạn đi theo thứ tự: mockup, chủ dự án duyệt rõ ràng, viết mã, kiểm tra.
+Lập ngày 26/12/2026. **Trạng thái: đã chốt phạm vi (mục 7). Chưa có mockup, chưa có mã.** Mỗi giai đoạn đi theo thứ tự: mockup, chủ dự án duyệt rõ ràng, viết mã, kiểm tra.
 
 Căn cứ: tài liệu chức năng chủ dự án gửi (tham khảo, không bắt buộc theo hết), các văn bản ở mục 2, mã nguồn hiện có, và quyết định cũ: "Nhi trước, Sản sau" (#070), hồ sơ quản lý dài hạn làm cùng gói Sản (#349), cảnh báo thuốc thai kỳ làm riêng sau Đợt 2 kê đơn (#356).
 
@@ -11,7 +11,7 @@ Giống gói Nhi: thêm loại phòng khám **"Sản phụ khoa"** vào Cấu h�
 - Mỗi phần là một "khả năng" trong bảng `SPECIALTY_CAPABILITIES`; nơi dùng tra bảng, không viết điều kiện theo tên loại.
 - Chi nhánh không phải Sản vẫn **xem** được thai kỳ của người bệnh khi mở đúng hồ sơ, vì bác sĩ nào kê đơn cũng cần biết người bệnh đang mang thai.
 - Tắt gói thì ẩn chỗ nhập, không mất dữ liệu.
-- CSDL đã lưu loại phòng khám dạng danh sách, nên cho một chi nhánh chọn "Sản + Nhi" không phải đổi dữ liệu (câu 1).
+- CSDL đã lưu loại phòng khám dạng danh sách, nên cho một chi nhánh chọn "Sản + Nhi" không phải đổi dữ liệu; chỉ sửa màn chọn. Lượt khám đang đóng dấu một loại duy nhất, phải xử lý khi chi nhánh có hai loại.
 
 ## 2. Quy định đã đối chiếu
 
@@ -23,7 +23,7 @@ Giống gói Nhi: thêm loại phòng khám **"Sản phụ khoa"** vào Cấu h�
 | [Quyết định 1359/QĐ-BYT](https://qlcl.net/sites/default/files/cong-van/2026-06/Quye%CC%82%CC%81t-%C4%91i%CC%A3nh-1359-Q%C4%90-BYT.pdf) (12/05/2026) | Kế hoạch hoá gia đình; phá thai an toàn: giới hạn tuổi thai theo phương pháp, cam kết tự nguyện, dưới 18 tuổi cần thêm cam kết | Một phần |
 | Mẫu bệnh án Phụ khoa, Sản khoa, Thông tư 32/2023/TT-BYT ([Phụ khoa](https://hsba.kcb.vn/rendered-reference-specifications/D32-BA-04.pdf), [Sản khoa](https://hsba.kcb.vn/rendered-reference-specifications/D32-BA-05.pdf)) | Danh sách trường PARA, kinh nguyệt | Đặc tả trường |
 | [Quyết định 2818/QĐ-BYT](https://vnpa.moh.gov.vn/wp-content/uploads/2026/09/Quyet-dinh-2818.pdf) (2026), chẩn đoán trước sinh | Cửa sổ tuần thai của từng xét nghiệm sàng lọc | **Chưa**, tải không được; đọc trước khi làm S3 |
-| Quyết định 1154, 1470, 3792/QĐ-BYT (2024) | Tiền sản giật, đái tháo đường thai kỳ, ung thư cổ tử cung | **Chưa**; đọc trước khi làm S3, S6 |
+| Quyết định 1154, 1470, 3792/QĐ-BYT (2024) | Tiền sản giật, đái tháo đường thai kỳ, ung thư cổ tử cung | **Chưa**; đọc trước khi làm S3, S7 |
 
 **Khác với tài liệu đã gửi:**
 1. Tài liệu không nhắc lệnh cấm tiết lộ giới tính thai. Đây là rủi ro pháp lý lớn nhất của gói, phải chặn ngay từ thiết kế (S4).
@@ -57,6 +57,7 @@ Cỡ việc: S nhỏ, M vừa, L lớn.
 - Kinh nguyệt: tuổi có kinh, chu kỳ, số ngày, lượng, đau bụng kinh, ngày kinh cuối, mãn kinh. Có ô "không nhớ ngày kinh cuối".
 - Biện pháp tránh thai đã dùng, phẫu thuật và bệnh phụ khoa cũ.
 - Tự điền vào mục III.2 của bệnh án in.
+- **Che thông tin nhạy cảm**: phá thai, bệnh lây qua đường tình dục, HIV chỉ hiện với bác sĩ điều trị và người có quyền; người khác thấy "Có thông tin hạn chế" và mở khẩn phải ghi lý do.
 
 ### S2. Hồ sơ thai kỳ (L)
 - Mỗi lần mang thai một hồ sơ, tối đa một hồ sơ đang mở cho mỗi người bệnh.
@@ -89,37 +90,43 @@ Cỡ việc: S nhỏ, M vừa, L lớn.
 
 ### S4. Siêu âm sản phụ khoa (M–L)
 - Mẫu kết quả có ô số: thai sớm, quý I có độ mờ da gáy, hình thái, quý III, phụ khoa, nang noãn. Tự tính tuổi thai theo số đo và cân nặng ước tính.
-- Biểu đồ số đo thai qua các lần, tách từng thai. Chuẩn so sánh cần kiểm điều khoản sử dụng trước (câu 6).
+- Biểu đồ số đo thai qua các lần, tách từng thai. Bản đầu chưa có đường chuẩn, vì chưa rõ điều khoản dùng bảng INTERGROWTH-21st trong phần mềm bán.
 - **Chặn lộ giới tính thai**: không có ô giới tính thai; quét chữ trong kết luận và mô tả, thấy từ chỉ giới tính thì chặn duyệt; nhắc khi in hoặc gửi ảnh. Kết quả NIPT do đối tác trả về dạng tệp có thể ghi giới tính, nên phải có bước kiểm tệp trước khi cho in hoặc đưa người bệnh.
 
 ### S5. Cảnh báo thuốc cho thai phụ và người cho con bú (L)
-- Phòng khám khai theo hoạt chất: chống chỉ định hoặc thận trọng, theo tam cá nguyệt và cho con bú, kèm lý do và nguồn.
+- Phòng khám tự khai theo hoạt chất (danh sách trống lúc đầu, màn kê đơn báo rõ là chưa có quy tắc): chống chỉ định hoặc thận trọng, theo tam cá nguyệt và cho con bú, kèm lý do và nguồn.
 - Lúc kê đơn: tự biết tuổi thai từ hồ sơ thai kỳ; người bệnh nữ 15–49 tuổi chưa có hồ sơ thì hỏi nhanh "đang mang thai, cho con bú?".
 - Công tắc cảnh báo hoặc chặn, bỏ qua phải ghi lý do, như phần tương tác thuốc.
 - Có ích cho cả phòng khám đa khoa nên bật được ở mọi loại phòng khám.
 
-### S6. Phụ khoa và kế hoạch hoá gia đình (L)
+### S6. Phá thai an toàn (M)
+- Hồ sơ riêng theo Quyết định 1359/QĐ-BYT: tuổi thai và cách xác định, phương pháp, tư vấn, thuốc, theo dõi, hẹn khám lại sau 2 tuần, biện pháp tránh thai sau đó.
+- Kiểm tuổi thai theo phương pháp: hút chân không đến hết 12 tuần 0 ngày; nong và gắp từ 12 tuần 1 ngày đến hết 18 tuần 0 ngày; thuốc đến hết 22 tuần 0 ngày.
+- Phiếu cam kết tự nguyện in ra ký tay; dưới 18 tuổi thêm cam kết theo quy định (đọc lại nguyên văn khi làm).
+- Công tắc riêng, **mặc định tắt**: chỉ cơ sở được cấp phép kỹ thuật này mới bật.
+- Luôn thuộc nhóm thông tin nhạy cảm; hồ sơ thai kỳ liên quan tự đóng.
+
+### S7. Phụ khoa và kế hoạch hoá gia đình (L)
 - Phiếu khám phụ khoa: âm hộ, âm đạo, cổ tử cung, tử cung, hai phần phụ, khí hư; hình vẽ đánh dấu vị trí.
 - **Tầm soát cổ tử cung**: kết quả Pap, HPV, soi, sinh thiết trên một dòng thời gian; hẹn lần sau theo kết quả; danh sách quá hạn tầm soát.
 - **Vòng, que cấy, thuốc tiêm tránh thai**: ngày đặt, loại, lô, hạn thay; danh sách sắp đến hạn.
 - Thủ thuật nhỏ: phiếu thủ thuật, phiếu cam kết in ra ký tay, vật tư theo định mức.
 
-### S7. Gói thai sản trả trước (L)
+### S8. Gói thai sản trả trước (L)
 - Gói gồm số lần khám, siêu âm, xét nghiệm theo mốc tuần thai; thu một lần hoặc trừ ví tạm ứng.
 - Mỗi lần làm dịch vụ có trong gói thì trừ lượt, không thu lại; dịch vụ ngoài gói thu thêm.
 - Đổi, huỷ, hoàn phần chưa dùng, kể cả khi sẩy thai hoặc chuyển nơi khác.
 - Cần kiểm đủ vòng bán, thu, dùng, in, hoàn và đối chiếu tiền như gói tiêm.
 
-### S8. Sau sinh, hồ sơ nhạy cảm và báo cáo (M–L)
+### S9. Sau sinh và báo cáo (M)
 - Khám hậu sản: co hồi tử cung, sản dịch, vết mổ, tuyến sữa, sàng lọc trầm cảm sau sinh, tránh thai sau sinh.
-- **Che thông tin nhạy cảm**: phá thai, bệnh lây qua đường tình dục, HIV chỉ hiện với bác sĩ điều trị và người có quyền; người khác thấy "Có thông tin hạn chế" và mở khẩn phải ghi lý do.
 - Báo cáo (Excel và In): thai phụ theo tháng dự sinh, thai nguy cơ cao, quá hẹn khám thai, tỷ lệ khám đủ mốc, tầm soát cổ tử cung quá hạn, doanh thu và tiến độ gói thai sản.
 
 ## 5. Chức năng gợi ý thêm (không có trong tài liệu)
 
 | Chức năng | Vì sao | Xếp vào |
 |---|---|---|
-| Bảng thai phụ theo tháng dự sinh | Theo cách "bảng quản lý thai sản" của Bộ Y tế; thấy ngay ai sắp sinh, ai quá ngày | S8 |
+| Bảng thai phụ theo tháng dự sinh | Theo cách "bảng quản lý thai sản" của Bộ Y tế; thấy ngay ai sắp sinh, ai quá ngày | S9 |
 | Danh sách gọi lại thai phụ lỡ mốc | Giữ khách và giảm sót sàng lọc | S3 |
 | Tóm tắt thai kỳ 1 trang để chuyển viện hoặc đi sinh | Phòng khám thường không đỡ đẻ, bệnh viện cần đủ nhóm máu, dị ứng, kết quả sàng lọc | S3 |
 | Tờ dặn dấu hiệu nguy hiểm theo quý | In kèm mỗi lần khám | S3 |
@@ -138,19 +145,18 @@ Cỡ việc: S nhỏ, M vừa, L lớn.
 | BHYT chi trả, XML 130 | Ngoài v1 |
 | Tự tính nguy cơ tiền sản giật, lệch bội | Thuật toán có bản quyền và trách nhiệm chuyên môn. Chỉ nhập kết quả |
 
-## 7. Câu cần chủ dự án chốt
+## 7. Chủ dự án đã chốt (26/12/2026, #357)
 
-Đề xuất của tôi ghi trước.
+1. Một chi nhánh **chọn được nhiều loại phòng khám** (ví dụ Sản + Nhi).
+2. Gói **không tính tiền riêng**, giống Nhi.
+3. **Bản đầu gồm phần khám thai: S0 đến S4.** S5 đến S9 làm tiếp.
+4. **Phá thai làm trong gói**, thành giai đoạn riêng S6. Chủ dự án chưa nói có cần trong bản đầu không, nên đang xếp sau S4.
+5. Dữ liệu thuốc cho thai kỳ, cho con bú: **phòng khám tự nhập**, không nạp sẵn.
+6. Biểu đồ số đo thai: **chỉ vẽ số đo** qua các lần, chưa có đường chuẩn.
+7. Ngày dự sinh theo kinh cuối: **cộng đúng 280 ngày**.
+8. Che thông tin nhạy cảm: **làm ngay từ S1**.
 
-1. **Chi nhánh chọn được nhiều loại không** (ví dụ "Sản + Nhi")? Đề xuất: có, vì phòng khám Sản Nhi khá phổ biến.
-2. **Gói có tính tiền riêng không?** Đề xuất: không, theo loại phòng khám giống Nhi. Tính tiền thì theo cách của gói Tiêm chủng.
-3. **Bản đầu gồm những gì?** Đề xuất: S0 đến S4, đủ cho phòng khám thai bán được; S5 đến S8 làm tiếp.
-4. **Phá thai**: có làm hồ sơ riêng không? Đề xuất: chưa làm, chỉ ghi tiền sử và che thông tin; làm khi khách có giấy phép kỹ thuật này yêu cầu.
-5. **Dữ liệu thuốc cho thai kỳ** (S5): phòng khám tự nhập hay nạp sẵn? Đề xuất: nạp sẵn một danh sách ngắn có nguồn, mặc định tắt từng dòng cho tới khi bác sĩ duyệt.
-6. **Chuẩn biểu đồ số đo thai** (S4): INTERGROWTH-21st hay chuẩn khác? Đề xuất: chỉ vẽ số đo qua các lần, chưa vẽ đường chuẩn cho tới khi rõ điều khoản sử dụng.
-7. **Ngày dự sinh theo kinh cuối**: đúng 280 ngày hay công thức "ngày +7, tháng −3"? Đề xuất: 280 ngày, vì khớp với cách tính tuổi thai. Hai cách lệch tối đa khoảng 3 ngày (đã thử vài mốc); ví dụ trong Quyết định 1139 (kinh cuối 15/09/2023) ra 22/06/2024, còn 280 ngày ra 21/06/2024.
-8. **Hồ sơ nhạy cảm** (S8): che ngay từ bản đầu hay làm sau? Đề xuất: làm cùng S1, vì tiền sử phá thai và bệnh lây qua đường tình dục có từ S1.
-9. **Bác sĩ sản phụ khoa thẩm định**: ai duyệt mốc sàng lọc, ngưỡng cảnh báo, mẫu siêu âm trước khi giao khách?
+**Còn mở:** ai là bác sĩ sản phụ khoa thẩm định mốc sàng lọc, ngưỡng cảnh báo và mẫu siêu âm trước khi giao khách.
 
 ## 8. Bốn câu hỏi chi nhánh
 
@@ -167,5 +173,5 @@ Mỗi giai đoạn có test công ty khác, chi nhánh khác, từng vai trò; k
 ## 9. Thứ tự đề xuất
 
 1. Xong Đợt 2 kê đơn (thêm đường dùng, thời điểm dùng; S5 dựa vào phần này).
-2. S0 → S1 (kèm che thông tin nhạy cảm) → S2 → S3 → S4.
-3. S5 → S6 → S7 → S8. Khách bán gói thai sản nhiều thì đưa S7 lên trước S6.
+2. Bản đầu: S0 → S1 (kèm che thông tin nhạy cảm) → S2 → S3 → S4.
+3. S5 → S6 → S7 → S8 → S9. Khách bán gói thai sản nhiều thì đưa S8 lên sớm.
