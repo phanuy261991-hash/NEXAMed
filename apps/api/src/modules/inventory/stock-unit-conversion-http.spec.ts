@@ -237,8 +237,8 @@ describe('HTTP e2e — quy đổi đơn vị kho (nhập đơn vị lớn → t�
     it('nhập 2 Hộp (lô hạn muộn) + 3 Vỉ (lô hạn sớm) → tồn 200 và 30 Viên, giá vốn theo Viên, tổng phiếu theo đơn vị đã nhập', async () => {
       drugId = await createDrug();
       const receipt = await receive([
-        { drugId, unitCode: 'HOP', quantity: 2, unitCost: 300_000, batchNo: 'LATE', expiryDate: '2027-06-01' },
-        { drugId, unitCode: 'VI', quantity: 3, unitCost: 31_000, batchNo: 'EARLY', expiryDate: '2027-01-01' },
+        { drugId, unitCode: 'HOP', quantity: 2, unitCost: 300_000, batchNo: 'LATE', expiryDate: '2097-06-01' },
+        { drugId, unitCode: 'VI', quantity: 3, unitCost: 31_000, batchNo: 'EARLY', expiryDate: '2097-01-01' },
       ]);
       receiptId = receipt.id;
       expect(receipt.totalAmount).toBe(2 * 300_000 + 3 * 31_000);
@@ -381,7 +381,7 @@ describe('HTTP e2e — quy đổi đơn vị kho (nhập đơn vị lớn → t�
   describe('chặn đơn vị dòng phiếu nhập ngoài chuỗi quy đổi', () => {
     it('lập phiếu với đơn vị không thuộc chuỗi → 422 STOCK_RECEIPT_LINE_UNIT_INVALID', async () => {
       const drugId = await createDrug({ name: 'Thuốc chặn đơn vị lạ' });
-      const res = await createReceipt([{ drugId, unitCode: 'THUNG', quantity: 1, unitCost: 100_000, batchNo: 'X1', expiryDate: '2027-06-01' }]);
+      const res = await createReceipt([{ drugId, unitCode: 'THUNG', quantity: 1, unitCost: 100_000, batchNo: 'X1', expiryDate: '2097-06-01' }]);
       expect(res.status, JSON.stringify(res.body)).toBe(422);
       expect(res.body.error.code).toBe('STOCK_RECEIPT_LINE_UNIT_INVALID');
     });
@@ -389,14 +389,14 @@ describe('HTTP e2e — quy đổi đơn vị kho (nhập đơn vị lớn → t�
     it('đơn vị cơ sở và các bậc trong chuỗi đều được nhận', async () => {
       const drugId = await createDrug({ name: 'Thuốc đơn vị hợp lệ' });
       for (const [i, unitCode] of ['VIEN', 'VI', 'HOP'].entries()) {
-        const res = await createReceipt([{ drugId, unitCode, quantity: 1, unitCost: 1000, batchNo: `OK${i}`, expiryDate: '2027-06-01' }]);
+        const res = await createReceipt([{ drugId, unitCode, quantity: 1, unitCost: 1000, batchNo: `OK${i}`, expiryDate: '2097-06-01' }]);
         expect(res.status, `${unitCode}: ${JSON.stringify(res.body)}`).toBe(200);
       }
     });
 
     it('Nháp lập bằng Hộp, sau đó chuỗi bị sửa bỏ Hộp → Duyệt bị chặn 422, KHÔNG cộng tồn sai hệ số', async () => {
       const drugId = await createDrug({ name: 'Thuốc sửa chuỗi sau khi lập nháp' });
-      const draft = await createReceipt([{ drugId, unitCode: 'HOP', quantity: 2, unitCost: 300_000, batchNo: 'DR1', expiryDate: '2027-06-01' }]);
+      const draft = await createReceipt([{ drugId, unitCode: 'HOP', quantity: 2, unitCost: 300_000, batchNo: 'DR1', expiryDate: '2097-06-01' }]);
       expect(draft.status, JSON.stringify(draft.body)).toBe(200);
 
       const current = await request(app.getHttpServer()).get(`/api/v1/drugs/${drugId}`).set(authed(clinicAdminToken));
@@ -416,7 +416,7 @@ describe('HTTP e2e — quy đổi đơn vị kho (nhập đơn vị lớn → t�
   describe('chặn đổi đơn vị cơ sở khi còn tồn', () => {
     it('còn tồn → đổi baseUnitCode 409 DRUG_BASE_UNIT_CHANGE_BLOCKED; gửi lại cùng giá trị thì qua; hết tồn mới đổi được', async () => {
       const drugId = await createDrug({ name: 'Thuốc khoá đổi đơn vị cơ sở', units: [] });
-      await receive([{ drugId, unitCode: 'VIEN', quantity: 10, unitCost: 1000, batchNo: 'BASE1', expiryDate: '2027-06-01' }]);
+      await receive([{ drugId, unitCode: 'VIEN', quantity: 10, unitCost: 1000, batchNo: 'BASE1', expiryDate: '2097-06-01' }]);
 
       const blocked = await request(app.getHttpServer()).patch(`/api/v1/drugs/${drugId}`).set(authed(clinicAdminToken)).send({ baseUnitCode: 'VI', version: 1 });
       expect(blocked.status, JSON.stringify(blocked.body)).toBe(409);

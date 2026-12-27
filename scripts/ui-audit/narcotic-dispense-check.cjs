@@ -1,5 +1,5 @@
 /* global require, process, console, document, window, fetch, crypto */
-// KIỂM quầy thuốc phát đơn “N” theo đợt trên Chrome thật qua IP LAN HTTP (docs/product/prescription-tt26-plan.md, Đợt 3 lát 5): bảng đợt, người nhận, lý do ngoài ngày, đổi kho, phiếu và bản in.
+// KIỂM quầy thuốc phát đơn “N” theo đợt trên Chrome thật qua IP LAN HTTP (docs/product/prescription-tt26-plan.md, Đợt 3 lát 5): bảng đợt, người nhận, lý do ngoài ngày, kho mặc định là kho chính, lô hết hạn không phát được, đổi kho, phiếu và bản in.
 //   PLAYWRIGHT_CORE=<tmp>/node_modules/playwright-core UI_AUDIT_WEB=http://<IP LAN>:5174 UI_AUDIT_TENANT=<id công ty thử> UI_AUDIT_OUT=<thư mục tạm> node scripts/ui-audit/narcotic-dispense-check.cjs
 const fs = require('fs');
 const path = require('path');
@@ -45,6 +45,7 @@ const ID_NO = '079063000123';
   await api('PUT', CONFIG, { enabled: true, addUserIds: [doctor.id], removeUserIds: [] });
 
   let browser;
+  let side;
   try {
     // ------------------------------------------------------------ Dữ liệu
     const sample = (await api('GET', '/drugs?itemType=MEDICINE&limit=1')).items[0];
@@ -57,11 +58,16 @@ const ID_NO = '079063000123';
         ingredients: sample.ingredients.map((i) => ({ activeIngredientCode: i.activeIngredientCode, strengthValue: i.strengthValue, strengthUnitCode: i.strengthUnitCode })),
       });
     const [morphin, para, fentanyl] = [await newDrug(1, 'Morphin 10mg', 'NARCOTIC'), await newDrug(2, 'Panadol 500mg'), await newDrug(3, 'Fentanyl 5mg', 'NARCOTIC')];
-    const warehouses = (await api('GET', '/warehouses')).items;
+    // Kho phụ và kho ngừng có tên đứng trước kho chính theo A–Z.
+    side = await api('POST', '/warehouses', { name: `A KIEMPN phụ ${stamp}` });
+    const closed = await api('POST', '/warehouses', { name: `A KIEMPN ngừng ${stamp}` });
+    await api('PATCH', `/warehouses/${closed.id}`, { isActive: false, version: closed.version });
+    const main = (await api('GET', '/warehouses')).items.find((w) => w.isDefault);
+    const mainLabel = main.name;
     const receipt = await api('POST', '/inventory/receipts', {
-      warehouseId: warehouses[0].id, receiptType: 'OPENING_BALANCE',
+      warehouseId: main.id, receiptType: 'OPENING_BALANCE',
       // Lô A hết hạn trước nhưng chỉ còn 12 viên nên một đợt phải lấy hai lô.
-      lines: [[morphin, 'A', 12, '2098-01-01'], [morphin, 'B', 500, '2099-01-01'], [para, 'C', 500, '2099-01-01'], [fentanyl, 'D', 5, '2099-01-01']].map(([d, lot, quantity, expiryDate]) => ({ drugId: d.id, unitCode: d.baseUnitCode, quantity, unitCost: 1000, batchNo: `PN${stamp}${lot}`, expiryDate })),
+      lines: [[morphin, 'A', 12, '2098-01-01'], [morphin, 'B', 500, '2099-01-01'], [para, 'C', 500, '2099-01-01'], [morphin, 'E', 30, '2026-01-01'], [para, 'F', 40, '2026-01-01'], [fentanyl, 'D', 5, '2099-01-01']].map(([d, lot, quantity, expiryDate]) => ({ drugId: d.id, unitCode: d.baseUnitCode, quantity, unitCost: 1000, batchNo: `PN${stamp}${lot}`, expiryDate })),
     });
     await api('POST', `/inventory/receipts/${receipt.id}/approve`, { version: receipt.version });
     const [receptionType, examForm, examType] = [await first('RECEPTION_TYPE'), await first('EXAM_FORM'), await first('EXAM_TYPE')];
@@ -147,6 +153,10 @@ const ID_NO = '079063000123';
     text = await dialog.innerText();
     check('đầu hộp: mã đơn “N”, người bệnh, bác sĩ', text.includes(`-N · ${cancer.patient.fullName} · `) && /KIEMPN/.test(text) && !RAW.test(text), text.slice(0, 200));
     check('đợt 1 tự lấy hai lô: 12 rồi 8', new RegExp(`PN${stamp}B · 01/01/2099`).test(text) && /\b12 /.test(text) && /\b8 /.test(text), text);
+    const warehouseBox = dialog.locator('#dispense-warehouse');
+    const warehouseText = await warehouseBox.evaluate((el) => el.value || el.textContent);
+    check('kho mặc định là kho chính dù kho phụ đứng trước theo tên', warehouseText.includes(mainLabel), warehouseText);
+    check('lô hết hạn không được gợi ý cho đơn “N”', !text.includes(`PN${stamp}E`), text);
     check('điền sẵn tên người bệnh, số giấy tờ để trống, không đòi lý do', (await name.inputValue()) === cancer.patient.fullName && (await idNo.inputValue()) === '' && (await reason.count()) === 0);
     await submit.click();
     check('thiếu số giấy tờ: báo tại ô, chưa phát', (await dialog.getByText('Nhập số CCCD hoặc hộ chiếu').count()) === 1);
@@ -161,15 +171,22 @@ const ID_NO = '079063000123';
     check('đổi sang người khác: xoá tên và số giấy tờ người bệnh', (await name.inputValue()) === '' && (await idNo.inputValue()) === '');
     await name.fill('KIEMPN Trần Thị Lan');
     await idNo.fill(ID_NO);
-    if (warehouses.length > 1) {
-      await pick('#dispense-warehouse', warehouses[1].name);
+    {
+      await pick('#dispense-warehouse', side.name);
       await dialog.getByText(/^Kho này thiếu/).first().waitFor();
       check('kho không có thuốc: nói rõ, khoá nút, giữ người nhận', (await submit.isDisabled()) && (await name.inputValue()) === 'KIEMPN Trần Thị Lan' && (await idNo.inputValue()) === ID_NO);
-      await pick('#dispense-warehouse', warehouses[0].name);
+      await pick('#dispense-warehouse', mainLabel);
       await dialog.getByText(/^Kho này thiếu/).first().waitFor({ state: 'detached' });
     }
+    await warehouseBox.click();
+    await page.waitForTimeout(200);
+    text = await page.locator('body').innerText();
+    check('danh sách kho có kho phụ, không có kho đã ngừng', text.includes(side.name) && !text.includes('A KIEMPN ngừng') && !text.includes('KIEM297'));
+    await shot('2b-chon-kho');
+    await page.getByText(mainLabel, { exact: true }).last().click();
     const batch = dialog.locator('[id^="narcotic-batch-"]').first();
     await batch.click();
+    check('ô chọn lô không có lô hết hạn', (await page.getByText(new RegExp(`PN${stamp}E`)).count()) === 0);
     await page.getByText(new RegExp(`PN${stamp}B`)).last().click();
     await page.waitForTimeout(200);
     text = await dialog.getByRole('table', { name: 'Thuốc phát đợt 1' }).innerText();
@@ -196,6 +213,7 @@ const ID_NO = '079063000123';
     await dialog.getByRole('button', { name: /Xác nhận phát thuốc/ }).waitFor();
     text = await dialog.innerText();
     check('đợt 2 chưa tới ngày: mở sẵn phần thuốc khác, không lẫn thuốc “N”', text.includes('Panadol') && !text.includes('Morphin'), text);
+    check('thuốc thường: tồn phát được 500, ghi riêng 40 hết hạn, lô gợi ý còn hạn', /Tồn kho\s+500\s+· Hết hạn 40/.test(text) && !text.includes(`PN${stamp}F`), text);
     await page.waitForTimeout(300);
     await shot('4-thuoc-khac');
     await dialog.getByRole('button', { name: 'Đơn “N”' }).click();
@@ -238,11 +256,11 @@ const ID_NO = '079063000123';
     await shot('6c-man-thap');
     await page.setViewportSize({ width: 1280, height: 900 });
     // Quầy khác vừa phát đợt 2 trong lúc hộp còn mở.
-    const status = await api('GET', `/inventory/prescriptions/${cancer.rx.id}/dispense-status?warehouseId=${warehouses[0].id}`);
+    const status = await api('GET', `/inventory/prescriptions/${cancer.rx.id}/dispense-status?warehouseId=${main.id}`);
     const line = status.narcoticCourses[1].lines[0];
     const stock = status.lines.find((l) => l.prescriptionItemId === line.prescriptionItemId);
     const lot = stock.suggestedBatches.find((b) => b.quantityOnHand >= 20);
-    await api('POST', '/inventory/issues', { prescriptionId: cancer.rx.id, warehouseId: warehouses[0].id, lines: [{ prescriptionItemId: line.prescriptionItemId, drugId: stock.drugId, batchId: lot.batchId, quantity: 20 }], narcotic: { courseNo: 2, recipientName: 'KIEMPN Quầy khác', recipientIdNo: ID_NO, offScheduleReason: 'KIEMPN' } });
+    await api('POST', '/inventory/issues', { prescriptionId: cancer.rx.id, warehouseId: main.id, lines: [{ prescriptionItemId: line.prescriptionItemId, drugId: stock.drugId, batchId: lot.batchId, quantity: 20 }], narcotic: { courseNo: 2, recipientName: 'KIEMPN Quầy khác', recipientIdNo: ID_NO, offScheduleReason: 'KIEMPN' } });
     await submit.click();
     await dialog.getByText(/^Đợt 2 đã phát ở phiếu/).waitFor();
     await dialog.getByRole('button', { name: 'Phát đợt 3' }).waitFor();
@@ -265,6 +283,7 @@ const ID_NO = '079063000123';
     for (const [i, p] of (browser?.contexts() ?? []).flatMap((c) => c.pages()).entries()) await p.screenshot({ path: path.join(OUT, `dung-${i}.png`) }).catch(() => undefined);
   } finally {
     await browser?.close();
+    if (side) await api('PATCH', `/warehouses/${side.id}`, { isActive: false, version: side.version }).catch((e) => check('ngừng kho phụ tạm', false, e.message));
     await api('PUT', CONFIG, { enabled: before.enabled, addUserIds: [], removeUserIds: [doctor.id] });
     const accounts = (await api('GET', `/users?limit=100&q=${doctorName}`)).items.filter((u) => u.username?.startsWith('kiemphatn.bs.') && u.isActive);
     for (const u of accounts) await api('PATCH', `/users/${u.id}`, { isActive: false, version: u.version }).catch((e) => check('khoá bác sĩ tạm', false, e.message));

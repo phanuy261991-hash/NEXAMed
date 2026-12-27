@@ -748,10 +748,12 @@ export const prescriptionDispenseLineSchema = z.object({
   sellPrice: z.number().int(),
   /** Chỉ có ý nghĩa khi `isBatchManaged=true` — rỗng nếu hết tồn mọi lô. */
   suggestedBatches: z.array(dispenseBatchOptionSchema),
-  /** Tổng tồn kho THẬT của mặt hàng này tại kho đang chọn (SUM mọi lô nếu quản lý theo lô, hoặc
+  /** Tồn PHÁT ĐƯỢC của mặt hàng này tại kho đang chọn (SUM mọi lô còn hạn nếu quản lý theo lô, hoặc
    * dòng `stock_balance` phi-lô) — tách biệt hoàn toàn với `remainingQuantity` (còn lại THEO ĐƠN,
    * không liên quan tồn kho). Thêm để tránh nhầm lẫn "còn lại theo đơn" với "tồn kho thực tế". */
   warehouseStockOnHand: z.number().int(),
+  /** Tồn của các lô đã hết hạn tại kho đang chọn: không phát được, chỉ để giải thích vì sao số trên thấp hơn tồn kho. */
+  expiredStockOnHand: z.number().int(),
   /** Đơn pháp lý (mã chuẩn Bộ Y tế, #242) chứa dòng này — `null` khi đơn ký trước ngày bật chế độ chuẩn hoặc chế độ tắt. Dùng để NHÓM dòng theo đơn ở hộp "Phát thuốc". */
   documentId: z.string().uuid().nullable(),
 });

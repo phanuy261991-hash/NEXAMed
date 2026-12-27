@@ -9,6 +9,9 @@ export const DEFAULT_MEDICATION_GUIDE: MedicationGuideConfig = { showWeight: tru
 
 /** Cỡ chữ viết cho A5; A4 phóng lên khoảng một phần ba cho người lớn tuổi dễ đọc. */
 const ZOOM: Partial<Record<PrintPaperSize, number>> = { A5: 1, A4: 1.36 };
+/** Từ 4 thuốc thì thu nhẹ để 4 thuốc có tên dài hai dòng vẫn nằm trong một tờ A5. */
+const DENSE_FROM_ITEMS = 4;
+const DENSE_ZOOM: Partial<Record<PrintPaperSize, number>> = { ...ZOOM, A5: 0.92 };
 
 /**
  * "Phiếu hướng dẫn dùng thuốc" chữ lớn cho người nhà (docs/DECISIONS.md #351): mỗi thuốc một khung bốn buổi, thuốc chỉ dùng khi cần nằm khung riêng.
@@ -17,14 +20,15 @@ const ZOOM: Partial<Record<PrintPaperSize, number>> = { A5: 1, A4: 1.36 };
 export function MedicationGuideSheet({ guide }: { guide: MedicationGuide }) {
   const unitNameByCode = useUnitNameByCode();
   const text = buildGuideText(guide, (code) => unitLabel(unitNameByCode, code));
+  const dense = guide.items.length >= DENSE_FROM_ITEMS;
   return (
-    <PrintDocument documentType="MEDICATION_GUIDE" title="Hướng dẫn dùng thuốc" zoomByPaper={ZOOM} fillPage renderHead={(context) => <GuideHead {...context} />}>
+    <PrintDocument documentType="MEDICATION_GUIDE" title="Hướng dẫn dùng thuốc" zoomByPaper={dense ? DENSE_ZOOM : ZOOM} fillPage renderHead={(context) => <GuideHead {...context} />}>
       {({ config }) => {
         const options = config.medicationGuide ?? DEFAULT_MEDICATION_GUIDE;
         const dangerSigns = options.showDangerSigns ? options.dangerSigns.trim() : '';
         const advice = options.showAdvice ? guide.advice?.trim() : '';
         return (
-          <div className="flex flex-1 flex-col gap-[11px] text-[15px] leading-[1.45] text-black">
+          <div className={`flex flex-1 flex-col ${dense ? 'gap-[9px]' : 'gap-[11px]'} text-[15px] leading-[1.45] text-black`}>
             <div className="flex justify-between gap-3">
               <span>
                 {text.isChild ? 'Bé' : 'Bệnh nhân'} <span className="font-semibold">{guide.patientFullName}</span>

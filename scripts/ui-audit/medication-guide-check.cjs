@@ -72,7 +72,7 @@ const stamp = Date.now() % 1000000;
       await newDrug(3, 'KIEMHD Natri clorid 0,9%, nhỏ mũi', { doseUnitCode: drop, dosePerBaseUnit: 200 }),
       await newDrug(4, 'KIEMHD Paracetamol 500 mg, viên nén'),
     ];
-    const warehouse = (await api('GET', '/warehouses')).items[0];
+    const warehouse = (await api('GET', '/warehouses')).items.find((w) => w.isDefault);
     const receipt = await api('POST', '/inventory/receipts', { warehouseId: warehouse.id, receiptType: 'OPENING_BALANCE', lines: drugs.map((d, i) => ({ drugId: d.id, unitCode: d.baseUnitCode, quantity: 100, unitCost: 1000, batchNo: `KHD${stamp}${i}`, expiryDate: '2099-01-01' })) });
     await api('POST', `/inventory/receipts/${receipt.id}/approve`, { version: receipt.version });
 
@@ -138,7 +138,7 @@ const stamp = Date.now() % 1000000;
       return page;
     };
     /** Bấm "In hướng dẫn", chọn khổ, trả về nội dung tờ in; dựng lại đúng HTML + luật @page đó trên một trang trống cùng CSS để xuất PDF. */
-    const printGuide = async (page, paper, name) => {
+    const printGuide = async (page, paper, name, fullHeader = false) => {
       await page.getByRole('button', { name: 'In hướng dẫn', exact: true }).click({ timeout: 10000 });
       const dialog = page.getByRole('dialog', { name: 'Chọn khổ giấy để in' });
       await dialog.waitFor({ timeout: 10000 });
@@ -154,6 +154,13 @@ const stamp = Date.now() % 1000000;
         document.body.innerHTML = html;
         for (const css of pageRules) document.head.appendChild(Object.assign(document.createElement('style'), { textContent: css }));
       }, result);
+      // Phòng khám khai đủ địa chỉ, mã số thuế, điện thoại thì đầu trang cao hơn.
+      if (fullHeader)
+        await sheet.evaluate(() => {
+          const head = document.querySelector('.print-sheet .items-start .items-center > div');
+          head.insertAdjacentHTML('beforeend', '<p>Số 128 đường Nguyễn Thị Minh Khai, phường Xuân Hòa, Thành phố Hồ Chí Minh</p><p>Mã số thuế: 0312345678</p>');
+          head.parentElement.parentElement.insertAdjacentHTML('beforeend', '<div class="flex-shrink-0 text-right"><p>Điện thoại</p><p class="whitespace-nowrap text-[16px] font-semibold">028 3930 1234</p></div>');
+        });
       await sheet.evaluate(() => document.fonts.ready);
       await sheet.waitForTimeout(400);
       const file = path.join(OUT, `${name}-${paper}.pdf`);
@@ -180,6 +187,9 @@ const stamp = Date.now() % 1000000;
     check('phiếu đủ nội dung theo đơn', missing.length === 0, missing.length ? `thiếu ${missing.join(' | ')} — ${a5.text}` : undefined);
     check('chưa soạn dấu hiệu thì không in mục đó', !a5.text.includes('đi khám ngay'));
     check('4 thuốc vừa một tờ A5', a5.pages === 1, `${a5.pages} trang`);
+    check('từ 4 thuốc chữ thu còn 92%', /zoom:\s*0\.92/.test(a5.html));
+    const full = await printGuide(doc, 'A5', 'man-kham-dau-trang-du', true);
+    check('4 thuốc, đầu trang đủ địa chỉ và điện thoại: vẫn một tờ A5', full.pages === 1, `${full.pages} trang`);
     const a4 = await printGuide(doc, 'A4', 'man-kham');
     check('A4 một trang', a4.pages === 1, `${a4.pages} trang`);
     await doc.waitForTimeout(400);
@@ -192,6 +202,7 @@ const stamp = Date.now() % 1000000;
     await doc.setViewportSize({ width: 1440, height: 1000 });
     await openPrescription(doc, adult.id);
     const grown = await printGuide(doc, 'A5', 'nguoi-lon');
+    check('đơn ít thuốc giữ nguyên cỡ chữ', /zoom:\s*1[;"]/.test(grown.html), grown.html.slice(0, 300));
     check('người lớn ghi "Bệnh nhân", chưa cân thì bỏ trống cân nặng', grown.text.includes('Bệnh nhân KIEMHD Người lớn') && !grown.text.includes(' kg'), grown.text.slice(0, 260));
 
     // ------------------------------------------------------------ (2) Quầy phát thuốc

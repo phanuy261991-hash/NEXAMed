@@ -371,6 +371,21 @@ export class StockIssueRepository {
     return map;
   }
 
+  /** Thuốc đã phát theo các bản đơn đã bị đính chính của những lượt khám này (phiếu còn hiệu lực). Đợt của đơn “N” đếm riêng ở `listNarcoticCourseIssues`. */
+  async listDispensedOnReplacedPrescriptions(tx: Prisma.TransactionClient, tenantId: string, encounterIds: string[]): Promise<{ encounterId: string; drugId: string; quantity: number }[]> {
+    if (encounterIds.length === 0) return [];
+    const rows = await tx.stockIssueLine.findMany({
+      where: {
+        tenantId,
+        deletedAt: null,
+        issue: { status: 'POSTED', narcoticCourseNo: null },
+        prescriptionItem: { prescription: { encounterId: { in: encounterIds }, deletedAt: { not: null } } },
+      },
+      select: { drugId: true, quantity: true, prescriptionItem: { select: { prescription: { select: { encounterId: true } } } } },
+    });
+    return rows.map(({ drugId, quantity, prescriptionItem }) => ({ encounterId: prescriptionItem!.prescription.encounterId, drugId, quantity }));
+  }
+
   /** Phiếu còn hiệu lực đã phát các đợt của đơn “N”. Tra theo LƯỢT KHÁM: đính chính đơn sau khi phát đợt 1 thì đợt 1 vẫn là đã phát. */
   listNarcoticCourseIssues(tx: Prisma.TransactionClient, tenantId: string, encounterIds: string[]) {
     return tx.stockIssue.findMany({
@@ -420,7 +435,7 @@ export class StockIssueRepository {
         signedAt: true,
         narcoticStartDate: true,
         documents: { where: { deletedAt: null }, select: { id: true, kind: true } },
-        items: { where: { deletedAt: null }, select: { id: true, quantity: true, durationDays: true, documentId: true } },
+        items: { where: { deletedAt: null }, select: { id: true, drugId: true, quantity: true, durationDays: true, documentId: true } },
         encounter: {
           select: {
             id: true,

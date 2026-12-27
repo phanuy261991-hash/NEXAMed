@@ -470,6 +470,12 @@ Bảng đối chiếu, kế hoạch 4 đợt: `docs/product/prescription-tt26-pl
 - **Chỉ thêm được người có quyền ký đơn** vào danh sách được kê đơn “N”. Người ngừng hoạt động vẫn hiện để quản trị bỏ ra, không in vào danh sách chữ ký mẫu. Tắt công tắc không xoá danh sách.
 - **Quầy thuốc phát đơn “N” mỗi phiếu đúng một đợt, đủ số lượng, lần lượt**; kho thiếu hàng thì chưa phát đợt đó, không phát một phần. Đợt đã phát gắn với lượt khám nên đính chính đơn không làm phát lại. Huỷ phiếu thì phát lại được đợt.
 
+**Phát thuốc nói chung (27/12/2026, chủ dự án chốt)**:
+
+- **Chặn hẳn lô đã hết hạn khi phát cho người bệnh**, không cho phát kèm lý do. Lô hết hạn chỉ còn xuất huỷ hoặc trả nhà cung cấp.
+- **Kho mặc định là kho chính** của chi nhánh; tài khoản theo khoa thì là kho của khoa.
+- **Đính chính giảm liều hoặc bỏ thuốc đã phát thì không tự thu hồi**: quầy thuốc huỷ phiếu cũ rồi phát lại. Phần phát dư không bù sang thuốc khác.
+
 ## 357 — Phạm vi gói Sản phụ khoa (26/12/2026, chủ dự án chốt 8 câu)
 
 Kế hoạch: `docs/product/obgyn-pack-plan.md`.

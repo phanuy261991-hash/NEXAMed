@@ -277,7 +277,7 @@ Menu: Quản lý kho › Thuốc & Vật tư (`/admin/catalog-pharmacy`), Tồn 
 | KH-01 | Danh mục thuốc, vật tư, vắc-xin | Nhiều đơn vị quy đổi, hoạt chất, giá bán, nhập và xuất Excel | |
 | KH-02 | Nhập kho | Theo lô và hạn dùng, chiết khấu, có duyệt | |
 | KH-03 | Tồn kho và hạn dùng | Tồn theo lô, cảnh báo cận hạn | |
-| KH-04 | Phát thuốc theo đơn | Gợi ý lô gần hết hạn trước, phát nhiều lần | Công tắc "Có kho thuốc" |
+| KH-04 | Phát thuốc theo đơn | Mặc định lấy ở kho chính, gợi ý lô gần hết hạn trước, chặn lô đã hết hạn, phát nhiều lần; đính chính đơn vẫn nhớ phần đã phát | Công tắc "Có kho thuốc" |
 | KH-05 | In nhãn thuốc | Nhãn dán túi thuốc có cách dùng | |
 | KH-06 | Xuất kho khác | Dùng nội bộ, trả nhà cung cấp, xuất huỷ | |
 | KH-07 | Kiểm kê | Đối chiếu thực tế, tự sinh phiếu bù chênh lệch | |

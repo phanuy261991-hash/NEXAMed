@@ -73,6 +73,15 @@ export class StockIssueInsufficientStockError extends DomainError {
   }
 }
 
+/** Lô đã quá hạn dùng: không phát cho người bệnh, chỉ còn xuất huỷ hoặc trả nhà cung cấp. */
+export class StockIssueBatchExpiredError extends DomainError {
+  readonly code = 'STOCK_ISSUE_BATCH_EXPIRED';
+
+  constructor(drugName: string, batchNo: string) {
+    super(`Lô ${batchNo} của "${drugName}" đã hết hạn dùng, không phát được. Chọn lô khác.`);
+  }
+}
+
 /** Huỷ phiếu xuất — phiếu không (còn) ở trạng thái Đã phát, hoặc hoá đơn liên quan đã được thu
  * tiền (phải hoàn tiền qua `invoice.refund()`, không void ở đây — #146 giữ đúng ranh giới đã có
  * giữa "Đánh dấu chưa thu" và "Hoàn tiền"). */

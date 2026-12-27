@@ -58377,7 +58377,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Phát vượt số lượng kê đơn, thiếu tồn kho, hàng OTC sai loại thuốc; đơn “N”: sai số lượng của đợt hoặc thiếu lý do phát ngoài ngày */
+                /** @description Phát vượt số lượng kê đơn (tính cả phần đã phát trước khi đính chính), thiếu tồn kho, lô đã hết hạn (STOCK_ISSUE_BATCH_EXPIRED), hàng OTC sai loại thuốc; đơn “N”: sai số lượng của đợt hoặc thiếu lý do phát ngoài ngày */
                 422: {
                     headers: {
                         [name: string]: unknown;
@@ -59825,6 +59825,7 @@ export interface paths {
                                         unitCost: number;
                                     }[];
                                     warehouseStockOnHand: number;
+                                    expiredStockOnHand: number;
                                     /** Format: uuid */
                                     documentId: string | null;
                                 }[];

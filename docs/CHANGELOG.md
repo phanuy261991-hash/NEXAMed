@@ -2,6 +2,14 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 27/12/2026 (phần 4) — Sửa lỗi phát thuốc và phiếu hướng dẫn
+
+- **Đính chính đơn sau khi đã phát không còn phát lại thuốc.** Số đã phát trước đây cộng theo dòng của đơn hiện hành, mà đính chính tạo dòng mới nên về 0. Nay phần đã phát theo các bản đơn cũ của cùng lượt khám được dồn sang dòng cùng thuốc (`carryOverDispensed` ở `packages/core`), dùng chung cho hộp phát thuốc, hàng đợi và bước chặn phát vượt. Huỷ phiếu cũ thì phát lại được.
+- **Lô đã hết hạn không phát được cho người bệnh**: không gợi ý, máy chủ chặn khi lưu (`STOCK_ISSUE_BATCH_EXPIRED`); hộp phát thuốc ghi riêng số tồn đã hết hạn. Lô dùng được đến hết ngày hạn dùng. Xuất huỷ và trả nhà cung cấp không đổi.
+- **Kho mặc định khi phát thuốc là kho chính**, trước đây là kho đứng đầu theo tên. Kho đã ngừng hoạt động không còn trong danh sách và máy chủ từ chối phát từ kho đó.
+- Phiếu hướng dẫn dùng thuốc khổ A5 có từ 4 thuốc thì chữ thu còn 92% để vừa một tờ; từ Đợt 2 tên thuốc dài hơn làm tràn sang tờ hai.
+- Hạn dùng trong test phát thuốc đẩy sang năm 2096 trở đi: mốc 01/01/2027 sẽ làm test hỏng theo lịch.
+
 ## 27/12/2026 (phần 3) — Đơn thuốc “N”, “H” theo Thông tư 26/2025, Đợt 3 lát 5
 
 - Hộp "Phát thuốc" của đơn “N” có bảng các đợt; mỗi phiếu xuất đúng một đợt, đủ số lượng đã chia, phát lần lượt. Bắt buộc họ tên và số CCCD hoặc hộ chiếu của người nhận.

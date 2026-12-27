@@ -7422,7 +7422,7 @@ registry.registerPath({
     400: errorResponse('Dữ liệu không hợp lệ, hoặc thuốc của đơn “N” không gửi kèm đợt và người nhận'),
     404: errorResponse('Kho/Đơn thuốc/Dòng kê đơn/Lô tham chiếu không tồn tại'),
     409: errorResponse('Đợt của đơn “N” đã phát, hoặc còn đợt trước chưa phát'),
-    422: errorResponse('Phát vượt số lượng kê đơn, thiếu tồn kho, hàng OTC sai loại thuốc; đơn “N”: sai số lượng của đợt hoặc thiếu lý do phát ngoài ngày'),
+    422: errorResponse('Phát vượt số lượng kê đơn (tính cả phần đã phát trước khi đính chính), thiếu tồn kho, lô đã hết hạn (STOCK_ISSUE_BATCH_EXPIRED), hàng OTC sai loại thuốc; đơn “N”: sai số lượng của đợt hoặc thiếu lý do phát ngoài ngày'),
   },
 });
 

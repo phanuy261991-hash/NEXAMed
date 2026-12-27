@@ -212,7 +212,7 @@ export function NarcoticDispensePanel({
                           <td className="px-3 py-2 font-semibold">{index === 0 ? p.drugName : ''}</td>
                           <td className="px-3 py-1.5">
                             {row === null ? (
-                              p.stock?.isBatchManaged ? 'Hết hàng' : 'Không theo lô'
+                              p.stock?.isBatchManaged ? (p.stock.expiredStockOnHand > 0 ? 'Các lô còn lại đã hết hạn' : 'Hết hàng') : 'Không theo lô'
                             ) : index === 0 && options.length > 1 ? (
                               <Combobox
                                 id={`narcotic-batch-${p.prescriptionItemId}`}

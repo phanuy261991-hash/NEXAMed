@@ -42,6 +42,7 @@ interface DraftLine {
   /** Tồn kho THẬT tại kho đang chọn — khác hẳn `maxQuantity` (còn lại theo đơn). `null` cho dòng
    * OTC (không tra tồn riêng, `addOtcLine` không có nguồn dữ liệu này). */
   warehouseStockOnHand: number | null;
+  expiredStockOnHand: number;
   /** Chỉ dùng khi `!isBatchManaged` — không quản lý lô thì luôn đúng 1 dòng số lượng. */
   quantity: string;
   /** Chỉ dùng khi `isBatchManaged` — mỗi dòng 1 lô + số lượng riêng, tự tách theo FEFO lúc nạp,
@@ -93,9 +94,9 @@ export function DispensePrescriptionDialog({ prescriptionId, onClose, onDispense
   const createDataScope = useDataScope('stock_issue', 'create');
   const actorDepartmentId = useActorDepartmentId();
   const isDepartmentScoped = createDataScope === 'department';
-  const warehouses = (warehousesQuery.data?.items ?? []).filter((w) => !isDepartmentScoped || w.departmentId === actorDepartmentId);
+  const warehouses = (warehousesQuery.data?.items ?? []).filter((w) => w.isActive && (!isDepartmentScoped || w.departmentId === actorDepartmentId));
   const [warehouseId, setWarehouseId] = useState('');
-  const effectiveWarehouseId = warehouseId || warehouses[0]?.id || '';
+  const effectiveWarehouseId = warehouseId || (warehouses.find((w) => w.isDefault) ?? warehouses[0])?.id || '';
 
   const statusQuery = usePrescriptionDispenseStatusQuery(prescriptionId, effectiveWarehouseId || undefined, effectiveWarehouseId !== '');
   const createMutation = useCreateStockIssueMutation();
@@ -161,6 +162,7 @@ export function DispensePrescriptionDialog({ prescriptionId, onClose, onDispense
           batchOptions: l.suggestedBatches,
           sellPrice: l.sellPrice,
           warehouseStockOnHand: l.warehouseStockOnHand,
+          expiredStockOnHand: l.expiredStockOnHand,
           selected: true,
         })),
     );
@@ -216,6 +218,7 @@ export function DispensePrescriptionDialog({ prescriptionId, onClose, onDispense
         batchOptions: [],
         sellPrice: drug.defaultSellPrice ?? 0,
         warehouseStockOnHand: null,
+        expiredStockOnHand: 0,
         selected: true,
       },
     ]);
@@ -431,7 +434,17 @@ export function DispensePrescriptionDialog({ prescriptionId, onClose, onDispense
               </div>
             )}
 
-            {statusQuery.isPending && (
+            {warehousesQuery.isSuccess && effectiveWarehouseId === '' && (
+              <div className="px-5 pb-5">
+                <ErrorBanner message="Chưa có kho đang hoạt động để phát thuốc." onRetry={() => void warehousesQuery.refetch()} />
+              </div>
+            )}
+            {warehousesQuery.isError && (
+              <div className="px-5 pb-5">
+                <ErrorBanner message="Không tải được danh sách kho." onRetry={() => void warehousesQuery.refetch()} />
+              </div>
+            )}
+            {statusQuery.isPending && !warehousesQuery.isError && !(warehousesQuery.isSuccess && effectiveWarehouseId === '') && (
               <div className="space-y-2 px-5 pb-5">
                 <Skeleton className="h-20 w-full" />
                 <Skeleton className="h-20 w-full" />
@@ -501,6 +514,7 @@ export function DispensePrescriptionDialog({ prescriptionId, onClose, onDispense
                                       <span className={`font-semibold ${line.warehouseStockOnHand < line.maxQuantity ? 'text-rose-600' : 'text-slate-900'}`}>
                                         {line.warehouseStockOnHand}
                                       </span>
+                                      {line.expiredStockOnHand > 0 && ` · Hết hạn ${line.expiredStockOnHand}`}
                                     </>
                                   )}
                                 </p>

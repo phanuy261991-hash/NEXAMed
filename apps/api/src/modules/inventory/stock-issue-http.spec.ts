@@ -93,7 +93,7 @@ describe('HTTP e2e — /api/v1/inventory (Phiếu xuất kho GĐ3)', () => {
           warehouseId: targetWarehouseId,
           supplierId: (await ensureSupplier(token)),
           receiptType: 'PURCHASE' as const,
-          lines: [{ drugId, unitCode: 'VIEN', quantity, unitCost, batchNo: opts.batchNo ?? `LOT-${randomUUID().slice(0, 6)}`, expiryDate: opts.expiryDate ?? '2027-01-01' }],
+          lines: [{ drugId, unitCode: 'VIEN', quantity, unitCost, batchNo: opts.batchNo ?? `LOT-${randomUUID().slice(0, 6)}`, expiryDate: opts.expiryDate ?? '2097-01-01' }],
         };
     const created = await request(app.getHttpServer()).post('/api/v1/inventory/receipts').set(authed(token)).send(body);
     expect(created.status).toBe(200);
@@ -378,8 +378,8 @@ describe('HTTP e2e — /api/v1/inventory (Phiếu xuất kho GĐ3)', () => {
 
   it('nhiều lô — gợi ý FEFO sắp đúng theo hạn dùng (lô sắp hết hạn trước)', async () => {
     const drugId = await createDrug(clinicAdminToken, { name: 'Panadol Extra' });
-    await receiveStock(clinicAdminToken, drugId, 10, 1000, { batchNo: `FAR-${randomUUID().slice(0, 6)}`, expiryDate: '2028-01-01' });
-    await receiveStock(clinicAdminToken, drugId, 10, 1000, { batchNo: `NEAR-${randomUUID().slice(0, 6)}`, expiryDate: '2026-12-01' });
+    await receiveStock(clinicAdminToken, drugId, 10, 1000, { batchNo: `FAR-${randomUUID().slice(0, 6)}`, expiryDate: '2098-01-01' });
+    await receiveStock(clinicAdminToken, drugId, 10, 1000, { batchNo: `NEAR-${randomUUID().slice(0, 6)}`, expiryDate: '2096-12-01' });
     const { encounterId } = await prepareEncounterInConsultation(10);
     const { prescriptionId } = await signPrescription(encounterId, [{ drugId, quantity: 5 }]);
 
@@ -389,16 +389,16 @@ describe('HTTP e2e — /api/v1/inventory (Phiếu xuất kho GĐ3)', () => {
     expect(line.prescribedQuantity).toBe(5);
     expect(line.remainingQuantity).toBe(5);
     expect(line.suggestedBatches).toHaveLength(2);
-    expect(line.suggestedBatches[0].expiryDate).toBe('2026-12-01');
-    expect(line.suggestedBatches[1].expiryDate).toBe('2028-01-01');
+    expect(line.suggestedBatches[0].expiryDate).toBe('2096-12-01');
+    expect(line.suggestedBatches[1].expiryDate).toBe('2098-01-01');
     // `warehouseStockOnHand` cho hàng quản lý theo lô = TỔNG mọi lô (10+10), không phải riêng 1 lô.
     expect(line.warehouseStockOnHand).toBe(20);
   });
 
   it('1 request gửi NHIỀU dòng cùng 1 thuốc kê (tách nhiều lô, #165) — cộng dồn đúng, thành công khi tổng không vượt số đã kê lẫn tồn từng lô', async () => {
     const drugId = await createDrug(clinicAdminToken, { name: 'Cefixim 200mg (tách lô)' });
-    const batchA = await receiveStock(clinicAdminToken, drugId, 10, 1000, { batchNo: `SPLIT-A-${randomUUID().slice(0, 6)}`, expiryDate: '2027-01-01' });
-    const batchB = await receiveStock(clinicAdminToken, drugId, 10, 1000, { batchNo: `SPLIT-B-${randomUUID().slice(0, 6)}`, expiryDate: '2027-06-01' });
+    const batchA = await receiveStock(clinicAdminToken, drugId, 10, 1000, { batchNo: `SPLIT-A-${randomUUID().slice(0, 6)}`, expiryDate: '2097-01-01' });
+    const batchB = await receiveStock(clinicAdminToken, drugId, 10, 1000, { batchNo: `SPLIT-B-${randomUUID().slice(0, 6)}`, expiryDate: '2097-06-01' });
     const { encounterId } = await prepareEncounterInConsultation(11);
     const { prescriptionId, items } = await signPrescription(encounterId, [{ drugId, quantity: 15 }]);
 
@@ -426,8 +426,8 @@ describe('HTTP e2e — /api/v1/inventory (Phiếu xuất kho GĐ3)', () => {
 
   it('1 request gửi NHIỀU dòng cùng 1 thuốc kê nhưng TỔNG vượt số đã kê (dù từng dòng riêng lẻ đều hợp lệ, đủ tồn) → 422 STOCK_ISSUE_EXCEEDS_PRESCRIBED_QUANTITY (#165, chặn cộng dồn trong CÙNG request)', async () => {
     const drugId = await createDrug(clinicAdminToken, { name: 'Cefixim 200mg (vượt kê cộng dồn)' });
-    const batchA = await receiveStock(clinicAdminToken, drugId, 20, 1000, { batchNo: `OVER-A-${randomUUID().slice(0, 6)}`, expiryDate: '2027-01-01' });
-    const batchB = await receiveStock(clinicAdminToken, drugId, 20, 1000, { batchNo: `OVER-B-${randomUUID().slice(0, 6)}`, expiryDate: '2027-06-01' });
+    const batchA = await receiveStock(clinicAdminToken, drugId, 20, 1000, { batchNo: `OVER-A-${randomUUID().slice(0, 6)}`, expiryDate: '2097-01-01' });
+    const batchB = await receiveStock(clinicAdminToken, drugId, 20, 1000, { batchNo: `OVER-B-${randomUUID().slice(0, 6)}`, expiryDate: '2097-06-01' });
     const { encounterId } = await prepareEncounterInConsultation(11, 30);
     const { prescriptionId, items } = await signPrescription(encounterId, [{ drugId, quantity: 15 }]);
 
@@ -453,7 +453,7 @@ describe('HTTP e2e — /api/v1/inventory (Phiếu xuất kho GĐ3)', () => {
 
   it('1 request gửi NHIỀU dòng CÙNG 1 lô (không chỉ cùng thuốc) với tổng vượt tồn thật của lô đó → 422 STOCK_ISSUE_INSUFFICIENT_STOCK (#165, chặn cộng dồn theo lô)', async () => {
     const drugId = await createDrug(clinicAdminToken, { name: 'Cefixim 200mg (trùng lô vượt tồn)' });
-    const batchId = await receiveStock(clinicAdminToken, drugId, 15, 1000, { batchNo: `DUP-${randomUUID().slice(0, 6)}`, expiryDate: '2027-01-01' });
+    const batchId = await receiveStock(clinicAdminToken, drugId, 15, 1000, { batchNo: `DUP-${randomUUID().slice(0, 6)}`, expiryDate: '2097-01-01' });
     const { encounterId } = await prepareEncounterInConsultation(12);
     const { prescriptionId, items } = await signPrescription(encounterId, [{ drugId, quantity: 20 }]);
 
@@ -652,6 +652,119 @@ describe('HTTP e2e — /api/v1/inventory (Phiếu xuất kho GĐ3)', () => {
   /** Retrofit phân quyền theo Khoa/Phòng cho `stock_issue` (docs/DECISIONS.md #173, đúng khuôn
    * `stock-count-http.spec.ts`/`inventory-http.spec.ts` — `getDispenseStatus()`/`listDispenseQueue()`
    * CHỦ ĐỘNG không scope, xem comment trong `StockIssueService`). */
+  describe('Đính chính đơn sau khi đã phát', () => {
+    const line = (drugId: string, dose: number) => ({ drugId, doseMorning: dose, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, routeCode: 'U01', usageTiming: 'AFTER_MEAL', durationDays: 1 });
+    const issue = (prescriptionId: string, lines: { prescriptionItemId: string; drugId: string; batchId: string | null; quantity: number }[]) =>
+      request(app.getHttpServer()).post('/api/v1/inventory/issues').set(authed(doctorToken)).send({ prescriptionId, warehouseId, lines });
+    const statusLines = async (prescriptionId: string) => {
+      const res = await request(app.getHttpServer()).get(`/api/v1/inventory/prescriptions/${prescriptionId}/dispense-status`).set(authed(doctorToken)).query({ warehouseId });
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      return res.body.data.lines as { prescriptionItemId: string; drugId: string; dispensedQuantity: number; remainingQuantity: number }[];
+    };
+    const queued = async (prescriptionId: string) => {
+      const res = await request(app.getHttpServer()).get('/api/v1/inventory/dispense-queue').set(authed(doctorToken));
+      return res.body.data.items.find((i: { prescriptionId: string }) => i.prescriptionId === prescriptionId) as { totalPrescribedQuantity: number; totalDispensedQuantity: number } | undefined;
+    };
+    async function amend(encounterId: string, items: ReturnType<typeof line>[]) {
+      const current = await request(app.getHttpServer()).get(`/api/v1/encounters/${encounterId}/consultation`).set(authed(doctorToken));
+      const res = await request(app.getHttpServer())
+        .post(`/api/v1/encounters/${encounterId}/prescription/amend`)
+        .set(authed(doctorToken))
+        .send({ version: current.body.data.prescription.version, amendmentReason: 'Đổi liều', items });
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      return { prescriptionId: res.body.data.id as string, items: res.body.data.items as { id: string; drugId: string }[] };
+    }
+
+    it('tăng liều: chỉ phát thêm phần tăng, tiền không tính lại phần đã phát', async () => {
+      const drugId = await createDrug(clinicAdminToken, { name: 'Thuốc đính chính tăng', defaultSellPrice: 1000 });
+      const batchId = await receiveStock(clinicAdminToken, drugId, 100, 500);
+      const { encounterId } = await prepareEncounterInConsultation(3);
+      const first = await signPrescription(encounterId, [{ drugId, quantity: 20 }]);
+      expect((await issue(first.prescriptionId, [{ prescriptionItemId: first.items[0]!.id, drugId, batchId, quantity: 20 }])).status).toBe(200);
+
+      const second = await amend(encounterId, [line(drugId, 25)]);
+      expect(await statusLines(second.prescriptionId)).toMatchObject([{ dispensedQuantity: 20, remainingQuantity: 5 }]);
+      expect(await queued(second.prescriptionId)).toMatchObject({ totalPrescribedQuantity: 25, totalDispensedQuantity: 20 });
+      // Đính chính lần hai vẫn nhớ phần phát từ bản đầu.
+      const third = await amend(encounterId, [line(drugId, 30)]);
+      const item = { prescriptionItemId: third.items[0]!.id, drugId, batchId };
+      const over = await issue(third.prescriptionId, [{ ...item, quantity: 11 }]);
+      expect(over.status).toBe(422);
+      expect(over.body.error.code).toBe('STOCK_ISSUE_EXCEEDS_PRESCRIBED_QUANTITY');
+      expect((await issue(third.prescriptionId, [{ ...item, quantity: 10 }])).status).toBe(200);
+      expect(await queued(third.prescriptionId)).toBeUndefined();
+
+      const invoice = await request(app.getHttpServer()).get(`/api/v1/billing/invoices/${encounterId}`).set(authed(receptionistToken));
+      expect(invoice.body.data.totalAmount).toBe(150_000 + 30 * 1000);
+    });
+
+    it('giữ nguyên số lượng: không còn trong hàng đợi; huỷ phiếu cũ thì phát lại được', async () => {
+      const drugId = await createDrug(clinicAdminToken, { name: 'Thuốc đính chính giữ' });
+      const batchId = await receiveStock(clinicAdminToken, drugId, 100, 500);
+      const { encounterId } = await prepareEncounterInConsultation(3, 15);
+      const first = await signPrescription(encounterId, [{ drugId, quantity: 10 }]);
+      const issued = await issue(first.prescriptionId, [{ prescriptionItemId: first.items[0]!.id, drugId, batchId, quantity: 10 }]);
+
+      const amended = await amend(encounterId, [line(drugId, 10)]);
+      expect(await queued(amended.prescriptionId)).toBeUndefined();
+      const again = [{ prescriptionItemId: amended.items[0]!.id, drugId, batchId, quantity: 10 }];
+      expect((await issue(amended.prescriptionId, again)).status).toBe(422);
+
+      const voided = await request(app.getHttpServer()).post(`/api/v1/inventory/issues/${issued.body.data.id}/void`).set(authed(clinicAdminToken)).send({ version: issued.body.data.version, reason: 'Phát nhầm' });
+      expect(voided.status, JSON.stringify(voided.body)).toBe(200);
+      expect(await statusLines(amended.prescriptionId)).toMatchObject([{ dispensedQuantity: 0, remainingQuantity: 10 }]);
+      expect((await issue(amended.prescriptionId, again)).status).toBe(200);
+    });
+
+    it('giảm liều dưới số đã phát và thêm thuốc mới: thuốc mới vẫn còn trong hàng đợi', async () => {
+      const drugId = await createDrug(clinicAdminToken, { name: 'Thuốc đính chính giảm' });
+      const addedId = await createDrug(clinicAdminToken, { name: 'Thuốc thêm mới' });
+      const batchId = await receiveStock(clinicAdminToken, drugId, 100, 500);
+      const { encounterId } = await prepareEncounterInConsultation(3, 30);
+      const first = await signPrescription(encounterId, [{ drugId, quantity: 20 }]);
+      await issue(first.prescriptionId, [{ prescriptionItemId: first.items[0]!.id, drugId, batchId, quantity: 20 }]);
+
+      const amended = await amend(encounterId, [line(drugId, 5), line(addedId, 6)]);
+      expect(await queued(amended.prescriptionId)).toMatchObject({ totalPrescribedQuantity: 11, totalDispensedQuantity: 5 });
+      const lines = await statusLines(amended.prescriptionId);
+      expect(lines.find((l) => l.drugId === drugId)).toMatchObject({ remainingQuantity: 0 });
+      expect(lines.find((l) => l.drugId === addedId)).toMatchObject({ dispensedQuantity: 0, remainingQuantity: 6 });
+    });
+  });
+
+  it('lô đã hết hạn: không gợi ý, không tính vào tồn phát được, phát thì 422; lô hết hạn đúng hôm nay vẫn phát được', async () => {
+    const drugId = await createDrug(clinicAdminToken, { name: 'Thuốc có lô hết hạn' });
+    const today = getVietnamDateString();
+    const expired = await receiveStock(clinicAdminToken, drugId, 10, 1000, { batchNo: `HET-${randomUUID().slice(0, 6)}`, expiryDate: '2026-01-01' });
+    const lastDay = await receiveStock(clinicAdminToken, drugId, 7, 1000, { batchNo: `NAY-${randomUUID().slice(0, 6)}`, expiryDate: today });
+    const { encounterId } = await prepareEncounterInConsultation(3, 45);
+    const { prescriptionId, items } = await signPrescription(encounterId, [{ drugId, quantity: 5 }]);
+
+    const status = await request(app.getHttpServer()).get(`/api/v1/inventory/prescriptions/${prescriptionId}/dispense-status`).set(authed(doctorToken)).query({ warehouseId });
+    expect(status.body.data.lines[0]).toMatchObject({ warehouseStockOnHand: 7, expiredStockOnHand: 10 });
+    expect(status.body.data.lines[0].suggestedBatches.map((b: { batchId: string }) => b.batchId)).toEqual([lastDay]);
+
+    const send = (batchId: string | null) => request(app.getHttpServer()).post('/api/v1/inventory/issues').set(authed(doctorToken)).send({ prescriptionId, warehouseId, lines: [{ prescriptionItemId: items[0]!.id, drugId, batchId, quantity: 5 }] });
+    const blocked = await send(expired);
+    expect(blocked.status).toBe(422);
+    expect(blocked.body.error.code).toBe('STOCK_ISSUE_BATCH_EXPIRED');
+    expect((await send(lastDay)).status).toBe(200);
+  });
+
+  it('kho đã ngừng hoạt động → 404, không trừ kho', async () => {
+    const created = await request(app.getHttpServer()).post('/api/v1/warehouses').set(authed(clinicAdminToken)).send({ name: `Kho ngừng ${randomUUID().slice(0, 6)}` });
+    expect(created.status, JSON.stringify(created.body)).toBe(200);
+    const closedId = created.body.data.id as string;
+    const drugId = await createDrug(clinicAdminToken, { name: 'Thuốc ở kho ngừng' });
+    const batchId = await receiveStock(clinicAdminToken, drugId, 10, 1000, { warehouseId: closedId });
+    const stop = await request(app.getHttpServer()).patch(`/api/v1/warehouses/${closedId}`).set(authed(clinicAdminToken)).send({ isActive: false, version: created.body.data.version });
+    expect(stop.status, JSON.stringify(stop.body)).toBe(200);
+    const { encounterId } = await prepareEncounterInConsultation(2, 45);
+    const { prescriptionId, items } = await signPrescription(encounterId, [{ drugId, quantity: 5 }]);
+    const res = await request(app.getHttpServer()).post('/api/v1/inventory/issues').set(authed(doctorToken)).send({ prescriptionId, warehouseId: closedId, lines: [{ prescriptionItemId: items[0]!.id, drugId, batchId, quantity: 5 }] });
+    expect(res.status).toBe(404);
+  });
+
   describe('Phân quyền theo Khoa/Phòng (retrofit #173)', () => {
     let deptAId: string;
     let deptAToken: string;
@@ -1010,7 +1123,7 @@ describe('HTTP e2e — /api/v1/inventory (Phiếu xuất kho GĐ3)', () => {
               quantity: opts.quantity,
               unitCost: opts.unitCost,
               batchNo,
-              expiryDate: '2028-01-01',
+              expiryDate: '2098-01-01',
               ...(opts.discountType ? { discountType: opts.discountType, discountValue: opts.discountValue } : {}),
             },
           ],
@@ -1425,8 +1538,8 @@ describe('HTTP e2e — /api/v1/inventory (Phiếu xuất kho GĐ3)', () => {
 
     it('gộp các lô của cùng một dòng đơn thành MỘT nhãn, số lượng là số THỰC PHÁT (không phải số đã kê), kèm bệnh nhân + năm sinh + liều/hướng dẫn của dòng đơn', async () => {
       const drugId = await createDrug(clinicAdminToken, { name: 'Hapacol nhãn thử' });
-      const batchA = await receiveStock(clinicAdminToken, drugId, 5, 1000, { batchNo: `LBL-A-${randomUUID().slice(0, 6)}`, expiryDate: '2027-01-01' });
-      const batchB = await receiveStock(clinicAdminToken, drugId, 50, 1000, { batchNo: `LBL-B-${randomUUID().slice(0, 6)}`, expiryDate: '2027-06-01' });
+      const batchA = await receiveStock(clinicAdminToken, drugId, 5, 1000, { batchNo: `LBL-A-${randomUUID().slice(0, 6)}`, expiryDate: '2097-01-01' });
+      const batchB = await receiveStock(clinicAdminToken, drugId, 50, 1000, { batchNo: `LBL-B-${randomUUID().slice(0, 6)}`, expiryDate: '2097-06-01' });
       const { encounterId } = await prepareEncounterInConsultation(9, 40);
       const { prescriptionId, items } = await signPrescription(encounterId, [{ drugId, quantity: 20 }]);
       // Kê 20, khách chỉ lấy 12: 5 (lô A) + 7 (lô B).
@@ -1443,7 +1556,7 @@ describe('HTTP e2e — /api/v1/inventory (Phiếu xuất kho GĐ3)', () => {
       const item = res.body.data.items[0];
       expect(item).toMatchObject({ prescriptionItemId: items[0]!.id, drugId, drugName: 'Hapacol nhãn thử', quantity: 12, unitCode: 'VIEN', doseMorning: 20, durationDays: 1, activeIngredient: 'Paracetamol', concentration: '500mg' });
       expect(item.batches).toHaveLength(2);
-      expect(item.batches.map((b: { expiryDate: string }) => b.expiryDate).sort()).toEqual(['2027-01-01', '2027-06-01']);
+      expect(item.batches.map((b: { expiryDate: string }) => b.expiryDate).sort()).toEqual(['2097-01-01', '2097-06-01']);
     });
 
     it('hàng khách mua thêm KHÔNG theo đơn có nhãn riêng (không liều, không hướng dẫn); thuốc kê tự do không qua kho nên không xuất hiện', async () => {

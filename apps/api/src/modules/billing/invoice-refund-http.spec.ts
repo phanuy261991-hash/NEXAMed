@@ -91,7 +91,7 @@ describe('HTTP e2e — POST /api/v1/billing/invoices/:encounterId/refund-items (
     const created = await request(app.getHttpServer())
       .post('/api/v1/inventory/receipts')
       .set(authed(clinicAdminToken))
-      .send({ warehouseId, supplierId, receiptType: 'PURCHASE', lines: [{ drugId, unitCode: 'VIEN', quantity, unitCost, batchNo, expiryDate: '2027-01-01' }] });
+      .send({ warehouseId, supplierId, receiptType: 'PURCHASE', lines: [{ drugId, unitCode: 'VIEN', quantity, unitCost, batchNo, expiryDate: '2097-01-01' }] });
     expect(created.status).toBe(200);
     const approved = await request(app.getHttpServer())
       .post(`/api/v1/inventory/receipts/${created.body.data.id}/approve`)

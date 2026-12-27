@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, forwardRef, Inject, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  carryOverDispensed,
   CLINIC_CONFIG_READER_PORT,
   computeDiscountAmount,
   computeUnitConversion,
@@ -11,6 +12,7 @@ import {
   narcoticPickupTiming,
   PRICING_PORT,
   sortBatchesByFefo,
+  StockIssueBatchExpiredError,
   StockIssueExceedsPrescribedQuantityError,
   StockIssueInsufficientStockError,
   StockIssueNotDraftError,
@@ -20,6 +22,7 @@ import {
   type ClinicConfigReaderPort,
   type DoctorDirectoryPort,
   type NarcoticCourse,
+  type PrescribedItem,
   type PricingPort,
   vietnamDayStartUtc,
   vietnamDayEndUtc,
@@ -69,6 +72,9 @@ import { StockReceiptRepository } from './stock-receipt.repository';
 import { InventoryBatchRepository } from './inventory-batch.repository';
 import { StockLedgerRepository } from './stock-ledger.repository';
 import { StockBalanceRepository } from './stock-balance.repository';
+
+/** Lô dùng được đến hết ngày hạn dùng (ngày Việt Nam). */
+const isExpired = (expiryDate: Date | null, today: string): boolean => expiryDate !== null && expiryDate.toISOString().slice(0, 10) < today;
 
 /** 3 loại phiếu xuất Nháp→Duyệt lập TAY ("Phiếu xuất kho mở rộng", docs/DECISIONS.md #170) — khác
  * `RETAIL_SALE` (1 bước) và `TRANSFER_OUT`/`COUNT_SHORTAGE` (tự sinh bởi hệ thống). */
@@ -136,7 +142,7 @@ export class StockIssueService {
 
     const createdId = await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const warehouse = await this.warehouseRepository.findById(tx, tenantId, branchId, dto.warehouseId);
-      if (!warehouse) throw new NotFoundException();
+      if (!warehouse || !warehouse.isActive) throw new NotFoundException();
       assertWarehouseInScope(warehouse.departmentId, dataScope, actorDepartmentId);
 
       const prescription = await this.prescriptionRepository.findById(tx, tenantId, dto.prescriptionId);
@@ -288,8 +294,8 @@ export class StockIssueService {
     /** Giá bán theo đơn vị cơ sở sau bảng giá có thời hạn, do caller lấy TRƯỚC khi mở transaction (xem `create()`). */
     effectivePrices: Record<string, number | null>,
   ): Promise<StockIssueLineData[]> {
-    const itemIds = [...new Set(lines.map((l) => l.prescriptionItemId).filter((v): v is string => !!v))];
-    const dispensedMap = await this.stockIssueRepository.sumDispensedForItems(tx, tenantId, itemIds);
+    const dispensedMap = await this.dispensedByItem(tx, tenantId, [{ encounterId: prescription.encounterId, items: prescription.items }]);
+    const today = getVietnamDateString();
     const drugCache = new Map<string, DrugWithDetails>();
     // Kho Thuốc GĐ3 (#165, "tách nhiều lô/dòng") — 1 request giờ có thể chứa NHIỀU dòng cho CÙNG
     // 1 `prescriptionItemId` (mỗi lô 1 dòng) hoặc CÙNG 1 `(drugId, batchId)` — 2 map dưới đây cộng
@@ -332,6 +338,7 @@ export class StockIssueService {
         if (!batch || batch.drugId !== line.drugId || batch.warehouseId !== warehouseId) {
           throw new NotFoundException();
         }
+        if (isExpired(batch.expiryDate, today)) throw new StockIssueBatchExpiredError(drug.name, batch.batchNo);
         const stockKey = `${line.drugId}:${line.batchId}`;
         const claimedStock = claimedByStockKey.get(stockKey) ?? 0;
         const balance = await this.stockBalanceRepository.findByKey(tx, tenantId, line.drugId, warehouseId, line.batchId);
@@ -361,6 +368,14 @@ export class StockIssueService {
       result.push({ prescriptionItemId: line.prescriptionItemId ?? null, drugId: line.drugId, batchId, quantity: line.quantity, unitCost, sellPrice, lineAmount, returnUnitPrice: null });
     }
     return result;
+  }
+
+  /** Số đã phát của từng dòng đơn, gồm cả phần phát theo bản đơn trước khi đính chính. */
+  private async dispensedByItem(tx: Prisma.TransactionClient, tenantId: string, prescriptions: { encounterId: string; items: PrescribedItem[] }[]): Promise<Map<string, number>> {
+    const own = await this.stockIssueRepository.sumDispensedForItems(tx, tenantId, prescriptions.flatMap((p) => p.items.map((i) => i.id)));
+    const earlier = await this.stockIssueRepository.listDispensedOnReplacedPrescriptions(tx, tenantId, prescriptions.map((p) => p.encounterId));
+    if (earlier.length === 0) return own;
+    return prescriptions.reduce((map, p) => carryOverDispensed(p.items, map, earlier.filter((e) => e.encounterId === p.encounterId)), own);
   }
 
   /**
@@ -1157,8 +1172,8 @@ export class StockIssueService {
       if (warehouseId && !(await this.warehouseRepository.findById(tx, tenantId, branchId, warehouseId))) throw new NotFoundException();
 
       const resolvedWarehouseId = warehouseId ?? (await this.warehouseRepository.findDefault(tx, tenantId, branchId))?.id ?? null;
-      const itemIds = prescription.items.map((i) => i.id);
-      const dispensedMap = await this.stockIssueRepository.sumDispensedForItems(tx, tenantId, itemIds);
+      const dispensedMap = await this.dispensedByItem(tx, tenantId, [{ encounterId: prescription.encounterId, items: prescription.items }]);
+      const today = getVietnamDateString();
       const courses = dispensableCourses(prescription);
       const courseIssues = courses.length > 0 ? await this.stockIssueRepository.listNarcoticCourseIssues(tx, tenantId, [prescription.encounterId]) : [];
       this.countIssuedCourses(dispensedMap, courses, courseIssues);
@@ -1190,10 +1205,12 @@ export class StockIssueService {
         const dispensedQuantity = dispensedMap.get(item.id) ?? 0;
         let suggestedBatches: DispenseBatchOption[] = [];
         let warehouseStockOnHand = 0;
+        let expiredStockOnHand = 0;
         if (resolvedWarehouseId) {
           if (drug.isBatchManaged) {
             const batches = await this.inventoryBatchRepository.listWithBalanceForDrug(tx, tenantId, branchId, item.drugId, resolvedWarehouseId);
-            const withStringExpiry = batches.map((b) => ({ ...b, expiryDate: b.expiryDate ? b.expiryDate.toISOString().slice(0, 10) : null }));
+            const usable = batches.filter((b) => !isExpired(b.expiryDate, today));
+            const withStringExpiry = usable.map((b) => ({ ...b, expiryDate: b.expiryDate ? b.expiryDate.toISOString().slice(0, 10) : null }));
             suggestedBatches = sortBatchesByFefo(withStringExpiry).map((b) => ({
               batchId: b.batchId,
               batchNo: b.batchNo,
@@ -1201,10 +1218,11 @@ export class StockIssueService {
               quantityOnHand: b.quantityOnHand,
               unitCost: Number(b.unitCost),
             }));
-            // Tồn kho hiển thị cho dược sĩ là TỔNG mọi lô — tách biệt hoàn toàn với
+            // Tồn kho hiển thị cho dược sĩ là TỔNG mọi lô còn hạn — tách biệt hoàn toàn với
             // `remainingQuantity` (còn lại theo đơn), tránh nhầm lẫn đã gặp thật (báo "không đủ" dù
             // đơn "còn lại" 1 trong khi kho có 3300, chỉ là chưa nhìn thấy vì kẹt dưới lô khác cờ).
             warehouseStockOnHand = suggestedBatches.reduce((sum, b) => sum + b.quantityOnHand, 0);
+            expiredStockOnHand = batches.reduce((sum, b) => sum + b.quantityOnHand, 0) - warehouseStockOnHand;
           } else {
             const balance = await this.stockBalanceRepository.findByKey(tx, tenantId, item.drugId, resolvedWarehouseId, null);
             warehouseStockOnHand = balance?.quantityOnHand ?? 0;
@@ -1223,6 +1241,7 @@ export class StockIssueService {
           sellPrice: effectivePrices[item.drugId] ?? (drug.defaultSellPrice === null ? 0 : Number(drug.defaultSellPrice)),
           suggestedBatches,
           warehouseStockOnHand,
+          expiredStockOnHand,
           documentId: item.documentId,
         });
       }
@@ -1336,8 +1355,7 @@ export class StockIssueService {
         cutoff,
       });
 
-      const allItemIds = prescriptions.flatMap((p) => p.items.map((i) => i.id));
-      const dispensedMap = await this.stockIssueRepository.sumDispensedForItems(tx, tenantId, allItemIds);
+      const dispensedMap = await this.dispensedByItem(tx, tenantId, prescriptions.map((p) => ({ encounterId: p.encounter.id, items: p.items })));
 
       const coursesOf = new Map(prescriptions.map((p) => [p.id, dispensableCourses(p)]));
       const narcoticEncounterIds = prescriptions.filter((p) => coursesOf.get(p.id)!.length > 0).map((p) => p.encounter.id);
