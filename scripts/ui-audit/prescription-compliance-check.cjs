@@ -219,8 +219,8 @@ const RAW = /PRESCRIPTION_NOT|INTERNAL|VALIDATION|_ERROR|Exception|undefined|\bn
     const stable = page.locator('#rx-stable');
     check('60 ngày: hiện ô bệnh ổn định, chưa đánh dấu, Ký khoá', !(await stable.isChecked()) && (await signBtn.isDisabled()));
     check('ô ổn định ghi đúng tên chẩn đoán', !/có biến chứng/.test(await page.locator('label[for="rx-stable"]').innerText()));
-    await blockList.getByRole('button', { name: 'Tới ô chọn' }).click();
-    check('"Tới ô chọn" đặt con trỏ vào ô xác nhận', (await focusedId()) === 'rx-stable');
+    await blockList.getByRole('button', { name: 'Chọn ngay' }).click();
+    check('"Chọn ngay" đặt con trỏ vào ô xác nhận', (await focusedId()) === 'rx-stable');
     await page.route(target, (r) => r.abort());
     await stable.click();
     await page.getByRole('alert').filter({ hasText: 'Không kết nối' }).waitFor();
@@ -235,7 +235,8 @@ const RAW = /PRESCRIPTION_NOT|INTERNAL|VALIDATION|_ERROR|Exception|undefined|\bn
 
     // (4) Đơn N, H
     await openRx(special);
-    check('đơn N, H: chưa chọn thì khoá, có hai mục', /còn 2 mục/.test(await blockList.innerText()) && (await signBtn.isDisabled()), await blockList.innerText());
+    // Công tắc kê thuốc gây nghiện, danh sách người được kê và cam kết: narcotic-prescription-check.cjs.
+    check('đơn N, H: chưa chọn loại điều trị thì khoá, mỗi loại một mục', (await blockList.getByRole('button', { name: 'Chọn ngay' }).count()) === 2 && (await signBtn.isDisabled()), await blockList.innerText());
     wait = saved();
     await page.locator('#rx-term-N').getByRole('button', { name: 'Cấp tính' }).click();
     await wait;
@@ -250,8 +251,8 @@ const RAW = /PRESCRIPTION_NOT|INTERNAL|VALIDATION|_ERROR|Exception|undefined|\bn
     wait = saved();
     await page.locator('#rx-term-N').getByRole('button', { name: 'Dài ngày' }).click();
     await wait;
-    await blockList.waitFor({ state: 'detached' });
-    check('đổi sang dài ngày thì ký được', await signBtn.isEnabled());
+    await blockList.getByText(/ung thư/).waitFor();
+    check('đơn N dài ngày mà không phải ung thư: vẫn khoá, nêu lý do', await signBtn.isDisabled());
     check('màn khám không có lỗi trang', page.errors.length === 0, page.errors.join(' | '));
 
     // (5) Danh mục Phụ lục VII

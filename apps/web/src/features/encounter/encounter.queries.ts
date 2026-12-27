@@ -9,6 +9,7 @@ import type {
   SaveDiagnosesRequest,
   SavePrescriptionItemsRequest,
   SavePrescriptionRequiredInfoRequest,
+  SaveNarcoticCommitmentRequest,
   AcknowledgePrescriptionWarningRequest,
   SignPrescriptionRequest,
 } from '@nexamed/shared';
@@ -29,6 +30,8 @@ import {
   saveDiagnoses,
   savePrescriptionItems,
   savePrescriptionRequiredInfo,
+  getNarcoticCommitment,
+  saveNarcoticCommitment,
   acknowledgePrescriptionWarning,
   signPrescription,
   getPrescriptionPrintInfo,
@@ -155,6 +158,28 @@ export function useSavePrescriptionRequiredInfoMutation(id: string) {
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'encounter', 'prescription-print-info', id) });
       await invalidate();
     },
+  });
+}
+
+/** Cam kết của đơn “N”, có đủ số giấy tờ nên không giữ trong bộ nhớ đệm. Không tự nạp lại khi quay về cửa sổ (in xong là vậy) để ô đang nhập không bị đặt lại. */
+export function useNarcoticCommitmentQuery(id: string) {
+  const { tenantId } = useAppConfig();
+  return useQuery({
+    queryKey: queryKey(tenantId, 'encounter', 'narcotic-commitment', id),
+    queryFn: () => getNarcoticCommitment(id),
+    gcTime: 0,
+    staleTime: Infinity,
+    refetchOnReconnect: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** Chờ nạp lại đơn xong mới coi là lưu xong để khung "Chưa ký được" khớp. */
+export function useSaveNarcoticCommitmentMutation(id: string) {
+  const invalidate = useInvalidateConsultation(id);
+  return useMutation({
+    mutationFn: (body: SaveNarcoticCommitmentRequest) => saveNarcoticCommitment(id, body),
+    onSuccess: () => invalidate(),
   });
 }
 

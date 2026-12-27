@@ -1755,6 +1755,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/tenants/{id}/change-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đổi mã công ty: mã cũ chuyển hướng 90 ngày, mọi phiên đăng nhập của công ty bị thu hồi */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        version: number;
+                        newCode: string;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                tenant: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    code: string | null;
+                                    loginUrl: string | null;
+                                    /** @enum {string} */
+                                    status: "active" | "suspended";
+                                    contactName: string | null;
+                                    contactPhone: string | null;
+                                    contactEmail: string | null;
+                                    createdAt: string;
+                                    activeUserCount: number;
+                                    branchCount: number;
+                                    lastLoginAt: string | null;
+                                    version: number;
+                                    operatorNote: string | null;
+                                    suspendedAt: string | null;
+                                    suspendedReason: string | null;
+                                    suspendedByName: string | null;
+                                    enabledModules: "vaccination"[];
+                                };
+                                oldCodeValidUntil: string;
+                                revokedSessionCount: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Mã đã có công ty dùng hoặc dữ liệu đã đổi */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/tenants/{id}/unsuspend": {
         parameters: {
             query?: never;
@@ -8917,6 +9006,238 @@ export interface paths {
                 };
                 /** @description Chưa có chẩn đoán chính (PRESCRIPTION_REQUIRES_DIAGNOSIS) */
                 422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/encounters/{id}/prescription/narcotic-commitment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Xem cam kết sử dụng thuốc gây nghiện của đơn “N”, đủ số giấy tờ để in (có ghi nhật ký xem) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công; null khi chưa lập */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** @enum {string} */
+                                signerType: "PATIENT" | "REPRESENTATIVE";
+                                signerName: string;
+                                signerIdNo: string | null;
+                                signerAddress: string | null;
+                                signerPhone: string | null;
+                                signedDate: string;
+                                signedCopyReceived: boolean;
+                                attachment: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                } | null;
+                                version: number;
+                            } | null;
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền prescription.create */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy lượt khám hoặc chưa có đơn */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        /** Lập hoặc sửa cam kết sử dụng thuốc gây nghiện (Phụ lục IV, Thông tư 26/2025) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        signerType: "PATIENT" | "REPRESENTATIVE";
+                        signerName: string;
+                        signerIdNo: string;
+                        signerAddress?: string;
+                        signerPhone?: string;
+                        signedDate: string;
+                        signedCopyReceived: boolean;
+                        /** Format: uuid */
+                        patientDocumentId?: string | null;
+                        version?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** @enum {string} */
+                                signerType: "PATIENT" | "REPRESENTATIVE";
+                                signerName: string;
+                                signerIdNo: string | null;
+                                signerAddress: string | null;
+                                signerPhone: string | null;
+                                signedDate: string;
+                                signedCopyReceived: boolean;
+                                attachment: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                } | null;
+                                version: number;
+                            } | null;
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ, ngày ký sau hôm nay, hoặc tệp đính kèm không thuộc bệnh nhân này */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền prescription.create */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy lượt khám hoặc chưa có đơn */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Người khác vừa sửa (CONCURRENT_MODIFICATION), hoặc đơn đã ký (PRESCRIPTION_ALREADY_SIGNED) */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };

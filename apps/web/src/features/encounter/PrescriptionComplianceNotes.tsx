@@ -1,9 +1,11 @@
 import { CheckCircle, Warning } from '@phosphor-icons/react';
 import { useNavigate } from 'react-router-dom';
+import type { ReactNode } from 'react';
 import type { PrescriptionComplianceIssueDto, PrescriptionTreatmentTermValue } from '@nexamed/shared';
 import { Button } from '../../shared/ui/Button';
 import { useHasPermission } from '../auth/usePermission';
-import { TERM_MAX_DAYS, TREATMENT_TERM_LABEL, blockingRows, durationExceededText, type ComplianceRow } from './prescription-compliance-ui';
+import { PrescriptionKindChip } from '../../shared/ui/PrescriptionKindChip';
+import { ACTION_LABEL, TERM_MAX_DAYS, TREATMENT_TERM_LABEL, blockingRows, complianceVerb, durationExceededText, type ComplianceRow } from './prescription-compliance-ui';
 
 const SMALL_BUTTON = 'shrink-0 px-2.5 py-0.5 text-xs';
 
@@ -15,7 +17,7 @@ export function ComplianceBlockList({ title = 'Chưa ký được', issues, onFi
     <div role="alert" className="overflow-hidden rounded-lg border border-rose-300 bg-white">
       <p className="flex items-center gap-2 bg-rose-50 px-4 py-2.5 text-sm font-semibold text-rose-800">
         <Warning size={16} weight="fill" className="shrink-0" aria-hidden="true" />
-        {title}, còn {rows.length} mục cần bổ sung
+        {title}, còn {rows.length} mục cần {complianceVerb(rows)}
       </p>
       <ul className="px-4">
         {rows.map((row) => (
@@ -24,7 +26,7 @@ export function ComplianceBlockList({ title = 'Chưa ký được', issues, onFi
               <span className="font-semibold text-slate-900">{row.title}</span> · {row.reason}
             </span>
             <Button type="button" variant="secondary" className={SMALL_BUTTON} onClick={() => onFix(row)}>
-              {row.target === 'INFO' ? 'Nhập ngay' : row.target === 'LINE' ? 'Tới dòng thuốc' : 'Tới ô chọn'}
+              {ACTION_LABEL[row.target]}
             </Button>
           </li>
         ))}
@@ -82,10 +84,9 @@ export function DurationExceededAlert({ issue, disabled, onApply }: { issue: Pre
   );
 }
 
-const KIND_TITLE = { N: 'Đơn “N”, thuốc gây nghiện', H: 'Đơn “H”, thuốc hướng thần, tiền chất' } as const;
 const TERMS = ['ACUTE', 'LONG_TERM'] as const;
 
-/** Đơn "N"/"H": bác sĩ chọn cấp tính hoặc dài ngày, không chọn sẵn (mockup màn 3). `exceeded` = lựa chọn đang sai hoặc còn dòng vượt mức của loại này. */
+/** Đơn "N"/"H": bác sĩ chọn cấp tính hoặc dài ngày, không chọn sẵn. `action` nằm cuối dòng, `children` là phần dưới (bảng đợt của đơn “N”). `exceeded` = lựa chọn đang sai hoặc còn dòng vượt mức của loại này. */
 export function TreatmentTermPicker({
   id,
   kind,
@@ -93,6 +94,8 @@ export function TreatmentTermPicker({
   exceeded,
   disabled,
   onChange,
+  action,
+  children,
 }: {
   id: string;
   kind: 'N' | 'H';
@@ -100,11 +103,13 @@ export function TreatmentTermPicker({
   exceeded: boolean;
   disabled?: boolean;
   onChange: (value: PrescriptionTreatmentTermValue) => void;
+  action?: ReactNode;
+  children?: ReactNode;
 }) {
   return (
-    <div id={id} tabIndex={-1} className="scroll-mt-24 rounded-lg border border-slate-200 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500/30">
-      <p className="text-sm font-semibold text-slate-900">{KIND_TITLE[kind]}</p>
-      <div className="mt-2 flex flex-wrap items-center gap-3">
+    <div id={id} tabIndex={-1} className="scroll-mt-24 overflow-hidden rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/30">
+      <div className="flex flex-wrap items-center gap-3 px-4 py-2.5">
+        <PrescriptionKindChip kind={kind} />
         <span className="text-sm font-semibold text-slate-800">Điều trị bệnh</span>
         <div role="group" aria-label={`Điều trị bệnh, đơn ${kind}`} className="inline-flex overflow-hidden rounded-md border border-slate-300">
           {TERMS.map((term) => (
@@ -120,13 +125,15 @@ export function TreatmentTermPicker({
             </button>
           ))}
         </div>
-        {value !== null && !exceeded && (
+        {value !== null && !exceeded && !children && (
           <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-emerald-800">
             <CheckCircle size={15} weight="fill" className="text-emerald-600" aria-hidden="true" />
             Đúng giới hạn: {TREATMENT_TERM_LABEL[value].toLocaleLowerCase('vi-VN')} tối đa {String(TERM_MAX_DAYS[kind][value]).padStart(2, '0')} ngày.
           </span>
         )}
+        {action && <div className="ml-auto">{action}</div>}
       </div>
+      {children}
     </div>
   );
 }

@@ -167,6 +167,8 @@ import {
   previousPrescriptionResponseSchema,
   savePrescriptionItemsRequestSchema,
   savePrescriptionRequiredInfoRequestSchema,
+  narcoticCommitmentResponseSchema,
+  saveNarcoticCommitmentRequestSchema,
   longTermDiseaseListResponseSchema,
   acknowledgePrescriptionWarningRequestSchema,
   signPrescriptionRequestSchema,
@@ -757,6 +759,8 @@ import {
   clinicModulesResponseSchema,
   suspendPlatformTenantRequestSchema,
   unsuspendPlatformTenantRequestSchema,
+  changePlatformTenantCodeRequestSchema,
+  changePlatformTenantCodeResponseSchema,
   resetTenantAdminPasswordResponseSchema,
   listPlatformAuditQuerySchema,
   listPlatformAuditResponseSchema,
@@ -1059,6 +1063,19 @@ registry.registerPath({
   responses: {
     200: jsonResponse('Thành công', envelope(platformTenantDetailSchema)),
     409: errorResponse('Đã tạm ngưng hoặc dữ liệu đã đổi'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/platform/tenants/{id}/change-code',
+  tags: ['platform'],
+  summary: 'Đổi mã công ty: mã cũ chuyển hướng 90 ngày, mọi phiên đăng nhập của công ty bị thu hồi',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }), body: { content: { 'application/json': { schema: changePlatformTenantCodeRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Thành công', envelope(changePlatformTenantCodeResponseSchema)),
+    409: errorResponse('Mã đã có công ty dùng hoặc dữ liệu đã đổi'),
   },
 });
 
@@ -1914,6 +1931,38 @@ registry.registerPath({
     404: errorResponse('Không tìm thấy (không tồn tại, thuộc tenant khác, hoặc ngoài scope personal)'),
     409: errorResponse('Lượt khám không ở trạng thái đang khám, hoặc đơn đã ký (PRESCRIPTION_ALREADY_SIGNED)'),
     422: errorResponse('Chưa có chẩn đoán chính (PRESCRIPTION_REQUIRES_DIAGNOSIS)'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/encounters/{id}/prescription/narcotic-commitment',
+  tags: ['encounter'],
+  summary: 'Xem cam kết sử dụng thuốc gây nghiện của đơn “N”, đủ số giấy tờ để in (có ghi nhật ký xem)',
+  security: [{ bearerAuth: [] }],
+  request: { params: encounterActionIdParams },
+  responses: {
+    200: jsonResponse('Thành công; null khi chưa lập', envelope(narcoticCommitmentResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền prescription.create'),
+    404: errorResponse('Không tìm thấy lượt khám hoặc chưa có đơn'),
+  },
+});
+
+registry.registerPath({
+  method: 'put',
+  path: '/api/v1/encounters/{id}/prescription/narcotic-commitment',
+  tags: ['encounter'],
+  summary: 'Lập hoặc sửa cam kết sử dụng thuốc gây nghiện (Phụ lục IV, Thông tư 26/2025)',
+  security: [{ bearerAuth: [] }],
+  request: { params: encounterActionIdParams, body: { content: { 'application/json': { schema: saveNarcoticCommitmentRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Thành công', envelope(narcoticCommitmentResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền prescription.create'),
+    404: errorResponse('Không tìm thấy lượt khám hoặc chưa có đơn'),
+    400: errorResponse('Dữ liệu không hợp lệ, ngày ký sau hôm nay, hoặc tệp đính kèm không thuộc bệnh nhân này'),
+    409: errorResponse('Người khác vừa sửa (CONCURRENT_MODIFICATION), hoặc đơn đã ký (PRESCRIPTION_ALREADY_SIGNED)'),
   },
 });
 

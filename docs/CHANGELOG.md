@@ -2,6 +2,15 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 27/12/2026 — Đơn thuốc “N”, “H” theo Thông tư 26/2025, Đợt 3 lát 3
+
+- Màn kê đơn có bảng đợt điều trị của đơn “N” (từ ngày, đến ngày, số lượng, ngày được lĩnh) và nút đặt lại ngày bắt đầu.
+- Lập cam kết sử dụng thuốc gây nghiện ngay trong màn kê đơn: điền sẵn từ hồ sơ, đổi được sang người đại diện, in 2 bản, đính kèm bản đã ký (có trong Hình ảnh & Tài liệu). Dùng được cả khi đính chính đơn đã ký.
+- Đơn “N”, “H” in đủ 3 liên có tên nơi giữ; đơn “N” in các đợt và câu dặn ngày lĩnh thuốc. Trước khi ký có câu báo đơn sẽ tách thành mấy tờ.
+- Thiếu điều kiện của đơn “N” thì khung "Chưa ký được" nêu tên thuốc và có nút xử lý; chọn “Dài ngày” cho bệnh không phải ung thư có nút đổi sang “Cấp tính”.
+- Test `openapi-coverage.spec.ts` và một bước CI chặn việc thêm đường dẫn API mà quên khai trong OpenAPI; khai bù cam kết đơn “N” và đổi mã công ty.
+- Kiểm trên Chrome qua IP LAN: `scripts/ui-audit/narcotic-prescription-check.cjs` (30 mục).
+
 ## 26/12/2026 (phần 7) — Đơn thuốc “N”, “H” theo Thông tư 26/2025, Đợt 3 lát 2
 
 - Đơn có thuốc gây nghiện chỉ ký được khi công ty đã bật kê đơn “N”, người ký có trong danh sách và người bệnh đã ký cam kết. Màn lập cam kết và màn cấu hình ở lát 3, 4.

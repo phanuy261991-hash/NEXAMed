@@ -4003,6 +4003,251 @@
         }
       }
     },
+    "/api/v1/platform/tenants/{id}/change-code": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Đổi mã công ty: mã cũ chuyển hướng 90 ngày, mọi phiên đăng nhập của công ty bị thu hồi",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "newCode": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "version",
+                  "newCode",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "tenant": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "code": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "loginUrl": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "active",
+                                "suspended"
+                              ]
+                            },
+                            "contactName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "contactPhone": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "contactEmail": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "createdAt": {
+                              "type": "string"
+                            },
+                            "activeUserCount": {
+                              "type": "integer"
+                            },
+                            "branchCount": {
+                              "type": "integer"
+                            },
+                            "lastLoginAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "version": {
+                              "type": "integer"
+                            },
+                            "operatorNote": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "suspendedAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "suspendedReason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "suspendedByName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "enabledModules": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "vaccination"
+                                ]
+                              },
+                              "maxItems": 1
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name",
+                            "code",
+                            "loginUrl",
+                            "status",
+                            "contactName",
+                            "contactPhone",
+                            "contactEmail",
+                            "createdAt",
+                            "activeUserCount",
+                            "branchCount",
+                            "lastLoginAt",
+                            "version",
+                            "operatorNote",
+                            "suspendedAt",
+                            "suspendedReason",
+                            "suspendedByName",
+                            "enabledModules"
+                          ]
+                        },
+                        "oldCodeValidUntil": {
+                          "type": "string"
+                        },
+                        "revokedSessionCount": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "tenant",
+                        "oldCodeValidUntil",
+                        "revokedSessionCount"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Mã đã có công ty dùng hoặc dữ liệu đã đổi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/platform/tenants/{id}/unsuspend": {
       "post": {
         "tags": [
@@ -24167,6 +24412,553 @@
           },
           "422": {
             "description": "Chưa có chẩn đoán chính (PRESCRIPTION_REQUIRES_DIAGNOSIS)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/encounters/{id}/prescription/narcotic-commitment": {
+      "get": {
+        "tags": [
+          "encounter"
+        ],
+        "summary": "Xem cam kết sử dụng thuốc gây nghiện của đơn “N”, đủ số giấy tờ để in (có ghi nhật ký xem)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công; null khi chưa lập",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "signerType": {
+                          "type": "string",
+                          "enum": [
+                            "PATIENT",
+                            "REPRESENTATIVE"
+                          ]
+                        },
+                        "signerName": {
+                          "type": "string"
+                        },
+                        "signerIdNo": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "signerAddress": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "signerPhone": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "signedDate": {
+                          "type": "string"
+                        },
+                        "signedCopyReceived": {
+                          "type": "boolean"
+                        },
+                        "attachment": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ]
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "signerType",
+                        "signerName",
+                        "signerIdNo",
+                        "signerAddress",
+                        "signerPhone",
+                        "signedDate",
+                        "signedCopyReceived",
+                        "attachment",
+                        "version"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền prescription.create",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy lượt khám hoặc chưa có đơn",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "encounter"
+        ],
+        "summary": "Lập hoặc sửa cam kết sử dụng thuốc gây nghiện (Phụ lục IV, Thông tư 26/2025)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "signerType": {
+                    "type": "string",
+                    "enum": [
+                      "PATIENT",
+                      "REPRESENTATIVE"
+                    ]
+                  },
+                  "signerName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "signerIdNo": {
+                    "type": "string",
+                    "pattern": "^[0-9A-Za-z]{6,20}$"
+                  },
+                  "signerAddress": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "signerPhone": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "signedDate": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "signedCopyReceived": {
+                    "type": "boolean"
+                  },
+                  "patientDocumentId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uuid"
+                  },
+                  "version": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "signerType",
+                  "signerName",
+                  "signerIdNo",
+                  "signedDate",
+                  "signedCopyReceived"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "signerType": {
+                          "type": "string",
+                          "enum": [
+                            "PATIENT",
+                            "REPRESENTATIVE"
+                          ]
+                        },
+                        "signerName": {
+                          "type": "string"
+                        },
+                        "signerIdNo": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "signerAddress": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "signerPhone": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "signedDate": {
+                          "type": "string"
+                        },
+                        "signedCopyReceived": {
+                          "type": "boolean"
+                        },
+                        "attachment": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ]
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "signerType",
+                        "signerName",
+                        "signerIdNo",
+                        "signerAddress",
+                        "signerPhone",
+                        "signedDate",
+                        "signedCopyReceived",
+                        "attachment",
+                        "version"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ, ngày ký sau hôm nay, hoặc tệp đính kèm không thuộc bệnh nhân này",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền prescription.create",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy lượt khám hoặc chưa có đơn",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Người khác vừa sửa (CONCURRENT_MODIFICATION), hoặc đơn đã ký (PRESCRIPTION_ALREADY_SIGNED)",
             "content": {
               "application/json": {
                 "schema": {

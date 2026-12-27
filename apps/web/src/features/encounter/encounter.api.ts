@@ -19,6 +19,8 @@ import type {
   SaveDiagnosesResponse,
   SavePrescriptionItemsRequest,
   SavePrescriptionRequiredInfoRequest,
+  NarcoticCommitmentResponse,
+  SaveNarcoticCommitmentRequest,
   SignPrescriptionRequest,
   VitalSignResponse,
 } from '@nexamed/shared';
@@ -95,6 +97,14 @@ export async function savePrescriptionRequiredInfo(id: string, body: SavePrescri
   return unwrap(
     await getApiClient().PUT('/api/v1/encounters/{id}/prescription/required-info', { params: { path: { id } }, body }),
   ) as PrescriptionResponse;
+}
+
+export async function getNarcoticCommitment(id: string): Promise<NarcoticCommitmentResponse> {
+  return unwrap(await getApiClient().GET('/api/v1/encounters/{id}/prescription/narcotic-commitment', { params: { path: { id } } })) as NarcoticCommitmentResponse;
+}
+
+export async function saveNarcoticCommitment(id: string, body: SaveNarcoticCommitmentRequest): Promise<NarcoticCommitmentResponse> {
+  return unwrap(await getApiClient().PUT('/api/v1/encounters/{id}/prescription/narcotic-commitment', { params: { path: { id } }, body })) as NarcoticCommitmentResponse;
 }
 
 export async function acknowledgePrescriptionWarning(id: string, body: AcknowledgePrescriptionWarningRequest): Promise<PrescriptionResponse> {

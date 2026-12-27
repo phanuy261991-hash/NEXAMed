@@ -113,6 +113,8 @@ describe('HTTP e2e — đơn thuốc N, H (Thông tư 26/2025)', () => {
     await save(encounterId, [line(drug.narcotic, 30), line(drug.plain, 10)]);
     const draft = await ok(await info(encounterId, { treatmentTermN: 'LONG_TERM' }));
     expect(codes(draft)).toEqual(['NARCOTIC_DISABLED', 'NARCOTIC_COMMITMENT_MISSING']);
+    expect(draft.compliance.issues.find((i: { code: string }) => i.code === 'NARCOTIC_DISABLED').drugName).toBe('Morphin 10mg');
+    expect(draft.items.map((i: { kind: string | null }) => i.kind)).toEqual(['N', null]); // chưa bật mã chuẩn: chỉ báo loại N, H
     const blocked = await sign(encounterId, draft.version);
     expect([blocked.status, blocked.body.error.code]).toEqual([422, 'PRESCRIPTION_NOT_COMPLIANT']);
 
@@ -205,6 +207,35 @@ describe('HTTP e2e — đơn thuốc N, H (Thông tư 26/2025)', () => {
     expect((await commit(encounterId, { signedDate: plus(1) })).status).toBe(400);
     expect((await commit(encounterId, { signerIdNo: '12 34' })).status).toBe(400);
     expect(await privileged.narcoticCommitment.count({ where: { tenantId, prescriptionId: reset.id } })).toBe(0);
+  });
+
+  it('đính kèm bản đã ký: chỉ nhận tệp của đúng bệnh nhân; đính chính giữ tệp; tệp đã xoá thì coi như chưa đính kèm', async () => {
+    const encounterId = await prepare({ icd10: 'C34.9' });
+    const patientId = (await privileged.encounter.findUniqueOrThrow({ where: { id: encounterId } })).patientId;
+    const otherPatientId = (await privileged.encounter.findUniqueOrThrow({ where: { id: await prepare() } })).patientId;
+    const file = (tid: string, pid: string, branchId: string) =>
+      privileged.patientDocument.create({
+        data: { tenantId: tid, patientId: pid, branchId, category: 'OTHER', storageKey: `patient/${pid}/documents/${randomUUID()}.pdf`, fileName: 'ban-ky.pdf', displayName: 'ban-ky.pdf', contentType: 'application/pdf', sizeBytes: 10, sha256: 'a'.repeat(64), uploadDate: new Date(today()), ...audit },
+      });
+    const mine = await file(tenantId, patientId, branchA);
+    const others = await file(tenantId, otherPatientId, branchA);
+    const tenantB = fixture.tenantB.id;
+    const patientB = await privileged.patient.create({ data: { tenantId: tenantB, patientCode: `BN-${randomUUID().slice(0, 8)}`, fullName: 'Bệnh nhân B', dob: new Date('1970-01-01'), gender: 'male', phone: '0900000003', addressJson: {}, ...audit } });
+    const foreign = await file(tenantB, patientB.id, await getDefaultBranchId(privileged, tenantB));
+
+    await save(encounterId, [line(drug.narcotic, 5)]);
+    for (const patientDocumentId of [others.id, foreign.id, randomUUID()]) expect((await commit(encounterId, { patientDocumentId })).status).toBe(400);
+    const saved = await ok(await commit(encounterId, { patientDocumentId: mine.id }));
+    expect(saved.attachment).toEqual({ id: mine.id, name: 'ban-ky.pdf' });
+    // Sửa mà không gửi trường này thì giữ tệp cũ.
+    expect((await ok(await commit(encounterId, { version: saved.version }))).attachment).toEqual(saved.attachment);
+
+    const signed = await ok(await sign(encounterId, (await ok(await info(encounterId, { treatmentTermN: 'ACUTE' }))).version));
+    await ok(await amend(encounterId, signed.version, [line(drug.narcotic, 6)]));
+    const view = async () => ok(await http().get(`${base(encounterId)}/narcotic-commitment`).set(authed(doctorToken)));
+    expect((await view()).attachment).toEqual(saved.attachment);
+    await privileged.patientDocument.update({ where: { id: mine.id }, data: { deletedAt: new Date(), deletedReason: 'Thử' } });
+    expect((await view()).attachment).toBeNull();
   });
 
   it('cô lập: công ty khác, chi nhánh khác, bác sĩ khác đều 404; thiếu quyền kê đơn 403; chưa đăng nhập 401', async () => {

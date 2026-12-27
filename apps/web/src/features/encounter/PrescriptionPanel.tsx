@@ -41,8 +41,16 @@ import { useCreatePrescriptionTemplateMutation, usePrescriptionTemplatesQuery } 
 import { DrugPicker, type DrugPickerHandle } from './DrugPicker';
 import { ModalHeader } from '../../shared/ui/ModalHeader';
 import { PrescriptionPrintView } from './PrescriptionPrintView';
+import { NarcoticCommitmentDialog } from './NarcoticCommitmentDialog';
+import { NarcoticCommitmentPrintView } from './NarcoticCommitmentPrintView';
+import { CommitmentStrip, NarcoticCourseTable, NarcoticStartDateDialog } from './NarcoticPrescriptionBlocks';
+import { COMMITMENT_COPIES, DOCUMENT_LABEL, copiesOfKind, splitGroups, splitText, type CommitmentPrintData } from './narcotic-prescription';
+import { getNarcoticCommitment } from './encounter.api';
+import { usePatientQuery } from '../patient/patient.queries';
+import { useResolvedPrintTemplate } from '../../shared/print/print-template.queries';
+import { formatDobDisplay } from '../../shared/format/date';
 import { MedicationGuideSheet } from '../medication-guide/MedicationGuideSheet';
-import { PrescriptionKindChip, PRESCRIPTION_KIND_TEXT, type PrescriptionKindLetter } from '../../shared/ui/PrescriptionKindChip';
+import { PrescriptionKindChip, type PrescriptionKindLetter } from '../../shared/ui/PrescriptionKindChip';
 import { PrescriptionNationalCode } from '../../shared/ui/PrescriptionNationalCode';
 import { InteropInfoBlock } from '../prescription-interop/InteropInfoBlock';
 import { CurrentMedicationButton } from '../current-medication/CurrentMedicationButton';
@@ -228,9 +236,18 @@ export function PrescriptionPanel({
   const standardMode = prescription?.standardMode ?? false;
   const kindByDrugId = new Map((prescription?.items ?? []).flatMap((i) => (i.drugId !== null && i.kind !== null ? [[i.drugId, i.kind] as const] : [])));
   const kindOfLine = (line: DraftLine): PrescriptionKindLetter | null => (line.drugId === null ? (standardMode ? 'C' : null) : (kindByDrugId.get(line.drugId) ?? null));
-  const KIND_ORDER: PrescriptionKindLetter[] = ['C', 'N', 'H', 'Y'];
-  const kindGroups = KIND_ORDER.map((kind) => ({ kind, names: (prescription?.items ?? []).filter((i) => i.kind === kind).map((i) => i.drugName) })).filter((g) => g.names.length > 0);
-  const willSplit = standardMode && !isSigned && kindGroups.length > 1;
+  const sheets = splitGroups(prescription?.items ?? []);
+  const willSplit = !isSigned && sheets.length > 1;
+  // Đơn “N” (Thông tư 26/2025): cam kết, ngày bắt đầu, bản in cam kết.
+  const [commitmentTarget, setCommitmentTarget] = useState<'draft' | 'amend' | null>(null);
+  const [startDateOpen, setStartDateOpen] = useState(false);
+  const [printingCommitment, setPrintingCommitment] = useState<CommitmentPrintData | null>(null);
+  const [commitmentLoading, setCommitmentLoading] = useState(false);
+  const narcoticNames = (prescription?.items ?? []).filter((i) => i.kind === 'N').map((i) => i.printName).join(', ');
+  const canViewCommitment = useHasPermission('prescription', 'create');
+  // Mã bệnh nhân in trên bản cam kết.
+  const patientQuery = usePatientQuery(patientId, narcoticNames !== '' || commitmentTarget !== null);
+  const templateCopies = useResolvedPrintTemplate('PRESCRIPTION')?.config.copies.count ?? 1;
   // In MỘT tờ (id đơn pháp lý) hoặc tất cả (null) — dùng cho đơn đã tách nhiều đơn pháp lý.
   const [printDocumentId, setPrintDocumentId] = useState<string | null>(null);
   const guideEnabled = useMedicationGuideEnabledQuery().data?.enabled === true;
@@ -436,7 +453,7 @@ export function PrescriptionPanel({
     setInfoDialog({ parts: { residence: has('RESIDENCE_MISSING'), weight: has('CHILD_WEIGHT_MISSING'), escort: has('CHILD_ESCORT_MISSING') }, target });
   }
 
-  /** "Nhập ngay" / "Tới dòng thuốc" / "Tới ô chọn" ở khung báo thiếu. */
+  /** Nút sửa ở từng dòng của khung báo thiếu. */
   function fixComplianceRow(row: ComplianceRow, target: 'draft' | 'amend') {
     const amend = target === 'amend';
     if (row.target === 'INFO') {
@@ -445,6 +462,11 @@ export function PrescriptionPanel({
       const line = (amend ? amendLines : draftLines).find((l) => l.drugName === row.issue.drugName);
       const prefix = amend ? 'amend-dose' : 'dose';
       if (line) goToField(...lineFieldsToFix(row.issue.code).map((field) => `${prefix}-${line.key}-${field}`));
+    } else if (row.target === 'COMMITMENT') {
+      setCommitmentTarget(target);
+    } else if (row.target === 'SET_ACUTE') {
+      if (amend) setAmendLegal((prev) => ({ ...prev, treatmentTermN: 'ACUTE' }));
+      else saveOption({ treatmentTermN: 'ACUTE' });
     } else {
       const prefix = amend ? 'amend-rx' : 'rx';
       goToField(row.issue.kind ? `${prefix}-term-${row.issue.kind}` : `${prefix}-stable`);
@@ -509,6 +531,29 @@ export function PrescriptionPanel({
     // Bấm In ngay khi vừa ký có thể thông tin bệnh nhân (CCCD, địa chỉ...) chưa nạp xong — đợi nốt để bản in không thiếu ô (lỗi nạp thì vẫn in, các ô đó tự ẩn).
     if (printInfoQuery.isFetching) await printInfoQuery.refetch().catch(() => undefined);
     setTimeout(() => window.print(), 100);
+  }
+
+  /** In 2 bản cam kết; tờ đơn thuốc tạm gỡ ra để hai chứng từ không chồng lên nhau. */
+  function printCommitment(data: CommitmentPrintData) {
+    setPrintingCommitment(data);
+    setTimeout(() => {
+      window.print();
+      setPrintingCommitment(null);
+    }, 150);
+  }
+
+  /** In lại bản đã lưu: số giấy tờ chỉ lấy lúc cần in. */
+  async function reprintCommitment(onError: (message: string) => void) {
+    setCommitmentLoading(true);
+    try {
+      const saved = await getNarcoticCommitment(encounterId);
+      if (saved) printCommitment({ ...saved, drugNames: narcoticNames });
+      else onError('Đơn này chưa có cam kết. Tải lại trang rồi thử lại.');
+    } catch (err) {
+      onError(err instanceof ApiError ? err.message : 'Chưa in được cam kết. Kiểm tra kết nối rồi thử lại.');
+    } finally {
+      setCommitmentLoading(false);
+    }
   }
 
   async function handlePrintGuide() {
@@ -588,6 +633,8 @@ export function PrescriptionPanel({
   const compliance = prescription?.compliance ?? null;
   const complianceIssues = compliance?.issues ?? [];
   const complianceBlocked = complianceIssues.some((i) => i.blocking);
+  const courses = prescription?.narcoticCourses ?? [];
+  const totalCopies = (prescription?.documents ?? []).reduce((sum, d) => sum + copiesOfKind(d.kind, templateCopies), 0);
   const termOf = (kind: 'N' | 'H') => (kind === 'N' ? prescription?.treatmentTermN : prescription?.treatmentTermH) ?? null;
   const exceededKinds = new Set(complianceIssues.filter((i) => i.code === 'DURATION_EXCEEDED' || i.code === 'LONG_TERM_NOT_CANCER').map((i) => i.kind));
   const openAmendIssues = openIssuesAfter(amendIssues, amendLegal);
@@ -773,7 +820,7 @@ export function PrescriptionPanel({
                 </PrintButton>
               )}
               <PrintButton documentType="PRESCRIPTION" variant="primary" shortcut onPrint={() => void handlePrint(null)} loading={printMutation.isPending}>
-                {prescription!.documents.length > 1 ? `In tất cả (${prescription!.documents.length} tờ)` : 'In đơn'}
+                {prescription!.documents.length > 1 ? `In tất cả (${prescription!.documents.length} tờ, ${totalCopies} liên)` : 'In đơn'}
               </PrintButton>
             </div>
           </div>
@@ -786,10 +833,11 @@ export function PrescriptionPanel({
                     <PrescriptionNationalCode code={doc.nationalCode} className="text-sm" />
                     <p className="text-xs text-slate-500">
                       {prescription!.documents.length > 1 ? `Đơn ${i + 1}/${prescription!.documents.length}: ` : ''}
-                      {PRESCRIPTION_KIND_TEXT[doc.kind]} · {doc.itemIds.length} thuốc
-                      {prescription!.signedAt ? ` · ký lúc ${new Date(prescription!.signedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}` : ''}
+                      {DOCUMENT_LABEL[doc.kind]} · {doc.itemIds.length} thuốc
+                      {doc.kind === 'N' && courses.length > 0 ? ` · ${courses.length} đợt` : ''}
                     </p>
                   </div>
+                  <span className="shrink-0 text-[13px] text-slate-600">{copiesOfKind(doc.kind, templateCopies)} liên</span>
                   {prescription!.documents.length > 1 && (
                     <PrintButton documentType="PRESCRIPTION" variant="secondary" onPrint={() => void handlePrint(doc.id)} loading={printMutation.isPending}>
                       In
@@ -797,6 +845,22 @@ export function PrescriptionPanel({
                   )}
                 </div>
               ))}
+            </div>
+          )}
+          {prescription!.narcoticCommitment && narcoticNames !== '' && (
+            <div className="mb-3 flex items-center gap-3 rounded-lg border border-slate-200 px-4 py-2.5">
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-slate-900">Cam kết sử dụng thuốc gây nghiện</p>
+                <p className="text-xs text-slate-500">
+                  {prescription!.narcoticCommitment.signerName} ký ngày {formatDobDisplay(prescription!.narcoticCommitment.signedDate)}
+                </p>
+              </div>
+              <span className="shrink-0 text-[13px] text-slate-600">{COMMITMENT_COPIES} bản</span>
+              {canViewCommitment && (
+                <PrintButton documentType="PRESCRIPTION" variant="secondary" onPrint={() => void reprintCommitment(setSignError)} loading={commitmentLoading}>
+                  In
+                </PrintButton>
+              )}
             </div>
           )}
           <PrescriptionItemsTable items={prescription!.items} />
@@ -999,8 +1063,20 @@ export function PrescriptionPanel({
                   exceeded={exceededKinds.has(kind)}
                   disabled={requiredInfoMutation.isPending}
                   onChange={(term) => saveOption({ [`treatmentTerm${kind}`]: term })}
-                />
+                  action={
+                    kind === 'N' && termOf('N') !== null && courses.length > 0 ? (
+                      <Button type="button" variant="secondary" className="px-2.5 py-0.5 text-xs" onClick={() => setStartDateOpen(true)}>
+                        Đặt lại ngày
+                      </Button>
+                    ) : undefined
+                  }
+                >
+                  {kind === 'N' && termOf('N') !== null && courses.length > 0 ? <NarcoticCourseTable courses={courses} items={prescription?.items ?? []} /> : undefined}
+                </TreatmentTermPicker>
               ))}
+              {narcoticNames !== '' && prescription?.narcoticCommitment && (
+                <CommitmentStrip commitment={prescription.narcoticCommitment} printing={commitmentLoading} onOpen={() => setCommitmentTarget('draft')} onPrint={() => void reprintCommitment(setOptionError)} />
+              )}
               {compliance.stableDiseaseName !== null && (
                 <StableConfirmBox
                   id="rx-stable"
@@ -1052,26 +1128,6 @@ export function PrescriptionPanel({
             </div>
           )}
 
-          {canEdit && willSplit && (
-            <div className="mt-4 rounded-lg border border-slate-200 bg-white" aria-live="polite">
-              <p className="flex items-center gap-2 border-b border-slate-200 px-3 py-2 text-sm font-semibold text-slate-800">
-                <Info size={16} weight="fill" className="text-blue-600" aria-hidden="true" />
-                Khi ký, đơn này tách thành {kindGroups.length} đơn thuốc riêng
-              </p>
-              {kindGroups.map((g, i) => (
-                <div key={g.kind} className="flex items-center gap-2.5 border-b border-slate-100 px-3 py-2 text-sm text-slate-600 last:border-b-0">
-                  <PrescriptionKindChip kind={g.kind} />
-                  <span className="font-semibold text-slate-800">
-                    Đơn {i + 1}: {PRESCRIPTION_KIND_TEXT[g.kind]}
-                  </span>
-                  <span className="ml-auto min-w-0 max-w-[60%] truncate text-xs text-slate-500" title={g.names.join(', ')}>
-                    {g.names.length} thuốc · {g.names.join(', ')}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-
           {canEdit && prescription && prescription.items.length > 0 && (
             <div className="mt-4 flex flex-col gap-2 empty:hidden">
               {prescription.escortName && (
@@ -1079,6 +1135,11 @@ export function PrescriptionPanel({
               )}
               <ComplianceBlockList issues={complianceIssues} onFix={(row) => fixComplianceRow(row, 'draft')} />
               <LicenseNotice issues={complianceIssues} />
+              {willSplit && (
+                <p className="text-[13px] text-slate-600" aria-live="polite">
+                  Khi ký, đơn tách thành {sheets.length} tờ: {splitText(sheets)}.
+                </p>
+              )}
             </div>
           )}
 
@@ -1111,7 +1172,7 @@ export function PrescriptionPanel({
                 loading={signMutation.isPending}
                 disabled={!prescription || prescription.items.length === 0 || signBlockedMessage !== '' || complianceBlocked}
               >
-                {willSplit ? `Ký ${kindGroups.length} đơn` : 'Ký đơn'}
+                Ký đơn
               </Button>
             </div>
           )}
@@ -1136,7 +1197,7 @@ export function PrescriptionPanel({
         />
       )}
       {/* Hộp phát thuốc có tờ in riêng (nhãn, phiếu hướng dẫn) nên cũng gỡ tờ đơn khi hộp đang mở. */}
-      {isSigned && prescription && !printingGuide && !dispenseOpen && (
+      {isSigned && prescription && !printingGuide && !dispenseOpen && !printingCommitment && (
         <PrescriptionPrintView
           doctorName={doctorName}
           patientFullName={patientFullName}
@@ -1151,8 +1212,12 @@ export function PrescriptionPanel({
           advice={prescription.doctorAdvice?.trim() || adviceText}
           followUpLabel={followUpLabel}
           printInfo={printInfoQuery.data ?? null}
+          narcoticCourses={courses}
         />
       )}
+      {printingCommitment && <NarcoticCommitmentPrintView data={printingCommitment} patientCode={patientQuery.data?.patientCode ?? null} patientName={patientFullName} />}
+
+      {startDateOpen && courses[0] && <NarcoticStartDateDialog current={courses[0].from} onSave={(narcoticStartDate) => requiredInfoMutation.mutateAsync({ narcoticStartDate })} onClose={() => setStartDateOpen(false)} />}
 
       {dispenseOpen && prescription && (
         <DispensePrescriptionDialog prescriptionId={prescription.id} onClose={() => setDispenseOpen(false)} />
@@ -1288,6 +1353,21 @@ export function PrescriptionPanel({
             </div>
           </div>
         </div>
+      )}
+
+      {commitmentTarget && (
+        <NarcoticCommitmentDialog
+          encounterId={encounterId}
+          patientId={patientId}
+          drugNames={commitmentTarget === 'amend' ? (amendIssues.find((i) => i.code === 'NARCOTIC_COMMITMENT_MISSING')?.drugName ?? narcoticNames) : narcoticNames}
+          signed={isSigned}
+          onPrint={printCommitment}
+          onSaved={() => {
+            setAmendIssues((prev) => prev.filter((i) => i.code !== 'NARCOTIC_COMMITMENT_MISSING'));
+            setCommitmentTarget(null);
+          }}
+          onClose={() => setCommitmentTarget(null)}
+        />
       )}
 
       {infoDialog && (

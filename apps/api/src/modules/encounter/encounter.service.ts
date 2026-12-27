@@ -2741,12 +2741,11 @@ export class EncounterService {
   ): PrescriptionDto {
     const documentKindById = new Map(row.documents.map((d) => [d.id, d.kind]));
     const kindOf = (item: PrescriptionWithItems['items'][number]) => {
-      // Đã có đơn pháp lý: loại cố định theo đơn đã cấp mã. Còn nháp ở chế độ chuẩn: tính theo ánh xạ HIỆN TẠI. Còn lại (chế độ tắt, đơn cũ): không có loại.
+      // Đã có đơn pháp lý: loại cố định theo đơn đã cấp mã. Còn nháp: tính theo ánh xạ HIỆN TẠI; chế độ chuẩn tắt thì chỉ báo “N”, “H” (hai loại này luôn tách tờ). Đơn cũ: không có loại.
       if (item.documentId !== null) return documentKindById.get(item.documentId) ?? null;
-      if (kindCtx.standardMode && row.signedAt === null) {
-        return this.kindByMapping(item, kindCtx.mapping);
-      }
-      return null;
+      if (row.signedAt !== null) return null;
+      const kind = this.kindByMapping(item, kindCtx.mapping);
+      return kindCtx.standardMode || kind === 'N' || kind === 'H' ? kind : null;
     };
     const documents: PrescriptionDocumentDto[] = row.documents.map((d) => ({
       id: d.id,

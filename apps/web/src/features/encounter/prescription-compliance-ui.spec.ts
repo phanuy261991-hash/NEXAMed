@@ -4,6 +4,7 @@ import { ApiError } from '../../shared/api/client';
 import {
   blockingRows,
   complianceIssuesOf,
+  complianceVerb,
   durationExceededText,
   durationIssueOfLine,
   durationMissingOfLine,
@@ -31,6 +32,13 @@ describe('blockingRows', () => {
     expect(new Set(rows.map((r) => r.key)).size).toBe(rows.length);
   });
 });
+
+it.each([
+  [['NARCOTIC_COMMITMENT_MISSING', 'TREATMENT_TERM_MISSING'], 'bổ sung'],
+  [['LONG_TERM_NOT_CANCER'], 'sửa'],
+  [['NARCOTIC_DISABLED'], 'xử lý'],
+  [['LONG_TERM_NOT_CANCER', 'RESIDENCE_MISSING'], 'xử lý'],
+] as const)('tiêu đề khung %j: cần %s', (codes, verb) => expect(complianceVerb(blockingRows(codes.map((code) => issue({ code }))))).toBe(verb));
 
 it.each([
   [{ maxDays: 7, kind: 'N' as const }, 'Bệnh cấp tính: tối đa 07 ngày.'],
@@ -69,7 +77,7 @@ it('openIssuesAfter bỏ mục đã bổ sung trong hộp Sửa đơn, giữ m�
 it('đơn N dài ngày không phải ung thư: hết báo khi đổi sang cấp tính', () => {
   const issues = [issue({ code: 'LONG_TERM_NOT_CANCER', kind: 'N' })];
   const legal = (treatmentTermN: 'ACUTE' | 'LONG_TERM'): PrescriptionLegalState => ({ escortName: null, escortRelation: null, stableConfirmed: false, treatmentTermN, treatmentTermH: null });
-  expect(blockingRows(issues)).toMatchObject([{ title: 'Đơn “N”', reason: 'dài ngày chỉ dành cho người bệnh ung thư', target: 'OPTION' }]);
+  expect(blockingRows(issues)).toMatchObject([{ title: 'Đơn “N”', reason: '“Dài ngày” chỉ dùng cho người bệnh ung thư. Bệnh khác chọn “Cấp tính”, tối đa 07 ngày', target: 'SET_ACUTE' }]);
   expect([openIssuesAfter(issues, legal('LONG_TERM')).length, openIssuesAfter(issues, legal('ACUTE')).length]).toEqual([1, 0]);
 });
 

@@ -128,12 +128,13 @@ Runtime của dự án là **Node 26** (LTS từ 28/10/2026; Node 20 đã hết 
 
 ## Bẫy lặp lại → chốt chặn có sẵn (29/10/2026, bàn giao #268)
 
-Bốn bẫy từng làm mất thời gian nhiều lần; mỗi bẫy nay có công cụ/test chặn, dùng chúng thay vì nhớ:
+Năm bẫy từng làm mất thời gian nhiều lần; mỗi bẫy nay có công cụ/test chặn, dùng chúng thay vì nhớ:
 
 - **Vá file bằng shell hỏng xuống dòng và dấu `\`** (here-doc, `sed`, regex trong shell nuốt `\`; file có thể CRLF hoặc LF): dùng `node scripts/patch-file.mjs edits.json` — danh sách `{file, old, new}` nằm trong MỘT file JSON **tạo bằng công cụ Write, KHÔNG tạo bằng here-doc**; khớp chính xác chuỗi (không regex), `old` phải duy nhất (hoặc `"all": true`), tự theo kiểu xuống dòng của file, kiểm hết trước khi ghi (một thay thế sai ⇒ không ghi file nào), `--check` chỉ kiểm. Đo kiểu xuống dòng bằng `git ls-files --eol <file>`, đừng tin `grep -c $'\r'` trong Bash của công cụ.
 - **Luật tính toán sống ở CẢ web và máy chủ** (web không import mã chạy từ `packages/*`, #073) — hiện có luật xếp thứ tự Loại giá (`rankPriceTypeCodes`): cả hai bản cùng đọc bộ ca `packages/shared/test-vectors/price-type-ranking.json` (spec API `price-type-ranking.spec.ts` + spec web `technical-service-price-model.spec.ts`), sửa một bên mà quên bên kia thì spec đỏ. Luật mới có hai bản thì thêm file bộ ca cùng chỗ, không chép số liệu vào hai spec.
 - **Lưu "thay sạch"** (`TechnicalServiceRepository.replacePrices` xoá mềm mọi dòng rồi ghi lại): mọi form gửi giá dịch vụ kỹ thuật PHẢI đi qua `buildPriceLines` (mang kèm mọi dòng ẩn); hành vi "mảng thiếu dòng ⇒ dòng đó mất" được ghim bằng `technical-service-http.spec.ts` (ca thay và ca `prices: []`). Endpoint mới kiểu thay sạch phải có ca test tương tự và comment cảnh báo ở nơi gọi.
 - **Kiểm giao diện qua IP LAN với dev server**: `pnpm dev:lan` (`scripts/dev-lan.mjs`) tự bỏ `apiBaseUrl` khỏi `apps/web/public/config.json`, chạy Vite cổng 5174 với proxy `/api` và **tự khôi phục config khi thoát**; nếu lần trước bị tắt đột ngột thì tự khôi phục từ `config.json.lan-backup` ở lần sau. Không sửa `config.json` tay nữa.
+- **Endpoint mới quên khai trong OpenAPI** (web gọi bằng client có kiểu nên thiếu là không gọi được; từng sót hai đường dẫn cam kết của đơn “N”): thêm route ở controller thì trong CÙNG commit khai `registry.registerPath` ở `apps/api/scripts/generate-openapi.ts`, rồi `pnpm --filter @nexamed/api run openapi:generate && pnpm --filter @nexamed/web run api:codegen`. `apps/api/src/common/openapi-coverage.spec.ts` đỏ khi thiếu hoặc khai thừa; CI sinh lại và đỏ khi tệp sinh ra khác bản commit. Không thêm dòng mới vào danh sách ngoại lệ của spec, trừ route trả tệp.
 
 ## Triển khai on-prem LAN: HTTP thường, truy cập qua IP (chốt 23/10/2026, `docs/DECISIONS.md` #257)
 

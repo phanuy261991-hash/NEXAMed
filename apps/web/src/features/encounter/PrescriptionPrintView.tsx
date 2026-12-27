@@ -8,6 +8,8 @@ import { padSmallQuantity } from '../../shared/format/pad-small-quantity';
 import { useAllWardsQuery, useProvincesQuery } from '../geo/geo.queries';
 import { formatAddressLine, residenceTypeLabel } from '../patient/patient-form.utils';
 import { formatDurationPreview, formatPatientDosePreview } from './prescription-dose-preview';
+import { formatDobDisplay } from '../../shared/format/date';
+import { CONTROLLED_COPY_LABELS, courseQuantityText, coursePickupAdvice, isControlledKind, narcoticItemCount, type NarcoticCourse } from './narcotic-prescription';
 import { formatDrugUsage } from './prescription-usage';
 import { ALL_ON_PRESCRIPTION_INFO, resolvePrescriptionPrintFields, type PrintField } from './prescription-print-fields';
 import { formatInsurancePrintValue } from '../insurance-card/insurance-print';
@@ -30,6 +32,8 @@ interface PrescriptionPrintBodyProps {
   prescriptionNo?: string | null;
   /** Thông tin bệnh nhân (mã BN, số giấy tờ, nơi cư trú, SĐT, cân nặng, người đưa trẻ) — lấy khi bấm In; `null`/bỏ trống = chưa nạp. */
   printInfo?: PrescriptionPrintInfo | null;
+  /** Các đợt của đơn “N”; rỗng (đơn ký trước khi có chức năng này) thì in dòng chấm để viết tay. */
+  narcoticCourses?: readonly NarcoticCourse[];
 }
 
 /** Dòng chấm để viết tay (đơn "N"/"H", cân nặng chưa đo...). */
@@ -114,6 +118,7 @@ function PrescriptionSheet({
   followUpLabel,
   prescriptionNo,
   printInfo = null,
+  narcoticCourses = [],
   document,
   pageLabel,
 }: PrescriptionPrintBodyProps & { document?: PrescriptionDocument; pageLabel?: string }) {
@@ -123,6 +128,8 @@ function PrescriptionSheet({
   const provinceNameByCode = useMemo(() => Object.fromEntries((provincesQuery.data?.items ?? []).map((p) => [p.code, p.name])), [provincesQuery.data]);
   const wardNameByCode = useMemo(() => Object.fromEntries((wardsQuery.data?.items ?? []).map((w) => [w.code, w.name])), [wardsQuery.data]);
   const addressLine = formatAddressLine(printInfo?.address ?? null, provinceNameByCode, wardNameByCode);
+  const courses = document?.kind === 'N' ? narcoticCourses : [];
+  const pickupAdvice = coursePickupAdvice(courses.length);
   const orderCode = document?.nationalCode ?? prescriptionNo ?? null;
   const fieldsOf = (config: PrintTemplateConfig) => resolvePrescriptionPrintFields({ config: config.prescriptionInfo ?? ALL_ON_PRESCRIPTION_INFO, kind: document?.kind ?? null, printInfo, addressLine });
   return (
@@ -131,6 +138,7 @@ function PrescriptionSheet({
       title={document ? KIND_TITLE[document.kind] : 'Đơn thuốc'}
       // Đơn "N"/"H" có tên mẫu bắt buộc (Thông tư 26/2025) — bản mẫu in không được đổi thành "Toa thuốc"...
       fixedTitle={document?.kind === 'N' || document?.kind === 'H'}
+      copyLabels={document && isControlledKind(document.kind) ? CONTROLLED_COPY_LABELS : undefined}
       signatureDateText={formatPrintDate(signedAt)}
       signatures={[{ label: 'Bác sỹ khám bệnh', name: doctorName, hintWithName: true }]}
       headerAside={
@@ -233,7 +241,13 @@ function PrescriptionSheet({
             Chẩn đoán: <strong>{diagnosisLabel}</strong>
           </p>
         )}
-        {fields.course && (
+        {fields.course &&
+          courses.map((c) => (
+            <p key={c.no}>
+              Đợt {c.no}: Từ ngày <strong>{formatDobDisplay(c.from)}</strong> đến hết ngày <strong>{formatDobDisplay(c.to)}</strong> · {courseQuantityText(c, items, (code) => unitLabel(unitNameByCode, code), narcoticItemCount(courses))}
+            </p>
+          ))}
+        {fields.course && courses.length === 0 && (
           <p>
             Đợt <Dots className="min-w-[2.5rem]" /> (từ ngày <Dots className="min-w-[4rem]" /> đến hết ngày <Dots className="min-w-[4rem]" />)
           </p>
@@ -280,11 +294,17 @@ function PrescriptionSheet({
         })}
       </table>
 
-      {(advice?.trim() || followUpLabel || fields.purchaseWithinDays !== null) && (
+      {(advice?.trim() || pickupAdvice || followUpLabel || fields.purchaseWithinDays !== null) && (
         <div className="mt-5 space-y-1">
           {advice?.trim() && (
             <p className="whitespace-pre-line">
               Lời dặn: <strong>{advice.trim()}</strong>
+            </p>
+          )}
+          {pickupAdvice && (
+            <p>
+              {advice?.trim() ? '' : 'Lời dặn: '}
+              <strong>{pickupAdvice}</strong>
             </p>
           )}
           {followUpLabel && (

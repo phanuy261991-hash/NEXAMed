@@ -3,8 +3,8 @@ import { ApiError } from '../../shared/api/client';
 
 /** Phần hiển thị của kiểm đơn theo Thông tư 26/2025 (máy chủ tính, web chỉ diễn đạt và dẫn tới chỗ sửa). */
 
-/** Chỗ sửa của một mục thiếu: mở hộp bổ sung, tới dòng thuốc, hay tới ô chọn ngay trong đơn. */
-export type ComplianceTarget = 'INFO' | 'LINE' | 'OPTION';
+/** Chỗ sửa của một mục thiếu: mở hộp bổ sung, tới dòng thuốc, tới ô chọn ngay trong đơn, mở hộp cam kết, hay đổi thẳng đơn “N” sang cấp tính. */
+export type ComplianceTarget = 'INFO' | 'LINE' | 'OPTION' | 'COMMITMENT' | 'SET_ACUTE';
 
 export interface ComplianceRow {
   key: string;
@@ -13,6 +13,8 @@ export interface ComplianceRow {
   target: ComplianceTarget;
   issue: PrescriptionComplianceIssueDto;
 }
+
+export const ACTION_LABEL: Record<ComplianceTarget, string> = { INFO: 'Nhập ngay', LINE: 'Tới dòng thuốc', OPTION: 'Chọn ngay', COMMITMENT: 'Lập cam kết', SET_ACUTE: 'Đổi sang Cấp tính' };
 
 const pad = (n: number): string => String(n).padStart(2, '0');
 
@@ -30,15 +32,15 @@ export function toComplianceRow(issue: PrescriptionComplianceIssueDto): Complian
     case 'CHILD_ESCORT_MISSING':
       return row('Người đưa trẻ đến khám', 'trẻ dưới 72 tháng phải ghi trên đơn', 'INFO');
     case 'TREATMENT_TERM_MISSING':
-      return row(`Đơn “${issue.kind ?? ''}”`, 'chưa chọn điều trị cấp tính hay dài ngày', 'OPTION');
+      return row(`Đơn “${issue.kind ?? ''}”`, 'chưa chọn Cấp tính hay Dài ngày', 'OPTION');
     case 'LONG_TERM_NOT_CANCER':
-      return row('Đơn “N”', 'dài ngày chỉ dành cho người bệnh ung thư', 'OPTION');
+      return row('Đơn “N”', `“Dài ngày” chỉ dùng cho người bệnh ung thư. Bệnh khác chọn “Cấp tính”, tối đa ${pad(TERM_MAX_DAYS.N.ACUTE)} ngày`, 'SET_ACUTE');
     case 'NARCOTIC_DISABLED':
-      return row('Đơn “N”', 'phòng khám chưa bật kê đơn “N”', 'OPTION');
+      return row(issue.drugName ?? 'Đơn “N”', 'phòng khám chưa bật kê đơn thuốc gây nghiện. Bỏ thuốc này hoặc nhờ quản trị bật', 'LINE');
     case 'NARCOTIC_PRESCRIBER_NOT_LISTED':
-      return row('Đơn “N”', 'bạn chưa có trong danh sách người được kê', 'OPTION');
+      return row(issue.drugName ?? 'Đơn “N”', 'tài khoản của bạn chưa được phép kê thuốc gây nghiện', 'LINE');
     case 'NARCOTIC_COMMITMENT_MISSING':
-      return row('Cam kết', 'chưa có cam kết sử dụng thuốc gây nghiện', 'OPTION');
+      return row('Cam kết sử dụng thuốc gây nghiện', 'chưa có bản đã ký', 'COMMITMENT');
     case 'STABLE_NOT_CONFIRMED':
       return row('Bệnh đang ổn định', 'kê trên 30 ngày phải đánh dấu', 'OPTION');
     case 'DURATION_MISSING':
@@ -56,6 +58,16 @@ export function toComplianceRow(issue: PrescriptionComplianceIssueDto): Complian
 
 export function blockingRows(issues: readonly PrescriptionComplianceIssueDto[]): ComplianceRow[] {
   return issues.filter((i) => i.blocking).map(toComplianceRow);
+}
+
+const BLOCKED_CODES: readonly PrescriptionComplianceIssueDto['code'][] = ['NARCOTIC_DISABLED', 'NARCOTIC_PRESCRIBER_NOT_LISTED'];
+const WRONG_CODES: readonly PrescriptionComplianceIssueDto['code'][] = ['LONG_TERM_NOT_CANCER', 'DURATION_EXCEEDED'];
+
+/** Động từ ở tiêu đề khung: bị chặn quyền thì "xử lý", chọn sai thì "sửa", thiếu thông tin thì "bổ sung"; lẫn nhiều loại thì "xử lý". */
+export function complianceVerb(rows: readonly ComplianceRow[]): 'xử lý' | 'sửa' | 'bổ sung' {
+  if (rows.some((r) => BLOCKED_CODES.includes(r.issue.code))) return 'xử lý';
+  const wrong = rows.filter((r) => WRONG_CODES.includes(r.issue.code)).length;
+  return wrong === 0 ? 'bổ sung' : wrong === rows.length ? 'sửa' : 'xử lý';
 }
 
 /** Câu cảnh báo ngay trong dòng thuốc vượt số ngày. */

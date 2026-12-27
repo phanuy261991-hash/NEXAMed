@@ -80,6 +80,8 @@ export function PrintDocument({
   renderHead,
   zoomByPaper,
   fillPage = false,
+  copyLabels,
+  fixedFooter = false,
   children,
 }: {
   documentType: PrintDocumentType;
@@ -110,6 +112,10 @@ export function PrintDocument({
   zoomByPaper?: Partial<Record<PrintPaperSize, number>>;
   /** Kéo nội dung cao hết trang (cột dọc) để thân chứng từ đẩy được dòng cuối xuống chân trang. */
   fillPage?: boolean;
+  /** Số liên do quy định (thay `config.copies`): mỗi phần tử một liên, chữ không rỗng thì in "Liên n: …" ở góc phải đầu trang. */
+  copyLabels?: readonly string[];
+  /** Chứng từ mượn bản mẫu của loại khác: bỏ ghi chú cuối trang và luôn có ô ký, không theo `config.footer`. */
+  fixedFooter?: boolean;
   children: ReactNode | ((context: PrintRenderContext) => ReactNode);
 }) {
   const preview = useContext(PrintPreviewContext);
@@ -133,7 +139,7 @@ export function PrintDocument({
   const heightMm = rotated ? template.widthMm : template.heightMm;
   usePrintPageStyle(buildPageRule(widthMm, heightMm, config.margins));
 
-  const copyCount = config.copies.count;
+  const copyCount = copyLabels?.length ?? config.copies.count;
   const sheetStyle = {
     '--sheet-width': `${widthMm}mm`,
     '--sheet-min-height': heightMm ? `${heightMm}mm` : 'auto',
@@ -147,7 +153,7 @@ export function PrintDocument({
   // Trừ 1 mm để làm tròn số không đẩy sang trang trắng.
   const fillStyle: CSSProperties =
     fillPage && heightMm ? { display: 'flex', flexDirection: 'column', minHeight: `${(heightMm - config.margins.topMm - config.margins.bottomMm - 1) / zoom}mm` } : {};
-  const showSignatures = footer.showSignature && signatures !== undefined && signatures.length > 0;
+  const showSignatures = (fixedFooter || footer.showSignature) && signatures !== undefined && signatures.length > 0;
 
   return (
     <div className={`print-area ${visibleOnScreen ? '' : 'hidden print:block'}`}>
@@ -158,7 +164,7 @@ export function PrintDocument({
           style={sheetStyle}
         >
           <div style={{ zoom, ...fillStyle }}>
-            {copyCount > 1 && <p className="mb-1 text-right text-xs font-semibold uppercase text-slate-500">{config.copies.labels[copyIndex]?.trim() || `Liên ${copyIndex + 1}`}</p>}
+            {!copyLabels && copyCount > 1 && <p className="mb-1 text-right text-xs font-semibold uppercase text-slate-500">{config.copies.labels[copyIndex]?.trim() || `Liên ${copyIndex + 1}`}</p>}
 
             {renderHead ? (
               renderHead({ clinicHeader, config, title: resolvedTitle })
@@ -177,7 +183,16 @@ export function PrintDocument({
                 {header.showPhone && clinicHeader.phone && <p className={compact ? 'text-xs' : 'text-sm'}>Điện thoại: {clinicHeader.phone}</p>}
                 {header.showTaxCode && clinicHeader.taxCode && <p className={compact ? 'text-xs' : 'text-sm'}>Mã số thuế: {clinicHeader.taxCode}</p>}
               </div>
-              {headerAside && <div className={compact ? 'mt-1 text-xs' : 'flex-shrink-0 self-start text-right text-sm'}>{headerAside}</div>}
+              {(headerAside || copyLabels?.[copyIndex]) && (
+                <div className={compact ? 'mt-1 text-xs' : 'flex-shrink-0 self-start text-right text-sm'}>
+                  {headerAside}
+                  {copyLabels?.[copyIndex] && (
+                    <p className="text-xs">
+                      Liên {copyIndex + 1}: {copyLabels[copyIndex]}
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
             {header.showDivider && <div className={`mt-3 ${compact ? 'border-t border-dashed border-slate-500' : 'border-t-2 border-slate-800'}`} />}
 
@@ -204,7 +219,7 @@ export function PrintDocument({
             )}
 
             {/* Cuối trang */}
-            {!renderHead && footer.note.trim() && <p className="mt-4 border-l-2 border-slate-400 pl-2 text-sm italic">{footer.note.trim()}</p>}
+            {!renderHead && !fixedFooter && footer.note.trim() && <p className="mt-4 border-l-2 border-slate-400 pl-2 text-sm italic">{footer.note.trim()}</p>}
             {showSignatures && (
               <div className={`${compact ? 'mt-4' : 'mt-10'} break-inside-avoid`}>
                 {/* Dòng ngày tháng nằm CÙNG lưới với các ô ký, căn giữa trên ô ký cuối (ô bên phải) — trước đây căn sát lề phải nên lệch so với tên người ký. */}
@@ -226,7 +241,7 @@ export function PrintDocument({
                           <p className={`font-semibold ${compact ? 'mt-8' : 'mt-14'}`}>{s.name}</p>
                         </>
                       ) : (
-                        <p className={`${compact ? 'mt-8' : 'mt-14'} text-xs text-slate-500`}>{footer.showSignatureHint ? '(Ký, ghi rõ họ tên)' : ''}</p>
+                        <p className={`${compact ? 'mt-8' : 'mt-14'} text-xs text-slate-500`}>{fixedFooter || footer.showSignatureHint ? '(Ký, ghi rõ họ tên)' : ''}</p>
                       )}
                     </div>
                   ))}

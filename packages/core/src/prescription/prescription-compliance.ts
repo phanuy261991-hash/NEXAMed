@@ -107,14 +107,15 @@ export function evaluatePrescriptionCompliance(input: PrescriptionComplianceInpu
     }
   }
 
-  const hasNarcotic = input.lines.some((l) => l.kind === 'N');
+  const narcoticLine = input.lines.find((l) => l.kind === 'N');
   const hasCancer = input.icd10Codes.some(isCancerIcd10);
-  if (hasNarcotic) {
+  if (narcoticLine) {
+    const atLine = { kind: 'N' as const, itemId: narcoticLine.itemId, drugName: narcoticLine.drugName };
     if (input.termN === 'LONG_TERM' && !hasCancer) add('LONG_TERM_NOT_CANCER', 'Đơn “N” dài ngày chỉ dành cho người bệnh ung thư.', { kind: 'N' });
     if (input.narcotic !== null) {
-      if (!input.narcotic.enabled) add('NARCOTIC_DISABLED', 'Phòng khám chưa bật kê đơn “N”.', { kind: 'N' });
-      else if (!input.narcotic.signerListed) add('NARCOTIC_PRESCRIBER_NOT_LISTED', 'Bạn chưa có trong danh sách người được kê đơn “N”.', { kind: 'N' });
-      if (!input.narcotic.hasCommitment) add('NARCOTIC_COMMITMENT_MISSING', 'Chưa có cam kết sử dụng thuốc gây nghiện.', { kind: 'N' });
+      if (!input.narcotic.enabled) add('NARCOTIC_DISABLED', 'Phòng khám chưa bật kê đơn “N”.', atLine);
+      else if (!input.narcotic.signerListed) add('NARCOTIC_PRESCRIBER_NOT_LISTED', 'Bạn chưa có trong danh sách người được kê đơn “N”.', atLine);
+      if (!input.narcotic.hasCommitment) add('NARCOTIC_COMMITMENT_MISSING', 'Chưa có cam kết sử dụng thuốc gây nghiện.', { kind: 'N', drugName: input.lines.filter((l) => l.kind === 'N').map((l) => l.drugName).join(', ') });
     }
   }
 

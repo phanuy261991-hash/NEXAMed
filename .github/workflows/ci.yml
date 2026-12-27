@@ -66,6 +66,13 @@ jobs:
       - name: Seed danh mục permission (migrate deploy không tự seed như migrate dev)
         run: pnpm --filter @nexamed/api run db:seed
 
+      # Sửa schema hay đường dẫn mà quên chạy lại hai lệnh sinh thì web dùng kiểu cũ. Thiếu khai báo do `openapi-coverage.spec.ts` bắt.
+      - name: OpenAPI và kiểu của web khớp mã nguồn
+        run: |
+          pnpm --filter @nexamed/api run openapi:generate
+          pnpm --filter @nexamed/web run api:codegen
+          git diff --exit-code -- apps/api/openapi apps/web/src/shared/api/openapi-schema.d.ts
+
       - name: Lint
         run: pnpm lint
 

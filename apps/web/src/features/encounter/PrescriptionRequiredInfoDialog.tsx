@@ -214,7 +214,7 @@ function RequiredInfoForm({
   );
 }
 
-function InfoField({ id, label, required, error, children }: { id: string; label: string; required?: boolean; error?: string; children: ReactNode }) {
+export function InfoField({ id, label, required, error, children }: { id: string; label: string; required?: boolean; error?: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
       <label htmlFor={id} className="mb-1 block text-[13px] font-semibold text-slate-800">

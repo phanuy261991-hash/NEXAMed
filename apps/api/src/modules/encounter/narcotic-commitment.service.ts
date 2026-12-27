@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { NarcoticCommitment, Prisma } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 import { ConcurrentModificationError, PrescriptionAlreadySignedError, getVietnamDateString } from '@nexamed/core';
 import type { DataScope, NarcoticCommitmentResponse, SaveNarcoticCommitmentRequest } from '@nexamed/shared';
 import type { RequestMeta } from '../../common/request-meta';
@@ -8,7 +8,7 @@ import { encryptPii, tryDecryptPii } from '../../infrastructure/crypto/pii-encry
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { EncounterRepository } from './encounter.repository';
-import { NarcoticCommitmentRepository } from './narcotic-commitment.repository';
+import { NarcoticCommitmentRepository, type NarcoticCommitmentWithAttachment } from './narcotic-commitment.repository';
 import { PrescriptionRepository, type PrescriptionWithItems } from './prescription.repository';
 
 /** Cam kết sử dụng thuốc gây nghiện của đơn “N” (Phụ lục IV, Thông tư 26/2025): mỗi đơn một bản, bất biến sau khi đơn đã ký. */
@@ -24,7 +24,7 @@ export class NarcoticCommitmentService {
 
   async get(tenantId: string, branchId: string, actorId: string, dataScope: DataScope, encounterId: string): Promise<NarcoticCommitmentResponse> {
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
-      const prescription = await this.loadPrescription(tx, tenantId, branchId, actorId, dataScope, encounterId);
+      const { prescription } = await this.loadPrescription(tx, tenantId, branchId, actorId, dataScope, encounterId);
       const row = await this.repository.findForPrescription(tx, tenantId, prescription.id);
       return row ? this.toResponse(row) : null;
     });
@@ -40,13 +40,15 @@ export class NarcoticCommitmentService {
       signerPhone: dto.signerPhone || null,
       signedDate: new Date(dto.signedDate),
       signedCopyReceived: dto.signedCopyReceived,
+      patientDocumentId: dto.patientDocumentId,
     };
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
-      const prescription = await this.loadPrescription(tx, tenantId, branchId, actorId, dataScope, encounterId);
+      const { prescription, patientId } = await this.loadPrescription(tx, tenantId, branchId, actorId, dataScope, encounterId);
       const existing = await this.repository.findForPrescription(tx, tenantId, prescription.id);
       // Đơn đã ký chưa có cam kết (ký trước khi có chức năng này, hoặc sắp thêm thuốc gây nghiện khi đính chính) thì được lập MỘT lần.
       if (prescription.signedAt !== null && existing) throw new PrescriptionAlreadySignedError();
       if (prescription.signedAt !== null && !dto.signedCopyReceived) throw new BadRequestException('Đơn đã ký thì phải nhận bản có chữ ký của người cam kết trước khi lưu.');
+      if (dto.patientDocumentId && !(await this.repository.isPatientDocument(tx, tenantId, patientId, dto.patientDocumentId))) throw new BadRequestException('Không tìm thấy tệp bản đã ký trong hồ sơ của bệnh nhân này. Hãy đính kèm lại.');
 
       if (!existing) {
         if (dto.version !== undefined) throw new ConcurrentModificationError();
@@ -69,19 +71,19 @@ export class NarcoticCommitmentService {
     });
   }
 
-  private async loadPrescription(tx: Prisma.TransactionClient, tenantId: string, branchId: string, actorId: string, dataScope: DataScope, encounterId: string): Promise<PrescriptionWithItems> {
+  private async loadPrescription(tx: Prisma.TransactionClient, tenantId: string, branchId: string, actorId: string, dataScope: DataScope, encounterId: string): Promise<{ prescription: PrescriptionWithItems; patientId: string }> {
     const encounter = await this.encounterRepository.findById(tx, tenantId, branchId, encounterId);
     if (!encounter || (dataScope === 'personal' && encounter.doctorId !== actorId)) throw new NotFoundException();
     const prescription = await this.prescriptionRepository.findActiveForEncounter(tx, tenantId, encounterId);
     if (!prescription) throw new NotFoundException();
-    return prescription;
+    return { prescription, patientId: encounter.patientId };
   }
 
   private encryptionKey(): string {
     return this.configService.getOrThrow<string>('ENCRYPTION_KEY');
   }
 
-  private toResponse(row: NarcoticCommitment): NonNullable<NarcoticCommitmentResponse> {
+  private toResponse(row: NarcoticCommitmentWithAttachment): NonNullable<NarcoticCommitmentResponse> {
     return {
       signerType: row.signerType === 'REPRESENTATIVE' ? 'REPRESENTATIVE' : 'PATIENT',
       signerName: row.signerName,
@@ -90,6 +92,7 @@ export class NarcoticCommitmentService {
       signerPhone: row.signerPhone,
       signedDate: row.signedDate.toISOString().slice(0, 10),
       signedCopyReceived: row.signedCopyReceived,
+      attachment: row.patientDocument && row.patientDocument.deletedAt === null ? { id: row.patientDocument.id, name: row.patientDocument.displayName } : null,
       version: row.version,
     };
   }

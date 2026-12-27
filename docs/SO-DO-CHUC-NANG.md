@@ -200,7 +200,8 @@ Trong màn khám, mục Kê đơn thuốc
 | KD-10 | Liên thông đơn thuốc | Gửi đơn lên cổng, gửi lại khi lỗi. Theo dõi ở menu Liên thông › Đơn thuốc (`/prescription-interop/submissions`). Mới thử với cổng giả lập, chưa thử cổng thật | Cần khai tài khoản liên thông |
 | KD-11 | Phiếu hướng dẫn dùng thuốc | In phiếu chữ lớn cho người nhà: từng thuốc uống buổi nào, bao nhiêu, mấy ngày, thuốc nào chỉ dùng khi cần. In ở màn khám sau khi ký đơn hoặc ở quầy sau khi phát thuốc | Công tắc |
 | KD-12 | Kiểm đơn theo Thông tư 26/2025 | Khoá ký khi thiếu nơi cư trú, cân nặng hoặc người đưa trẻ dưới 72 tháng, số ngày dùng, đường dùng, thời điểm dùng; khi vượt số ngày cho phép. Bổ sung ngay trong màn kê đơn | |
-| KD-13 | Đơn in đúng mẫu Bộ Y tế | Đơn thường, đơn N, đơn H theo Phụ lục I, II, III Thông tư 26/2025: tên hoạt chất kèm tên thương mại, thuốc độc xếp đầu, câu thời hạn mua thuốc | |
+| KD-13 | Đơn in đúng mẫu Bộ Y tế | Đơn thường, đơn N, đơn H theo Phụ lục I, II, III Thông tư 26/2025: tên hoạt chất kèm tên thương mại, thuốc độc xếp đầu, câu thời hạn mua thuốc. Đơn N, H in 3 liên | |
+| KD-14 | Đơn thuốc gây nghiện (đơn N) | Chia đợt điều trị tối đa 10 ngày kèm ngày được lĩnh, đặt lại ngày bắt đầu; lập cam kết của người bệnh hoặc người đại diện, in 2 bản, đính kèm bản đã ký; thiếu điều kiện thì khoá ký | Màn bật đơn N và khai người được kê chưa có, đang làm |
 
 ### CL. Cận lâm sàng
 
@@ -468,7 +469,7 @@ Các văn bản của Bộ Y tế mà phần mềm đang theo, và phần còn t
 
 | Văn bản | Phần mềm đã làm | Chưa đủ |
 |---|---|---|
-| Thông tư 26/2025/TT-BYT, kê đơn thuốc ngoại trú | Chặn ký khi đơn thiếu nơi cư trú, cân nặng hoặc người đưa trẻ dưới 72 tháng, đường dùng, thời điểm dùng, số ngày dùng. Giới hạn số ngày kê, gồm 252 dòng bệnh được kê trên 30 ngày (Phụ lục VII); đơn N dài ngày chỉ cho người bệnh ung thư. Ghi tên hoạt chất, xếp thuốc độc lên đầu, in theo Phụ lục I, II, III | Chưa có chữ ký số nên **đơn điện tử chưa đáp ứng Điều 10**; đơn in vẫn ký tay. Đơn N và H chưa có chia đợt, 3 liên, bản cam kết, biên bản nhận lại thuốc. Chưa khai số giấy phép hành nghề thì chỉ nhắc |
+| Thông tư 26/2025/TT-BYT, kê đơn thuốc ngoại trú | Chặn ký khi đơn thiếu nơi cư trú, cân nặng hoặc người đưa trẻ dưới 72 tháng, đường dùng, thời điểm dùng, số ngày dùng. Giới hạn số ngày kê, gồm 252 dòng bệnh được kê trên 30 ngày (Phụ lục VII); đơn N dài ngày chỉ cho người bệnh ung thư. Ghi tên hoạt chất, xếp thuốc độc lên đầu, in theo Phụ lục I, II, III | Chưa có chữ ký số nên **đơn điện tử chưa đáp ứng Điều 10**; đơn in vẫn ký tay. Đơn N, H đã in 3 liên; đơn N có chia đợt và bản cam kết. Chưa có phát thuốc theo đợt, biên bản nhận lại thuốc. Chưa khai số giấy phép hành nghề thì chỉ nhắc |
 | Quyết định 808/QĐ-BYT, liên thông đơn thuốc | Mã đơn, gói dữ liệu, gửi và gửi lại lên cổng | Mới thử với cổng giả lập |
 | Thông tư 32/2023/TT-BYT, mẫu hồ sơ bệnh án | Bệnh án ngoại trú đúng mẫu MS 15/BV-01 (Phụ lục XXVIII) | Các mẫu ngoại trú Răng Hàm Mặt, Y học cổ truyền, Phục hồi chức năng |
 | Thông tư 13/2025/TT-BYT, bệnh án điện tử | Bệnh án đã ký không sửa đè được, sửa phải tạo bản mới có lý do, mọi thay đổi có lưu vết | Chưa có chữ ký điện tử có chứng thư (mốc 31/12/2026) |

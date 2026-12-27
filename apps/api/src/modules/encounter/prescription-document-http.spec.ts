@@ -206,13 +206,13 @@ describe('HTTP e2e — Đơn thuốc pháp lý C/N/H/Y (giai đoạn 2)', () => 
   });
 
   // ------------------------------------------------------------------ chế độ tắt: giữ nguyên hành vi cũ
-  it('chế độ chuẩn TẮT: nháp không có loại đơn; ký giữ mã DT, thuốc gây nghiện vẫn tách tờ riêng mang mã DT kèm đuôi -N', async () => {
+  it('chế độ chuẩn TẮT: nháp chỉ báo loại N, H; ký giữ mã DT, thuốc gây nghiện vẫn tách tờ riêng mang mã DT kèm đuôi -N', async () => {
     const encounterId = await prepareEncounter();
     const normal = await createDrug('Amoxicillin (tắt)');
     const narcotic = await createDrug('Morphin (tắt)', { controlType: 'NARCOTIC' });
     const draft = await saveDraft(encounterId, [{ drugId: normal }, { drugId: narcotic }]);
     expect(draft.standardMode).toBe(false);
-    expect(draft.items.every((i) => i.kind === null && i.documentId === null)).toBe(true);
+    expect(draft.items.map((i) => [i.kind, i.documentId])).toEqual([[null, null], ['N', null]]);
     expect(draft.documents).toEqual([]);
 
     const signed = await sign(encounterId, draft.version);

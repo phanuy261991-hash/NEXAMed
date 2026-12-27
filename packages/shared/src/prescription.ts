@@ -563,7 +563,7 @@ export const prescriptionComplianceIssueSchema = z.object({
   blocking: z.boolean(),
   message: z.string(),
   itemId: z.string().nullable(),
-  /** Tên thuốc của dòng có lỗi; `null` với lỗi không gắn dòng nào. */
+  /** Tên thuốc của dòng có lỗi; thiếu cam kết thì là tên mọi thuốc “N” của đơn, cách nhau dấu phẩy; `null` với lỗi không gắn thuốc nào. */
   drugName: z.string().nullable(),
   maxDays: z.number().int().nullable(),
   kind: z.enum(['N', 'H']).nullable(),
@@ -632,6 +632,8 @@ export const saveNarcoticCommitmentRequestSchema = z.object({
   signerPhone: z.string().trim().max(20).optional(),
   signedDate: isoDaySchema,
   signedCopyReceived: z.boolean(),
+  /** Tệp bản đã ký ở Hình ảnh & Tài liệu của đúng bệnh nhân này; không gửi = giữ nguyên, `null` = bỏ đính kèm. */
+  patientDocumentId: z.string().uuid().nullable().optional(),
   version: z.number().int().optional(),
 });
 export type SaveNarcoticCommitmentRequest = z.infer<typeof saveNarcoticCommitmentRequestSchema>;
@@ -645,6 +647,8 @@ export const narcoticCommitmentSchema = z.object({
   signerPhone: z.string().nullable(),
   signedDate: z.string(),
   signedCopyReceived: z.boolean(),
+  /** Tệp bản đã ký; `null` = chưa đính kèm hoặc tệp đã bị xoá. */
+  attachment: z.object({ id: z.string().uuid(), name: z.string() }).nullable(),
   version: z.number().int(),
 });
 /** `null` = đơn chưa có cam kết. */
