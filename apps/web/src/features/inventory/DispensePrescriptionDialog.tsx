@@ -13,6 +13,7 @@ import { ModalHeader } from '../../shared/ui/ModalHeader';
 import { SelectionCheckbox } from '../../shared/ui/SelectionCheckbox';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { TwoOptionToggle } from '../../shared/ui/TwoOptionToggle';
 import { formatVnd } from '../../shared/format/currency';
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
 import { useHotkeys } from '../../shared/hooks/useHotkeys';
@@ -20,24 +21,13 @@ import { useActorDepartmentId, useDataScope, useHasPermission } from '../auth/us
 import { useDrugsQuery } from '../drug/drug.queries';
 import { DRUG_SEARCH_RESULT_LIMIT, DrugResultLimitHint } from '../drug/DrugResultLimitHint';
 import { useWarehousesQuery } from '../drug/warehouse.queries';
+import { autoSplitFefo, type BatchOption, type BatchRow } from './dispense-batches';
 import { useCreateStockIssueMutation, usePrescriptionDispenseStatusQuery } from './inventory.queries';
+import { NarcoticDispensePanel } from './NarcoticDispensePanel';
 import { MedicationGuidePrintRow } from '../medication-guide/MedicationGuidePrintRow';
 import { useMedicationGuideEnabledQuery } from '../clinic/clinic.queries';
 import { MedicineLabelPrintPanel } from './MedicineLabelPrintPanel';
 import { makeDraftId } from '../../shared/make-draft-id';
-
-interface BatchOption {
-  batchId: string;
-  batchNo: string;
-  expiryDate: string | null;
-  quantityOnHand: number;
-}
-
-interface BatchRow {
-  key: string;
-  batchId: string;
-  quantity: string;
-}
 
 interface DraftLine {
   key: string;
@@ -69,28 +59,11 @@ interface SuccessInfo {
   totalAmount: number;
   encounterId: string;
   attachedInvoice: { invoiceId: string; invoiceNo: string; invoiceType: InvoiceType } | null;
+  /** Phiếu phát một đợt của đơn “N”. */
+  courseNo?: number;
 }
 
-/** Tự tách 1 số lượng cần phát qua nhiều lô theo thứ tự FEFO (đã sắp sẵn từ BE) — lấy hết lô đang
- * xét tới khi đủ, lô cuối chỉ lấy phần còn thiếu. Không đủ tồn tổng thì để dòng cuối vượt quá (BE
- * chặn lại đúng, FE chỉ gợi ý mặc định, dược sĩ tự sửa số nếu cần). */
-function autoSplitFefo(batches: BatchOption[], totalNeeded: number): BatchRow[] {
-  const rows: BatchRow[] = [];
-  let remaining = totalNeeded;
-  for (const b of batches) {
-    if (remaining <= 0) break;
-    const take = Math.min(b.quantityOnHand, remaining);
-    if (take > 0) {
-      rows.push({ key: makeDraftId(), batchId: b.batchId, quantity: String(take) });
-      remaining -= take;
-    }
-  }
-  if (rows.length === 0) {
-    const first = batches[0];
-    if (first) rows.push({ key: makeDraftId(), batchId: first.batchId, quantity: '0' });
-  }
-  return rows;
-}
+type DispensePart = 'narcotic' | 'other';
 
 function batchLabel(b: BatchOption): string {
   return `Lô ${b.batchNo}${b.expiryDate ? ` · HSD ${b.expiryDate}` : ''} · Còn ${b.quantityOnHand}`;
@@ -139,15 +112,21 @@ export function DispensePrescriptionDialog({ prescriptionId, onClose, onDispense
   const debouncedOtcQuery = useDebouncedValue(otcQuery, 300);
   const otcSearch = useDrugsQuery({ q: debouncedOtcQuery.trim() || undefined, prescriptionOnly: false, sellableOnly: true, limit: DRUG_SEARCH_RESULT_LIMIT }, { enabled: otcQuery.trim() !== '' });
 
+  // Thuốc của đơn “N” phát theo đợt ở `NarcoticDispensePanel`; hộp này giữ phần thuốc còn lại của đơn.
+  const courses = statusQuery.data?.narcoticCourses ?? [];
+  const narcoticDocumentId = courses.length > 0 ? statusQuery.data?.documents.find((d) => d.kind === 'N')?.id : undefined;
+  const otherLines = (statusQuery.data?.lines ?? []).filter((l) => narcoticDocumentId === undefined || l.documentId !== narcoticDocumentId);
+  const [chosenPart, setChosenPart] = useState<DispensePart | null>(null);
+
   // Dòng đã phát ĐỦ — chỉ đọc, tính thẳng từ query, không đưa vào draft (không bao giờ sửa được).
-  const fullyDispensedLines = statusQuery.data?.lines.filter((l) => l.remainingQuantity === 0) ?? [];
+  const fullyDispensedLines = otherLines.filter((l) => l.remainingQuantity === 0);
   // "Kê thuốc tự do, không qua danh mục" (mở rộng Kho Thuốc GĐ5) — chỉ đọc, KHÔNG dispensable
   // (không có drugId để chọn lô/trừ kho), hiện kèm ghi chú để dược sĩ không nhầm tưởng thiếu dòng.
   const freeTextLines = statusQuery.data?.freeTextLines ?? [];
   // Mã đơn thuốc chuẩn Bộ Y tế (#242): đơn đã tách thành nhiều đơn pháp lý thì NHÓM dòng thuốc theo từng đơn (tiêu đề nhóm = chữ cái loại đơn + mã đơn + số thuốc).
-  const documents = statusQuery.data?.documents ?? [];
+  const documents = (statusQuery.data?.documents ?? []).filter((d) => d.id !== narcoticDocumentId);
   const docIdByItemId = new Map<string, string | null>([
-    ...(statusQuery.data?.lines ?? []).map((l) => [l.prescriptionItemId, l.documentId] as const),
+    ...otherLines.map((l) => [l.prescriptionItemId, l.documentId] as const),
     ...freeTextLines.map((l) => [l.prescriptionItemId, l.documentId] as const),
   ]);
   const docOfLine = (l: { prescriptionItemId: string | null }): string | null => (l.prescriptionItemId === null ? null : (docIdByItemId.get(l.prescriptionItemId) ?? null));
@@ -164,10 +143,10 @@ export function DispensePrescriptionDialog({ prescriptionId, onClose, onDispense
   // `useEffect`), cùng mẫu `loadedForId` đã dùng ở `EncounterConsultationPage.tsx` khi đổi ca khám.
   // Mặc định TICK sẵn mọi dòng còn thuốc để phát (đúng hành vi cũ), khách chưa lấy hôm nay thì bác
   // sĩ tự bỏ chọn.
-  if (loadedForWarehouseId !== effectiveWarehouseId && statusQuery.isSuccess) {
+  if (loadedForWarehouseId !== effectiveWarehouseId && statusQuery.isSuccess && !statusQuery.isPlaceholderData) {
     setLoadedForWarehouseId(effectiveWarehouseId);
     setLines(
-      statusQuery.data.lines
+      otherLines
         .filter((l) => l.remainingQuantity > 0)
         .map((l) => ({
           key: l.prescriptionItemId,
@@ -310,8 +289,33 @@ export function DispensePrescriptionDialog({ prescriptionId, onClose, onDispense
   // (đúng thuốc đã kê, khách lấy vượt số kê) — xem cuộc trao đổi nghiệp vụ, chốt trực tiếp.
   const otcResults = (otcSearch.data?.items ?? []).filter((d) => !(lines ?? []).some((l) => l.drugId === d.id && l.prescriptionItemId === null));
   const hasSelectedLine = (lines ?? []).some((l) => l.selected);
+  // Mở phần cần phát ngay: đợt đã tới ngày lĩnh, hoặc phần thuốc khác còn lại khi đợt chưa tới ngày.
+  const nextCourse = courses.find((c) => c.issue === null);
+  const otherPending = otherLines.some((l) => l.remainingQuantity > 0);
+  const defaultPart: DispensePart = courses.length > 0 && (!otherPending || (nextCourse !== undefined && nextCourse.pickupTiming !== 'EARLY')) ? 'narcotic' : 'other';
+  const part = chosenPart ?? defaultPart;
+  const toolbar = (
+    <>
+      {courses.length > 0 && otherLines.length + freeTextLines.length > 0 && (
+        <TwoOptionToggle
+          options={[
+            { value: 'narcotic', label: 'Đơn “N”' },
+            { value: 'other', label: 'Thuốc khác' },
+          ]}
+          value={part}
+          onChange={(next) => setChosenPart(next ?? part)}
+        />
+      )}
+      {warehouses.length > 1 && (
+        <div className="w-56">
+          <Combobox id="dispense-warehouse" value={effectiveWarehouseId} onChange={setWarehouseId} options={warehouses.map((w) => ({ value: w.id, label: w.name }))} />
+        </div>
+      )}
+    </>
+  );
+
   const dialogRef = useRef<HTMLDivElement>(null);
-  useHotkeys({ F9: !success && hasSelectedLine && !createMutation.isPending ? () => void handleSubmit() : undefined }, dialogRef);
+  useHotkeys({ F9: !success && part === 'other' && hasSelectedLine && !createMutation.isPending ? () => void handleSubmit() : undefined }, dialogRef);
   const signedAtLabel = statusQuery.data?.signedAt
     ? new Date(statusQuery.data.signedAt).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })
     : null;
@@ -326,7 +330,7 @@ export function DispensePrescriptionDialog({ prescriptionId, onClose, onDispense
                 <div className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-500 text-white">
                   <CheckCircle size={24} weight="fill" aria-hidden="true" />
                 </div>
-                <p className="text-[15px] font-semibold text-slate-900">Đã phát thuốc thành công</p>
+                <p className="text-[15px] font-semibold text-slate-900">{success.courseNo === undefined ? 'Đã phát thuốc thành công' : `Đã phát đợt ${success.courseNo}`}</p>
                 <p className="text-sm text-slate-500">
                   Phiếu <span className="font-semibold text-slate-700">{success.issueNo}</span>
                 </p>
@@ -364,6 +368,19 @@ export function DispensePrescriptionDialog({ prescriptionId, onClose, onDispense
               </Button>
             </div>
           </>
+        ) : statusQuery.data && part === 'narcotic' ? (
+          <NarcoticDispensePanel
+            status={statusQuery.data}
+            warehouseId={effectiveWarehouseId}
+            switchingWarehouse={statusQuery.isPlaceholderData}
+            toolbar={toolbar}
+            onDispensed={(issue, courseNo) => {
+              setSuccess({ issueId: issue.id, issueNo: issue.issueNo, totalAmount: issue.totalAmount, encounterId: issue.encounterId ?? '', attachedInvoice: issue.attachedInvoice, courseNo });
+              onDispensed?.();
+            }}
+            onReload={() => void statusQuery.refetch()}
+            onClose={onClose}
+          />
         ) : (
           <>
             <div className="px-5 pt-5">
@@ -374,11 +391,7 @@ export function DispensePrescriptionDialog({ prescriptionId, onClose, onDispense
                 right={
                   <div className="flex items-center gap-2.5">
                     {signedAtLabel && <StatusBadge tone="success">Đã ký {signedAtLabel}</StatusBadge>}
-                    {warehouses.length > 1 && (
-                      <div className="w-56">
-                        <Combobox id="dispense-warehouse" value={effectiveWarehouseId} onChange={setWarehouseId} options={warehouses.map((w) => ({ value: w.id, label: w.name }))} />
-                      </div>
-                    )}
+                    {toolbar}
                   </div>
                 }
               />

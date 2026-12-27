@@ -22,10 +22,10 @@ export function copiesOfKind(kind: PrescriptionKindLetter, templateCopies: numbe
 }
 
 /** "26/12/2026" (đợt 1) hoặc "02/01 đến 04/01/2027". */
-export function pickupText({ pickupFrom, pickupTo }: Pick<NarcoticCourse, 'pickupFrom' | 'pickupTo'>): string {
+export function pickupText({ pickupFrom, pickupTo }: Pick<NarcoticCourse, 'pickupFrom' | 'pickupTo'>, separator = ' đến '): string {
   if (pickupFrom === pickupTo) return formatDobDisplay(pickupFrom);
   const from = formatDobDisplay(pickupFrom);
-  return `${pickupFrom.slice(0, 4) === pickupTo.slice(0, 4) ? from.slice(0, 5) : from} đến ${formatDobDisplay(pickupTo)}`;
+  return `${pickupFrom.slice(0, 4) === pickupTo.slice(0, 4) ? from.slice(0, 5) : from}${separator}${formatDobDisplay(pickupTo)}`;
 }
 
 /** Số lượng của một đợt: "20 viên"; đơn có nhiều thuốc “N” thì kèm tên từng thuốc. */

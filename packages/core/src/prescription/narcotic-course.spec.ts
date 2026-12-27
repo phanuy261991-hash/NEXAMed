@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isCancerIcd10, narcoticPickupTiming, planNarcoticCourses } from './narcotic-course';
+import { isCancerIcd10, narcoticCourseDays, narcoticPickupTiming, planNarcoticCourses } from './narcotic-course';
 
 const line = (quantity: number, durationDays: number, itemId = 'i1') => ({ itemId, quantity, durationDays });
 
@@ -51,6 +51,11 @@ describe('planNarcoticCourses', () => {
     expect(planNarcoticCourses('2026-12-26', [line(62, 31)])).toEqual([]);
     expect(planNarcoticCourses('2026-02-31', [line(20, 10)])).toEqual([]);
   });
+});
+
+it('số ngày dùng của thuốc trong từng đợt', () => {
+  expect([1, 2, 3].map((no) => narcoticCourseDays(15, no))).toEqual([10, 5, 0]);
+  expect(narcoticCourseDays(7, 1)).toBe(7);
 });
 
 describe('narcoticPickupTiming', () => {

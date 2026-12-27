@@ -2,6 +2,15 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 27/12/2026 (phần 3) — Đơn thuốc “N”, “H” theo Thông tư 26/2025, Đợt 3 lát 5
+
+- Hộp "Phát thuốc" của đơn “N” có bảng các đợt; mỗi phiếu xuất đúng một đợt, đủ số lượng đã chia, phát lần lượt. Bắt buộc họ tên và số CCCD hoặc hộ chiếu của người nhận.
+- Đợt 2, 3 phát ngoài ngày được lĩnh thì phải ghi lý do. Hai quầy cùng phát một đợt thì chỉ một phiếu được lập.
+- Đơn có cả thuốc “N” và thuốc khác thì chọn từng phần để phát; thuốc “N” không phát lẫn được với thuốc khác hay như hàng mua ngoài đơn.
+- Đính chính đơn sau khi đã phát đợt 1 thì đợt 1 vẫn là đã phát, đợt sau theo liều mới.
+- Phiếu xuất và bản in có đợt, người nhận, lý do; hàng đợi phát thuốc nêu đợt sắp phát và ngày lĩnh. Số giấy tờ lưu mã hoá, không vào nhật ký, mỗi lần mở phiếu có ghi nhật ký xem.
+- Sửa `medication-guide-check.cjs`: dữ liệu thử thiếu thời điểm dùng nên không ký được đơn từ Đợt 2.
+
 ## 27/12/2026 (phần 2) — Đơn thuốc “N”, “H” theo Thông tư 26/2025, Đợt 3 lát 4
 
 - Cấu hình hệ thống › Loại đơn thuốc có công tắc "Được kê đơn “N”" (mặc định tắt) và danh sách người được kê. Chỉ thêm được người đang hoạt động có quyền ký đơn; có hiệu lực ngay sau khi lưu, có ghi nhật ký.

@@ -1,4 +1,5 @@
-import { ConflictException, forwardRef, Inject, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import { BadRequestException, ConflictException, forwardRef, Inject, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import {
   CLINIC_CONFIG_READER_PORT,
   computeDiscountAmount,
@@ -6,6 +7,8 @@ import {
   ConcurrentModificationError,
   DOCTOR_DIRECTORY_PORT,
   getVietnamDateString,
+  narcoticCourseDays,
+  narcoticPickupTiming,
   PRICING_PORT,
   sortBatchesByFefo,
   StockIssueExceedsPrescribedQuantityError,
@@ -16,6 +19,7 @@ import {
   stripVietnameseDiacritics,
   type ClinicConfigReaderPort,
   type DoctorDirectoryPort,
+  type NarcoticCourse,
   type PricingPort,
   vietnamDayStartUtc,
   vietnamDayEndUtc,
@@ -27,6 +31,7 @@ import type {
   CreateStockIssueRequest,
   DataScope,
   DispenseBatchOption,
+  DispenseCourse,
   DispenseQueueItem,
   FreeTextPrescriptionLine,
   GetPrescriptionDispenseStatusResponse,
@@ -43,6 +48,7 @@ import type {
   VoidStockIssueRequest,
 } from '@nexamed/shared';
 import type { Prisma, StockIssue } from '@prisma/client';
+import { encryptPii, tryDecryptPii } from '../../infrastructure/crypto/pii-encryption';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
 import { assertWarehouseInScope, resolveActorDepartmentId } from '../../common/warehouse-scope.helper';
@@ -52,12 +58,13 @@ import { BusinessCodeService } from '../clinic/business-code.service';
 import { DrugRepository, type DrugWithDetails } from '../drug/drug.repository';
 import { WarehouseRepository } from '../drug/warehouse.repository';
 import { PrescriptionRepository, composeDrugNames, loadIngredientCatalog, type PrescriptionWithItems } from '../encounter/prescription.repository';
+import { signedNarcoticCourses, type SignedNarcoticSource } from '../encounter/signed-narcotic-courses';
 import { DiagnosisRepository } from '../encounter/diagnosis.repository';
 import { EncounterRepository } from '../encounter/encounter.repository';
 import { InvoiceRepository } from '../billing/invoice.repository';
 import { SupplierRepository } from '../drug/supplier.repository';
 import { SupplierDebtService } from '../supplier-debt/supplier-debt.service';
-import { StockIssueRepository, type StockIssueLineData, type StockIssueWithContext } from './stock-issue.repository';
+import { StockIssueRepository, type CreateStockIssueData, type StockIssueLineData, type StockIssueWithContext } from './stock-issue.repository';
 import { StockReceiptRepository } from './stock-receipt.repository';
 import { InventoryBatchRepository } from './inventory-batch.repository';
 import { StockLedgerRepository } from './stock-ledger.repository';
@@ -72,6 +79,11 @@ const MANUAL_ISSUE_TYPE_TO_LEDGER_REASON: Record<ManualStockIssueType, 'ISSUE_IN
   RETURN_TO_SUPPLIER: 'ISSUE_RETURN_TO_SUPPLIER',
   WRITE_OFF: 'ISSUE_WRITE_OFF',
 };
+
+/** Các đợt phát được của đơn “N”. Thuốc số lượng rất ít có thể đã phát hết ở đợt trước, đợt không còn gì để phát thì bỏ. */
+function dispensableCourses(prescription: SignedNarcoticSource): NarcoticCourse[] {
+  return signedNarcoticCourses(prescription).filter((c) => c.lines.length > 0);
+}
 
 interface InvoiceLineToAppend {
   sourceStockIssueLineId: string;
@@ -111,6 +123,7 @@ export class StockIssueService {
     @Inject(CLINIC_CONFIG_READER_PORT) private readonly clinicConfigReader: ClinicConfigReaderPort,
     // Cận lâm sàng GĐ2 (#212) — giá bán thuốc sau "Bảng giá có thời hạn", tính theo ngày LẬP PHIẾU.
     @Inject(PRICING_PORT) private readonly pricing: PricingPort,
+    private readonly configService: ConfigService,
   ) {}
 
   async create(tenantId: string, branchId: string, actorId: string, dataScope: DataScope, dto: CreateStockIssueRequest, meta: RequestMeta): Promise<StockIssueDetail> {
@@ -139,9 +152,10 @@ export class StockIssueService {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`${tenantId}:${dto.warehouseId}:${drugId}`}, 0))`;
       }
 
+      const occurredAt = dto.occurredAt ? new Date(dto.occurredAt) : new Date();
+      const narcotic = await this.checkNarcoticCourse(tx, tenantId, prescription, dto, occurredAt);
       const lineData = await this.buildAndValidateLines(tx, tenantId, dto.warehouseId, prescription, dto.lines, effectivePrices);
       const totalAmount = lineData.reduce((sum, l) => sum + l.lineAmount, 0n);
-      const occurredAt = dto.occurredAt ? new Date(dto.occurredAt) : new Date();
       const issueNo = await this.businessCodeService.generate(tx, tenantId, actorId, 'STOCK_ISSUE', occurredAt);
 
       const created = await this.stockIssueRepository.create(tx, tenantId, actorId, {
@@ -156,6 +170,7 @@ export class StockIssueService {
         sourceReceiptId: null,
         occurredAt,
         note: dto.note ?? null,
+        narcotic,
         totalAmount,
         lines: lineData,
       });
@@ -196,7 +211,15 @@ export class StockIssueService {
         action: 'stock_issue.created',
         entityType: 'stock_issue',
         entityId: created.id,
-        afterJson: { issueNo, prescriptionId: dto.prescriptionId, warehouseId: dto.warehouseId, lineCount: created.lines.length, totalAmount: totalAmount.toString() },
+        // Không ghi họ tên, số giấy tờ người nhận vào nhật ký.
+        afterJson: {
+          issueNo,
+          prescriptionId: dto.prescriptionId,
+          warehouseId: dto.warehouseId,
+          lineCount: created.lines.length,
+          totalAmount: totalAmount.toString(),
+          ...(narcotic ? { narcoticCourseNo: narcotic.narcoticCourseNo, offSchedule: narcotic.offScheduleReason !== null } : {}),
+        },
         ip: meta.ip,
         userAgent: meta.userAgent,
       });
@@ -205,6 +228,54 @@ export class StockIssueService {
     });
 
     return this.getById(tenantId, branchId, actorId, dataScope, createdId);
+  }
+
+  /**
+   * Phát đơn “N” (Thông tư 26/2025): mỗi phiếu đúng một đợt, lần lượt từng đợt, đủ số lượng đã chia. Đợt 2, 3 ngoài ngày được lĩnh vẫn phát được nhưng phải ghi lý do.
+   * Trả các cột ghi vào phiếu; `null` = phiếu không có thuốc “N”.
+   */
+  private async checkNarcoticCourse(tx: Prisma.TransactionClient, tenantId: string, prescription: PrescriptionWithItems, dto: CreateStockIssueRequest, occurredAt: Date): Promise<CreateStockIssueData['narcotic']> {
+    const courses = dispensableCourses(prescription);
+    const input = dto.narcotic;
+    if (!input) {
+      const itemIds = new Set(courses.flatMap((c) => c.lines.map((l) => l.itemId)));
+      const drugIds = new Set(prescription.items.filter((i) => itemIds.has(i.id)).map((i) => i.drugId));
+      // So theo thuốc nên thêm thuốc “N” như hàng mua ngoài đơn cũng bị chặn.
+      if (dto.lines.some((l) => drugIds.has(l.drugId))) throw new BadRequestException('Thuốc của đơn “N” phát theo từng đợt, kèm họ tên và số giấy tờ người nhận.');
+      return null;
+    }
+
+    const no = input.courseNo;
+    const course = courses.find((c) => c.no === no);
+    if (!course) throw new BadRequestException(`Đơn này không có đợt ${no} để phát.`);
+
+    // Hai quầy phát cùng một đợt ở hai kho khác nhau thì khoá theo kho không chặn được.
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`${tenantId}:narcotic-course:${prescription.encounterId}`}, 0))`;
+    const issued = await this.stockIssueRepository.listNarcoticCourseIssues(tx, tenantId, [prescription.encounterId]);
+    const existing = issued.find((i) => i.narcoticCourseNo === no);
+    if (existing) throw new ConflictException(`Đợt ${no} đã phát ở phiếu ${existing.issueNo}.`);
+    const skipped = courses.find((c) => c.no < no && !issued.some((i) => i.narcoticCourseNo === c.no));
+    if (skipped) throw new ConflictException(`Chưa phát đợt ${skipped.no}. Các đợt phát lần lượt.`);
+
+    const sent = new Map<string | null, number>();
+    for (const line of dto.lines) sent.set(line.prescriptionItemId ?? null, (sent.get(line.prescriptionItemId ?? null) ?? 0) + line.quantity);
+    if (sent.size !== course.lines.length || course.lines.some((l) => sent.get(l.itemId) !== l.quantity)) {
+      throw new UnprocessableEntityException(`Đợt ${no} phải phát đúng thuốc và số lượng đã chia, không kèm hàng khác.`);
+    }
+    const onTime = narcoticPickupTiming(course, getVietnamDateString(occurredAt)) === 'ON_TIME';
+    if (!onTime && !input.offScheduleReason) throw new UnprocessableEntityException(`Hôm nay ngoài ngày được lĩnh của đợt ${no}. Phải ghi lý do.`);
+
+    return {
+      narcoticCourseNo: no,
+      recipientName: input.recipientName,
+      recipientIdNoEnc: encryptPii(input.recipientIdNo, this.encryptionKey()),
+      recipientRelation: input.recipientRelation || null,
+      offScheduleReason: onTime ? null : input.offScheduleReason!,
+    };
+  }
+
+  private encryptionKey(): string {
+    return this.configService.getOrThrow<string>('ENCRYPTION_KEY');
   }
 
   /** Đọc/validate mọi dòng hàng — dùng chung cho `create()` (thủ công) và `autoDispenseForPrescription()`. */
@@ -1002,7 +1073,7 @@ export class StockIssueService {
           doseNoon: item ? Number(item.doseNoon) : 0,
           doseAfternoon: item ? Number(item.doseAfternoon) : 0,
           doseEvening: item ? Number(item.doseEvening) : 0,
-          durationDays: item ? item.durationDays : null,
+          durationDays: item && item.durationDays !== null && row.narcoticCourseNo !== null ? narcoticCourseDays(item.durationDays, row.narcoticCourseNo) : (item?.durationDays ?? null),
           doseMode: item ? item.doseMode : 'SCHEDULED',
           singleDose: item && item.singleDose !== null ? Number(item.singleDose) : null,
           doseUnitName: item ? item.doseUnitName : null,
@@ -1088,6 +1159,9 @@ export class StockIssueService {
       const resolvedWarehouseId = warehouseId ?? (await this.warehouseRepository.findDefault(tx, tenantId, branchId))?.id ?? null;
       const itemIds = prescription.items.map((i) => i.id);
       const dispensedMap = await this.stockIssueRepository.sumDispensedForItems(tx, tenantId, itemIds);
+      const courses = dispensableCourses(prescription);
+      const courseIssues = courses.length > 0 ? await this.stockIssueRepository.listNarcoticCourseIssues(tx, tenantId, [prescription.encounterId]) : [];
+      this.countIssuedCourses(dispensedMap, courses, courseIssues);
 
       const drugCache = new Map<string, DrugWithDetails>();
       const lines: PrescriptionDispenseLine[] = [];
@@ -1140,6 +1214,7 @@ export class StockIssueService {
           prescriptionItemId: item.id,
           drugId: item.drugId,
           drugName: item.drugName,
+          unitCode: drug.baseUnitCode,
           isBatchManaged: drug.isBatchManaged,
           isPrescriptionOnly: drug.isPrescriptionOnly,
           prescribedQuantity: item.quantity,
@@ -1169,9 +1244,45 @@ export class StockIssueService {
         diagnosisLabel,
         lines,
         freeTextLines,
+        narcoticCourses: courses.map(({ no, from, to, pickupFrom, pickupTo, lines: planned }) => {
+          const issue = courseIssues.find((i) => i.narcoticCourseNo === no);
+          return {
+            no,
+            from,
+            to,
+            pickupFrom,
+            pickupTo,
+            pickupTiming: narcoticPickupTiming({ no, pickupFrom, pickupTo }, getVietnamDateString()),
+            lines: issue ? this.issuedCourseLines(issue.lines) : planned.map(({ itemId, quantity }) => {
+              const item = prescription.items.find((i) => i.id === itemId)!;
+              return { prescriptionItemId: itemId, drugName: item.drugName, unitCode: item.unitCode, quantity };
+            }),
+            issue: issue ? { id: issue.id, issueNo: issue.issueNo } : null,
+          };
+        }),
         documents: prescription.documents.map((d) => ({ id: d.id, kind: d.kind, nationalCode: d.nationalCode })),
       };
     });
+  }
+
+  /** Số đã phát của thuốc “N” tính theo đợt chứ không theo dòng đơn: sau đính chính, dòng đơn là dòng mới nhưng đợt đã phát vẫn là đã phát. */
+  private countIssuedCourses(dispensed: Map<string, number>, courses: NarcoticCourse[], issues: { narcoticCourseNo: number | null }[]): void {
+    for (const line of courses.flatMap((c) => c.lines)) dispensed.set(line.itemId, 0);
+    for (const course of courses.filter((c) => issues.some((i) => i.narcoticCourseNo === c.no))) {
+      for (const line of course.lines) dispensed.set(line.itemId, dispensed.get(line.itemId)! + line.quantity);
+    }
+  }
+
+  /** Gộp các lô của cùng một thuốc trong phiếu đã phát. */
+  private issuedCourseLines(lines: { prescriptionItemId: string | null; quantity: number; drug: { name: string; baseUnitCode: string | null } }[]): DispenseCourse['lines'] {
+    const merged = new Map<string, DispenseCourse['lines'][number]>();
+    for (const { prescriptionItemId, quantity, drug } of lines) {
+      if (prescriptionItemId === null) continue;
+      const existing = merged.get(prescriptionItemId);
+      if (existing) existing.quantity += quantity;
+      else merged.set(prescriptionItemId, { prescriptionItemId, drugName: drug.name, unitCode: drug.baseUnitCode, quantity });
+    }
+    return [...merged.values()];
   }
 
   /** `GET /inventory/prescriptions/:id/medication-guide` (#351) — phiếu hướng dẫn in TRỌN đơn đã ký, kể cả thuốc khách mua ngoài hoặc chưa lấy. */
@@ -1228,8 +1339,16 @@ export class StockIssueService {
       const allItemIds = prescriptions.flatMap((p) => p.items.map((i) => i.id));
       const dispensedMap = await this.stockIssueRepository.sumDispensedForItems(tx, tenantId, allItemIds);
 
+      const coursesOf = new Map(prescriptions.map((p) => [p.id, dispensableCourses(p)]));
+      const narcoticEncounterIds = prescriptions.filter((p) => coursesOf.get(p.id)!.length > 0).map((p) => p.encounter.id);
+      const courseIssues = narcoticEncounterIds.length > 0 ? await this.stockIssueRepository.listNarcoticCourseIssues(tx, tenantId, narcoticEncounterIds) : [];
+
       const items: DispenseQueueItem[] = [];
       for (const p of prescriptions) {
+        const courses = coursesOf.get(p.id)!;
+        const issues = courseIssues.filter((i) => i.prescription?.encounterId === p.encounter.id);
+        this.countIssuedCourses(dispensedMap, courses, issues);
+        const next = courses.find((c) => !issues.some((i) => i.narcoticCourseNo === c.no));
         const totalPrescribedQuantity = p.items.reduce((sum, i) => sum + i.quantity, 0);
         const totalDispensedQuantity = p.items.reduce((sum, i) => sum + (dispensedMap.get(i.id) ?? 0), 0);
         const fullyDispensed = totalDispensedQuantity >= totalPrescribedQuantity;
@@ -1246,6 +1365,7 @@ export class StockIssueService {
           totalPrescribedQuantity,
           totalDispensedQuantity,
           fullyDispensed,
+          nextNarcoticCourse: next ? { no: next.no, pickupFrom: next.pickupFrom, pickupTo: next.pickupTo } : null,
         });
       }
       return { items };
@@ -1278,7 +1398,8 @@ export class StockIssueService {
       encounterId: encounter?.id ?? null,
       patientCode: encounter?.patient.patientCode ?? null,
       patientFullName: encounter?.patient.fullName ?? null,
-      prescriptionDocuments,
+      // Phiếu phát một đợt chỉ gồm thuốc của tờ “N”.
+      prescriptionDocuments: row.narcoticCourseNo === null ? prescriptionDocuments : prescriptionDocuments.filter((d) => d.kind === 'N'),
       occurredAt: row.occurredAt.toISOString(),
       note: row.note,
       totalAmount: Number(row.totalAmount),
@@ -1314,6 +1435,16 @@ export class StockIssueService {
         row.sourceReceipt?.receiptNo ?? null,
       ),
       attachedInvoice,
+      narcotic:
+        row.narcoticCourseNo !== null
+          ? {
+              courseNo: row.narcoticCourseNo,
+              recipientName: row.recipientName ?? '',
+              recipientIdNo: row.recipientIdNoEnc ? tryDecryptPii(Buffer.from(row.recipientIdNoEnc), this.encryptionKey()) : null,
+              recipientRelation: row.recipientRelation,
+              offScheduleReason: row.offScheduleReason,
+            }
+          : null,
       lines: row.lines.map((line) => ({
         id: line.id,
         prescriptionItemId: line.prescriptionItemId,

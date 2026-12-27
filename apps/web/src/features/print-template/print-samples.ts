@@ -451,6 +451,7 @@ export const SAMPLE_STOCK_ISSUE: StockIssueDetail = {
   sourceReceiptNo: null,
   lines: [{ id: ID(710), prescriptionItemId: ID(1), drugId: ID(102), drugCode: 'THUOC-0031', drugName: 'Amoxicillin + Acid clavulanic 625mg', batchId: ID(711), batchNo: 'L2610B', quantity: 14, unitCost: 8500, sellPrice: 12000, lineAmount: 168000, returnUnitPrice: null }],
   attachedInvoice: null,
+  narcotic: null,
 };
 
 export const SAMPLE_STOCK_COUNT: StockCountDetail = {

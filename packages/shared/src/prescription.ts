@@ -620,6 +620,9 @@ export const longTermDiseaseListResponseSchema = z.object({
 });
 export type LongTermDiseaseListResponse = z.infer<typeof longTermDiseaseListResponseSchema>;
 
+/** Số CCCD hoặc hộ chiếu của người ký cam kết, người nhận thuốc. */
+export const identityDocumentNoSchema = z.string().trim().regex(/^[0-9A-Za-z]{6,20}$/, 'Số CCCD hoặc hộ chiếu không hợp lệ.');
+
 /** Người ký cam kết sử dụng thuốc gây nghiện. */
 export const narcoticSignerTypeSchema = z.enum(['PATIENT', 'REPRESENTATIVE']);
 
@@ -627,7 +630,7 @@ export const narcoticSignerTypeSchema = z.enum(['PATIENT', 'REPRESENTATIVE']);
 export const saveNarcoticCommitmentRequestSchema = z.object({
   signerType: narcoticSignerTypeSchema,
   signerName: z.string().trim().min(1, 'Phải nhập họ tên người cam kết.').max(200),
-  signerIdNo: z.string().trim().regex(/^[0-9A-Za-z]{6,20}$/, 'Số CCCD hoặc hộ chiếu không hợp lệ.'),
+  signerIdNo: identityDocumentNoSchema,
   signerAddress: z.string().trim().max(500).optional(),
   signerPhone: z.string().trim().max(20).optional(),
   signedDate: isoDaySchema,

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   ApproveStockCountRequest,
   ConfirmStockTransferReturnRequest,
@@ -252,6 +252,8 @@ export function usePrescriptionDispenseStatusQuery(prescriptionId: string, wareh
   return useQuery({
     queryKey: queryKey(tenantId, 'dispense-status', prescriptionId, warehouseId ?? ''),
     queryFn: () => getPrescriptionDispenseStatus(prescriptionId, warehouseId),
+    // Đổi kho thì giữ nội dung đang nhập trên màn hình trong lúc tải tồn của kho mới.
+    placeholderData: keepPreviousData,
     enabled: enabled && prescriptionId !== '',
   });
 }

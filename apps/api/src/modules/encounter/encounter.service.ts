@@ -166,6 +166,7 @@ import { ClinicalNoteRepository } from './clinical-note.repository';
 import { TreatmentPlanRepository, dbDateToDateString } from './treatment-plan.repository';
 import { NarcoticCommitmentRepository } from './narcotic-commitment.repository';
 import { PrescriptionRepository, type CreatePrescriptionItemData, type DrugDoseConfig, type PrescriptionLegalFields, type PrescriptionWithItems } from './prescription.repository';
+import { signedNarcoticCourses } from './signed-narcotic-courses';
 import { appendPdfDocuments, loadPdfDocuments } from '../../common/pdf-merge';
 import { toEncounterSummary } from './encounter.mapper';
 import { PatientAllergenRepository } from '../patient/patient-allergen.repository';
@@ -2721,12 +2722,9 @@ export class EncounterService {
 
   /** Các đợt của đơn “N”. Đơn đã ký tính theo tờ “N” và ngày bắt đầu đã chốt; đơn nháp tính như thể ký hôm nay. */
   private buildNarcoticCourses(row: PrescriptionWithItems, mapping: PrescriptionKindMapping): PrescriptionDto['narcoticCourses'] {
-    const signed = row.signedAt !== null;
-    const narcoticDocumentId = row.documents.find((d) => d.kind === 'N')?.id;
-    const items = row.items.filter((i) => (signed ? narcoticDocumentId !== undefined && i.documentId === narcoticDocumentId : this.kindByMapping(i, mapping) === 'N'));
-    const chosen = row.narcoticStartDate?.toISOString().slice(0, 10) ?? null;
-    const start = signed ? chosen : resolveNarcoticStartDate(chosen, getVietnamDateString(new Date()));
-    if (start === null) return [];
+    if (row.signedAt !== null) return signedNarcoticCourses(row);
+    const items = row.items.filter((i) => this.kindByMapping(i, mapping) === 'N');
+    const start = resolveNarcoticStartDate(row.narcoticStartDate?.toISOString().slice(0, 10) ?? null, getVietnamDateString(new Date()));
     return planNarcoticCourses(start, items.map((i) => ({ itemId: i.id, quantity: i.quantity, durationDays: i.durationDays ?? 0 })));
   }
 

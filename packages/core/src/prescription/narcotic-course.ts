@@ -65,6 +65,11 @@ export function planNarcoticCourses(startDate: string, lines: readonly NarcoticC
   return courses;
 }
 
+/** Số ngày dùng của một thuốc trong đợt `no` (thuốc đã hết trước đợt đó thì 0). */
+export function narcoticCourseDays(durationDays: number, no: number): number {
+  return Math.min(NARCOTIC_COURSE_MAX_DAYS, Math.max(0, durationDays - (no - 1) * NARCOTIC_COURSE_MAX_DAYS));
+}
+
 /** Ngày bắt đầu áp dụng khi ký vào `today`: ngày bác sĩ đã đặt, hoặc hôm nay nếu chưa đặt hay đã qua. */
 export function resolveNarcoticStartDate(chosen: string | null, today: string): string {
   return chosen !== null && chosen > today ? chosen : today;

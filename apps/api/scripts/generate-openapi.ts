@@ -7419,8 +7419,10 @@ registry.registerPath({
     200: jsonResponse('Thành công', envelope(stockIssueDetailSchema)),
     401: errorResponse('Thiếu hoặc sai access token'),
     403: errorResponse('Không có quyền stock_issue.create'),
+    400: errorResponse('Dữ liệu không hợp lệ, hoặc thuốc của đơn “N” không gửi kèm đợt và người nhận'),
     404: errorResponse('Kho/Đơn thuốc/Dòng kê đơn/Lô tham chiếu không tồn tại'),
-    422: errorResponse('Phát vượt số lượng kê đơn, thiếu tồn kho, hoặc hàng OTC sai loại thuốc'),
+    409: errorResponse('Đợt của đơn “N” đã phát, hoặc còn đợt trước chưa phát'),
+    422: errorResponse('Phát vượt số lượng kê đơn, thiếu tồn kho, hàng OTC sai loại thuốc; đơn “N”: sai số lượng của đợt hoặc thiếu lý do phát ngoài ngày'),
   },
 });
 

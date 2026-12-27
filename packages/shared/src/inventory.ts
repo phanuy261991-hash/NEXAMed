@@ -3,6 +3,7 @@ import { invoiceTypeSchema, discountTypeSchema } from './billing';
 import { withReportScope } from './branch';
 import { prescriptionKindSchema } from './business-code';
 import { drugItemTypeSchema } from './drug';
+import { identityDocumentNoSchema } from './prescription';
 
 /**
  * Kho Thuốc & Vật tư y tế — Giai đoạn 2 (Nhập kho & tồn theo lô, docs/DECISIONS.md #146, kế hoạch
@@ -516,6 +517,16 @@ export const stockIssueLineInputSchema = z.object({
 });
 export type StockIssueLineInput = z.infer<typeof stockIssueLineInputSchema>;
 
+/** Phát một đợt của đơn “N” (Thông tư 26/2025): bắt buộc có người nhận; ngoài ngày được lĩnh thì phải có lý do. */
+export const narcoticDispenseInputSchema = z.object({
+  courseNo: z.number().int().min(1).max(3),
+  recipientName: z.string().trim().min(1, 'Phải nhập họ tên người nhận thuốc.').max(200),
+  recipientIdNo: identityDocumentNoSchema,
+  recipientRelation: z.string().trim().max(100).optional(),
+  offScheduleReason: z.string().trim().max(500).optional(),
+});
+export type NarcoticDispenseInput = z.infer<typeof narcoticDispenseInputSchema>;
+
 /** `POST /inventory/issues` — tạo + hoàn tất 1 bước (trừ kho + sinh tiền ngay). */
 export const createStockIssueRequestSchema = z.object({
   prescriptionId: z.string().uuid(),
@@ -524,6 +535,8 @@ export const createStockIssueRequestSchema = z.object({
   occurredAt: z.string().optional(),
   note: z.string().nullable().optional(),
   lines: z.array(stockIssueLineInputSchema).min(1, 'Phải có ít nhất 1 dòng hàng.'),
+  /** Bắt buộc khi phát thuốc của đơn “N”; phiếu đó chỉ gồm đúng thuốc và số lượng của đợt. */
+  narcotic: narcoticDispenseInputSchema.optional(),
 });
 export type CreateStockIssueRequest = z.infer<typeof createStockIssueRequestSchema>;
 
@@ -670,6 +683,17 @@ export type StockIssueAttachedInvoice = z.infer<typeof stockIssueAttachedInvoice
 
 export const stockIssueDetailSchema = stockIssueSummarySchema.extend({
   lines: z.array(stockIssueLineSchema),
+  /** Phiếu phát một đợt của đơn “N”; `null` = phiếu khác. */
+  narcotic: z
+    .object({
+      courseNo: z.number().int(),
+      recipientName: z.string(),
+      /** `null` = không giải mã được bằng khoá hiện tại. */
+      recipientIdNo: z.string().nullable(),
+      recipientRelation: z.string().nullable(),
+      offScheduleReason: z.string().nullable(),
+    })
+    .nullable(),
   attachedInvoice: stockIssueAttachedInvoiceSchema.nullable(),
 });
 export type StockIssueDetail = z.infer<typeof stockIssueDetailSchema>;
@@ -715,6 +739,7 @@ export const prescriptionDispenseLineSchema = z.object({
   prescriptionItemId: z.string().uuid(),
   drugId: z.string().uuid(),
   drugName: z.string(),
+  unitCode: z.string().nullable(),
   isBatchManaged: z.boolean(),
   isPrescriptionOnly: z.boolean(),
   prescribedQuantity: z.number().int(),
@@ -753,6 +778,22 @@ export const freeTextPrescriptionLineSchema = z.object({
 });
 export type FreeTextPrescriptionLine = z.infer<typeof freeTextPrescriptionLineSchema>;
 
+/** Một đợt của đơn “N” ở quầy thuốc. */
+export const dispenseCourseSchema = z.object({
+  no: z.number().int(),
+  from: z.string(),
+  to: z.string(),
+  pickupFrom: z.string(),
+  pickupTo: z.string(),
+  /** Hôm nay so với ngày được lĩnh; khác `ON_TIME` thì phát phải ghi lý do. */
+  pickupTiming: z.enum(['ON_TIME', 'EARLY', 'LATE']),
+  /** Số lượng phải phát; đợt đã phát thì là số đã phát thật (`prescriptionItemId` có thể thuộc bản đơn trước đính chính). */
+  lines: z.array(z.object({ prescriptionItemId: z.string().uuid(), drugName: z.string(), unitCode: z.string().nullable(), quantity: z.number().int() })),
+  /** Phiếu đã phát đợt này; `null` = chưa phát. */
+  issue: z.object({ id: z.string().uuid(), issueNo: z.string() }).nullable(),
+});
+export type DispenseCourse = z.infer<typeof dispenseCourseSchema>;
+
 export const getPrescriptionDispenseStatusResponseSchema = z.object({
   prescriptionId: z.string().uuid(),
   encounterId: z.string().uuid(),
@@ -775,6 +816,8 @@ export const getPrescriptionDispenseStatusResponseSchema = z.object({
   /** "Kê thuốc tự do" — dòng đọc-only, KHÔNG được tính vào `lines` dispensable. Rỗng nếu tenant
    * chưa từng bật công tắc này hoặc đơn không có dòng tự do nào. */
   freeTextLines: z.array(freeTextPrescriptionLineSchema),
+  /** Các đợt của đơn “N”; rỗng = đơn không có thuốc “N”. Thuốc trong đợt chỉ phát theo đợt. */
+  narcoticCourses: z.array(dispenseCourseSchema),
   /** Các đơn pháp lý đã cấp mã chuẩn của đơn này (#242), thứ tự C, N, H, Y — rỗng nếu đơn ký trước ngày bật chế độ chuẩn. */
   documents: z.array(z.object({ id: z.string().uuid(), kind: prescriptionKindSchema, nationalCode: z.string() })),
 });
@@ -794,6 +837,8 @@ export const dispenseQueueItemSchema = z.object({
   totalPrescribedQuantity: z.number().int(),
   totalDispensedQuantity: z.number().int(),
   fullyDispensed: z.boolean(),
+  /** Đợt sắp phát của đơn “N”; `null` = không có. */
+  nextNarcoticCourse: dispenseCourseSchema.pick({ no: true, pickupFrom: true, pickupTo: true }).nullable(),
 });
 export type DispenseQueueItem = z.infer<typeof dispenseQueueItemSchema>;
 

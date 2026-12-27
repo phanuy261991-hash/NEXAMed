@@ -468,6 +468,7 @@ Bảng đối chiếu, kế hoạch 4 đợt: `docs/product/prescription-tt26-pl
 - **Mã nội bộ chỉ tách tờ khi có thuốc “N” hoặc “H”**; thuốc còn lại, gồm cả cổ truyền, nằm chung tờ mang đúng mã đơn.
 - **Ngày bắt đầu đã qua thì tính lại từ ngày ký**, vì đơn nháp có thể để qua ngày.
 - **Chỉ thêm được người có quyền ký đơn** vào danh sách được kê đơn “N”. Người ngừng hoạt động vẫn hiện để quản trị bỏ ra, không in vào danh sách chữ ký mẫu. Tắt công tắc không xoá danh sách.
+- **Quầy thuốc phát đơn “N” mỗi phiếu đúng một đợt, đủ số lượng, lần lượt**; kho thiếu hàng thì chưa phát đợt đó, không phát một phần. Đợt đã phát gắn với lượt khám nên đính chính đơn không làm phát lại. Huỷ phiếu thì phát lại được đợt.
 
 ## 357 — Phạm vi gói Sản phụ khoa (26/12/2026, chủ dự án chốt 8 câu)
 

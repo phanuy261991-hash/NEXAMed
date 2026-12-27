@@ -155054,6 +155054,38 @@
                       ]
                     },
                     "minItems": 1
+                  },
+                  "narcotic": {
+                    "type": "object",
+                    "properties": {
+                      "courseNo": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 3
+                      },
+                      "recipientName": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "recipientIdNo": {
+                        "type": "string",
+                        "pattern": "^[0-9A-Za-z]{6,20}$"
+                      },
+                      "recipientRelation": {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "offScheduleReason": {
+                        "type": "string",
+                        "maxLength": 500
+                      }
+                    },
+                    "required": [
+                      "courseNo",
+                      "recipientName",
+                      "recipientIdNo"
+                    ]
                   }
                 },
                 "required": [
@@ -155332,6 +155364,45 @@
                             ]
                           }
                         },
+                        "narcotic": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "courseNo": {
+                              "type": "integer"
+                            },
+                            "recipientName": {
+                              "type": "string"
+                            },
+                            "recipientIdNo": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "recipientRelation": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "offScheduleReason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "courseNo",
+                            "recipientName",
+                            "recipientIdNo",
+                            "recipientRelation",
+                            "offScheduleReason"
+                          ]
+                        },
                         "attachedInvoice": {
                           "type": [
                             "object",
@@ -155394,6 +155465,7 @@
                         "sourceReceiptId",
                         "sourceReceiptNo",
                         "lines",
+                        "narcotic",
                         "attachedInvoice"
                       ]
                     },
@@ -155405,6 +155477,37 @@
                   "required": [
                     "data",
                     "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ, hoặc thuốc của đơn “N” không gửi kèm đợt và người nhận",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
                   ]
                 }
               }
@@ -155503,8 +155606,39 @@
               }
             }
           },
+          "409": {
+            "description": "Đợt của đơn “N” đã phát, hoặc còn đợt trước chưa phát",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
           "422": {
-            "description": "Phát vượt số lượng kê đơn, thiếu tồn kho, hoặc hàng OTC sai loại thuốc",
+            "description": "Phát vượt số lượng kê đơn, thiếu tồn kho, hàng OTC sai loại thuốc; đơn “N”: sai số lượng của đợt hoặc thiếu lý do phát ngoài ngày",
             "content": {
               "application/json": {
                 "schema": {
@@ -156458,6 +156592,45 @@
                             ]
                           }
                         },
+                        "narcotic": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "courseNo": {
+                              "type": "integer"
+                            },
+                            "recipientName": {
+                              "type": "string"
+                            },
+                            "recipientIdNo": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "recipientRelation": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "offScheduleReason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "courseNo",
+                            "recipientName",
+                            "recipientIdNo",
+                            "recipientRelation",
+                            "offScheduleReason"
+                          ]
+                        },
                         "attachedInvoice": {
                           "type": [
                             "object",
@@ -156520,6 +156693,7 @@
                         "sourceReceiptId",
                         "sourceReceiptNo",
                         "lines",
+                        "narcotic",
                         "attachedInvoice"
                       ]
                     },
@@ -156943,6 +157117,45 @@
                             ]
                           }
                         },
+                        "narcotic": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "courseNo": {
+                              "type": "integer"
+                            },
+                            "recipientName": {
+                              "type": "string"
+                            },
+                            "recipientIdNo": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "recipientRelation": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "offScheduleReason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "courseNo",
+                            "recipientName",
+                            "recipientIdNo",
+                            "recipientRelation",
+                            "offScheduleReason"
+                          ]
+                        },
                         "attachedInvoice": {
                           "type": [
                             "object",
@@ -157005,6 +157218,7 @@
                         "sourceReceiptId",
                         "sourceReceiptNo",
                         "lines",
+                        "narcotic",
                         "attachedInvoice"
                       ]
                     },
@@ -157506,6 +157720,45 @@
                             ]
                           }
                         },
+                        "narcotic": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "courseNo": {
+                              "type": "integer"
+                            },
+                            "recipientName": {
+                              "type": "string"
+                            },
+                            "recipientIdNo": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "recipientRelation": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "offScheduleReason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "courseNo",
+                            "recipientName",
+                            "recipientIdNo",
+                            "recipientRelation",
+                            "offScheduleReason"
+                          ]
+                        },
                         "attachedInvoice": {
                           "type": [
                             "object",
@@ -157568,6 +157821,7 @@
                         "sourceReceiptId",
                         "sourceReceiptNo",
                         "lines",
+                        "narcotic",
                         "attachedInvoice"
                       ]
                     },
@@ -158084,6 +158338,45 @@
                             ]
                           }
                         },
+                        "narcotic": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "courseNo": {
+                              "type": "integer"
+                            },
+                            "recipientName": {
+                              "type": "string"
+                            },
+                            "recipientIdNo": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "recipientRelation": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "offScheduleReason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "courseNo",
+                            "recipientName",
+                            "recipientIdNo",
+                            "recipientRelation",
+                            "offScheduleReason"
+                          ]
+                        },
                         "attachedInvoice": {
                           "type": [
                             "object",
@@ -158146,6 +158439,7 @@
                         "sourceReceiptId",
                         "sourceReceiptNo",
                         "lines",
+                        "narcotic",
                         "attachedInvoice"
                       ]
                     },
@@ -158595,6 +158889,45 @@
                             ]
                           }
                         },
+                        "narcotic": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "courseNo": {
+                              "type": "integer"
+                            },
+                            "recipientName": {
+                              "type": "string"
+                            },
+                            "recipientIdNo": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "recipientRelation": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "offScheduleReason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "courseNo",
+                            "recipientName",
+                            "recipientIdNo",
+                            "recipientRelation",
+                            "offScheduleReason"
+                          ]
+                        },
                         "attachedInvoice": {
                           "type": [
                             "object",
@@ -158657,6 +158990,7 @@
                         "sourceReceiptId",
                         "sourceReceiptNo",
                         "lines",
+                        "narcotic",
                         "attachedInvoice"
                       ]
                     },
@@ -159142,6 +159476,45 @@
                             ]
                           }
                         },
+                        "narcotic": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "courseNo": {
+                              "type": "integer"
+                            },
+                            "recipientName": {
+                              "type": "string"
+                            },
+                            "recipientIdNo": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "recipientRelation": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "offScheduleReason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "courseNo",
+                            "recipientName",
+                            "recipientIdNo",
+                            "recipientRelation",
+                            "offScheduleReason"
+                          ]
+                        },
                         "attachedInvoice": {
                           "type": [
                             "object",
@@ -159204,6 +159577,7 @@
                         "sourceReceiptId",
                         "sourceReceiptNo",
                         "lines",
+                        "narcotic",
                         "attachedInvoice"
                       ]
                     },
@@ -159443,6 +159817,12 @@
                               "drugName": {
                                 "type": "string"
                               },
+                              "unitCode": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
                               "isBatchManaged": {
                                 "type": "boolean"
                               },
@@ -159510,6 +159890,7 @@
                               "prescriptionItemId",
                               "drugId",
                               "drugName",
+                              "unitCode",
                               "isBatchManaged",
                               "isPrescriptionOnly",
                               "prescribedQuantity",
@@ -159564,6 +159945,96 @@
                             ]
                           }
                         },
+                        "narcoticCourses": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "no": {
+                                "type": "integer"
+                              },
+                              "from": {
+                                "type": "string"
+                              },
+                              "to": {
+                                "type": "string"
+                              },
+                              "pickupFrom": {
+                                "type": "string"
+                              },
+                              "pickupTo": {
+                                "type": "string"
+                              },
+                              "pickupTiming": {
+                                "type": "string",
+                                "enum": [
+                                  "ON_TIME",
+                                  "EARLY",
+                                  "LATE"
+                                ]
+                              },
+                              "lines": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "prescriptionItemId": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "drugName": {
+                                      "type": "string"
+                                    },
+                                    "unitCode": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "quantity": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "prescriptionItemId",
+                                    "drugName",
+                                    "unitCode",
+                                    "quantity"
+                                  ]
+                                }
+                              },
+                              "issue": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "issueNo": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "issueNo"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "no",
+                              "from",
+                              "to",
+                              "pickupFrom",
+                              "pickupTo",
+                              "pickupTiming",
+                              "lines",
+                              "issue"
+                            ]
+                          }
+                        },
                         "documents": {
                           "type": "array",
                           "items": {
@@ -159605,6 +160076,7 @@
                         "diagnosisLabel",
                         "lines",
                         "freeTextLines",
+                        "narcoticCourses",
                         "documents"
                       ]
                     },
@@ -159811,6 +160283,28 @@
                               },
                               "fullyDispensed": {
                                 "type": "boolean"
+                              },
+                              "nextNarcoticCourse": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "no": {
+                                    "type": "integer"
+                                  },
+                                  "pickupFrom": {
+                                    "type": "string"
+                                  },
+                                  "pickupTo": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "no",
+                                  "pickupFrom",
+                                  "pickupTo"
+                                ]
                               }
                             },
                             "required": [
@@ -159824,7 +160318,8 @@
                               "signedAt",
                               "totalPrescribedQuantity",
                               "totalDispensedQuantity",
-                              "fullyDispensed"
+                              "fullyDispensed",
+                              "nextNarcoticCourse"
                             ]
                           }
                         }

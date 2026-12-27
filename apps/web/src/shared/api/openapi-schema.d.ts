@@ -58204,6 +58204,13 @@ export interface paths {
                             batchId?: string | null;
                             quantity: number;
                         }[];
+                        narcotic?: {
+                            courseNo: number;
+                            recipientName: string;
+                            recipientIdNo: string;
+                            recipientRelation?: string;
+                            offScheduleReason?: string;
+                        };
                     };
                 };
             };
@@ -58276,6 +58283,13 @@ export interface paths {
                                     lineAmount: number;
                                     returnUnitPrice: number | null;
                                 }[];
+                                narcotic: {
+                                    courseNo: number;
+                                    recipientName: string;
+                                    recipientIdNo: string | null;
+                                    recipientRelation: string | null;
+                                    offScheduleReason: string | null;
+                                } | null;
                                 attachedInvoice: {
                                     /** Format: uuid */
                                     invoiceId: string;
@@ -58285,6 +58299,21 @@ export interface paths {
                                 } | null;
                             };
                             meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ, hoặc thuốc của đơn “N” không gửi kèm đợt và người nhận */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
                         };
                     };
                 };
@@ -58333,7 +58362,22 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Phát vượt số lượng kê đơn, thiếu tồn kho, hoặc hàng OTC sai loại thuốc */
+                /** @description Đợt của đơn “N” đã phát, hoặc còn đợt trước chưa phát */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Phát vượt số lượng kê đơn, thiếu tồn kho, hàng OTC sai loại thuốc; đơn “N”: sai số lượng của đợt hoặc thiếu lý do phát ngoài ngày */
                 422: {
                     headers: {
                         [name: string]: unknown;
@@ -58682,6 +58726,13 @@ export interface paths {
                                     lineAmount: number;
                                     returnUnitPrice: number | null;
                                 }[];
+                                narcotic: {
+                                    courseNo: number;
+                                    recipientName: string;
+                                    recipientIdNo: string | null;
+                                    recipientRelation: string | null;
+                                    offScheduleReason: string | null;
+                                } | null;
                                 attachedInvoice: {
                                     /** Format: uuid */
                                     invoiceId: string;
@@ -58845,6 +58896,13 @@ export interface paths {
                                     lineAmount: number;
                                     returnUnitPrice: number | null;
                                 }[];
+                                narcotic: {
+                                    courseNo: number;
+                                    recipientName: string;
+                                    recipientIdNo: string | null;
+                                    recipientRelation: string | null;
+                                    offScheduleReason: string | null;
+                                } | null;
                                 attachedInvoice: {
                                     /** Format: uuid */
                                     invoiceId: string;
@@ -59037,6 +59095,13 @@ export interface paths {
                                     lineAmount: number;
                                     returnUnitPrice: number | null;
                                 }[];
+                                narcotic: {
+                                    courseNo: number;
+                                    recipientName: string;
+                                    recipientIdNo: string | null;
+                                    recipientRelation: string | null;
+                                    offScheduleReason: string | null;
+                                } | null;
                                 attachedInvoice: {
                                     /** Format: uuid */
                                     invoiceId: string;
@@ -59236,6 +59301,13 @@ export interface paths {
                                     lineAmount: number;
                                     returnUnitPrice: number | null;
                                 }[];
+                                narcotic: {
+                                    courseNo: number;
+                                    recipientName: string;
+                                    recipientIdNo: string | null;
+                                    recipientRelation: string | null;
+                                    offScheduleReason: string | null;
+                                } | null;
                                 attachedInvoice: {
                                     /** Format: uuid */
                                     invoiceId: string;
@@ -59407,6 +59479,13 @@ export interface paths {
                                     lineAmount: number;
                                     returnUnitPrice: number | null;
                                 }[];
+                                narcotic: {
+                                    courseNo: number;
+                                    recipientName: string;
+                                    recipientIdNo: string | null;
+                                    recipientRelation: string | null;
+                                    offScheduleReason: string | null;
+                                } | null;
                                 attachedInvoice: {
                                     /** Format: uuid */
                                     invoiceId: string;
@@ -59598,6 +59677,13 @@ export interface paths {
                                     lineAmount: number;
                                     returnUnitPrice: number | null;
                                 }[];
+                                narcotic: {
+                                    courseNo: number;
+                                    recipientName: string;
+                                    recipientIdNo: string | null;
+                                    recipientRelation: string | null;
+                                    offScheduleReason: string | null;
+                                } | null;
                                 attachedInvoice: {
                                     /** Format: uuid */
                                     invoiceId: string;
@@ -59723,6 +59809,7 @@ export interface paths {
                                     /** Format: uuid */
                                     drugId: string;
                                     drugName: string;
+                                    unitCode: string | null;
                                     isBatchManaged: boolean;
                                     isPrescriptionOnly: boolean;
                                     prescribedQuantity: number;
@@ -59750,6 +59837,27 @@ export interface paths {
                                     instruction: string | null;
                                     /** Format: uuid */
                                     documentId: string | null;
+                                }[];
+                                narcoticCourses: {
+                                    no: number;
+                                    from: string;
+                                    to: string;
+                                    pickupFrom: string;
+                                    pickupTo: string;
+                                    /** @enum {string} */
+                                    pickupTiming: "ON_TIME" | "EARLY" | "LATE";
+                                    lines: {
+                                        /** Format: uuid */
+                                        prescriptionItemId: string;
+                                        drugName: string;
+                                        unitCode: string | null;
+                                        quantity: number;
+                                    }[];
+                                    issue: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        issueNo: string;
+                                    } | null;
                                 }[];
                                 documents: {
                                     /** Format: uuid */
@@ -59861,6 +59969,11 @@ export interface paths {
                                     totalPrescribedQuantity: number;
                                     totalDispensedQuantity: number;
                                     fullyDispensed: boolean;
+                                    nextNarcoticCourse: {
+                                        no: number;
+                                        pickupFrom: string;
+                                        pickupTo: string;
+                                    } | null;
                                 }[];
                             };
                             meta: Record<string, never>;

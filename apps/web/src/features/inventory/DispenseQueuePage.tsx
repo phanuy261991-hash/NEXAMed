@@ -17,6 +17,7 @@ import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { WindowedTable } from '../../shared/ui/WindowedTable';
 import { getVietnamTodayDateString } from '../appointment/schedule-grid.utils';
 import { useDispenseQueueQuery, useStockIssuesQuery } from './inventory.queries';
+import { pickupText } from '../encounter/narcotic-prescription';
 import { DispensePrescriptionDialog } from './DispensePrescriptionDialog';
 import { StockIssueDetailDialog } from './StockIssueDetailDialog';
 
@@ -203,11 +204,16 @@ export function DispenseQueuePage() {
               key: 'quantity',
               header: 'Đã phát / Đã kê',
               align: 'right',
-              width: 160,
+              width: 200,
               cell: (item) => (
-                <span className="font-semibold text-amber-700">
-                  {item.totalDispensedQuantity} / {item.totalPrescribedQuantity}
-                </span>
+                <TwoLineCell
+                  main={
+                    <span className="text-amber-700">
+                      {item.totalDispensedQuantity} / {item.totalPrescribedQuantity}
+                    </span>
+                  }
+                  sub={item.nextNarcoticCourse && `Đợt ${item.nextNarcoticCourse.no}: ${pickupText(item.nextNarcoticCourse, ' – ')}`}
+                />
               ),
             },
             {

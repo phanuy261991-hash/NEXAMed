@@ -97,7 +97,7 @@ const stamp = Date.now() % 1000000;
         doctorAdvice: note('Cho uống nhiều nước, ăn lỏng, chia nhiều bữa.'), treatmentPlan: { directions: ['FOLLOW_UP'], followUpDate: vnDay(5) },
       });
       await mine('PUT', `/encounters/${id}/diagnoses`, { diagnoses: [{ icd10Code: 'J06.9', type: 'PRIMARY' }] });
-      const saved = await mine('PUT', `/encounters/${id}/prescription-items`, { items });
+      const saved = await mine('PUT', `/encounters/${id}/prescription-items`, { items: items.map((i) => ({ usageTiming: 'AFTER_MEAL', ...i })) });
       // Trẻ dưới 72 tháng phải ghi người đưa trẻ mới ký được (TT 26/2025).
       if (extra.weightGram) await mine('PUT', `/encounters/${id}/prescription/required-info`, { escortName: 'Trần Thị Mai', escortRelation: 'Mẹ' });
       const signed = await mine('POST', `/encounters/${id}/prescription/sign`, { version: extra.weightGram ? (await mine('GET', `/encounters/${id}/consultation`)).prescription.version : saved.version });
@@ -199,6 +199,8 @@ const stamp = Date.now() % 1000000;
     const dispense = async (visitData) => {
       await desk.goto(`${WEB}/inventory/dispense`);
       await desk.getByPlaceholder(/Tìm theo/).fill(visitData.fullName);
+      // Chờ danh sách lọc xong, không thì bấm nhầm đơn của người khác.
+      await desk.waitForFunction((name) => [...document.querySelectorAll('button')].filter((b) => b.textContent.trim() === 'Phát thuốc').length === 1 && document.body.innerText.includes(name), visitData.fullName, { timeout: 10000 });
       await desk.getByRole('button', { name: 'Phát thuốc', exact: true }).last().click({ timeout: 10000 });
       await desk.getByRole('button', { name: /Xác nhận phát thuốc/ }).click({ timeout: 10000 });
       await desk.getByRole('button', { name: /Xong, quay lại/ }).waitFor({ timeout: 10000 });

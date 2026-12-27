@@ -37,6 +37,8 @@ export interface CreateStockIssueData {
   performedBy?: string | null;
   /** "Xuất tiêm chủng" (#341 lát 4b) — CHỈ cho `issueType='VACCINATION'`, cùng `encounterId` + `performedBy`. */
   vaccinationOrderItemId?: string | null;
+  /** Đợt của đơn “N” và người nhận thuốc (Thông tư 26/2025), CHỈ cho `issueType='RETAIL_SALE'` (CHECK ở CSDL). */
+  narcotic?: Pick<StockIssue, 'narcoticCourseNo' | 'recipientName' | 'recipientIdNoEnc' | 'recipientRelation' | 'offScheduleReason'> | null;
   occurredAt: Date;
   note: string | null;
   totalAmount: bigint;
@@ -135,6 +137,7 @@ export class StockIssueRepository {
         encounterServiceItemId: data.encounterServiceItemId ?? null,
         performedBy: data.performedBy ?? null,
         vaccinationOrderItemId: data.vaccinationOrderItemId ?? null,
+        ...data.narcotic,
         occurredAt: data.occurredAt,
         note: data.note,
         totalAmount: data.totalAmount,
@@ -213,6 +216,7 @@ export class StockIssueRepository {
         issueNo: true,
         status: true,
         occurredAt: true,
+        narcoticCourseNo: true,
         warehouse: { select: { departmentId: true } },
         prescription: { select: { encounter: { select: { patient: { select: { patientCode: true, fullName: true, dob: true } } } } } },
         lines: {
@@ -367,6 +371,20 @@ export class StockIssueRepository {
     return map;
   }
 
+  /** Phiếu còn hiệu lực đã phát các đợt của đơn “N”. Tra theo LƯỢT KHÁM: đính chính đơn sau khi phát đợt 1 thì đợt 1 vẫn là đã phát. */
+  listNarcoticCourseIssues(tx: Prisma.TransactionClient, tenantId: string, encounterIds: string[]) {
+    return tx.stockIssue.findMany({
+      where: { tenantId, status: 'POSTED', deletedAt: null, narcoticCourseNo: { not: null }, prescription: { encounterId: { in: encounterIds } } },
+      select: {
+        id: true,
+        issueNo: true,
+        narcoticCourseNo: true,
+        prescription: { select: { encounterId: true } },
+        lines: { where: { deletedAt: null }, orderBy: { createdAt: 'asc' }, select: { prescriptionItemId: true, quantity: true, drug: { select: { name: true, baseUnitCode: true } } } },
+      },
+    });
+  }
+
   /**
    * Hàng đợi "Phát thuốc" — mọi đơn ĐÃ KÝ (`signedAt IS NOT NULL`). `q` có giá trị → tìm XUYÊN SUỐT
    * mọi thời điểm ký (không giới hạn ngày, không giới hạn trạng thái lượt khám/hoá đơn — dược sĩ tìm
@@ -400,7 +418,9 @@ export class StockIssueRepository {
       select: {
         id: true,
         signedAt: true,
-        items: { where: { deletedAt: null }, select: { id: true, quantity: true } },
+        narcoticStartDate: true,
+        documents: { where: { deletedAt: null }, select: { id: true, kind: true } },
+        items: { where: { deletedAt: null }, select: { id: true, quantity: true, durationDays: true, documentId: true } },
         encounter: {
           select: {
             id: true,

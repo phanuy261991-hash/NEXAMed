@@ -29,7 +29,7 @@ export function StockIssuePrintView({ issue }: { issue: StockIssueDetail }) {
           Số: <strong>{issue.issueNo}</strong>
         </p>
       }
-      signatures={[{ label: 'Người lập phiếu', name: issue.createdByName }, { label: 'Người nhận hàng' }, { label: 'Thủ kho' }]}
+      signatures={[{ label: 'Người lập phiếu', name: issue.createdByName }, { label: issue.narcotic ? 'Người nhận thuốc' : 'Người nhận hàng', name: issue.narcotic?.recipientName }, { label: 'Thủ kho' }]}
     >
       <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-1">
         <p>
@@ -50,6 +50,24 @@ export function StockIssuePrintView({ issue }: { issue: StockIssueDetail }) {
           <p className="col-span-2">
             Theo đơn thuốc: <strong>{issue.prescriptionDocuments.map((d) => d.nationalCode).join(' · ')}</strong>
           </p>
+        )}
+        {issue.narcotic && (
+          <>
+            <p>
+              Người nhận thuốc: <strong>{issue.narcotic.recipientName}</strong> {issue.narcotic.recipientRelation && `(${issue.narcotic.recipientRelation})`}
+            </p>
+            <p>
+              Số CCCD hoặc hộ chiếu: <strong>{issue.narcotic.recipientIdNo ?? '—'}</strong>
+            </p>
+            <p>
+              Đợt điều trị: <strong>{issue.narcotic.courseNo}</strong>
+            </p>
+            {issue.narcotic.offScheduleReason && (
+              <p className="col-span-2">
+                Lý do phát ngoài ngày: <strong>{issue.narcotic.offScheduleReason}</strong>
+              </p>
+            )}
+          </>
         )}
         {issue.departmentName && (
           <p>

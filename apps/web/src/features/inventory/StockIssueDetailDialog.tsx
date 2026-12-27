@@ -107,6 +107,15 @@ export function StockIssueDetailDialog({ issueId, onClose }: { issueId: string; 
               </p>
             )}
 
+            {issue.narcotic && (
+              <p className="mb-3 text-sm text-slate-600">
+                Đợt {issue.narcotic.courseNo} · Người nhận <span className="font-semibold text-slate-900">{issue.narcotic.recipientName}</span>
+                {issue.narcotic.recipientRelation && ` (${issue.narcotic.recipientRelation})`} · CCCD hoặc hộ chiếu{' '}
+                <span className="font-semibold text-slate-900">{issue.narcotic.recipientIdNo ?? 'không đọc được'}</span>
+                {issue.narcotic.offScheduleReason && <span className="block">Lý do phát ngoài ngày: {issue.narcotic.offScheduleReason}</span>}
+              </p>
+            )}
+
             <div className="flex flex-col divide-y divide-slate-200 rounded-lg border border-slate-200">
               {issue.lines.map((line) => (
                 <div key={line.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
