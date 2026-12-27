@@ -1,10 +1,9 @@
 /* global require, process, console, document, window, fetch, crypto, Buffer */
 // KIỂM đơn “N” trên Chrome thật qua IP LAN HTTP (docs/product/prescription-tt26-plan.md, Đợt 3 lát 3): điều kiện ký, đợt, cam kết, ba liên, đính chính.
 //   PLAYWRIGHT_CORE=<tmp>/node_modules/playwright-core UI_AUDIT_WEB=http://<IP LAN>:5174 UI_AUDIT_TENANT=<id công ty thử> UI_AUDIT_OUT=<thư mục tạm> node scripts/ui-audit/narcotic-prescription-check.cjs
-// Màn cấu hình (lát 4) chưa có nên công tắc và danh sách người được kê ghi bằng DATABASE_URL của apps/api (role ứng dụng, không phải superuser), xong trả lại như cũ.
+// Công tắc và danh sách người được kê sửa ngay trên màn “Loại đơn thuốc”, xong trả lại như cũ.
 const fs = require('fs');
 const path = require('path');
-const { createRequire } = require('module');
 const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
 
 const { UI_AUDIT_WEB: WEB, UI_AUDIT_TENANT: TENANT, UI_AUDIT_OUT: OUT } = process.env;
@@ -15,16 +14,6 @@ if (!WEB || !TENANT || !OUT) {
 const USER = process.env.UI_AUDIT_USER || 'dev.admin';
 const PASS = process.env.UI_AUDIT_PASS || 'Dev@12345';
 fs.mkdirSync(OUT, { recursive: true });
-
-const apiRoot = path.join(__dirname, '../../apps/api');
-process.loadEnvFile(path.join(apiRoot, '.env'));
-const { PrismaClient } = createRequire(path.join(apiRoot, 'package.json'))('@prisma/client');
-const prisma = new PrismaClient();
-const inTenant = (fn) =>
-  prisma.$transaction(async (tx) => {
-    await tx.$executeRaw`SELECT set_config('app.current_tenant_id', ${TENANT}, true)`;
-    return fn(tx);
-  });
 
 let failed = 0;
 function check(name, ok, detail) {
@@ -48,15 +37,13 @@ const RAW = /PRESCRIPTION_|NARCOTIC_|INTERNAL|VALIDATION|_ERROR|Exception|undefi
   const first = async (category) => (await api('GET', `/reference-catalog/${category}`)).items[0];
   const doctorName = `kiemtt26.bs.${stamp}`;
   const doctorRole = (await api('GET', '/roles')).items.find((x) => x.name === 'doctor');
-  const doctor = await api('POST', '/users', { username: doctorName, password: PASS, fullName: 'KIEMTT26 Phạm Minh Đức', displayName: 'BS. KIEMTT26 Minh Đức', licenseNo: '001234/HCM-CCHN', roleIds: [doctorRole.id] });
+  const doctor = await api('POST', '/users', { username: doctorName, password: PASS, fullName: 'KIEMTT26 Phạm Minh Đức', displayName: 'BS. KIEMTT26 Minh Đức', licenseNo: `${stamp}/HCM-CCHN`, roleIds: [doctorRole.id] });
   const doctorToken = await signIn(doctorName, PASS);
   const mine = (method, url, body) => api(method, url, body, doctorToken);
 
-  const key = 'narcotic_prescription_enabled';
-  const before = await inTenant((tx) => tx.tenantSetting.findUnique({ where: { tenantId_key: { tenantId: TENANT, key } } }));
-  const audit = { createdBy: doctor.id, updatedBy: doctor.id };
-  const setEnabled = (value) => inTenant((tx) => tx.tenantSetting.upsert({ where: { tenantId_key: { tenantId: TENANT, key } }, create: { tenantId: TENANT, key, valueJson: value, ...audit }, update: { valueJson: value, version: { increment: 1 } } }));
-  await setEnabled(false);
+  const CONFIG = '/clinic-settings/narcotic-prescription';
+  const before = await api('GET', CONFIG);
+  await api('PUT', CONFIG, { enabled: false, addUserIds: [], removeUserIds: [] });
 
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
   try {
@@ -104,20 +91,30 @@ const RAW = /PRESCRIPTION_|NARCOTIC_|INTERNAL|VALIDATION|_ERROR|Exception|undefi
       window.prints = [];
       window.print = () => window.prints.push(document.documentElement.outerHTML);
     });
-    const page = await ctx.newPage();
-    page.setDefaultTimeout(10000);
     const errors = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto(`${WEB}/login`);
-    await page.locator('input[autocomplete="username"], #username').first().fill(doctorName);
-    await page.locator('input[type="password"]').first().fill(PASS);
-    await page.keyboard.press('Enter');
-    await page.waitForURL((u) => !u.pathname.startsWith('/login'));
+    const openAs = async (context, username) => {
+      const p = await context.newPage();
+      p.setDefaultTimeout(10000);
+      p.on('pageerror', (e) => errors.push(e.message));
+      await p.goto(`${WEB}/login`);
+      await p.locator('input[autocomplete="username"], #username').first().fill(username);
+      await p.locator('input[type="password"]').first().fill(PASS);
+      await p.keyboard.press('Enter');
+      await p.waitForURL((u) => !u.pathname.startsWith('/login'));
+      return p;
+    };
+    const page = await openAs(ctx, doctorName);
+    const adminCtx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'vi-VN', timezoneId: 'Asia/Ho_Chi_Minh' });
+    await adminCtx.addInitScript(() => {
+      window.prints = [];
+      window.print = () => window.prints.push(document.documentElement.outerHTML);
+    });
+    const admin1 = await openAs(adminCtx, USER);
 
     const shot = (name) => page.screenshot({ path: path.join(OUT, `${name}.png`) });
-    const closeFailure = async () => {
-      const box = page.getByRole('dialog', { name: /Hệ thống đang gặp sự cố|Hệ thống tạm thời chưa dùng được|Chưa kết nối được máy chủ/ });
-      await page.waitForTimeout(300);
+    const closeFailure = async (p = page) => {
+      const box = p.getByRole('dialog', { name: /Hệ thống đang gặp sự cố|Hệ thống tạm thời chưa dùng được|Chưa kết nối được máy chủ/ });
+      await p.waitForTimeout(300);
       if (await box.count()) await box.getByRole('button', { name: 'Đóng', exact: true }).last().click();
     };
     const openRx = async (v) => {
@@ -130,15 +127,15 @@ const RAW = /PRESCRIPTION_|NARCOTIC_|INTERNAL|VALIDATION|_ERROR|Exception|undefi
     const signBtn = page.getByRole('button', { name: 'Ký đơn' });
     const saved = () => page.waitForResponse((r) => r.request().method() === 'PUT' && /prescription/.test(r.url()));
     /** Chờ lần in kế tiếp, trả chữ của từng tờ và dựng PDF. */
-    const nextPrint = async (action, file) => {
-      await page.evaluate(() => (window.prints = []));
+    const nextPrint = async (action, file, p = page) => {
+      await p.evaluate(() => (window.prints = []));
       await action();
       // Phòng khám có nhiều khổ giấy thì phải chọn khổ trước.
-      const paperDialog = page.getByRole('dialog').filter({ hasText: 'Chọn khổ giấy' });
-      await page.waitForTimeout(300);
+      const paperDialog = p.getByRole('dialog').filter({ hasText: 'Chọn khổ giấy' });
+      await p.waitForTimeout(300);
       if (await paperDialog.count()) await paperDialog.getByRole('button', { name: 'In', exact: true }).click();
-      await page.waitForFunction(() => window.prints.length > 0);
-      const html = await page.evaluate(() => window.prints[0]);
+      await p.waitForFunction(() => window.prints.length > 0);
+      const html = await p.evaluate(() => window.prints[0]);
       const paper = await browser.newPage();
       await paper.goto(`${WEB}/login`);
       await paper.setContent(html.replace(/<script[\s\S]*?<\/script>/g, ''));
@@ -155,11 +152,63 @@ const RAW = /PRESCRIPTION_|NARCOTIC_|INTERNAL|VALIDATION|_ERROR|Exception|undefi
     check('nhãn N trên dòng thuốc dù chưa bật mã chuẩn', (await page.locator('[data-rx-line]').first().getByLabel(/Đơn loại N/).count()) === 1 && (await page.locator('[data-rx-line]').nth(1).getByLabel(/Đơn loại/).count()) === 0);
     await blockList.scrollIntoViewIfNeeded();
     await shot('1-chua-bat');
-    await setEnabled(true);
+    // Màn cấu hình: bật công tắc
+    const configUrl = /\/clinic-settings\/narcotic-prescription$/;
+    await admin1.route(configUrl, (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{}' }));
+    await admin1.goto(`${WEB}/admin/system-config`);
+    await admin1.getByRole('button', { name: 'Loại đơn thuốc' }).or(admin1.getByRole('tab', { name: 'Loại đơn thuốc' })).first().click();
+    await admin1.getByText('Không tải được cấu hình đơn “N”.').waitFor({ timeout: 20000 });
+    await closeFailure(admin1);
+    check('cấu hình tải lỗi: báo riêng, bảng phân loại vẫn dùng được', (await admin1.getByRole('table', { name: 'Loại đơn thuốc' }).count()) === 1);
+    await admin1.unroute(configUrl);
+    await admin1.getByRole('button', { name: 'Thử lại' }).click();
+    const toggle = admin1.getByRole('checkbox', { name: 'Được kê đơn “N”' });
+    const saveBtn = admin1.getByRole('button', { name: 'Lưu cấu hình' });
+    const people = admin1.getByRole('table', { name: 'Người được kê đơn “N”' });
+    await people.waitFor();
+    check('cấu hình: đang tắt, chưa sửa thì chưa lưu được', !(await toggle.isChecked()) && (await saveBtn.isDisabled()));
+    text = await admin1.getByRole('table', { name: 'Số liên khi in' }).innerText();
+    check('số liên: đơn N, H 3 liên có tên', (text.match(/Lưu tại phòng khám; Lưu hồ sơ bệnh án; Nơi cấp, bán thuốc/g) ?? []).length === 2, text);
+    await toggle.check({ force: true });
+    await admin1.route(configUrl, (r) => r.fulfill({ status: 503, contentType: 'application/json', body: '{}' }));
+    await saveBtn.click();
+    await admin1.getByRole('alert').first().waitFor();
+    await closeFailure(admin1);
+    check('cấu hình lưu lỗi: báo tại chỗ, giữ thay đổi', (await toggle.isChecked()) && (await admin1.getByText('Có thay đổi chưa lưu.').count()) === 1 && !RAW.test(await admin1.locator('main').innerText()));
+    await admin1.unroute(configUrl);
+    await saveBtn.click();
+    await admin1.getByText('Đã lưu. Áp dụng cho đơn ký từ bây giờ.').waitFor();
     await openRx(cancer);
     text = await blockList.innerText();
     check('không có trong danh sách: nêu rõ', /tài khoản của bạn chưa được phép kê thuốc gây nghiện/.test(text), text);
-    await inTenant((tx) => tx.narcoticPrescriber.create({ data: { tenantId: TENANT, userId: doctor.id, ...audit } }));
+    // Màn cấu hình: thêm người, in danh sách chữ ký mẫu
+    const personRow = people.getByRole('row').filter({ hasText: `${stamp}/HCM-CCHN` });
+    const addDialog = admin1.getByRole('dialog', { name: 'Thêm người được kê đơn “N”' });
+    const printList = admin1.getByRole('button', { name: 'In danh sách chữ ký mẫu' });
+    const addPerson = async () => {
+      await admin1.getByRole('button', { name: 'Thêm người' }).click();
+      await addDialog.locator('#narcotic-prescriber-search').fill('zzzz');
+      const none = (await addDialog.getByText('Không tìm thấy ai.').count()) === 1;
+      await addDialog.locator('#narcotic-prescriber-search').fill(`minh duc ${stamp}`);
+      return none;
+    };
+    const none = await addPerson();
+    await admin1.screenshot({ path: path.join(OUT, '10-them-nguoi.png') });
+    await addDialog.getByRole('checkbox').first().check();
+    await addDialog.locator('#narcotic-prescriber-search').press('Enter');
+    check('thêm người: tìm không dấu, Enter để thêm, chưa lưu thì chưa in được', none && (await personRow.count()) === 1 && (await printList.isDisabled()));
+    await personRow.getByRole('button', { name: /^Bỏ/ }).click();
+    check('bỏ người vừa thêm thì về như cũ', (await personRow.count()) === 0 && (await saveBtn.isDisabled()));
+    await addPerson();
+    await addDialog.getByRole('checkbox').first().check();
+    await addDialog.getByRole('button', { name: 'Thêm 1 người' }).click();
+    await saveBtn.click();
+    await admin1.getByText('Đã lưu. Áp dụng cho đơn ký từ bây giờ.').waitFor();
+    await admin1.screenshot({ path: path.join(OUT, '11-cau-hinh.png') });
+    await admin1.setViewportSize({ width: 2560, height: 1300 });
+    await admin1.screenshot({ path: path.join(OUT, '11b-man-27.png') });
+    const list = await nextPrint(() => printList.click(), 'chu-ky-mau', admin1);
+    check('in danh sách chữ ký mẫu: một tờ, có tên và số giấy phép', list.length === 1 && /Danh sách chữ ký mẫu/.test(list[0]) && list[0].includes('BS. KIEMTT26 Minh Đức') && list[0].includes(`${stamp}/HCM-CCHN`) && /Người đứng đầu cơ sở\(Ký, đóng dấu, ghi rõ họ tên\)/.test(list[0]), list.join('|'));
 
     // (2) Đợt điều trị
     await openRx(cancer);
@@ -311,11 +360,9 @@ const RAW = /PRESCRIPTION_|NARCOTIC_|INTERNAL|VALIDATION|_ERROR|Exception|undefi
     for (const [i, p] of browser.contexts().flatMap((c) => c.pages()).entries()) await p.screenshot({ path: path.join(OUT, `dung-${i}.png`) }).catch(() => undefined);
   } finally {
     await browser.close();
-    await setEnabled(before?.valueJson === true);
-    await inTenant((tx) => tx.narcoticPrescriber.updateMany({ where: { tenantId: TENANT, userId: doctor.id, deletedAt: null }, data: { deletedAt: new Date(), deletedReason: 'Kiểm xong', version: { increment: 1 } } }));
-    const accounts = (await api('GET', '/users?pageSize=200')).items.filter((u) => u.username?.startsWith('kiemtt26.bs.') && u.isActive);
+    await api('PUT', CONFIG, { enabled: before.enabled, addUserIds: [], removeUserIds: [doctor.id] });
+    const accounts = (await api('GET', `/users?limit=100&q=${doctorName}`)).items.filter((u) => u.username?.startsWith('kiemtt26.bs.') && u.isActive);
     for (const u of accounts) await api('PATCH', `/users/${u.id}`, { isActive: false, version: u.version }).catch((e) => check('khoá bác sĩ tạm', false, e.message));
-    await prisma.$disconnect();
   }
   console.log(failed === 0 ? 'TẤT CẢ ĐẠT' : `${failed} LỖI`);
   process.exit(failed === 0 ? 0 : 1);

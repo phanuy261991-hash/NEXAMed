@@ -21,6 +21,8 @@ import { ExamStationRepository } from './exam-station.repository';
 import { WorkShiftController } from './work-shift.controller';
 import { WorkShiftService } from './work-shift.service';
 import { WorkShiftRepository } from './work-shift.repository';
+import { NarcoticSettingsService } from './narcotic-settings.service';
+import { NarcoticSettingsRepository } from './narcotic-settings.repository';
 import { BusinessCodeService } from './business-code.service';
 
 /**
@@ -69,6 +71,8 @@ import { BusinessCodeService } from './business-code.service';
     WorkShiftService,
     WorkShiftRepository,
     BusinessCodeService,
+    NarcoticSettingsService,
+    NarcoticSettingsRepository,
     { provide: CLINIC_CONFIG_READER_PORT, useExisting: ClinicSettingsService },
   ],
   // `WorkShiftService` export thêm cho `WorkShiftAssignmentModule` (Nhập Excel — tra mã ca, thuần

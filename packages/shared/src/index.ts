@@ -60,6 +60,7 @@ export * from './patient-wallet';
 export * from './business-code';
 export * from './password-policy';
 export * from './prescription-kind-mapping';
+export * from './narcotic-settings';
 export * from './prescription-interop';
 export * from './audit-log';
 export * from './audit/action-labels';

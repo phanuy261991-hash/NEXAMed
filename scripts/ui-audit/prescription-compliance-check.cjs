@@ -404,7 +404,7 @@ const RAW = /PRESCRIPTION_NOT|INTERNAL|VALIDATION|_ERROR|Exception|undefined|\bn
   } finally {
     await browser.close();
     for (const undo of restore.reverse()) await undo().catch((e) => check('trả lại cấu hình', false, e.message));
-    const accounts = (await api('GET', '/users?pageSize=200')).items.filter((u) => u.username?.startsWith('kiemtt26.bs.') && u.isActive);
+    const accounts = (await api('GET', `/users?limit=100&q=${doctorName}`)).items.filter((u) => u.username?.startsWith('kiemtt26.bs.') && u.isActive);
     for (const u of accounts) await api('PATCH', `/users/${u.id}`, { isActive: false, version: u.version }).catch((e) => check('khoá bác sĩ tạm', false, e.message));
   }
   console.log(failed === 0 ? 'TẤT CẢ ĐẠT' : `${failed} LỖI`);

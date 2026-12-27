@@ -283,6 +283,8 @@ import {
   businessCodeTypeSchema,
   listBusinessCodeTemplatesResponseSchema,
   prescriptionStandardReadinessResponseSchema,
+  narcoticSettingsResponseSchema,
+  updateNarcoticSettingsRequestSchema,
   prescriptionKindMappingResponseSchema,
   updatePrescriptionKindMappingRequestSchema,
   updateBusinessCodeTemplateRequestSchema,
@@ -4899,6 +4901,34 @@ registry.registerPath({
     200: jsonResponse('Thành công', envelope(prescriptionStandardReadinessResponseSchema)),
     401: errorResponse('Thiếu hoặc sai access token'),
     403: errorResponse('Không có quyền clinic_config.read'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/clinic-settings/narcotic-prescription',
+  tags: ['clinic'],
+  summary: 'Cấu hình đơn “N”: công tắc, người được kê, người thêm được',
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: jsonResponse('Thành công', envelope(narcoticSettingsResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền clinic_config.read'),
+  },
+});
+
+registry.registerPath({
+  method: 'put',
+  path: '/api/v1/clinic-settings/narcotic-prescription',
+  tags: ['clinic'],
+  summary: 'Sửa cấu hình đơn “N” (gửi phần thay đổi của danh sách; có hiệu lực ngay)',
+  security: [{ bearerAuth: [] }],
+  request: { body: { content: { 'application/json': { schema: updateNarcoticSettingsRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Sửa thành công', envelope(narcoticSettingsResponseSchema)),
+    400: errorResponse('Người thêm vào không hoạt động hoặc không có quyền ký đơn'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền clinic_config.update'),
   },
 });
 

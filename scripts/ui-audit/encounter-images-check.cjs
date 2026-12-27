@@ -221,7 +221,7 @@ function check(name, ok, detail) {
   } finally {
     await browser.close();
     await api('PATCH', '/clinic-settings', { patientDocumentsEnabled: docsEnabledBefore !== false });
-    const list = (await api('GET', '/users?pageSize=200')).body?.items ?? [];
+    const list = (await api('GET', '/users?limit=100&q=kiemimg.bs.')).body?.items ?? [];
     for (const u of list.filter((x) => typeof x.username === 'string' && x.username.startsWith('kiemimg.bs.'))) {
       const r = await api('PATCH', `/users/${u.id}`, { isActive: false, version: u.version });
       if (r.status !== 200) console.log('CẢNH BÁO không khoá được', u.username, r.status);

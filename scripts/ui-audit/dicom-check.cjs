@@ -396,7 +396,7 @@ function dicom({ rows, cols, bits = 16, frames = 1, patientName, ts = '1.2.840.1
   } finally {
     await browser.close();
     await api('PATCH', '/clinic-settings', { dicomEnabled: dicomBefore, patientDocumentsEnabled: docsBefore });
-    const list = (await api('GET', '/users?pageSize=200')).body?.items ?? [];
+    const list = (await api('GET', '/users?limit=100&q=kiemdcm.bs.')).body?.items ?? [];
     for (const u of list.filter((x) => typeof x.username === 'string' && x.username.startsWith('kiemdcm.bs.'))) {
       const r = await api('PATCH', `/users/${u.id}`, { isActive: false, version: u.version });
       if (r.status !== 200) console.log('CẢNH BÁO không khoá được', u.username, r.status);

@@ -308,7 +308,7 @@ async function setup() {
     check('không có lỗi JavaScript trên trang', jsErrors.length === 0, jsErrors.join(' || ').slice(0, 300));
   } finally {
     await browser.close();
-    const users = (await api('GET', '/users?pageSize=200', s.admin)).items ?? [];
+    const users = (await api('GET', '/users?limit=100&q=kiemcdt.bs.', s.admin)).items ?? [];
     for (const u of users.filter((x) => typeof x.username === 'string' && x.username.startsWith('kiemcdt.bs.'))) {
       await api('PATCH', `/users/${u.id}`, s.admin, { isActive: false, version: u.version }).catch((e) => console.log('CẢNH BÁO không khoá được', u.username, e.message));
     }

@@ -367,6 +367,7 @@ const ACTION_LABELS: Record<string, string> = {
   'advice_template.created': 'Thêm mẫu lời dặn',
   'advice_template.updated': 'Sửa mẫu lời dặn',
   'business_code_template.updated': 'Sửa cấu hình mã hiển thị',
+  'narcotic_settings.updated': 'Sửa cấu hình kê đơn thuốc gây nghiện',
   'prescription_kind_mapping.updated': 'Sửa bảng ánh xạ loại thuốc → loại đơn',
   'prescription_interop.settings_updated': 'Sửa cấu hình liên thông đơn thuốc quốc gia',
   'prescription_interop.facility_credential_saved': 'Lưu mã liên thông của cơ sở (chi nhánh)',

@@ -397,7 +397,7 @@ function fakeGateway() {
     gateway.server.close();
     await saveAntigen(vaccineBefore.interopAntigen ?? null).catch((e) => console.log('CẢNH BÁO chưa trả lại kháng nguyên', e.message));
     await api('PATCH', '/vaccination-interop/settings', s.admin, { enabled: before.enabled, sendEnabled: false, gatewayUrl: before.gatewayUrl }).catch((e) => console.log('CẢNH BÁO chưa trả lại cấu hình', e.message));
-    const users = (await api('GET', '/users?pageSize=200', s.admin)).items ?? [];
+    const users = (await api('GET', '/users?limit=100&q=kiemlt.', s.admin)).items ?? [];
     for (const u of users.filter((x) => typeof x.username === 'string' && x.username.startsWith('kiemlt.') && x.isActive !== false)) {
       await api('PATCH', `/users/${u.id}`, s.admin, { isActive: false, version: u.version }).catch((e) => console.log('CẢNH BÁO không khoá được', u.username, e.message));
     }

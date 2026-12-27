@@ -13,7 +13,6 @@ import { DomainExceptionFilter } from '../../common/domain-exception.filter';
 import { seedIcd10Catalog } from '../../infrastructure/persistence/seed-icd10';
 import { seedPermissionCatalog } from '../../infrastructure/persistence/seed-permissions';
 import { seedDefaultRolesForTenant } from '../../infrastructure/persistence/seed-tenant-roles';
-import { allowNarcoticPrescribing } from '../../testing/narcotic-fixture';
 import { createTwoTenantFixture, getDefaultBranchId, SYSTEM_TEST_ACTOR, type TwoTenantFixture } from '../../testing/tenant-fixture';
 
 const audit = { createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR };
@@ -34,6 +33,7 @@ describe('HTTP e2e — đơn thuốc N, H (Thông tư 26/2025)', () => {
   let otherDoctorToken: string;
   let receptionistToken: string;
   let doctorBToken: string;
+  let adminToken: string;
   const drug: Record<'plain' | 'narcotic' | 'psycho' | 'herbal', string> = { plain: '', narcotic: '', psycho: '', herbal: '' };
 
   const http = () => request(app.getHttpServer());
@@ -65,6 +65,8 @@ describe('HTTP e2e — đơn thuốc N, H (Thông tư 26/2025)', () => {
   }
   const put = (url: string, body: object, token = doctorToken) => http().put(url).set(authed(token)).send(body);
   const save = async (encounterId: string, items: object[]) => ok(await put(`${base(encounterId)}-items`, { items }));
+  const CONFIG = '/api/v1/clinic-settings/narcotic-prescription';
+  const configure = (enabled: boolean, addUserIds: string[] = [], removeUserIds: string[] = [], token = adminToken) => put(CONFIG, { enabled, addUserIds, removeUserIds }, token);
   const info = (encounterId: string, body: object) => put(`${base(encounterId)}/required-info`, body);
   const sign = (encounterId: string, version: number) => http().post(`${base(encounterId)}/sign`).set(authed(doctorToken)).send({ version });
   const amend = (encounterId: string, version: number, items: object[]) => http().post(`${base(encounterId)}/amend`).set(authed(doctorToken)).send({ items, version, amendmentReason: 'Sửa đơn' });
@@ -94,6 +96,7 @@ describe('HTTP e2e — đơn thuốc N, H (Thông tư 26/2025)', () => {
     ({ id: doctorId, token: doctorToken } = await createUser(tenantId, 'doctor'));
     otherDoctorToken = (await createUser(tenantId, 'doctor')).token;
     receptionistToken = (await createUser(tenantId, 'receptionist')).token;
+    adminToken = (await createUser(tenantId, 'clinic_admin')).token;
     doctorBToken = (await createUser(fixture.tenantB.id, 'doctor')).token;
     const make = async (name: string, data: object = {}) => (await privileged.drug.create({ data: { tenantId, code: `T-${randomUUID().slice(0, 8)}`, name, activeIngredient: name, ...data, ...audit } })).id;
     drug.plain = await make('Paracetamol 500mg');
@@ -118,9 +121,9 @@ describe('HTTP e2e — đơn thuốc N, H (Thông tư 26/2025)', () => {
     const blocked = await sign(encounterId, draft.version);
     expect([blocked.status, blocked.body.error.code]).toEqual([422, 'PRESCRIPTION_NOT_COMPLIANT']);
 
-    await privileged.tenantSetting.create({ data: { tenantId, key: 'narcotic_prescription_enabled', valueJson: true, ...audit } });
+    await ok(await configure(true));
     expect(codes(await ok(await info(encounterId, { treatmentTermN: 'LONG_TERM' })))).toEqual(['NARCOTIC_PRESCRIBER_NOT_LISTED', 'NARCOTIC_COMMITMENT_MISSING']);
-    await allowNarcoticPrescribing(privileged, tenantId, [doctorId]);
+    await ok(await configure(true, [doctorId]));
 
     const first = await ok(await commit(encounterId, { signedCopyReceived: false }));
     expect(codes(await ok(await info(encounterId, { treatmentTermN: 'LONG_TERM' })))).toEqual(['NARCOTIC_COMMITMENT_MISSING']);
@@ -152,6 +155,57 @@ describe('HTTP e2e — đơn thuốc N, H (Thông tư 26/2025)', () => {
     // Đã ký thì cam kết và ngày bắt đầu không sửa được nữa.
     expect((await commit(encounterId, { version: view.version })).body.error.code).toBe('PRESCRIPTION_ALREADY_SIGNED');
     expect((await info(encounterId, { narcoticStartDate: plus(2) })).body.error.code).toBe('PRESCRIPTION_ALREADY_SIGNED');
+  });
+
+  it('cấu hình có hiệu lực ngay: bỏ khỏi danh sách hoặc tắt công tắc thì khoá ký, thêm lại thì mở', async () => {
+    const encounterId = await prepare();
+    await save(encounterId, [line(drug.narcotic, 5)]);
+    await ok(await commit(encounterId));
+    const state = async () => codes(await ok(await info(encounterId, { treatmentTermN: 'ACUTE' })));
+    expect(await state()).toEqual([]);
+    await ok(await configure(true, [], [doctorId]));
+    expect(await state()).toEqual(['NARCOTIC_PRESCRIBER_NOT_LISTED']);
+    const restored = await ok(await configure(true, [doctorId, doctorId]));
+    expect(restored.prescribers.filter((p: { userId: string }) => p.userId === doctorId)).toEqual([{ userId: doctorId, name: 'User doctor', licenseNo: '001', isActive: true }]);
+    await ok(await configure(true, [doctorId])); // thêm người đã có: bỏ qua
+    expect(await privileged.narcoticPrescriber.count({ where: { tenantId, userId: doctorId, deletedAt: null } })).toBe(1);
+    await ok(await configure(false));
+    expect(await state()).toEqual(['NARCOTIC_DISABLED']);
+    expect((await ok(await configure(true))).prescribers).toHaveLength(1); // tắt rồi bật lại vẫn giữ danh sách
+    expect(await state()).toEqual([]);
+    const log = await privileged.auditLog.findFirstOrThrow({ where: { tenantId, action: 'narcotic_settings.updated' }, orderBy: { id: 'desc' } });
+    expect([log.beforeJson, log.afterJson]).toEqual([{ enabled: false, prescriberIds: [doctorId] }, { enabled: true, prescriberIds: [doctorId] }]);
+  });
+
+  it('cấu hình: chỉ thêm được người đang hoạt động có quyền ký đơn của công ty mình; tài khoản ngừng hoạt động vẫn hiện để bỏ', async () => {
+    const view = async (token = adminToken) => ok(await http().get(CONFIG).set(authed(token)));
+    const leaving = await createUser(tenantId, 'doctor');
+    const receptionist = await createUser(tenantId, 'receptionist');
+    const foreign = await createUser(fixture.tenantB.id, 'doctor');
+    const ids = async () => (await view()).candidates.map((c: { userId: string }) => c.userId);
+    expect(await ids()).toContain(leaving.id);
+    for (const id of [receptionist.id, foreign.id, randomUUID()]) {
+      expect(await ids()).not.toContain(id);
+      expect((await configure(true, [id])).status).toBe(400);
+    }
+    await ok(await configure(true, [leaving.id]));
+    expect(await ids()).not.toContain(leaving.id);
+    await privileged.userAccount.update({ where: { id: leaving.id }, data: { isActive: false } });
+    expect((await view()).prescribers.find((p: { userId: string }) => p.userId === leaving.id)).toMatchObject({ isActive: false });
+    expect((await ok(await configure(true, [], [leaving.id]))).prescribers.map((p: { userId: string }) => p.userId)).toEqual([doctorId]);
+    expect((await configure(true, [leaving.id])).status).toBe(400);
+
+    // Công ty B: không thấy danh sách của A, sửa của mình không đụng tới A.
+    const adminB = (await createUser(fixture.tenantB.id, 'clinic_admin')).token;
+    const b = await view(adminB);
+    expect([b.enabled, b.prescribers]).toEqual([false, []]);
+    expect(b.candidates.map((c: { userId: string }) => c.userId)).not.toContain(doctorId);
+    await ok(await configure(false, [], [doctorId], adminB));
+    expect((await view()).prescribers).toHaveLength(1);
+
+    for (const token of [doctorToken, receptionistToken]) expect((await configure(false, [], [], token)).status).toBe(403);
+    expect((await http().get(CONFIG)).status).toBe(401);
+    expect((await configure(true, ['x'])).status).toBe(400);
   });
 
   it('đính chính: giữ mã, đợt và cam kết; thêm thuốc hướng thần thì thêm tờ H', async () => {

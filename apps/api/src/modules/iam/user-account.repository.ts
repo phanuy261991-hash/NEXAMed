@@ -219,7 +219,7 @@ export class UserAccountRepository {
     action: string,
     /** Điều kiện bổ sung (vd lọc theo chi nhánh qua `userBranchWhere`). */
     extraWhere: Prisma.UserAccountWhereInput = {},
-  ): Promise<{ id: string; fullName: string; displayName: string | null }[]> {
+  ): Promise<{ id: string; fullName: string; displayName: string | null; licenseNo: string | null }[]> {
     return tx.userAccount.findMany({
       where: {
         tenantId,
@@ -234,7 +234,7 @@ export class UserAccountRepository {
           },
         },
       },
-      select: { id: true, fullName: true, displayName: true },
+      select: { id: true, fullName: true, displayName: true, licenseNo: true },
       orderBy: { fullName: 'asc' },
     });
   }

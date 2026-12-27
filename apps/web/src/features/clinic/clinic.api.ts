@@ -20,6 +20,8 @@ import type {
   BusinessCodeType,
   PrescriptionStandardReadinessResponse,
   PrescriptionKindMappingResponse,
+  NarcoticSettingsResponse,
+  UpdateNarcoticSettingsRequest,
   UpdatePrescriptionKindMappingRequest,
   CashierShiftRequiredStatus,
   WalletMixedPaymentStatus,
@@ -314,6 +316,15 @@ export async function closePendingShifts(doctorId: string, body: ClosePendingReq
 /** "Cấu hình mẫu mã phát sinh" (docs/DECISIONS.md #114) — 7 loại mã nghiệp vụ. */
 export async function listBusinessCodeTemplates(): Promise<{ items: BusinessCodeTemplateItem[] }> {
   return unwrap(await getApiClient().GET('/api/v1/clinic-settings/code-templates')) as { items: BusinessCodeTemplateItem[] };
+}
+
+/** Cấu hình đơn “N”: công tắc và người được kê, chung cả công ty (#356). */
+export async function getNarcoticSettings(): Promise<NarcoticSettingsResponse> {
+  return unwrap(await getApiClient().GET('/api/v1/clinic-settings/narcotic-prescription')) as NarcoticSettingsResponse;
+}
+
+export async function updateNarcoticSettings(body: UpdateNarcoticSettingsRequest): Promise<NarcoticSettingsResponse> {
+  return unwrap(await getApiClient().PUT('/api/v1/clinic-settings/narcotic-prescription', { body })) as NarcoticSettingsResponse;
 }
 
 /** Bảng ánh xạ loại thuốc → loại đơn Bộ Y tế C/N/H/Y (#242, giai đoạn 2). */

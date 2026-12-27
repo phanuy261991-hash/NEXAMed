@@ -584,6 +584,10 @@ export class ClinicSettingsRepository {
     return parsed.success && parsed.data;
   }
 
+  upsertNarcoticPrescriptionEnabled(tx: Prisma.TransactionClient, tenantId: string, actorId: string, value: boolean) {
+    return this.upsert(tx, tenantId, actorId, NARCOTIC_PRESCRIPTION_ENABLED_KEY, value);
+  }
+
   async getMedicationGuideEnabled(tx: Prisma.TransactionClient, tenantId: string): Promise<boolean> {
     const setting = await tx.tenantSetting.findFirst({ where: { tenantId, key: MEDICATION_GUIDE_ENABLED_KEY } });
     const parsed = z.boolean().safeParse(setting?.valueJson);

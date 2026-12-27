@@ -1,15 +1,23 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Info, WarningCircle } from '@phosphor-icons/react';
-import type { PrescriptionKindMappingResponse } from '@nexamed/shared';
+import type { NarcoticSettingsResponse, PrescriptionKindMappingResponse } from '@nexamed/shared';
 import { useHasPermission } from '../auth/usePermission';
 import { Button } from '../../shared/ui/Button';
 import { Combobox } from '../../shared/ui/Combobox';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { PrescriptionKindChip, PRESCRIPTION_KIND_TEXT, type PrescriptionKindLetter } from '../../shared/ui/PrescriptionKindChip';
+import { SaveErrorBanner } from '../../shared/ui/SaveErrorBanner';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { TABLE_FRAME_CLASS, TABLE_HEAD_ROW_CLASS, bodyCellClass, bodyRowClass, headCellClass } from '../../shared/ui/table-style';
 import { ApiError } from '../../shared/api/client';
-import { usePrescriptionKindMappingQuery, useUpdatePrescriptionKindMappingMutation } from './clinic.queries';
+import { usePrintJob } from '../../shared/print/usePrintJob';
+import { CONFIG_SECTION_BADGE, CONFIG_SECTION_BOX } from './config-pane-styles';
+import { useNarcoticSettingsQuery, usePrescriptionKindMappingQuery, useUpdateNarcoticSettingsMutation, useUpdatePrescriptionKindMappingMutation } from './clinic.queries';
+import { NarcoticPrescriberDialog } from './NarcoticPrescriberDialog';
+import { NarcoticSettingsSection } from './NarcoticSettingsSection';
+import { NarcoticSignatureListPrintView } from './NarcoticSignatureListPrintView';
+import { NO_NARCOTIC_EDITS, addPrescribers, applyNarcoticEdits, removePrescriber, type NarcoticEdits } from './narcotic-settings-edits';
+import { PrescriptionCopiesSection } from './PrescriptionCopiesSection';
 
 type Mapping = PrescriptionKindMappingResponse['mapping'];
 type RowKey = keyof Mapping;
@@ -36,7 +44,8 @@ const ROWS: RowSpec[] = [
 const KIND_OPTIONS = (kinds: readonly PrescriptionKindLetter[]) => kinds.map((k) => ({ value: k, label: `${k} — ${PRESCRIPTION_KIND_TEXT[k]}` }));
 
 /**
- * "Loại đơn thuốc" (docs/DECISIONS.md #242, giai đoạn 2; mockup mục 4 đã chốt) — bảng ánh xạ loại thuốc → loại đơn Bộ Y tế C/N/H/Y, pill phẳng trong "Cấu hình hệ thống".
+ * "Loại đơn thuốc" (docs/DECISIONS.md #242, #356), pill phẳng trong "Cấu hình hệ thống": bật đơn “N” và người được kê, số liên khi in, bảng ánh xạ loại thuốc → loại đơn Bộ Y tế C/N/H/Y.
+ * Một nút "Lưu cấu hình" cho cả trang; phần nào lưu lỗi thì giữ nguyên phần đang sửa.
  * Chỉ áp dụng cho đơn ký từ lúc lưu; thứ tự ưu tiên khi một thuốc khớp nhiều dòng: N, H, Y, C. Dòng "Kê thuốc tự do" cố định C, không có ô chọn.
  */
 export function PrescriptionKindPane() {
@@ -45,6 +54,12 @@ export function PrescriptionKindPane() {
   const mutation = useUpdatePrescriptionKindMappingMutation();
   const [draft, setDraft] = useState<Mapping | null>(null);
   const [saved, setSaved] = useState(false);
+  const narcoticQuery = useNarcoticSettingsQuery();
+  const narcoticMutation = useUpdateNarcoticSettingsMutation();
+  const [edits, setEdits] = useState<NarcoticEdits>(NO_NARCOTIC_EDITS);
+  const [adding, setAdding] = useState(false);
+  const { job, print } = usePrintJob<NarcoticSettingsResponse['prescribers']>();
+  const narcotic = useMemo(() => (narcoticQuery.data ? applyNarcoticEdits(narcoticQuery.data, edits) : null), [narcoticQuery.data, edits]);
 
   useEffect(() => {
     if (query.data) setDraft(query.data.mapping);
@@ -54,24 +69,59 @@ export function PrescriptionKindPane() {
   const changedCount = useMemo(() => (draft && defaults ? ROWS.filter((r) => draft[r.key] !== defaults[r.key]).length : 0), [draft, defaults]);
   const dirty = useMemo(() => (draft && query.data ? ROWS.some((r) => draft[r.key] !== query.data!.mapping[r.key]) : false), [draft, query.data]);
   const narcoticWeakened = draft !== null && defaults !== undefined && defaults.NARCOTIC === 'N' && draft.NARCOTIC === 'C';
-  const errorMessage = mutation.error instanceof ApiError ? mutation.error.message : undefined;
+  const anyDirty = dirty || narcotic?.dirty === true;
+  const saving = mutation.isPending || narcoticMutation.isPending;
+  const saveError = narcoticMutation.error ?? mutation.error;
+  const errorMessage = saveError ? (saveError instanceof ApiError ? saveError.message : 'Chưa lưu được cấu hình. Vui lòng thử lại.') : undefined;
+
+  function edit(patch: (prev: NarcoticEdits) => NarcoticEdits) {
+    setSaved(false);
+    setEdits(patch);
+  }
 
   function setRow(key: RowKey, value: string) {
     setSaved(false);
     setDraft((d) => (d ? ({ ...d, [key]: value } as Mapping) : d));
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!draft || !dirty || !canManage) return;
-    mutation.mutate(draft, { onSuccess: () => setSaved(true) });
+    if (!anyDirty || !canManage || saving) return;
+    setSaved(false);
+    mutation.reset();
+    narcoticMutation.reset();
+    try {
+      if (narcotic?.dirty) {
+        await narcoticMutation.mutateAsync(narcotic.request);
+        setEdits(NO_NARCOTIC_EDITS);
+      }
+      if (dirty && draft) await mutation.mutateAsync(draft);
+      setSaved(true);
+    } catch {
+      // Lỗi đã nằm ở `saveError`, hiện cạnh nút lưu.
+    }
   }
 
   return (
-    <form className="flex h-full flex-col" onSubmit={handleSubmit}>
-      <p className="mb-4 text-xs text-slate-500">
-        Mỗi loại thuốc thuộc về một loại đơn. Khi ký, hệ thống nhóm các dòng thuốc theo loại này và tự tách thành từng đơn, mỗi đơn một mã. Chỉ áp dụng cho đơn ký từ lúc lưu.
-      </p>
+    <>
+    <form className="space-y-7 pt-3" onSubmit={(e) => void handleSubmit(e)}>
+      {narcoticQuery.isError && <ErrorBanner message="Không tải được cấu hình đơn “N”." onRetry={() => void narcoticQuery.refetch()} />}
+      {narcoticQuery.isPending && <Skeleton className="h-48 w-full" />}
+      {narcotic && (
+        <NarcoticSettingsSection
+          enabled={narcotic.enabled}
+          prescribers={narcotic.prescribers}
+          canManage={canManage}
+          printBlocked={narcotic.listDirty}
+          onToggle={(enabled) => edit((prev) => ({ ...prev, enabled }))}
+          onRemove={(userId) => edit((prev) => removePrescriber(prev, userId))}
+          onAdd={() => setAdding(true)}
+          onPrint={() => print(narcotic.prescribers.filter((p) => p.isActive))}
+        />
+      )}
+
+      <PrescriptionCopiesSection />
+
 
       {query.isError && <ErrorBanner message="Không tải được bảng loại đơn thuốc." onRetry={() => query.refetch()} />}
       {query.isLoading && (
@@ -83,11 +133,12 @@ export function PrescriptionKindPane() {
       )}
 
       {draft && defaults && (
-        <>
-          <div className={`min-h-0 ${TABLE_FRAME_CLASS}`}>
-            <div className="scroll-hover max-h-full overflow-y-auto">
+        <section className={CONFIG_SECTION_BOX} aria-label="Phân loại thuốc vào đơn">
+          <span className={CONFIG_SECTION_BADGE}>Phân loại thuốc vào đơn</span>
+          <p className="mb-3 text-[13px] text-slate-600">Khi ký, thuốc được tách thành từng đơn theo bảng này. Chỉ áp dụng cho đơn ký từ lúc lưu.</p>
+          <div className={TABLE_FRAME_CLASS}>
               <table className="w-full border-collapse text-sm" aria-label="Loại đơn thuốc">
-                <thead className="sticky top-0 z-10">
+                <thead>
                   <tr className={TABLE_HEAD_ROW_CLASS}>
                     <th className={headCellClass('left')}>Phân loại thuốc</th>
                     <th className={headCellClass('left')}>Căn cứ</th>
@@ -130,7 +181,6 @@ export function PrescriptionKindPane() {
                   </tr>
                 </tbody>
               </table>
-            </div>
           </div>
 
           <div className="mt-3" aria-live="polite">
@@ -149,27 +199,44 @@ export function PrescriptionKindPane() {
             ) : null}
           </div>
 
-          {errorMessage && <p className="mt-3 text-sm font-semibold text-rose-700">{errorMessage}</p>}
-          {saved && !dirty && <p className="mt-3 text-sm font-semibold text-emerald-700">Đã lưu. Áp dụng cho đơn ký từ bây giờ.</p>}
-
-          <div className="mt-4 flex items-center justify-end gap-3">
+          <div className="mt-3 flex items-center justify-end gap-3">
             <span className="mr-auto text-xs text-slate-500">Thứ tự ưu tiên khi một thuốc khớp nhiều dòng: N, rồi H, rồi Y, rồi C.</span>
             {canManage && (
-              <>
                 <Button type="button" variant="secondary" onClick={() => {
                     setSaved(false);
                     setDraft(defaults);
                   }} disabled={changedCount === 0 || mutation.isPending}>
                   Khôi phục mặc định
                 </Button>
-                <Button type="submit" loading={mutation.isPending} disabled={!dirty}>
-                  Lưu
-                </Button>
-              </>
             )}
           </div>
-        </>
+        </section>
+      )}
+
+      {canManage && (narcotic || draft) && (
+        <div>
+          {errorMessage && <SaveErrorBanner message={errorMessage} />}
+          <div className="flex items-center justify-end gap-3" aria-live="polite">
+            {anyDirty && !saving && <span className="text-sm text-slate-600">Có thay đổi chưa lưu.</span>}
+            {saved && !anyDirty && <span className="text-sm font-semibold text-emerald-700">Đã lưu. Áp dụng cho đơn ký từ bây giờ.</span>}
+            <Button type="submit" loading={saving} disabled={!anyDirty}>
+              Lưu cấu hình
+            </Button>
+          </div>
+        </div>
       )}
     </form>
+    {adding && narcotic && (
+      <NarcoticPrescriberDialog
+        candidates={narcotic.candidates}
+        onClose={() => setAdding(false)}
+        onAdd={(userIds) => {
+          edit((prev) => addPrescribers(prev, userIds));
+          setAdding(false);
+        }}
+      />
+    )}
+    {job && <NarcoticSignatureListPrintView key={job.key} prescribers={job.data} />}
+    </>
   );
 }

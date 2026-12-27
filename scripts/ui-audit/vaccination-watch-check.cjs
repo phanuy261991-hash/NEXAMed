@@ -410,7 +410,7 @@ async function setup() {
   } finally {
     await browser.close();
     await api('PATCH', '/clinic-settings', s.admin, { vaccineObservationMinutes: s.original.vaccineObservationMinutes, vaccinePostAdvice: s.original.vaccinePostAdvice }).catch((e) => console.log('CẢNH BÁO không trả được cấu hình', e.message));
-    const users = (await api('GET', '/users?pageSize=200', s.admin)).items ?? [];
+    const users = (await api('GET', '/users?limit=100&q=kiemtdt.', s.admin)).items ?? [];
     for (const u of users.filter((x) => typeof x.username === 'string' && x.username.startsWith('kiemtdt.'))) {
       if (u.isActive === false) continue;
       await api('PATCH', `/users/${u.id}`, s.admin, { isActive: false, version: u.version }).catch((e) => console.log('CẢNH BÁO không khoá được', u.username, e.message));

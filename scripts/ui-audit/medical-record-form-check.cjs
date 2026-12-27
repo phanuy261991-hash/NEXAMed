@@ -195,7 +195,7 @@ const dayAt = (days, time = '08:30') => `${new Date(Date.now() + days * 86_400_0
     const now = await template();
     if (now?.id && oldTemplate) await api('PATCH', `/print-templates/${now.id}`, { config: oldTemplate.config, version: now.version }).catch((e) => check('trả mẫu in về như cũ', false, e.message));
     await setSpecialties(oldSpecialties);
-    const users = (await api('GET', '/users?pageSize=200')).items.filter((x) => x.username?.startsWith('kiemba.bs.') && x.isActive);
+    const users = (await api('GET', '/users?limit=100&q=kiemba.bs.')).items.filter((x) => x.username?.startsWith('kiemba.bs.') && x.isActive);
     for (const u of users) await api('PATCH', `/users/${u.id}`, { isActive: false, version: u.version }).catch((e) => check('khoá bác sĩ tạm', false, e.message));
   }
   console.log(failed === 0 ? '\nTẤT CẢ ĐẠT' : `\n${failed} LỖI`);

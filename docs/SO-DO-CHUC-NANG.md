@@ -201,7 +201,7 @@ Trong màn khám, mục Kê đơn thuốc
 | KD-11 | Phiếu hướng dẫn dùng thuốc | In phiếu chữ lớn cho người nhà: từng thuốc uống buổi nào, bao nhiêu, mấy ngày, thuốc nào chỉ dùng khi cần. In ở màn khám sau khi ký đơn hoặc ở quầy sau khi phát thuốc | Công tắc |
 | KD-12 | Kiểm đơn theo Thông tư 26/2025 | Khoá ký khi thiếu nơi cư trú, cân nặng hoặc người đưa trẻ dưới 72 tháng, số ngày dùng, đường dùng, thời điểm dùng; khi vượt số ngày cho phép. Bổ sung ngay trong màn kê đơn | |
 | KD-13 | Đơn in đúng mẫu Bộ Y tế | Đơn thường, đơn N, đơn H theo Phụ lục I, II, III Thông tư 26/2025: tên hoạt chất kèm tên thương mại, thuốc độc xếp đầu, câu thời hạn mua thuốc. Đơn N, H in 3 liên | |
-| KD-14 | Đơn thuốc gây nghiện (đơn N) | Chia đợt điều trị tối đa 10 ngày kèm ngày được lĩnh, đặt lại ngày bắt đầu; lập cam kết của người bệnh hoặc người đại diện, in 2 bản, đính kèm bản đã ký; thiếu điều kiện thì khoá ký | Màn bật đơn N và khai người được kê chưa có, đang làm |
+| KD-14 | Đơn thuốc gây nghiện (đơn N) | Chia đợt điều trị tối đa 10 ngày kèm ngày được lĩnh, đặt lại ngày bắt đầu; lập cam kết của người bệnh hoặc người đại diện, in 2 bản, đính kèm bản đã ký; thiếu điều kiện thì khoá ký. Khai người được kê và in danh sách chữ ký mẫu ở Cấu hình hệ thống › Loại đơn thuốc | Công tắc |
 
 ### CL. Cận lâm sàng
 
@@ -404,6 +404,7 @@ Vị trí: Quản trị › Cấu hình hệ thống. Mỗi phòng khám tự ch
 | Cảnh báo tương tác thuốc / chặn ký | Bật / Tắt | KD-06 |
 | Kiểm soát liều / chặn ký | Bật / Tắt | KD-07 |
 | Phiếu hướng dẫn dùng thuốc | Bật | KD-11 |
+| Được kê đơn “N” | Tắt, tự bật nếu trước đó đã kê thuốc gây nghiện | KD-14 |
 | Làm cận lâm sàng trước khi thu tiền | Tắt | CL-01 |
 | Bắt buộc quét đủ ống khi lấy mẫu | Tắt | CL-03 |
 | Dùng đối tác xét nghiệm | Tắt | CL-08, NC-05 |

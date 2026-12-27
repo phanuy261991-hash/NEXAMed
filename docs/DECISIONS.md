@@ -467,6 +467,7 @@ Bảng đối chiếu, kế hoạch 4 đợt: `docs/product/prescription-tt26-pl
 - **Cam kết bất biến khi đơn đã ký**, trừ bản chụp đính kèm. Đơn đã ký mà chưa có cam kết (ký trước khi có chức năng, hoặc sắp thêm thuốc gây nghiện khi đính chính) được lập một lần.
 - **Mã nội bộ chỉ tách tờ khi có thuốc “N” hoặc “H”**; thuốc còn lại, gồm cả cổ truyền, nằm chung tờ mang đúng mã đơn.
 - **Ngày bắt đầu đã qua thì tính lại từ ngày ký**, vì đơn nháp có thể để qua ngày.
+- **Chỉ thêm được người có quyền ký đơn** vào danh sách được kê đơn “N”. Người ngừng hoạt động vẫn hiện để quản trị bỏ ra, không in vào danh sách chữ ký mẫu. Tắt công tắc không xoá danh sách.
 
 ## 357 — Phạm vi gói Sản phụ khoa (26/12/2026, chủ dự án chốt 8 câu)
 

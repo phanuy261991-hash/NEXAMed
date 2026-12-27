@@ -1,9 +1,10 @@
-import { Body, Controller, Get, Param, Patch, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Put, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import {
   businessCodeTypeSchema,
   updateBusinessCodeTemplateRequestSchema,
   updateClinicSettingsRequestSchema,
+  updateNarcoticSettingsRequestSchema,
   updatePrescriptionKindMappingRequestSchema,
 } from '@nexamed/shared';
 import { z } from 'zod';
@@ -12,6 +13,7 @@ import { PermissionGuard } from '../../common/permission.guard';
 import { RequirePermission } from '../../common/require-permission.decorator';
 import { extractRequestMeta } from '../../common/request-meta';
 import { ClinicSettingsService } from './clinic-settings.service';
+import { NarcoticSettingsService } from './narcotic-settings.service';
 import { BusinessCodeService } from './business-code.service';
 
 @Controller('clinic-settings')
@@ -20,6 +22,7 @@ export class ClinicSettingsController {
   constructor(
     private readonly clinicSettingsService: ClinicSettingsService,
     private readonly businessCodeService: BusinessCodeService,
+    private readonly narcoticSettingsService: NarcoticSettingsService,
   ) {}
 
   @Get()
@@ -270,6 +273,21 @@ export class ClinicSettingsController {
   @RequirePermission('clinic_config', 'read')
   async prescriptionStandardReadiness(@Req() req: Request) {
     return this.businessCodeService.getPrescriptionStandardReadiness(req.user!.tenantId);
+  }
+
+  /** Cấu hình đơn “N”: công tắc và danh sách người được kê, chung cả công ty (#356). */
+  @Get('narcotic-prescription')
+  @RequirePermission('clinic_config', 'read')
+  async getNarcoticSettings(@Req() req: Request) {
+    return this.narcoticSettingsService.get(req.user!.tenantId);
+  }
+
+  @Put('narcotic-prescription')
+  @RequirePermission('clinic_config', 'update')
+  async updateNarcoticSettings(@Body() body: unknown, @Req() req: Request) {
+    const dto = updateNarcoticSettingsRequestSchema.parse(body);
+    const { userId, tenantId } = req.user!;
+    return this.narcoticSettingsService.update(tenantId, userId, dto, extractRequestMeta(req));
   }
 
   /** Bảng ánh xạ loại thuốc → loại đơn Bộ Y tế (#242, giai đoạn 2). */

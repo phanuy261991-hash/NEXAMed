@@ -2,6 +2,13 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 27/12/2026 (phần 2) — Đơn thuốc “N”, “H” theo Thông tư 26/2025, Đợt 3 lát 4
+
+- Cấu hình hệ thống › Loại đơn thuốc có công tắc "Được kê đơn “N”" (mặc định tắt) và danh sách người được kê. Chỉ thêm được người đang hoạt động có quyền ký đơn; có hiệu lực ngay sau khi lưu, có ghi nhật ký.
+- In danh sách chữ ký mẫu của người kê đơn thuốc gây nghiện.
+- Cùng trang có bảng số liên khi in và bảng phân loại thuốc vào đơn; một nút "Lưu cấu hình" cho cả trang.
+- Script kiểm giao diện không khoá được tài khoản bác sĩ thử: gọi `/users?pageSize=200` trong khi API nhận `limit`, nên chỉ thấy 20 người đầu. Đã sửa 12 script, tìm theo tên bằng `q`.
+
 ## 27/12/2026 — Đơn thuốc “N”, “H” theo Thông tư 26/2025, Đợt 3 lát 3
 
 - Màn kê đơn có bảng đợt điều trị của đơn “N” (từ ngày, đến ngày, số lượng, ngày được lĩnh) và nút đặt lại ngày bắt đầu.

@@ -13,6 +13,7 @@ import type {
   SetRoomSessionRequest,
   UpdateBackupConfigRequest,
   UpdateBusinessCodeTemplateRequest,
+  UpdateNarcoticSettingsRequest,
   UpdatePrescriptionKindMappingRequest,
   UpdateClinicProfileRequest,
   UpdateClinicSettingsRequest,
@@ -68,6 +69,8 @@ import {
   listWorkShifts,
   listBusinessCodeTemplates,
   getPrescriptionStandardReadiness,
+  getNarcoticSettings,
+  updateNarcoticSettings,
   getPrescriptionKindMapping,
   updatePrescriptionKindMapping,
   createWorkShift,
@@ -632,6 +635,21 @@ export function useUpdateWorkShiftMutation() {
 export function useBusinessCodeTemplatesQuery() {
   const { tenantId } = useAppConfig();
   return useQuery({ queryKey: queryKey(tenantId, 'clinic', 'business-code-templates'), queryFn: listBusinessCodeTemplates, staleTime: STALE_REFERENCE_MS });
+}
+
+/** Cấu hình đơn “N” (#356). Luôn tải lại khi mở vì danh sách người thêm được đổi theo tài khoản. */
+export function useNarcoticSettingsQuery() {
+  const { tenantId } = useAppConfig();
+  return useQuery({ queryKey: queryKey(tenantId, 'clinic', 'narcotic-settings'), queryFn: getNarcoticSettings });
+}
+
+export function useUpdateNarcoticSettingsMutation() {
+  const { tenantId } = useAppConfig();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: UpdateNarcoticSettingsRequest) => updateNarcoticSettings(body),
+    onSuccess: (data) => queryClient.setQueryData(queryKey(tenantId, 'clinic', 'narcotic-settings'), data),
+  });
 }
 
 /** Bảng ánh xạ loại thuốc → loại đơn (#242, giai đoạn 2) — trang "Loại đơn thuốc". */
