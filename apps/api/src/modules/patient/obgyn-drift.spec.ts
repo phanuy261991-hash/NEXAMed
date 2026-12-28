@@ -1,0 +1,50 @@
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { beforeAll, describe, expect, it } from 'vitest';
+import * as shared from '@nexamed/shared';
+
+/**
+ * `apps/web` chỉ import KIỂU từ `@nexamed/shared` nên khai lại nhãn, khoảng, phép tính và nét vẽ của gói Sản phụ khoa (#360). Test này nạp thẳng hai tệp thuần của web và so
+ * GIÁ TRỊ lẫn KẾT QUẢ hàm, nên sửa một bên mà quên bên kia thì đỏ.
+ */
+const webFeature = (file: string) => import(/* @vite-ignore */ pathToFileURL(resolve(__dirname, '../../../../web/src/features', file)).href) as Promise<Record<string, unknown>>;
+
+describe('gói Sản phụ khoa: web khớp shared', () => {
+  let history: Record<string, unknown>;
+  let exam: Record<string, unknown>;
+  beforeAll(async () => {
+    history = await webFeature('obgyn-history/obgyn-history-view.ts');
+    exam = await webFeature('gynecological-exam/exam-view.ts');
+  });
+
+  it('nhãn, khoảng, danh sách và nét vẽ', () => {
+    for (const key of ['RESTRICTED_INFO_NOTICE', 'RESTRICTED_INFO_ENTITY', 'MENSTRUAL_FLOW_LABELS', 'DYSMENORRHEA_LABELS', 'CONTRACEPTION_LABELS', 'PREGNANCY_OUTCOME_LABELS', 'ABORTION_METHOD_LABELS', 'OBGYN_HISTORY_LIMITS'] as const) {
+      expect(history[key], key).toEqual(shared[key]);
+    }
+    for (const key of ['EXAM_ORGANS', 'EXAM_ORGAN_LABELS', 'EXAM_FINDING_STATUSES', 'EXAM_FINDING_STATUS_LABELS', 'DISCHARGE_OPTIONS', 'DISCHARGE_LABELS', 'EXAM_MARK_KINDS', 'EXAM_MARK_KIND_LABELS', 'EXAM_LIMITS', 'DIAGRAM_SHAPES'] as const) {
+      expect(exam[key], key).toEqual(shared[key]);
+    }
+  });
+
+  it('PARA và câu tóm tắt từng lần mang thai', () => {
+    const base: shared.Pregnancy = { id: 'x', year: 2021, outcome: 'TERM', gestationalWeeks: 39, deliveryMethod: 'NORMAL', deliveryMethodName: 'Sinh thường', abortionMethod: null, infantCount: 2, infantWeightGram: 3100, livingCount: 1, note: 'Băng huyết', restricted: false };
+    const rows: shared.Pregnancy[] = [base, { ...base, livingCount: 0 }, { ...base, outcome: 'ABORTION', abortionMethod: 'MEDICAL', deliveryMethodName: null, infantCount: null, infantWeightGram: null, livingCount: null, note: null }, { ...base, outcome: 'ECTOPIC', gestationalWeeks: null, deliveryMethodName: null, infantCount: null, livingCount: null, infantWeightGram: null }];
+    const web = history as unknown as Pick<typeof shared, 'computePara' | 'formatPara' | 'pregnancySummary' | 'cycleSummary'>;
+    expect(web.formatPara(web.computePara(rows))).toBe(shared.formatPara(shared.computePara(rows)));
+    expect(rows.map(web.pregnancySummary)).toEqual(rows.map(shared.pregnancySummary));
+    for (const c of [[28, 30, 5], [28, 28, null], [null, 30, 4], [null, null, 3], [null, null, null]] as const) {
+      const cycle = { cycleMinDays: c[0], cycleMaxDays: c[1], periodDays: c[2] };
+      expect(web.cycleSummary(cycle)).toBe(shared.cycleSummary(cycle));
+    }
+  });
+
+  it('vị trí đánh dấu trên cả mặt hình và câu kết quả khám', () => {
+    const web = exam as unknown as Pick<typeof shared, 'examMarkPosition' | 'findingSummary' | 'dischargeSummary'>;
+    for (const diagram of shared.EXAM_DIAGRAMS) {
+      const { width, height } = shared.DIAGRAM_SHAPES[diagram];
+      for (let x = 0; x <= width; x += 10) for (let y = 0; y <= height; y += 10) expect(web.examMarkPosition({ diagram, x, y })).toBe(shared.examMarkPosition({ diagram, x, y }));
+    }
+    for (const status of [null, ...shared.EXAM_FINDING_STATUSES]) for (const note of ['', 'Ấn đau']) expect(web.findingSummary({ status, note })).toBe(shared.findingSummary({ status, note }));
+    for (const amount of [null, ...shared.DISCHARGE_OPTIONS.amount]) expect(web.dischargeSummary({ amount, color: 'Vàng', texture: null, odor: 'Hôi' })).toBe(shared.dischargeSummary({ amount, color: 'Vàng', texture: null, odor: 'Hôi' }));
+  });
+});

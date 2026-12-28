@@ -158,6 +158,9 @@ model Tenant {
   insuranceCards              InsuranceCard[]
   patientBirthHistories       PatientBirthHistory[]
   careEpisodes                CareEpisode[]
+  patientObgynHistories       PatientObgynHistory[]
+  patientPregnancies          PatientPregnancy[]
+  gynecologicalExams          EncounterGynecologicalExam[]
   tenantModules               TenantModule[]
   drugInteractions            DrugInteraction[]
   vaccines                    Vaccine[]
@@ -1470,6 +1473,7 @@ model Patient {
   birthHistories      PatientBirthHistory[]
   // Hồ sơ quản lý dài hạn (gói Sản phụ khoa S0, #359) — dùng chung cả công ty.
   careEpisodes        CareEpisode[]
+  obgynHistories      PatientObgynHistory[]
   // Thuốc đang dùng ngoài phòng khám (#338) — nhập tay, dùng chung cả công ty.
   externalMedications PatientExternalMedication[]
   documents           PatientDocument[]
@@ -1737,6 +1741,7 @@ model Encounter {
   diagnoses               Diagnosis[]
   clinicalNotes           ClinicalNote[]
   treatmentPlans          EncounterTreatmentPlan[]
+  gynecologicalExams      EncounterGynecologicalExam[]
   followUpReminders       FollowUpReminder[]
   prescriptions           Prescription[]
   // Liên thông đơn thuốc quốc gia GĐ3 (#242): ô bổ sung 8b theo (lượt khám, loại đơn) + hàng chờ gửi đơn.
@@ -5018,6 +5023,115 @@ model CareEpisode {
   @@unique([tenantId, id])
   @@unique([tenantId, patientId, id])
   @@map("care_episode")
+}
+
+// Tiền sử sản phụ khoa (gói Sản phụ khoa S1, #360) — 1–1 theo bệnh nhân, chung cả công ty. Các lần mang thai ở `patient_pregnancy`.
+// Mỗi bệnh nhân tối đa một dòng chưa xoá (partial unique index raw SQL).
+model PatientObgynHistory {
+  id                     String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId               String    @map("tenant_id") @db.Uuid
+  patientId              String    @map("patient_id") @db.Uuid
+  menarcheAge            Int?      @map("menarche_age") @db.SmallInt
+  cycleMinDays           Int?      @map("cycle_min_days") @db.SmallInt
+  cycleMaxDays           Int?      @map("cycle_max_days") @db.SmallInt
+  periodDays             Int?      @map("period_days") @db.SmallInt
+  flow                   String?
+  dysmenorrhea           String?
+  lastPeriodOn           DateTime? @map("last_period_on") @db.Date
+  lastPeriodUnknown      Boolean   @default(false) @map("last_period_unknown")
+  menopausal             Boolean   @default(false)
+  menopauseAge           Int?      @map("menopause_age") @db.SmallInt
+  contraceptionCurrent   String?   @map("contraception_current")
+  contraceptionPast      String?   @map("contraception_past")
+  surgeries              String?
+  gynecologicalDiseases  String?   @map("gynecological_diseases")
+  // Bốn số PARA gõ tay, chỉ dùng khi chưa ghi lần mang thai nào (đủ 4 số hoặc không số nào).
+  paraTerm               Int?      @map("para_term") @db.SmallInt
+  paraPreterm            Int?      @map("para_preterm") @db.SmallInt
+  paraAbortion           Int?      @map("para_abortion") @db.SmallInt
+  paraLiving             Int?      @map("para_living") @db.SmallInt
+  // Bệnh lây qua đường tình dục, HIV: luôn là thông tin hạn chế.
+  restrictedNote         String?   @map("restricted_note")
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant      Tenant             @relation(fields: [tenantId], references: [id])
+  patient     Patient            @relation(fields: [tenantId, patientId], references: [tenantId, id])
+  pregnancies PatientPregnancy[]
+
+  @@unique([tenantId, id])
+  @@map("patient_obgyn_history")
+}
+
+// Một lần mang thai trong tiền sử (S1, #360). Bám dòng tiền sử nên đi theo khi gộp hồ sơ. Phá thai luôn là thông tin hạn chế (CHECK).
+model PatientPregnancy {
+  id               String  @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId         String  @map("tenant_id") @db.Uuid
+  historyId        String  @map("history_id") @db.Uuid
+  year             Int     @db.SmallInt
+  outcome          String
+  gestationalWeeks Int?    @map("gestational_weeks") @db.SmallInt
+  // Mã danh mục "Cách sinh" (reference_catalog BIRTH_DELIVERY_METHOD).
+  deliveryMethod   String? @map("delivery_method")
+  abortionMethod   String? @map("abortion_method")
+  infantCount      Int?    @map("infant_count") @db.SmallInt
+  infantWeightGram Int?    @map("infant_weight_gram")
+  livingCount      Int?    @map("living_count") @db.SmallInt
+  note             String?
+  restricted       Boolean @default(false)
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant  Tenant              @relation(fields: [tenantId], references: [id])
+  history PatientObgynHistory @relation(fields: [tenantId, historyId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@index([tenantId, historyId])
+  @@map("patient_pregnancy")
+}
+
+// Phiếu khám phụ khoa của một lượt khám (S1, #360) — cùng khuôn encounter_treatment_plan: một dòng hiệu lực mỗi lượt, "Hoàn tất khám" ký, sửa sau đó là bản đính chính.
+// `content` kiểm bằng gynecologicalExamContentSchema (packages/shared). Theo chi nhánh của lượt khám.
+model EncounterGynecologicalExam {
+  id              String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId        String    @map("tenant_id") @db.Uuid
+  encounterId     String    @map("encounter_id") @db.Uuid
+  content         Json
+  signedAt        DateTime? @map("signed_at") @db.Timestamptz(6)
+  signedBy        String?   @map("signed_by") @db.Uuid
+  supersedesId    String?   @map("supersedes_id") @db.Uuid
+  amendmentReason String?   @map("amendment_reason")
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant       Tenant                       @relation(fields: [tenantId], references: [id])
+  encounter    Encounter                    @relation(fields: [tenantId, encounterId], references: [tenantId, id])
+  supersedes   EncounterGynecologicalExam?  @relation("GynecologicalExamAmendment", fields: [tenantId, supersedesId], references: [tenantId, id])
+  supersededBy EncounterGynecologicalExam[] @relation("GynecologicalExamAmendment")
+
+  @@unique([tenantId, id])
+  @@map("encounter_gynecological_exam")
 }
 
 // "Gói chức năng bổ sung" theo CÔNG TY (#341, N4 Tiêm chủng) — một dòng cho mỗi mô-đun đang bật/tắt. Công ty chưa có dòng = mọi gói bổ sung tắt.

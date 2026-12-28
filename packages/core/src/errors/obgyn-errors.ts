@@ -1,0 +1,19 @@
+import { DomainError } from './domain-error';
+
+/** Tiền sử sản phụ khoa hoặc phiếu khám phụ khoa có giá trị không hợp lệ so với người bệnh (giới tính, ngày sinh, hôm nay) hoặc để trống (gói Sản phụ khoa S1, #360). 400. */
+export class ObgynInvalidError extends DomainError {
+  readonly code = 'OBGYN_INVALID';
+
+  constructor(message: string) {
+    super(message);
+  }
+}
+
+/** Lượt khám không phải loại Sản phụ khoa hoặc người bệnh không phải nữ nên không có phiếu khám phụ khoa. 409. */
+export class GynecologicalExamNotApplicableError extends DomainError {
+  readonly code = 'GYNECOLOGICAL_EXAM_NOT_APPLICABLE';
+
+  constructor() {
+    super('Phiếu khám phụ khoa chỉ có ở lượt khám Sản phụ khoa của người bệnh nữ.');
+  }
+}

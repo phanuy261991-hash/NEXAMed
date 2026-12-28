@@ -10,6 +10,7 @@ import { PatientAllergenRepository } from './patient-allergen.repository';
 import { PatientConditionRepository } from './patient-condition.repository';
 import { PatientFamilyHistoryRepository, type FamilyHistoryRowInput } from './patient-family-history.repository';
 import { PatientBirthHistoryRepository } from './patient-birth-history.repository';
+import { PatientObgynHistoryRepository } from './patient-obgyn-history.repository';
 import { PatientImmunizationProfileRepository } from './patient-immunization-profile.repository';
 import { PatientInsuranceCardRepository } from './patient-insurance-card.repository';
 import { EncounterRepository } from '../encounter/encounter.repository';
@@ -39,6 +40,7 @@ export class PatientMergeService {
     private readonly patientFamilyHistoryRepository: PatientFamilyHistoryRepository,
     private readonly insuranceCardRepository: PatientInsuranceCardRepository,
     private readonly birthHistoryRepository: PatientBirthHistoryRepository,
+    private readonly obgynHistoryRepository: PatientObgynHistoryRepository,
     private readonly immunizationProfileRepository: PatientImmunizationProfileRepository,
     private readonly encounterRepository: EncounterRepository,
     private readonly careEpisodeRepository: CareEpisodeRepository,
@@ -107,6 +109,9 @@ export class PatientMergeService {
       // Tiền sử sinh (gói Nhi N1, #330) — mỗi bệnh nhân một dòng: chuyển sang hồ sơ đích CHỈ khi đích chưa có (đã có thì giữ của đích, bản nguồn vẫn nằm ở hồ sơ nguồn).
       const movedBirthHistory = await this.birthHistoryRepository.moveIfTargetEmpty(tx, tenantId, dto.sourceId, dto.targetId, actorId);
 
+      // Tiền sử sản phụ khoa (#360) — cùng luật: đích đã có thì giữ của đích.
+      const movedObgynHistory = await this.obgynHistoryRepository.moveIfTargetEmpty(tx, tenantId, dto.sourceId, dto.targetId, actorId);
+
       // Thông tin tiêm chủng quốc gia (#353) — cùng luật với tiền sử sinh: đích đã có thì giữ của đích.
       const movedImmunizationProfile = await this.immunizationProfileRepository.moveIfTargetEmpty(tx, tenantId, dto.sourceId, dto.targetId, actorId);
 
@@ -140,6 +145,7 @@ export class PatientMergeService {
           movedInsuranceCardCount,
           movedDocumentCount,
           movedBirthHistory,
+          movedObgynHistory,
           movedImmunizationProfile,
           movedExternalMedicationCount,
         },

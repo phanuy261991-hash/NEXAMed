@@ -23,12 +23,14 @@ export interface SpecialtyCapabilities {
   childReports: boolean;
   /** Hồ sơ thai kỳ: mở được từ màn khám, lượt mới tự gắn vào hồ sơ đang mở. */
   pregnancyEpisode: boolean;
+  /** Tiền sử sản phụ khoa (ghi, sửa) và phiếu khám phụ khoa của lượt khám. Chi nhánh không có thì chỉ ĐỌC tiền sử đã có. */
+  obgynRecords: boolean;
 }
 
 export const SPECIALTY_CAPABILITIES: Record<SpecialtyId, SpecialtyCapabilities> = {
-  general: { headCircumference: false, birthHistory: false, weightStepGram: 100, growthChart: false, childReports: false, pregnancyEpisode: false },
-  pediatric: { headCircumference: true, birthHistory: true, weightStepGram: 10, growthChart: true, childReports: true, pregnancyEpisode: false },
-  obstetric: { headCircumference: false, birthHistory: false, weightStepGram: 100, growthChart: false, childReports: false, pregnancyEpisode: true },
+  general: { headCircumference: false, birthHistory: false, weightStepGram: 100, growthChart: false, childReports: false, pregnancyEpisode: false, obgynRecords: false },
+  pediatric: { headCircumference: true, birthHistory: true, weightStepGram: 10, growthChart: true, childReports: true, pregnancyEpisode: false, obgynRecords: false },
+  obstetric: { headCircumference: false, birthHistory: false, weightStepGram: 100, growthChart: false, childReports: false, pregnancyEpisode: true, obgynRecords: true },
 };
 
 /** Từ mốc tuổi này (năm, không gồm) trở lên ô Vòng đầu bị ẩn. */
@@ -45,6 +47,7 @@ export function capabilitiesOf(enabled: readonly string[]): SpecialtyCapabilitie
     result.growthChart ||= caps.growthChart;
     result.childReports ||= caps.childReports;
     result.pregnancyEpisode ||= caps.pregnancyEpisode;
+    result.obgynRecords ||= caps.obgynRecords;
     result.weightStepGram = Math.min(result.weightStepGram, caps.weightStepGram);
   }
   return result;

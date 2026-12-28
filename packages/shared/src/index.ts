@@ -9,6 +9,8 @@ export * from './patient';
 export * from './insurance-card';
 export * from './patient-birth-history';
 export * from './care-episode';
+export * from './obgyn-history';
+export * from './gynecological-exam';
 export * from './patient-external-medication';
 export * from './patient-document';
 export * from './appointment';

@@ -7,7 +7,10 @@ import { useHasPermission } from '../auth/usePermission';
 import { PrescriptionItemsTable } from '../encounter/PrescriptionPanel';
 import { ParaclinicalResultViewDialog } from '../paraclinical-result/ParaclinicalResultViewDialog';
 import type { ParaclinicalGroup } from '../paraclinical-result/paraclinical-group';
+import { GynecologicalExamContentView } from '../gynecological-exam/GynecologicalExamBlock';
+import { ObgynHistoryContent } from '../obgyn-history/ObgynHistoryCard';
 import type { ChildHistory } from './child-history';
+import type { ObgynRecord } from './obgyn-record';
 import type { MedicalRecordView, ParaclinicalResult } from './medical-record-model';
 
 const NOT_RECORDED = '— chưa ghi —';
@@ -203,6 +206,7 @@ export function MedicalRecordSheet({
   view,
   patientId,
   childHistory,
+  obgyn,
   paraclinical,
   onRetryParaclinical,
 }: {
@@ -210,6 +214,7 @@ export function MedicalRecordSheet({
   /** Mã bệnh nhân — để hộp xem phiếu kết quả đọc được kết quả của lượt khám ở chi nhánh khác (kết quả đi theo người bệnh, #234). */
   patientId: string;
   childHistory: ChildHistory;
+  obgyn: ObgynRecord;
   paraclinical: { state: 'loading' } | { state: 'error' } | { state: 'ready' };
   onRetryParaclinical: () => void;
 }) {
@@ -270,6 +275,13 @@ export function MedicalRecordSheet({
               )}
             </div>
             <ChildHistoryBlock history={childHistory} />
+            {obgyn.errorMessage && <ErrorBanner message={obgyn.errorMessage} onRetry={obgyn.retry} />}
+            {obgyn.history && (
+              <div>
+                <SubLabel>Tiền sử sản phụ khoa</SubLabel>
+                <ObgynHistoryContent item={obgyn.history} wide />
+              </div>
+            )}
             <div>
               <SubLabel>Gia đình</SubLabel>
               {view.familyHistory.length > 0 ? (
@@ -319,7 +331,13 @@ export function MedicalRecordSheet({
           </div>
           <div>
             <SubLabel>2. Các bộ phận</SubLabel>
-            <Prose text={view.regionalExam} />
+            {(view.regionalExam !== '' || obgyn.exam === null) && <Prose text={view.regionalExam} />}
+            {obgyn.exam && (
+              <div className="mt-2">
+                <SubLabel>Khám phụ khoa</SubLabel>
+                <GynecologicalExamContentView content={obgyn.exam} />
+              </div>
+            )}
           </div>
           <div>
             <SubLabel>3. Tóm tắt kết quả cận lâm sàng</SubLabel>

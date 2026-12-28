@@ -3,7 +3,9 @@
  * rồi đơn thuốc. "In bộ hồ sơ" một lượt khám và "Xuất toàn bộ bệnh án" dùng CHUNG hàm này. Hàm thuần: `apps/api` đưa chuỗi HTML qua `PdfRendererPort`, nên HTML tự chứa toàn bộ CSS.
  */
 
-import { escapeHtml, formatDateTime } from './medical-record-html-utils';
+import { escapeHtml, formatDate, formatDateTime, vnDateParts } from './medical-record-html-utils';
+import type { ExamMark } from '@nexamed/shared';
+import { renderGynecologicalExamSheet } from './gynecological-exam-sheet';
 import { MS15_CSS, MS15_FIT_SCRIPT, type MedicalRecordBirthHistory, type MedicalRecordFormOptions, type MedicalRecordVaccineCount } from './render-ms15-form-html';
 import { renderRecordFormPages } from './record-form';
 
@@ -232,6 +234,8 @@ export interface EncounterMedicalRecordDocument {
     /** Tiền sử sinh + số mũi đã tiêm tới ngày khám — chỉ in khi bệnh nhân dưới 16 tuổi lúc khám. */
     birthHistory?: MedicalRecordBirthHistory | null;
     vaccineCounts?: MedicalRecordVaccineCount[];
+    /** Tiền sử sản phụ khoa đã ghép thành câu, đã bỏ phần người in không được xem (#360) — chỉ có ở lượt loại Sản phụ khoa. */
+    obgynHistoryText?: string;
   };
   record: {
     /** "Số lưu trữ" (#269, mẫu MS 15/BV-01); `null` với lượt khám hoàn tất trước khi có tính năng. */
@@ -251,6 +255,8 @@ export interface EncounterMedicalRecordDocument {
   vitalSigns: MedicalRecordVitalSigns | null;
   diagnoses: MedicalRecordDiagnosis[];
   notes: { reason: string; illness: string; preliminaryDiagnosis: string; generalExam: string; regionalExam: string; summary: string; prognosis: string; advice: string };
+  /** Phiếu khám phụ khoa (#360): câu nối vào IV.2 và vị trí đánh dấu in ở trang hình kèm theo. */
+  gynecologicalExam?: { text: string; marks: ExamMark[] } | null;
   /** Hướng điều trị + nội dung điều trị + hẹn tái khám (lời dặn nằm ở `notes.advice`, in ở mục X). */
   treatment?: MedicalRecordTreatment;
   paraclinicalResults: MedicalRecordParaclinicalResult[];
@@ -303,7 +309,20 @@ function renderVisit(doc: EncounterMedicalRecordDocument, options: MedicalRecord
   </section>`
       : '';
 
-  const attached = `${clsSheets}${prescriptionSheet}`;
+  const examDiagrams = renderGynecologicalExamSheet(doc.gynecologicalExam?.marks ?? []);
+  const examDay = vnDateParts(doc.record.checkedInAt);
+  const examSheet = examDiagrams
+    ? `<section class="attached">
+    ${clinicHeader}
+    <div class="doc-title">Hình vẽ khám phụ khoa</div>
+    <p class="meta" style="text-align:center">${patientLine}</p>
+    <p class="meta" style="text-align:center">Sinh ngày ${doc.patient.dob.split('-').reverse().join('/')} · Khám ngày ${formatDate(doc.record.checkedInAt)}</p>
+    ${examDiagrams}
+    <div style="width:260px;margin:28px 0 0 auto;text-align:center;break-inside:avoid"><i>Ngày ${examDay.day} tháng ${examDay.month} năm ${examDay.year}</i><br><b>Bác sĩ khám bệnh</b><div style="height:64px"></div>${escapeHtml(doc.record.doctorName ?? '')}</div>
+  </section>`
+    : '';
+
+  const attached = `${examSheet}${clsSheets}${prescriptionSheet}`;
   const attachedFooter = `${options.footerNote?.trim() ? `<p class="footer-note">${escapeHtml(options.footerNote.trim())}</p>` : ''}<div class="footer">Xuất lúc ${formatDateTime(doc.generatedAt)} · Lý do xuất: ${escapeHtml(doc.reason)}</div>`;
 
   return `<div class="visit">

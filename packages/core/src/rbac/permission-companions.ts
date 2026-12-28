@@ -42,6 +42,9 @@ export const PERMISSION_COMPANIONS: Readonly<Record<string, readonly string[]>> 
   'patient_birth_history.update': ['patient_birth_history.read', 'reference_catalog.read'],
   // Hồ sơ thai kỳ (#359): mở, đóng, gắn lượt khám chỉ có ích khi xem được.
   'care_episode.manage': ['care_episode.read'],
+  // Tiền sử, phiếu khám sản phụ khoa (#360): ghi chỉ có ích khi xem được; hộp Thêm lần mang thai chọn "Cách sinh" từ danh mục.
+  'patient_obgyn_history.update': ['patient_obgyn_history.read', 'reference_catalog.read'],
+  'gynecological_exam.update': ['gynecological_exam.read'],
   // Thuốc bệnh nhân đang dùng (#338): thêm/ngừng chỉ có ích khi xem được danh sách.
   'patient_external_medication.manage': ['patient_external_medication.read'],
   'patient_document.upload': ['patient_document.read'],

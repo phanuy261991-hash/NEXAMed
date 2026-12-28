@@ -23,7 +23,7 @@ export interface SpecialtyOption {
 export const SPECIALTY_OPTIONS: readonly SpecialtyOption[] = [
   { id: 'general', label: 'Đa khoa', description: 'Khám tổng quát cho mọi lứa tuổi, giữ nguyên như hiện nay.' },
   { id: 'pediatric', label: 'Nhi khoa', description: 'Thêm vòng đầu, tiền sử sinh và tuổi theo tháng cho trẻ nhỏ.' },
-  { id: 'obstetric', label: 'Sản phụ khoa', description: 'Thêm hồ sơ thai kỳ.' },
+  { id: 'obstetric', label: 'Sản phụ khoa', description: 'Thêm hồ sơ thai kỳ, tiền sử sản phụ khoa và phiếu khám phụ khoa.' },
 ];
 
 /** Danh sách loại phòng khám của chi nhánh: 1 phần tử trở lên, không trùng. */
@@ -73,12 +73,14 @@ export interface SpecialtyCapabilities {
   childReports: boolean;
   /** Mở hồ sơ thai kỳ; lượt khám loại này tự gắn vào hồ sơ đang mở. */
   pregnancyEpisode: boolean;
+  /** Tiền sử sản phụ khoa (ghi, sửa) và phiếu khám phụ khoa của lượt khám. Chi nhánh không có thì chỉ ĐỌC tiền sử đã có. */
+  obgynRecords: boolean;
 }
 
 const SPECIALTY_CAPABILITIES: Record<SpecialtyId, SpecialtyCapabilities> = {
-  general: { headCircumference: false, birthHistory: false, weightStepGram: 100, growthChart: false, childReports: false, pregnancyEpisode: false },
-  pediatric: { headCircumference: true, birthHistory: true, weightStepGram: 10, growthChart: true, childReports: true, pregnancyEpisode: false },
-  obstetric: { headCircumference: false, birthHistory: false, weightStepGram: 100, growthChart: false, childReports: false, pregnancyEpisode: true },
+  general: { headCircumference: false, birthHistory: false, weightStepGram: 100, growthChart: false, childReports: false, pregnancyEpisode: false, obgynRecords: false },
+  pediatric: { headCircumference: true, birthHistory: true, weightStepGram: 10, growthChart: true, childReports: true, pregnancyEpisode: false, obgynRecords: false },
+  obstetric: { headCircumference: false, birthHistory: false, weightStepGram: 100, growthChart: false, childReports: false, pregnancyEpisode: true, obgynRecords: true },
 };
 
 /** Tuổi tối đa (năm, không gồm) còn nhập vòng đầu ở loại Nhi — từ mốc này trở lên ô bị ẩn. */
@@ -96,6 +98,7 @@ export function specialtyCapabilities(enabled: readonly string[]): SpecialtyCapa
     result.growthChart ||= caps.growthChart;
     result.childReports ||= caps.childReports;
     result.pregnancyEpisode ||= caps.pregnancyEpisode;
+    result.obgynRecords ||= caps.obgynRecords;
     result.weightStepGram = Math.min(result.weightStepGram, caps.weightStepGram);
   }
   return result;

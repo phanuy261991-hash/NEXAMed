@@ -512,3 +512,16 @@ Mockup đã duyệt: https://claude.ai/artifact/S6A9QaJ4jQFS6MmDT9s1y8. Kế ho�
 - **Quyền**: `care_episode.read`, `care_episode.manage` cho bác sĩ và quản trị. Người chỉ xem được hồ sơ bệnh nhân thấy nhãn "Đang có hồ sơ thai kỳ", không thấy tên, ghi chú hay lượt khám.
 - **Mẫu bệnh án in chọn theo chuyên khoa của lượt**, mã mẫu lưu lúc Hoàn tất khám nên in lại vẫn đúng mẫu cũ. Hiện cả ba loại dùng 15/BV-01. Bảng chọn ở `packages/core/src/medical-record/record-form.ts`.
 - Gộp hồ sơ bệnh nhân: hồ sơ dài hạn đi theo; hai bên cùng đang mở thì bên nguồn tự đóng kèm ghi chú.
+
+## 360 — Gói Sản phụ khoa S1: tiền sử, phiếu khám phụ khoa, thông tin hạn chế (28/12/2026, chủ dự án chốt 8 câu)
+
+Mockup đã duyệt: https://claude.ai/artifact/QsqF5nSSJfpL1dWzsFBdq7. Kế hoạch: `docs/product/obgyn-pack-plan.md`.
+
+- **Tiền sử sản phụ khoa dùng chung cả công ty**, đi theo người bệnh; ghi được ở chi nhánh có loại Sản phụ khoa. PARA tự tính từ các lần mang thai; chưa ghi lần nào thì gõ tay 4 số.
+- **Phiếu khám phụ khoa theo lượt khám**, không bắt buộc, chỉ có ở lượt Sản phụ khoa của người bệnh nữ. Ký cùng lúc Hoàn tất khám; sau đó sửa qua Đính chính có lý do. Bác sĩ chỉ ghi phiếu của lượt mình khám.
+- **Thông tin hạn chế** gồm lần mang thai được đánh dấu (phá thai luôn bị đánh dấu, không bỏ được) và ghi chú bệnh lây qua đường tình dục, HIV. Người xem được: bác sĩ có lượt khám với người bệnh, kể cả lượt cũ; người có quyền "Xem thông tin hạn chế"; người đang mở khẩn. Quyền này **không cấp sẵn cho vai trò nào**, kể cả Quản trị.
+- **Không xem được thì che cả PARA**, vì số thứ ba cộng cả phá thai. Máy chủ bỏ phần hạn chế khỏi dữ liệu trả về và chỉ báo là có, không trông vào giao diện để che.
+- **Điều dưỡng ghi được mục hạn chế nhưng lưu xong không xem lại được**; ghi chú mới nối thêm vào ghi chú cũ, không ghi đè cái mình không thấy.
+- **In bệnh án theo quyền người in**: không có quyền thì bỏ phần hạn chế và ghi "Có thông tin hạn chế". Đang mở khẩn thì in đủ, có nhật ký. Tiền sử vào mục III.2, kết quả khám vào mục IV.2 của mẫu 15/BV-01, hình vẽ in trang kèm.
+- Gộp hồ sơ bệnh nhân: tiền sử chuyển sang hồ sơ đích khi bên đó chưa có; đã có thì giữ của đích.
+- **Chưa làm, đã chốt làm sau S1**: che mã bệnh nhạy cảm trong chẩn đoán. Tới lúc đó, chẩn đoán HIV, giang mai, phá thai vẫn hiện như mã khác.

@@ -18,6 +18,7 @@ import { patientDetailToFormValues, buildHistoryUpdatePayload, calculateAgeYears
 import { PatientProfileHeader } from './PatientProfileHeader';
 import { PatientClinicalKpiRow } from './PatientClinicalKpiRow';
 import { PatientAdministrativeInfoCard } from './PatientAdministrativeInfoCard';
+import { ObgynHistoryCard } from '../obgyn-history/ObgynHistoryCard';
 import { BirthHistoryProfileCard } from '../birth-history/BirthHistoryCard';
 import { ImmunizationProfileCard } from '../vaccination-interop/ImmunizationProfileCard';
 import { InsuranceCardSection } from '../insurance-card/InsuranceCardSection';
@@ -214,6 +215,7 @@ export function PatientDetailPage() {
         <div className="flex flex-col gap-5">
           <PatientAdministrativeInfoCard patient={patient} onEdit={canEdit ? () => setEditing(true) : undefined} />
           <BirthHistoryProfileCard patientId={patient.id} patientName={patient.fullName} locked={merged} />
+          {patient.gender !== 'male' && <ObgynHistoryCard patient={patient} variant="profile" showEmpty locked={merged} />}
           <ImmunizationProfileCard patientId={patient.id} patientName={patient.fullName} locked={merged} />
           <InsuranceCardSection patient={patient} canEdit={canEdit} />
           <PatientVitalSection

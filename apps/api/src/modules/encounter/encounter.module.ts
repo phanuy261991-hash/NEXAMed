@@ -19,6 +19,9 @@ import { EncounterRepository } from './encounter.repository';
 import { DiagnosisRepository } from './diagnosis.repository';
 import { ClinicalNoteRepository } from './clinical-note.repository';
 import { TreatmentPlanRepository } from './treatment-plan.repository';
+import { GynecologicalExamController } from './gynecological-exam.controller';
+import { GynecologicalExamRepository } from './gynecological-exam.repository';
+import { GynecologicalExamService } from './gynecological-exam.service';
 import { NarcoticCommitmentRepository } from './narcotic-commitment.repository';
 import { NarcoticCommitmentService } from './narcotic-commitment.service';
 import { PrescriptionRepository } from './prescription.repository';
@@ -64,13 +67,15 @@ import { EncounterReaderAdapter } from '../../infrastructure/encounter/encounter
  */
 @Module({
   imports: [PatientModule, ClinicModule, BillingModule, GeoModule, PrintTemplateModule, WorkShiftAssignmentModule, ReferenceCatalogModule, PrescriptionInteropModule, DrugInteractionModule],
-  controllers: [EncounterController, CurrentMedicationController],
+  controllers: [EncounterController, CurrentMedicationController, GynecologicalExamController],
   providers: [
     EncounterService,
     EncounterRepository,
     DiagnosisRepository,
     ClinicalNoteRepository,
     TreatmentPlanRepository,
+    GynecologicalExamRepository,
+    GynecologicalExamService,
     PrescriptionRepository,
     NarcoticCommitmentRepository,
     NarcoticCommitmentService,

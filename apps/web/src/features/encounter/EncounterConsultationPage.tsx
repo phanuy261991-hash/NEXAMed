@@ -53,6 +53,8 @@ import { Kbd } from '../../shared/ui/Kbd';
 import { InfoPill } from '../../shared/ui/InfoPill';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { formatWeightKg } from '../../shared/format/weight';
+import { GynecologicalExamBlock } from '../gynecological-exam/GynecologicalExamBlock';
+import { ObgynHistoryCard } from '../obgyn-history/ObgynHistoryCard';
 import { BirthHistoryConsultCard } from '../birth-history/BirthHistoryCard';
 import { capabilitiesOf, useBranchSpecialties } from '../branch/specialty-capabilities';
 import { GrowthConsultCard } from '../growth/GrowthConsultCard';
@@ -1138,6 +1140,8 @@ export function EncounterConsultationPage() {
             <div className="scroll-hover flex-1 overflow-y-auto p-3">
               <FrameCollapseContext.Provider value={frameCollapse}>
               <div className="flex flex-col gap-3">
+                {patient.gender !== 'male' && <ObgynHistoryCard patient={patient} variant="consult" showEmpty={encounterCaps.obgynRecords} />}
+
                 <BirthHistoryConsultCard patientId={patient.id} patientName={patient.fullName} />
 
                 {encounterCaps.growthChart && calculateAgeYears(patient.dob) <= GROWTH_MAX_AGE_YEARS && <GrowthConsultCard patientId={patient.id} patientName={patient.fullName} patientCode={patient.patientCode} />}
@@ -1325,6 +1329,10 @@ export function EncounterConsultationPage() {
                     />
                   </div>
                 </div>
+
+                {encounterCaps.obgynRecords && !isCancelled && (
+                  <GynecologicalExamBlock encounterId={encounter.id} encounterNo={encounter.encounterNo} patientName={patient.fullName} mode={!isCompleted ? 'edit' : editingCompleted ? 'amend' : 'view'} />
+                )}
 
                 {/* Cùng kiểu với các ô khác của form: nhãn thường, ô tìm viền thường, không khung màu (chủ dự án chê khung xanh kèm dải hổ phách, 28/12/2026). */}
                 <div className="mt-4">

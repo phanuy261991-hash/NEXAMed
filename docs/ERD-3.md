@@ -312,3 +312,11 @@ Migration `20261230100000_care_episode`, chỉ thêm.
 - **`care_episode`** (theo người bệnh, chung cả công ty, có RLS): `kind` (CHECK, hiện chỉ `PREGNANCY`), `title`, `opened_on` DATE, `note`, `closed_on` DATE cùng `closed_by` (có cả hai hoặc không có cả hai), `close_note`, `reopen_reason`. Unique một phần: mỗi người bệnh một hồ sơ đang mở cho mỗi loại.
 - **`encounter.care_episode_id`**: khoá ngoại ba cột `(tenant_id, patient_id, care_episode_id)`, nên chỉ gắn được vào hồ sơ của chính người bệnh. `ON UPDATE CASCADE` để gộp hồ sơ bệnh nhân kéo theo lượt khám.
 - **`encounter.record_form_code`**: mã mẫu bệnh án chốt lúc hoàn tất. NULL = lượt hoàn tất trước khi có cột, in theo 15/BV-01.
+
+## Tiền sử sản phụ khoa và phiếu khám — `patient_obgyn_history`, `patient_pregnancy`, `encounter_gynecological_exam` (v2.32, #360)
+
+Migration `20261231100000_obgyn_history_exam`, chỉ thêm. Cả ba bảng có RLS.
+
+- **`patient_obgyn_history`** (theo người bệnh, chung cả công ty, mỗi người một dòng còn hiệu lực): kinh nguyệt (`menarche_age`, `cycle_min_days`, `cycle_max_days`, `period_days`, `flow`, `dysmenorrhea`, `last_period_on` DATE hoặc `last_period_unknown`, `menopausal`, `menopause_age`), tránh thai (`contraception_current`, `contraception_past`), `surgeries`, `gynecological_diseases`. `para_term`, `para_preterm`, `para_abortion`, `para_living`: PARA gõ tay, có đủ cả bốn hoặc trống cả bốn. `restricted_note`: ghi chú hạn chế, tối đa 2.000 ký tự.
+- **`patient_pregnancy`** (theo dòng tiền sử, `history_id`): `year`, `outcome` (`TERM`, `PRETERM`, `MISCARRIAGE`, `ABORTION`, `ECTOPIC`), `gestational_weeks`, `delivery_method`, `abortion_method`, `infant_count`, `infant_weight_gram`, `living_count`, `note`, `restricted`. CHECK: phá thai thì `restricted` luôn đúng; số con và cân nặng chỉ có khi sinh đủ tháng hoặc non tháng.
+- **`encounter_gynecological_exam`** (theo lượt khám, chi nhánh lấy qua `encounter`): `content` JSONB, kiểm bằng schema Zod ở `packages/shared/src/gynecological-exam.ts`; `signed_at`, `signed_by`, `supersedes_id`, `amendment_reason`. Mỗi lượt một phiếu còn hiệu lực. Trigger chặn sửa nội dung sau khi ký, chỉ còn xoá mềm khi đính chính.

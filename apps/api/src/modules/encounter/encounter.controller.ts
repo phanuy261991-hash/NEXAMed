@@ -112,7 +112,7 @@ export class EncounterController {
     const { patientId } = exportPatientMedicalRecordQuerySchema.parse(query);
     const dto = exportAllMedicalRecordsRequestSchema.parse(body);
     const { tenantId, userId } = req.user!;
-    const { pdf, patientCode, encounterCount } = await this.encounterService.exportMedicalRecordPdf(tenantId, userId, req.dataScope!, patientId, dto);
+    const { pdf, patientCode, encounterCount } = await this.encounterService.exportMedicalRecordPdf(tenantId, userId, req.dataScope!, patientId, dto, extractRequestMeta(req));
     await this.encounterService.recordMedicalRecordExportAudit(tenantId, userId, patientId, dto, encounterCount, extractRequestMeta(req));
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="benh-an-${patientCode}.pdf"`);
@@ -129,7 +129,7 @@ export class EncounterController {
   async exportEncounterMedicalRecord(@Param('id', new ParseUUIDPipe()) id: string, @Body() body: unknown, @Req() req: Request, @Res() res: Response): Promise<void> {
     const { reason } = exportPatientMedicalRecordRequestSchema.parse(body);
     const { tenantId, userId } = req.user!;
-    const { pdf, patientId, fileLabel } = await this.encounterService.exportEncounterMedicalRecordPdf(tenantId, requireBranchId(req.user!), userId, req.dataScope!, id, reason);
+    const { pdf, patientId, fileLabel } = await this.encounterService.exportEncounterMedicalRecordPdf(tenantId, requireBranchId(req.user!), userId, req.dataScope!, id, reason, extractRequestMeta(req));
     await this.encounterService.recordEncounterMedicalRecordExportAudit(tenantId, userId, id, patientId, reason, extractRequestMeta(req));
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="ho-so-benh-an-${fileLabel.replace(/[^A-Za-z0-9._-]/g, '')}.pdf"`);

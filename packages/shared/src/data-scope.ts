@@ -40,6 +40,7 @@ const NARROW_SCOPES_BY_PERMISSION: Readonly<Record<string, readonly DataScope[]>
   'diagnosis.sign': PERSONAL,
   'clinical_note.create': PERSONAL,
   'clinical_note.sign': PERSONAL,
+  'gynecological_exam.update': PERSONAL,
   'prescription.create': PERSONAL,
   'prescription.sign': PERSONAL,
   'prescription.print': PERSONAL,

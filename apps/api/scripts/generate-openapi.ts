@@ -310,6 +310,11 @@ import {
   openCareEpisodeRequestSchema,
   reopenCareEpisodeRequestSchema,
   saveBirthHistoryRequestSchema,
+  obgynHistoryResponseSchema,
+  saveObgynHistoryRequestSchema,
+  gynecologicalExamResponseSchema,
+  saveGynecologicalExamRequestSchema,
+  amendGynecologicalExamRequestSchema,
   getPatientGrowthQuerySchema,
   growthIndicatorSchema,
   growthSexSchema,
@@ -4837,6 +4842,87 @@ registry.registerPath({
     403: errorResponse('Không có quyền patient_birth_history.update'),
     404: errorResponse('Không tìm thấy hồ sơ (không tồn tại hoặc thuộc tenant khác)'),
     409: errorResponse('Chi nhánh không phải loại Nhi (SPECIALTY_NOT_ENABLED), hồ sơ đã gộp, hoặc dữ liệu đã được người khác cập nhật (CONCURRENT_MODIFICATION)'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/patients/{patientId}/obgyn-history',
+  tags: ['patient'],
+  summary: 'Tiền sử sản phụ khoa (gói Sản phụ khoa S1, #360) — chung cả công ty; phần hạn chế bị bỏ khi người gọi không được xem (hasHidden)',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ patientId: z.string().uuid() }) },
+  responses: {
+    200: jsonResponse('Thành công', envelope(obgynHistoryResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền patient_obgyn_history.read'),
+    404: errorResponse('Không tìm thấy hồ sơ (không tồn tại hoặc thuộc tenant khác)'),
+  },
+});
+
+registry.registerPath({
+  method: 'put',
+  path: '/api/v1/patients/{patientId}/obgyn-history',
+  tags: ['patient'],
+  summary: 'Ghi tiền sử sản phụ khoa (#360) — không version = tạo mới, có version = sửa; chỉ ở chi nhánh loại Sản phụ khoa',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ patientId: z.string().uuid() }), body: { content: { 'application/json': { schema: saveObgynHistoryRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Lưu thành công', envelope(obgynHistoryResponseSchema)),
+    400: errorResponse('Dữ liệu không hợp lệ (OBGYN_INVALID)'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền patient_obgyn_history.update'),
+    404: errorResponse('Không tìm thấy hồ sơ (không tồn tại hoặc thuộc tenant khác)'),
+    409: errorResponse('Chi nhánh không phải loại Sản phụ khoa (SPECIALTY_NOT_ENABLED), hồ sơ đã gộp, hoặc dữ liệu đã được người khác cập nhật (CONCURRENT_MODIFICATION)'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/encounters/{id}/gynecological-exam',
+  tags: ['encounter'],
+  summary: 'Phiếu khám phụ khoa của lượt khám (#360)',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }) },
+  responses: {
+    200: jsonResponse('Thành công', envelope(gynecologicalExamResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền gynecological_exam.read'),
+    404: errorResponse('Không tìm thấy lượt khám (không tồn tại, thuộc công ty khác, hoặc ở chi nhánh khác)'),
+  },
+});
+
+registry.registerPath({
+  method: 'put',
+  path: '/api/v1/encounters/{id}/gynecological-exam',
+  tags: ['encounter'],
+  summary: 'Ghi phiếu khám phụ khoa lúc đang khám (#360)',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }), body: { content: { 'application/json': { schema: saveGynecologicalExamRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Lưu thành công', envelope(gynecologicalExamResponseSchema)),
+    400: errorResponse('Dữ liệu không hợp lệ (OBGYN_INVALID)'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền gynecological_exam.update'),
+    404: errorResponse('Không tìm thấy lượt khám (không tồn tại, thuộc công ty khác, hoặc ở chi nhánh khác)'),
+    409: errorResponse('Lượt khám không dùng phiếu này (GYNECOLOGICAL_EXAM_NOT_APPLICABLE), chưa bắt đầu khám, đã ký, hoặc đã được người khác cập nhật'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/encounters/{id}/gynecological-exam/amend',
+  tags: ['encounter'],
+  summary: 'Đính chính phiếu khám phụ khoa sau khi hoàn tất khám (#360)',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }), body: { content: { 'application/json': { schema: amendGynecologicalExamRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Lưu thành công', envelope(gynecologicalExamResponseSchema)),
+    400: errorResponse('Dữ liệu không hợp lệ (OBGYN_INVALID)'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền gynecological_exam.update'),
+    404: errorResponse('Không tìm thấy lượt khám (không tồn tại, thuộc công ty khác, hoặc ở chi nhánh khác)'),
+    409: errorResponse('Lượt khám không dùng phiếu này (GYNECOLOGICAL_EXAM_NOT_APPLICABLE) hoặc đã được người khác cập nhật (CONCURRENT_MODIFICATION)'),
   },
 });
 

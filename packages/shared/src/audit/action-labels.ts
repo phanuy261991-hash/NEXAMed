@@ -156,6 +156,11 @@ const ACTION_LABELS: Record<string, string> = {
   'care_episode.reopened': 'Mở lại hồ sơ thai kỳ',
   'care_episode.encounters_attached': 'Gắn lượt khám vào hồ sơ thai kỳ',
   'care_episode.encounter_detached': 'Gỡ lượt khám khỏi hồ sơ thai kỳ',
+  // Tiền sử và phiếu khám sản phụ khoa (gói Sản phụ khoa S1, #360) — nhật ký chỉ ghi tên nhóm trường, không ghi giá trị
+  'patient_obgyn_history.created': 'Ghi tiền sử sản phụ khoa',
+  'patient_obgyn_history.updated': 'Sửa tiền sử sản phụ khoa',
+  'gynecological_exam.saved': 'Ghi phiếu khám phụ khoa',
+  'gynecological_exam.amended': 'Đính chính phiếu khám phụ khoa',
   // Thuốc bệnh nhân đang dùng ngoài phòng khám (#338)
   'patient_external_medication.created': 'Thêm thuốc bệnh nhân đang dùng ngoài phòng khám',
   'patient_external_medication.stopped': 'Ngừng thuốc bệnh nhân đang dùng ngoài phòng khám',

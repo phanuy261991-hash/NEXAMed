@@ -1,0 +1,28 @@
+import type { GynecologicalExamContent, ObgynHistory, PatientDetail } from '@nexamed/shared';
+import { capabilitiesOf } from '../branch/specialty-capabilities';
+import { useGynecologicalExamQuery } from '../gynecological-exam/gynecological-exam.queries';
+import { useObgynHistoryQuery } from '../obgyn-history/obgyn-history.queries';
+
+export interface ObgynRecord {
+  history: ObgynHistory | null;
+  exam: GynecologicalExamContent | null;
+  errorMessage: string | null;
+  retry: () => void;
+}
+
+/** Phần sản phụ khoa của phiếu bệnh án, chỉ với lượt loại Sản phụ khoa, cùng điều kiện với bản in (docs/DECISIONS.md #360). `specialty` chưa có (lượt chưa tải xong) thì chưa tải gì. */
+export function useObgynRecord(patient: PatientDetail, encounterId: string, specialty: string | undefined): ObgynRecord {
+  const applies = specialty !== undefined && capabilitiesOf([specialty]).obgynRecords;
+  const historyQuery = useObgynHistoryQuery(applies ? patient.id : undefined);
+  const examQuery = useGynecologicalExamQuery(encounterId, applies);
+  const failed = [historyQuery.isError ? 'tiền sử sản phụ khoa' : '', examQuery.isError ? 'phiếu khám phụ khoa' : ''].filter(Boolean);
+  return {
+    history: applies ? (historyQuery.data?.item ?? null) : null,
+    exam: applies ? (examQuery.data?.item ?? null) : null,
+    errorMessage: applies && failed.length > 0 ? `Không tải được ${failed.join(' và ')}.` : null,
+    retry: () => {
+      if (historyQuery.isError) void historyQuery.refetch();
+      if (examQuery.isError) void examQuery.refetch();
+    },
+  };
+}

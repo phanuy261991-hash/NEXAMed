@@ -93082,6 +93082,3470 @@
         }
       }
     },
+    "/api/v1/patients/{patientId}/obgyn-history": {
+      "get": {
+        "tags": [
+          "patient"
+        ],
+        "summary": "Tiền sử sản phụ khoa (gói Sản phụ khoa S1, #360) — chung cả công ty; phần hạn chế bị bỏ khi người gọi không được xem (hasHidden)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "patientId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "item": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "menarcheAge": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "minimum": 8,
+                              "maximum": 20
+                            },
+                            "cycleMinDays": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "minimum": 10,
+                              "maximum": 180
+                            },
+                            "cycleMaxDays": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "minimum": 10,
+                              "maximum": 180
+                            },
+                            "periodDays": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "minimum": 1,
+                              "maximum": 30
+                            },
+                            "flow": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "enum": [
+                                "LIGHT",
+                                "NORMAL",
+                                "HEAVY",
+                                null
+                              ]
+                            },
+                            "dysmenorrhea": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "enum": [
+                                "NONE",
+                                "MILD",
+                                "MODERATE",
+                                "SEVERE",
+                                null
+                              ]
+                            },
+                            "lastPeriodOn": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                            },
+                            "lastPeriodUnknown": {
+                              "type": "boolean"
+                            },
+                            "menopausal": {
+                              "type": "boolean"
+                            },
+                            "menopauseAge": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "minimum": 30,
+                              "maximum": 65
+                            },
+                            "contraceptionCurrent": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "enum": [
+                                "NONE",
+                                "CONDOM",
+                                "PILL",
+                                "IUD",
+                                "IMPLANT",
+                                "INJECTION",
+                                "STERILIZATION",
+                                "NATURAL",
+                                "OTHER",
+                                null
+                              ]
+                            },
+                            "contraceptionPast": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 500
+                            },
+                            "surgeries": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 500
+                            },
+                            "gynecologicalDiseases": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 500
+                            },
+                            "para": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "term": {
+                                  "type": "integer"
+                                },
+                                "preterm": {
+                                  "type": "integer"
+                                },
+                                "abortion": {
+                                  "type": "integer"
+                                },
+                                "living": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "term",
+                                "preterm",
+                                "abortion",
+                                "living"
+                              ]
+                            },
+                            "manualPara": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "term": {
+                                  "type": "integer"
+                                },
+                                "preterm": {
+                                  "type": "integer"
+                                },
+                                "abortion": {
+                                  "type": "integer"
+                                },
+                                "living": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "term",
+                                "preterm",
+                                "abortion",
+                                "living"
+                              ]
+                            },
+                            "pregnancies": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "year": {
+                                    "type": "integer",
+                                    "minimum": 1930,
+                                    "maximum": 2200
+                                  },
+                                  "outcome": {
+                                    "type": "string",
+                                    "enum": [
+                                      "TERM",
+                                      "PRETERM",
+                                      "MISCARRIAGE",
+                                      "ABORTION",
+                                      "ECTOPIC"
+                                    ]
+                                  },
+                                  "gestationalWeeks": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ],
+                                    "minimum": 1,
+                                    "maximum": 45
+                                  },
+                                  "deliveryMethod": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "minLength": 1,
+                                    "maxLength": 60
+                                  },
+                                  "abortionMethod": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "enum": [
+                                      "MEDICAL",
+                                      "SURGICAL",
+                                      null
+                                    ]
+                                  },
+                                  "infantCount": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ],
+                                    "minimum": 1,
+                                    "maximum": 6
+                                  },
+                                  "infantWeightGram": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ],
+                                    "minimum": 200,
+                                    "maximum": 8000
+                                  },
+                                  "livingCount": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ],
+                                    "minimum": 0,
+                                    "maximum": 6
+                                  },
+                                  "note": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "maxLength": 500
+                                  },
+                                  "restricted": {
+                                    "type": "boolean"
+                                  },
+                                  "deliveryMethodName": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "year",
+                                  "outcome",
+                                  "gestationalWeeks",
+                                  "deliveryMethod",
+                                  "abortionMethod",
+                                  "infantCount",
+                                  "infantWeightGram",
+                                  "livingCount",
+                                  "note",
+                                  "restricted",
+                                  "deliveryMethodName"
+                                ]
+                              }
+                            },
+                            "restrictedNote": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "hasHidden": {
+                              "type": "boolean"
+                            },
+                            "updatedAt": {
+                              "type": "string"
+                            },
+                            "updatedByName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "version": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "menarcheAge",
+                            "cycleMinDays",
+                            "cycleMaxDays",
+                            "periodDays",
+                            "flow",
+                            "dysmenorrhea",
+                            "lastPeriodOn",
+                            "lastPeriodUnknown",
+                            "menopausal",
+                            "menopauseAge",
+                            "contraceptionCurrent",
+                            "contraceptionPast",
+                            "surgeries",
+                            "gynecologicalDiseases",
+                            "para",
+                            "manualPara",
+                            "pregnancies",
+                            "restrictedNote",
+                            "hasHidden",
+                            "updatedAt",
+                            "updatedByName",
+                            "version"
+                          ]
+                        },
+                        "canViewRestricted": {
+                          "type": "boolean"
+                        },
+                        "branchAllowsWrite": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "item",
+                        "canViewRestricted",
+                        "branchAllowsWrite"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền patient_obgyn_history.read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy hồ sơ (không tồn tại hoặc thuộc tenant khác)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "patient"
+        ],
+        "summary": "Ghi tiền sử sản phụ khoa (#360) — không version = tạo mới, có version = sửa; chỉ ở chi nhánh loại Sản phụ khoa",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "patientId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "menarcheAge": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 8,
+                    "maximum": 20
+                  },
+                  "cycleMinDays": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 10,
+                    "maximum": 180
+                  },
+                  "cycleMaxDays": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 10,
+                    "maximum": 180
+                  },
+                  "periodDays": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 1,
+                    "maximum": 30
+                  },
+                  "flow": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "LIGHT",
+                      "NORMAL",
+                      "HEAVY",
+                      null
+                    ]
+                  },
+                  "dysmenorrhea": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "NONE",
+                      "MILD",
+                      "MODERATE",
+                      "SEVERE",
+                      null
+                    ]
+                  },
+                  "lastPeriodOn": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "lastPeriodUnknown": {
+                    "type": "boolean"
+                  },
+                  "menopausal": {
+                    "type": "boolean"
+                  },
+                  "menopauseAge": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 30,
+                    "maximum": 65
+                  },
+                  "contraceptionCurrent": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "NONE",
+                      "CONDOM",
+                      "PILL",
+                      "IUD",
+                      "IMPLANT",
+                      "INJECTION",
+                      "STERILIZATION",
+                      "NATURAL",
+                      "OTHER",
+                      null
+                    ]
+                  },
+                  "contraceptionPast": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 500
+                  },
+                  "surgeries": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 500
+                  },
+                  "gynecologicalDiseases": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 500
+                  },
+                  "manualPara": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "term": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 30
+                      },
+                      "preterm": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 30
+                      },
+                      "abortion": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 30
+                      },
+                      "living": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 30
+                      }
+                    },
+                    "required": [
+                      "term",
+                      "preterm",
+                      "abortion",
+                      "living"
+                    ]
+                  },
+                  "pregnancies": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "year": {
+                          "type": "integer",
+                          "minimum": 1930,
+                          "maximum": 2200
+                        },
+                        "outcome": {
+                          "type": "string",
+                          "enum": [
+                            "TERM",
+                            "PRETERM",
+                            "MISCARRIAGE",
+                            "ABORTION",
+                            "ECTOPIC"
+                          ]
+                        },
+                        "gestationalWeeks": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 1,
+                          "maximum": 45
+                        },
+                        "deliveryMethod": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "minLength": 1,
+                          "maxLength": 60
+                        },
+                        "abortionMethod": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "MEDICAL",
+                            "SURGICAL",
+                            null
+                          ]
+                        },
+                        "infantCount": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 1,
+                          "maximum": 6
+                        },
+                        "infantWeightGram": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 200,
+                          "maximum": 8000
+                        },
+                        "livingCount": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0,
+                          "maximum": 6
+                        },
+                        "note": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "maxLength": 500
+                        },
+                        "restricted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "year",
+                        "outcome",
+                        "gestationalWeeks",
+                        "deliveryMethod",
+                        "abortionMethod",
+                        "infantCount",
+                        "infantWeightGram",
+                        "livingCount",
+                        "note",
+                        "restricted"
+                      ]
+                    },
+                    "maxItems": 30
+                  },
+                  "restrictedNote": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 500
+                  },
+                  "sawRestricted": {
+                    "type": "boolean"
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "menarcheAge",
+                  "cycleMinDays",
+                  "cycleMaxDays",
+                  "periodDays",
+                  "flow",
+                  "dysmenorrhea",
+                  "lastPeriodOn",
+                  "lastPeriodUnknown",
+                  "menopausal",
+                  "menopauseAge",
+                  "contraceptionCurrent",
+                  "contraceptionPast",
+                  "surgeries",
+                  "gynecologicalDiseases",
+                  "pregnancies",
+                  "sawRestricted"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Lưu thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "item": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "menarcheAge": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "minimum": 8,
+                              "maximum": 20
+                            },
+                            "cycleMinDays": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "minimum": 10,
+                              "maximum": 180
+                            },
+                            "cycleMaxDays": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "minimum": 10,
+                              "maximum": 180
+                            },
+                            "periodDays": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "minimum": 1,
+                              "maximum": 30
+                            },
+                            "flow": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "enum": [
+                                "LIGHT",
+                                "NORMAL",
+                                "HEAVY",
+                                null
+                              ]
+                            },
+                            "dysmenorrhea": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "enum": [
+                                "NONE",
+                                "MILD",
+                                "MODERATE",
+                                "SEVERE",
+                                null
+                              ]
+                            },
+                            "lastPeriodOn": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                            },
+                            "lastPeriodUnknown": {
+                              "type": "boolean"
+                            },
+                            "menopausal": {
+                              "type": "boolean"
+                            },
+                            "menopauseAge": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "minimum": 30,
+                              "maximum": 65
+                            },
+                            "contraceptionCurrent": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "enum": [
+                                "NONE",
+                                "CONDOM",
+                                "PILL",
+                                "IUD",
+                                "IMPLANT",
+                                "INJECTION",
+                                "STERILIZATION",
+                                "NATURAL",
+                                "OTHER",
+                                null
+                              ]
+                            },
+                            "contraceptionPast": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 500
+                            },
+                            "surgeries": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 500
+                            },
+                            "gynecologicalDiseases": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 500
+                            },
+                            "para": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "term": {
+                                  "type": "integer"
+                                },
+                                "preterm": {
+                                  "type": "integer"
+                                },
+                                "abortion": {
+                                  "type": "integer"
+                                },
+                                "living": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "term",
+                                "preterm",
+                                "abortion",
+                                "living"
+                              ]
+                            },
+                            "manualPara": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "term": {
+                                  "type": "integer"
+                                },
+                                "preterm": {
+                                  "type": "integer"
+                                },
+                                "abortion": {
+                                  "type": "integer"
+                                },
+                                "living": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "term",
+                                "preterm",
+                                "abortion",
+                                "living"
+                              ]
+                            },
+                            "pregnancies": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "year": {
+                                    "type": "integer",
+                                    "minimum": 1930,
+                                    "maximum": 2200
+                                  },
+                                  "outcome": {
+                                    "type": "string",
+                                    "enum": [
+                                      "TERM",
+                                      "PRETERM",
+                                      "MISCARRIAGE",
+                                      "ABORTION",
+                                      "ECTOPIC"
+                                    ]
+                                  },
+                                  "gestationalWeeks": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ],
+                                    "minimum": 1,
+                                    "maximum": 45
+                                  },
+                                  "deliveryMethod": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "minLength": 1,
+                                    "maxLength": 60
+                                  },
+                                  "abortionMethod": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "enum": [
+                                      "MEDICAL",
+                                      "SURGICAL",
+                                      null
+                                    ]
+                                  },
+                                  "infantCount": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ],
+                                    "minimum": 1,
+                                    "maximum": 6
+                                  },
+                                  "infantWeightGram": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ],
+                                    "minimum": 200,
+                                    "maximum": 8000
+                                  },
+                                  "livingCount": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ],
+                                    "minimum": 0,
+                                    "maximum": 6
+                                  },
+                                  "note": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "maxLength": 500
+                                  },
+                                  "restricted": {
+                                    "type": "boolean"
+                                  },
+                                  "deliveryMethodName": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "year",
+                                  "outcome",
+                                  "gestationalWeeks",
+                                  "deliveryMethod",
+                                  "abortionMethod",
+                                  "infantCount",
+                                  "infantWeightGram",
+                                  "livingCount",
+                                  "note",
+                                  "restricted",
+                                  "deliveryMethodName"
+                                ]
+                              }
+                            },
+                            "restrictedNote": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "hasHidden": {
+                              "type": "boolean"
+                            },
+                            "updatedAt": {
+                              "type": "string"
+                            },
+                            "updatedByName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "version": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "menarcheAge",
+                            "cycleMinDays",
+                            "cycleMaxDays",
+                            "periodDays",
+                            "flow",
+                            "dysmenorrhea",
+                            "lastPeriodOn",
+                            "lastPeriodUnknown",
+                            "menopausal",
+                            "menopauseAge",
+                            "contraceptionCurrent",
+                            "contraceptionPast",
+                            "surgeries",
+                            "gynecologicalDiseases",
+                            "para",
+                            "manualPara",
+                            "pregnancies",
+                            "restrictedNote",
+                            "hasHidden",
+                            "updatedAt",
+                            "updatedByName",
+                            "version"
+                          ]
+                        },
+                        "canViewRestricted": {
+                          "type": "boolean"
+                        },
+                        "branchAllowsWrite": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "item",
+                        "canViewRestricted",
+                        "branchAllowsWrite"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ (OBGYN_INVALID)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền patient_obgyn_history.update",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy hồ sơ (không tồn tại hoặc thuộc tenant khác)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Chi nhánh không phải loại Sản phụ khoa (SPECIALTY_NOT_ENABLED), hồ sơ đã gộp, hoặc dữ liệu đã được người khác cập nhật (CONCURRENT_MODIFICATION)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/encounters/{id}/gynecological-exam": {
+      "get": {
+        "tags": [
+          "encounter"
+        ],
+        "summary": "Phiếu khám phụ khoa của lượt khám (#360)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "item": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "findings": {
+                              "type": "object",
+                              "properties": {
+                                "vulva": {
+                                  "type": "object",
+                                  "properties": {
+                                    "status": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "enum": [
+                                        "NORMAL",
+                                        "ABNORMAL",
+                                        "NOT_EXAMINED",
+                                        null
+                                      ]
+                                    },
+                                    "note": {
+                                      "type": "string",
+                                      "maxLength": 500
+                                    }
+                                  },
+                                  "required": [
+                                    "status",
+                                    "note"
+                                  ]
+                                },
+                                "vagina": {
+                                  "type": "object",
+                                  "properties": {
+                                    "status": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "enum": [
+                                        "NORMAL",
+                                        "ABNORMAL",
+                                        "NOT_EXAMINED",
+                                        null
+                                      ]
+                                    },
+                                    "note": {
+                                      "type": "string",
+                                      "maxLength": 500
+                                    }
+                                  },
+                                  "required": [
+                                    "status",
+                                    "note"
+                                  ]
+                                },
+                                "cervix": {
+                                  "type": "object",
+                                  "properties": {
+                                    "status": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "enum": [
+                                        "NORMAL",
+                                        "ABNORMAL",
+                                        "NOT_EXAMINED",
+                                        null
+                                      ]
+                                    },
+                                    "note": {
+                                      "type": "string",
+                                      "maxLength": 500
+                                    }
+                                  },
+                                  "required": [
+                                    "status",
+                                    "note"
+                                  ]
+                                },
+                                "uterus": {
+                                  "type": "object",
+                                  "properties": {
+                                    "status": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "enum": [
+                                        "NORMAL",
+                                        "ABNORMAL",
+                                        "NOT_EXAMINED",
+                                        null
+                                      ]
+                                    },
+                                    "note": {
+                                      "type": "string",
+                                      "maxLength": 500
+                                    }
+                                  },
+                                  "required": [
+                                    "status",
+                                    "note"
+                                  ]
+                                },
+                                "adnexaRight": {
+                                  "type": "object",
+                                  "properties": {
+                                    "status": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "enum": [
+                                        "NORMAL",
+                                        "ABNORMAL",
+                                        "NOT_EXAMINED",
+                                        null
+                                      ]
+                                    },
+                                    "note": {
+                                      "type": "string",
+                                      "maxLength": 500
+                                    }
+                                  },
+                                  "required": [
+                                    "status",
+                                    "note"
+                                  ]
+                                },
+                                "adnexaLeft": {
+                                  "type": "object",
+                                  "properties": {
+                                    "status": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "enum": [
+                                        "NORMAL",
+                                        "ABNORMAL",
+                                        "NOT_EXAMINED",
+                                        null
+                                      ]
+                                    },
+                                    "note": {
+                                      "type": "string",
+                                      "maxLength": 500
+                                    }
+                                  },
+                                  "required": [
+                                    "status",
+                                    "note"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "vulva",
+                                "vagina",
+                                "cervix",
+                                "uterus",
+                                "adnexaRight",
+                                "adnexaLeft"
+                              ]
+                            },
+                            "discharge": {
+                              "type": "object",
+                              "properties": {
+                                "amount": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "enum": [
+                                    "Không có",
+                                    "Ít",
+                                    "Vừa",
+                                    "Nhiều",
+                                    null
+                                  ]
+                                },
+                                "color": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "enum": [
+                                    "Trong",
+                                    "Trắng đục",
+                                    "Vàng",
+                                    "Xanh",
+                                    "Nâu",
+                                    "Lẫn máu",
+                                    null
+                                  ]
+                                },
+                                "texture": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "enum": [
+                                    "Loãng",
+                                    "Nhầy",
+                                    "Đặc",
+                                    "Vón cục",
+                                    "Có bọt",
+                                    null
+                                  ]
+                                },
+                                "odor": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "enum": [
+                                    "Không mùi",
+                                    "Hôi",
+                                    "Tanh",
+                                    null
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "amount",
+                                "color",
+                                "texture",
+                                "odor"
+                              ]
+                            },
+                            "marks": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "diagram": {
+                                    "type": "string",
+                                    "enum": [
+                                      "CERVIX",
+                                      "UTERUS"
+                                    ]
+                                  },
+                                  "x": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "y": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "ECTROPION",
+                                      "POLYP",
+                                      "NABOTHIAN",
+                                      "MASS",
+                                      "CYST",
+                                      "TENDER",
+                                      "OTHER"
+                                    ]
+                                  },
+                                  "note": {
+                                    "type": "string",
+                                    "maxLength": 100
+                                  }
+                                },
+                                "required": [
+                                  "diagram",
+                                  "x",
+                                  "y",
+                                  "kind",
+                                  "note"
+                                ]
+                              },
+                              "maxItems": 20
+                            },
+                            "note": {
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "signedAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "amendmentReason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "version": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "findings",
+                            "discharge",
+                            "marks",
+                            "note",
+                            "id",
+                            "signedAt",
+                            "amendmentReason",
+                            "version"
+                          ]
+                        },
+                        "applicable": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "item",
+                        "applicable"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền gynecological_exam.read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy lượt khám (không tồn tại, thuộc công ty khác, hoặc ở chi nhánh khác)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "encounter"
+        ],
+        "summary": "Ghi phiếu khám phụ khoa lúc đang khám (#360)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "findings": {
+                    "type": "object",
+                    "properties": {
+                      "vulva": {
+                        "type": "object",
+                        "properties": {
+                          "status": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "NORMAL",
+                              "ABNORMAL",
+                              "NOT_EXAMINED",
+                              null
+                            ]
+                          },
+                          "note": {
+                            "type": "string",
+                            "maxLength": 500
+                          }
+                        },
+                        "required": [
+                          "status",
+                          "note"
+                        ]
+                      },
+                      "vagina": {
+                        "type": "object",
+                        "properties": {
+                          "status": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "NORMAL",
+                              "ABNORMAL",
+                              "NOT_EXAMINED",
+                              null
+                            ]
+                          },
+                          "note": {
+                            "type": "string",
+                            "maxLength": 500
+                          }
+                        },
+                        "required": [
+                          "status",
+                          "note"
+                        ]
+                      },
+                      "cervix": {
+                        "type": "object",
+                        "properties": {
+                          "status": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "NORMAL",
+                              "ABNORMAL",
+                              "NOT_EXAMINED",
+                              null
+                            ]
+                          },
+                          "note": {
+                            "type": "string",
+                            "maxLength": 500
+                          }
+                        },
+                        "required": [
+                          "status",
+                          "note"
+                        ]
+                      },
+                      "uterus": {
+                        "type": "object",
+                        "properties": {
+                          "status": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "NORMAL",
+                              "ABNORMAL",
+                              "NOT_EXAMINED",
+                              null
+                            ]
+                          },
+                          "note": {
+                            "type": "string",
+                            "maxLength": 500
+                          }
+                        },
+                        "required": [
+                          "status",
+                          "note"
+                        ]
+                      },
+                      "adnexaRight": {
+                        "type": "object",
+                        "properties": {
+                          "status": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "NORMAL",
+                              "ABNORMAL",
+                              "NOT_EXAMINED",
+                              null
+                            ]
+                          },
+                          "note": {
+                            "type": "string",
+                            "maxLength": 500
+                          }
+                        },
+                        "required": [
+                          "status",
+                          "note"
+                        ]
+                      },
+                      "adnexaLeft": {
+                        "type": "object",
+                        "properties": {
+                          "status": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "NORMAL",
+                              "ABNORMAL",
+                              "NOT_EXAMINED",
+                              null
+                            ]
+                          },
+                          "note": {
+                            "type": "string",
+                            "maxLength": 500
+                          }
+                        },
+                        "required": [
+                          "status",
+                          "note"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "vulva",
+                      "vagina",
+                      "cervix",
+                      "uterus",
+                      "adnexaRight",
+                      "adnexaLeft"
+                    ]
+                  },
+                  "discharge": {
+                    "type": "object",
+                    "properties": {
+                      "amount": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "enum": [
+                          "Không có",
+                          "Ít",
+                          "Vừa",
+                          "Nhiều",
+                          null
+                        ]
+                      },
+                      "color": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "enum": [
+                          "Trong",
+                          "Trắng đục",
+                          "Vàng",
+                          "Xanh",
+                          "Nâu",
+                          "Lẫn máu",
+                          null
+                        ]
+                      },
+                      "texture": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "enum": [
+                          "Loãng",
+                          "Nhầy",
+                          "Đặc",
+                          "Vón cục",
+                          "Có bọt",
+                          null
+                        ]
+                      },
+                      "odor": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "enum": [
+                          "Không mùi",
+                          "Hôi",
+                          "Tanh",
+                          null
+                        ]
+                      }
+                    },
+                    "required": [
+                      "amount",
+                      "color",
+                      "texture",
+                      "odor"
+                    ]
+                  },
+                  "marks": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "diagram": {
+                          "type": "string",
+                          "enum": [
+                            "CERVIX",
+                            "UTERUS"
+                          ]
+                        },
+                        "x": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "y": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "ECTROPION",
+                            "POLYP",
+                            "NABOTHIAN",
+                            "MASS",
+                            "CYST",
+                            "TENDER",
+                            "OTHER"
+                          ]
+                        },
+                        "note": {
+                          "type": "string",
+                          "maxLength": 100
+                        }
+                      },
+                      "required": [
+                        "diagram",
+                        "x",
+                        "y",
+                        "kind",
+                        "note"
+                      ]
+                    },
+                    "maxItems": 20
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "findings",
+                  "discharge",
+                  "marks",
+                  "note"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Lưu thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "item": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "findings": {
+                              "type": "object",
+                              "properties": {
+                                "vulva": {
+                                  "type": "object",
+                                  "properties": {
+                                    "status": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "enum": [
+                                        "NORMAL",
+                                        "ABNORMAL",
+                                        "NOT_EXAMINED",
+                                        null
+                                      ]
+                                    },
+                                    "note": {
+                                      "type": "string",
+                                      "maxLength": 500
+                                    }
+                                  },
+                                  "required": [
+                                    "status",
+                                    "note"
+                                  ]
+                                },
+                                "vagina": {
+                                  "type": "object",
+                                  "properties": {
+                                    "status": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "enum": [
+                                        "NORMAL",
+                                        "ABNORMAL",
+                                        "NOT_EXAMINED",
+                                        null
+                                      ]
+                                    },
+                                    "note": {
+                                      "type": "string",
+                                      "maxLength": 500
+                                    }
+                                  },
+                                  "required": [
+                                    "status",
+                                    "note"
+                                  ]
+                                },
+                                "cervix": {
+                                  "type": "object",
+                                  "properties": {
+                                    "status": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "enum": [
+                                        "NORMAL",
+                                        "ABNORMAL",
+                                        "NOT_EXAMINED",
+                                        null
+                                      ]
+                                    },
+                                    "note": {
+                                      "type": "string",
+                                      "maxLength": 500
+                                    }
+                                  },
+                                  "required": [
+                                    "status",
+                                    "note"
+                                  ]
+                                },
+                                "uterus": {
+                                  "type": "object",
+                                  "properties": {
+                                    "status": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "enum": [
+                                        "NORMAL",
+                                        "ABNORMAL",
+                                        "NOT_EXAMINED",
+                                        null
+                                      ]
+                                    },
+                                    "note": {
+                                      "type": "string",
+                                      "maxLength": 500
+                                    }
+                                  },
+                                  "required": [
+                                    "status",
+                                    "note"
+                                  ]
+                                },
+                                "adnexaRight": {
+                                  "type": "object",
+                                  "properties": {
+                                    "status": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "enum": [
+                                        "NORMAL",
+                                        "ABNORMAL",
+                                        "NOT_EXAMINED",
+                                        null
+                                      ]
+                                    },
+                                    "note": {
+                                      "type": "string",
+                                      "maxLength": 500
+                                    }
+                                  },
+                                  "required": [
+                                    "status",
+                                    "note"
+                                  ]
+                                },
+                                "adnexaLeft": {
+                                  "type": "object",
+                                  "properties": {
+                                    "status": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "enum": [
+                                        "NORMAL",
+                                        "ABNORMAL",
+                                        "NOT_EXAMINED",
+                                        null
+                                      ]
+                                    },
+                                    "note": {
+                                      "type": "string",
+                                      "maxLength": 500
+                                    }
+                                  },
+                                  "required": [
+                                    "status",
+                                    "note"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "vulva",
+                                "vagina",
+                                "cervix",
+                                "uterus",
+                                "adnexaRight",
+                                "adnexaLeft"
+                              ]
+                            },
+                            "discharge": {
+                              "type": "object",
+                              "properties": {
+                                "amount": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "enum": [
+                                    "Không có",
+                                    "Ít",
+                                    "Vừa",
+                                    "Nhiều",
+                                    null
+                                  ]
+                                },
+                                "color": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "enum": [
+                                    "Trong",
+                                    "Trắng đục",
+                                    "Vàng",
+                                    "Xanh",
+                                    "Nâu",
+                                    "Lẫn máu",
+                                    null
+                                  ]
+                                },
+                                "texture": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "enum": [
+                                    "Loãng",
+                                    "Nhầy",
+                                    "Đặc",
+                                    "Vón cục",
+                                    "Có bọt",
+                                    null
+                                  ]
+                                },
+                                "odor": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "enum": [
+                                    "Không mùi",
+                                    "Hôi",
+                                    "Tanh",
+                                    null
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "amount",
+                                "color",
+                                "texture",
+                                "odor"
+                              ]
+                            },
+                            "marks": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "diagram": {
+                                    "type": "string",
+                                    "enum": [
+                                      "CERVIX",
+                                      "UTERUS"
+                                    ]
+                                  },
+                                  "x": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "y": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "ECTROPION",
+                                      "POLYP",
+                                      "NABOTHIAN",
+                                      "MASS",
+                                      "CYST",
+                                      "TENDER",
+                                      "OTHER"
+                                    ]
+                                  },
+                                  "note": {
+                                    "type": "string",
+                                    "maxLength": 100
+                                  }
+                                },
+                                "required": [
+                                  "diagram",
+                                  "x",
+                                  "y",
+                                  "kind",
+                                  "note"
+                                ]
+                              },
+                              "maxItems": 20
+                            },
+                            "note": {
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "signedAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "amendmentReason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "version": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "findings",
+                            "discharge",
+                            "marks",
+                            "note",
+                            "id",
+                            "signedAt",
+                            "amendmentReason",
+                            "version"
+                          ]
+                        },
+                        "applicable": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "item",
+                        "applicable"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ (OBGYN_INVALID)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền gynecological_exam.update",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy lượt khám (không tồn tại, thuộc công ty khác, hoặc ở chi nhánh khác)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lượt khám không dùng phiếu này (GYNECOLOGICAL_EXAM_NOT_APPLICABLE), chưa bắt đầu khám, đã ký, hoặc đã được người khác cập nhật",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/encounters/{id}/gynecological-exam/amend": {
+      "post": {
+        "tags": [
+          "encounter"
+        ],
+        "summary": "Đính chính phiếu khám phụ khoa sau khi hoàn tất khám (#360)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "findings": {
+                    "type": "object",
+                    "properties": {
+                      "vulva": {
+                        "type": "object",
+                        "properties": {
+                          "status": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "NORMAL",
+                              "ABNORMAL",
+                              "NOT_EXAMINED",
+                              null
+                            ]
+                          },
+                          "note": {
+                            "type": "string",
+                            "maxLength": 500
+                          }
+                        },
+                        "required": [
+                          "status",
+                          "note"
+                        ]
+                      },
+                      "vagina": {
+                        "type": "object",
+                        "properties": {
+                          "status": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "NORMAL",
+                              "ABNORMAL",
+                              "NOT_EXAMINED",
+                              null
+                            ]
+                          },
+                          "note": {
+                            "type": "string",
+                            "maxLength": 500
+                          }
+                        },
+                        "required": [
+                          "status",
+                          "note"
+                        ]
+                      },
+                      "cervix": {
+                        "type": "object",
+                        "properties": {
+                          "status": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "NORMAL",
+                              "ABNORMAL",
+                              "NOT_EXAMINED",
+                              null
+                            ]
+                          },
+                          "note": {
+                            "type": "string",
+                            "maxLength": 500
+                          }
+                        },
+                        "required": [
+                          "status",
+                          "note"
+                        ]
+                      },
+                      "uterus": {
+                        "type": "object",
+                        "properties": {
+                          "status": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "NORMAL",
+                              "ABNORMAL",
+                              "NOT_EXAMINED",
+                              null
+                            ]
+                          },
+                          "note": {
+                            "type": "string",
+                            "maxLength": 500
+                          }
+                        },
+                        "required": [
+                          "status",
+                          "note"
+                        ]
+                      },
+                      "adnexaRight": {
+                        "type": "object",
+                        "properties": {
+                          "status": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "NORMAL",
+                              "ABNORMAL",
+                              "NOT_EXAMINED",
+                              null
+                            ]
+                          },
+                          "note": {
+                            "type": "string",
+                            "maxLength": 500
+                          }
+                        },
+                        "required": [
+                          "status",
+                          "note"
+                        ]
+                      },
+                      "adnexaLeft": {
+                        "type": "object",
+                        "properties": {
+                          "status": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "NORMAL",
+                              "ABNORMAL",
+                              "NOT_EXAMINED",
+                              null
+                            ]
+                          },
+                          "note": {
+                            "type": "string",
+                            "maxLength": 500
+                          }
+                        },
+                        "required": [
+                          "status",
+                          "note"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "vulva",
+                      "vagina",
+                      "cervix",
+                      "uterus",
+                      "adnexaRight",
+                      "adnexaLeft"
+                    ]
+                  },
+                  "discharge": {
+                    "type": "object",
+                    "properties": {
+                      "amount": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "enum": [
+                          "Không có",
+                          "Ít",
+                          "Vừa",
+                          "Nhiều",
+                          null
+                        ]
+                      },
+                      "color": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "enum": [
+                          "Trong",
+                          "Trắng đục",
+                          "Vàng",
+                          "Xanh",
+                          "Nâu",
+                          "Lẫn máu",
+                          null
+                        ]
+                      },
+                      "texture": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "enum": [
+                          "Loãng",
+                          "Nhầy",
+                          "Đặc",
+                          "Vón cục",
+                          "Có bọt",
+                          null
+                        ]
+                      },
+                      "odor": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "enum": [
+                          "Không mùi",
+                          "Hôi",
+                          "Tanh",
+                          null
+                        ]
+                      }
+                    },
+                    "required": [
+                      "amount",
+                      "color",
+                      "texture",
+                      "odor"
+                    ]
+                  },
+                  "marks": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "diagram": {
+                          "type": "string",
+                          "enum": [
+                            "CERVIX",
+                            "UTERUS"
+                          ]
+                        },
+                        "x": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "y": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "ECTROPION",
+                            "POLYP",
+                            "NABOTHIAN",
+                            "MASS",
+                            "CYST",
+                            "TENDER",
+                            "OTHER"
+                          ]
+                        },
+                        "note": {
+                          "type": "string",
+                          "maxLength": 100
+                        }
+                      },
+                      "required": [
+                        "diagram",
+                        "x",
+                        "y",
+                        "kind",
+                        "note"
+                      ]
+                    },
+                    "maxItems": 20
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "amendmentReason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "findings",
+                  "discharge",
+                  "marks",
+                  "note",
+                  "amendmentReason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Lưu thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "item": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "findings": {
+                              "type": "object",
+                              "properties": {
+                                "vulva": {
+                                  "type": "object",
+                                  "properties": {
+                                    "status": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "enum": [
+                                        "NORMAL",
+                                        "ABNORMAL",
+                                        "NOT_EXAMINED",
+                                        null
+                                      ]
+                                    },
+                                    "note": {
+                                      "type": "string",
+                                      "maxLength": 500
+                                    }
+                                  },
+                                  "required": [
+                                    "status",
+                                    "note"
+                                  ]
+                                },
+                                "vagina": {
+                                  "type": "object",
+                                  "properties": {
+                                    "status": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "enum": [
+                                        "NORMAL",
+                                        "ABNORMAL",
+                                        "NOT_EXAMINED",
+                                        null
+                                      ]
+                                    },
+                                    "note": {
+                                      "type": "string",
+                                      "maxLength": 500
+                                    }
+                                  },
+                                  "required": [
+                                    "status",
+                                    "note"
+                                  ]
+                                },
+                                "cervix": {
+                                  "type": "object",
+                                  "properties": {
+                                    "status": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "enum": [
+                                        "NORMAL",
+                                        "ABNORMAL",
+                                        "NOT_EXAMINED",
+                                        null
+                                      ]
+                                    },
+                                    "note": {
+                                      "type": "string",
+                                      "maxLength": 500
+                                    }
+                                  },
+                                  "required": [
+                                    "status",
+                                    "note"
+                                  ]
+                                },
+                                "uterus": {
+                                  "type": "object",
+                                  "properties": {
+                                    "status": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "enum": [
+                                        "NORMAL",
+                                        "ABNORMAL",
+                                        "NOT_EXAMINED",
+                                        null
+                                      ]
+                                    },
+                                    "note": {
+                                      "type": "string",
+                                      "maxLength": 500
+                                    }
+                                  },
+                                  "required": [
+                                    "status",
+                                    "note"
+                                  ]
+                                },
+                                "adnexaRight": {
+                                  "type": "object",
+                                  "properties": {
+                                    "status": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "enum": [
+                                        "NORMAL",
+                                        "ABNORMAL",
+                                        "NOT_EXAMINED",
+                                        null
+                                      ]
+                                    },
+                                    "note": {
+                                      "type": "string",
+                                      "maxLength": 500
+                                    }
+                                  },
+                                  "required": [
+                                    "status",
+                                    "note"
+                                  ]
+                                },
+                                "adnexaLeft": {
+                                  "type": "object",
+                                  "properties": {
+                                    "status": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "enum": [
+                                        "NORMAL",
+                                        "ABNORMAL",
+                                        "NOT_EXAMINED",
+                                        null
+                                      ]
+                                    },
+                                    "note": {
+                                      "type": "string",
+                                      "maxLength": 500
+                                    }
+                                  },
+                                  "required": [
+                                    "status",
+                                    "note"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "vulva",
+                                "vagina",
+                                "cervix",
+                                "uterus",
+                                "adnexaRight",
+                                "adnexaLeft"
+                              ]
+                            },
+                            "discharge": {
+                              "type": "object",
+                              "properties": {
+                                "amount": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "enum": [
+                                    "Không có",
+                                    "Ít",
+                                    "Vừa",
+                                    "Nhiều",
+                                    null
+                                  ]
+                                },
+                                "color": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "enum": [
+                                    "Trong",
+                                    "Trắng đục",
+                                    "Vàng",
+                                    "Xanh",
+                                    "Nâu",
+                                    "Lẫn máu",
+                                    null
+                                  ]
+                                },
+                                "texture": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "enum": [
+                                    "Loãng",
+                                    "Nhầy",
+                                    "Đặc",
+                                    "Vón cục",
+                                    "Có bọt",
+                                    null
+                                  ]
+                                },
+                                "odor": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "enum": [
+                                    "Không mùi",
+                                    "Hôi",
+                                    "Tanh",
+                                    null
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "amount",
+                                "color",
+                                "texture",
+                                "odor"
+                              ]
+                            },
+                            "marks": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "diagram": {
+                                    "type": "string",
+                                    "enum": [
+                                      "CERVIX",
+                                      "UTERUS"
+                                    ]
+                                  },
+                                  "x": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "y": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "ECTROPION",
+                                      "POLYP",
+                                      "NABOTHIAN",
+                                      "MASS",
+                                      "CYST",
+                                      "TENDER",
+                                      "OTHER"
+                                    ]
+                                  },
+                                  "note": {
+                                    "type": "string",
+                                    "maxLength": 100
+                                  }
+                                },
+                                "required": [
+                                  "diagram",
+                                  "x",
+                                  "y",
+                                  "kind",
+                                  "note"
+                                ]
+                              },
+                              "maxItems": 20
+                            },
+                            "note": {
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "signedAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "amendmentReason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "version": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "findings",
+                            "discharge",
+                            "marks",
+                            "note",
+                            "id",
+                            "signedAt",
+                            "amendmentReason",
+                            "version"
+                          ]
+                        },
+                        "applicable": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "item",
+                        "applicable"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ (OBGYN_INVALID)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền gynecological_exam.update",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy lượt khám (không tồn tại, thuộc công ty khác, hoặc ở chi nhánh khác)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lượt khám không dùng phiếu này (GYNECOLOGICAL_EXAM_NOT_APPLICABLE) hoặc đã được người khác cập nhật (CONCURRENT_MODIFICATION)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/growth/by-patient/{patientId}": {
       "get": {
         "tags": [

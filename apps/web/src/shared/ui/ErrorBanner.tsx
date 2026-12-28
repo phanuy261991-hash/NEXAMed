@@ -10,11 +10,11 @@ export function ErrorBanner({ message, onRetry }: { message: string; onRetry?: (
   return (
     <div role="alert" className="flex items-center justify-between gap-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3">
       <div className="flex items-center gap-2 text-sm text-rose-700">
-        <WarningCircle size={20} weight="fill" aria-hidden="true" />
+        <WarningCircle size={20} weight="fill" className="flex-none" aria-hidden="true" />
         <span>{message}</span>
       </div>
       {onRetry && (
-        <Button type="button" variant="danger" onClick={onRetry} className="px-3 py-1.5">
+        <Button type="button" variant="danger" onClick={onRetry} className="flex-none px-3 py-1.5">
           <ArrowClockwise size={16} weight="bold" aria-hidden="true" />
           Thử lại
         </Button>

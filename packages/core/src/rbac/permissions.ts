@@ -95,6 +95,12 @@ export const PERMISSIONS: readonly PermissionDefinition[] = [
   // Hồ sơ quản lý dài hạn (gói Sản phụ khoa S0, #359): bác sĩ và quản trị. Người chỉ có `patient.read` thấy nhãn "Đang có hồ sơ thai kỳ", không thấy tên, ghi chú, danh sách lượt khám.
   { module: 'care_episode', action: 'read', description: 'Xem hồ sơ thai kỳ của bệnh nhân (tên, ghi chú, các lượt khám đã gắn)' },
   { module: 'care_episode', action: 'manage', description: 'Mở, đóng, mở lại hồ sơ thai kỳ; gắn và gỡ lượt khám' },
+  // Tiền sử và phiếu khám sản phụ khoa (gói Sản phụ khoa S1, #360). `restricted_info.read` KHÔNG cấp sẵn cho vai trò nào, kể cả quản trị: bác sĩ có lượt khám với người bệnh tự xem được, người khác mở khẩn có lý do.
+  { module: 'patient_obgyn_history', action: 'read', description: 'Xem tiền sử sản phụ khoa của bệnh nhân (phần hạn chế bị che)' },
+  { module: 'patient_obgyn_history', action: 'update', description: 'Ghi và sửa tiền sử sản phụ khoa của bệnh nhân (chỉ ở chi nhánh loại Sản phụ khoa)' },
+  { module: 'gynecological_exam', action: 'read', description: 'Xem phiếu khám phụ khoa của lượt khám' },
+  { module: 'gynecological_exam', action: 'update', description: 'Ghi và đính chính phiếu khám phụ khoa của lượt khám' },
+  { module: 'restricted_info', action: 'read', description: 'Xem thông tin hạn chế của mọi bệnh nhân (phá thai, bệnh lây qua đường tình dục, HIV)' },
   // Thuốc bệnh nhân đang dùng (#338) — dùng để kiểm tương tác khi kê đơn. `read` = xem (đơn đã ký còn trong số ngày dùng + thuốc ngoài phòng khám); `manage` = thêm thuốc ngoài phòng khám và Ngừng dùng.
   { module: 'patient_external_medication', action: 'read', description: 'Xem thuốc bệnh nhân đang dùng (từ đơn đã ký của phòng khám và thuốc ngoài phòng khám)' },
   { module: 'patient_external_medication', action: 'manage', description: 'Thêm thuốc bệnh nhân đang dùng ngoài phòng khám và bấm Ngừng dùng' },
@@ -481,6 +487,9 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, D
     'result_template.read': 'global',
   },
   nurse: {
+    'patient_obgyn_history.read': 'global',
+    'patient_obgyn_history.update': 'global',
+    'gynecological_exam.read': 'global',
     // "Thực hiện tiêm" (#341 lát 4b): mặc định Điều dưỡng + Quản trị phòng khám.
     'vaccination.administer': 'global',
     // "Ghi sổ tiêm" (#341 lát 4c): mặc định Bác sĩ, Điều dưỡng, Quản trị phòng khám.
@@ -549,6 +558,10 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, D
     'work_shift.read': 'global',
   },
   doctor: {
+    'patient_obgyn_history.read': 'global',
+    'patient_obgyn_history.update': 'global',
+    'gynecological_exam.read': 'global',
+    'gynecological_exam.update': 'personal',
     'care_episode.read': 'global',
     'care_episode.manage': 'global',
     'patient_external_medication.read': 'global',
@@ -651,6 +664,9 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, D
     'work_shift.read': 'global',
   },
   clinic_admin: {
+    'patient_obgyn_history.read': 'global',
+    'patient_obgyn_history.update': 'global',
+    'gynecological_exam.read': 'global',
     'care_episode.read': 'global',
     'care_episode.manage': 'global',
     'patient_external_medication.read': 'global',

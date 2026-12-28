@@ -105,7 +105,7 @@ import {
   PrescriptionInteractionReasonRequiredError,
   type InteractionDrugLine,
 } from '@nexamed/core';
-import { FAMILY_RELATION_LABELS, TREATMENT_DIRECTION_LABELS, type PrescriptionKind, areItemDosesOnDrugGrid, calculateAgeMonths, calculateAgeYears, formatDrugUsage, formatPatientDose, formatPrescriptionDose, hasFractionalPrescriptionDose, isPrescriptionDoseComplete, resolvePrescriptionItemDose } from '@nexamed/shared';
+import { FAMILY_RELATION_LABELS, TREATMENT_DIRECTION_LABELS, type PrescriptionKind, areItemDosesOnDrugGrid, calculateAgeMonths, calculateAgeYears, formatDrugUsage, formatGynecologicalExamText, formatPatientDose, formatPrescriptionDose, hasFractionalPrescriptionDose, isPrescriptionDoseComplete, resolvePrescriptionItemDose, specialtyCapabilities } from '@nexamed/shared';
 import type {
   AmendClinicalNoteRequest,
   AmendDiagnosesRequest,
@@ -177,6 +177,9 @@ import { PatientRepository } from '../patient/patient.repository';
 import { PatientService } from '../patient/patient.service';
 import { VitalSignRepository } from '../reception/vital-sign.repository';
 import { PatientBirthHistoryService } from '../patient/patient-birth-history.service';
+import { PatientObgynHistoryService } from '../patient/patient-obgyn-history.service';
+import { GynecologicalExamRepository } from './gynecological-exam.repository';
+import { readExamContent } from './gynecological-exam.service';
 import { PatientInsuranceCardService } from '../patient/patient-insurance-card.service';
 import { InvoiceRepository } from '../billing/invoice.repository';
 import { ClinicProfileService } from '../clinic/clinic-profile.service';
@@ -303,12 +306,14 @@ export class EncounterService {
     private readonly diagnosisRepository: DiagnosisRepository,
     private readonly clinicalNoteRepository: ClinicalNoteRepository,
     private readonly treatmentPlanRepository: TreatmentPlanRepository,
+    private readonly gynecologicalExamRepository: GynecologicalExamRepository,
     private readonly prescriptionRepository: PrescriptionRepository,
     private readonly patientAllergenRepository: PatientAllergenRepository,
     private readonly patientConditionRepository: PatientConditionRepository,
     private readonly patientFamilyHistoryRepository: PatientFamilyHistoryRepository,
     private readonly patientService: PatientService,
     private readonly birthHistoryService: PatientBirthHistoryService,
+    private readonly obgynHistoryService: PatientObgynHistoryService,
     private readonly insuranceCardService: PatientInsuranceCardService,
     private readonly invoiceRepository: InvoiceRepository,
     private readonly clinicProfileService: ClinicProfileService,
@@ -1004,7 +1009,7 @@ export class EncounterService {
    * "Xuất toàn bộ bệnh án" (S6-06, ADM-05, #354): mọi lượt khám `COMPLETED` của bệnh nhân ở MỌI chi nhánh (hồ sơ đi theo người bệnh), cũ → mới, mỗi lượt đúng mẫu MS 15/BV-01 như
    * "In bộ hồ sơ" một lượt. Quyền `patient.export_medical_record` ở controller, KHÁC `patient.read`, vì bản PDF chứa trọn vẹn nội dung đã ký.
    */
-  async exportMedicalRecordPdf(tenantId: string, actorId: string, dataScope: DataScope, patientId: string, request: ExportAllMedicalRecordsRequest): Promise<{ pdf: Buffer; patientCode: string; encounterCount: number }> {
+  async exportMedicalRecordPdf(tenantId: string, actorId: string, dataScope: DataScope, patientId: string, request: ExportAllMedicalRecordsRequest, meta: RequestMeta): Promise<{ pdf: Buffer; patientCode: string; encounterCount: number }> {
     const { from, to, reason } = request;
     const patient = await this.patientService.getPatient(tenantId, patientId);
     const heads = await this.unitOfWork.runInTenantScope(tenantId, (tx) =>
@@ -1016,7 +1021,7 @@ export class EncounterService {
       }),
     );
     if (heads.length === 0) throw new MedicalRecordNothingToExportError(Boolean(from || to));
-    const pdf = await this.renderMedicalRecordPdf(tenantId, patient, heads, reason);
+    const pdf = await this.renderMedicalRecordPdf(tenantId, { userId: actorId, meta }, patient, heads, reason);
     return { pdf, patientCode: patient.patientCode, encounterCount: heads.length };
   }
 
@@ -1103,6 +1108,7 @@ export class EncounterService {
     dataScope: DataScope,
     encounterId: string,
     reason: string,
+    meta: RequestMeta,
   ): Promise<{ pdf: Buffer; patientId: string; fileLabel: string }> {
     const head = await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const e = await this.encounterRepository.findByIdWithConsultationContext(tx, tenantId, encounterId);
@@ -1113,7 +1119,7 @@ export class EncounterService {
     });
 
     const patient = await this.patientService.getPatient(tenantId, head.patientId);
-    const pdf = await this.renderMedicalRecordPdf(tenantId, patient, [head], reason);
+    const pdf = await this.renderMedicalRecordPdf(tenantId, { userId: actorId, meta }, patient, [head], reason);
     return { pdf, patientId: head.patientId, fileLabel: head.archiveNo ?? head.encounterNo };
   }
 
@@ -1121,7 +1127,7 @@ export class EncounterService {
    * Dựng PDF bộ hồ sơ của các lượt khám ĐÃ hoàn tất của MỘT bệnh nhân (nơi gọi đã kiểm quyền nhìn thấy từng lượt). Đầu phiếu theo CHI NHÁNH của từng lượt (#233).
    * Mọi cổng tự mở transaction riêng nên gọi NGOÀI transaction đọc dữ liệu.
    */
-  private async renderMedicalRecordPdf(tenantId: string, patient: PatientDetail, heads: Encounter[], reason: string): Promise<Buffer> {
+  private async renderMedicalRecordPdf(tenantId: string, printedBy: { userId: string; meta: RequestMeta }, patient: PatientDetail, heads: Encounter[], reason: string): Promise<Buffer> {
     const encounterIds = heads.map((h) => h.id);
     const insuranceEnabled = await this.clinicConfigReader.getInsuranceEnabled(tenantId);
     const branchIds = [...new Set(heads.map((h) => h.branchId))];
@@ -1160,6 +1166,9 @@ export class EncounterService {
       this.listUnitNames(tenantId),
       pediatricHeads.length > 0 ? this.birthHistoryService.getForPatient(tenantId, patient.id, null).then((r) => r.item) : null,
     ]);
+    // Lượt loại Sản phụ khoa: nối tiền sử sản phụ khoa vào "Tiền sử bản thân", phần hạn chế theo quyền của NGƯỜI IN (#360).
+    const hasObgynVisit = heads.some((h) => specialtyCapabilities([h.specialty]).obgynRecords);
+    const obgynHistoryText = hasObgynVisit ? await this.obgynHistoryService.getPrintText({ tenantId, ...printedBy }, patient.id) : '';
     const vaccineCounts = new Map<string, MedicalRecordVaccineCount[]>();
     for (const h of pediatricHeads) {
       vaccineCounts.set(h.id, await this.vaccinationBook.countDosesBefore(tenantId, patient.id, vietnamDayRange(getVietnamDateString(h.checkedInAt)).endUtc));
@@ -1169,7 +1178,7 @@ export class EncounterService {
     const provinceCode = patient.address?.province;
     const wardCode = patient.address?.ward;
     const data = await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
-      const [provinces, wards, diagnoses, notes, plans, prescriptions, vitals] = await Promise.all([
+      const [provinces, wards, diagnoses, notes, plans, prescriptions, vitals, gynecologicalExams] = await Promise.all([
         this.geoRepository.findProvincesByCodes(tx, provinceCode ? [provinceCode] : []),
         this.geoRepository.findWardsByCodes(tx, wardCode ? [wardCode] : []),
         this.diagnosisRepository.listForEncounters(tx, tenantId, encounterIds),
@@ -1177,8 +1186,9 @@ export class EncounterService {
         this.treatmentPlanRepository.findActiveForEncounters(tx, tenantId, encounterIds),
         this.prescriptionRepository.findActiveForEncounters(tx, tenantId, encounterIds),
         this.encounterRepository.listLatestVitalSignsForEncounters(tx, tenantId, encounterIds),
+        this.gynecologicalExamRepository.findActiveForEncounters(tx, tenantId, encounterIds),
       ]);
-      return { provinces, wards, diagnoses, notes, plans, prescriptions, vitals };
+      return { provinces, wards, diagnoses, notes, plans, prescriptions, vitals, gynecologicalExams };
     });
 
     const wardName = data.wards[0]?.name ?? wardCode ?? null;
@@ -1222,9 +1232,11 @@ export class EncounterService {
       const noteResponse = this.toClinicalNoteResponse(data.notes.get(head.id) ?? [], data.plans.get(head.id) ?? null);
       const prescriptionRow = data.prescriptions.get(head.id);
       const signedPrescription = prescriptionRow?.signedAt ? prescriptionRow : undefined;
+      const examRow = data.gynecologicalExams.get(head.id);
+      const exam = examRow ? readExamContent(examRow) : null;
       return {
         clinic: { name: clinicHeader.name, address: clinicHeader.address, phone: clinicHeader.phone, taxCode: clinicHeader.taxCode, logoDataUri },
-        patient: { ...patientInfo, vaccineCounts: vaccineCounts.get(head.id) ?? [] },
+        patient: { ...patientInfo, vaccineCounts: vaccineCounts.get(head.id) ?? [], obgynHistoryText: specialtyCapabilities([head.specialty]).obgynRecords ? obgynHistoryText : '' },
         record: {
           archiveNo: head.archiveNo,
           formCode: head.recordFormCode,
@@ -1248,6 +1260,7 @@ export class EncounterService {
           prognosis: text(noteResponse.prognosis),
           advice: text(noteResponse.doctorAdvice),
         },
+        gynecologicalExam: exam ? { text: formatGynecologicalExamText(exam), marks: exam.marks } : null,
         treatment: this.toMedicalRecordTreatment(noteResponse),
         paraclinicalResults: (paraclinicalByEncounter[head.id] ?? []).map((r) => ({ ...r, pdfAttachedCount: r.itemId ? (attachedCountByItem.get(r.itemId) ?? 0) : 0 })),
         declinedOrderItems: declinedByEncounter[head.id] ?? [],
@@ -1649,6 +1662,7 @@ export class EncounterService {
       await this.diagnosisRepository.signAllForEncounter(tx, tenantId, id, actorId, signature.signedAt, signature.signedBy);
       await this.clinicalNoteRepository.signAllForEncounter(tx, tenantId, id, actorId, signature.signedAt, signature.signedBy);
       await this.treatmentPlanRepository.signAllForEncounter(tx, tenantId, id, actorId, signature.signedAt, signature.signedBy);
+      await this.gynecologicalExamRepository.signForEncounter(tx, tenantId, id, actorId, signature.signedAt, signature.signedBy);
 
       if (learningEnabled) {
         const finalDiagnoses = await this.diagnosisRepository.listForEncounter(tx, tenantId, id);

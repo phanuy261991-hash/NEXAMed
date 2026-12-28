@@ -40,3 +40,4 @@ export * from './encryption-key-errors';
 export * from './stock-request-errors';
 export * from './purchase-order-errors';
 export * from './care-episode-errors';
+export * from './obgyn-errors';

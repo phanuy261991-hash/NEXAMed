@@ -2,6 +2,15 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 28/12/2026 (phần 4) — Gói Sản phụ khoa S1
+
+- **Tiền sử sản phụ khoa** ở màn khám và hồ sơ bệnh nhân: kinh nguyệt, tránh thai, phẫu thuật, bệnh phụ khoa, từng lần mang thai, PARA tự tính.
+- **Phiếu khám phụ khoa** có hình vẽ đánh dấu vị trí, ký cùng bệnh án, đính chính được, in vào bệnh án kèm trang hình vẽ.
+- **Che thông tin hạn chế** (phá thai, bệnh lây qua đường tình dục, HIV) trên màn hình và bản in theo quyền người xem (#360).
+- Nâng cấp cần `pnpm db:deploy` và `pnpm db:seed` (năm quyền mới; quyền "Xem thông tin hạn chế" không cấp sẵn cho ai).
+- Sửa khung báo lỗi dùng chung: nút "Thử lại" bị xuống dòng khi khung hẹp.
+- Kiểm trên Chrome qua IP LAN: `scripts/ui-audit/obgyn-records-check.cjs`.
+
 ## 28/12/2026 (phần 3) — Gói Sản phụ khoa S0
 
 - **Loại phòng khám "Sản phụ khoa"**, và một chi nhánh bật được nhiều loại. Trình cài đặt và màn tạo công ty có thêm lựa chọn này.

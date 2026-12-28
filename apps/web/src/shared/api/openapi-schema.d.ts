@@ -33953,6 +33953,957 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patients/{patientId}/obgyn-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tiền sử sản phụ khoa (gói Sản phụ khoa S1, #360) — chung cả công ty; phần hạn chế bị bỏ khi người gọi không được xem (hasHidden) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    patientId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                item: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    menarcheAge: number | null;
+                                    cycleMinDays: number | null;
+                                    cycleMaxDays: number | null;
+                                    periodDays: number | null;
+                                    /** @enum {string|null} */
+                                    flow: "LIGHT" | "NORMAL" | "HEAVY" | null;
+                                    /** @enum {string|null} */
+                                    dysmenorrhea: "NONE" | "MILD" | "MODERATE" | "SEVERE" | null;
+                                    lastPeriodOn: string | null;
+                                    lastPeriodUnknown: boolean;
+                                    menopausal: boolean;
+                                    menopauseAge: number | null;
+                                    /** @enum {string|null} */
+                                    contraceptionCurrent: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                                    contraceptionPast: string | null;
+                                    surgeries: string | null;
+                                    gynecologicalDiseases: string | null;
+                                    para: {
+                                        term: number;
+                                        preterm: number;
+                                        abortion: number;
+                                        living: number;
+                                    } | null;
+                                    manualPara: {
+                                        term: number;
+                                        preterm: number;
+                                        abortion: number;
+                                        living: number;
+                                    } | null;
+                                    pregnancies: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        year: number;
+                                        /** @enum {string} */
+                                        outcome: "TERM" | "PRETERM" | "MISCARRIAGE" | "ABORTION" | "ECTOPIC";
+                                        gestationalWeeks: number | null;
+                                        deliveryMethod: string | null;
+                                        /** @enum {string|null} */
+                                        abortionMethod: "MEDICAL" | "SURGICAL" | null;
+                                        infantCount: number | null;
+                                        infantWeightGram: number | null;
+                                        livingCount: number | null;
+                                        note: string | null;
+                                        restricted: boolean;
+                                        deliveryMethodName: string | null;
+                                    }[];
+                                    restrictedNote: string | null;
+                                    hasHidden: boolean;
+                                    updatedAt: string;
+                                    updatedByName: string | null;
+                                    version: number;
+                                } | null;
+                                canViewRestricted: boolean;
+                                branchAllowsWrite: boolean;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền patient_obgyn_history.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy hồ sơ (không tồn tại hoặc thuộc tenant khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        /** Ghi tiền sử sản phụ khoa (#360) — không version = tạo mới, có version = sửa; chỉ ở chi nhánh loại Sản phụ khoa */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    patientId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        menarcheAge: number | null;
+                        cycleMinDays: number | null;
+                        cycleMaxDays: number | null;
+                        periodDays: number | null;
+                        /** @enum {string|null} */
+                        flow: "LIGHT" | "NORMAL" | "HEAVY" | null;
+                        /** @enum {string|null} */
+                        dysmenorrhea: "NONE" | "MILD" | "MODERATE" | "SEVERE" | null;
+                        lastPeriodOn: string | null;
+                        lastPeriodUnknown: boolean;
+                        menopausal: boolean;
+                        menopauseAge: number | null;
+                        /** @enum {string|null} */
+                        contraceptionCurrent: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                        contraceptionPast: string | null;
+                        surgeries: string | null;
+                        gynecologicalDiseases: string | null;
+                        manualPara?: {
+                            term: number;
+                            preterm: number;
+                            abortion: number;
+                            living: number;
+                        } | null;
+                        pregnancies: {
+                            /** Format: uuid */
+                            id?: string;
+                            year: number;
+                            /** @enum {string} */
+                            outcome: "TERM" | "PRETERM" | "MISCARRIAGE" | "ABORTION" | "ECTOPIC";
+                            gestationalWeeks: number | null;
+                            deliveryMethod: string | null;
+                            /** @enum {string|null} */
+                            abortionMethod: "MEDICAL" | "SURGICAL" | null;
+                            infantCount: number | null;
+                            infantWeightGram: number | null;
+                            livingCount: number | null;
+                            note: string | null;
+                            restricted: boolean;
+                        }[];
+                        restrictedNote?: string | null;
+                        sawRestricted: boolean;
+                        version?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Lưu thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                item: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    menarcheAge: number | null;
+                                    cycleMinDays: number | null;
+                                    cycleMaxDays: number | null;
+                                    periodDays: number | null;
+                                    /** @enum {string|null} */
+                                    flow: "LIGHT" | "NORMAL" | "HEAVY" | null;
+                                    /** @enum {string|null} */
+                                    dysmenorrhea: "NONE" | "MILD" | "MODERATE" | "SEVERE" | null;
+                                    lastPeriodOn: string | null;
+                                    lastPeriodUnknown: boolean;
+                                    menopausal: boolean;
+                                    menopauseAge: number | null;
+                                    /** @enum {string|null} */
+                                    contraceptionCurrent: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                                    contraceptionPast: string | null;
+                                    surgeries: string | null;
+                                    gynecologicalDiseases: string | null;
+                                    para: {
+                                        term: number;
+                                        preterm: number;
+                                        abortion: number;
+                                        living: number;
+                                    } | null;
+                                    manualPara: {
+                                        term: number;
+                                        preterm: number;
+                                        abortion: number;
+                                        living: number;
+                                    } | null;
+                                    pregnancies: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        year: number;
+                                        /** @enum {string} */
+                                        outcome: "TERM" | "PRETERM" | "MISCARRIAGE" | "ABORTION" | "ECTOPIC";
+                                        gestationalWeeks: number | null;
+                                        deliveryMethod: string | null;
+                                        /** @enum {string|null} */
+                                        abortionMethod: "MEDICAL" | "SURGICAL" | null;
+                                        infantCount: number | null;
+                                        infantWeightGram: number | null;
+                                        livingCount: number | null;
+                                        note: string | null;
+                                        restricted: boolean;
+                                        deliveryMethodName: string | null;
+                                    }[];
+                                    restrictedNote: string | null;
+                                    hasHidden: boolean;
+                                    updatedAt: string;
+                                    updatedByName: string | null;
+                                    version: number;
+                                } | null;
+                                canViewRestricted: boolean;
+                                branchAllowsWrite: boolean;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ (OBGYN_INVALID) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền patient_obgyn_history.update */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy hồ sơ (không tồn tại hoặc thuộc tenant khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chi nhánh không phải loại Sản phụ khoa (SPECIALTY_NOT_ENABLED), hồ sơ đã gộp, hoặc dữ liệu đã được người khác cập nhật (CONCURRENT_MODIFICATION) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/encounters/{id}/gynecological-exam": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Phiếu khám phụ khoa của lượt khám (#360) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                item: {
+                                    findings: {
+                                        vulva: {
+                                            /** @enum {string|null} */
+                                            status: "NORMAL" | "ABNORMAL" | "NOT_EXAMINED" | null;
+                                            note: string;
+                                        };
+                                        vagina: {
+                                            /** @enum {string|null} */
+                                            status: "NORMAL" | "ABNORMAL" | "NOT_EXAMINED" | null;
+                                            note: string;
+                                        };
+                                        cervix: {
+                                            /** @enum {string|null} */
+                                            status: "NORMAL" | "ABNORMAL" | "NOT_EXAMINED" | null;
+                                            note: string;
+                                        };
+                                        uterus: {
+                                            /** @enum {string|null} */
+                                            status: "NORMAL" | "ABNORMAL" | "NOT_EXAMINED" | null;
+                                            note: string;
+                                        };
+                                        adnexaRight: {
+                                            /** @enum {string|null} */
+                                            status: "NORMAL" | "ABNORMAL" | "NOT_EXAMINED" | null;
+                                            note: string;
+                                        };
+                                        adnexaLeft: {
+                                            /** @enum {string|null} */
+                                            status: "NORMAL" | "ABNORMAL" | "NOT_EXAMINED" | null;
+                                            note: string;
+                                        };
+                                    };
+                                    discharge: {
+                                        /** @enum {string|null} */
+                                        amount: "Không có" | "Ít" | "Vừa" | "Nhiều" | null;
+                                        /** @enum {string|null} */
+                                        color: "Trong" | "Trắng đục" | "Vàng" | "Xanh" | "Nâu" | "Lẫn máu" | null;
+                                        /** @enum {string|null} */
+                                        texture: "Loãng" | "Nhầy" | "Đặc" | "Vón cục" | "Có bọt" | null;
+                                        /** @enum {string|null} */
+                                        odor: "Không mùi" | "Hôi" | "Tanh" | null;
+                                    };
+                                    marks: {
+                                        /** @enum {string} */
+                                        diagram: "CERVIX" | "UTERUS";
+                                        x: number;
+                                        y: number;
+                                        /** @enum {string} */
+                                        kind: "ECTROPION" | "POLYP" | "NABOTHIAN" | "MASS" | "CYST" | "TENDER" | "OTHER";
+                                        note: string;
+                                    }[];
+                                    note: string;
+                                    /** Format: uuid */
+                                    id: string;
+                                    signedAt: string | null;
+                                    amendmentReason: string | null;
+                                    version: number;
+                                } | null;
+                                applicable: boolean;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền gynecological_exam.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy lượt khám (không tồn tại, thuộc công ty khác, hoặc ở chi nhánh khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        /** Ghi phiếu khám phụ khoa lúc đang khám (#360) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        findings: {
+                            vulva: {
+                                /** @enum {string|null} */
+                                status: "NORMAL" | "ABNORMAL" | "NOT_EXAMINED" | null;
+                                note: string;
+                            };
+                            vagina: {
+                                /** @enum {string|null} */
+                                status: "NORMAL" | "ABNORMAL" | "NOT_EXAMINED" | null;
+                                note: string;
+                            };
+                            cervix: {
+                                /** @enum {string|null} */
+                                status: "NORMAL" | "ABNORMAL" | "NOT_EXAMINED" | null;
+                                note: string;
+                            };
+                            uterus: {
+                                /** @enum {string|null} */
+                                status: "NORMAL" | "ABNORMAL" | "NOT_EXAMINED" | null;
+                                note: string;
+                            };
+                            adnexaRight: {
+                                /** @enum {string|null} */
+                                status: "NORMAL" | "ABNORMAL" | "NOT_EXAMINED" | null;
+                                note: string;
+                            };
+                            adnexaLeft: {
+                                /** @enum {string|null} */
+                                status: "NORMAL" | "ABNORMAL" | "NOT_EXAMINED" | null;
+                                note: string;
+                            };
+                        };
+                        discharge: {
+                            /** @enum {string|null} */
+                            amount: "Không có" | "Ít" | "Vừa" | "Nhiều" | null;
+                            /** @enum {string|null} */
+                            color: "Trong" | "Trắng đục" | "Vàng" | "Xanh" | "Nâu" | "Lẫn máu" | null;
+                            /** @enum {string|null} */
+                            texture: "Loãng" | "Nhầy" | "Đặc" | "Vón cục" | "Có bọt" | null;
+                            /** @enum {string|null} */
+                            odor: "Không mùi" | "Hôi" | "Tanh" | null;
+                        };
+                        marks: {
+                            /** @enum {string} */
+                            diagram: "CERVIX" | "UTERUS";
+                            x: number;
+                            y: number;
+                            /** @enum {string} */
+                            kind: "ECTROPION" | "POLYP" | "NABOTHIAN" | "MASS" | "CYST" | "TENDER" | "OTHER";
+                            note: string;
+                        }[];
+                        note: string;
+                        version?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Lưu thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                item: {
+                                    findings: {
+                                        vulva: {
+                                            /** @enum {string|null} */
+                                            status: "NORMAL" | "ABNORMAL" | "NOT_EXAMINED" | null;
+                                            note: string;
+                                        };
+                                        vagina: {
+                                            /** @enum {string|null} */
+                                            status: "NORMAL" | "ABNORMAL" | "NOT_EXAMINED" | null;
+                                            note: string;
+                                        };
+                                        cervix: {
+                                            /** @enum {string|null} */
+                                            status: "NORMAL" | "ABNORMAL" | "NOT_EXAMINED" | null;
+                                            note: string;
+                                        };
+                                        uterus: {
+                                            /** @enum {string|null} */
+                                            status: "NORMAL" | "ABNORMAL" | "NOT_EXAMINED" | null;
+                                            note: string;
+                                        };
+                                        adnexaRight: {
+                                            /** @enum {string|null} */
+                                            status: "NORMAL" | "ABNORMAL" | "NOT_EXAMINED" | null;
+                                            note: string;
+                                        };
+                                        adnexaLeft: {
+                                            /** @enum {string|null} */
+                                            status: "NORMAL" | "ABNORMAL" | "NOT_EXAMINED" | null;
+                                            note: string;
+                                        };
+                                    };
+                                    discharge: {
+                                        /** @enum {string|null} */
+                                        amount: "Không có" | "Ít" | "Vừa" | "Nhiều" | null;
+                                        /** @enum {string|null} */
+                                        color: "Trong" | "Trắng đục" | "Vàng" | "Xanh" | "Nâu" | "Lẫn máu" | null;
+                                        /** @enum {string|null} */
+                                        texture: "Loãng" | "Nhầy" | "Đặc" | "Vón cục" | "Có bọt" | null;
+                                        /** @enum {string|null} */
+                                        odor: "Không mùi" | "Hôi" | "Tanh" | null;
+                                    };
+                                    marks: {
+                                        /** @enum {string} */
+                                        diagram: "CERVIX" | "UTERUS";
+                                        x: number;
+                                        y: number;
+                                        /** @enum {string} */
+                                        kind: "ECTROPION" | "POLYP" | "NABOTHIAN" | "MASS" | "CYST" | "TENDER" | "OTHER";
+                                        note: string;
+                                    }[];
+                                    note: string;
+                                    /** Format: uuid */
+                                    id: string;
+                                    signedAt: string | null;
+                                    amendmentReason: string | null;
+                                    version: number;
+                                } | null;
+                                applicable: boolean;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ (OBGYN_INVALID) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền gynecological_exam.update */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy lượt khám (không tồn tại, thuộc công ty khác, hoặc ở chi nhánh khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Lượt khám không dùng phiếu này (GYNECOLOGICAL_EXAM_NOT_APPLICABLE), chưa bắt đầu khám, đã ký, hoặc đã được người khác cập nhật */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/encounters/{id}/gynecological-exam/amend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đính chính phiếu khám phụ khoa sau khi hoàn tất khám (#360) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        findings: {
+                            vulva: {
+                                /** @enum {string|null} */
+                                status: "NORMAL" | "ABNORMAL" | "NOT_EXAMINED" | null;
+                                note: string;
+                            };
+                            vagina: {
+                                /** @enum {string|null} */
+                                status: "NORMAL" | "ABNORMAL" | "NOT_EXAMINED" | null;
+                                note: string;
+                            };
+                            cervix: {
+                                /** @enum {string|null} */
+                                status: "NORMAL" | "ABNORMAL" | "NOT_EXAMINED" | null;
+                                note: string;
+                            };
+                            uterus: {
+                                /** @enum {string|null} */
+                                status: "NORMAL" | "ABNORMAL" | "NOT_EXAMINED" | null;
+                                note: string;
+                            };
+                            adnexaRight: {
+                                /** @enum {string|null} */
+                                status: "NORMAL" | "ABNORMAL" | "NOT_EXAMINED" | null;
+                                note: string;
+                            };
+                            adnexaLeft: {
+                                /** @enum {string|null} */
+                                status: "NORMAL" | "ABNORMAL" | "NOT_EXAMINED" | null;
+                                note: string;
+                            };
+                        };
+                        discharge: {
+                            /** @enum {string|null} */
+                            amount: "Không có" | "Ít" | "Vừa" | "Nhiều" | null;
+                            /** @enum {string|null} */
+                            color: "Trong" | "Trắng đục" | "Vàng" | "Xanh" | "Nâu" | "Lẫn máu" | null;
+                            /** @enum {string|null} */
+                            texture: "Loãng" | "Nhầy" | "Đặc" | "Vón cục" | "Có bọt" | null;
+                            /** @enum {string|null} */
+                            odor: "Không mùi" | "Hôi" | "Tanh" | null;
+                        };
+                        marks: {
+                            /** @enum {string} */
+                            diagram: "CERVIX" | "UTERUS";
+                            x: number;
+                            y: number;
+                            /** @enum {string} */
+                            kind: "ECTROPION" | "POLYP" | "NABOTHIAN" | "MASS" | "CYST" | "TENDER" | "OTHER";
+                            note: string;
+                        }[];
+                        note: string;
+                        version?: number;
+                        amendmentReason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Lưu thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                item: {
+                                    findings: {
+                                        vulva: {
+                                            /** @enum {string|null} */
+                                            status: "NORMAL" | "ABNORMAL" | "NOT_EXAMINED" | null;
+                                            note: string;
+                                        };
+                                        vagina: {
+                                            /** @enum {string|null} */
+                                            status: "NORMAL" | "ABNORMAL" | "NOT_EXAMINED" | null;
+                                            note: string;
+                                        };
+                                        cervix: {
+                                            /** @enum {string|null} */
+                                            status: "NORMAL" | "ABNORMAL" | "NOT_EXAMINED" | null;
+                                            note: string;
+                                        };
+                                        uterus: {
+                                            /** @enum {string|null} */
+                                            status: "NORMAL" | "ABNORMAL" | "NOT_EXAMINED" | null;
+                                            note: string;
+                                        };
+                                        adnexaRight: {
+                                            /** @enum {string|null} */
+                                            status: "NORMAL" | "ABNORMAL" | "NOT_EXAMINED" | null;
+                                            note: string;
+                                        };
+                                        adnexaLeft: {
+                                            /** @enum {string|null} */
+                                            status: "NORMAL" | "ABNORMAL" | "NOT_EXAMINED" | null;
+                                            note: string;
+                                        };
+                                    };
+                                    discharge: {
+                                        /** @enum {string|null} */
+                                        amount: "Không có" | "Ít" | "Vừa" | "Nhiều" | null;
+                                        /** @enum {string|null} */
+                                        color: "Trong" | "Trắng đục" | "Vàng" | "Xanh" | "Nâu" | "Lẫn máu" | null;
+                                        /** @enum {string|null} */
+                                        texture: "Loãng" | "Nhầy" | "Đặc" | "Vón cục" | "Có bọt" | null;
+                                        /** @enum {string|null} */
+                                        odor: "Không mùi" | "Hôi" | "Tanh" | null;
+                                    };
+                                    marks: {
+                                        /** @enum {string} */
+                                        diagram: "CERVIX" | "UTERUS";
+                                        x: number;
+                                        y: number;
+                                        /** @enum {string} */
+                                        kind: "ECTROPION" | "POLYP" | "NABOTHIAN" | "MASS" | "CYST" | "TENDER" | "OTHER";
+                                        note: string;
+                                    }[];
+                                    note: string;
+                                    /** Format: uuid */
+                                    id: string;
+                                    signedAt: string | null;
+                                    amendmentReason: string | null;
+                                    version: number;
+                                } | null;
+                                applicable: boolean;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ (OBGYN_INVALID) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền gynecological_exam.update */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy lượt khám (không tồn tại, thuộc công ty khác, hoặc ở chi nhánh khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Lượt khám không dùng phiếu này (GYNECOLOGICAL_EXAM_NOT_APPLICABLE) hoặc đã được người khác cập nhật (CONCURRENT_MODIFICATION) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/growth/by-patient/{patientId}": {
         parameters: {
             query?: never;

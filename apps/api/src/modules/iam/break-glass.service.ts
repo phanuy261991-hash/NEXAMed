@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import * as argon2 from 'argon2';
 import { InvalidCredentialsError, NOTIFICATION_PORT, computeExpiresAt, type NotificationPort } from '@nexamed/core';
 import type { BreakGlassRequest } from '@nexamed/shared';
@@ -88,6 +89,11 @@ export class BreakGlassService {
     });
 
     return { expiresAt: outcome.expiresAt };
+  }
+
+  /** Có phiên mở khẩn còn hạn không — cho service cần xét TRONG transaction của mình; nơi gọi tự ghi nhật ký `break_glass.access` khi thật sự dùng phiên. */
+  async hasActiveSession(tx: Prisma.TransactionClient, tenantId: string, actorId: string, entityType: string, entityId: string): Promise<boolean> {
+    return (await this.breakGlassRepository.findActive(tx, tenantId, actorId, entityType, entityId, new Date())) !== null;
   }
 
   async tryConsume(

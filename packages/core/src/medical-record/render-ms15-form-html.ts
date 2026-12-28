@@ -193,6 +193,7 @@ function personalHistoryText(doc: EncounterMedicalRecordDocument): string {
     patient.conditionNames.join(', '),
     patient.personalHistory?.trim() ?? '',
     child ? formatBirthHistoryText(patient.birthHistory) : '',
+    patient.obgynHistoryText?.trim() ?? '',
     vaccines.length > 0 ? `Đã tiêm: ${vaccines.map((v) => `${v.vaccineName}: ${v.doses} mũi`).join('; ')}` : '',
     `Dị ứng: ${patient.allergenNames.length > 0 ? patient.allergenNames.join(', ') : 'chưa ghi nhận'}`,
   ]
@@ -299,7 +300,7 @@ ${block('<span class="l">+ Gia đình:</span>', patient.familyHistoryLines.map(s
 <div class="h">IV. KHÁM BỆNH:</div>
 <div style="overflow:hidden"><div class="f m" style="--n:4"><b>1. Toàn thân:</b> ${esc(generalExamText(notes.generalExam, v))}</div></div>
 <div style="clear:both"></div></div>
-${block('<b>2. Các bộ phận:</b>', notes.regionalExam, 4)}
+${block('<b>2. Các bộ phận:</b>', [notes.regionalExam, doc.gynecologicalExam?.text ?? ''].filter((t) => t.trim()).join('\n'), 4)}
 ${block('<b>3. Tóm tắt kết quả cận lâm sàng:</b>', [paraclinicalText(doc.paraclinicalResults), withDeclined ? declinedText(doc) : ''].filter(Boolean).join('\n'), 2)}
 ${block('<b>4. Chẩn đoán ban đầu:</b>', notes.preliminaryDiagnosis)}
 ${block('<b>5. Đã xử lý <span style="font-weight:400;font-style:italic">(thuốc, chăm sóc)</span>:</b>', treatedText(doc), 3)}

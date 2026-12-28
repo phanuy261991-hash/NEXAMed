@@ -1,6 +1,6 @@
 # Kế hoạch gói Sản phụ khoa
 
-Lập ngày 26/12/2026. **Trạng thái: đã chốt phạm vi (mục 7). S0 xong 28/12/2026 (#359; mockup https://claude.ai/artifact/S6A9QaJ4jQFS6MmDT9s1y8). Kế tiếp: mockup S1.** Mỗi giai đoạn đi theo thứ tự: mockup, chủ dự án duyệt rõ ràng, viết mã, kiểm tra.
+Lập ngày 26/12/2026. **Trạng thái: đã chốt phạm vi (mục 7). S0 xong 28/12/2026 (#359; mockup https://claude.ai/artifact/S6A9QaJ4jQFS6MmDT9s1y8). S1 xong 28/12/2026 (#360; mockup https://claude.ai/artifact/QsqF5nSSJfpL1dWzsFBdq7). Kế tiếp: mockup S2.** Mỗi giai đoạn đi theo thứ tự: mockup, chủ dự án duyệt rõ ràng, viết mã, kiểm tra.
 
 Căn cứ: tài liệu chức năng chủ dự án gửi (tham khảo, không bắt buộc theo hết), các văn bản ở mục 2, mã nguồn hiện có, và quyết định cũ: "Nhi trước, Sản sau" (#070), hồ sơ quản lý dài hạn làm cùng gói Sản (#349), cảnh báo thuốc thai kỳ làm riêng sau Đợt 2 kê đơn (#356).
 
@@ -172,6 +172,28 @@ Chốt cho S0 (27/12/2026):
 15. Hồ sơ đóng nhầm thì người có quyền đóng **mở lại được, bắt ghi lý do**; không mở lại khi đã có hồ sơ cùng loại khác đang mở.
 16. Phụ khoa nằm chung trong loại "Sản phụ khoa", không tách loại riêng. **Phiếu khám phụ khoa làm luôn ở S1** (28/12/2026).
 17. **Bệnh án in phải là đúng mẫu chuẩn đang dùng, dữ liệu điền vào từng ô** (28/12/2026), không dựng bố cục riêng.
+
+Chốt cho S1 (28/12/2026; mockup https://claude.ai/artifact/QsqF5nSSJfpL1dWzsFBdq7, đã duyệt và làm xong, #360):
+
+18. PARA **tự tính** từ các lần mang thai đã ghi; chưa ghi thì gõ tay 4 số.
+19. Phần hạn chế (phá thai, bệnh lây qua đường tình dục, HIV): bác sĩ **có lượt khám với người bệnh, kể cả lượt cũ**, tự xem được. Người khác cần quyền "Xem thông tin hạn chế" hoặc mở khẩn có lý do.
+20. Quyền "Xem thông tin hạn chế" lúc mới cài **không cấp cho vai trò nào**, kể cả Quản trị.
+21. Người không có quyền bị **che cả PARA** khi người bệnh có mục hạn chế (số thứ ba cộng cả phá thai).
+22. Bệnh án in **theo quyền người in**: có quyền thì in đủ, không có thì bỏ phần hạn chế và ghi "Có thông tin hạn chế".
+23. Điều dưỡng ghi được tiền sử, kể cả mục hạn chế; lưu xong không xem lại được mục hạn chế.
+24. Phiếu khám phụ khoa **không bắt buộc**, chỉ có ở lượt Sản phụ khoa của người bệnh nữ; ký bệnh án là khoá, sửa qua Đính chính.
+25. Che mã bệnh nhạy cảm trong **chẩn đoán** (HIV, giang mai, phá thai) là việc riêng **sau S1**, có mockup riêng.
+
+Chốt cho S2 (28/12/2026, chưa có mockup):
+
+26. Siêu âm lệch ngày dự sinh theo kinh cuối thì phần mềm **gợi ý theo tuần thai**, bác sĩ bấm mới đổi, có lý do. Ngưỡng lệch theo ACOG: quá 5 ngày khi dưới 9 tuần, quá 7 ngày từ 9 đến 15 tuần 6 ngày, quá 10 ngày từ 16 đến 21 tuần 6 ngày, quá 14 ngày từ 22 đến 27 tuần 6 ngày, quá 21 ngày từ 28 tuần. Bác sĩ sản thẩm định trước khi giao khách.
+27. Tuổi thai hiện ở **cả màn hình và giấy in**: hàng đợi, màn khám, hồ sơ bệnh nhân, phiếu chỉ định, đơn thuốc.
+28. Lễ tân, điều dưỡng thấy **tuổi thai và nhãn "Nguy cơ cao"**, không thấy lý do nguy cơ và ghi chú (mở rộng câu 12).
+29. Mức nguy cơ **2 bậc**: Bình thường, Nguy cơ cao. Phần mềm gợi ý yếu tố, bác sĩ chọn mức.
+30. Đóng hồ sơ thì **tự ghi một lần mang thai vào Tiền sử sản phụ khoa**, hộp đóng cho xem trước dòng sẽ ghi và PARA mới. Chuyển tuyến, mất theo dõi thì không ghi.
+31. Kết thúc bằng phá thai: người không có quyền xem thông tin hạn chế **chỉ thấy "Đã kết thúc"** kèm "Có thông tin hạn chế".
+32. Sinh xong có **nút tạo hồ sơ bé, không bắt buộc**, tạo sau cũng được, đa thai tạo từng bé; điền sẵn ngày sinh, cân nặng, cách sinh, mẹ là người giám hộ. Chi nhánh có loại Nhi thì điền luôn Tiền sử sinh.
+33. **Từ 42 tuần** mà hồ sơ còn mở: ngừng hiện tuổi thai ở hàng đợi và giấy in, thay bằng nhắc "Quá ngày dự sinh, cần cập nhật kết quả". Phần mềm không tự đóng.
 
 **Cách chọn mẫu in theo chuyên khoa (chủ dự án chốt 28/12/2026):**
 - Một bảng "chuyên khoa → mã mẫu bệnh án" ở một chỗ, tra theo loại đã đóng dấu trên lượt khám (không theo loại hiện tại của chi nhánh). Người dùng không phải chọn mẫu lúc in.

@@ -17,6 +17,8 @@ import { supportedDataScopes, type DataScope } from '@nexamed/shared';
 const CHECKED_IN_SERVICE = new Set([
   'work_shift_assignment.unlock',
   'supplier_debt.unlock',
+  // Quyết định phần hạn chế có nằm trong tiền sử sản phụ khoa trả về không (`PatientObgynHistoryRepository`).
+  'restricted_info.read',
   // Route nhận `patient_document.*` hoặc `patient_contract.*`; `PatientDocumentService.resolveAccess` kiểm theo nhóm của từng tệp.
   'patient_contract.read',
   'patient_contract.upload',
