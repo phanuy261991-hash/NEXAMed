@@ -151026,6 +151026,296 @@
         }
       }
     },
+    "/api/v1/inventory/receipts/returnable-issue-lines": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Tìm phiếu xuất gốc cho phiếu nhập hoàn trả: các lô còn trả được của một kho, mới nhất trước",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "warehouseId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "required": false,
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "excludeReceiptId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "issueId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "issueNo": {
+                                "type": "string"
+                              },
+                              "issueType": {
+                                "type": "string",
+                                "enum": [
+                                  "RETAIL_SALE",
+                                  "INTERNAL_ALLOCATION",
+                                  "SERVICE_CONSUMPTION"
+                                ]
+                              },
+                              "occurredAt": {
+                                "type": "string"
+                              },
+                              "departmentName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "patientName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "patientCode": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "drugId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "drugCode": {
+                                "type": "string"
+                              },
+                              "drugName": {
+                                "type": "string"
+                              },
+                              "isBatchManaged": {
+                                "type": "boolean"
+                              },
+                              "baseUnitCode": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "batchNo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "expiryDate": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "manufactureDate": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "unitCost": {
+                                "type": "integer"
+                              },
+                              "issuedQuantity": {
+                                "type": "integer"
+                              },
+                              "returnableQuantity": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "issueId",
+                              "issueNo",
+                              "issueType",
+                              "occurredAt",
+                              "departmentName",
+                              "patientName",
+                              "patientCode",
+                              "drugId",
+                              "drugCode",
+                              "drugName",
+                              "isBatchManaged",
+                              "baseUnitCode",
+                              "batchNo",
+                              "expiryDate",
+                              "manufactureDate",
+                              "unitCost",
+                              "issuedQuantity",
+                              "returnableQuantity"
+                            ]
+                          }
+                        },
+                        "hasMore": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "items",
+                        "hasMore"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền stock_receipt.create",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Kho không tồn tại, thuộc chi nhánh khác hoặc ngoài Khoa của người dùng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/inventory/receipts/{id}": {
       "get": {
         "tags": [

@@ -56774,6 +56774,120 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inventory/receipts/returnable-issue-lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tìm phiếu xuất gốc cho phiếu nhập hoàn trả: các lô còn trả được của một kho, mới nhất trước */
+        get: {
+            parameters: {
+                query: {
+                    warehouseId: string;
+                    q?: string;
+                    excludeReceiptId?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    issueId: string;
+                                    issueNo: string;
+                                    /** @enum {string} */
+                                    issueType: "RETAIL_SALE" | "INTERNAL_ALLOCATION" | "SERVICE_CONSUMPTION";
+                                    occurredAt: string;
+                                    departmentName: string | null;
+                                    patientName: string | null;
+                                    patientCode: string | null;
+                                    /** Format: uuid */
+                                    drugId: string;
+                                    drugCode: string;
+                                    drugName: string;
+                                    isBatchManaged: boolean;
+                                    baseUnitCode: string | null;
+                                    batchNo: string | null;
+                                    expiryDate: string | null;
+                                    manufactureDate: string | null;
+                                    unitCost: number;
+                                    issuedQuantity: number;
+                                    returnableQuantity: number;
+                                }[];
+                                hasMore: boolean;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền stock_receipt.create */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Kho không tồn tại, thuộc chi nhánh khác hoặc ngoài Khoa của người dùng */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inventory/receipts/{id}": {
         parameters: {
             query?: never;

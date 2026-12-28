@@ -9,6 +9,7 @@ import {
   ConcurrentModificationError,
   ControlledDrugRestockNotAllowedError,
   DOCTOR_DIRECTORY_PORT,
+  SourceIssueRequiredError,
   StockReceiptLineUnitInvalidError,
   StockReceiptNotDraftError,
   StockReceiptVoidNotAllowedError,
@@ -49,6 +50,7 @@ import { StockLedgerRepository } from './stock-ledger.repository';
 import { StockBalanceRepository } from './stock-balance.repository';
 import { StockIssueRepository } from './stock-issue.repository';
 import { PurchaseOrderLinkService } from './purchase-order-link.service';
+import { historicalBaseQuantity } from './returnable-issue-line.service';
 
 /** "Phiếu nhập kho mở rộng" (Kho Thuốc GĐ4, docs/DECISIONS.md #170) mở khoá thêm `RETURN_FROM_USE`
  * (lập tay, Nháp→Duyệt đúng khuôn PURCHASE/OPENING_BALANCE — không cột đặc thù, "kiểm duyệt chặt
@@ -300,6 +302,9 @@ export class StockReceiptService {
 
       const existingWarehouse = await this.warehouseRepository.findById(tx, tenantId, branchId, existing.warehouseId);
       assertWarehouseInScope(existingWarehouse?.departmentId ?? null, dataScope, actorDepartmentId);
+
+      // Kiểm lại lúc Duyệt: phiếu gốc có thể đã huỷ, hoặc bản Nháp lập từ trước khi có quy tắc.
+      await this.validateSourceIssueRef(tx, tenantId, branchId, existing);
 
       // Nhận theo Đơn đặt hàng NCC: kiểm lại lúc Duyệt (đơn có thể đã đóng/huỷ hoặc phiếu khác đã nhận phần còn thiếu từ lúc lập Nháp).
       if (existing.purchaseOrderId) {
@@ -826,19 +831,22 @@ export class StockReceiptService {
 
   // ============ helpers ============
 
-  /** "Nhập hoàn trả từ bệnh nhân/khoa phòng" (docs/DECISIONS.md #195) — `sourceIssueId` (nếu có,
-   * TUỲ CHỌN) phải là phiếu xuất ĐÃ DUYỆT tồn tại trong đúng tenant. Không chọn (`undefined`) luôn
-   * hợp lệ — chủ dự án yêu cầu chủ động KHÔNG bắt buộc, không tìm ra phiếu xuất gốc vẫn phải lập
-   * được phiếu trả hàng vào kho. Cùng khuôn `validateReturnSupplierRefs()` của `StockIssueService`. */
-  private async validateSourceIssueRef(tx: Prisma.TransactionClient, tenantId: string, branchId: string, dto: Pick<CreateStockReceiptRequest, 'sourceIssueId' | 'lines'>): Promise<void> {
-    if (!dto.sourceIssueId) return;
-    const issue = await this.stockIssueRepository.findById(tx, tenantId, branchId, dto.sourceIssueId);
+  /** Phiếu xuất gốc của phiếu nhập hoàn trả: thuốc thường được để trống (#195), chọn thì phải là phiếu xuất ĐÃ DUYỆT của chi nhánh.
+   * Thuốc “N”, “H”, tiền chất bắt buộc có phiếu cấp cho khoa phòng hoặc dịch vụ (#358). */
+  private async validateSourceIssueRef(tx: Prisma.TransactionClient, tenantId: string, branchId: string, receipt: { receiptType: string; sourceIssueId?: string | null; lines: { drugId: string }[] }): Promise<void> {
+    if (receipt.receiptType !== 'RETURN_FROM_USE') return;
+    const drugs = await this.drugRepository.findByIds(tx, tenantId, [...new Set(receipt.lines.map((l) => l.drugId))]);
+    const controlled = drugs.find((d) => isReturnableControlType(d.controlType));
+    if (!receipt.sourceIssueId) {
+      if (controlled) throw new SourceIssueRequiredError(controlled.name);
+      return;
+    }
+    const issue = await this.stockIssueRepository.findById(tx, tenantId, branchId, receipt.sourceIssueId);
     if (!issue || issue.status !== 'POSTED') {
       throw new UnprocessableEntityException('Phiếu xuất gốc không hợp lệ — phải là phiếu xuất ĐÃ DUYỆT.');
     }
-    if (issue.issueType === 'RETAIL_SALE') {
-      this.assertRestockable(await this.drugRepository.findByIds(tx, tenantId, [...new Set(dto.lines.map((l) => l.drugId))]));
-    }
+    if (issue.issueType === 'RETAIL_SALE') this.assertRestockable(drugs);
+    else if (controlled && issue.issueType !== 'INTERNAL_ALLOCATION' && issue.issueType !== 'SERVICE_CONSUMPTION') throw new SourceIssueRequiredError(controlled.name);
   }
 
   /** Thuốc “N”, “H” người bệnh trả thì để riêng chờ huỷ (Thông tư 26/2025), không cộng lại tồn kho. */
@@ -865,16 +873,16 @@ export class StockReceiptService {
   ): Promise<void> {
     if (receiptType !== 'RETURN_FROM_USE' || !sourceIssueId) return;
     const issued = await this.stockIssueRepository.sumIssuedQuantityByDrug(tx, tenantId, sourceIssueId);
-    const prior = await this.stockReceiptRepository.listReturnLinesForSourceIssue(tx, tenantId, sourceIssueId, excludeReceiptId);
+    const prior = await this.stockReceiptRepository.listReturnLinesForSourceIssues(tx, tenantId, [sourceIssueId], excludeReceiptId);
 
     const drugCache = new Map<string, DrugWithDetails>();
-    // `lenient`: các dòng nhập lại TRƯỚC ĐÓ là lịch sử đã duyệt — nếu chuỗi đơn vị đã sửa sau đó, không để chặn oan các lần nhập lại mới (đơn vị dòng đang lập được `buildLineData` kiểm riêng).
+    // Các dòng nhập lại TRƯỚC ĐÓ là lịch sử: chuỗi đơn vị đã sửa sau đó cũng không chặn oan lần nhập lại mới (đơn vị dòng đang lập được `buildLineData` kiểm riêng).
     const toBase = async (drugId: string, unitCode: string, quantity: number): Promise<number> => {
       const cached = drugCache.get(drugId);
       const drug = cached ?? (await this.drugRepository.findByIdWithDetails(tx, tenantId, drugId));
       if (!drug) throw new NotFoundException();
       drugCache.set(drugId, drug);
-      return this.convertLineToBaseUnit(drug, unitCode, quantity, 0n, { lenient: true }).baseQuantity;
+      return historicalBaseQuantity(drug, unitCode, quantity);
     };
 
     const returnedBefore = new Map<string, number>();
@@ -968,19 +976,17 @@ export class StockReceiptService {
 
   /** Quy đổi số lượng/giá của 1 dòng sang đơn vị CƠ SỞ. `drug.baseUnitCode` rỗng (dữ liệu cũ trước
    * GĐ1) → coi `unitCode` của dòng CHÍNH LÀ đơn vị cơ sở (không quy đổi gì). Đơn vị ngoài chuỗi →
-   * ném `StockReceiptLineUnitInvalidError` (#275) thay vì âm thầm coi hệ số 1; `lenient` CHỈ dùng
-   * khi đọc lại dòng LỊCH SỬ đã duyệt (chuỗi có thể đã sửa sau đó), không dùng khi ghi tồn. */
+   * ném `StockReceiptLineUnitInvalidError` (#275) thay vì âm thầm coi hệ số 1. */
   private convertLineToBaseUnit(
     drug: DrugWithDetails,
     unitCode: string,
     quantity: number,
     unitCost: bigint,
-    options: { lenient?: boolean } = {},
   ): { baseQuantity: number; baseUnitCost: bigint } {
     if (!drug.baseUnitCode || unitCode === drug.baseUnitCode) {
       return { baseQuantity: quantity, baseUnitCost: unitCost };
     }
-    if (!options.lenient) this.assertLineUnitInChain(drug, unitCode);
+    this.assertLineUnitInChain(drug, unitCode);
     const levels = computeUnitConversion(drug.baseUnitCode, drug.units);
     const level = levels.find((l) => l.unitCode === unitCode);
     const factor = level?.factorToBaseUnit ?? 1;

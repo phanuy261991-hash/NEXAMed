@@ -73,9 +73,8 @@ const stockReceiptHeaderFieldsSchema = z.object({
   prepaidAmount: z.number().int().nonnegative().optional(),
   prepaidPaymentMethodCode: z.string().min(1).nullable().optional(),
   prepaidCashAccountId: z.string().uuid().nullable().optional(),
-  /** Phiếu xuất kho gốc — TUỲ CHỌN, chỉ có ý nghĩa khi `receiptType='RETURN_FROM_USE'` (Service chặn
-   * gửi kèm ở loại khác, cùng cách `discountType` xử lý). Chủ động KHÔNG bắt buộc (docs/DECISIONS.md
-   * #195, chủ dự án yêu cầu) — không tìm ra/không có phiếu xuất gốc vẫn phải lập được phiếu trả hàng. */
+  /** Phiếu xuất kho gốc, chỉ cho `receiptType='RETURN_FROM_USE'`. Thuốc thường được để trống (#195);
+   * thuốc gây nghiện, hướng thần, tiền chất thì bắt buộc, Service kiểm (#358). */
   sourceIssueId: z.string().uuid().nullable().optional(),
   /** Đơn đặt hàng NCC (#298 giai đoạn 2) — CHỈ có ý nghĩa khi `receiptType='PURCHASE'`; mọi dòng phải gắn `purchaseOrderLineId` của đơn đó, NCC/kho phải khớp đơn (Service kiểm). */
   purchaseOrderId: z.string().uuid().nullable().optional(),
@@ -154,6 +153,43 @@ export const createStockReceiptRequestSchema = stockReceiptHeaderFieldsSchema.su
   checkStockReceiptPrepaidRules(v, ctx);
 });
 export type CreateStockReceiptRequest = z.infer<typeof createStockReceiptRequestSchema>;
+
+/** `GET /inventory/receipts/returnable-issue-lines`: tìm phiếu xuất gốc cho phiếu nhập hoàn trả. Mỗi dòng là một lô của một phiếu xuất còn trả được. */
+export const listReturnableIssueLinesQuerySchema = z.object({
+  warehouseId: z.string().uuid(),
+  /** Tên thuốc, số lô, khoa, người bệnh hoặc mã phiếu; mỗi từ khớp một trong các mục đó. */
+  q: z.string().trim().max(100).optional(),
+  /** Phiếu đang sửa: không tính số của chính nó là đã trả. */
+  excludeReceiptId: z.string().uuid().optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+export type ListReturnableIssueLinesQuery = z.infer<typeof listReturnableIssueLinesQuerySchema>;
+
+export const returnableIssueLineSchema = z.object({
+  issueId: z.string().uuid(),
+  issueNo: z.string(),
+  issueType: z.enum(['RETAIL_SALE', 'INTERNAL_ALLOCATION', 'SERVICE_CONSUMPTION']),
+  occurredAt: z.string(),
+  departmentName: z.string().nullable(),
+  patientName: z.string().nullable(),
+  patientCode: z.string().nullable(),
+  drugId: z.string().uuid(),
+  drugCode: z.string(),
+  drugName: z.string(),
+  isBatchManaged: z.boolean(),
+  /** Số lượng và giá vốn đều theo đơn vị cơ sở. */
+  baseUnitCode: z.string().nullable(),
+  batchNo: z.string().nullable(),
+  expiryDate: z.string().nullable(),
+  manufactureDate: z.string().nullable(),
+  unitCost: z.number().int(),
+  issuedQuantity: z.number().int(),
+  returnableQuantity: z.number().int(),
+});
+export type ReturnableIssueLine = z.infer<typeof returnableIssueLineSchema>;
+
+export const listReturnableIssueLinesResponseSchema = z.object({ items: z.array(returnableIssueLineSchema), hasMore: z.boolean() });
+export type ListReturnableIssueLinesResponse = z.infer<typeof listReturnableIssueLinesResponseSchema>;
 
 export const updateStockReceiptRequestSchema = stockReceiptHeaderFieldsSchema
   .extend({ version: z.number().int() })

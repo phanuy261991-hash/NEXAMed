@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import { makeDraftId as makeKey } from '../../shared/make-draft-id';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Copy, MagnifyingGlass, PencilSimple, Plus, Warning } from '@phosphor-icons/react';
-import type { CreateStockReceiptRequest, DiscountType, DrugSummary, StockReceiptDetail, StockReceiptLine, StockReceiptType } from '@nexamed/shared';
+import type { CreateStockReceiptRequest, DiscountType, DrugSummary, ReturnableIssueLine, StockReceiptDetail, StockReceiptLine, StockReceiptType } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { BoxedSection } from '../../shared/ui/BoxedSection';
@@ -45,6 +45,8 @@ import {
   useStockReceiptQuery,
   useUpdateStockReceiptMutation,
 } from './inventory.queries';
+import { issueLineKey, sourceIssueText } from './source-issue-lines';
+import { SourceIssueSearchDialog } from './SourceIssueSearchDialog';
 import { StockReceiptPrintView } from './StockReceiptPrintView';
 import { usePurchaseOrderQuery } from './purchase-order.queries';
 
@@ -70,6 +72,10 @@ interface DraftLine {
   discountValue: string;
   /** Dòng của Đơn đặt hàng NCC mà dòng nhận này đáp ứng (#298 giai đoạn 2); rỗng với phiếu lập tay. */
   purchaseOrderLineId?: string | null;
+  /** Dòng lấy từ phiếu xuất gốc. */
+  fromSourceIssue?: boolean;
+  /** Số còn trả được lúc chọn (đơn vị cơ sở); bản Nháp mở lại thì không có. */
+  returnableQuantity?: number;
 }
 
 const STATUS_META: Record<string, { label: string; tone: StatusBadgeTone }> = {
@@ -177,9 +183,10 @@ export function StockReceiptFormPage() {
   const [occurredAt, setOccurredAt] = useState(todayVn());
   const [note, setNote] = useState('');
   const [supplierInvoiceNo, setSupplierInvoiceNo] = useState('');
-  // Phiếu xuất gốc TUỲ CHỌN cho "Nhập hoàn trả từ bệnh nhân/khoa phòng" (docs/DECISIONS.md #195).
+  // Phiếu xuất gốc của "Nhập hoàn trả từ bệnh nhân/khoa phòng" (docs/DECISIONS.md #195, #358): máy chủ bắt buộc với thuốc phải kiểm soát.
   const [sourceIssueId, setSourceIssueId] = useState('');
   const [sourceIssueLabel, setSourceIssueLabel] = useState('');
+  const [sourceSearchOpen, setSourceSearchOpen] = useState(false);
   const [lines, setLines] = useState<DraftLine[]>([]);
   const [drugQuery, setDrugQuery] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
@@ -219,6 +226,7 @@ export function StockReceiptFormPage() {
     setNote(r.note ?? '');
     setSupplierInvoiceNo(r.supplierInvoiceNo ?? '');
     setSourceIssueId(r.sourceIssueId ?? '');
+    setSourceIssueLabel(r.sourceIssueNo ?? '');
     setPurchaseOrderId(r.purchaseOrderId ?? '');
     setPurchaseOrderNo(r.purchaseOrderNo ?? '');
     setLines(
@@ -237,6 +245,7 @@ export function StockReceiptFormPage() {
         expiryDate: l.expiryDate ?? '',
         discountValue: l.discountValue != null ? String(l.discountValue) : '',
         purchaseOrderLineId: l.purchaseOrderLineId,
+        fromSourceIssue: Boolean(r.sourceIssueId),
       })),
     );
     setDiscountMode(r.discountMode === 'TOTAL' ? 'TOTAL' : 'PER_LINE');
@@ -446,16 +455,62 @@ export function StockReceiptFormPage() {
     setLines((prev) => prev.filter((l) => l.key !== key));
   }
 
+  /** Bỏ gắn phiếu xuất gốc, giữ các dòng hàng. */
+  function clearSourceIssue() {
+    setSourceIssueId('');
+    setSourceIssueLabel('');
+    setLines((prev) => prev.map((l) => ({ ...l, fromSourceIssue: false, returnableQuantity: undefined })));
+  }
+
+  /** Đưa các lô đã chọn của một phiếu xuất vào phiếu, chỉ còn phải gõ số lượng; lô đã gõ tay thì điền nốt, giữ số lượng. Đổi sang phiếu xuất khác thì thay các dòng lấy từ phiếu cũ. */
+  function handlePickSourceLines(picked: ReturnableIssueLine[]) {
+    const issue = picked[0]!;
+    const keyOf = (l: DraftLine) => issueLineKey({ issueId: issue.issueId, drugId: l.drugId, batchNo: l.batchNo || null });
+    setLines((prev) => {
+      const kept = issue.issueId === sourceIssueId ? prev : prev.filter((l) => !l.fromSourceIssue);
+      const typed = new Map(kept.map((l) => [keyOf(l), l]));
+      // Dòng điền sẵn theo đơn vị cơ sở: số lượng gõ theo đơn vị khác thì phải gõ lại.
+      const typedQuantity = (p: ReturnableIssueLine) => {
+        const line = typed.get(issueLineKey(p));
+        return line && line.unitCode === p.baseUnitCode ? line.quantity : '';
+      };
+      const filled = new Map(
+        picked.map((p): [string, DraftLine] => [issueLineKey(p), {
+          key: typed.get(issueLineKey(p))?.key ?? makeKey(),
+          drugId: p.drugId,
+          drugCode: p.drugCode,
+          drugName: p.drugName,
+          isBatchManaged: p.isBatchManaged,
+          unitOptions: p.baseUnitCode ? [p.baseUnitCode] : [],
+          unitCode: p.baseUnitCode ?? '',
+          quantity: typedQuantity(p),
+          unitCost: p.unitCost,
+          batchNo: p.batchNo ?? '',
+          manufactureDate: p.manufactureDate ?? '',
+          expiryDate: p.expiryDate ?? '',
+          discountValue: '',
+          fromSourceIssue: true,
+          returnableQuantity: p.returnableQuantity,
+        }]),
+      );
+      return [...kept.map((l) => filled.get(keyOf(l)) ?? l), ...[...filled].filter(([k]) => !typed.has(k)).map(([, l]) => l)];
+    });
+    setSourceIssueId(issue.issueId);
+    setSourceIssueLabel(sourceIssueText(issue));
+    setSourceSearchOpen(false);
+    setFormError(null);
+  }
+
   /** "Lưu" trên popup `StockReceiptHeaderDialog` — commit toàn bộ field header vào state trang cha. */
   function handleHeaderSave(values: StockReceiptHeaderValues) {
+    // Phiếu xuất gốc thuộc kho cũ; hàng đã đưa vào phiếu vẫn giữ.
+    if (values.warehouseId !== warehouseId || values.receiptType !== receiptType) clearSourceIssue();
     setReceiptType(values.receiptType);
     setWarehouseId(values.warehouseId);
     setSupplierId(values.supplierId);
     setSupplierInvoiceNo(values.supplierInvoiceNo);
     setOccurredAt(values.occurredAt);
     setNote(values.note);
-    setSourceIssueId(values.sourceIssueId);
-    setSourceIssueLabel(values.sourceIssueLabel);
     setHeaderDialogOpen(false);
   }
 
@@ -483,6 +538,10 @@ export function StockReceiptFormPage() {
     for (const l of lines) {
       if (!l.quantity || Number(l.quantity) <= 0) {
         setFormError(`Dòng "${l.drugName}" thiếu số lượng hợp lệ.`);
+        return null;
+      }
+      if (l.returnableQuantity !== undefined && Number(l.quantity) > l.returnableQuantity) {
+        setFormError(`"${l.drugName}"${l.batchNo ? ` lô ${l.batchNo}` : ''} chỉ còn trả được ${l.returnableQuantity} theo phiếu xuất gốc.`);
         return null;
       }
       if (l.unitCost === undefined) {
@@ -646,7 +705,7 @@ export function StockReceiptFormPage() {
           {receiptType === 'PURCHASE' && supplierInvoiceNo && <SummaryField label="Mã hoá đơn NCC" value={supplierInvoiceNo} />}
           {purchaseOrderId && <SummaryField label="Từ đơn đặt hàng" value={`${purchaseOrderNo || purchaseOrderId}${linkedOrderQuery.data ? ` (đợt nhận ${receiptRound})` : ''}`} />}
           {receiptType === 'RETURN_FROM_USE' && sourceIssueId && (
-            <SummaryField label="Phiếu xuất gốc" value={receiptQuery.data?.sourceIssueNo ?? sourceIssueLabel ?? sourceIssueId} />
+            <SummaryField label="Phiếu xuất gốc" value={sourceIssueLabel} />
           )}
           <SummaryField label="Ngày nhập" value={occurredAt ? formatDobDisplay(occurredAt) : '—'} />
           {note && <SummaryField label="Ghi chú" value={note} />}
@@ -674,9 +733,24 @@ export function StockReceiptFormPage() {
         <div className="flex min-h-0 flex-col gap-3">
           {!readOnly && (
             <div className="flex-shrink-0 rounded-lg border-2 border-blue-200 bg-blue-50 p-3 shadow-sm">
-              <label htmlFor="receipt-drug-search" className="mb-1.5 block text-sm font-semibold text-slate-800">
-                Thêm thuốc / vật tư vào phiếu
-              </label>
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                <label htmlFor="receipt-drug-search" className="text-sm font-semibold text-slate-800">
+                  Thêm thuốc / vật tư vào phiếu
+                </label>
+                {receiptType === 'RETURN_FROM_USE' && warehouseId && (
+                  <div className="flex gap-2">
+                    {sourceIssueId && (
+                      <Button type="button" variant="secondary" onClick={clearSourceIssue}>
+                        Bỏ phiếu xuất gốc
+                      </Button>
+                    )}
+                    <Button type="button" onClick={() => setSourceSearchOpen(true)}>
+                      <MagnifyingGlass size={15} weight="bold" aria-hidden="true" />
+                      Tìm phiếu xuất gốc
+                    </Button>
+                  </div>
+                )}
+              </div>
               <div className="relative">
                 <MagnifyingGlass size={16} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-blue-500" aria-hidden="true" />
                 <input
@@ -779,6 +853,9 @@ export function StockReceiptFormPage() {
                               {showOrderCol && <td className={entryCellClass('right', 'text-slate-700')}>{orderRemainingOf(l.purchaseOrderLineId) ?? '—'}</td>}
                               <td className={entryCellClass('right')}>
                                 {readOnly ? l.quantity : <input type="number" min={1} value={l.quantity} aria-label={`Số lượng ${l.drugName}`} onChange={(e) => updateLine(l.key, { quantity: e.target.value })} className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-right text-sm font-semibold tabular-nums text-slate-900" />}
+                                {!readOnly && l.returnableQuantity !== undefined && (
+                                  <div className={`mt-0.5 text-right text-xs font-medium tabular-nums ${Number(l.quantity) > l.returnableQuantity ? 'text-rose-600' : 'text-slate-500'}`}>Còn trả được {l.returnableQuantity}</div>
+                                )}
                                 <BaseQuantityHint drugId={l.drugId} unitCode={l.unitCode} quantity={l.quantity} className="mt-0.5 text-right text-xs font-medium tabular-nums text-slate-500" />
                               </td>
                               <td className={entryCellClass('right')}>
@@ -968,7 +1045,7 @@ export function StockReceiptFormPage() {
         )}
       </div>
 
-      <div className="flex flex-shrink-0 items-center justify-between rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-sm">
+      <div className="flex flex-shrink-0 items-center justify-between gap-4 rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-sm">
         {discountAmount > 0 ? (
           <div className="text-sm">
             <div className="flex justify-between gap-6 text-slate-600">
@@ -985,13 +1062,13 @@ export function StockReceiptFormPage() {
             </div>
           </div>
         ) : (
-          <div className="text-sm font-semibold text-slate-600">
+          <div className="flex-none whitespace-nowrap text-sm font-semibold text-slate-600">
             Tổng cộng: <span className="ml-1 text-lg font-semibold text-slate-900">{formatVnd(totalAmount)}</span>
           </div>
         )}
         {formError && <p className="text-sm font-medium text-rose-600">{formError}</p>}
         {!readOnly && (
-          <div className="flex gap-2">
+          <div className="flex flex-none gap-2">
             {/* Nhân viên nhập kho không có quyền `stock_receipt.approve` (Trưởng kho mới duyệt) —
                 CHỈ nút này, đổi nhãn cho rõ đây là bước nộp phiếu chờ duyệt (nút KHÔNG đụng tồn
                 kho, cùng hành vi "Lưu nháp" cũ, chỉ khác cách gọi tên — cùng đợt sửa `stock_count`
@@ -1019,7 +1096,7 @@ export function StockReceiptFormPage() {
 
       {headerDialogOpen && (
         <StockReceiptHeaderDialog
-          initial={{ receiptType, warehouseId, supplierId, supplierInvoiceNo, occurredAt, note, sourceIssueId, sourceIssueLabel }}
+          initial={{ receiptType, warehouseId, supplierId, supplierInvoiceNo, occurredAt, note }}
           warehouseOptions={warehouseOptions}
           supplierOptions={supplierOptions}
           hasLines={lines.length > 0}
@@ -1027,6 +1104,17 @@ export function StockReceiptFormPage() {
           allowSimpleClose={isEdit || Boolean(warehouseId)}
           onCancel={handleHeaderCancel}
           onSave={handleHeaderSave}
+        />
+      )}
+
+      {sourceSearchOpen && (
+        <SourceIssueSearchDialog
+          warehouseId={warehouseId}
+          warehouseName={warehousesQuery.data?.items.find((w) => w.id === warehouseId)?.name ?? 'kho này'}
+          excludeReceiptId={id}
+          currentIssueId={sourceIssueId}
+          onPick={handlePickSourceLines}
+          onClose={() => setSourceSearchOpen(false)}
         />
       )}
 

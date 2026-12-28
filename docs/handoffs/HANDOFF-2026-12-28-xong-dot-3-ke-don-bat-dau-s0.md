@@ -7,8 +7,6 @@
 
 ## Việc kế tiếp
 
-**Làm trước S0** (chủ dự án đồng ý 28/12, commit riêng): phiếu nhập hoàn trả lập tay có thuốc “N”, “H”, tiền chất thì bắt buộc chọn phiếu xuất gốc (đổi #195 cho riêng nhóm này); ô chọn phiếu gốc tìm trên máy chủ, tìm được cả khi không biết mã phiếu.
-
 **Viết mã S0.** Thứ tự: cơ sở dữ liệu và API, rồi giao diện. Điểm dễ quên:
 
 - Ba ô loại phòng khám đều bỏ tích được, còn ít nhất một. Chi nhánh bật một loại thì ẩn ô Chuyên khoa. Không loại nào hợp thì để trống cho lễ tân chọn.

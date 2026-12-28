@@ -111,6 +111,15 @@ export class ControlledDrugRestockNotAllowedError extends DomainError {
   }
 }
 
+/** Phiếu nhập hoàn trả có thuốc “N”, “H”, tiền chất phải biết thuốc từ đâu trả về. */
+export class SourceIssueRequiredError extends DomainError {
+  readonly code = 'SOURCE_ISSUE_REQUIRED';
+
+  constructor(drugName: string) {
+    super(`"${drugName}" là thuốc phải kiểm soát đặc biệt. Bấm "Tìm phiếu xuất gốc" và chọn phiếu đã cấp thuốc này cho khoa phòng hoặc dịch vụ.`);
+  }
+}
+
 /** Ghi đã huỷ cho biên bản đã huỷ rồi. */
 export class ControlledDrugReturnAlreadyDestroyedError extends DomainError {
   readonly code = 'CONTROLLED_DRUG_RETURN_ALREADY_DESTROYED';

@@ -480,7 +480,7 @@ Bảng đối chiếu, kế hoạch 4 đợt: `docs/product/prescription-tt26-pl
 
 - Xem sổ và nhận lại: quản trị, bác sĩ, điều dưỡng. **Ghi đã huỷ: chỉ quản trị** (chủ dự án chốt). Ghi rồi không sửa lại được.
 - Theo chi nhánh; sổ riêng ngoài tồn kho, không sinh dòng thẻ kho.
-- Đã nộp lại thì chặn huỷ phiếu xuất. **Thuốc “N”, “H”, tiền chất đã cấp thì không nhập lại kho** (chủ dự án chốt 28/12/2026): chặn cả ở hoàn tiền Thu ngân lẫn phiếu nhập hoàn trả lập tay có chọn phiếu xuất bán lẻ. Tiền vẫn hoàn được, thuốc lập biên bản nhận lại. Phiếu nhập hoàn trả lập tay không chọn phiếu xuất gốc thì phần mềm không biết thuốc từ đâu nên không chặn.
+- Đã nộp lại thì chặn huỷ phiếu xuất. **Thuốc “N”, “H”, tiền chất đã cấp thì không nhập lại kho** (chủ dự án chốt 28/12/2026): chặn cả ở hoàn tiền Thu ngân lẫn phiếu nhập hoàn trả lập tay có chọn phiếu xuất bán lẻ. Tiền vẫn hoàn được, thuốc lập biên bản nhận lại. Phiếu nhập hoàn trả lập tay không chọn phiếu xuất gốc: xem #358.
 
 ## 357 — Phạm vi gói Sản phụ khoa (26/12/2026, chủ dự án chốt 8 câu)
 
@@ -492,3 +492,11 @@ Kế hoạch: `docs/product/obgyn-pack-plan.md`.
 - Quy tắc thuốc cho thai kỳ, cho con bú do phòng khám tự nhập. Biểu đồ số đo thai **có đường chuẩn ngay bản đầu** (chủ dự án đổi cùng ngày), nguồn dự kiến là bảng của WHO 2017, phải xác nhận giấy phép trước khi nạp; không dùng bảng tách theo giới tính thai. Ngày dự sinh theo kinh cuối cộng đúng 280 ngày.
 - Che thông tin nhạy cảm (phá thai, bệnh lây qua đường tình dục, HIV) ngay từ giai đoạn tiền sử.
 - **Không có ô giới tính thai nhi và chặn lộ giới tính trong kết quả siêu âm, NIPT**, vì Luật Dân số 113/2025/QH15 cấm thông báo, tiết lộ.
+
+## 358 — Phiếu xuất gốc của phiếu nhập hoàn trả (28/12/2026, chủ dự án chốt)
+
+- **Thuốc “N”, “H”, tiền chất bắt buộc chọn phiếu xuất gốc** (đổi #195 cho riêng nhóm này), và phiếu đó phải là phiếu cấp cho khoa phòng hoặc dùng theo dịch vụ. Phiếu đã phát cho người bệnh thì chặn, thuốc đi qua sổ Thuốc nhận lại. Không tìm ra phiếu thì không nhập được: thuốc không rõ nguồn không đưa vào bán. Thuốc thường vẫn để trống được.
+- **Tìm phiếu đi từ thuốc**, không cần mã phiếu: tên thuốc, số lô, khoa, người bệnh hoặc mã phiếu. Mỗi dòng là một lô còn trả được. Chọn xong điền sẵn thuốc, lô, hạn dùng, giá vốn. Một phiếu nhập gắn một phiếu xuất.
+- Theo chi nhánh và theo kho đang chọn. Dùng quyền **lập phiếu nhập**, vì người lập phiếu có thể không có quyền xem phiếu xuất.
+- Kiểm lại lúc duyệt, để bản nháp cũ không lọt qua. Còn một kẽ hở đã biết: người lập có thể chọn sai loại phiếu, ví dụ "Nhập khởi tạo"; chỉ có bước duyệt và nhật ký giữ lại.
+- **Phiếu xuất đã có hàng trả lại thì không huỷ được** tới khi huỷ hoặc từ chối phiếu nhập đó. Trước đây huỷ được, tồn bị cộng hai lần.

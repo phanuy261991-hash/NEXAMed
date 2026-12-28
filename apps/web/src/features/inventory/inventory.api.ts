@@ -26,6 +26,8 @@ import type {
   ListStockCountsQuery,
   ListStockCountsResponse,
   ListStockExpiryWarningsResponse,
+  ListReturnableIssueLinesQuery,
+  ListReturnableIssueLinesResponse,
   ListStockIssuesQuery,
   ListStockIssuesResponse,
   MedicationGuide,
@@ -53,6 +55,10 @@ import type {
 } from '@nexamed/shared';
 import { downloadFile, getApiClient, unwrap } from '../../shared/api/client';
 import { toQueryString, toReportScopeApiQuery } from '../branch/report-scope';
+
+export async function getReturnableIssueLines(query: ListReturnableIssueLinesQuery): Promise<ListReturnableIssueLinesResponse> {
+  return unwrap(await getApiClient().GET('/api/v1/inventory/receipts/returnable-issue-lines', { params: { query } })) as ListReturnableIssueLinesResponse;
+}
 
 export async function getStockReceipts(query: ListStockReceiptsQuery): Promise<ListStockReceiptsResponse> {
   return unwrap(await getApiClient().GET('/api/v1/inventory/receipts', { params: { query } })) as ListStockReceiptsResponse;

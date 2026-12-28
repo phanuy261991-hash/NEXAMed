@@ -16,6 +16,7 @@ import type {
   ListDispenseQueueQuery,
   ListStockBalancesQuery,
   ListStockCountsQuery,
+  ListReturnableIssueLinesQuery,
   ListStockIssuesQuery,
   ListStockReceiptsQuery,
   ListStockTransfersQuery,
@@ -65,6 +66,7 @@ import {
   getStockIssues,
   getStockLedgerReport,
   getStockReceipt,
+  getReturnableIssueLines,
   getStockReceipts,
   getStockTransfer,
   getStockTransfers,
@@ -98,6 +100,16 @@ export function useStockReceiptQuery(id: string, enabled = true) {
     queryKey: queryKey(tenantId, 'stock-receipt', 'detail', id),
     queryFn: () => getStockReceipt(id),
     enabled: enabled && id !== '',
+  });
+}
+
+/** Các lô đã xuất còn trả được, để chọn phiếu xuất gốc. Giữ kết quả cũ trong lúc gõ để bảng không nháy. */
+export function useReturnableIssueLinesQuery(query: ListReturnableIssueLinesQuery) {
+  const { tenantId } = useAppConfig();
+  return useQuery({
+    queryKey: queryKey(tenantId, 'stock-receipt', 'returnable-issue-lines', JSON.stringify(query)),
+    queryFn: () => getReturnableIssueLines(query),
+    placeholderData: keepPreviousData,
   });
 }
 

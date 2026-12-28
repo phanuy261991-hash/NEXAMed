@@ -513,6 +513,8 @@ import {
   openCashierShiftRequestSchema,
   resolveCashierShiftDiscrepancyRequestSchema,
   createStockReceiptRequestSchema,
+  listReturnableIssueLinesQuerySchema,
+  listReturnableIssueLinesResponseSchema,
   updateStockReceiptRequestSchema,
   approveStockReceiptRequestSchema,
   rejectStockReceiptRequestSchema,
@@ -7185,6 +7187,21 @@ registry.registerPath({
     200: jsonResponse('Thành công', envelope(listStockReceiptsResponseSchema)),
     401: errorResponse('Thiếu hoặc sai access token'),
     403: errorResponse('Không có quyền stock_receipt.read'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/inventory/receipts/returnable-issue-lines',
+  tags: ['inventory'],
+  summary: 'Tìm phiếu xuất gốc cho phiếu nhập hoàn trả: các lô còn trả được của một kho, mới nhất trước',
+  security: [{ bearerAuth: [] }],
+  request: { query: listReturnableIssueLinesQuerySchema },
+  responses: {
+    200: jsonResponse('Thành công', envelope(listReturnableIssueLinesResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền stock_receipt.create'),
+    404: errorResponse('Kho không tồn tại, thuộc chi nhánh khác hoặc ngoài Khoa của người dùng'),
   },
 });
 

@@ -16,6 +16,7 @@ import { StockBalanceController } from './stock-balance.controller';
 import { StockBalanceService } from './stock-balance.service';
 import { StockBalanceRepository } from './stock-balance.repository';
 import { InventoryBatchRepository } from './inventory-batch.repository';
+import { ReturnableIssueLineService } from './returnable-issue-line.service';
 import { StockIssueController } from './stock-issue.controller';
 import { StockIssueService } from './stock-issue.service';
 import { StockIssueRepository } from './stock-issue.repository';
@@ -147,6 +148,7 @@ import { ControlledDrugReturnService } from './controlled-drug-return.service';
     ServiceConsumptionRepository,
     ControlledDrugReturnService,
     ControlledDrugReturnRepository,
+    ReturnableIssueLineService,
   ],
   // "Công nợ nhà cung cấp" Phần D (docs/DECISIONS.md #180/#182) — `SupplierDebtService.approveAdjustment()`
   // gọi `StockReceiptService.voidPostedForAdjustment()`/`StockIssueService.voidPostedForAdjustment()`

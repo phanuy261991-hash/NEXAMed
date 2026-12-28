@@ -114,18 +114,18 @@ export interface ListStockReceiptsFilter {
 @Injectable()
 export class StockReceiptRepository {
   /**
-   * Các dòng của phiếu nhập hoàn trả (`RETURN_FROM_USE`) ĐÃ gắn phiếu xuất gốc này — Nháp + Đã duyệt
+   * Các dòng của phiếu nhập hoàn trả (`RETURN_FROM_USE`) ĐÃ gắn các phiếu xuất gốc này — Nháp + Đã duyệt
    * (Nháp cũng tính để 2 phiếu nháp không cùng "xin" hết số đã xuất), trừ chính phiếu đang sửa
    * (`excludeReceiptId`). Đơn vị theo `unitCode` của dòng — người gọi tự quy đổi về đơn vị cơ sở.
    */
-  listReturnLinesForSourceIssue(tx: Prisma.TransactionClient, tenantId: string, sourceIssueId: string, excludeReceiptId?: string) {
+  listReturnLinesForSourceIssues(tx: Prisma.TransactionClient, tenantId: string, sourceIssueIds: string[], excludeReceiptId?: string) {
     return tx.stockReceiptLine.findMany({
       where: {
         tenantId,
         deletedAt: null,
-        receipt: { sourceIssueId, receiptType: 'RETURN_FROM_USE', deletedAt: null, status: { in: ['DRAFT', 'POSTED'] }, ...(excludeReceiptId ? { id: { not: excludeReceiptId } } : {}) },
+        receipt: { sourceIssueId: { in: sourceIssueIds }, receiptType: 'RETURN_FROM_USE', deletedAt: null, status: { in: ['DRAFT', 'POSTED'] }, ...(excludeReceiptId ? { id: { not: excludeReceiptId } } : {}) },
       },
-      select: { drugId: true, unitCode: true, quantity: true },
+      select: { drugId: true, unitCode: true, quantity: true, batchNo: true, receipt: { select: { sourceIssueId: true, receiptNo: true } } },
     });
   }
 

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma, StockIssue, StockIssueStatus, StockIssueType } from '@prisma/client';
+import { returnableControlTypeSchema, type ReturnableIssueLine } from '@nexamed/shared';
+import { Prisma, type StockIssue, type StockIssueStatus, type StockIssueType } from '@prisma/client';
 import type { DocumentBranchRef } from '../../common/document-branch-ref';
 
 export interface StockIssueLineData {
@@ -13,6 +14,13 @@ export interface StockIssueLineData {
   /** "Công nợ nhà cung cấp" Phần C — CHỈ có giá trị cho dòng của phiếu `RETURN_TO_SUPPLIER`. */
   returnUnitPrice: bigint | null;
 }
+
+export type ReturnableCandidateRow = Omit<ReturnableIssueLine, 'occurredAt' | 'expiryDate' | 'manufactureDate' | 'unitCost' | 'returnableQuantity'> & {
+  occurredAt: Date;
+  expiryDate: Date | null;
+  manufactureDate: Date | null;
+  unitCost: bigint;
+};
 
 export interface CreateStockIssueData {
   issueNo: string;
@@ -186,6 +194,39 @@ export class StockIssueRepository {
   async sumIssuedQuantityByDrug(tx: Prisma.TransactionClient, tenantId: string, issueId: string): Promise<Map<string, number>> {
     const rows = await tx.stockIssueLine.groupBy({ by: ['drugId'], where: { tenantId, issueId, deletedAt: null }, _sum: { quantity: true } });
     return new Map(rows.map((r) => [r.drugId, r._sum.quantity ?? 0]));
+  }
+
+  async sumIssuedByIssueAndDrug(tx: Prisma.TransactionClient, tenantId: string, issueIds: string[]): Promise<Map<string, number>> {
+    const rows = await tx.stockIssueLine.groupBy({ by: ['issueId', 'drugId'], where: { tenantId, issueId: { in: issueIds }, deletedAt: null }, _sum: { quantity: true } });
+    return new Map(rows.map((r) => [`${r.issueId}|${r.drugId}`, r._sum.quantity ?? 0]));
+  }
+
+  /** Các lô đã xuất từ một kho cho người bệnh, khoa phòng hoặc dịch vụ, mới nhất trước. Thuốc “N”, “H”, tiền chất đã phát cho người bệnh không nhập lại kho nên bỏ ra. Người gọi kiểm kho trước. */
+  listReturnableCandidates(tx: Prisma.TransactionClient, tenantId: string, filter: { warehouseId: string; terms: string[]; take: number }): Promise<ReturnableCandidateRow[]> {
+    const matches = filter.terms.map(
+      (term) => Prisma.sql`AND position(${term} in nexamed_unaccent_lower(concat_ws(' ', d.name, d.code, b.batch_no, dep.name, p.full_name, p.patient_code, i.issue_no))) > 0`,
+    );
+    return tx.$queryRaw<ReturnableCandidateRow[]>`
+      SELECT i.id AS "issueId", i.issue_no AS "issueNo", i.issue_type::text AS "issueType", i.occurred_at AS "occurredAt",
+             dep.name AS "departmentName", p.full_name AS "patientName", p.patient_code AS "patientCode",
+             d.id AS "drugId", d.code AS "drugCode", d.name AS "drugName", d.is_batch_managed AS "isBatchManaged", d.base_unit_code AS "baseUnitCode",
+             b.batch_no AS "batchNo", b.expiry_date AS "expiryDate", b.manufacture_date AS "manufactureDate",
+             MAX(l.unit_cost) AS "unitCost", SUM(l.quantity)::int AS "issuedQuantity"
+      FROM stock_issue i
+      JOIN stock_issue_line l ON l.tenant_id = i.tenant_id AND l.issue_id = i.id AND l.deleted_at IS NULL
+      JOIN drug d ON d.tenant_id = i.tenant_id AND d.id = l.drug_id
+      LEFT JOIN inventory_batch b ON b.tenant_id = i.tenant_id AND b.id = l.batch_id
+      LEFT JOIN department dep ON dep.tenant_id = i.tenant_id AND dep.id = i.department_id
+      LEFT JOIN prescription rx ON rx.tenant_id = i.tenant_id AND rx.id = i.prescription_id
+      LEFT JOIN encounter e ON e.tenant_id = i.tenant_id AND e.id = COALESCE(rx.encounter_id, i.encounter_id)
+      LEFT JOIN patient p ON p.tenant_id = i.tenant_id AND p.id = e.patient_id
+      WHERE i.tenant_id = ${tenantId}::uuid AND i.warehouse_id = ${filter.warehouseId}::uuid AND i.status::text = 'POSTED' AND i.deleted_at IS NULL
+        AND i.issue_type::text IN ('RETAIL_SALE', 'INTERNAL_ALLOCATION', 'SERVICE_CONSUMPTION')
+        AND NOT (i.issue_type::text = 'RETAIL_SALE' AND d.control_type::text IN (${Prisma.join(returnableControlTypeSchema.options)}))
+        ${matches.length > 0 ? Prisma.join(matches, ' ') : Prisma.empty}
+      GROUP BY i.id, dep.id, p.id, d.id, b.id
+      ORDER BY i.occurred_at DESC, i.id DESC, d.name, b.expiry_date
+      LIMIT ${filter.take}`;
   }
 
   /**

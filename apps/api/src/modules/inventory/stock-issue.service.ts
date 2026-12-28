@@ -464,6 +464,9 @@ export class StockIssueService {
     if (invoice && invoice.status !== 'UNPAID') {
       throw new StockIssueVoidNotAllowedError();
     }
+    // Hàng đã trả về kho theo phiếu này thì huỷ phiếu sẽ cộng tồn lần nữa.
+    const [restocked] = await this.stockReceiptRepository.listReturnLinesForSourceIssues(tx, tenantId, [existing.id]);
+    if (restocked) throw new StockIssueVoidNotAllowedError(`Không huỷ được phiếu xuất này: đã có phiếu nhập hoàn trả ${restocked.receipt.receiptNo}. Huỷ hoặc từ chối phiếu nhập đó trước.`);
     // Huỷ phiếu là cộng lại tồn: thuốc người bệnh đã nộp lại chờ huỷ thì không quay về kho được.
     if (existing.issueType === 'RETAIL_SALE') {
       await this.controlledDrugReturnRepository.lockIssueLines(tx, tenantId, lineIds);

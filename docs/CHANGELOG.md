@@ -2,6 +2,12 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 28/12/2026 (phần 2) — Tìm phiếu xuất gốc khi nhập hàng trả lại
+
+- **Hộp "Tìm phiếu xuất gốc"** ở phiếu nhập hoàn trả: tìm bằng tên thuốc, số lô, khoa, người bệnh hoặc mã phiếu, thấy ngay số còn trả được; chọn xong điền sẵn thuốc, lô, hạn dùng, giá vốn. Thay ô chọn cũ chỉ có 100 phiếu gần nhất.
+- Thuốc “N”, “H”, tiền chất nhập hoàn trả thì bắt buộc chọn phiếu đã cấp cho khoa phòng hoặc dịch vụ (#358). Thuốc thường vẫn để trống được.
+- Sửa lỗi có sẵn: huỷ phiếu xuất đã có hàng trả lại làm tồn cộng hai lần, nay bị chặn (cả phiếu tiêu hao dịch vụ).
+
 ## 28/12/2026 — Thuốc “N”, “H” người bệnh nộp lại, Đợt 3 lát 6
 
 - **Sổ "Thuốc nhận lại"** (Quản lý kho): tìm đơn đã cấp, ghi người nộp, số lượng, tình trạng thuốc rồi in biên bản 2 bản theo Phụ lục VI. Không nhận quá số đã cấp. Thuốc nhận lại để riêng chờ huỷ, không cộng vào tồn kho. Sổ có tìm, lọc, Excel và in.

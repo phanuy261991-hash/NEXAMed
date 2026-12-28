@@ -3,6 +3,7 @@ import type { Request } from 'express';
 import {
   approveStockReceiptRequestSchema,
   createStockReceiptRequestSchema,
+  listReturnableIssueLinesQuerySchema,
   listStockReceiptsQuerySchema,
   rejectStockReceiptRequestSchema,
   updateStockReceiptRequestSchema,
@@ -15,6 +16,7 @@ import { RequirePermission } from '../../common/require-permission.decorator';
 import { AuditView } from '../../common/audit-view.decorator';
 import { AuditViewInterceptor } from '../../common/audit-view.interceptor';
 import { extractRequestMeta } from '../../common/request-meta';
+import { ReturnableIssueLineService } from './returnable-issue-line.service';
 import { StockReceiptService } from './stock-receipt.service';
 
 /**
@@ -24,7 +26,10 @@ import { StockReceiptService } from './stock-receipt.service';
 @Controller('inventory/receipts')
 @UseGuards(JwtAuthGuard, PermissionGuard)
 export class StockReceiptController {
-  constructor(private readonly stockReceiptService: StockReceiptService) {}
+  constructor(
+    private readonly stockReceiptService: StockReceiptService,
+    private readonly returnableIssueLineService: ReturnableIssueLineService,
+  ) {}
 
   @Get()
   @RequirePermission('stock_receipt', 'read')
@@ -32,6 +37,15 @@ export class StockReceiptController {
     const dto = listStockReceiptsQuerySchema.parse(query);
     const { userId, tenantId } = req.user!;
     return this.stockReceiptService.list(tenantId, requireBranchId(req.user!), userId, req.dataScope!, dto);
+  }
+
+  /** Theo quyền LẬP phiếu nhập: người lập phiếu hoàn trả phải tìm được phiếu gốc dù không có quyền xem phiếu xuất. */
+  @Get('returnable-issue-lines')
+  @RequirePermission('stock_receipt', 'create')
+  async returnableIssueLines(@Query() query: unknown, @Req() req: Request) {
+    const dto = listReturnableIssueLinesQuerySchema.parse(query);
+    const { userId, tenantId } = req.user!;
+    return this.returnableIssueLineService.list(tenantId, requireBranchId(req.user!), userId, req.dataScope!, dto);
   }
 
   @Get(':id')
