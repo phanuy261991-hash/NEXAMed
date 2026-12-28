@@ -6,7 +6,7 @@
 
 - **Sổ "Thuốc nhận lại"** (Quản lý kho): tìm đơn đã cấp, ghi người nộp, số lượng, tình trạng thuốc rồi in biên bản 2 bản theo Phụ lục VI. Không nhận quá số đã cấp. Thuốc nhận lại để riêng chờ huỷ, không cộng vào tồn kho. Sổ có tìm, lọc, Excel và in.
 - Quyền mới: bác sĩ, điều dưỡng, quản trị xem sổ và nhận lại; chỉ quản trị ghi đã huỷ. Nâng cấp cần `pnpm db:seed` như mọi lần thêm quyền.
-- Thuốc đã nộp lại thì không huỷ được phiếu xuất tương ứng, cũng không hoàn tiền nhập lại kho được phần đó.
+- Thuốc đã nộp lại thì không huỷ được phiếu xuất tương ứng, và thuốc “N”, “H”, tiền chất đã cấp không nhập lại kho được nữa (hoàn tiền ở Thu ngân, phiếu nhập hoàn trả gắn phiếu xuất bán lẻ). Tiền vẫn hoàn bình thường.
 - Sửa hai lỗi có sẵn: in danh sách xong in tiếp chứng từ khác thì hai bản chồng lên nhau; ô tìm kiếm đặt sát mép trái bị khuất dưới menu.
 
 ## 27/12/2026 (phần 4) — Sửa lỗi phát thuốc và phiếu hướng dẫn

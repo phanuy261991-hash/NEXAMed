@@ -240,6 +240,7 @@ function invoiceLine(n: number, name: string, unitPrice: number, quantity: numbe
     netAmount: unitPrice * quantity,
     refundedQuantity: 0,
     refundedAmount: 0,
+    restockable: false,
     vaccinePackChange: null,
   };
 }

@@ -19,7 +19,6 @@ import { createTwoTenantFixture, getDefaultBranchId, SYSTEM_TEST_ACTOR, type Two
 const audit = { createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR };
 const today = () => getVietnamDateString(new Date());
 const plus = (days: number) => addDaysToDateString(today(), days)!;
-const at = (days: number) => `${plus(days)}T03:00:00.000Z`;
 const ID_NO = '079063000123';
 const PRICE = 5000;
 
@@ -243,8 +242,9 @@ describe('HTTP e2e — nhận lại thuốc N, H', () => {
     expect(await stock()).toBe(before);
   });
 
-  it('hoàn tiền: phần đã nhập lại kho không nộp lại được, phần đã nộp lại không nhập kho được', async () => {
-    const { rx, encounterId } = await dispensed();
+  it('hoàn tiền không nhập lại kho được, kể cả lập phiếu nhập hoàn trả tay; thuốc thường vẫn được', async () => {
+    const { rx, encounterId, second } = await dispensed();
+    const before = await stock();
     const loadInvoice = () => privileged.invoice.findFirstOrThrow({ where: { tenantId, encounterId }, include: { lines: { where: { deletedAt: null, sourceStockIssueLineId: { not: null } } } } });
     const unpaid = await loadInvoice();
     await ok(await post(`/billing/invoices/${encounterId}/pay`, { method: 'CASH', version: unpaid.version, invoiceId: unpaid.id }));
@@ -253,12 +253,16 @@ describe('HTTP e2e — nhận lại thuốc N, H', () => {
       const line = invoice.lines.find((l) => l.quantity === 20)!;
       return post(`/billing/invoices/${encounterId}/refund-items`, { invoiceId: invoice.id, reason: 'Trả thuốc', version: invoice.version, lines: [{ invoiceLineId: line.id, quantity, restock }] });
     };
-    await ok(await refund(5, true));
-    expect(await pick(rx.id)).toMatchObject({ dispensedQuantity: 25, returnableQuantity: 25 });
-    await ok(await giveBack(rx.id, [{ lot: await pick(rx.id), quantity: 22 }]));
-    const refused = await refund(4, true);
-    expect([refused.status, refused.body.error.code]).toEqual([422, 'CONTROLLED_DRUG_RETURN_EXCEEDS_DISPENSED']);
-    await ok(await refund(4, false));
+    const detail = await ok(await get(`/billing/invoices/${encounterId}?invoiceId=${unpaid.id}`));
+    expect(detail.lines.filter((l: { lineSource: string }) => l.lineSource === 'DRUG').every((l: { restockable: boolean }) => l.restockable === false)).toBe(true);
+    const refused = await refund(5, true);
+    expect([refused.status, refused.body.error.code]).toEqual([422, 'CONTROLLED_DRUG_RESTOCK_NOT_ALLOWED']);
+    await ok(await refund(5, false));
+    // Hoàn tiền rồi vẫn nộp lại đủ số đã cấp.
+    expect(await pick(rx.id)).toMatchObject({ dispensedQuantity: 30, returnableQuantity: 30 });
+    const manual = await post('/inventory/receipts', { warehouseId, receiptType: 'RETURN_FROM_USE', sourceIssueId: second.id, lines: [{ drugId: drug.narcotic, unitCode: 'VIEN', quantity: 1, unitCost: 1000, batchNo: 'L-TAY', expiryDate: '2099-01-01' }] });
+    expect([manual.status, manual.body.error.code]).toEqual([422, 'CONTROLLED_DRUG_RESTOCK_NOT_ALLOWED']);
+    expect(await stock()).toBe(before);
   });
 
   it('danh sách: tìm, lọc ngày, trạng thái, sang trang; ghi đã huỷ một lần; Excel', async () => {

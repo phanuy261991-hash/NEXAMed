@@ -38,6 +38,7 @@ type RefundableLine = Invoice['lines'][number];
  *
  * Bố cục dạng BẢNG (.claude/docs/ui-guidelines.md mục 4.2 — đường kẻ giữa các hàng, không xếp thẻ lồng
  * thẻ) + dải tổng cuối: tổng hoàn và nơi tiền quay về (ví trước, phần dư ra tiền mặt/CK).
+ * Thuốc “N”, “H” (`restockable = false`) không có ô nhập lại kho, máy chủ cũng chặn.
  * "Nhập lại kho" MẶC ĐỊNH BẬT — bỏ tick nghĩa là thuốc coi như hỏng/mất: vẫn hoàn tiền nhưng tồn kho giữ nguyên.
  */
 export function RefundDrugItemsDialog({ invoice, onClose }: { invoice: Invoice; onClose: () => void }) {
@@ -48,7 +49,7 @@ export function RefundDrugItemsDialog({ invoice, onClose }: { invoice: Invoice; 
   const [error, setError] = useState<string | null>(null);
   const mutation = useRefundInvoiceItemsMutation(invoice.encounterId ?? ''); // chỉ mở với hoá đơn có lượt khám (hoá đơn gói tiêm không có dòng thuốc)
 
-  const defaultSelection = (line: RefundableLine) => ({ quantity: line.quantity - line.refundedQuantity, restock: true });
+  const defaultSelection = (line: RefundableLine) => ({ quantity: line.quantity - line.refundedQuantity, restock: line.restockable });
 
   function toggleLine(line: RefundableLine) {
     setSelected((prev) => {
@@ -165,7 +166,9 @@ export function RefundDrugItemsDialog({ invoice, onClose }: { invoice: Invoice; 
                           )}
                         </td>
                         <td className={bodyCellClass('center')}>
-                          {sel ? (
+                          {!line.restockable ? (
+                            <span className="text-[13px] text-slate-600">Chờ huỷ</span>
+                          ) : sel ? (
                             <span className="inline-flex justify-center">
                               <SelectionCheckbox checked={sel.restock} onChange={() => updateLine(line.id, { restock: !sel.restock })} ariaLabel={`Nhập lại kho ${line.examTypeName}`} />
                             </span>
@@ -199,7 +202,10 @@ export function RefundDrugItemsDialog({ invoice, onClose }: { invoice: Invoice; 
             </div>
           )}
 
-          <p className="mt-2 text-[13px] text-slate-600">Thuốc hỏng thì bỏ tích Nhập lại kho, tiền vẫn hoàn.</p>
+          {refundableLines.some((l) => l.restockable) && <p className="mt-2 text-[13px] text-slate-600">Thuốc hỏng thì bỏ tích Nhập lại kho, tiền vẫn hoàn.</p>}
+          {refundableLines.some((l) => !l.restockable) && (
+            <p className="mt-2 text-[13px] text-slate-600">Thuốc gây nghiện, hướng thần, tiền chất không nhập lại kho; lập biên bản ở màn Thuốc nhận lại.</p>
+          )}
 
           <div className="mt-3.5">
             <Textarea id="refund-drug-reason" label="Lý do" required rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ví dụ: khách trả lại thuốc chưa dùng" />

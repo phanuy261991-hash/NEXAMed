@@ -30298,6 +30298,9 @@
                               "refundedAmount": {
                                 "type": "integer"
                               },
+                              "restockable": {
+                                "type": "boolean"
+                              },
                               "vaccinePackChange": {
                                 "type": [
                                   "object",
@@ -30337,6 +30340,7 @@
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
+                              "restockable",
                               "vaccinePackChange"
                             ]
                           }
@@ -30957,6 +30961,9 @@
                               "refundedAmount": {
                                 "type": "integer"
                               },
+                              "restockable": {
+                                "type": "boolean"
+                              },
                               "vaccinePackChange": {
                                 "type": [
                                   "object",
@@ -30996,6 +31003,7 @@
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
+                              "restockable",
                               "vaccinePackChange"
                             ]
                           }
@@ -31678,6 +31686,9 @@
                               "refundedAmount": {
                                 "type": "integer"
                               },
+                              "restockable": {
+                                "type": "boolean"
+                              },
                               "vaccinePackChange": {
                                 "type": [
                                   "object",
@@ -31717,6 +31728,7 @@
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
+                              "restockable",
                               "vaccinePackChange"
                             ]
                           }
@@ -32430,6 +32442,9 @@
                               "refundedAmount": {
                                 "type": "integer"
                               },
+                              "restockable": {
+                                "type": "boolean"
+                              },
                               "vaccinePackChange": {
                                 "type": [
                                   "object",
@@ -32469,6 +32484,7 @@
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
+                              "restockable",
                               "vaccinePackChange"
                             ]
                           }
@@ -33209,6 +33225,9 @@
                               "refundedAmount": {
                                 "type": "integer"
                               },
+                              "restockable": {
+                                "type": "boolean"
+                              },
                               "vaccinePackChange": {
                                 "type": [
                                   "object",
@@ -33248,6 +33267,7 @@
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
+                              "restockable",
                               "vaccinePackChange"
                             ]
                           }
@@ -34357,6 +34377,9 @@
                               "refundedAmount": {
                                 "type": "integer"
                               },
+                              "restockable": {
+                                "type": "boolean"
+                              },
                               "vaccinePackChange": {
                                 "type": [
                                   "object",
@@ -34396,6 +34419,7 @@
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
+                              "restockable",
                               "vaccinePackChange"
                             ]
                           }
@@ -35726,6 +35750,9 @@
                               "refundedAmount": {
                                 "type": "integer"
                               },
+                              "restockable": {
+                                "type": "boolean"
+                              },
                               "vaccinePackChange": {
                                 "type": [
                                   "object",
@@ -35765,6 +35792,7 @@
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
+                              "restockable",
                               "vaccinePackChange"
                             ]
                           }
@@ -36520,6 +36548,9 @@
                               "refundedAmount": {
                                 "type": "integer"
                               },
+                              "restockable": {
+                                "type": "boolean"
+                              },
                               "vaccinePackChange": {
                                 "type": [
                                   "object",
@@ -36559,6 +36590,7 @@
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
+                              "restockable",
                               "vaccinePackChange"
                             ]
                           }
@@ -37231,6 +37263,9 @@
                               "refundedAmount": {
                                 "type": "integer"
                               },
+                              "restockable": {
+                                "type": "boolean"
+                              },
                               "vaccinePackChange": {
                                 "type": [
                                   "object",
@@ -37270,6 +37305,7 @@
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
+                              "restockable",
                               "vaccinePackChange"
                             ]
                           }
@@ -37897,6 +37933,9 @@
                                     "refundedAmount": {
                                       "type": "integer"
                                     },
+                                    "restockable": {
+                                      "type": "boolean"
+                                    },
                                     "vaccinePackChange": {
                                       "type": [
                                         "object",
@@ -37936,6 +37975,7 @@
                                     "netAmount",
                                     "refundedQuantity",
                                     "refundedAmount",
+                                    "restockable",
                                     "vaccinePackChange"
                                   ]
                                 }
@@ -38645,6 +38685,9 @@
                                     "refundedAmount": {
                                       "type": "integer"
                                     },
+                                    "restockable": {
+                                      "type": "boolean"
+                                    },
                                     "vaccinePackChange": {
                                       "type": [
                                         "object",
@@ -38684,6 +38727,7 @@
                                     "netAmount",
                                     "refundedQuantity",
                                     "refundedAmount",
+                                    "restockable",
                                     "vaccinePackChange"
                                   ]
                                 }
@@ -39464,6 +39508,9 @@
                                     "refundedAmount": {
                                       "type": "integer"
                                     },
+                                    "restockable": {
+                                      "type": "boolean"
+                                    },
                                     "vaccinePackChange": {
                                       "type": [
                                         "object",
@@ -39503,6 +39550,7 @@
                                     "netAmount",
                                     "refundedQuantity",
                                     "refundedAmount",
+                                    "restockable",
                                     "vaccinePackChange"
                                   ]
                                 }
@@ -40253,6 +40301,9 @@
                               "refundedAmount": {
                                 "type": "integer"
                               },
+                              "restockable": {
+                                "type": "boolean"
+                              },
                               "vaccinePackChange": {
                                 "type": [
                                   "object",
@@ -40292,6 +40343,7 @@
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
+                              "restockable",
                               "vaccinePackChange"
                             ]
                           }
@@ -41018,6 +41070,9 @@
                               "refundedAmount": {
                                 "type": "integer"
                               },
+                              "restockable": {
+                                "type": "boolean"
+                              },
                               "vaccinePackChange": {
                                 "type": [
                                   "object",
@@ -41057,6 +41112,7 @@
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
+                              "restockable",
                               "vaccinePackChange"
                             ]
                           }
@@ -41885,6 +41941,9 @@
                               "refundedAmount": {
                                 "type": "integer"
                               },
+                              "restockable": {
+                                "type": "boolean"
+                              },
                               "vaccinePackChange": {
                                 "type": [
                                   "object",
@@ -41924,6 +41983,7 @@
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
+                              "restockable",
                               "vaccinePackChange"
                             ]
                           }
@@ -42611,6 +42671,9 @@
                               "refundedAmount": {
                                 "type": "integer"
                               },
+                              "restockable": {
+                                "type": "boolean"
+                              },
                               "vaccinePackChange": {
                                 "type": [
                                   "object",
@@ -42650,6 +42713,7 @@
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
+                              "restockable",
                               "vaccinePackChange"
                             ]
                           }
@@ -43301,6 +43365,9 @@
                               "refundedAmount": {
                                 "type": "integer"
                               },
+                              "restockable": {
+                                "type": "boolean"
+                              },
                               "vaccinePackChange": {
                                 "type": [
                                   "object",
@@ -43340,6 +43407,7 @@
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
+                              "restockable",
                               "vaccinePackChange"
                             ]
                           }
@@ -44021,6 +44089,9 @@
                               "refundedAmount": {
                                 "type": "integer"
                               },
+                              "restockable": {
+                                "type": "boolean"
+                              },
                               "vaccinePackChange": {
                                 "type": [
                                   "object",
@@ -44060,6 +44131,7 @@
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
+                              "restockable",
                               "vaccinePackChange"
                             ]
                           }
@@ -44755,6 +44827,9 @@
                               "refundedAmount": {
                                 "type": "integer"
                               },
+                              "restockable": {
+                                "type": "boolean"
+                              },
                               "vaccinePackChange": {
                                 "type": [
                                   "object",
@@ -44794,6 +44869,7 @@
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
+                              "restockable",
                               "vaccinePackChange"
                             ]
                           }
@@ -45476,6 +45552,9 @@
                               "refundedAmount": {
                                 "type": "integer"
                               },
+                              "restockable": {
+                                "type": "boolean"
+                              },
                               "vaccinePackChange": {
                                 "type": [
                                   "object",
@@ -45515,6 +45594,7 @@
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
+                              "restockable",
                               "vaccinePackChange"
                             ]
                           }
@@ -46197,6 +46277,9 @@
                               "refundedAmount": {
                                 "type": "integer"
                               },
+                              "restockable": {
+                                "type": "boolean"
+                              },
                               "vaccinePackChange": {
                                 "type": [
                                   "object",
@@ -46236,6 +46319,7 @@
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
+                              "restockable",
                               "vaccinePackChange"
                             ]
                           }
@@ -46929,6 +47013,9 @@
                               "refundedAmount": {
                                 "type": "integer"
                               },
+                              "restockable": {
+                                "type": "boolean"
+                              },
                               "vaccinePackChange": {
                                 "type": [
                                   "object",
@@ -46968,6 +47055,7 @@
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
+                              "restockable",
                               "vaccinePackChange"
                             ]
                           }
@@ -47639,6 +47727,9 @@
                               "refundedAmount": {
                                 "type": "integer"
                               },
+                              "restockable": {
+                                "type": "boolean"
+                              },
                               "vaccinePackChange": {
                                 "type": [
                                   "object",
@@ -47678,6 +47769,7 @@
                               "netAmount",
                               "refundedQuantity",
                               "refundedAmount",
+                              "restockable",
                               "vaccinePackChange"
                             ]
                           }

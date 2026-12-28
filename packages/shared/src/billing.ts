@@ -86,6 +86,8 @@ export const invoiceLineSchema = z.object({
   netAmount: z.number().int(),
   refundedQuantity: z.number().int(),
   refundedAmount: z.number().int(),
+  /** Thuốc khách trả có được nhập lại kho để bán không: thuốc “N”, “H” thì không, phải để riêng chờ huỷ. */
+  restockable: z.boolean(),
   /** Dòng "thu thêm đổi sản phẩm" của gói tiêm (#341 mục 5c): đơn giá đã chụp và giá lẻ hôm nay của sản phẩm mới; `null` với dòng khác. */
   vaccinePackChange: z.object({ fromUnitPrice: z.number().int(), toUnitPrice: z.number().int() }).nullable(),
 });

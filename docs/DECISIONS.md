@@ -480,7 +480,7 @@ Bảng đối chiếu, kế hoạch 4 đợt: `docs/product/prescription-tt26-pl
 
 - Xem sổ và nhận lại: quản trị, bác sĩ, điều dưỡng. **Ghi đã huỷ: chỉ quản trị** (chủ dự án chốt). Ghi rồi không sửa lại được.
 - Theo chi nhánh; sổ riêng ngoài tồn kho, không sinh dòng thẻ kho.
-- Đã nộp lại thì chặn huỷ phiếu xuất và chặn hoàn tiền nhập lại kho phần đó. **Hoàn tiền thuốc “N”, “H” ở Thu ngân vẫn cho nhập lại kho để bán như thuốc thường, chưa đổi**, chờ chủ dự án quyết.
+- Đã nộp lại thì chặn huỷ phiếu xuất. **Thuốc “N”, “H”, tiền chất đã cấp thì không nhập lại kho** (chủ dự án chốt 28/12/2026): chặn cả ở hoàn tiền Thu ngân lẫn phiếu nhập hoàn trả lập tay có chọn phiếu xuất bán lẻ. Tiền vẫn hoàn được, thuốc lập biên bản nhận lại. Phiếu nhập hoàn trả lập tay không chọn phiếu xuất gốc thì phần mềm không biết thuốc từ đâu nên không chặn.
 
 ## 357 — Phạm vi gói Sản phụ khoa (26/12/2026, chủ dự án chốt 8 câu)
 

@@ -5,6 +5,8 @@ import { identityDocumentNoSchema } from './prescription';
 
 export const returnableControlTypeSchema = z.enum(['NARCOTIC', 'PSYCHOTROPIC', 'PRECURSOR']);
 export type ReturnableControlType = z.infer<typeof returnableControlTypeSchema>;
+/** Thuốc đã cấp cho người bệnh thì không nhập lại kho để bán. */
+export const isReturnableControlType = (controlType: string | null | undefined): boolean => returnableControlTypeSchema.safeParse(controlType).success;
 export const controlledDrugReturnReasonSchema = z.enum(['UNUSED', 'DECEASED']);
 export type ControlledDrugReturnReason = z.infer<typeof controlledDrugReturnReasonSchema>;
 export const controlledDrugReturnerTypeSchema = z.enum(['PATIENT', 'REPRESENTATIVE']);

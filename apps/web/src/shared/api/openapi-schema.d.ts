@@ -10750,6 +10750,7 @@ export interface paths {
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
+                                    restockable: boolean;
                                     vaccinePackChange: {
                                         fromUnitPrice: number;
                                         toUnitPrice: number;
@@ -10939,6 +10940,7 @@ export interface paths {
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
+                                    restockable: boolean;
                                     vaccinePackChange: {
                                         fromUnitPrice: number;
                                         toUnitPrice: number;
@@ -11156,6 +11158,7 @@ export interface paths {
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
+                                    restockable: boolean;
                                     vaccinePackChange: {
                                         fromUnitPrice: number;
                                         toUnitPrice: number;
@@ -11388,6 +11391,7 @@ export interface paths {
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
+                                    restockable: boolean;
                                     vaccinePackChange: {
                                         fromUnitPrice: number;
                                         toUnitPrice: number;
@@ -11626,6 +11630,7 @@ export interface paths {
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
+                                    restockable: boolean;
                                     vaccinePackChange: {
                                         fromUnitPrice: number;
                                         toUnitPrice: number;
@@ -11989,6 +11994,7 @@ export interface paths {
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
+                                    restockable: boolean;
                                     vaccinePackChange: {
                                         fromUnitPrice: number;
                                         toUnitPrice: number;
@@ -12473,6 +12479,7 @@ export interface paths {
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
+                                    restockable: boolean;
                                     vaccinePackChange: {
                                         fromUnitPrice: number;
                                         toUnitPrice: number;
@@ -12721,6 +12728,7 @@ export interface paths {
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
+                                    restockable: boolean;
                                     vaccinePackChange: {
                                         fromUnitPrice: number;
                                         toUnitPrice: number;
@@ -12936,6 +12944,7 @@ export interface paths {
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
+                                    restockable: boolean;
                                     vaccinePackChange: {
                                         fromUnitPrice: number;
                                         toUnitPrice: number;
@@ -13130,6 +13139,7 @@ export interface paths {
                                         netAmount: number;
                                         refundedQuantity: number;
                                         refundedAmount: number;
+                                        restockable: boolean;
                                         vaccinePackChange: {
                                             fromUnitPrice: number;
                                             toUnitPrice: number;
@@ -13345,6 +13355,7 @@ export interface paths {
                                         netAmount: number;
                                         refundedQuantity: number;
                                         refundedAmount: number;
+                                        restockable: boolean;
                                         vaccinePackChange: {
                                             fromUnitPrice: number;
                                             toUnitPrice: number;
@@ -13593,6 +13604,7 @@ export interface paths {
                                         netAmount: number;
                                         refundedQuantity: number;
                                         refundedAmount: number;
+                                        restockable: boolean;
                                         vaccinePackChange: {
                                             fromUnitPrice: number;
                                             toUnitPrice: number;
@@ -13834,6 +13846,7 @@ export interface paths {
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
+                                    restockable: boolean;
                                     vaccinePackChange: {
                                         fromUnitPrice: number;
                                         toUnitPrice: number;
@@ -14070,6 +14083,7 @@ export interface paths {
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
+                                    restockable: boolean;
                                     vaccinePackChange: {
                                         fromUnitPrice: number;
                                         toUnitPrice: number;
@@ -14328,6 +14342,7 @@ export interface paths {
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
+                                    restockable: boolean;
                                     vaccinePackChange: {
                                         fromUnitPrice: number;
                                         toUnitPrice: number;
@@ -14549,6 +14564,7 @@ export interface paths {
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
+                                    restockable: boolean;
                                     vaccinePackChange: {
                                         fromUnitPrice: number;
                                         toUnitPrice: number;
@@ -14753,6 +14769,7 @@ export interface paths {
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
+                                    restockable: boolean;
                                     vaccinePackChange: {
                                         fromUnitPrice: number;
                                         toUnitPrice: number;
@@ -14970,6 +14987,7 @@ export interface paths {
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
+                                    restockable: boolean;
                                     vaccinePackChange: {
                                         fromUnitPrice: number;
                                         toUnitPrice: number;
@@ -15191,6 +15209,7 @@ export interface paths {
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
+                                    restockable: boolean;
                                     vaccinePackChange: {
                                         fromUnitPrice: number;
                                         toUnitPrice: number;
@@ -15408,6 +15427,7 @@ export interface paths {
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
+                                    restockable: boolean;
                                     vaccinePackChange: {
                                         fromUnitPrice: number;
                                         toUnitPrice: number;
@@ -15625,6 +15645,7 @@ export interface paths {
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
+                                    restockable: boolean;
                                     vaccinePackChange: {
                                         fromUnitPrice: number;
                                         toUnitPrice: number;
@@ -15843,6 +15864,7 @@ export interface paths {
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
+                                    restockable: boolean;
                                     vaccinePackChange: {
                                         fromUnitPrice: number;
                                         toUnitPrice: number;
@@ -16058,6 +16080,7 @@ export interface paths {
                                     netAmount: number;
                                     refundedQuantity: number;
                                     refundedAmount: number;
+                                    restockable: boolean;
                                     vaccinePackChange: {
                                         fromUnitPrice: number;
                                         toUnitPrice: number;

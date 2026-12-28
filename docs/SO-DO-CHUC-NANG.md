@@ -248,7 +248,7 @@ Menu: Thu ngân › Danh sách cần thu (`/billing`), Phiếu chốt ca (`/bill
 | TH-02 | Thu gộp nhiều phiếu | Khám, cận lâm sàng, thuốc của một khách trong một lần, in phiếu tổng hợp | |
 | TH-03 | Trả bằng ví | Trừ ví, nạp thêm tại chỗ | Trả một phần ví, một phần tiền: công tắc |
 | TH-04 | Giảm giá | Theo phần trăm hoặc số tiền | |
-| TH-05 | Hoàn tiền | Toàn bộ hoặc từng dòng, phải có lý do | |
+| TH-05 | Hoàn tiền | Toàn bộ hoặc từng dòng, phải có lý do; thuốc “N”, “H” không nhập lại kho | |
 | TH-06 | Khách không làm dịch vụ | Bỏ dịch vụ chưa làm, tính lại hoặc hoàn tiền | |
 | TH-07 | Cho nợ, thanh toán sau | Khám trước, thu sau | Công tắc |
 | TH-08 | Mở ca, chốt ca, bàn giao | Đếm theo mệnh giá, đối chiếu lệch, để lại vốn ca sau. Có chế độ khai trước mới hiện số | Công tắc |

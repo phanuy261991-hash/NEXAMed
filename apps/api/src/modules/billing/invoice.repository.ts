@@ -52,7 +52,7 @@ export interface InvoiceRefundWithLines extends InvoiceRefund {
  * PXK-...". `prescription` KHÔNG có mã hiển thị riêng (chỉ có `id`) nên không nhóm theo đơn thuốc
  * được — chỉ nhóm theo phiếu xuất, khác nhãn mockup ban đầu ("Đơn ... · Phiếu xuất ..."). */
 interface InvoiceLineWithIssue extends InvoiceLine {
-  sourceStockIssueLine: { issue: { issueNo: string } } | null;
+  sourceStockIssueLine: { issue: { issueNo: string }; drug: { controlType: string | null } } | null;
   /** Cận lâm sàng GĐ3 (#212) — mã phiếu chỉ định nguồn (dòng chỉ định lẻ hoặc dòng gói), cho nhãn nhóm "Cận lâm sàng — Phiếu CLS...". */
   sourceOrderItem: { order: { orderNo: string } } | null;
   sourceOrderPackage: { order: { orderNo: string } } | null;
@@ -157,7 +157,7 @@ const LINE_WITH_ISSUE_INCLUDE = {
     where: { deletedAt: null },
     orderBy: { createdAt: 'asc' as const },
     include: {
-      sourceStockIssueLine: { select: { issue: { select: { issueNo: true } } } },
+      sourceStockIssueLine: { select: { issue: { select: { issueNo: true } }, drug: { select: { controlType: true } } } },
       sourceOrderItem: { select: { order: { select: { orderNo: true } } } },
       sourceOrderPackage: { select: { order: { select: { orderNo: true } } } },
       sourceVaccinePack: { select: { id: true, packNo: true, name: true } },

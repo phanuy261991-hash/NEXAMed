@@ -275,6 +275,7 @@ describe('HTTP e2e — POST /api/v1/billing/invoices/:encounterId/refund-items (
     const res = await refundItems(s.encounterId, { invoiceId: s.invoiceId, reason: 'Trả thuốc còn nguyên', version: paid.version, lines: [{ invoiceLineId: s.drugLineId, quantity: 5, restock: true }] });
     expect(res.status).toBe(200);
     expect(res.body.data.refunds[0].lines[0].restocked).toBe(true);
+    expect(res.body.data.lines.find((l: { id: string }) => l.id === s.drugLineId).restockable).toBe(true);
     expect(await stockOnHand(s.drugId)).toBe(85);
 
     const receipt = await privileged.stockReceipt.findFirst({ where: { tenantId: fixture.tenantA.id, receiptType: 'RETURN_FROM_USE', note: { contains: res.body.data.refunds[0].refundNo } } });

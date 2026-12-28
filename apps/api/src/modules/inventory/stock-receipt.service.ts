@@ -7,7 +7,7 @@ import {
   computeUnitConversion,
   computeWeightedAverageCost,
   ConcurrentModificationError,
-  ControlledDrugReturnExceedsDispensedError,
+  ControlledDrugRestockNotAllowedError,
   DOCTOR_DIRECTORY_PORT,
   StockReceiptLineUnitInvalidError,
   StockReceiptNotDraftError,
@@ -31,6 +31,7 @@ import type {
   UpdateStockReceiptRequest,
   VoidStockReceiptRequest,
 } from '@nexamed/shared';
+import { isReturnableControlType } from '@nexamed/shared';
 import type { DiscountType, Prisma, StockLedgerReason, StockReceipt, StockReceiptType } from '@prisma/client';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
@@ -47,7 +48,6 @@ import { InventoryBatchRepository } from './inventory-batch.repository';
 import { StockLedgerRepository } from './stock-ledger.repository';
 import { StockBalanceRepository } from './stock-balance.repository';
 import { StockIssueRepository } from './stock-issue.repository';
-import { ControlledDrugReturnRepository } from './controlled-drug-return.repository';
 import { PurchaseOrderLinkService } from './purchase-order-link.service';
 
 /** "Phiếu nhập kho mở rộng" (Kho Thuốc GĐ4, docs/DECISIONS.md #170) mở khoá thêm `RETURN_FROM_USE`
@@ -95,7 +95,6 @@ export class StockReceiptService {
     // Đơn đặt hàng NCC (#298 giai đoạn 2): kiểm chi nhánh được nhập mua riêng + nhận theo đơn; cấu hình đọc TRƯỚC khi mở transaction (#264).
     private readonly purchaseOrderLink: PurchaseOrderLinkService,
     @Inject(CLINIC_CONFIG_READER_PORT) private readonly clinicConfigReader: ClinicConfigReaderPort,
-    private readonly controlledDrugReturnRepository: ControlledDrugReturnRepository,
   ) {}
 
   async create(tenantId: string, branchId: string, actorId: string, dataScope: DataScope, dto: CreateStockReceiptRequest, meta: RequestMeta): Promise<StockReceiptDetail> {
@@ -113,7 +112,7 @@ export class StockReceiptService {
         const supplier = await this.supplierRepository.findById(tx, tenantId, dto.supplierId);
         if (!supplier) throw new NotFoundException();
       }
-      await this.validateSourceIssueRef(tx, tenantId, branchId, dto.sourceIssueId);
+      await this.validateSourceIssueRef(tx, tenantId, branchId, dto);
       await this.assertPurchaseOrderRules(tx, tenantId, branchId, dto, orderSettings);
 
       const lines = await this.buildLineData(tx, tenantId, dto.lines);
@@ -185,7 +184,7 @@ export class StockReceiptService {
         const supplier = await this.supplierRepository.findById(tx, tenantId, dto.supplierId);
         if (!supplier) throw new NotFoundException();
       }
-      await this.validateSourceIssueRef(tx, tenantId, branchId, dto.sourceIssueId);
+      await this.validateSourceIssueRef(tx, tenantId, branchId, dto);
       await this.assertPurchaseOrderRules(tx, tenantId, branchId, dto, orderSettings);
 
       const lines = await this.buildLineData(tx, tenantId, dto.lines);
@@ -439,15 +438,8 @@ export class StockReceiptService {
     const issueLines = await this.stockIssueRepository.findLinesForReturn(tx, tenantId, params.lines.map((l) => l.stockIssueLineId));
     const byId = new Map(issueLines.map((l) => [l.id, l]));
 
-    // Thuốc “N”, “H” đã nộp lại chờ huỷ thì không nhập lại kho để bán (Thông tư 26/2025).
-    await this.controlledDrugReturnRepository.lockIssueLines(tx, tenantId, issueLines.map((l) => l.id));
-    const returned = await this.controlledDrugReturnRepository.sumReturned(tx, tenantId, issueLines.map((l) => l.id));
-    const restocked = returned.size > 0 ? await this.controlledDrugReturnRepository.sumRestocked(tx, tenantId, [...returned.keys()]) : new Map<string, number>();
-    for (const { stockIssueLineId: lineId, quantity } of params.lines) {
-      if (returned.has(lineId) && returned.get(lineId)! + (restocked.get(lineId) ?? 0) + quantity > (byId.get(lineId)?.quantity ?? 0)) {
-        throw new ControlledDrugReturnExceedsDispensedError('Người bệnh đã nộp lại thuốc này để huỷ nên không nhập lại kho được. Bỏ chọn nhập lại kho để hoàn tiền.');
-      }
-    }
+    const drugs = await this.drugRepository.findByIds(tx, tenantId, [...new Set(issueLines.map((l) => l.drugId))]);
+    this.assertRestockable(drugs);
 
     const groups = new Map<string, { warehouseId: string; lineIds: string[]; lines: { drugId: string; quantity: number; unitCost: bigint; batchNo: string | null; expiryDate: Date | null; manufactureDate: Date | null }[] }>();
     for (const requested of params.lines) {
@@ -471,7 +463,6 @@ export class StockReceiptService {
       groups.set(issueLine.issueId, group);
     }
 
-    const drugs = await this.drugRepository.findByIds(tx, tenantId, [...new Set(issueLines.map((l) => l.drugId))]);
     const baseUnitByDrugId = new Map(drugs.map((d) => [d.id, d.baseUnitCode ?? '']));
 
     const receiptIdByLineId = new Map<string, string>();
@@ -839,12 +830,21 @@ export class StockReceiptService {
    * TUỲ CHỌN) phải là phiếu xuất ĐÃ DUYỆT tồn tại trong đúng tenant. Không chọn (`undefined`) luôn
    * hợp lệ — chủ dự án yêu cầu chủ động KHÔNG bắt buộc, không tìm ra phiếu xuất gốc vẫn phải lập
    * được phiếu trả hàng vào kho. Cùng khuôn `validateReturnSupplierRefs()` của `StockIssueService`. */
-  private async validateSourceIssueRef(tx: Prisma.TransactionClient, tenantId: string, branchId: string, sourceIssueId: string | null | undefined): Promise<void> {
-    if (!sourceIssueId) return;
-    const issue = await this.stockIssueRepository.findById(tx, tenantId, branchId, sourceIssueId);
+  private async validateSourceIssueRef(tx: Prisma.TransactionClient, tenantId: string, branchId: string, dto: Pick<CreateStockReceiptRequest, 'sourceIssueId' | 'lines'>): Promise<void> {
+    if (!dto.sourceIssueId) return;
+    const issue = await this.stockIssueRepository.findById(tx, tenantId, branchId, dto.sourceIssueId);
     if (!issue || issue.status !== 'POSTED') {
       throw new UnprocessableEntityException('Phiếu xuất gốc không hợp lệ — phải là phiếu xuất ĐÃ DUYỆT.');
     }
+    if (issue.issueType === 'RETAIL_SALE') {
+      this.assertRestockable(await this.drugRepository.findByIds(tx, tenantId, [...new Set(dto.lines.map((l) => l.drugId))]));
+    }
+  }
+
+  /** Thuốc “N”, “H” người bệnh trả thì để riêng chờ huỷ (Thông tư 26/2025), không cộng lại tồn kho. */
+  private assertRestockable(drugs: { name: string; controlType: string | null }[]): void {
+    const blocked = drugs.find((d) => isReturnableControlType(d.controlType));
+    if (blocked) throw new ControlledDrugRestockNotAllowedError(blocked.name);
   }
 
   /**

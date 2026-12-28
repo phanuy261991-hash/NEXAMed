@@ -93,12 +93,21 @@ export class StockIssueVoidNotAllowedError extends DomainError {
   }
 }
 
-/** Nộp lại nhiều hơn số phòng khám đã cấp mà người bệnh còn giữ, hoặc nhập lại kho phần thuốc đã nộp lại chờ huỷ. */
+/** Nộp lại nhiều hơn số phòng khám đã cấp mà người bệnh còn giữ. */
 export class ControlledDrugReturnExceedsDispensedError extends DomainError {
   readonly code = 'CONTROLLED_DRUG_RETURN_EXCEEDS_DISPENSED';
 
   constructor(message: string) {
     super(message);
+  }
+}
+
+/** Thuốc “N”, “H” đã cấp cho người bệnh thì để riêng chờ huỷ, không nhập lại kho để bán (Thông tư 26/2025). */
+export class ControlledDrugRestockNotAllowedError extends DomainError {
+  readonly code = 'CONTROLLED_DRUG_RESTOCK_NOT_ALLOWED';
+
+  constructor(drugName: string) {
+    super(`"${drugName}" là thuốc phải để riêng chờ huỷ, không nhập lại kho được. Lập biên bản ở màn Thuốc nhận lại.`);
   }
 }
 

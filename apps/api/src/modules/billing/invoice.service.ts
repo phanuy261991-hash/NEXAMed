@@ -54,6 +54,7 @@ import type {
   TopUpAndPayInvoiceBatchRequest,
   TopUpAndPayInvoiceWithWalletRequest,
 } from '@nexamed/shared';
+import { isReturnableControlType } from '@nexamed/shared';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
 import type { RequestMeta } from '../../common/request-meta';
@@ -212,6 +213,7 @@ export function toInvoiceResponse(row: InvoiceWithLines, otherInvoices: OtherInv
       netAmount: lineNets[index] ?? 0,
       refundedQuantity: refundedByLine.get(line.id)?.quantity ?? 0,
       refundedAmount: refundedByLine.get(line.id)?.amount ?? 0,
+      restockable: line.sourceStockIssueLine !== null && !isReturnableControlType(line.sourceStockIssueLine.drug.controlType),
       vaccinePackChange: line.sourceVaccinePackChange
         ? { fromUnitPrice: Number(line.sourceVaccinePackChange.fromUnitPrice), toUnitPrice: Number(line.sourceVaccinePackChange.toUnitPrice) }
         : null,

@@ -92,7 +92,7 @@ const ID_NO = '079063000123';
         }),
         ...(narcotic ? { narcotic: { courseNo: 1, recipientName: patient.fullName, recipientIdNo: ID_NO, recipientRelation: 'Bản thân' } } : {}),
       });
-      return { patient, rx };
+      return { id, patient, rx };
     };
     const cancer = await visit('Trần Văn Nam', [day(morphin, 10)], true);
     const sleeper = await visit('Nguyễn Thị Sáu', [day(seduxen, 10), day(rivotril, 10)], false);
@@ -322,6 +322,23 @@ const ID_NO = '079063000123';
     await desk.goto(URL_LIST);
     await desk.waitForTimeout(1500);
     check('lễ tân: không có menu, mở thẳng đường dẫn bị chặn', (await desk.getByRole('link', { name: 'Thuốc nhận lại' }).count()) === 0 && (await desk.getByRole('button', { name: 'Nhận lại thuốc' }).count()) === 0 && /quyền/.test(await desk.locator('body').innerText()));
+
+    // (7) Hoàn tiền: thuốc “H” không có ô nhập lại kho, tiền vẫn hoàn, tồn kho giữ nguyên
+    const bills = await api('GET', `/billing/invoices/${sleeper.id}`);
+    const drugBill = await api('GET', `/billing/invoices/${sleeper.id}?invoiceId=${bills.otherInvoices[0].invoiceId}`);
+    await api('POST', `/billing/invoices/${sleeper.id}/pay`, { method: 'CASH', version: drugBill.version, invoiceId: drugBill.id });
+    await page.goto(`${WEB}/billing/${sleeper.id}?invoiceId=${drugBill.id}`);
+    await page.getByText('Hoàn tiền thuốc', { exact: true }).first().click();
+    const refund = page.getByRole('dialog', { name: 'Hoàn tiền thuốc' });
+    await refund.getByRole('checkbox', { name: 'Chọn tất cả dòng thuốc' }).click();
+    check('hoàn tiền thuốc H: ghi Chờ huỷ, không có ô nhập lại kho', (await refund.getByText('Chờ huỷ', { exact: true }).count()) === 2 && (await refund.getByRole('checkbox', { name: /^Nhập lại kho/ }).count()) === 0);
+    await refund.locator('#refund-drug-reason').fill('KIEMNL khách trả thuốc');
+    await shot('6-hoan-tien');
+    const held = async () => (await api('GET', `/inventory/balances?limit=100&q=${encodeURIComponent(`Seduxen 5mg ${stamp}`)}`)).items.map((i) => i.quantityOnHand ?? i.quantity).join();
+    const heldBefore = await held();
+    await refund.getByRole('button', { name: /^Hoàn / }).click();
+    await refund.waitFor({ state: 'detached' });
+    check('hoàn tiền xong, tồn kho giữ nguyên', heldBefore !== '' && (await held()) === heldBefore, heldBefore);
     check('không có lỗi trang', errors.length === 0, errors.join(' | '));
   } catch (err) {
     failed++;
