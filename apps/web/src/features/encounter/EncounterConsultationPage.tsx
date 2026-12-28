@@ -51,6 +51,7 @@ import { Button } from '../../shared/ui/Button';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import { Kbd } from '../../shared/ui/Kbd';
 import { InfoPill } from '../../shared/ui/InfoPill';
+import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { formatWeightKg } from '../../shared/format/weight';
 import { BirthHistoryConsultCard } from '../birth-history/BirthHistoryCard';
 import { capabilitiesOf, useBranchSpecialties } from '../branch/specialty-capabilities';
@@ -1325,13 +1326,10 @@ export function EncounterConsultationPage() {
                   </div>
                 </div>
 
-                {/* Khối chẩn đoán làm NỔI BẬT bằng MÀU (trường bắt buộc chính của màn khám, phản hồi chủ dự án 30/09/2026):
-                    nền xanh nhạt + vạch xanh dày bên trái (cùng ngôn ngữ dòng "Bệnh chính" bên dưới), tiêu đề chữ xanh — KHÔNG tô
-                    thanh tiêu đề đặc (chủ dự án không thích). Ô tìm giữ cỡ vừa; trạng thái trống dùng hổ phách (còn thiếu). */}
-                <div className="mt-4 rounded-lg border border-l-4 border-blue-200 border-l-blue-600 bg-blue-50/70 p-3">
-                <div className="mb-2.5 flex items-center justify-between">
-                  <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-blue-800">
-                    <Stethoscope size={16} weight="bold" className="text-blue-600" aria-hidden="true" />
+                {/* Cùng kiểu với các ô khác của form: nhãn thường, ô tìm viền thường, không khung màu (chủ dự án chê khung xanh kèm dải hổ phách, 28/12/2026). */}
+                <div className="mt-4">
+                <div className="mb-1 flex items-center justify-between">
+                  <h3 className="text-sm font-semibold text-slate-800">
                     Chẩn đoán bệnh (ICD-10) <span className="text-rose-500">*</span>
                   </h3>
                   {isCompleted && editingCompleted && (
@@ -1341,7 +1339,6 @@ export function EncounterConsultationPage() {
                     </button>
                   )}
                 </div>
-                <div>
                 {/* "Xem lại" một lượt khám đã hoàn tất (đã ký, Sprint 5) — sửa phải qua "Đính chính" ở trên, không mở lại ô thêm chẩn đoán trực tiếp. */}
                 {suggestionsActive && !suggestionsQuery.isError && (
                   <DiagnosisSuggestionPanel
@@ -1354,60 +1351,35 @@ export function EncounterConsultationPage() {
                     onRequestInputFocus={() => document.getElementById('clinical-preliminary-diagnosis')?.focus()}
                   />
                 )}
-                {canEditDraft && <Icd10SearchPicker ref={icd10PickerRef} prominent excludeCodes={diagnoses.map((d) => d.icd10Code)} onSelect={handleAddDiagnosis} />}
+                {canEditDraft && <Icd10SearchPicker ref={icd10PickerRef} placeholder="Gõ mã hoặc tên bệnh" excludeCodes={diagnoses.map((d) => d.icd10Code)} onSelect={handleAddDiagnosis} />}
 
-                <div className="mt-2.5 flex flex-col gap-1.5">
-                  {diagnoses.length === 0 && (
-                    <div className="flex items-center gap-2.5 rounded-md border border-amber-300 bg-amber-50 px-3 py-2.5">
-                      <Warning size={18} weight="fill" className="flex-shrink-0 text-amber-500" aria-hidden="true" />
-                      <p className="text-sm text-amber-900">
-                        <span className="font-semibold">Chưa chọn chẩn đoán nào.</span> Tìm và bấm chọn mã ICD-10 ở ô trên — cần đúng 1 chẩn đoán chính để hoàn tất khám.
-                      </p>
-                    </div>
-                  )}
-                  {diagnoses.map((d) => (
-                    <div
-                      key={d.icd10Code}
-                      className={`flex items-center justify-between rounded-md border px-3 py-2 ${
-                        d.type === 'PRIMARY' ? 'border-l-4 border-l-blue-600 border-y-slate-200 border-r-slate-200 bg-blue-50' : 'border-slate-200 bg-white'
-                      }`}
-                    >
-                      <div className="text-sm text-slate-900">
-                        <span
-                          className={`mr-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                            d.type === 'PRIMARY' ? 'bg-blue-100 text-blue-700' : 'bg-slate-200 text-slate-600'
-                          }`}
-                        >
-                          {DIAGNOSIS_TYPE_LABEL[d.type]}
+                {diagnoses.length === 0 ? (
+                  canEditDraft && <p className="mt-1.5 text-[13px] text-slate-600">Cần một bệnh chính để hoàn tất khám.</p>
+                ) : (
+                  <ul aria-label="Chẩn đoán đã chọn" className="mt-2 divide-y divide-slate-200 rounded-md border border-slate-300 bg-white">
+                    {diagnoses.map((d) => (
+                      <li key={d.icd10Code} className="flex items-center gap-3 px-3 py-2 text-sm text-slate-900">
+                        <span className="w-14 flex-none font-semibold tabular-nums">{d.icd10Code}</span>
+                        <span className="min-w-0 flex-1">
+                          {d.icd10Name}
+                          {d.amendmentReason && <span className="ml-1.5 text-xs text-slate-600">(đã đính chính)</span>}
                         </span>
-                        <strong>{d.icd10Code}</strong> — {d.icd10Name}
-                        {d.amendmentReason && <span className="ml-1.5 text-[11px] font-medium text-blue-600">(đã đính chính)</span>}
-                      </div>
-                      {canEditDraft && (
-                        <div className="flex items-center gap-2">
-                          {d.type !== 'PRIMARY' && (
-                            <button
-                              type="button"
-                              onClick={() => handleSetPrimary(d.icd10Code)}
-                              className="text-xs font-semibold text-blue-600 hover:text-blue-700"
-                            >
-                              Đặt làm bệnh chính
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveDiagnosis(d.icd10Code)}
-                            className="text-slate-400 hover:text-rose-600"
-                            aria-label={`Bỏ chẩn đoán ${d.icd10Code}`}
-                          >
+                        {d.type === 'PRIMARY' || !canEditDraft ? (
+                          <StatusBadge tone={d.type === 'PRIMARY' ? 'info' : 'dark'}>{DIAGNOSIS_TYPE_LABEL[d.type]}</StatusBadge>
+                        ) : (
+                          <button type="button" onClick={() => handleSetPrimary(d.icd10Code)} className="flex-none text-[13px] font-semibold text-blue-600 hover:text-blue-700">
+                            Đặt làm bệnh chính
+                          </button>
+                        )}
+                        {canEditDraft && (
+                          <button type="button" onClick={() => handleRemoveDiagnosis(d.icd10Code)} className="flex-none text-slate-500 hover:text-rose-600" aria-label={`Bỏ chẩn đoán ${d.icd10Code}`}>
                             <X size={15} weight="bold" aria-hidden="true" />
                           </button>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-                </div>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 </div>
 
                 {/* "Kết luận" (#222) — kết luận bệnh cuối cùng của bác sĩ, thuộc nhóm thông tin khám lâm sàng, ký cùng lúc khi Hoàn tất khám; KHÔNG bắt buộc. */}

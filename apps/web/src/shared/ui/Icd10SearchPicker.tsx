@@ -29,13 +29,7 @@ export const Icd10SearchPicker = forwardRef<Icd10SearchPickerHandle, {
   excludeCodes: string[];
   onSelect: (item: { icd10Code: string; icd10Name: string }) => void;
   placeholder?: string;
-  /**
-   * Ô NỔI BẬT cho trường bắt buộc chính của màn hình (ví dụ "Chẩn đoán bệnh" ở màn khám) — CÙNG cỡ ô thường,
-   * chỉ viền đậm màu thương hiệu + icon xanh (nổi bật bằng màu, không phình to); danh sách kết quả giữ nguyên. Mặc định `false`: các nơi dùng
-   * phụ (chip "Tiền sử bản thân", ma trận "Tiền sử gia đình") giữ ô gọn như cũ.
-   */
-  prominent?: boolean;
-}>(function Icd10SearchPicker({ excludeCodes, onSelect, placeholder = 'Gõ mã ICD-10 hoặc tên bệnh (VD: E11, Tăng huyết áp...)', prominent = false }, ref) {
+}>(function Icd10SearchPicker({ excludeCodes, onSelect, placeholder = 'Gõ mã ICD-10 hoặc tên bệnh (VD: E11, Tăng huyết áp...)' }, ref) {
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   useImperativeHandle(
@@ -50,7 +44,8 @@ export const Icd10SearchPicker = forwardRef<Icd10SearchPickerHandle, {
   );
   const debounced = useDebouncedValue(query, 300);
   const searchQuery = useIcd10SearchQuery(debounced.trim());
-  const isSearching = debounced.trim() !== '';
+  // Ô vừa xoá trắng (chọn xong một mã) thì ẩn kết quả ngay, không chờ hết thời gian trễ.
+  const isSearching = query.trim() !== '' && debounced.trim() !== '';
 
   const results = (searchQuery.data?.items ?? []).filter((item) => !excludeCodes.includes(item.code));
 
@@ -64,8 +59,7 @@ export const Icd10SearchPicker = forwardRef<Icd10SearchPickerHandle, {
       <div className="relative">
         <MagnifyingGlass
           size={15}
-          weight={prominent ? 'bold' : 'regular'}
-          className={`pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 ${prominent ? 'text-blue-600' : 'text-slate-400'}`}
+          className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"
           aria-hidden="true"
         />
         <input
@@ -74,11 +68,7 @@ export const Icd10SearchPicker = forwardRef<Icd10SearchPickerHandle, {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={placeholder}
-          className={
-            prominent
-              ? 'w-full rounded-md border-2 border-blue-500 bg-white py-2 pl-8 pr-3 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500/25'
-              : 'w-full rounded-md border border-slate-300 py-2 pl-8 pr-3 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20'
-          }
+          className="w-full rounded-md border border-slate-300 py-2 pl-8 pr-3 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
         />
       </div>
 
