@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import type { ClinicalOrderItem, ClinicalOrderPackage, Invoice, InvoiceLine, Prisma } from '@prisma/client';
+import type { ClinicalOrderItem, ClinicalOrderPackage, Encounter, Invoice, InvoiceLine, Prisma } from '@prisma/client';
 import {
   ClinicalOrderItemLockedError,
   ClinicalOrderPackageNotOrderableError,
@@ -22,6 +22,7 @@ import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper
 import type { RequestMeta } from '../../common/request-meta';
 import { InvoiceRepository, type InvoiceLineToCreate } from '../billing/invoice.repository';
 import { BusinessCodeService } from '../clinic/business-code.service';
+import { CareEpisodeRepository } from '../care-episode/care-episode.repository';
 import { EncounterRepository } from '../encounter/encounter.repository';
 import { itemKey, PriceableCatalogService, type ItemRef } from '../pricing/priceable-catalog.service';
 import { PricingService } from '../pricing/pricing.service';
@@ -61,6 +62,7 @@ export class ClinicalOrderService {
     private readonly unitOfWork: UnitOfWorkService,
     private readonly repository: ClinicalOrderRepository,
     private readonly encounterRepository: EncounterRepository,
+    private readonly careEpisodeRepository: CareEpisodeRepository,
     private readonly invoiceRepository: InvoiceRepository,
     private readonly technicalServiceRepository: TechnicalServiceRepository,
     private readonly servicePackageRepository: ServicePackageRepository,
@@ -71,9 +73,9 @@ export class ClinicalOrderService {
 
   async get(tenantId: string, branchId: string, actorId: string, dataScope: DataScope, encounterId: string): Promise<GetClinicalOrderResponse> {
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
-      await this.assertEncounterVisible(tx, tenantId, branchId, actorId, dataScope, encounterId);
+      const encounter = await this.assertEncounterVisible(tx, tenantId, branchId, actorId, dataScope, encounterId);
       const order = await this.repository.findActiveByEncounter(tx, tenantId, encounterId);
-      return { order: order ? await this.toDetail(tx, tenantId, order) : null };
+      return { order: order ? await this.toDetail(tx, tenantId, actorId, encounter, order) : null };
     });
   }
 
@@ -184,7 +186,7 @@ export class ClinicalOrderService {
       });
 
       const reloaded = await this.repository.findById(tx, tenantId, order.id);
-      return { order: reloaded ? await this.toDetail(tx, tenantId, reloaded) : null };
+      return { order: reloaded ? await this.toDetail(tx, tenantId, actorId, encounter, reloaded) : null };
     });
   }
 
@@ -398,7 +400,7 @@ export class ClinicalOrderService {
     await this.invoiceRepository.createInvoiceWithLines(tx, tenantId, actorId, encounterId, 'PARACLINICAL', lines);
   }
 
-  private async toDetail(tx: Prisma.TransactionClient, tenantId: string, order: ClinicalOrderWithLines): Promise<ClinicalOrderDetail> {
+  private async toDetail(tx: Prisma.TransactionClient, tenantId: string, actorId: string, encounter: Encounter, order: ClinicalOrderWithLines): Promise<ClinicalOrderDetail> {
     const billedItemIds = order.items.filter((i) => i.clinicalOrderPackageId === null && i.unitPrice !== null).map((i) => i.id);
     const lines = await this.invoiceRepository.findLinesByOrderSources(tx, tenantId, { itemIds: billedItemIds, packageIds: order.packages.map((p) => p.id) });
     const invoiceOfItem = new Map(lines.filter((l) => l.sourceOrderItemId !== null).map((l) => [l.sourceOrderItemId as string, l.invoice]));
@@ -463,6 +465,7 @@ export class ClinicalOrderService {
       packages,
       inHouseTotal,
       invoices: [...invoiceMap.values()].map((inv) => ({ invoiceId: inv.id, invoiceNo: inv.invoiceNo, invoiceType: inv.invoiceType, status: inv.status })),
+      pregnancy: await this.careEpisodeRepository.findPregnancyPrint(tx, tenantId, actorId, encounter),
     };
   }
 }

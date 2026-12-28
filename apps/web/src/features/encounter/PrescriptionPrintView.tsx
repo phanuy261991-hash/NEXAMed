@@ -5,6 +5,7 @@ import { Code128Barcode } from '../../shared/print/Code128Barcode';
 import { PrintDocument } from '../../shared/print/PrintDocument';
 import { quantityInWords } from '../../shared/format/vietnamese-number-words';
 import { padSmallQuantity } from '../../shared/format/pad-small-quantity';
+import { pregnancyPrintText } from '../care-episode/pregnancy-view';
 import { useAllWardsQuery, useProvincesQuery } from '../geo/geo.queries';
 import { formatAddressLine, residenceTypeLabel } from '../patient/patient-form.utils';
 import { formatDurationPreview, formatPatientDosePreview } from './prescription-dose-preview';
@@ -239,6 +240,11 @@ function PrescriptionSheet({
         {diagnosisLabel && (
           <p>
             Chẩn đoán: <strong>{diagnosisLabel}</strong>
+          </p>
+        )}
+        {printInfo?.pregnancy && (
+          <p>
+            Tuổi thai: <strong>{pregnancyPrintText(printInfo.pregnancy)}</strong>
           </p>
         )}
         {fields.course &&

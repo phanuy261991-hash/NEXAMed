@@ -2,6 +2,15 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 28/12/2026 (phần 5) — Gói Sản phụ khoa S2
+
+- **Hồ sơ thai kỳ** có ngày dự sinh, tuổi thai, số thai, mức nguy cơ, kết quả thai kỳ. Siêu âm lệch nhiều so với kinh cuối thì phần mềm gợi ý đổi ngày dự sinh (#361).
+- **Tuổi thai** hiện ở hàng đợi, Tiếp nhận, màn khám, hồ sơ bệnh nhân, phiếu chỉ định và đơn thuốc. Quá 42 tuần thì thay bằng lời nhắc cập nhật kết quả.
+- **Kết thúc thai kỳ** tự ghi vào Tiền sử sản phụ khoa, xem trước PARA mới. Mở lại thì gỡ dòng đã ghi.
+- **Tạo hồ sơ bé** ngay sau khi ghi kết quả sinh, hoặc làm sau; đa thai tạo từng bé.
+- Nâng cấp cần `pnpm db:deploy`. Không có quyền mới.
+- Kiểm trên Chrome qua IP LAN: `scripts/ui-audit/pregnancy-check.cjs`; `care-episode-check.cjs` sửa theo giao diện mới.
+
 ## 28/12/2026 (phần 4) — Gói Sản phụ khoa S1
 
 - **Tiền sử sản phụ khoa** ở màn khám và hồ sơ bệnh nhân: kinh nguyệt, tránh thai, phẫu thuật, bệnh phụ khoa, từng lần mang thai, PARA tự tính.

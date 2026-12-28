@@ -2,6 +2,7 @@ import { CalendarCheck, Clock, Flask, Microscope, PlusCircle, Play, Star, Warnin
 import type { DoctorAvailabilityStatus, ReceptionListItem } from '@nexamed/shared';
 import { Button } from '../../shared/ui/Button';
 import { Kbd } from '../../shared/ui/Kbd';
+import { PregnancyTagLine } from '../care-episode/PregnancyTagLine';
 import { InsuranceBadge } from '../insurance-card/InsuranceBadge';
 
 /**
@@ -178,6 +179,7 @@ export function WaitingCard({
           {item.chiefComplaint}
         </p>
       )}
+      <PregnancyTagLine tag={item.pregnancy} />
       <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[11px]">
         {item.appointmentId && (
           <span className="flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 font-semibold text-blue-700">

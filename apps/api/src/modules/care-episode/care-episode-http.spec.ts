@@ -213,16 +213,16 @@ describe('HTTP e2e — Hồ sơ thai kỳ và chuyên khoa của lượt khám',
       const patientId = await createPatient();
       const episode = await opened(patientId);
       const url = `/patients/${patientId}/care-episodes/${episode.id}`;
-      expect(outcome(await post(token.doctor, `${url}/close`, { closedOn: '2020-01-01', version: episode.version }))).toEqual([400, 'CARE_EPISODE_INVALID']);
-      expect(outcome(await post(token.doctor, `${url}/close`, { closedOn: today, version: episode.version + 5 }))).toEqual([409, 'CONCURRENT_MODIFICATION']);
-      const closed = await post(token.doctor, `${url}/close`, { closedOn: today, closeNote: 'Đã sinh', version: episode.version });
+      expect(outcome(await post(token.doctor, `${url}/close`, { outcome: 'LOST', closedOn: '2020-01-01', version: episode.version }))).toEqual([400, 'CARE_EPISODE_INVALID']);
+      expect(outcome(await post(token.doctor, `${url}/close`, { outcome: 'LOST', closedOn: today, version: episode.version + 5 }))).toEqual([409, 'CONCURRENT_MODIFICATION']);
+      const closed = await post(token.doctor, `${url}/close`, { outcome: 'LOST', closedOn: today, closeNote: 'Đã sinh', version: episode.version });
       expect(closed.status, JSON.stringify(closed.body)).toBe(200);
-      expect(closed.body.data.items[0]).toMatchObject({ closedOn: today, closeNote: 'Đã sinh', closedByName: 'User doctor' });
+      expect(closed.body.data.items[0]).toMatchObject({ outcome: 'LOST', closedOn: today, closeNote: 'Đã sinh', closedByName: 'User doctor' });
 
       const later = await visit(token.recA, patientId);
       expect(later.careEpisodeId).toBeNull();
       expect(outcome(await post(token.doctor, `${url}/attach`, { encounterIds: [later.id] }))).toEqual([409, 'CARE_EPISODE_CLOSED']);
-      expect(outcome(await post(token.doctor, `${url}/close`, { closedOn: today, version: episode.version + 1 }))).toEqual([409, 'CARE_EPISODE_CLOSED']);
+      expect(outcome(await post(token.doctor, `${url}/close`, { outcome: 'LOST', closedOn: today, version: episode.version + 1 }))).toEqual([409, 'CARE_EPISODE_CLOSED']);
 
       expect((await post(token.doctor, `${url}/reopen`, { reason: ' ', version: episode.version + 1 })).status).toBe(400);
       const reopened = await post(token.doctor, `${url}/reopen`, { reason: 'Đóng nhầm', version: episode.version + 1 });
@@ -232,7 +232,7 @@ describe('HTTP e2e — Hồ sơ thai kỳ và chuyên khoa của lượt khám',
     it('không mở lại được khi đang có hồ sơ khác mở', async () => {
       const patientId = await createPatient();
       const old = await opened(patientId);
-      await post(token.doctor, `/patients/${patientId}/care-episodes/${old.id}/close`, { closedOn: today, version: old.version });
+      await post(token.doctor, `/patients/${patientId}/care-episodes/${old.id}/close`, { outcome: 'LOST', closedOn: today, version: old.version });
       await opened(patientId, { title: 'Thai kỳ mới' });
       expect(outcome(await post(token.doctor, `/patients/${patientId}/care-episodes/${old.id}/reopen`, { reason: 'Đóng nhầm', version: old.version + 1 }))).toEqual([409, 'CARE_EPISODE_ALREADY_OPEN']);
     });
@@ -246,10 +246,10 @@ describe('HTTP e2e — Hồ sơ thai kỳ và chuyên khoa của lượt khám',
       const url = `/patients/${patientId}`;
       for (const t of [token.recA, token.nurse]) {
         const flags = await get(t, `${url}/care-episode-flags`);
-        expect(flags.body.data).toEqual({ openKinds: ['PREGNANCY'] });
+        expect(flags.body.data).toEqual({ openKinds: ['PREGNANCY'], pregnancy: { gestationalDays: null, overdue: false, fetusCount: 1, highRisk: false } });
         expect((await get(t, `${url}/care-episodes`)).status).toBe(403);
         expect((await openEpisode(t, patientId)).status).toBe(403);
-        expect((await post(t, `${url}/care-episodes/${episode.id}/close`, { closedOn: today, version: 1 })).status).toBe(403);
+        expect((await post(t, `${url}/care-episodes/${episode.id}/close`, { outcome: 'LOST', closedOn: today, version: 1 })).status).toBe(403);
         expect((await post(t, `${url}/care-episodes/${episode.id}/reopen`, { reason: 'x', version: 1 })).status).toBe(403);
         expect((await post(t, `${url}/care-episodes/${episode.id}/attach`, { encounterIds: [encounter.id] })).status).toBe(403);
         expect((await post(t, `${url}/care-episodes/${episode.id}/detach`, { encounterId: encounter.id })).status).toBe(403);
@@ -297,7 +297,7 @@ describe('HTTP e2e — Hồ sơ thai kỳ và chuyên khoa của lượt khám',
         get(t, `${url}/care-episode-flags`),
         get(t, `${url}/care-episodes`),
         openEpisode(t, patientId),
-        post(t, `${url}/care-episodes/${episode.id}/close`, { closedOn: today, version: 1 }),
+        post(t, `${url}/care-episodes/${episode.id}/close`, { outcome: 'LOST', closedOn: today, version: 1 }),
         post(t, `${url}/care-episodes/${episode.id}/reopen`, { reason: 'x', version: 1 }),
         post(t, `${url}/care-episodes/${episode.id}/attach`, { encounterIds: [encounter.id] }),
         post(t, `${url}/care-episodes/${episode.id}/detach`, { encounterId: encounter.id }),
@@ -316,7 +316,7 @@ describe('HTTP e2e — Hồ sơ thai kỳ và chuyên khoa của lượt khám',
       expect((await post(token.doctorB, `${url}/${episode.id}/attach`, { encounterIds: [encounter.id] })).status).toBe(404);
       await complete(encounter.id);
       expect((await post(token.doctorB, `${url}/${episode.id}/attach`, { encounterIds: [encounter.id] })).status).toBe(200);
-      expect((await post(token.doctorB, `${url}/${episode.id}/close`, { closedOn: today, version: episode.version })).status).toBe(200);
+      expect((await post(token.doctorB, `${url}/${episode.id}/close`, { outcome: 'LOST', closedOn: today, version: episode.version })).status).toBe(200);
     });
   });
 

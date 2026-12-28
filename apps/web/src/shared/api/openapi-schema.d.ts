@@ -5383,6 +5383,12 @@ export interface paths {
                                         selfPay: boolean;
                                         benefitRate: number | null;
                                     } | null;
+                                    pregnancy: {
+                                        gestationalDays: number | null;
+                                        overdue: boolean;
+                                        fetusCount: number;
+                                        highRisk: boolean;
+                                    } | null;
                                     version: number;
                                 }[];
                                 counts: {
@@ -7295,6 +7301,10 @@ export interface paths {
                                     facilityCode: string | null;
                                     facilityName: string | null;
                                     benefitRate: number | null;
+                                } | null;
+                                pregnancy: {
+                                    gestationalDays: number;
+                                    dueDate: string | null;
                                 } | null;
                             };
                             meta: Record<string, never>;
@@ -32857,6 +32867,12 @@ export interface paths {
                         "application/json": {
                             data: {
                                 openKinds: "PREGNANCY"[];
+                                pregnancy: {
+                                    gestationalDays: number | null;
+                                    overdue: boolean;
+                                    fetusCount: number;
+                                    highRisk: boolean;
+                                } | null;
                             };
                             meta: Record<string, never>;
                         };
@@ -32958,6 +32974,58 @@ export interface paths {
                                     reopenReason: string | null;
                                     encounterCount: number;
                                     completedCount: number;
+                                    dueDate: string | null;
+                                    /** @enum {string} */
+                                    datingMethod: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                                    datingReferenceOn: string | null;
+                                    datings: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        datedOn: string;
+                                        dueDate: string | null;
+                                        /** @enum {string} */
+                                        method: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                                        referenceOn: string | null;
+                                        referenceDays: number | null;
+                                        embryoDay: number | null;
+                                        reason: string | null;
+                                        byName: string | null;
+                                    }[];
+                                    fetusCount: number;
+                                    fetusNames: string[];
+                                    /** @enum {string|null} */
+                                    chorionicity: "DCDA" | "MCDA" | "MCMA" | "OTHER" | null;
+                                    /** @enum {string|null} */
+                                    riskLevel: "NORMAL" | "HIGH" | null;
+                                    riskFactors: ("AGE_35" | "PRIOR_CESAREAN" | "HYPERTENSION" | "DIABETES" | "HEART_DISEASE" | "THYROID_DISEASE" | "RH_NEGATIVE" | "MULTIPLE" | "RECURRENT_MISCARRIAGE" | "PRIOR_PRETERM" | "PRIOR_STILLBIRTH" | "LOW_PLACENTA")[];
+                                    riskOther: string | null;
+                                    foundRisks: {
+                                        /** @enum {string} */
+                                        code: "AGE_35" | "PRIOR_CESAREAN" | "HYPERTENSION" | "DIABETES" | "HEART_DISEASE" | "THYROID_DISEASE" | "RH_NEGATIVE" | "MULTIPLE" | "RECURRENT_MISCARRIAGE" | "PRIOR_PRETERM" | "PRIOR_STILLBIRTH" | "LOW_PLACENTA";
+                                        detail: string;
+                                    }[];
+                                    /** @enum {string|null} */
+                                    outcome: "TERM" | "PRETERM" | "MISCARRIAGE" | "ABORTION" | "ECTOPIC" | "TRANSFERRED" | "LOST" | null;
+                                    outcomeHidden: boolean;
+                                    deliveryMethod: string | null;
+                                    deliveryMethodName: string | null;
+                                    birthPlace: string | null;
+                                    /** @enum {string|null} */
+                                    abortionMethod: "MEDICAL" | "SURGICAL" | null;
+                                    transferTo: string | null;
+                                    infants: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        label: string | null;
+                                        weightGram: number | null;
+                                        living: boolean;
+                                        patient: {
+                                            /** Format: uuid */
+                                            id: string;
+                                            patientCode: string;
+                                            fullName: string;
+                                        } | null;
+                                    }[];
                                     version: number;
                                 }[];
                             };
@@ -33034,6 +33102,15 @@ export interface paths {
                         note?: string;
                         /** Format: uuid */
                         encounterId?: string;
+                        dating?: {
+                            /** @enum {string} */
+                            method: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                            /** Format: date */
+                            referenceOn: string | null;
+                            referenceDays: number | null;
+                            embryoDay: 3 | 5 | null;
+                        };
+                        fetusCount?: number;
                     };
                 };
             };
@@ -33060,6 +33137,58 @@ export interface paths {
                                     reopenReason: string | null;
                                     encounterCount: number;
                                     completedCount: number;
+                                    dueDate: string | null;
+                                    /** @enum {string} */
+                                    datingMethod: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                                    datingReferenceOn: string | null;
+                                    datings: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        datedOn: string;
+                                        dueDate: string | null;
+                                        /** @enum {string} */
+                                        method: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                                        referenceOn: string | null;
+                                        referenceDays: number | null;
+                                        embryoDay: number | null;
+                                        reason: string | null;
+                                        byName: string | null;
+                                    }[];
+                                    fetusCount: number;
+                                    fetusNames: string[];
+                                    /** @enum {string|null} */
+                                    chorionicity: "DCDA" | "MCDA" | "MCMA" | "OTHER" | null;
+                                    /** @enum {string|null} */
+                                    riskLevel: "NORMAL" | "HIGH" | null;
+                                    riskFactors: ("AGE_35" | "PRIOR_CESAREAN" | "HYPERTENSION" | "DIABETES" | "HEART_DISEASE" | "THYROID_DISEASE" | "RH_NEGATIVE" | "MULTIPLE" | "RECURRENT_MISCARRIAGE" | "PRIOR_PRETERM" | "PRIOR_STILLBIRTH" | "LOW_PLACENTA")[];
+                                    riskOther: string | null;
+                                    foundRisks: {
+                                        /** @enum {string} */
+                                        code: "AGE_35" | "PRIOR_CESAREAN" | "HYPERTENSION" | "DIABETES" | "HEART_DISEASE" | "THYROID_DISEASE" | "RH_NEGATIVE" | "MULTIPLE" | "RECURRENT_MISCARRIAGE" | "PRIOR_PRETERM" | "PRIOR_STILLBIRTH" | "LOW_PLACENTA";
+                                        detail: string;
+                                    }[];
+                                    /** @enum {string|null} */
+                                    outcome: "TERM" | "PRETERM" | "MISCARRIAGE" | "ABORTION" | "ECTOPIC" | "TRANSFERRED" | "LOST" | null;
+                                    outcomeHidden: boolean;
+                                    deliveryMethod: string | null;
+                                    deliveryMethodName: string | null;
+                                    birthPlace: string | null;
+                                    /** @enum {string|null} */
+                                    abortionMethod: "MEDICAL" | "SURGICAL" | null;
+                                    transferTo: string | null;
+                                    infants: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        label: string | null;
+                                        weightGram: number | null;
+                                        living: boolean;
+                                        patient: {
+                                            /** Format: uuid */
+                                            id: string;
+                                            patientCode: string;
+                                            fullName: string;
+                                        } | null;
+                                    }[];
                                     version: number;
                                 }[];
                             };
@@ -33150,7 +33279,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/patients/{patientId}/care-episodes/{id}/close": {
+    "/api/v1/patients/{patientId}/care-episodes/{id}/pregnancy": {
         parameters: {
             query?: never;
             header?: never;
@@ -33159,7 +33288,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Đóng hồ sơ dài hạn (#359) */
+        /** Cập nhật thai kỳ (#361): ngày dự sinh, số thai, ghi chú — đổi ngày dự sinh đã có thì bắt buộc lý do */
         post: {
             parameters: {
                 query?: never;
@@ -33173,9 +33302,22 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        /** Format: date */
-                        closedOn: string;
-                        closeNote?: string;
+                        dating?: {
+                            /** @enum {string} */
+                            method: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                            /** Format: date */
+                            referenceOn: string | null;
+                            referenceDays: number | null;
+                            embryoDay: 3 | 5 | null;
+                        };
+                        datingReason?: string | null;
+                        fetusCount: number;
+                        fetusNames: string[];
+                        /** @enum {string|null} */
+                        chorionicity: "DCDA" | "MCDA" | "MCMA" | "OTHER" | null;
+                        note: string | null;
+                        /** @enum {string} */
+                        riskLevel?: "NORMAL" | "HIGH";
                         version: number;
                     };
                 };
@@ -33203,6 +33345,663 @@ export interface paths {
                                     reopenReason: string | null;
                                     encounterCount: number;
                                     completedCount: number;
+                                    dueDate: string | null;
+                                    /** @enum {string} */
+                                    datingMethod: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                                    datingReferenceOn: string | null;
+                                    datings: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        datedOn: string;
+                                        dueDate: string | null;
+                                        /** @enum {string} */
+                                        method: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                                        referenceOn: string | null;
+                                        referenceDays: number | null;
+                                        embryoDay: number | null;
+                                        reason: string | null;
+                                        byName: string | null;
+                                    }[];
+                                    fetusCount: number;
+                                    fetusNames: string[];
+                                    /** @enum {string|null} */
+                                    chorionicity: "DCDA" | "MCDA" | "MCMA" | "OTHER" | null;
+                                    /** @enum {string|null} */
+                                    riskLevel: "NORMAL" | "HIGH" | null;
+                                    riskFactors: ("AGE_35" | "PRIOR_CESAREAN" | "HYPERTENSION" | "DIABETES" | "HEART_DISEASE" | "THYROID_DISEASE" | "RH_NEGATIVE" | "MULTIPLE" | "RECURRENT_MISCARRIAGE" | "PRIOR_PRETERM" | "PRIOR_STILLBIRTH" | "LOW_PLACENTA")[];
+                                    riskOther: string | null;
+                                    foundRisks: {
+                                        /** @enum {string} */
+                                        code: "AGE_35" | "PRIOR_CESAREAN" | "HYPERTENSION" | "DIABETES" | "HEART_DISEASE" | "THYROID_DISEASE" | "RH_NEGATIVE" | "MULTIPLE" | "RECURRENT_MISCARRIAGE" | "PRIOR_PRETERM" | "PRIOR_STILLBIRTH" | "LOW_PLACENTA";
+                                        detail: string;
+                                    }[];
+                                    /** @enum {string|null} */
+                                    outcome: "TERM" | "PRETERM" | "MISCARRIAGE" | "ABORTION" | "ECTOPIC" | "TRANSFERRED" | "LOST" | null;
+                                    outcomeHidden: boolean;
+                                    deliveryMethod: string | null;
+                                    deliveryMethodName: string | null;
+                                    birthPlace: string | null;
+                                    /** @enum {string|null} */
+                                    abortionMethod: "MEDICAL" | "SURGICAL" | null;
+                                    transferTo: string | null;
+                                    infants: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        label: string | null;
+                                        weightGram: number | null;
+                                        living: boolean;
+                                        patient: {
+                                            /** Format: uuid */
+                                            id: string;
+                                            patientCode: string;
+                                            fullName: string;
+                                        } | null;
+                                    }[];
+                                    version: number;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ (CARE_EPISODE_INVALID) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền care_episode.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy bệnh nhân, hồ sơ hoặc bé (không tồn tại, thuộc công ty khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Hồ sơ đã đóng (CARE_EPISODE_CLOSED) hoặc người khác vừa sửa (CONCURRENT_MODIFICATION) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/care-episodes/{id}/risk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Yếu tố nguy cơ và mức nguy cơ của thai kỳ (#361) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    patientId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        riskFactors: ("AGE_35" | "PRIOR_CESAREAN" | "HYPERTENSION" | "DIABETES" | "HEART_DISEASE" | "THYROID_DISEASE" | "RH_NEGATIVE" | "MULTIPLE" | "RECURRENT_MISCARRIAGE" | "PRIOR_PRETERM" | "PRIOR_STILLBIRTH" | "LOW_PLACENTA")[];
+                        riskOther: string | null;
+                        /** @enum {string} */
+                        riskLevel: "NORMAL" | "HIGH";
+                        version: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Danh sách hồ sơ sau khi lưu */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "PREGNANCY";
+                                    title: string;
+                                    openedOn: string;
+                                    note: string | null;
+                                    closedOn: string | null;
+                                    closedByName: string | null;
+                                    closeNote: string | null;
+                                    reopenReason: string | null;
+                                    encounterCount: number;
+                                    completedCount: number;
+                                    dueDate: string | null;
+                                    /** @enum {string} */
+                                    datingMethod: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                                    datingReferenceOn: string | null;
+                                    datings: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        datedOn: string;
+                                        dueDate: string | null;
+                                        /** @enum {string} */
+                                        method: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                                        referenceOn: string | null;
+                                        referenceDays: number | null;
+                                        embryoDay: number | null;
+                                        reason: string | null;
+                                        byName: string | null;
+                                    }[];
+                                    fetusCount: number;
+                                    fetusNames: string[];
+                                    /** @enum {string|null} */
+                                    chorionicity: "DCDA" | "MCDA" | "MCMA" | "OTHER" | null;
+                                    /** @enum {string|null} */
+                                    riskLevel: "NORMAL" | "HIGH" | null;
+                                    riskFactors: ("AGE_35" | "PRIOR_CESAREAN" | "HYPERTENSION" | "DIABETES" | "HEART_DISEASE" | "THYROID_DISEASE" | "RH_NEGATIVE" | "MULTIPLE" | "RECURRENT_MISCARRIAGE" | "PRIOR_PRETERM" | "PRIOR_STILLBIRTH" | "LOW_PLACENTA")[];
+                                    riskOther: string | null;
+                                    foundRisks: {
+                                        /** @enum {string} */
+                                        code: "AGE_35" | "PRIOR_CESAREAN" | "HYPERTENSION" | "DIABETES" | "HEART_DISEASE" | "THYROID_DISEASE" | "RH_NEGATIVE" | "MULTIPLE" | "RECURRENT_MISCARRIAGE" | "PRIOR_PRETERM" | "PRIOR_STILLBIRTH" | "LOW_PLACENTA";
+                                        detail: string;
+                                    }[];
+                                    /** @enum {string|null} */
+                                    outcome: "TERM" | "PRETERM" | "MISCARRIAGE" | "ABORTION" | "ECTOPIC" | "TRANSFERRED" | "LOST" | null;
+                                    outcomeHidden: boolean;
+                                    deliveryMethod: string | null;
+                                    deliveryMethodName: string | null;
+                                    birthPlace: string | null;
+                                    /** @enum {string|null} */
+                                    abortionMethod: "MEDICAL" | "SURGICAL" | null;
+                                    transferTo: string | null;
+                                    infants: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        label: string | null;
+                                        weightGram: number | null;
+                                        living: boolean;
+                                        patient: {
+                                            /** Format: uuid */
+                                            id: string;
+                                            patientCode: string;
+                                            fullName: string;
+                                        } | null;
+                                    }[];
+                                    version: number;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ (CARE_EPISODE_INVALID) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền care_episode.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy bệnh nhân, hồ sơ hoặc bé (không tồn tại, thuộc công ty khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Hồ sơ đã đóng (CARE_EPISODE_CLOSED) hoặc người khác vừa sửa (CONCURRENT_MODIFICATION) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/care-episodes/{id}/infants/{infantId}/patient": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tạo hồ sơ bệnh nhân cho một bé của lần sinh (#361); chi nhánh có loại Nhi thì ghi luôn tiền sử sinh */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    patientId: string;
+                    id: string;
+                    infantId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        fullName: string;
+                        /** @enum {string} */
+                        gender: "male" | "female" | "other";
+                        /** Format: date */
+                        dob: string;
+                        guardianName: string;
+                        guardianRelationship: string;
+                        phone: string;
+                        gestationalAgeWeeks: number | null;
+                        deliveryMethod: string | null;
+                        birthWeightGram: number | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Danh sách hồ sơ sau khi lưu */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "PREGNANCY";
+                                    title: string;
+                                    openedOn: string;
+                                    note: string | null;
+                                    closedOn: string | null;
+                                    closedByName: string | null;
+                                    closeNote: string | null;
+                                    reopenReason: string | null;
+                                    encounterCount: number;
+                                    completedCount: number;
+                                    dueDate: string | null;
+                                    /** @enum {string} */
+                                    datingMethod: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                                    datingReferenceOn: string | null;
+                                    datings: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        datedOn: string;
+                                        dueDate: string | null;
+                                        /** @enum {string} */
+                                        method: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                                        referenceOn: string | null;
+                                        referenceDays: number | null;
+                                        embryoDay: number | null;
+                                        reason: string | null;
+                                        byName: string | null;
+                                    }[];
+                                    fetusCount: number;
+                                    fetusNames: string[];
+                                    /** @enum {string|null} */
+                                    chorionicity: "DCDA" | "MCDA" | "MCMA" | "OTHER" | null;
+                                    /** @enum {string|null} */
+                                    riskLevel: "NORMAL" | "HIGH" | null;
+                                    riskFactors: ("AGE_35" | "PRIOR_CESAREAN" | "HYPERTENSION" | "DIABETES" | "HEART_DISEASE" | "THYROID_DISEASE" | "RH_NEGATIVE" | "MULTIPLE" | "RECURRENT_MISCARRIAGE" | "PRIOR_PRETERM" | "PRIOR_STILLBIRTH" | "LOW_PLACENTA")[];
+                                    riskOther: string | null;
+                                    foundRisks: {
+                                        /** @enum {string} */
+                                        code: "AGE_35" | "PRIOR_CESAREAN" | "HYPERTENSION" | "DIABETES" | "HEART_DISEASE" | "THYROID_DISEASE" | "RH_NEGATIVE" | "MULTIPLE" | "RECURRENT_MISCARRIAGE" | "PRIOR_PRETERM" | "PRIOR_STILLBIRTH" | "LOW_PLACENTA";
+                                        detail: string;
+                                    }[];
+                                    /** @enum {string|null} */
+                                    outcome: "TERM" | "PRETERM" | "MISCARRIAGE" | "ABORTION" | "ECTOPIC" | "TRANSFERRED" | "LOST" | null;
+                                    outcomeHidden: boolean;
+                                    deliveryMethod: string | null;
+                                    deliveryMethodName: string | null;
+                                    birthPlace: string | null;
+                                    /** @enum {string|null} */
+                                    abortionMethod: "MEDICAL" | "SURGICAL" | null;
+                                    transferTo: string | null;
+                                    infants: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        label: string | null;
+                                        weightGram: number | null;
+                                        living: boolean;
+                                        patient: {
+                                            /** Format: uuid */
+                                            id: string;
+                                            patientCode: string;
+                                            fullName: string;
+                                        } | null;
+                                    }[];
+                                    version: number;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ (CARE_EPISODE_INVALID) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền care_episode.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy bệnh nhân, hồ sơ hoặc bé (không tồn tại, thuộc công ty khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Bé đã có hồ sơ hoặc người khác vừa sửa (CONCURRENT_MODIFICATION) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/care-episodes/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đóng hồ sơ dài hạn (#359) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    patientId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        outcome: "TERM" | "PRETERM" | "MISCARRIAGE" | "ABORTION" | "ECTOPIC" | "TRANSFERRED" | "LOST";
+                        /** Format: date */
+                        closedOn: string;
+                        deliveryMethod?: string | null;
+                        birthPlace?: string | null;
+                        infants?: {
+                            weightGram: number | null;
+                            living: boolean;
+                        }[];
+                        /** @enum {string|null} */
+                        abortionMethod?: "MEDICAL" | "SURGICAL" | null;
+                        transferTo?: string | null;
+                        closeNote?: string | null;
+                        version: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Danh sách hồ sơ sau khi lưu */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "PREGNANCY";
+                                    title: string;
+                                    openedOn: string;
+                                    note: string | null;
+                                    closedOn: string | null;
+                                    closedByName: string | null;
+                                    closeNote: string | null;
+                                    reopenReason: string | null;
+                                    encounterCount: number;
+                                    completedCount: number;
+                                    dueDate: string | null;
+                                    /** @enum {string} */
+                                    datingMethod: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                                    datingReferenceOn: string | null;
+                                    datings: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        datedOn: string;
+                                        dueDate: string | null;
+                                        /** @enum {string} */
+                                        method: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                                        referenceOn: string | null;
+                                        referenceDays: number | null;
+                                        embryoDay: number | null;
+                                        reason: string | null;
+                                        byName: string | null;
+                                    }[];
+                                    fetusCount: number;
+                                    fetusNames: string[];
+                                    /** @enum {string|null} */
+                                    chorionicity: "DCDA" | "MCDA" | "MCMA" | "OTHER" | null;
+                                    /** @enum {string|null} */
+                                    riskLevel: "NORMAL" | "HIGH" | null;
+                                    riskFactors: ("AGE_35" | "PRIOR_CESAREAN" | "HYPERTENSION" | "DIABETES" | "HEART_DISEASE" | "THYROID_DISEASE" | "RH_NEGATIVE" | "MULTIPLE" | "RECURRENT_MISCARRIAGE" | "PRIOR_PRETERM" | "PRIOR_STILLBIRTH" | "LOW_PLACENTA")[];
+                                    riskOther: string | null;
+                                    foundRisks: {
+                                        /** @enum {string} */
+                                        code: "AGE_35" | "PRIOR_CESAREAN" | "HYPERTENSION" | "DIABETES" | "HEART_DISEASE" | "THYROID_DISEASE" | "RH_NEGATIVE" | "MULTIPLE" | "RECURRENT_MISCARRIAGE" | "PRIOR_PRETERM" | "PRIOR_STILLBIRTH" | "LOW_PLACENTA";
+                                        detail: string;
+                                    }[];
+                                    /** @enum {string|null} */
+                                    outcome: "TERM" | "PRETERM" | "MISCARRIAGE" | "ABORTION" | "ECTOPIC" | "TRANSFERRED" | "LOST" | null;
+                                    outcomeHidden: boolean;
+                                    deliveryMethod: string | null;
+                                    deliveryMethodName: string | null;
+                                    birthPlace: string | null;
+                                    /** @enum {string|null} */
+                                    abortionMethod: "MEDICAL" | "SURGICAL" | null;
+                                    transferTo: string | null;
+                                    infants: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        label: string | null;
+                                        weightGram: number | null;
+                                        living: boolean;
+                                        patient: {
+                                            /** Format: uuid */
+                                            id: string;
+                                            patientCode: string;
+                                            fullName: string;
+                                        } | null;
+                                    }[];
                                     version: number;
                                 }[];
                             };
@@ -33344,6 +34143,58 @@ export interface paths {
                                     reopenReason: string | null;
                                     encounterCount: number;
                                     completedCount: number;
+                                    dueDate: string | null;
+                                    /** @enum {string} */
+                                    datingMethod: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                                    datingReferenceOn: string | null;
+                                    datings: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        datedOn: string;
+                                        dueDate: string | null;
+                                        /** @enum {string} */
+                                        method: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                                        referenceOn: string | null;
+                                        referenceDays: number | null;
+                                        embryoDay: number | null;
+                                        reason: string | null;
+                                        byName: string | null;
+                                    }[];
+                                    fetusCount: number;
+                                    fetusNames: string[];
+                                    /** @enum {string|null} */
+                                    chorionicity: "DCDA" | "MCDA" | "MCMA" | "OTHER" | null;
+                                    /** @enum {string|null} */
+                                    riskLevel: "NORMAL" | "HIGH" | null;
+                                    riskFactors: ("AGE_35" | "PRIOR_CESAREAN" | "HYPERTENSION" | "DIABETES" | "HEART_DISEASE" | "THYROID_DISEASE" | "RH_NEGATIVE" | "MULTIPLE" | "RECURRENT_MISCARRIAGE" | "PRIOR_PRETERM" | "PRIOR_STILLBIRTH" | "LOW_PLACENTA")[];
+                                    riskOther: string | null;
+                                    foundRisks: {
+                                        /** @enum {string} */
+                                        code: "AGE_35" | "PRIOR_CESAREAN" | "HYPERTENSION" | "DIABETES" | "HEART_DISEASE" | "THYROID_DISEASE" | "RH_NEGATIVE" | "MULTIPLE" | "RECURRENT_MISCARRIAGE" | "PRIOR_PRETERM" | "PRIOR_STILLBIRTH" | "LOW_PLACENTA";
+                                        detail: string;
+                                    }[];
+                                    /** @enum {string|null} */
+                                    outcome: "TERM" | "PRETERM" | "MISCARRIAGE" | "ABORTION" | "ECTOPIC" | "TRANSFERRED" | "LOST" | null;
+                                    outcomeHidden: boolean;
+                                    deliveryMethod: string | null;
+                                    deliveryMethodName: string | null;
+                                    birthPlace: string | null;
+                                    /** @enum {string|null} */
+                                    abortionMethod: "MEDICAL" | "SURGICAL" | null;
+                                    transferTo: string | null;
+                                    infants: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        label: string | null;
+                                        weightGram: number | null;
+                                        living: boolean;
+                                        patient: {
+                                            /** Format: uuid */
+                                            id: string;
+                                            patientCode: string;
+                                            fullName: string;
+                                        } | null;
+                                    }[];
                                     version: number;
                                 }[];
                             };
@@ -33484,6 +34335,58 @@ export interface paths {
                                     reopenReason: string | null;
                                     encounterCount: number;
                                     completedCount: number;
+                                    dueDate: string | null;
+                                    /** @enum {string} */
+                                    datingMethod: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                                    datingReferenceOn: string | null;
+                                    datings: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        datedOn: string;
+                                        dueDate: string | null;
+                                        /** @enum {string} */
+                                        method: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                                        referenceOn: string | null;
+                                        referenceDays: number | null;
+                                        embryoDay: number | null;
+                                        reason: string | null;
+                                        byName: string | null;
+                                    }[];
+                                    fetusCount: number;
+                                    fetusNames: string[];
+                                    /** @enum {string|null} */
+                                    chorionicity: "DCDA" | "MCDA" | "MCMA" | "OTHER" | null;
+                                    /** @enum {string|null} */
+                                    riskLevel: "NORMAL" | "HIGH" | null;
+                                    riskFactors: ("AGE_35" | "PRIOR_CESAREAN" | "HYPERTENSION" | "DIABETES" | "HEART_DISEASE" | "THYROID_DISEASE" | "RH_NEGATIVE" | "MULTIPLE" | "RECURRENT_MISCARRIAGE" | "PRIOR_PRETERM" | "PRIOR_STILLBIRTH" | "LOW_PLACENTA")[];
+                                    riskOther: string | null;
+                                    foundRisks: {
+                                        /** @enum {string} */
+                                        code: "AGE_35" | "PRIOR_CESAREAN" | "HYPERTENSION" | "DIABETES" | "HEART_DISEASE" | "THYROID_DISEASE" | "RH_NEGATIVE" | "MULTIPLE" | "RECURRENT_MISCARRIAGE" | "PRIOR_PRETERM" | "PRIOR_STILLBIRTH" | "LOW_PLACENTA";
+                                        detail: string;
+                                    }[];
+                                    /** @enum {string|null} */
+                                    outcome: "TERM" | "PRETERM" | "MISCARRIAGE" | "ABORTION" | "ECTOPIC" | "TRANSFERRED" | "LOST" | null;
+                                    outcomeHidden: boolean;
+                                    deliveryMethod: string | null;
+                                    deliveryMethodName: string | null;
+                                    birthPlace: string | null;
+                                    /** @enum {string|null} */
+                                    abortionMethod: "MEDICAL" | "SURGICAL" | null;
+                                    transferTo: string | null;
+                                    infants: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        label: string | null;
+                                        weightGram: number | null;
+                                        living: boolean;
+                                        patient: {
+                                            /** Format: uuid */
+                                            id: string;
+                                            patientCode: string;
+                                            fullName: string;
+                                        } | null;
+                                    }[];
                                     version: number;
                                 }[];
                             };
@@ -33625,6 +34528,58 @@ export interface paths {
                                     reopenReason: string | null;
                                     encounterCount: number;
                                     completedCount: number;
+                                    dueDate: string | null;
+                                    /** @enum {string} */
+                                    datingMethod: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                                    datingReferenceOn: string | null;
+                                    datings: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        datedOn: string;
+                                        dueDate: string | null;
+                                        /** @enum {string} */
+                                        method: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                                        referenceOn: string | null;
+                                        referenceDays: number | null;
+                                        embryoDay: number | null;
+                                        reason: string | null;
+                                        byName: string | null;
+                                    }[];
+                                    fetusCount: number;
+                                    fetusNames: string[];
+                                    /** @enum {string|null} */
+                                    chorionicity: "DCDA" | "MCDA" | "MCMA" | "OTHER" | null;
+                                    /** @enum {string|null} */
+                                    riskLevel: "NORMAL" | "HIGH" | null;
+                                    riskFactors: ("AGE_35" | "PRIOR_CESAREAN" | "HYPERTENSION" | "DIABETES" | "HEART_DISEASE" | "THYROID_DISEASE" | "RH_NEGATIVE" | "MULTIPLE" | "RECURRENT_MISCARRIAGE" | "PRIOR_PRETERM" | "PRIOR_STILLBIRTH" | "LOW_PLACENTA")[];
+                                    riskOther: string | null;
+                                    foundRisks: {
+                                        /** @enum {string} */
+                                        code: "AGE_35" | "PRIOR_CESAREAN" | "HYPERTENSION" | "DIABETES" | "HEART_DISEASE" | "THYROID_DISEASE" | "RH_NEGATIVE" | "MULTIPLE" | "RECURRENT_MISCARRIAGE" | "PRIOR_PRETERM" | "PRIOR_STILLBIRTH" | "LOW_PLACENTA";
+                                        detail: string;
+                                    }[];
+                                    /** @enum {string|null} */
+                                    outcome: "TERM" | "PRETERM" | "MISCARRIAGE" | "ABORTION" | "ECTOPIC" | "TRANSFERRED" | "LOST" | null;
+                                    outcomeHidden: boolean;
+                                    deliveryMethod: string | null;
+                                    deliveryMethodName: string | null;
+                                    birthPlace: string | null;
+                                    /** @enum {string|null} */
+                                    abortionMethod: "MEDICAL" | "SURGICAL" | null;
+                                    transferTo: string | null;
+                                    infants: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        label: string | null;
+                                        weightGram: number | null;
+                                        living: boolean;
+                                        patient: {
+                                            /** Format: uuid */
+                                            id: string;
+                                            patientCode: string;
+                                            fullName: string;
+                                        } | null;
+                                    }[];
                                     version: number;
                                 }[];
                             };
@@ -34028,6 +34983,8 @@ export interface paths {
                                         note: string | null;
                                         restricted: boolean;
                                         deliveryMethodName: string | null;
+                                        /** Format: uuid */
+                                        careEpisodeId: string | null;
                                     }[];
                                     restrictedNote: string | null;
                                     hasHidden: boolean;
@@ -34204,6 +35161,8 @@ export interface paths {
                                         note: string | null;
                                         restricted: boolean;
                                         deliveryMethodName: string | null;
+                                        /** Format: uuid */
+                                        careEpisodeId: string | null;
                                     }[];
                                     restrictedNote: string | null;
                                     hasHidden: boolean;
@@ -82213,6 +83172,10 @@ export interface paths {
                                         /** @enum {string} */
                                         status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     }[];
+                                    pregnancy: {
+                                        gestationalDays: number;
+                                        dueDate: string | null;
+                                    } | null;
                                 } | null;
                             };
                             meta: Record<string, never>;
@@ -82370,6 +83333,10 @@ export interface paths {
                                         /** @enum {string} */
                                         status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     }[];
+                                    pregnancy: {
+                                        gestationalDays: number;
+                                        dueDate: string | null;
+                                    } | null;
                                 } | null;
                             };
                             meta: Record<string, never>;

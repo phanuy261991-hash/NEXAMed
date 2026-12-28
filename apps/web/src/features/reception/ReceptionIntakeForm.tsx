@@ -46,7 +46,7 @@ import { EMPTY_BIRTH_HISTORY_FORM, birthHistoryToRequest, hasAnyBirthHistoryInpu
 import { specialtyLabel } from '../branch/branch-specialty';
 import { suggestEncounterSpecialty } from '../branch/encounter-specialty';
 import { capabilitiesOf, showsHeadCircumference, useBranchSpecialties } from '../branch/specialty-capabilities';
-import { useHasOpenPregnancy } from '../care-episode/care-episode.queries';
+import { usePregnancyTag } from '../care-episode/care-episode.queries';
 import { ageInMonths, ageInYears } from '../../shared/format/age';
 import { NoticeRow } from '../../shared/ui/NoticeRow';
 import { createInsuranceCard, uploadInsuranceCardPhoto } from '../insurance-card/insurance-card.api';
@@ -536,7 +536,7 @@ export function ReceptionIntakeForm({
   const branchSpecialties = useBranchSpecialties();
   const ageYears = ageInYears(formValues.dob);
   const specialty = pickedSpecialty ?? suggestEncounterSpecialty(branchSpecialties, { ageYears, gender: formValues.gender });
-  const hasOpenPregnancy = useHasOpenPregnancy(matchedPatient);
+  const hasOpenPregnancy = usePregnancyTag(matchedPatient) !== null;
   // Gói Nhi N1 (#330): ô Vòng đầu + cân nặng 2 số lẻ theo chuyên khoa của lượt; khối Tiền sử sinh cho bé dưới 6 tuổi.
   const visitCaps = capabilitiesOf(specialty ? [specialty] : []);
   const showHeadCircumference = showsHeadCircumference(visitCaps, ageYears);

@@ -5,7 +5,7 @@ import { findScopesForUserPermission } from '../../infrastructure/persistence/pe
 export type ObgynHistoryRow = PatientObgynHistory & { pregnancies: PatientPregnancy[] };
 type AuditColumns = 'id' | 'tenantId' | 'createdAt' | 'updatedAt' | 'deletedAt' | 'deletedReason' | 'version' | 'createdBy' | 'updatedBy';
 export type ObgynHistoryData = Partial<Omit<PatientObgynHistory, AuditColumns | 'patientId'>>;
-export type PregnancyData = Omit<PatientPregnancy, AuditColumns | 'historyId'>;
+export type PregnancyData = Omit<PatientPregnancy, AuditColumns | 'historyId' | 'careEpisodeId'>;
 
 /**
  * Tiền sử sản phụ khoa (gói Sản phụ khoa S1, docs/DECISIONS.md #360) — chỗ DUY NHẤT gọi Prisma cho `patient_obgyn_history` và `patient_pregnancy`. Dữ liệu theo BỆNH NHÂN nên
@@ -30,7 +30,7 @@ export class PatientObgynHistoryRepository {
     return result.count;
   }
 
-  async createPregnancies(tx: Prisma.TransactionClient, tenantId: string, historyId: string, actorId: string, rows: PregnancyData[]): Promise<void> {
+  async createPregnancies(tx: Prisma.TransactionClient, tenantId: string, historyId: string, actorId: string, rows: (PregnancyData & { careEpisodeId?: string })[]): Promise<void> {
     if (rows.length === 0) return;
     await tx.patientPregnancy.createMany({ data: rows.map((r) => ({ tenantId, historyId, ...r, createdBy: actorId, updatedBy: actorId })) });
   }
@@ -46,9 +46,22 @@ export class PatientObgynHistoryRepository {
     await tx.patientPregnancy.updateMany({ where: { tenantId, id: { in: ids }, deletedAt: null }, data: { deletedAt: new Date(), deletedReason: 'removed', updatedBy: actorId, version: { increment: 1 } } });
   }
 
-  /** Gộp hồ sơ (PAT-04): chuyển sang hồ sơ đích CHỈ khi đích chưa có; các lần mang thai bám dòng tiền sử nên đi theo. */
+  /** Dòng do một hồ sơ thai kỳ tự ghi (#361), kèm hồ sơ tiền sử đang chứa nó. */
+  findEpisodePregnancy(tx: Prisma.TransactionClient, tenantId: string, careEpisodeId: string) {
+    return tx.patientPregnancy.findFirst({ where: { tenantId, careEpisodeId, deletedAt: null }, include: { history: { select: { id: true, version: true } } } });
+  }
+
+  /** Gộp hồ sơ (PAT-04): chuyển sang hồ sơ đích CHỈ khi đích chưa có; các lần mang thai bám dòng tiền sử nên đi theo. Đích đã có thì chỉ chuyển lần do hồ sơ thai kỳ tự ghi (#361). */
   async moveIfTargetEmpty(tx: Prisma.TransactionClient, tenantId: string, fromPatientId: string, toPatientId: string, actorId: string): Promise<boolean> {
-    if (await this.findByPatient(tx, tenantId, toPatientId)) return false;
+    const target = await this.findByPatient(tx, tenantId, toPatientId);
+    if (target) {
+      const moved = await tx.patientPregnancy.updateMany({
+        where: { tenantId, careEpisodeId: { not: null }, history: { patientId: fromPatientId, deletedAt: null }, deletedAt: null },
+        data: { historyId: target.id, updatedBy: actorId, version: { increment: 1 } },
+      });
+      if (moved.count > 0) await this.updateIfVersionMatches(tx, tenantId, target.id, target.version, actorId, {});
+      return false;
+    }
     const result = await tx.patientObgynHistory.updateMany({ where: { tenantId, patientId: fromPatientId, deletedAt: null }, data: { patientId: toPatientId, updatedBy: actorId, version: { increment: 1 } } });
     return result.count > 0;
   }

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { prescriptionKindSchema } from './business-code';
 import { encounterInsuranceSchema } from './insurance-card';
 import { patientAddressSchema } from './patient';
+import { pregnancyPrintSchema } from './pregnancy-episode';
 
 /**
  * Kê đơn (Sprint 4, S4-01→04) — xem .claude/docs/clinical-workflow.md mục "Kê đơn (v1: chỉ in
@@ -483,6 +484,8 @@ export const prescriptionPrintInfoSchema = z.object({
   guardian: z.object({ fullName: z.string(), relationship: z.string().nullable() }).nullable(),
   /** Thẻ BHYT đã chụp lúc tiếp nhận (S2-04, #243) — `null` khi công tắc "Áp dụng BHYT" tắt hoặc người in không có `patient.read`. Web in dòng này khi ô tích của bản mẫu đơn thuốc bật. */
   insurance: encounterInsuranceSchema.nullable(),
+  /** Dòng "Tuổi thai" (#361); `null` khi không mang thai hoặc chưa rõ tuổi thai. */
+  pregnancy: pregnancyPrintSchema.nullable(),
 });
 export type PrescriptionPrintInfo = z.infer<typeof prescriptionPrintInfoSchema>;
 

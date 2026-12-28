@@ -18,7 +18,7 @@ import {
 const ITEM: ObgynHistory = {
   id: 'h', menarcheAge: 13, cycleMinDays: 28, cycleMaxDays: 30, periodDays: 5, flow: 'NORMAL', dysmenorrhea: 'MILD', lastPeriodOn: '2026-12-12', lastPeriodUnknown: false, menopausal: false, menopauseAge: null,
   contraceptionCurrent: 'CONDOM', contraceptionPast: 'Thuốc uống (2022)', surgeries: 'Nội soi u nang', gynecologicalDiseases: null, para: { term: 1, preterm: 0, abortion: 0, living: 1 }, manualPara: null,
-  pregnancies: [{ id: 'p1', year: 2021, outcome: 'TERM', gestationalWeeks: 39, deliveryMethod: 'NORMAL', deliveryMethodName: 'Sinh thường', abortionMethod: null, infantCount: 1, infantWeightGram: 3100, livingCount: 1, note: null, restricted: false }],
+  pregnancies: [{ id: 'p1', year: 2021, outcome: 'TERM', gestationalWeeks: 39, deliveryMethod: 'NORMAL', deliveryMethodName: 'Sinh thường', abortionMethod: null, infantCount: 1, infantWeightGram: 3100, livingCount: 1, note: null, restricted: false, careEpisodeId: null }],
   restrictedNote: 'Chlamydia', hasHidden: false, updatedAt: '2026-12-28T00:00:00.000Z', updatedByName: null, version: 3,
 };
 const OPTIONS = { today: '2026-12-28', manualPara: false };
@@ -72,8 +72,8 @@ describe('Tiền sử sản phụ khoa ở web', () => {
     const v = pregnancyToFormValues(toPregnancyDrafts(ITEM)[0]!);
     expect(v.infantWeightGram).toBe('3.100');
     expect(validatePregnancy(v, { minYear: 2007, maxYear: 2026 })).toEqual({});
-    expect(pregnancyDetail(pregnancyFromForm(v, { key: 'a' }, 'Sinh thường'))).toBe('Sinh thường, bé 3.100 g');
-    expect(pregnancyFromForm({ ...v, outcome: 'ABORTION', abortionMethod: 'MEDICAL' }, { key: 'a' }, 'Sinh thường')).toMatchObject({ deliveryMethod: null, deliveryMethodName: null, infantCount: null, livingCount: null, infantWeightGram: null, abortionMethod: 'MEDICAL', restricted: true });
+    expect(pregnancyDetail(pregnancyFromForm(v, { key: 'a', careEpisodeId: null }, 'Sinh thường'))).toBe('Sinh thường, bé 3.100 g');
+    expect(pregnancyFromForm({ ...v, outcome: 'ABORTION', abortionMethod: 'MEDICAL' }, { key: 'a', careEpisodeId: null }, 'Sinh thường')).toMatchObject({ deliveryMethod: null, deliveryMethodName: null, infantCount: null, livingCount: null, infantWeightGram: null, abortionMethod: 'MEDICAL', restricted: true });
     expect(Object.keys(validatePregnancy({ ...pregnancyToFormValues(null), year: '2001', outcome: 'TERM' }, { minYear: 2007, maxYear: 2026 }))).toEqual(['year', 'livingCount']);
   });
 

@@ -158,6 +158,8 @@ model Tenant {
   insuranceCards              InsuranceCard[]
   patientBirthHistories       PatientBirthHistory[]
   careEpisodes                CareEpisode[]
+  careEpisodeDatings          CareEpisodeDating[]
+  careEpisodeInfants          CareEpisodeInfant[]
   patientObgynHistories       PatientObgynHistory[]
   patientPregnancies          PatientPregnancy[]
   gynecologicalExams          EncounterGynecologicalExam[]
@@ -1473,6 +1475,7 @@ model Patient {
   birthHistories      PatientBirthHistory[]
   // Hồ sơ quản lý dài hạn (gói Sản phụ khoa S0, #359) — dùng chung cả công ty.
   careEpisodes        CareEpisode[]
+  birthEpisodeInfants CareEpisodeInfant[]
   obgynHistories      PatientObgynHistory[]
   // Thuốc đang dùng ngoài phòng khám (#338) — nhập tay, dùng chung cả công ty.
   externalMedications PatientExternalMedication[]
@@ -5006,6 +5009,24 @@ model CareEpisode {
   // Lý do của lần mở lại gần nhất; các lần trước xem ở nhật ký.
   reopenReason String?   @map("reopen_reason")
 
+  // Phần thai kỳ (S2, #361). Ngày dự sinh ĐANG DÙNG; mỗi lần đổi giữ ở care_episode_dating.
+  dueDate           DateTime? @map("due_date") @db.Date
+  datingMethod      String    @default("UNKNOWN") @map("dating_method")
+  datingReferenceOn DateTime? @map("dating_reference_on") @db.Date
+  fetusCount        Int       @default(1) @map("fetus_count") @db.SmallInt
+  fetusNames        String[]  @default([]) @map("fetus_names")
+  chorionicity      String?
+  // null = chưa đánh giá.
+  riskLevel         String?   @map("risk_level")
+  riskFactors       String[]  @default([]) @map("risk_factors")
+  riskOther         String?   @map("risk_other")
+  // Kết quả lúc kết thúc; mở lại thì xoá trắng. ABORTION là thông tin hạn chế, máy chủ che.
+  outcome           String?
+  deliveryMethod    String?   @map("delivery_method")
+  birthPlace        String?   @map("birth_place")
+  abortionMethod    String?   @map("abortion_method")
+  transferTo        String?   @map("transfer_to")
+
   // 8 cột bắt buộc
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -5019,10 +5040,71 @@ model CareEpisode {
   patient      Patient      @relation(fields: [tenantId, patientId], references: [tenantId, id])
   closedByUser UserAccount? @relation("CareEpisodeClosedBy", fields: [tenantId, closedBy], references: [tenantId, id])
   encounters   Encounter[]
+  datings      CareEpisodeDating[]
+  infants      CareEpisodeInfant[]
+  pregnancies  PatientPregnancy[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, patientId, id])
   @@map("care_episode")
+}
+
+// Mỗi lần chốt ngày dự sinh của hồ sơ thai kỳ (S2, #361) — chỉ thêm, không sửa. Dòng mới nhất là dòng đang dùng.
+model CareEpisodeDating {
+  id            String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId      String    @map("tenant_id") @db.Uuid
+  careEpisodeId String    @map("care_episode_id") @db.Uuid
+  method        String
+  referenceOn   DateTime? @map("reference_on") @db.Date
+  // Tuổi thai (ngày) đọc lúc siêu âm.
+  referenceDays Int?      @map("reference_days") @db.SmallInt
+  embryoDay     Int?      @map("embryo_day") @db.SmallInt
+  dueDate       DateTime? @map("due_date") @db.Date
+  reason        String?
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant  Tenant      @relation(fields: [tenantId], references: [id])
+  episode CareEpisode @relation(fields: [tenantId, careEpisodeId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@index([tenantId, careEpisodeId])
+  @@map("care_episode_dating")
+}
+
+// Từng bé của lần sinh (S2, #361) và liên kết mẹ – con: `patient_id` là hồ sơ bệnh nhân của bé, null = chưa tạo.
+model CareEpisodeInfant {
+  id            String  @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId      String  @map("tenant_id") @db.Uuid
+  careEpisodeId String  @map("care_episode_id") @db.Uuid
+  ordinal       Int     @db.SmallInt
+  weightGram    Int?    @map("weight_gram")
+  living        Boolean
+  patientId     String? @map("patient_id") @db.Uuid
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant  Tenant      @relation(fields: [tenantId], references: [id])
+  episode CareEpisode @relation(fields: [tenantId, careEpisodeId], references: [tenantId, id])
+  patient Patient?    @relation(fields: [tenantId, patientId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@index([tenantId, patientId])
+  @@map("care_episode_infant")
 }
 
 // Tiền sử sản phụ khoa (gói Sản phụ khoa S1, #360) — 1–1 theo bệnh nhân, chung cả công ty. Các lần mang thai ở `patient_pregnancy`.
@@ -5086,6 +5168,8 @@ model PatientPregnancy {
   livingCount      Int?    @map("living_count") @db.SmallInt
   note             String?
   restricted       Boolean @default(false)
+  // Hồ sơ thai kỳ đã tự ghi dòng này (#361); null = ghi tay.
+  careEpisodeId    String? @map("care_episode_id") @db.Uuid
 
   // 8 cột bắt buộc
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -5098,6 +5182,7 @@ model PatientPregnancy {
 
   tenant  Tenant              @relation(fields: [tenantId], references: [id])
   history PatientObgynHistory @relation(fields: [tenantId, historyId], references: [tenantId, id])
+  episode CareEpisode?        @relation(fields: [tenantId, careEpisodeId], references: [tenantId, id])
 
   @@unique([tenantId, id])
   @@index([tenantId, historyId])

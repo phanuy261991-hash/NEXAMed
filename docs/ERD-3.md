@@ -320,3 +320,16 @@ Migration `20261231100000_obgyn_history_exam`, chỉ thêm. Cả ba bảng có R
 - **`patient_obgyn_history`** (theo người bệnh, chung cả công ty, mỗi người một dòng còn hiệu lực): kinh nguyệt (`menarche_age`, `cycle_min_days`, `cycle_max_days`, `period_days`, `flow`, `dysmenorrhea`, `last_period_on` DATE hoặc `last_period_unknown`, `menopausal`, `menopause_age`), tránh thai (`contraception_current`, `contraception_past`), `surgeries`, `gynecological_diseases`. `para_term`, `para_preterm`, `para_abortion`, `para_living`: PARA gõ tay, có đủ cả bốn hoặc trống cả bốn. `restricted_note`: ghi chú hạn chế, tối đa 2.000 ký tự.
 - **`patient_pregnancy`** (theo dòng tiền sử, `history_id`): `year`, `outcome` (`TERM`, `PRETERM`, `MISCARRIAGE`, `ABORTION`, `ECTOPIC`), `gestational_weeks`, `delivery_method`, `abortion_method`, `infant_count`, `infant_weight_gram`, `living_count`, `note`, `restricted`. CHECK: phá thai thì `restricted` luôn đúng; số con và cân nặng chỉ có khi sinh đủ tháng hoặc non tháng.
 - **`encounter_gynecological_exam`** (theo lượt khám, chi nhánh lấy qua `encounter`): `content` JSONB, kiểm bằng schema Zod ở `packages/shared/src/gynecological-exam.ts`; `signed_at`, `signed_by`, `supersedes_id`, `amendment_reason`. Mỗi lượt một phiếu còn hiệu lực. Trigger chặn sửa nội dung sau khi ký, chỉ còn xoá mềm khi đính chính.
+
+## Hồ sơ thai kỳ — cột mới của `care_episode`, `care_episode_dating`, `care_episode_infant` (v2.33, #361)
+
+Migration `20270101100000_pregnancy_episode`, chỉ thêm. Hai bảng mới có RLS, theo người bệnh (qua hồ sơ), chung cả công ty.
+
+- **`care_episode`** thêm:
+  - Ngày dự sinh đang dùng: `due_date` DATE, `dating_method` (`LMP`, `ULTRASOUND`, `IUI`, `EMBRYO_TRANSFER`, `UNKNOWN`), `dating_reference_on` DATE. CHECK: `UNKNOWN` khi và chỉ khi hai ngày đều trống.
+  - Số thai: `fetus_count` (1 đến 5), `fetus_names` (đa thai thì đủ tên từng thai), `chorionicity` (`DCDA`, `MCDA`, `MCMA`, `OTHER`; chỉ khi đa thai).
+  - Nguy cơ: `risk_level` (`NORMAL`, `HIGH`, trống là chưa đánh giá), `risk_factors` (danh sách mã cố định), `risk_other`.
+  - Kết quả: `outcome` (`TERM`, `PRETERM`, `MISCARRIAGE`, `ABORTION`, `ECTOPIC`, `TRANSFERRED`, `LOST`), `delivery_method`, `birth_place`, `abortion_method`, `transfer_to`. CHECK: có kết quả thì phải có ngày đóng; mỗi cột chi tiết chỉ đi với kết quả tương ứng.
+- **`care_episode_dating`**: từng lần chốt ngày dự sinh, chỉ thêm. `method`, `reference_on`, `reference_days` (tuổi thai theo siêu âm, tính bằng ngày), `embryo_day` (3 hoặc 5), `due_date`, `reason`.
+- **`care_episode_infant`**: từng bé của lần sinh. `ordinal`, `weight_gram`, `living`, `patient_id` (hồ sơ bệnh nhân của bé, trống khi chưa tạo). Unique một phần theo `(tenant_id, care_episode_id, ordinal)`.
+- **`patient_pregnancy.care_episode_id`**: lần mang thai do hồ sơ thai kỳ tự ghi. Mỗi hồ sơ tối đa một dòng còn hiệu lực.

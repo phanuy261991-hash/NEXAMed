@@ -3,14 +3,15 @@ import type { Prisma } from '@prisma/client';
 import { ConcurrentModificationError, ObgynInvalidError, PatientAlreadyMergedError, REFERENCE_CATALOG_READER_PORT, SpecialtyNotEnabledError, getVietnamDateString, type ReferenceCatalogReaderPort } from '@nexamed/core';
 import {
   RESTRICTED_INFO_ENTITY,
-  computePara,
   formatObgynHistoryText,
+  resolvePara,
   specialtyCapabilities,
   type ObgynHistory,
   type ObgynHistoryResponse,
   type Para,
   type Pregnancy,
   type PregnancyOutcome,
+  type PregnancyRecord,
   type SaveObgynHistoryRequest,
   type SavePregnancy,
 } from '@nexamed/shared';
@@ -51,7 +52,7 @@ export class PatientObgynHistoryService {
   ) {}
 
   /** Mã → tên của danh mục "Cách sinh". Port tự mở transaction nên gọi TRƯỚC `runInTenantScope`. */
-  private async deliveryMethodNames(tenantId: string): Promise<Map<string, string>> {
+  async deliveryMethodNames(tenantId: string): Promise<Map<string, string>> {
     const items = await this.referenceCatalog.listByCategory(tenantId, 'BIRTH_DELIVERY_METHOD');
     return new Map(items.map((i) => [i.code, i.name]));
   }
@@ -136,6 +137,37 @@ export class PatientObgynHistoryService {
     return { pregnanciesAdded: added.length, pregnanciesUpdated: updated, pregnanciesRemoved: removed.length };
   }
 
+  /** Kết thúc hồ sơ thai kỳ (#361): ghi một lần mang thai vào tiền sử, TRONG transaction của người gọi. Tăng phiên bản tiền sử để hộp Sửa đang mở nơi khác nhận xung đột. */
+  async recordFromEpisode(tx: Prisma.TransactionClient, actor: Actor, patientId: string, careEpisodeId: string, record: PregnancyRecord): Promise<void> {
+    const existing = await this.repository.findByPatient(tx, actor.tenantId, patientId);
+    if (existing && (await this.repository.updateIfVersionMatches(tx, actor.tenantId, existing.id, existing.version, actor.userId, {})) === 0) throw new ConcurrentModificationError();
+    const historyId = existing?.id ?? (await this.repository.create(tx, actor.tenantId, patientId, actor.userId, {})).id;
+    await this.repository.createPregnancies(tx, actor.tenantId, historyId, actor.userId, [{ ...record, careEpisodeId }]);
+    await this.auditEpisodeChange(tx, actor, patientId, historyId, existing ? 'patient_obgyn_history.updated' : 'patient_obgyn_history.created', { pregnanciesAdded: 1 });
+  }
+
+  /** Mở lại hồ sơ thai kỳ: gỡ đúng lần mang thai hồ sơ đó đã tự ghi. Người dùng đã tự xoá dòng đó thì thôi. */
+  async removeFromEpisode(tx: Prisma.TransactionClient, actor: Actor, patientId: string, careEpisodeId: string): Promise<void> {
+    const row = await this.repository.findEpisodePregnancy(tx, actor.tenantId, careEpisodeId);
+    if (!row) return;
+    if ((await this.repository.updateIfVersionMatches(tx, actor.tenantId, row.history.id, row.history.version, actor.userId, {})) === 0) throw new ConcurrentModificationError();
+    await this.repository.removePregnancies(tx, actor.tenantId, [row.id], actor.userId);
+    await this.auditEpisodeChange(tx, actor, patientId, row.history.id, 'patient_obgyn_history.updated', { pregnanciesRemoved: 1 });
+  }
+
+  private async auditEpisodeChange(tx: Prisma.TransactionClient, actor: Actor, patientId: string, historyId: string, action: string, change: Prisma.InputJsonObject): Promise<void> {
+    await writeAuditLog(tx, actor.tenantId, { actorId: actor.userId, action, entityType: 'patient_obgyn_history', entityId: historyId, afterJson: { patientId, source: 'care_episode', ...change }, ip: actor.meta.ip, userAgent: actor.meta.userAgent });
+  }
+
+  /** Người đang xem có được thấy phần hạn chế không; dùng phiên mở khẩn mà `used` thì ghi nhật ký. */
+  async canViewRestricted(tx: Prisma.TransactionClient, actor: Omit<Actor, 'branchId'>, patientId: string, used: boolean): Promise<boolean> {
+    const access = await this.restrictedAccess(tx, actor.tenantId, actor.userId, patientId);
+    if (access === 'BREAK_GLASS' && used) {
+      await writeAuditLog(tx, actor.tenantId, { actorId: actor.userId, action: 'break_glass.access', entityType: RESTRICTED_INFO_ENTITY, entityId: patientId, ip: actor.meta.ip, userAgent: actor.meta.userAgent });
+    }
+    return access !== null;
+  }
+
   private async buildResponse(
     tx: Prisma.TransactionClient,
     actor: Omit<Actor, 'branchId'>,
@@ -143,14 +175,12 @@ export class PatientObgynHistoryService {
     names: ReadonlyMap<string, string>,
     branchAllowsWrite: boolean,
   ): Promise<ObgynHistoryResponse> {
-    const { tenantId, userId, meta } = actor;
-    const [row, access] = [await this.repository.findByPatient(tx, tenantId, patientId), await this.restrictedAccess(tx, tenantId, userId, patientId)];
+    const { tenantId } = actor;
+    const row = await this.repository.findByPatient(tx, tenantId, patientId);
     const hasRestricted = row !== null && (row.restrictedNote !== null || row.pregnancies.some((p) => p.restricted));
-    if (access === 'BREAK_GLASS' && hasRestricted) {
-      await writeAuditLog(tx, tenantId, { actorId: userId, action: 'break_glass.access', entityType: RESTRICTED_INFO_ENTITY, entityId: patientId, ip: meta.ip, userAgent: meta.userAgent });
-    }
-    const item = row ? toObgynHistory(row, names, await this.repository.findUserName(tx, tenantId, row.updatedBy), access !== null) : null;
-    return { item, canViewRestricted: access !== null, branchAllowsWrite };
+    const canView = await this.canViewRestricted(tx, actor, patientId, hasRestricted);
+    const item = row ? toObgynHistory(row, names, await this.repository.findUserName(tx, tenantId, row.updatedBy), canView) : null;
+    return { item, canViewRestricted: canView, branchAllowsWrite };
   }
 
   /** Phiên mở khẩn xét SAU CÙNG để chỉ ghi nhật ký khi thật sự dùng tới. */
@@ -253,6 +283,7 @@ function toObgynHistory(row: ObgynHistoryRow, names: ReadonlyMap<string, string>
       livingCount: p.livingCount,
       note: p.note,
       restricted: p.restricted,
+      careEpisodeId: p.careEpisodeId,
     }),
   );
   const hasHidden = !canViewRestricted && (row.restrictedNote !== null || all.some((p) => p.restricted));
@@ -274,7 +305,7 @@ function toObgynHistory(row: ObgynHistoryRow, names: ReadonlyMap<string, string>
     surgeries: row.surgeries,
     gynecologicalDiseases: row.gynecologicalDiseases,
     // Số thứ ba cộng cả phá thai nên che cả PARA khi có mục bị che.
-    para: hasHidden ? null : all.length > 0 ? computePara(all) : manualPara,
+    para: hasHidden ? null : resolvePara(all, manualPara),
     manualPara: hasHidden ? null : manualPara,
     pregnancies: all.filter((p) => canViewRestricted || !p.restricted),
     restrictedNote: canViewRestricted ? row.restrictedNote : null,

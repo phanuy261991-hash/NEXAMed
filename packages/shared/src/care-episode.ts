@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PREGNANCY_EPISODE_LIMITS, datingInputSchema, pregnancyEpisodeFields, pregnancyTagSchema } from './pregnancy-episode';
 
 /**
  * Hồ sơ quản lý dài hạn (gói Sản phụ khoa S0, docs/DECISIONS.md #359): một hồ sơ có mở, có đóng, gom nhiều lượt khám. Dữ liệu theo BỆNH NHÂN, dùng chung cả
@@ -31,6 +32,8 @@ export const careEpisodeSchema = z.object({
   encounterCount: z.number().int(),
   /** Trong đó số lượt đã hoàn tất (có bệnh án). */
   completedCount: z.number().int(),
+  /** Phần thai kỳ (S2, #361). */
+  ...pregnancyEpisodeFields,
   version: z.number().int(),
 });
 export type CareEpisode = z.infer<typeof careEpisodeSchema>;
@@ -39,8 +42,8 @@ export type CareEpisode = z.infer<typeof careEpisodeSchema>;
 export const careEpisodeListResponseSchema = z.object({ items: z.array(careEpisodeSchema) });
 export type CareEpisodeListResponse = z.infer<typeof careEpisodeListResponseSchema>;
 
-/** Nhãn "Đang có hồ sơ thai kỳ" cho người chỉ có `patient.read`: không có tên, ghi chú hay lượt khám. */
-export const careEpisodeFlagsResponseSchema = z.object({ openKinds: z.array(careEpisodeKindSchema) });
+/** Nhãn cho người chỉ có `patient.read`: tuổi thai và mức nguy cơ, không có tên hồ sơ, ngày dự sinh, lý do nguy cơ, ghi chú hay lượt khám. */
+export const careEpisodeFlagsResponseSchema = z.object({ openKinds: z.array(careEpisodeKindSchema), pregnancy: pregnancyTagSchema.nullable() });
 export type CareEpisodeFlagsResponse = z.infer<typeof careEpisodeFlagsResponseSchema>;
 
 export const openCareEpisodeRequestSchema = z.object({
@@ -50,11 +53,12 @@ export const openCareEpisodeRequestSchema = z.object({
   note: noteSchema,
   /** Lượt khám gắn luôn vào hồ sơ vừa mở. */
   encounterId: z.string().uuid().optional(),
+  /** Cách tính ngày dự sinh; vắng = chưa xác định. */
+  dating: datingInputSchema.optional(),
+  /** Vắng = một thai. */
+  fetusCount: z.number().int().min(PREGNANCY_EPISODE_LIMITS.fetusCount.min).max(PREGNANCY_EPISODE_LIMITS.fetusCount.max).optional(),
 });
 export type OpenCareEpisodeRequest = z.infer<typeof openCareEpisodeRequestSchema>;
-
-export const closeCareEpisodeRequestSchema = z.object({ closedOn: dateOnlySchema, closeNote: noteSchema, version: z.number().int() });
-export type CloseCareEpisodeRequest = z.infer<typeof closeCareEpisodeRequestSchema>;
 
 export const reopenCareEpisodeRequestSchema = z.object({
   reason: z.string().trim().min(1, 'Nhập lý do mở lại.').max(CARE_EPISODE_TEXT_MAX),

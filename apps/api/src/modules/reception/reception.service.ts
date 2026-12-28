@@ -48,6 +48,7 @@ import {
   type StoredInsuranceSnapshot,
   type VitalSignResponse,
   type VitalSignWarning,
+  toPregnancyTag,
 } from '@nexamed/shared';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
@@ -559,15 +560,18 @@ export class ReceptionService {
     // "Áp dụng BHYT" (#243) — tắt thì danh sách không mang nhãn BHYT nào; đọc ngoài transaction (port tự mở transaction riêng).
     const insuranceEnabled = await this.clinicConfig.getInsuranceEnabled(tenantId);
 
-    const encounters = await this.unitOfWork.runInTenantScope(tenantId, (tx) =>
-      this.encounterRepository.listForDay(tx, tenantId, branchId, {
+    const { encounters, pregnancies } = await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
+      const rows = await this.encounterRepository.listForDay(tx, tenantId, branchId, {
         dayStart: dayRange.startUtc,
         dayEnd: dayRange.endUtc,
         doctorId,
         poolDepartmentId,
         requirePaymentCleared: queueView,
-      }),
-    );
+      });
+      // Nhãn thai kỳ (#361) theo người bệnh, chung cả công ty; tuổi thai tính ở ngày đang xem.
+      const open = await this.careEpisodeRepository.listOpenPregnancies(tx, tenantId, rows.map((r) => r.patientId));
+      return { encounters: rows, pregnancies: new Map(open.map((p) => [p.patientId, toPregnancyTag({ ...p, dueDate: p.dueDate?.toISOString().slice(0, 10) ?? null }, targetDate)])) };
+    });
 
     // Resolve tên "Người tiếp nhận" SAU transaction đọc chính — `DoctorDirectoryPort` tự mở
     // transaction riêng (cùng nguyên tắc đã áp dụng cho routing ở checkIn()/registerDirect()).
@@ -597,6 +601,7 @@ export class ReceptionService {
       paraclinicalPendingCount: progress.get(e.id)?.pendingCount ?? 0,
       paraclinicalUnseenResultCount: progress.get(e.id)?.unseenResultCount ?? 0,
       insurance: this.insuranceCardService.toBadge(e.insuranceSnapshot, insuranceEnabled),
+      pregnancy: pregnancies.get(e.patientId) ?? null,
       version: e.version,
     }));
 

@@ -2,6 +2,7 @@ import type { ClinicalOrderDetail } from '@nexamed/shared';
 import { formatPrintDate } from '../../shared/format/print-date';
 import { formatVnd } from '../../shared/format/currency';
 import { PrintDocument } from '../../shared/print/PrintDocument';
+import { pregnancyPrintText } from '../care-episode/pregnancy-view';
 
 /**
  * Bản in "Phiếu chỉ định cận lâm sàng" (Cận lâm sàng GĐ3, docs/DECISIONS.md #212, mockup màn 9c) — khung/đầu trang/chữ ký/khổ giấy do `PrintDocument` lo
@@ -70,6 +71,11 @@ export function ClinicalOrderPrintView({
         {diagnosisLabel && (
           <p className="col-span-2">
             Chẩn đoán: <strong>{diagnosisLabel}</strong>
+          </p>
+        )}
+        {order.pregnancy && (
+          <p className="col-span-2">
+            Tuổi thai: <strong>{pregnancyPrintText(order.pregnancy)}</strong>
           </p>
         )}
       </div>

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { invoiceStatusSchema, invoiceTypeSchema } from './billing';
+import { pregnancyPrintSchema } from './pregnancy-episode';
 import { technicalServiceKindSchema } from './technical-service';
 
 /**
@@ -127,6 +128,8 @@ export const clinicalOrderDetailSchema = z.object({
   inHouseTotal: z.number().int().nonnegative(),
   /** Hoá đơn đang chứa tiền chỉ định (có thể nhiều nếu một phần đã thu rồi chỉ định thêm). */
   invoices: z.array(clinicalOrderInvoiceRefSchema),
+  /** Dòng "Tuổi thai" trên phiếu in (#361). */
+  pregnancy: pregnancyPrintSchema.nullable(),
 });
 export type ClinicalOrderDetail = z.infer<typeof clinicalOrderDetailSchema>;
 

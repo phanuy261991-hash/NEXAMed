@@ -1,6 +1,6 @@
 # Kế hoạch gói Sản phụ khoa
 
-Lập ngày 26/12/2026. **Trạng thái: đã chốt phạm vi (mục 7). S0 xong 28/12/2026 (#359; mockup https://claude.ai/artifact/S6A9QaJ4jQFS6MmDT9s1y8). S1 xong 28/12/2026 (#360; mockup https://claude.ai/artifact/QsqF5nSSJfpL1dWzsFBdq7). Kế tiếp: mockup S2.** Mỗi giai đoạn đi theo thứ tự: mockup, chủ dự án duyệt rõ ràng, viết mã, kiểm tra.
+Lập ngày 26/12/2026. **Trạng thái: đã chốt phạm vi (mục 7). S0 xong 28/12/2026 (#359; mockup https://claude.ai/artifact/S6A9QaJ4jQFS6MmDT9s1y8). S1 xong 28/12/2026 (#360; mockup https://claude.ai/artifact/QsqF5nSSJfpL1dWzsFBdq7). S2 xong 28/12/2026 (#361; mockup https://claude.ai/artifact/J8csxBz1CT8gdVxvLZkZM8). Kế tiếp: mockup S3.** Mỗi giai đoạn đi theo thứ tự: mockup, chủ dự án duyệt rõ ràng, viết mã, kiểm tra.
 
 Căn cứ: tài liệu chức năng chủ dự án gửi (tham khảo, không bắt buộc theo hết), các văn bản ở mục 2, mã nguồn hiện có, và quyết định cũ: "Nhi trước, Sản sau" (#070), hồ sơ quản lý dài hạn làm cùng gói Sản (#349), cảnh báo thuốc thai kỳ làm riêng sau Đợt 2 kê đơn (#356).
 
@@ -22,7 +22,7 @@ Giống gói Nhi: thêm loại phòng khám **"Sản phụ khoa"** vào Cấu h�
 | [Luật Dân số 113/2025/QH15](https://cdn.thuvienphapluat.vn/uploads/khoinghiep/2025/12/22/D09_L113_Luat-Dan-so.pdf) (hiệu lực 01/07/2026) | **Cấm thông báo, tiết lộ giới tính thai nhi**, trừ trường hợp Bộ Y tế quy định; tiết lộ để phá thai bị đình chỉ hành nghề | Có |
 | [Quyết định 1359/QĐ-BYT](https://qlcl.net/sites/default/files/cong-van/2026-06/Quye%CC%82%CC%81t-%C4%91i%CC%A3nh-1359-Q%C4%90-BYT.pdf) (12/05/2026) | Kế hoạch hoá gia đình; phá thai an toàn: giới hạn tuổi thai theo phương pháp, cam kết tự nguyện, dưới 18 tuổi cần thêm cam kết | Một phần |
 | Mẫu bệnh án Phụ khoa, Sản khoa, Thông tư 32/2023/TT-BYT ([Phụ khoa](https://hsba.kcb.vn/rendered-reference-specifications/D32-BA-04.pdf), [Sản khoa](https://hsba.kcb.vn/rendered-reference-specifications/D32-BA-05.pdf)) | Danh sách trường PARA, kinh nguyệt | Đặc tả trường |
-| [Quyết định 2818/QĐ-BYT](https://vnpa.moh.gov.vn/wp-content/uploads/2026/09/Quyet-dinh-2818.pdf) (2026), chẩn đoán trước sinh | Cửa sổ tuần thai của từng xét nghiệm sàng lọc | **Chưa**, tải không được; đọc trước khi làm S3 |
+| [Quyết định 2818/QĐ-BYT](https://vnpa.moh.gov.vn/wp-content/uploads/2026/09/Quyet-dinh-2818.pdf) (2026), chẩn đoán trước sinh | Ký 07/09/2026, thay Quyết định 1807/QĐ-BYT. Độ mờ da gáy và Double test: 11 đến 13 tuần 6 ngày; NIPT: từ tuần 10, sau khi siêu âm; bộ ba, bộ bốn: 14 đến 21 tuần, khi chưa sàng lọc 3 tháng đầu; Thalassemia: trước 14 tuần, muộn nhất trước 21 tuần | Có, phần trước sinh |
 | Quyết định 1154, 1470, 3792/QĐ-BYT (2024) | Tiền sản giật, đái tháo đường thai kỳ, ung thư cổ tử cung | **Chưa**; đọc trước khi làm S3, S7 |
 
 **Khác với tài liệu đã gửi:**
@@ -78,7 +78,7 @@ Cỡ việc: S nhỏ, M vừa, L lớn.
 | Sau trễ kinh 2–3 tuần | Khám lần đầu, siêu âm xác định thai |
 | Từ 10 | NIPT (nếu chọn) |
 | 11 đến 13 tuần 6 ngày | Khám, đo độ mờ da gáy, Double test |
-| 15–20 | Triple test (nếu chưa sàng lọc quý I) |
+| 14–21 | Triple test hoặc bộ bốn (nếu chưa sàng lọc quý I; Quyết định 2818) |
 | 18–22 | Khám (18–20), siêu âm hình thái |
 | 24 đến 27 tuần 6 ngày | Khám, sàng lọc đái tháo đường thai kỳ |
 | 28–32 | Khám, công thức máu; anti-D nếu Rh âm |
@@ -184,9 +184,9 @@ Chốt cho S1 (28/12/2026; mockup https://claude.ai/artifact/QsqF5nSSJfpL1dWzsFB
 24. Phiếu khám phụ khoa **không bắt buộc**, chỉ có ở lượt Sản phụ khoa của người bệnh nữ; ký bệnh án là khoá, sửa qua Đính chính.
 25. Che mã bệnh nhạy cảm trong **chẩn đoán** (HIV, giang mai, phá thai) là việc riêng **sau S1**, có mockup riêng.
 
-Chốt cho S2 (28/12/2026, chưa có mockup):
+Chốt cho S2 (28/12/2026; mockup https://claude.ai/artifact/J8csxBz1CT8gdVxvLZkZM8, đã duyệt và làm xong, #361):
 
-26. Siêu âm lệch ngày dự sinh theo kinh cuối thì phần mềm **gợi ý theo tuần thai**, bác sĩ bấm mới đổi, có lý do. Ngưỡng lệch theo ACOG: quá 5 ngày khi dưới 9 tuần, quá 7 ngày từ 9 đến 15 tuần 6 ngày, quá 10 ngày từ 16 đến 21 tuần 6 ngày, quá 14 ngày từ 22 đến 27 tuần 6 ngày, quá 21 ngày từ 28 tuần. Bác sĩ sản thẩm định trước khi giao khách.
+26. Siêu âm lệch ngày dự sinh theo kinh cuối thì phần mềm **gợi ý theo tuần thai**, bác sĩ bấm mới đổi, có lý do. Ngưỡng lệch theo ACOG (Committee Opinion 700, bảng 1, đã đối chiếu): quá 5 ngày khi dưới 9 tuần, quá 7 ngày từ 9 đến 15 tuần 6 ngày, quá 10 ngày từ 16 đến 21 tuần 6 ngày, quá 14 ngày từ 22 đến 27 tuần 6 ngày, quá 21 ngày từ 28 tuần. Bác sĩ sản thẩm định trước khi giao khách.
 27. Tuổi thai hiện ở **cả màn hình và giấy in**: hàng đợi, màn khám, hồ sơ bệnh nhân, phiếu chỉ định, đơn thuốc.
 28. Lễ tân, điều dưỡng thấy **tuổi thai và nhãn "Nguy cơ cao"**, không thấy lý do nguy cơ và ghi chú (mở rộng câu 12).
 29. Mức nguy cơ **2 bậc**: Bình thường, Nguy cơ cao. Phần mềm gợi ý yếu tố, bác sĩ chọn mức.
@@ -194,6 +194,17 @@ Chốt cho S2 (28/12/2026, chưa có mockup):
 31. Kết thúc bằng phá thai: người không có quyền xem thông tin hạn chế **chỉ thấy "Đã kết thúc"** kèm "Có thông tin hạn chế".
 32. Sinh xong có **nút tạo hồ sơ bé, không bắt buộc**, tạo sau cũng được, đa thai tạo từng bé; điền sẵn ngày sinh, cân nặng, cách sinh, mẹ là người giám hộ. Chi nhánh có loại Nhi thì điền luôn Tiền sử sinh.
 33. **Từ 42 tuần** mà hồ sơ còn mở: ngừng hiện tuổi thai ở hàng đợi và giấy in, thay bằng nhắc "Quá ngày dự sinh, cần cập nhật kết quả". Phần mềm không tự đóng.
+
+Chốt cho S3 (28/12/2026, chưa có mockup):
+
+34. Kết quả HIV, giang mai ở Sổ khám thai và phiếu khám thai **che theo quyền** "Xem thông tin hạn chế", cả khi in và xuất Excel. Viêm gan B không che.
+35. **Điều dưỡng ghi trước** cân nặng, huyết áp, protein niệu; bác sĩ ghi phần khám thai và ký. Cân nặng, huyết áp lấy từ sinh hiệu, không nhập hai lần.
+36. Mốc sàng lọc **tự nhận** khi dịch vụ gắn với mốc có kết quả; bác sĩ tích tay được "Làm nơi khác", "Người bệnh từ chối", kèm ngày và ghi chú.
+37. Màn khám hiện mốc đang tới kèm **nút Thêm chỉ định**; phòng khám gắn dịch vụ cho từng mốc ở danh mục. Phần mềm không tự thêm.
+38. Chỉ số bất thường **hiện đỏ, không chặn** ký, kèm gợi ý xem lại mức nguy cơ. Ngưỡng chờ bác sĩ sản thẩm định.
+39. Lịch khám nạp sẵn **6 lần theo Quyết định 1139**, gợi ý ngày hẹn kế tiếp, phòng khám sửa được.
+40. Có **trang "Theo dõi thai kỳ"**: đang mang thai, lỡ hẹn, sắp tới mốc, sắp sinh; ghi được đã gọi. Lễ tân chỉ thấy tuổi thai và việc cần hẹn, không thấy lý do nguy cơ.
+41. Giấy in: Sổ khám thai A3/CSYT (Excel và In), phiếu khám thai, **tóm tắt thai kỳ 1 trang, dấu hiệu nguy hiểm theo quý, phiếu đếm cử động thai**.
 
 **Cách chọn mẫu in theo chuyên khoa (chủ dự án chốt 28/12/2026):**
 - Một bảng "chuyên khoa → mã mẫu bệnh án" ở một chỗ, tra theo loại đã đóng dấu trên lượt khám (không theo loại hiện tại của chi nhánh). Người dùng không phải chọn mẫu lúc in.

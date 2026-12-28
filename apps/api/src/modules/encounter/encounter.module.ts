@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ENCOUNTER_READER_PORT } from '@nexamed/core';
 import { PatientModule } from '../patient/patient.module';
+import { CareEpisodeRepository } from '../care-episode/care-episode.repository';
 import { VitalSignRepository } from '../reception/vital-sign.repository';
 import { ClinicModule } from '../clinic/clinic.module';
 import { BillingModule } from '../billing/billing.module';
@@ -88,6 +89,8 @@ import { EncounterReaderAdapter } from '../../infrastructure/encounter/encounter
     PrescriptionInteropDataService,
     // Bảng `vital_sign` của module `reception`: bổ sung cân nặng khi ký đơn cho trẻ (TT 26/2025) phải cùng transaction với địa chỉ và đơn nháp. Lớp không trạng thái, khai lại ở đây để không import vòng ReceptionModule.
     VitalSignRepository,
+    // Dòng "Tuổi thai" trên đơn thuốc (#361). Cùng lý do: `CareEpisodeModule` đã import module này.
+    CareEpisodeRepository,
     { provide: ENCOUNTER_READER_PORT, useClass: EncounterReaderAdapter },
   ],
   exports: [EncounterRepository, PrescriptionRepository, PatientExternalMedicationRepository, DiagnosisRepository, ENCOUNTER_READER_PORT, PrescriptionInteropDataService],

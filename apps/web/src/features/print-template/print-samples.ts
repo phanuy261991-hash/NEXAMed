@@ -90,6 +90,7 @@ export function buildSamplePrescriptionVariant(variant: SamplePrescriptionVarian
     ageMonths: 475,
     guardian: { fullName: 'Nguyễn Văn Nam', relationship: 'Chồng' },
     insurance: SAMPLE_INSURANCE,
+    pregnancy: null,
   };
   if (variant === 'CHILD') {
     return {
@@ -646,6 +647,7 @@ export const SAMPLE_CLINICAL_ORDER: ClinicalOrderDetail = {
   version: 1,
   createdAt: '2026-10-06T02:30:00.000Z',
   inHouseTotal: 680000,
+  pregnancy: null,
   invoices: [],
   packages: [],
   items: [

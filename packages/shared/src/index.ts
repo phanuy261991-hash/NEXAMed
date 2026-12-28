@@ -8,6 +8,7 @@ export * from './break-glass';
 export * from './patient';
 export * from './insurance-card';
 export * from './patient-birth-history';
+export * from './pregnancy-episode';
 export * from './care-episode';
 export * from './obgyn-history';
 export * from './gynecological-exam';

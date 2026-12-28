@@ -3,7 +3,7 @@ import { DIAGRAM_SHAPES, examMarkPosition, formatGynecologicalExamText, gynecolo
 import { computePara, formatObgynHistoryText, saveObgynHistoryRequestSchema, type ObgynHistory, type Pregnancy } from './obgyn-history';
 
 const pregnancy = (over: Partial<Pregnancy> = {}): Pregnancy => ({
-  id: 'x', year: 2021, outcome: 'TERM', gestationalWeeks: 39, deliveryMethod: 'NORMAL', deliveryMethodName: 'Sinh thường', abortionMethod: null, infantCount: 1, infantWeightGram: 3100, livingCount: 1, note: null, restricted: false, ...over,
+  id: 'x', year: 2021, outcome: 'TERM', gestationalWeeks: 39, deliveryMethod: 'NORMAL', deliveryMethodName: 'Sinh thường', abortionMethod: null, infantCount: 1, infantWeightGram: 3100, livingCount: 1, note: null, restricted: false, careEpisodeId: null, ...over,
 });
 const loss = (outcome: Pregnancy['outcome'], over: Partial<Pregnancy> = {}) => pregnancy({ outcome, deliveryMethod: null, deliveryMethodName: null, infantCount: null, infantWeightGram: null, livingCount: null, gestationalWeeks: 8, ...over });
 const history = (over: Partial<ObgynHistory> = {}): ObgynHistory => ({

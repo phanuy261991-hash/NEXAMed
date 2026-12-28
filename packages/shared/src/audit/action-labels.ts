@@ -152,7 +152,10 @@ const ACTION_LABELS: Record<string, string> = {
   'patient_birth_history.updated': 'Sửa tiền sử sinh',
   // Hồ sơ quản lý dài hạn (gói Sản phụ khoa S0, #359) — nhật ký không ghi tên hồ sơ, ghi chú, lý do
   'care_episode.opened': 'Mở hồ sơ thai kỳ',
-  'care_episode.closed': 'Đóng hồ sơ thai kỳ',
+  'care_episode.updated': 'Cập nhật thai kỳ',
+  'care_episode.risk_updated': 'Cập nhật nguy cơ thai kỳ',
+  'care_episode.infant_registered': 'Tạo hồ sơ bệnh nhân cho bé',
+  'care_episode.closed': 'Kết thúc thai kỳ',
   'care_episode.reopened': 'Mở lại hồ sơ thai kỳ',
   'care_episode.encounters_attached': 'Gắn lượt khám vào hồ sơ thai kỳ',
   'care_episode.encounter_detached': 'Gỡ lượt khám khỏi hồ sơ thai kỳ',

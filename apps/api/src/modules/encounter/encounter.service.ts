@@ -178,6 +178,7 @@ import { PatientService } from '../patient/patient.service';
 import { VitalSignRepository } from '../reception/vital-sign.repository';
 import { PatientBirthHistoryService } from '../patient/patient-birth-history.service';
 import { PatientObgynHistoryService } from '../patient/patient-obgyn-history.service';
+import { CareEpisodeRepository } from '../care-episode/care-episode.repository';
 import { GynecologicalExamRepository } from './gynecological-exam.repository';
 import { readExamContent } from './gynecological-exam.service';
 import { PatientInsuranceCardService } from '../patient/patient-insurance-card.service';
@@ -307,6 +308,7 @@ export class EncounterService {
     private readonly clinicalNoteRepository: ClinicalNoteRepository,
     private readonly treatmentPlanRepository: TreatmentPlanRepository,
     private readonly gynecologicalExamRepository: GynecologicalExamRepository,
+    private readonly careEpisodeRepository: CareEpisodeRepository,
     private readonly prescriptionRepository: PrescriptionRepository,
     private readonly patientAllergenRepository: PatientAllergenRepository,
     private readonly patientConditionRepository: PatientConditionRepository,
@@ -667,7 +669,7 @@ export class EncounterService {
       const patientScope = maxDataScope(await findScopesForUserPermission(tx, tenantId, actorId, 'patient', 'read'));
       const prescription = await this.prescriptionRepository.findActiveForEncounter(tx, tenantId, id);
       const escort = prescription?.escortName ? { fullName: prescription.escortName, relationship: prescription.escortRelation } : null;
-      return { patientId: encounter.patientId, escort, weightGram: encounter.vitalSigns[0]?.weightGram ?? null, canReadPatient: patientScope !== 'none', insuranceSnapshot: encounter.insuranceSnapshot };
+      return { patientId: encounter.patientId, escort, weightGram: encounter.vitalSigns[0]?.weightGram ?? null, canReadPatient: patientScope !== 'none', insuranceSnapshot: encounter.insuranceSnapshot, pregnancy: await this.careEpisodeRepository.findPregnancyPrint(tx, tenantId, actorId, encounter) };
     });
     // `PatientService` tự mở transaction riêng — gọi NGOÀI transaction trên (cùng nguyên tắc `exportMedicalRecordPdf()`).
     const patient = await this.patientService.getPatient(tenantId, context.patientId);
@@ -697,6 +699,7 @@ export class EncounterService {
       guardian: context.escort ?? (patient.relativeFullName ? { fullName: patient.relativeFullName, relationship: patient.relativeRelationship } : null),
       // Số thẻ BHYT hiện rõ cho người có quyền xem hồ sơ bệnh nhân (chủ dự án chốt, #243) — không có quyền thì không trả.
       insurance: context.canReadPatient ? this.insuranceCardService.toEncounterInsurance(context.insuranceSnapshot, insuranceEnabled) : null,
+      pregnancy: context.pregnancy,
     };
   }
 

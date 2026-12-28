@@ -308,6 +308,9 @@ import {
   closeCareEpisodeRequestSchema,
   detachCareEpisodeEncounterRequestSchema,
   openCareEpisodeRequestSchema,
+  registerInfantRequestSchema,
+  savePregnancyRiskRequestSchema,
+  updatePregnancyEpisodeRequestSchema,
   reopenCareEpisodeRequestSchema,
   saveBirthHistoryRequestSchema,
   obgynHistoryResponseSchema,
@@ -4742,6 +4745,57 @@ registry.registerPath({
     403: errorResponse('Không có quyền care_episode.manage'),
     404: errorResponse('Không tìm thấy bệnh nhân, hồ sơ hoặc lượt khám (không tồn tại, thuộc công ty khác, hoặc lượt đang dở ở chi nhánh khác)'),
     409: errorResponse('Đã có hồ sơ đang mở (CARE_EPISODE_ALREADY_OPEN), chi nhánh không bật Sản phụ khoa (SPECIALTY_NOT_ENABLED), lượt khám thuộc hồ sơ khác, hoặc hồ sơ bệnh nhân đã gộp'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/patients/{patientId}/care-episodes/{id}/pregnancy',
+  tags: ['patient'],
+  summary: 'Cập nhật thai kỳ (#361): ngày dự sinh, số thai, ghi chú — đổi ngày dự sinh đã có thì bắt buộc lý do',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ patientId: z.string().uuid(), id: z.string().uuid() }), body: { content: { 'application/json': { schema: updatePregnancyEpisodeRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Danh sách hồ sơ sau khi lưu', envelope(careEpisodeListResponseSchema)),
+    400: errorResponse('Dữ liệu không hợp lệ (CARE_EPISODE_INVALID)'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền care_episode.manage'),
+    404: errorResponse('Không tìm thấy bệnh nhân, hồ sơ hoặc bé (không tồn tại, thuộc công ty khác)'),
+    409: errorResponse('Hồ sơ đã đóng (CARE_EPISODE_CLOSED) hoặc người khác vừa sửa (CONCURRENT_MODIFICATION)'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/patients/{patientId}/care-episodes/{id}/risk',
+  tags: ['patient'],
+  summary: 'Yếu tố nguy cơ và mức nguy cơ của thai kỳ (#361)',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ patientId: z.string().uuid(), id: z.string().uuid() }), body: { content: { 'application/json': { schema: savePregnancyRiskRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Danh sách hồ sơ sau khi lưu', envelope(careEpisodeListResponseSchema)),
+    400: errorResponse('Dữ liệu không hợp lệ (CARE_EPISODE_INVALID)'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền care_episode.manage'),
+    404: errorResponse('Không tìm thấy bệnh nhân, hồ sơ hoặc bé (không tồn tại, thuộc công ty khác)'),
+    409: errorResponse('Hồ sơ đã đóng (CARE_EPISODE_CLOSED) hoặc người khác vừa sửa (CONCURRENT_MODIFICATION)'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/patients/{patientId}/care-episodes/{id}/infants/{infantId}/patient',
+  tags: ['patient'],
+  summary: 'Tạo hồ sơ bệnh nhân cho một bé của lần sinh (#361); chi nhánh có loại Nhi thì ghi luôn tiền sử sinh',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ patientId: z.string().uuid(), id: z.string().uuid(), infantId: z.string().uuid() }), body: { content: { 'application/json': { schema: registerInfantRequestSchema } } } },
+  responses: {
+    201: jsonResponse('Danh sách hồ sơ sau khi lưu', envelope(careEpisodeListResponseSchema)),
+    400: errorResponse('Dữ liệu không hợp lệ (CARE_EPISODE_INVALID)'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền care_episode.manage'),
+    404: errorResponse('Không tìm thấy bệnh nhân, hồ sơ hoặc bé (không tồn tại, thuộc công ty khác)'),
+    409: errorResponse('Bé đã có hồ sơ hoặc người khác vừa sửa (CONCURRENT_MODIFICATION)'),
   },
 });
 

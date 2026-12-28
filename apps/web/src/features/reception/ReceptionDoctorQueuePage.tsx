@@ -33,6 +33,7 @@ import { ApiError } from '../../shared/api/client';
 import { useAuthStore } from '../auth/auth.store';
 import { useDoctorsQuery, useScheduleConfigQuery } from '../appointment/appointment.queries';
 import { getVietnamTodayDateString } from '../appointment/schedule-grid.utils';
+import { PregnancyTagLine } from '../care-episode/PregnancyTagLine';
 import { useDepartmentOptionsQuery } from '../department/department.queries';
 import { RoomSessionDialog } from '../clinic/RoomSessionDialog';
 import { useMyClosingStateQuery, useMyRoomSessionQuery, useRoomOptionsQuery } from '../clinic/clinic.queries';
@@ -350,6 +351,7 @@ export function ReceptionDoctorQueuePage() {
                     {item.chiefComplaint}
                   </p>
                 )}
+                <PregnancyTagLine tag={item.pregnancy} />
                 {/* #221 — tiến độ cận lâm sàng tại phòng khám: nhãn xanh "Có kết quả mới" (chưa xem) và/hoặc nhãn hổ phách "Chờ kết quả" (còn dịch vụ chưa trả); bấm → tab kết quả của màn khám. */}
                 <ParaclinicalProgressChips item={item} onOpen={() => openEncounter(item, 'ket-qua')} />
                 {/* #085 — 1 dòng duy nhất: hành động chính (đầy chữ) + 2 nút phụ chỉ-icon, đúng

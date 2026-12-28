@@ -122,6 +122,8 @@ const phone = () => '09' + String(Math.floor(10000000 + Math.random() * 89999999
     const listUrl = /\/care-episodes$/;
     await page.route(listUrl, (r) => (r.request().method() === 'POST' ? r.fulfill({ status: 503, contentType: 'application/json', body: '{}' }) : r.fallback()));
     await openDlg.locator('#episode-note').fill('Thai lần 2');
+    await openDlg.locator('#dating-method').click();
+    await page.getByRole('option', { name: 'Chưa xác định', exact: true }).click();
     await button('Mở hồ sơ', openDlg).click();
     await page.waitForTimeout(700);
     await closeFailure();
@@ -134,18 +136,22 @@ const phone = () => '09' + String(Math.floor(10000000 + Math.random() * 89999999
     });
     await openDlg.locator('#episode-title').press('Enter');
     await openDlg.waitFor({ state: 'detached' });
-    check('mở xong: đã gắn lượt này, không nháy "chưa gắn"', !(await page.evaluate(() => window.flashed)) && /1 lượt khám, kể cả lượt này/.test(await bar.innerText()), await bar.innerText());
+    check('mở xong: đã gắn lượt này, không nháy "chưa gắn"', !(await page.evaluate(() => window.flashed)) && /Chưa rõ/.test(await bar.innerText()) && (await button('Khác', bar).count()) === 1, await bar.innerText());
     await shot('3-da-gan');
 
     // (2) Gỡ, gắn lại
-    await button('Gỡ khỏi hồ sơ', bar).click();
+    const menu = async (name) => {
+      await button('Khác', bar).click();
+      await page.getByRole('menuitem', { name, exact: true }).click();
+    };
+    await menu('Gỡ khỏi hồ sơ');
     await bar.getByText('Lượt khám này chưa gắn vào hồ sơ').waitFor();
     await button('Gắn vào hồ sơ', bar).click();
-    await button('Gỡ khỏi hồ sơ', bar).waitFor();
+    await button('Khác', bar).waitFor();
     check('gỡ rồi gắn lại được', true);
 
     // (3) Xem hồ sơ mở tab mới
-    const [popup] = await Promise.all([page.context().waitForEvent('page'), button('Xem hồ sơ', bar).click()]);
+    const [popup] = await Promise.all([page.context().waitForEvent('page'), menu('Xem hồ sơ')]);
     await popup.waitForURL(/tab=record&episode=/);
     await popup.getByRole('region', { name: TITLE }).waitFor();
     check('Xem hồ sơ: tab mới, mở sẵn cách xếp theo hồ sơ', (await popup.getByRole('button', { name: 'Theo hồ sơ' }).getAttribute('aria-pressed')) === 'true');
@@ -162,7 +168,7 @@ const phone = () => '09' + String(Math.floor(10000000 + Math.random() * 89999999
     await page.goto(tab);
     const panel = page.getByRole('complementary', { name: 'Các lần khám' });
     await panel.getByRole('button', { name: 'Theo hồ sơ' }).waitFor();
-    check('mặc định theo thời gian; có nhãn ở đầu hồ sơ', (await panel.getByRole('button', { name: 'Theo thời gian' }).getAttribute('aria-pressed')) === 'true' && /Đang có hồ sơ thai kỳ/.test(await text()));
+    check('mặc định theo thời gian; có nhãn ở đầu hồ sơ', (await panel.getByRole('button', { name: 'Theo thời gian' }).getAttribute('aria-pressed')) === 'true' && /Đang mang thai/.test(await text()));
     await panel.getByRole('button', { name: 'Theo hồ sơ' }).click();
     const episode = panel.getByRole('region', { name: TITLE });
     const rest = panel.getByRole('region', { name: 'Không thuộc hồ sơ nào' });
@@ -192,19 +198,21 @@ const phone = () => '09' + String(Math.floor(10000000 + Math.random() * 89999999
     await panel.getByRole('button', { name: 'Theo hồ sơ' }).click();
 
     // (6) Đóng: xung đột phiên bản rồi đóng thật; mở lại
-    await button('Đóng hồ sơ', episode).click();
-    const closeDlg = page.getByRole('dialog', { name: 'Đóng hồ sơ thai kỳ' });
+    await button('Kết thúc thai kỳ', episode).click();
+    const closeDlg = page.getByRole('dialog', { name: 'Kết thúc thai kỳ' });
+    await closeDlg.locator('#end-outcome').click();
+    await page.getByRole('option', { name: 'Mất theo dõi', exact: true }).click();
     const closeUrl = /\/care-episodes\/[^/]+\/close$/;
     await page.route(closeUrl, (r) => r.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ error: { code: 'VERSION_CONFLICT', message: 'Version conflict' } }) }));
-    await closeDlg.locator('#episode-close-note').fill('Đã sinh');
-    await button('Đóng hồ sơ', closeDlg).click();
+    await closeDlg.locator('#end-note').fill('Đã sinh');
+    await button('Kết thúc thai kỳ', closeDlg).click();
     await page.waitForTimeout(700);
-    check('đóng lỗi 409: giữ ghi chú, không lộ mã', (await closeDlg.locator('#episode-close-note').inputValue()) === 'Đã sinh' && !RAW.test(await closeDlg.innerText()) && !/Version/.test(await closeDlg.innerText()));
+    check('đóng lỗi 409: giữ ghi chú, không lộ mã', (await closeDlg.locator('#end-note').inputValue()) === 'Đã sinh' && !RAW.test(await closeDlg.innerText()) && !/Version/.test(await closeDlg.innerText()));
     await shot('7-dong-409');
     await page.unroute(closeUrl);
-    await button('Đóng hồ sơ', closeDlg).click();
+    await button('Kết thúc thai kỳ', closeDlg).click();
     await episode.getByText('Đã đóng').waitFor();
-    check('đóng xong: nhãn Đã đóng, có Mở lại, nhãn ở đầu hồ sơ mất', (await button('Mở lại', episode).count()) === 1 && !/Đang có hồ sơ thai kỳ/.test(await text()));
+    check('đóng xong: nhãn Đã đóng, có Mở lại, nhãn ở đầu hồ sơ mất', (await button('Mở lại', episode).count()) === 1 && !/Đang mang thai/.test(await text()));
     await button('Mở lại', episode).click();
     const reopen = page.getByRole('dialog', { name: 'Mở lại hồ sơ thai kỳ' });
     check('mở lại: thiếu lý do thì khoá nút', await button('Mở lại', reopen).isDisabled());
@@ -232,7 +240,7 @@ const phone = () => '09' + String(Math.floor(10000000 + Math.random() * 89999999
       check(`${w}×${h}: không tràn ngang, khung lượt khám không cao hơn màn hình`, m.page && m.panel && m.h <= m.win, JSON.stringify(m));
       await shot(`9-${w}`);
       await page.goto(`${WEB}/encounters/${current}`);
-      await button('Đóng hồ sơ', bar).waitFor();
+      await button('Kết thúc thai kỳ', bar).waitFor();
       check(`${w}×${h}: màn khám không tràn ngang`, await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
       await shot(`10-kham-${w}`);
     }
@@ -275,7 +283,7 @@ const phone = () => '09' + String(Math.floor(10000000 + Math.random() * 89999999
     const deniedWrite = await raw('POST', `/patients/${woman.id}/care-episodes`, { kind: 'PREGNANCY', title: 'x', openedOn: '2026-01-01' }, desk.token);
     check('lễ tân: máy chủ chặn đọc và ghi hồ sơ', denied.status === 403 && deniedWrite.status === 403, `${denied.status} ${deniedWrite.status}`);
     await rp.goto(`${WEB}/patients/${woman.id}`);
-    await rp.getByText('Đang có hồ sơ thai kỳ').waitFor();
+    await rp.getByText('Đang mang thai').waitFor();
     check('lễ tân: thấy nhãn, không thấy tên hồ sơ', !(await text(rp)).includes(TITLE));
 
     // (11) Chi nhánh một loại: không có ô Chuyên khoa
@@ -286,7 +294,7 @@ const phone = () => '09' + String(Math.floor(10000000 + Math.random() * 89999999
     check('chi nhánh một loại: không có ô Chuyên khoa', (await rp2.locator('#intake-specialty').count()) === 0);
     await rp2.goto(`${WEB}/patients/${man.id}`);
     await rp2.getByText(man.fullName).first().waitFor();
-    check('hồ sơ người bệnh nam: không có nhãn', (await rp2.getByText('Đang có hồ sơ thai kỳ').count()) === 0);
+    check('hồ sơ người bệnh nam: không có nhãn', (await rp2.getByText('Đang mang thai').count()) === 0);
   } finally {
     await setSpecialties(original).catch((e) => check('trả lại loại phòng khám', false, e.message));
     for (const id of tempUsers) {

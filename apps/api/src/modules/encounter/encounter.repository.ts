@@ -317,6 +317,8 @@ export class EncounterRepository {
         branchId: true,
         doctorId: true,
         patientId: true,
+        careEpisodeId: true,
+        checkedInAt: true,
         insuranceSnapshot: true,
         vitalSigns: { where: { deletedAt: null, weightGram: { not: null } }, orderBy: { measuredAt: 'desc' }, take: 1, select: { weightGram: true } },
       },

@@ -55,6 +55,14 @@ export function computePara(pregnancies: readonly { outcome: PregnancyOutcome; l
   };
 }
 
+/** PARA hiển thị: danh sách chỉ gồm lần do hồ sơ thai kỳ tự ghi (#361) thì cộng thêm bốn số gõ tay (các lần trước đó); đã ghi tay lần nào thì tính từ danh sách. */
+export function resolvePara(pregnancies: readonly { outcome: PregnancyOutcome; livingCount: number | null; careEpisodeId: string | null }[], manual: Para | null): Para | null {
+  if (pregnancies.length === 0) return manual;
+  const listed = computePara(pregnancies);
+  if (manual === null || pregnancies.some((p) => p.careEpisodeId === null)) return listed;
+  return { term: manual.term + listed.term, preterm: manual.preterm + listed.preterm, abortion: manual.abortion + listed.abortion, living: manual.living + listed.living };
+}
+
 export const formatPara = (p: Para): string => `${p.term}-${p.preterm}-${p.abortion}-${p.living}`;
 const formatDate = (v: string): string => v.split('-').reverse().join('/');
 const formatGram = (g: number): string => `${String(g).replace(/\B(?=(\d{3})+(?!\d))/g, '.')} g`;
@@ -239,7 +247,7 @@ export function obgynHistoryToRequest(
     surgeries: text(v.surgeries),
     gynecologicalDiseases: text(v.gynecologicalDiseases),
     ...(manualPara ? { manualPara: manualParaOf(v) } : {}),
-    pregnancies: pregnancies.map(({ key: _key, deliveryMethodName: _name, ...p }) => p),
+    pregnancies: pregnancies.map(({ key: _key, deliveryMethodName: _name, careEpisodeId: _episode, ...p }) => p),
     ...(sawRestricted || note !== null ? { restrictedNote: note } : {}),
     sawRestricted,
     ...(version !== undefined ? { version } : {}),
@@ -301,7 +309,7 @@ export function validatePregnancy(v: PregnancyFormValues, { minYear, maxYear }: 
 }
 
 /** Bỏ các ô không thuộc kết quả đã chọn; phá thai luôn hạn chế xem. Gọi sau khi đã kiểm hợp lệ. */
-export function pregnancyFromForm(v: PregnancyFormValues, base: { key: string; id?: string }, deliveryMethodName: string | null): PregnancyDraft {
+export function pregnancyFromForm(v: PregnancyFormValues, base: { key: string; id?: string; careEpisodeId: string | null }, deliveryMethodName: string | null): PregnancyDraft {
   const outcome = v.outcome as PregnancyOutcome;
   const birth = isBirthOutcome(outcome);
   return {

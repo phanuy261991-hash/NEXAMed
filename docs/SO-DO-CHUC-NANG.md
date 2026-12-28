@@ -182,9 +182,10 @@ Mở từ Hàng đợi khám (`/encounters/:id`)
 | KB-09 | Hoàn tất và ký | Sau khi ký thì không sửa đè được | |
 | KB-10 | Đính chính sau khi ký | Tạo bản mới có lý do, giữ nguyên bản gốc | |
 | KB-11 | Mở khẩn hồ sơ không thuộc quyền | Phải ghi lý do, có thời hạn, lưu vào nhật ký | |
-| KB-12 | Hồ sơ thai kỳ | Mở, đóng, mở lại; gom các lượt khám của một thai kỳ, xem lại theo hồ sơ | Mở hồ sơ: chi nhánh Sản phụ khoa |
+| KB-12 | Hồ sơ thai kỳ | Mở, kết thúc, mở lại; gom các lượt khám của một thai kỳ. Tính ngày dự sinh và tuổi thai theo kinh cuối, siêu âm, IUI, chuyển phôi; gợi ý đổi khi siêu âm lệch nhiều; đa thai; mức nguy cơ. Kết quả tự ghi vào tiền sử. Tuổi thai hiện ở hàng đợi, màn khám, phiếu chỉ định, đơn thuốc | Mở hồ sơ: chi nhánh Sản phụ khoa |
 | KB-13 | Tiền sử sản phụ khoa | Kinh nguyệt, tránh thai, phẫu thuật, từng lần mang thai, PARA tự tính; che phá thai, bệnh lây qua đường tình dục, HIV với người không có quyền, cả trên bản in | Ghi: chi nhánh Sản phụ khoa |
 | KB-14 | Phiếu khám phụ khoa | Ghi kết quả khám, đánh dấu vị trí trên hình vẽ, ký cùng bệnh án, đính chính, in kèm bệnh án | Lượt Sản phụ khoa, người bệnh nữ |
+| KB-15 | Tạo hồ sơ bé sau sinh | Tạo hồ sơ bệnh nhân cho từng bé từ kết quả sinh, điền sẵn ngày sinh, cân nặng, mẹ là người giám hộ | Hồ sơ thai kỳ đã sinh; chi nhánh có Nhi khoa thì ghi luôn Tiền sử sinh |
 
 ### KD. Kê đơn thuốc
 
@@ -437,13 +438,13 @@ Hai thứ này khác nhau: **gói** áp cho cả công ty và là thứ tính ti
 | Gói Tiêm chủng & vắc-xin | Trình cài đặt, hoặc Khu quản trị nền tảng với SaaS | Cả nhóm TC, BC-06 |
 | Loại Đa khoa | Mặc định của chi nhánh | Không thêm |
 | Loại Nhi khoa | Cấu hình chi nhánh | BN-11, BN-12, vòng đầu ở TN-05, cân nặng nhập tới 10 g, báo cáo mùa bệnh và tỷ lệ quay lại mở sẵn "Dưới 16 tuổi" |
-| Loại Sản phụ khoa | Cấu hình chi nhánh | KB-12: mở hồ sơ thai kỳ, lượt khám mới tự gắn vào hồ sơ đang mở; KB-13, KB-14 |
+| Loại Sản phụ khoa | Cấu hình chi nhánh | KB-12: mở hồ sơ thai kỳ, lượt khám mới tự gắn vào hồ sơ đang mở; KB-13, KB-14, KB-15 |
 
 ## 6. Giới hạn hiện tại
 
 **Mới có từ bản `0.11.0`, bản `0.10.3` trở về trước không có:** BC-06 (báo cáo Tiêm chủng), TC-10 (kế hoạch vắc-xin), TC-11 (liên thông tiêm chủng) và nhóm menu Liên thông, màn thu tiền mới có thu gộp và phím tắt (TH-01, TH-02), bệnh án in đúng mẫu Bộ Y tế (BN-09), phiếu hướng dẫn dùng thuốc (KD-11), tab "Tỷ lệ quay lại" (BC-04) và "Mùa bệnh" (BC-05), kiểu bảng danh sách mới.
 
-**Chưa có ở bản `0.11.0`:** KD-12, KD-13, TN-10, KB-12, KB-13, KB-14 và loại Sản phụ khoa, đường dùng và thời điểm dùng ở KD-01, danh mục bệnh được kê trên 30 ngày.
+**Chưa có ở bản `0.11.0`:** KD-12, KD-13, TN-10, KB-12, KB-13, KB-14, KB-15 và loại Sản phụ khoa, đường dùng và thời điểm dùng ở KD-01, danh mục bệnh được kê trên 30 ngày.
 
 **Phần mềm chưa làm:**
 

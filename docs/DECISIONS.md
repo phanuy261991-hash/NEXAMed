@@ -525,3 +525,17 @@ Mockup đã duyệt: https://claude.ai/artifact/QsqF5nSSJfpL1dWzsFBdq7. Kế ho�
 - **In bệnh án theo quyền người in**: không có quyền thì bỏ phần hạn chế và ghi "Có thông tin hạn chế". Đang mở khẩn thì in đủ, có nhật ký. Tiền sử vào mục III.2, kết quả khám vào mục IV.2 của mẫu 15/BV-01, hình vẽ in trang kèm.
 - Gộp hồ sơ bệnh nhân: tiền sử chuyển sang hồ sơ đích khi bên đó chưa có; đã có thì giữ của đích.
 - **Chưa làm, đã chốt làm sau S1**: che mã bệnh nhạy cảm trong chẩn đoán. Tới lúc đó, chẩn đoán HIV, giang mai, phá thai vẫn hiện như mã khác.
+
+## 361 — Gói Sản phụ khoa S2: hồ sơ thai kỳ (28/12/2026, chủ dự án chốt 8 câu)
+
+Mockup đã duyệt: https://claude.ai/artifact/J8csxBz1CT8gdVxvLZkZM8. Tám câu chốt ở `docs/product/obgyn-pack-plan.md`, câu 26 đến 33.
+
+- **Ngày dự sinh** tính theo kinh cuối, siêu âm, IUI, chuyển phôi, hoặc để "Chưa xác định". Mỗi lần đổi lưu thành một dòng mới kèm lý do, không ghi đè. Siêu âm lệch quá ngưỡng ACOG 700 thì phần mềm gợi ý, bác sĩ bấm mới đổi. **Bác sĩ sản phải thẩm định ngưỡng trước khi giao khách.**
+- **Tuổi thai trên giấy in tính theo ngày khám**, không theo ngày in, nên in lại vẫn ra số cũ. Người in không có `care_episode.read` thì dòng này chỉ có tuổi thai, không có ngày dự sinh.
+- **Lễ tân, điều dưỡng** thấy tuổi thai và nhãn "Nguy cơ cao"; ngày dự sinh, lý do nguy cơ và ghi chú không có trong dữ liệu máy chủ trả về.
+- **Từ 42 tuần** mà hồ sơ còn mở: ngừng hiện tuổi thai ở hàng đợi và giấy in, nhắc "Quá ngày dự sinh, cần cập nhật kết quả". Phần mềm không tự đóng.
+- **Kết thúc thai kỳ tự ghi một lần mang thai vào tiền sử** (`patient_pregnancy.care_episode_id`); chuyển tuyến, mất theo dõi thì không ghi. Người bệnh đang dùng PARA gõ tay thì PARA mới bằng số gõ tay cộng các lần do hồ sơ thai kỳ ghi. Mở lại hồ sơ thì gỡ đúng dòng đã ghi, PARA về như cũ; hồ sơ của bé giữ nguyên.
+- **Kết thúc bằng phá thai** là thông tin hạn chế (#360): người không có quyền chỉ thấy "Đã kết thúc" và "Có thông tin hạn chế".
+- **Tạo hồ sơ bé** không bắt buộc, làm từng bé, điền sẵn ngày sinh, cân nặng, mẹ là người giám hộ. Chi nhánh có loại Nhi khoa thì ghi luôn Tiền sử sinh. Dùng quyền `care_episode.manage`, không đòi `patient.create`, vì bác sĩ thường không có quyền đó.
+- **Không thêm quyền mới.** Hồ sơ thai kỳ vẫn chung cả công ty, đi theo người bệnh.
+- Hồ sơ mở từ S0 giữ nguyên: ngày dự sinh "Chưa xác định", một thai, chưa đánh giá nguy cơ.

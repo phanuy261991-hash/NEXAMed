@@ -5,7 +5,10 @@ import {
   closeCareEpisodeRequestSchema,
   detachCareEpisodeEncounterRequestSchema,
   openCareEpisodeRequestSchema,
+  registerInfantRequestSchema,
   reopenCareEpisodeRequestSchema,
+  savePregnancyRiskRequestSchema,
+  updatePregnancyEpisodeRequestSchema,
 } from '@nexamed/shared';
 import { AuditView } from '../../common/audit-view.decorator';
 import { AuditViewInterceptor } from '../../common/audit-view.interceptor';
@@ -18,13 +21,13 @@ import { CareEpisodeService } from './care-episode.service';
 
 const actorOf = (req: Request) => ({ tenantId: req.user!.tenantId, userId: req.user!.userId, branchId: requireBranchId(req.user!), meta: extractRequestMeta(req) });
 
-/** Hồ sơ quản lý dài hạn của bệnh nhân (gói Sản phụ khoa S0, docs/DECISIONS.md #359). `care_episode.read` xem, `care_episode.manage` mở, đóng, gắn, gỡ. */
+/** Hồ sơ quản lý dài hạn của bệnh nhân (gói Sản phụ khoa S0, S2, docs/DECISIONS.md #359, #361). `care_episode.read` xem, `care_episode.manage` mở, cập nhật, kết thúc, gắn, gỡ, tạo hồ sơ bé. */
 @Controller('patients/:patientId')
 @UseGuards(JwtAuthGuard, PermissionGuard)
 export class CareEpisodeController {
   constructor(private readonly service: CareEpisodeService) {}
 
-  /** Nhãn "Đang có hồ sơ thai kỳ" cho lễ tân, điều dưỡng: không có tên, ghi chú, lượt khám. */
+  /** Tuổi thai và mức nguy cơ cho lễ tân, điều dưỡng: không có tên hồ sơ, ngày dự sinh, lý do nguy cơ, ghi chú, lượt khám. */
   @Get('care-episode-flags')
   @RequirePermission('patient', 'read', { entityIdParam: 'patientId' })
   flags(@Param('patientId', new ParseUUIDPipe()) patientId: string, @Req() req: Request) {
@@ -36,13 +39,40 @@ export class CareEpisodeController {
   @AuditView('patient', { paramName: 'patientId' })
   @UseInterceptors(AuditViewInterceptor)
   list(@Param('patientId', new ParseUUIDPipe()) patientId: string, @Req() req: Request) {
-    return this.service.list(req.user!.tenantId, patientId);
+    return this.service.list(actorOf(req), patientId);
   }
 
   @Post('care-episodes')
   @RequirePermission('care_episode', 'manage', { entityIdParam: 'patientId' })
   open(@Param('patientId', new ParseUUIDPipe()) patientId: string, @Body() body: unknown, @Req() req: Request) {
     return this.service.open(actorOf(req), patientId, openCareEpisodeRequestSchema.parse(body));
+  }
+
+  @Post('care-episodes/:id/pregnancy')
+  @RequirePermission('care_episode', 'manage', { entityIdParam: 'patientId' })
+  @HttpCode(200)
+  updatePregnancy(@Param('patientId', new ParseUUIDPipe()) patientId: string, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: unknown, @Req() req: Request) {
+    return this.service.updatePregnancy(actorOf(req), patientId, id, updatePregnancyEpisodeRequestSchema.parse(body));
+  }
+
+  @Post('care-episodes/:id/risk')
+  @RequirePermission('care_episode', 'manage', { entityIdParam: 'patientId' })
+  @HttpCode(200)
+  saveRisk(@Param('patientId', new ParseUUIDPipe()) patientId: string, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: unknown, @Req() req: Request) {
+    return this.service.saveRisk(actorOf(req), patientId, id, savePregnancyRiskRequestSchema.parse(body));
+  }
+
+  /** Tạo hồ sơ bệnh nhân cho một bé của lần sinh. Dùng `care_episode.manage`, không đòi thêm `patient.create` (#361). */
+  @Post('care-episodes/:id/infants/:infantId/patient')
+  @RequirePermission('care_episode', 'manage', { entityIdParam: 'patientId' })
+  registerInfant(
+    @Param('patientId', new ParseUUIDPipe()) patientId: string,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('infantId', new ParseUUIDPipe()) infantId: string,
+    @Body() body: unknown,
+    @Req() req: Request,
+  ) {
+    return this.service.registerInfant(actorOf(req), patientId, id, infantId, registerInfantRequestSchema.parse(body));
   }
 
   @Post('care-episodes/:id/close')

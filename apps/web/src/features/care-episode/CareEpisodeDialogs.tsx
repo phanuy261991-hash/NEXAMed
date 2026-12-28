@@ -1,106 +1,53 @@
-import { useState, type ReactNode } from 'react';
-import { FolderOpen, type Icon } from '@phosphor-icons/react';
-import type { CareEpisode, CareEpisodeKind } from '@nexamed/shared';
+import { useState } from 'react';
+import type { CareEpisode, CareEpisodeKind, DatingMethod, ObgynHistory } from '@nexamed/shared';
 import { Button } from '../../shared/ui/Button';
 import { DateInput } from '../../shared/ui/DateInput';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
-import { ModalHeader } from '../../shared/ui/ModalHeader';
-import { SaveErrorBanner } from '../../shared/ui/SaveErrorBanner';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { Textarea } from '../../shared/ui/Textarea';
 import { formatDateTimeVn } from '../../shared/format/time';
-import { useSaveAttempt } from '../../shared/hooks/useSaveAttempt';
 import { getVietnamTodayDateString } from '../appointment/schedule-grid.utils';
 import { formatDateStringVi } from '../encounter/follow-up-date';
 import { usePatientEncounterHistoryQuery } from '../encounter/encounter.queries';
+import { CheckField, Field, InputField } from '../obgyn-history/fields';
+import { formatPara, resolvePara } from '../obgyn-history/obgyn-history-view';
+import { useObgynHistoryQuery } from '../obgyn-history/obgyn-history.queries';
 import { EPISODE_KIND_TEXT, suggestedEpisodeTitle } from './care-episode-model';
-import { useCareEpisodeMutation, useReloadCareEpisodes, type CareEpisodeAction } from './care-episode.queries';
+import { DatingFields, DatingResult } from './DatingFields';
+import { AmberNote, EpisodeDialog, Facts, type EpisodePatient } from './EpisodeDialog';
+import { PREGNANCY_EPISODE_LIMITS, datingDueDate, emptyDating, episodeGestation, episodeOutcomeText, gestationalDaysOn, isKnownOutcome, readDating, type DatingFormValues } from './pregnancy-view';
+import { FetusCountField } from './PregnancyUpdateDialog';
 
 const TEXT_MAX = 500;
-const inputClassName =
-  'w-full rounded-md border border-slate-300 px-3 py-2 text-[15px] font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20';
-const labelClassName = 'mb-1 block text-sm font-semibold text-slate-800';
 
-export interface EpisodePatient {
-  id: string;
-  fullName: string;
-  patientCode: string;
-}
-
-/** Khung chung của các hộp hồ sơ dài hạn: Enter để lưu, lỗi hiện trong hộp và giữ nguyên dữ liệu đang nhập, 409 thì cho tải lại bản mới. */
-function EpisodeDialog({
-  patientId,
-  icon = FolderOpen,
-  title,
-  subtitle,
-  submitLabel,
-  canSubmit,
-  buildAction,
-  onClose,
-  children,
-  wide = false,
-}: {
-  patientId: string;
-  icon?: Icon;
-  title: string;
-  subtitle: string;
-  submitLabel: string;
-  canSubmit: boolean;
-  buildAction: () => CareEpisodeAction;
-  onClose: () => void;
-  children: ReactNode;
-  wide?: boolean;
-}) {
-  const mutation = useCareEpisodeMutation(patientId);
-  const reload = useReloadCareEpisodes(patientId);
-  const { saveError, run } = useSaveAttempt();
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!canSubmit || mutation.isPending) return;
-    if (await run(() => mutation.mutateAsync(buildAction()))) onClose();
-  }
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4" role="dialog" aria-modal="true" aria-label={title}>
-      <form className={`max-h-[92vh] w-full overflow-y-auto rounded-lg bg-white p-6 shadow-xl ${wide ? 'max-w-2xl' : 'max-w-xl'}`} onSubmit={handleSubmit}>
-        <ModalHeader icon={icon} title={title} subtitle={subtitle} onClose={onClose} />
-        {saveError && <SaveErrorBanner message={saveError.message} onReload={saveError.conflict ? () => void reload().then(onClose) : undefined} />}
-        <div className="flex flex-col gap-4">{children}</div>
-        <div className="mt-6 flex justify-end gap-2.5">
-          <Button type="button" variant="secondary" onClick={onClose}>
-            Huỷ
-          </Button>
-          <Button type="submit" loading={mutation.isPending} disabled={!canSubmit}>
-            {submitLabel}
-          </Button>
-        </div>
-      </form>
-    </div>
-  );
-}
-
-function Facts({ rows }: { rows: [string, string][] }) {
-  return (
-    <dl>
-      {rows.map(([label, value]) => (
-        <div key={label} className="flex justify-between gap-4 border-b border-slate-100 py-2 text-sm">
-          <dt className="text-slate-600">{label}</dt>
-          <dd className="text-right font-semibold tabular-nums text-slate-900">{value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
+/** Cách tính điền sẵn: ngày kinh cuối ở Tiền sử nếu còn hợp với một thai kỳ đang theo dõi; đã ghi "Không nhớ" thì để Chưa xác định. */
+function defaultDating(history: ObgynHistory | null | undefined, method: DatingMethod | null, openedOn: string): { values: DatingFormValues; fromHistory: string | null } {
+  const lmp = history?.lastPeriodOn ?? null;
+  const due = lmp === null ? null : datingDueDate({ method: 'LMP', referenceOn: lmp, referenceDays: null, embryoDay: null });
+  const days = due === null || openedOn === '' ? null : gestationalDaysOn(due, openedOn);
+  const usable = lmp !== null && days !== null && days >= PREGNANCY_EPISODE_LIMITS.openingDays.min && days <= PREGNANCY_EPISODE_LIMITS.openingDays.max ? lmp : null;
+  const chosen = method ?? (usable === null && history?.lastPeriodUnknown ? 'UNKNOWN' : 'LMP');
+  return { values: emptyDating(chosen, chosen === 'LMP' ? (usable ?? '') : ''), fromHistory: usable };
 }
 
 /** Mở hồ sơ từ màn khám; mặc định gắn luôn lượt khám đang mở. */
 export function OpenEpisodeDialog({ patient, kind, encounterId, onClose }: { patient: EpisodePatient; kind: CareEpisodeKind; encounterId: string; onClose: () => void }) {
   const today = getVietnamTodayDateString();
+  const historyQuery = useObgynHistoryQuery(patient.id);
   const [title, setTitle] = useState(() => suggestedEpisodeTitle(kind, today));
   const [openedOn, setOpenedOn] = useState(today);
+  const [method, setMethod] = useState<DatingMethod | null>(null);
+  const [edited, setEdited] = useState<Partial<DatingFormValues>>({});
+  const [fetusCount, setFetusCount] = useState(1);
   const [note, setNote] = useState('');
   const [attach, setAttach] = useState(true);
-  const future = openedOn > today;
+  const [showErrors, setShowErrors] = useState(false);
+
+  const preset = defaultDating(historyQuery.data?.item, method, today);
+  const dating = { ...preset.values, ...edited };
+  const read = readDating(dating, { today, openedOn });
+  const openedError = openedOn === '' ? 'Nhập ngày mở.' : openedOn > today ? 'Không được sau hôm nay.' : undefined;
+  const titleError = title.trim() === '' ? 'Nhập tên hồ sơ.' : undefined;
 
   return (
     <EpisodeDialog
@@ -108,88 +55,90 @@ export function OpenEpisodeDialog({ patient, kind, encounterId, onClose }: { pat
       title={`Mở ${EPISODE_KIND_TEXT[kind].name}`}
       subtitle={`${patient.fullName} · ${patient.patientCode}`}
       submitLabel="Mở hồ sơ"
-      canSubmit={title.trim() !== '' && openedOn !== '' && !future}
-      buildAction={() => ({ type: 'open', body: { kind, title: title.trim(), openedOn, note: note.trim() || undefined, encounterId: attach ? encounterId : undefined } })}
+      buildAction={() => {
+        setShowErrors(true);
+        if (titleError || openedError || !read.input) return null;
+        return { type: 'open', body: { kind, title: title.trim(), openedOn, note: note.trim() || undefined, encounterId: attach ? encounterId : undefined, dating: read.input, fetusCount } };
+      }}
       onClose={onClose}
+      wide
     >
       <div className="flex flex-wrap items-start gap-3">
-        <div className="min-w-[220px] flex-1">
-          <label htmlFor="episode-title" className={labelClassName}>
-            Tên hồ sơ <span className="text-rose-500">*</span>
-          </label>
-          <input id="episode-title" autoFocus value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} className={inputClassName} />
-        </div>
-        <div className="w-44 flex-none">
-          <label htmlFor="episode-opened-on" className={labelClassName}>
-            Ngày mở <span className="text-rose-500">*</span>
-          </label>
+        <InputField id="episode-title" label="Tên hồ sơ" required autoFocus maxLength={100} className="min-w-[220px] flex-1" value={title} onChange={setTitle} error={showErrors ? titleError : undefined} />
+        <Field id="episode-opened-on" label="Ngày mở" required error={openedError} className="w-44 flex-none">
           <DateInput id="episode-opened-on" value={openedOn} onChange={setOpenedOn} />
-          {future && <p className="mt-1 text-xs font-semibold text-rose-700">Không được sau hôm nay.</p>}
-        </div>
+        </Field>
       </div>
+      <div>
+        <DatingFields
+          value={dating}
+          required
+          allowUnknown
+          errors={showErrors || dating.referenceOn !== '' ? { referenceOn: read.errors.referenceOn, weeks: showErrors ? read.errors.weeks : undefined } : {}}
+          onMethodChange={(next) => {
+            setMethod(next);
+            setEdited({});
+          }}
+          onChange={(patch) => setEdited((v) => ({ ...v, ...patch }))}
+        />
+        {dating.method === 'LMP' && preset.fromHistory !== null && dating.referenceOn === preset.fromHistory && <p className="mt-1.5 text-[13px] text-slate-600">Ngày kinh cuối lấy từ Tiền sử sản phụ khoa.</p>}
+      </div>
+      <DatingResult ageLabel="Tuổi thai ngày mở" days={episodeGestation(read.dueDate, openedOn)?.days ?? null} dueDate={read.dueDate} />
+      <FetusCountField id="episode-fetus-count" value={fetusCount} onChange={setFetusCount} />
       <Textarea id="episode-note" label="Ghi chú" rows={2} maxLength={TEXT_MAX} value={note} onChange={(e) => setNote(e.target.value)} />
-      <label htmlFor="episode-attach" className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-slate-800">
-        <input id="episode-attach" type="checkbox" checked={attach} onChange={(e) => setAttach(e.target.checked)} className="h-4 w-4 accent-blue-600" />
-        Gắn lượt khám hôm nay vào hồ sơ
-      </label>
-    </EpisodeDialog>
-  );
-}
-
-export function CloseEpisodeDialog({ patient, episode, onClose }: { patient: EpisodePatient; episode: CareEpisode; onClose: () => void }) {
-  const today = getVietnamTodayDateString();
-  const [closedOn, setClosedOn] = useState(today);
-  const [closeNote, setCloseNote] = useState(episode.closeNote ?? '');
-  const outOfRange = closedOn !== '' && (closedOn > today || closedOn < episode.openedOn);
-
-  return (
-    <EpisodeDialog
-      patientId={patient.id}
-      title={`Đóng ${EPISODE_KIND_TEXT[episode.kind].name}`}
-      subtitle={`${patient.fullName} · ${episode.title}`}
-      submitLabel="Đóng hồ sơ"
-      canSubmit={closedOn !== '' && !outOfRange}
-      buildAction={() => ({ type: 'close', id: episode.id, body: { closedOn, closeNote: closeNote.trim() || undefined, version: episode.version } })}
-      onClose={onClose}
-    >
-      <Facts rows={[['Ngày mở', formatDateStringVi(episode.openedOn)], ['Số lượt khám', String(episode.encounterCount)]]} />
-      <div className="w-44">
-        <label htmlFor="episode-closed-on" className={labelClassName}>
-          Ngày đóng <span className="text-rose-500">*</span>
-        </label>
-        <DateInput id="episode-closed-on" value={closedOn} onChange={setClosedOn} />
+      <div>
+        <CheckField id="episode-attach" label="Gắn lượt khám hôm nay vào hồ sơ" checked={attach} onChange={setAttach} />
       </div>
-      {outOfRange && <p className="-mt-3 text-xs font-semibold text-rose-700">Ngày đóng phải từ ngày mở đến hôm nay.</p>}
-      <Textarea id="episode-close-note" label="Ghi chú" rows={2} maxLength={TEXT_MAX} value={closeNote} onChange={(e) => setCloseNote(e.target.value)} />
     </EpisodeDialog>
   );
 }
 
 export function ReopenEpisodeDialog({ patient, episode, blocked, onClose }: { patient: EpisodePatient; episode: CareEpisode; /** Đang có hồ sơ cùng loại khác mở. */ blocked: boolean; onClose: () => void }) {
+  const historyQuery = useObgynHistoryQuery(patient.id);
   const [reason, setReason] = useState('');
   const [touched, setTouched] = useState(false);
   const missing = reason.trim() === '';
+  const outcomeText = episodeOutcomeText(episode);
+  const facts: [string, string][] = [['Đã đóng', [episode.closedOn && formatDateStringVi(episode.closedOn), episode.closedByName].filter(Boolean).join(', ')]];
+  if (outcomeText) facts.push(['Kết quả', outcomeText]);
+  if (episode.closeNote) facts.push(['Ghi chú khi đóng', episode.closeNote]);
 
   return (
     <EpisodeDialog
       patientId={patient.id}
       title={`Mở lại ${EPISODE_KIND_TEXT[episode.kind].name}`}
-      subtitle={`${patient.fullName} · ${episode.title}`}
+      subtitle={`${patient.fullName} · ${patient.patientCode} · ${episode.title}`}
       submitLabel="Mở lại"
       canSubmit={!missing && !blocked}
       buildAction={() => ({ type: 'reopen', id: episode.id, body: { reason: reason.trim(), version: episode.version } })}
       onClose={onClose}
     >
-      <Facts rows={[['Đã đóng', [episode.closedOn && formatDateStringVi(episode.closedOn), episode.closedByName].filter(Boolean).join(', ')], ...(episode.closeNote ? ([['Ghi chú khi đóng', episode.closeNote]] as [string, string][]) : [])]} />
+      <Facts rows={facts} />
       {blocked ? (
-        <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">Người bệnh đang có {EPISODE_KIND_TEXT[episode.kind].name} khác chưa đóng nên không mở lại được.</p>
+        <AmberNote>Người bệnh đang có {EPISODE_KIND_TEXT[episode.kind].name} khác chưa đóng nên không mở lại được.</AmberNote>
       ) : (
-        <div>
-          <Textarea id="episode-reopen-reason" label="Lý do mở lại" required autoFocus rows={2} maxLength={TEXT_MAX} value={reason} onBlur={() => setTouched(true)} onChange={(e) => setReason(e.target.value)} />
-          {touched && missing && <p className="mt-1 text-xs font-semibold text-rose-700">Nhập lý do.</p>}
-        </div>
+        <>
+          <div>
+            <Textarea id="episode-reopen-reason" label="Lý do mở lại" required autoFocus rows={2} maxLength={TEXT_MAX} value={reason} onBlur={() => setTouched(true)} onChange={(e) => setReason(e.target.value)} />
+            {touched && missing && <p className="mt-1 text-xs font-medium text-rose-600">Nhập lý do.</p>}
+          </div>
+          <ReopenNote episode={episode} history={historyQuery.data?.item ?? null} />
+        </>
       )}
     </EpisodeDialog>
+  );
+}
+
+/** Nói trước phần sẽ đổi khi mở lại: lần mang thai tự ghi bị gỡ, PARA về số cũ, hồ sơ bé giữ nguyên. */
+function ReopenNote({ episode, history }: { episode: CareEpisode; history: ObgynHistory | null }) {
+  if (episode.outcome === null || !isKnownOutcome(episode.outcome) || !episode.closedOn) return null;
+  const rest = history && !history.hasHidden ? resolvePara(history.pregnancies.filter((p) => p.careEpisodeId !== episode.id), history.manualPara) : null;
+  const year = history?.pregnancies.find((p) => p.careEpisodeId === episode.id)?.year ?? Number(episode.closedOn.slice(0, 4));
+  return (
+    <AmberNote>
+      Lần mang thai {year} sẽ được gỡ khỏi Tiền sử sản phụ khoa.{rest && <span className="whitespace-nowrap"> PARA về {formatPara(rest)}.</span>}
+      {episode.infants.some((b) => b.patient) && ' Hồ sơ bé giữ nguyên.'}
+    </AmberNote>
   );
 }
 

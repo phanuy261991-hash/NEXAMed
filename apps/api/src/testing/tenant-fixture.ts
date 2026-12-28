@@ -244,6 +244,10 @@ export async function createTwoTenantFixture(prisma: PrismaClient, namePrefix = 
       await prisma.vaccinationStationSession.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.encounter.deleteMany({ where: { tenantId: { in: tenantIds } } });
       // care_episode (#359): encounter trỏ tới, tham chiếu patient và user_account — xoá sau encounter, trước cả hai.
+      // Lần chốt ngày dự sinh, bé và lần mang thai tự ghi (#361) trỏ tới care_episode — xoá trước.
+      await prisma.careEpisodeDating.deleteMany({ where: { tenantId: { in: tenantIds } } });
+      await prisma.careEpisodeInfant.deleteMany({ where: { tenantId: { in: tenantIds } } });
+      await prisma.patientPregnancy.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.careEpisode.deleteMany({ where: { tenantId: { in: tenantIds } } });
       // appointment tham chiếu patient/user_account (FK RESTRICT, S2-05) — phải xoá trước cả hai.
       // Mũi gói tiêm trỏ lịch hẹn tự đặt (#341 lát lịch hẹn) — gỡ liên kết trước khi xoá lịch.
@@ -256,8 +260,7 @@ export async function createTwoTenantFixture(prisma: PrismaClient, namePrefix = 
       await prisma.vaccinePackChange.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.vaccinePackItem.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.vaccinePack.deleteMany({ where: { tenantId: { in: tenantIds } } });
-      // patient_pregnancy → patient_obgyn_history (#360) tham chiếu patient (FK RESTRICT) — xoá con rồi cha, trước patient.
-      await prisma.patientPregnancy.deleteMany({ where: { tenantId: { in: tenantIds } } });
+      // patient_obgyn_history (#360) tham chiếu patient (FK RESTRICT) — xoá trước patient; patient_pregnancy đã xoá cùng hồ sơ thai kỳ ở trên.
       await prisma.patientObgynHistory.deleteMany({ where: { tenantId: { in: tenantIds } } });
       // patient_birth_history (gói Nhi N1, #330) tham chiếu patient (FK RESTRICT) — xoá trước patient.
       await prisma.patientBirthHistory.deleteMany({ where: { tenantId: { in: tenantIds } } });

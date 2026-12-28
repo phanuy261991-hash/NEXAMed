@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { BillingModule } from '../billing/billing.module';
+import { CareEpisodeModule } from '../care-episode/care-episode.module';
 import { ClinicModule } from '../clinic/clinic.module';
 import { EncounterModule } from '../encounter/encounter.module';
 import { PricingModule } from '../pricing/pricing.module';
@@ -18,7 +19,7 @@ import { ServiceDeclineService } from './service-decline.service';
  * (một chiều). `exports: [ClinicalOrderRepository]` — GĐ4 (hàng đợi, kết quả) đọc dòng chỉ định trong cùng transaction.
  */
 @Module({
-  imports: [BillingModule, ClinicModule, EncounterModule, PricingModule, TechnicalServiceModule],
+  imports: [BillingModule, CareEpisodeModule, ClinicModule, EncounterModule, PricingModule, TechnicalServiceModule],
   controllers: [ClinicalOrderController, ClinicalOrderBookController, ServiceDeclineController],
   providers: [ClinicalOrderService, ClinicalOrderBookService, ClinicalOrderRepository, ServiceDeclineService],
   exports: [ClinicalOrderRepository],

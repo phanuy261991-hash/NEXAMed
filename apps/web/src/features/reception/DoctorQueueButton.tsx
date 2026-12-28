@@ -10,6 +10,7 @@ import { ApiError } from '../../shared/api/client';
 import { useAuthStore } from '../auth/auth.store';
 import { useScheduleConfigQuery } from '../appointment/appointment.queries';
 import { getVietnamTodayDateString } from '../appointment/schedule-grid.utils';
+import { PregnancyTagLine } from '../care-episode/PregnancyTagLine';
 import { useDepartmentOptionsQuery } from '../department/department.queries';
 import { ColumnEmpty, GroupLabel, ParaclinicalProgressChips, WaitingCard, formatTime, matchesQueueSearch, waitMinutes } from './queue-card';
 import { useReceptionListQuery, useStartConsultationMutation } from './reception.queries';
@@ -267,6 +268,7 @@ function InProgressCard({ item, onContinue, onRelease }: { item: ReceptionListIt
           {item.chiefComplaint}
         </p>
       )}
+      <PregnancyTagLine tag={item.pregnancy} />
       {item.startedAt && <p className="mt-1 text-[11px] font-semibold text-slate-500">Bắt đầu lúc {formatTime(item.startedAt)}</p>}
       <ParaclinicalProgressChips item={item} onOpen={() => onContinue('ket-qua')} />
       <div className="mt-2.5 flex items-center gap-1.5">

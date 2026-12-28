@@ -82,8 +82,10 @@ const paraInput = z.object({
 
 export const isBirthOutcome = (outcome: PregnancyOutcome): boolean => outcome === 'TERM' || outcome === 'PRETERM';
 
+type ParaRow = { outcome: PregnancyOutcome; livingCount: number | null };
+
 /** PARA tính từ các lần mang thai đã ghi: đủ tháng, non tháng, sẩy hoặc phá hoặc ngoài tử cung, con hiện sống. */
-export function computePara(pregnancies: readonly { outcome: PregnancyOutcome; livingCount: number | null }[]): Para {
+export function computePara(pregnancies: readonly ParaRow[]): Para {
   const count = (test: (o: PregnancyOutcome) => boolean) => pregnancies.filter((p) => test(p.outcome)).length;
   return {
     term: count((o) => o === 'TERM'),
@@ -91,6 +93,17 @@ export function computePara(pregnancies: readonly { outcome: PregnancyOutcome; l
     abortion: count((o) => !isBirthOutcome(o)),
     living: pregnancies.reduce((sum, p) => sum + (isBirthOutcome(p.outcome) ? (p.livingCount ?? 0) : 0), 0),
   };
+}
+
+/**
+ * PARA hiển thị. Danh sách chỉ gồm lần do hồ sơ thai kỳ tự ghi (#361) thì bốn số gõ tay là của các lần TRƯỚC đó nên cộng thêm; bác sĩ đã ghi tay lần nào thì danh sách
+ * coi như đủ, tính từ danh sách.
+ */
+export function resolvePara(pregnancies: readonly (ParaRow & { careEpisodeId: string | null })[], manual: Para | null): Para | null {
+  if (pregnancies.length === 0) return manual;
+  const listed = computePara(pregnancies);
+  if (manual === null || pregnancies.some((p) => p.careEpisodeId === null)) return listed;
+  return { term: manual.term + listed.term, preterm: manual.preterm + listed.preterm, abortion: manual.abortion + listed.abortion, living: manual.living + listed.living };
 }
 
 const historyFields = {
@@ -145,7 +158,13 @@ export const saveObgynHistoryRequestSchema = z
   });
 export type SaveObgynHistoryRequest = z.infer<typeof saveObgynHistoryRequestSchema>;
 
-export const pregnancySchema = z.object({ id: z.string().uuid(), ...pregnancyFields, deliveryMethodName: z.string().nullable() });
+export const pregnancySchema = z.object({
+  id: z.string().uuid(),
+  ...pregnancyFields,
+  deliveryMethodName: z.string().nullable(),
+  /** Hồ sơ thai kỳ đã tự ghi dòng này (#361); `null` = ghi tay. */
+  careEpisodeId: z.string().uuid().nullable(),
+});
 export type Pregnancy = z.infer<typeof pregnancySchema>;
 
 export const obgynHistorySchema = z.object({

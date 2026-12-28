@@ -60,7 +60,7 @@ export function PregnancyDialog({
     e.preventDefault();
     setShowErrors(true);
     if (Object.keys(found).length > 0) return;
-    onSave(pregnancyFromForm(values, draft ? { key: draft.key, id: draft.id } : { key: `new-${performance.now()}` }, deliveryOptions.find((o) => o.value === values.deliveryMethod)?.label ?? null));
+    onSave(pregnancyFromForm(values, draft ? { key: draft.key, id: draft.id, careEpisodeId: draft.careEpisodeId } : { key: `new-${performance.now()}`, careEpisodeId: null }, deliveryOptions.find((o) => o.value === values.deliveryMethod)?.label ?? null));
   }
 
   return (

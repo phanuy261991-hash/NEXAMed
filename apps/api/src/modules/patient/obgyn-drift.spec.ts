@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import * as shared from '@nexamed/shared';
 
 /**
- * `apps/web` chỉ import KIỂU từ `@nexamed/shared` nên khai lại nhãn, khoảng, phép tính và nét vẽ của gói Sản phụ khoa (#360). Test này nạp thẳng hai tệp thuần của web và so
+ * `apps/web` chỉ import KIỂU từ `@nexamed/shared` nên khai lại nhãn, khoảng, phép tính và nét vẽ của gói Sản phụ khoa (#360). Test này nạp thẳng ba tệp thuần của web và so
  * GIÁ TRỊ lẫn KẾT QUẢ hàm, nên sửa một bên mà quên bên kia thì đỏ.
  */
 const webFeature = (file: string) => import(/* @vite-ignore */ pathToFileURL(resolve(__dirname, '../../../../web/src/features', file)).href) as Promise<Record<string, unknown>>;
@@ -12,9 +12,11 @@ const webFeature = (file: string) => import(/* @vite-ignore */ pathToFileURL(res
 describe('gói Sản phụ khoa: web khớp shared', () => {
   let history: Record<string, unknown>;
   let exam: Record<string, unknown>;
+  let pregnancy: Record<string, unknown>;
   beforeAll(async () => {
     history = await webFeature('obgyn-history/obgyn-history-view.ts');
     exam = await webFeature('gynecological-exam/exam-view.ts');
+    pregnancy = await webFeature('care-episode/pregnancy-view.ts');
   });
 
   it('nhãn, khoảng, danh sách và nét vẽ', () => {
@@ -26,11 +28,49 @@ describe('gói Sản phụ khoa: web khớp shared', () => {
     }
   });
 
+  it('hồ sơ thai kỳ: nhãn, mốc và phép tính', () => {
+    for (const key of ['DATING_METHOD_LABELS', 'CHORIONICITY_LABELS', 'PREGNANCY_RISK_LEVEL_LABELS', 'PREGNANCY_RISK_FACTORS', 'PREGNANCY_RISK_FACTOR_LABELS', 'EPISODE_OUTCOME_LABELS', 'PREGNANCY_EPISODE_LIMITS', 'OVERDUE_DAYS', 'TERM_DAYS'] as const) {
+      expect(pregnancy[key], key).toEqual(shared[key]);
+    }
+    const web = pregnancy as unknown as Pick<typeof shared, 'datingDueDate' | 'gestationalDaysOn' | 'formatGestationalAge' | 'ultrasoundToleranceDays' | 'compareUltrasound' | 'defaultFetusNames' | 'isEpisodeBirth' | 'toPregnancyRecord'>;
+    for (const method of shared.DATING_METHODS)
+      for (const referenceOn of [null, '2024-02-29', '2026-08-25'])
+        for (const referenceDays of [null, 28, 75])
+          for (const embryoDay of [null, 3, 5]) {
+            const d = { method, referenceOn, referenceDays, embryoDay };
+            expect(web.datingDueDate(d)).toBe(shared.datingDueDate(d));
+          }
+    for (let days = 0; days <= 310; days++) {
+      expect(web.formatGestationalAge(days)).toBe(shared.formatGestationalAge(days));
+      expect(web.ultrasoundToleranceDays(days)).toBe(shared.ultrasoundToleranceDays(days));
+    }
+    expect(web.gestationalDaysOn('2027-06-09', '2026-12-28')).toBe(shared.gestationalDaysOn('2027-06-09', '2026-12-28'));
+    for (const method of shared.DATING_METHODS)
+      for (const dueDate of ['2027-06-01', '2027-06-08', '2027-06-09', '2027-07-20']) {
+        const args = [{ method, dueDate: '2027-06-01' }, { referenceOn: '2026-11-16', dueDate }] as const;
+        expect(web.compareUltrasound(...args)).toEqual(shared.compareUltrasound(...args));
+      }
+    for (const n of [1, 2, 5]) expect(web.defaultFetusNames(n)).toEqual(shared.defaultFetusNames(n));
+    const one = { weightGram: 3150, living: true };
+    for (const outcome of shared.EPISODE_OUTCOMES) {
+      expect(web.isEpisodeBirth(outcome)).toBe(shared.isEpisodeBirth(outcome));
+      for (const infants of [[one], [one, { weightGram: null, living: false }], [one, one]])
+        for (const names of [[], ['Bi', 'Bo']])
+          for (const days of [null, 3, 273]) {
+            const close = { outcome, closedOn: '2027-06-02', deliveryMethod: 'CESAREAN', abortionMethod: 'MEDICAL' as const, infants, closeNote: 'Băng huyết' };
+            expect(web.toPregnancyRecord(close, days, names)).toEqual(shared.toPregnancyRecord(close, days, names));
+          }
+    }
+  });
+
   it('PARA và câu tóm tắt từng lần mang thai', () => {
-    const base: shared.Pregnancy = { id: 'x', year: 2021, outcome: 'TERM', gestationalWeeks: 39, deliveryMethod: 'NORMAL', deliveryMethodName: 'Sinh thường', abortionMethod: null, infantCount: 2, infantWeightGram: 3100, livingCount: 1, note: 'Băng huyết', restricted: false };
+    const base: shared.Pregnancy = { id: 'x', year: 2021, outcome: 'TERM', gestationalWeeks: 39, deliveryMethod: 'NORMAL', deliveryMethodName: 'Sinh thường', abortionMethod: null, infantCount: 2, infantWeightGram: 3100, livingCount: 1, note: 'Băng huyết', restricted: false, careEpisodeId: null };
     const rows: shared.Pregnancy[] = [base, { ...base, livingCount: 0 }, { ...base, outcome: 'ABORTION', abortionMethod: 'MEDICAL', deliveryMethodName: null, infantCount: null, infantWeightGram: null, livingCount: null, note: null }, { ...base, outcome: 'ECTOPIC', gestationalWeeks: null, deliveryMethodName: null, infantCount: null, livingCount: null, infantWeightGram: null }];
     const web = history as unknown as Pick<typeof shared, 'computePara' | 'formatPara' | 'pregnancySummary' | 'cycleSummary'>;
     expect(web.formatPara(web.computePara(rows))).toBe(shared.formatPara(shared.computePara(rows)));
+    const manual = { term: 1, preterm: 0, abortion: 1, living: 1 };
+    const { resolvePara } = history as unknown as Pick<typeof shared, 'resolvePara'>;
+    for (const list of [[], rows, rows.map((r) => ({ ...r, careEpisodeId: 'e' })), [{ ...base, careEpisodeId: 'e' }, base]]) for (const m of [null, manual]) expect(resolvePara(list, m)).toEqual(shared.resolvePara(list, m));
     expect(rows.map(web.pregnancySummary)).toEqual(rows.map(shared.pregnancySummary));
     for (const c of [[28, 30, 5], [28, 28, null], [null, 30, 4], [null, null, 3], [null, null, null]] as const) {
       const cycle = { cycleMinDays: c[0], cycleMaxDays: c[1], periodDays: c[2] };

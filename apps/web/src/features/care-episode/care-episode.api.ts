@@ -5,7 +5,10 @@ import type {
   CloseCareEpisodeRequest,
   DetachCareEpisodeEncounterRequest,
   OpenCareEpisodeRequest,
+  RegisterInfantRequest,
   ReopenCareEpisodeRequest,
+  SavePregnancyRiskRequest,
+  UpdatePregnancyEpisodeRequest,
 } from '@nexamed/shared';
 import { getApiClient, unwrap } from '../../shared/api/client';
 
@@ -20,6 +23,19 @@ export async function listCareEpisodes(patientId: string): Promise<CareEpisodeLi
 
 export async function openCareEpisode(patientId: string, body: OpenCareEpisodeRequest): Promise<CareEpisodeListResponse> {
   return unwrap(await getApiClient().POST('/api/v1/patients/{patientId}/care-episodes', { params: { path: { patientId } }, body })) as CareEpisodeListResponse;
+}
+
+export async function updatePregnancyEpisode(patientId: string, id: string, body: UpdatePregnancyEpisodeRequest): Promise<CareEpisodeListResponse> {
+  return unwrap(await getApiClient().POST('/api/v1/patients/{patientId}/care-episodes/{id}/pregnancy', { params: { path: { patientId, id } }, body })) as CareEpisodeListResponse;
+}
+
+export async function savePregnancyRisk(patientId: string, id: string, body: SavePregnancyRiskRequest): Promise<CareEpisodeListResponse> {
+  return unwrap(await getApiClient().POST('/api/v1/patients/{patientId}/care-episodes/{id}/risk', { params: { path: { patientId, id } }, body })) as CareEpisodeListResponse;
+}
+
+/** Tạo hồ sơ bệnh nhân cho một bé của lần sinh. */
+export async function registerInfant(patientId: string, id: string, infantId: string, body: RegisterInfantRequest): Promise<CareEpisodeListResponse> {
+  return unwrap(await getApiClient().POST('/api/v1/patients/{patientId}/care-episodes/{id}/infants/{infantId}/patient', { params: { path: { patientId, id, infantId } }, body })) as CareEpisodeListResponse;
 }
 
 export async function closeCareEpisode(patientId: string, id: string, body: CloseCareEpisodeRequest): Promise<CareEpisodeListResponse> {

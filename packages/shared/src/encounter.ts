@@ -3,6 +3,7 @@ import { invoiceStatusSchema } from './billing';
 import { patientAllergenItemSchema, patientConditionItemSchema, patientFamilyHistoryItemSchema } from './patient';
 import { prescriptionKindSchema } from './business-code';
 import { encounterInsuranceBadgeSchema, encounterInsuranceSchema, insuranceCardChoiceSchema } from './insurance-card';
+import { pregnancyTagSchema } from './pregnancy-episode';
 import { prescriptionResponseSchema } from './prescription';
 import { specialtyIdSchema } from './specialty';
 
@@ -424,6 +425,8 @@ export const receptionListItemSchema = z.object({
   paraclinicalUnseenResultCount: z.number().int().nonnegative(),
   /** Nhãn BHYT gọn (S2-04, #243) — `null` khi công tắc "Áp dụng BHYT" tắt (web không hiện gì). Không chứa số thẻ. */
   insurance: encounterInsuranceBadgeSchema.nullable(),
+  /** Tuổi thai và mức nguy cơ (#361); `null` khi người bệnh không có hồ sơ thai kỳ đang mở. */
+  pregnancy: pregnancyTagSchema.nullable(),
   version: z.number().int(),
 });
 export type ReceptionListItem = z.infer<typeof receptionListItemSchema>;

@@ -13333,6 +13333,35 @@
                                   "benefitRate"
                                 ]
                               },
+                              "pregnancy": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "gestationalDays": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ]
+                                  },
+                                  "overdue": {
+                                    "type": "boolean"
+                                  },
+                                  "fetusCount": {
+                                    "type": "integer"
+                                  },
+                                  "highRisk": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "gestationalDays",
+                                  "overdue",
+                                  "fetusCount",
+                                  "highRisk"
+                                ]
+                              },
                               "version": {
                                 "type": "integer"
                               }
@@ -13359,6 +13388,7 @@
                               "paraclinicalPendingCount",
                               "paraclinicalUnseenResultCount",
                               "insurance",
+                              "pregnancy",
                               "version"
                             ]
                           }
@@ -19109,6 +19139,27 @@
                             "facilityName",
                             "benefitRate"
                           ]
+                        },
+                        "pregnancy": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "gestationalDays": {
+                              "type": "integer"
+                            },
+                            "dueDate": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "gestationalDays",
+                            "dueDate"
+                          ]
                         }
                       },
                       "required": [
@@ -19119,7 +19170,8 @@
                         "weightGram",
                         "ageMonths",
                         "guardian",
-                        "insurance"
+                        "insurance",
+                        "pregnancy"
                       ]
                     },
                     "meta": {
@@ -90528,10 +90580,40 @@
                               "PREGNANCY"
                             ]
                           }
+                        },
+                        "pregnancy": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "gestationalDays": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "overdue": {
+                              "type": "boolean"
+                            },
+                            "fetusCount": {
+                              "type": "integer"
+                            },
+                            "highRisk": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "gestationalDays",
+                            "overdue",
+                            "fetusCount",
+                            "highRisk"
+                          ]
                         }
                       },
                       "required": [
-                        "openKinds"
+                        "openKinds",
+                        "pregnancy"
                       ]
                     },
                     "meta": {
@@ -90733,6 +90815,302 @@
                               "completedCount": {
                                 "type": "integer"
                               },
+                              "dueDate": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "datingMethod": {
+                                "type": "string",
+                                "enum": [
+                                  "LMP",
+                                  "ULTRASOUND",
+                                  "IUI",
+                                  "EMBRYO_TRANSFER",
+                                  "UNKNOWN"
+                                ]
+                              },
+                              "datingReferenceOn": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "datings": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "datedOn": {
+                                      "type": "string"
+                                    },
+                                    "dueDate": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "method": {
+                                      "type": "string",
+                                      "enum": [
+                                        "LMP",
+                                        "ULTRASOUND",
+                                        "IUI",
+                                        "EMBRYO_TRANSFER",
+                                        "UNKNOWN"
+                                      ]
+                                    },
+                                    "referenceOn": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "referenceDays": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
+                                    },
+                                    "embryoDay": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
+                                    },
+                                    "reason": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "byName": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "datedOn",
+                                    "dueDate",
+                                    "method",
+                                    "referenceOn",
+                                    "referenceDays",
+                                    "embryoDay",
+                                    "reason",
+                                    "byName"
+                                  ]
+                                }
+                              },
+                              "fetusCount": {
+                                "type": "integer"
+                              },
+                              "fetusNames": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "chorionicity": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "DCDA",
+                                  "MCDA",
+                                  "MCMA",
+                                  "OTHER",
+                                  null
+                                ]
+                              },
+                              "riskLevel": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "NORMAL",
+                                  "HIGH",
+                                  null
+                                ]
+                              },
+                              "riskFactors": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "AGE_35",
+                                    "PRIOR_CESAREAN",
+                                    "HYPERTENSION",
+                                    "DIABETES",
+                                    "HEART_DISEASE",
+                                    "THYROID_DISEASE",
+                                    "RH_NEGATIVE",
+                                    "MULTIPLE",
+                                    "RECURRENT_MISCARRIAGE",
+                                    "PRIOR_PRETERM",
+                                    "PRIOR_STILLBIRTH",
+                                    "LOW_PLACENTA"
+                                  ]
+                                }
+                              },
+                              "riskOther": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "foundRisks": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "code": {
+                                      "type": "string",
+                                      "enum": [
+                                        "AGE_35",
+                                        "PRIOR_CESAREAN",
+                                        "HYPERTENSION",
+                                        "DIABETES",
+                                        "HEART_DISEASE",
+                                        "THYROID_DISEASE",
+                                        "RH_NEGATIVE",
+                                        "MULTIPLE",
+                                        "RECURRENT_MISCARRIAGE",
+                                        "PRIOR_PRETERM",
+                                        "PRIOR_STILLBIRTH",
+                                        "LOW_PLACENTA"
+                                      ]
+                                    },
+                                    "detail": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "code",
+                                    "detail"
+                                  ]
+                                }
+                              },
+                              "outcome": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "TERM",
+                                  "PRETERM",
+                                  "MISCARRIAGE",
+                                  "ABORTION",
+                                  "ECTOPIC",
+                                  "TRANSFERRED",
+                                  "LOST",
+                                  null
+                                ]
+                              },
+                              "outcomeHidden": {
+                                "type": "boolean"
+                              },
+                              "deliveryMethod": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "deliveryMethodName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "birthPlace": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "abortionMethod": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "MEDICAL",
+                                  "SURGICAL",
+                                  null
+                                ]
+                              },
+                              "transferTo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "infants": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "label": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "weightGram": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
+                                    },
+                                    "living": {
+                                      "type": "boolean"
+                                    },
+                                    "patient": {
+                                      "type": [
+                                        "object",
+                                        "null"
+                                      ],
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "format": "uuid"
+                                        },
+                                        "patientCode": {
+                                          "type": "string"
+                                        },
+                                        "fullName": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "patientCode",
+                                        "fullName"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "label",
+                                    "weightGram",
+                                    "living",
+                                    "patient"
+                                  ]
+                                }
+                              },
                               "version": {
                                 "type": "integer"
                               }
@@ -90749,6 +91127,25 @@
                               "reopenReason",
                               "encounterCount",
                               "completedCount",
+                              "dueDate",
+                              "datingMethod",
+                              "datingReferenceOn",
+                              "datings",
+                              "fetusCount",
+                              "fetusNames",
+                              "chorionicity",
+                              "riskLevel",
+                              "riskFactors",
+                              "riskOther",
+                              "foundRisks",
+                              "outcome",
+                              "outcomeHidden",
+                              "deliveryMethod",
+                              "deliveryMethodName",
+                              "birthPlace",
+                              "abortionMethod",
+                              "transferTo",
+                              "infants",
                               "version"
                             ]
                           }
@@ -90915,6 +91312,66 @@
                   "encounterId": {
                     "type": "string",
                     "format": "uuid"
+                  },
+                  "dating": {
+                    "type": "object",
+                    "properties": {
+                      "method": {
+                        "type": "string",
+                        "enum": [
+                          "LMP",
+                          "ULTRASOUND",
+                          "IUI",
+                          "EMBRYO_TRANSFER",
+                          "UNKNOWN"
+                        ]
+                      },
+                      "referenceOn": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "date"
+                      },
+                      "referenceDays": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "minimum": 28,
+                        "maximum": 294
+                      },
+                      "embryoDay": {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "enum": [
+                              3
+                            ]
+                          },
+                          {
+                            "type": "number",
+                            "enum": [
+                              5
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "method",
+                      "referenceOn",
+                      "referenceDays",
+                      "embryoDay"
+                    ]
+                  },
+                  "fetusCount": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5
                   }
                 },
                 "required": [
@@ -90994,6 +91451,302 @@
                               "completedCount": {
                                 "type": "integer"
                               },
+                              "dueDate": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "datingMethod": {
+                                "type": "string",
+                                "enum": [
+                                  "LMP",
+                                  "ULTRASOUND",
+                                  "IUI",
+                                  "EMBRYO_TRANSFER",
+                                  "UNKNOWN"
+                                ]
+                              },
+                              "datingReferenceOn": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "datings": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "datedOn": {
+                                      "type": "string"
+                                    },
+                                    "dueDate": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "method": {
+                                      "type": "string",
+                                      "enum": [
+                                        "LMP",
+                                        "ULTRASOUND",
+                                        "IUI",
+                                        "EMBRYO_TRANSFER",
+                                        "UNKNOWN"
+                                      ]
+                                    },
+                                    "referenceOn": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "referenceDays": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
+                                    },
+                                    "embryoDay": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
+                                    },
+                                    "reason": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "byName": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "datedOn",
+                                    "dueDate",
+                                    "method",
+                                    "referenceOn",
+                                    "referenceDays",
+                                    "embryoDay",
+                                    "reason",
+                                    "byName"
+                                  ]
+                                }
+                              },
+                              "fetusCount": {
+                                "type": "integer"
+                              },
+                              "fetusNames": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "chorionicity": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "DCDA",
+                                  "MCDA",
+                                  "MCMA",
+                                  "OTHER",
+                                  null
+                                ]
+                              },
+                              "riskLevel": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "NORMAL",
+                                  "HIGH",
+                                  null
+                                ]
+                              },
+                              "riskFactors": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "AGE_35",
+                                    "PRIOR_CESAREAN",
+                                    "HYPERTENSION",
+                                    "DIABETES",
+                                    "HEART_DISEASE",
+                                    "THYROID_DISEASE",
+                                    "RH_NEGATIVE",
+                                    "MULTIPLE",
+                                    "RECURRENT_MISCARRIAGE",
+                                    "PRIOR_PRETERM",
+                                    "PRIOR_STILLBIRTH",
+                                    "LOW_PLACENTA"
+                                  ]
+                                }
+                              },
+                              "riskOther": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "foundRisks": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "code": {
+                                      "type": "string",
+                                      "enum": [
+                                        "AGE_35",
+                                        "PRIOR_CESAREAN",
+                                        "HYPERTENSION",
+                                        "DIABETES",
+                                        "HEART_DISEASE",
+                                        "THYROID_DISEASE",
+                                        "RH_NEGATIVE",
+                                        "MULTIPLE",
+                                        "RECURRENT_MISCARRIAGE",
+                                        "PRIOR_PRETERM",
+                                        "PRIOR_STILLBIRTH",
+                                        "LOW_PLACENTA"
+                                      ]
+                                    },
+                                    "detail": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "code",
+                                    "detail"
+                                  ]
+                                }
+                              },
+                              "outcome": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "TERM",
+                                  "PRETERM",
+                                  "MISCARRIAGE",
+                                  "ABORTION",
+                                  "ECTOPIC",
+                                  "TRANSFERRED",
+                                  "LOST",
+                                  null
+                                ]
+                              },
+                              "outcomeHidden": {
+                                "type": "boolean"
+                              },
+                              "deliveryMethod": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "deliveryMethodName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "birthPlace": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "abortionMethod": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "MEDICAL",
+                                  "SURGICAL",
+                                  null
+                                ]
+                              },
+                              "transferTo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "infants": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "label": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "weightGram": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
+                                    },
+                                    "living": {
+                                      "type": "boolean"
+                                    },
+                                    "patient": {
+                                      "type": [
+                                        "object",
+                                        "null"
+                                      ],
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "format": "uuid"
+                                        },
+                                        "patientCode": {
+                                          "type": "string"
+                                        },
+                                        "fullName": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "patientCode",
+                                        "fullName"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "label",
+                                    "weightGram",
+                                    "living",
+                                    "patient"
+                                  ]
+                                }
+                              },
                               "version": {
                                 "type": "integer"
                               }
@@ -91010,6 +91763,25 @@
                               "reopenReason",
                               "encounterCount",
                               "completedCount",
+                              "dueDate",
+                              "datingMethod",
+                              "datingReferenceOn",
+                              "datings",
+                              "fetusCount",
+                              "fetusNames",
+                              "chorionicity",
+                              "riskLevel",
+                              "riskFactors",
+                              "riskOther",
+                              "foundRisks",
+                              "outcome",
+                              "outcomeHidden",
+                              "deliveryMethod",
+                              "deliveryMethodName",
+                              "birthPlace",
+                              "abortionMethod",
+                              "transferTo",
+                              "infants",
                               "version"
                             ]
                           }
@@ -91190,6 +91962,2102 @@
         }
       }
     },
+    "/api/v1/patients/{patientId}/care-episodes/{id}/pregnancy": {
+      "post": {
+        "tags": [
+          "patient"
+        ],
+        "summary": "Cập nhật thai kỳ (#361): ngày dự sinh, số thai, ghi chú — đổi ngày dự sinh đã có thì bắt buộc lý do",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "patientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "dating": {
+                    "type": "object",
+                    "properties": {
+                      "method": {
+                        "type": "string",
+                        "enum": [
+                          "LMP",
+                          "ULTRASOUND",
+                          "IUI",
+                          "EMBRYO_TRANSFER",
+                          "UNKNOWN"
+                        ]
+                      },
+                      "referenceOn": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "date"
+                      },
+                      "referenceDays": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "minimum": 28,
+                        "maximum": 294
+                      },
+                      "embryoDay": {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "enum": [
+                              3
+                            ]
+                          },
+                          {
+                            "type": "number",
+                            "enum": [
+                              5
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "method",
+                      "referenceOn",
+                      "referenceDays",
+                      "embryoDay"
+                    ]
+                  },
+                  "datingReason": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 500
+                  },
+                  "fetusCount": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5
+                  },
+                  "fetusNames": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 30
+                    },
+                    "maxItems": 5
+                  },
+                  "chorionicity": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "DCDA",
+                      "MCDA",
+                      "MCMA",
+                      "OTHER",
+                      null
+                    ]
+                  },
+                  "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 500
+                  },
+                  "riskLevel": {
+                    "type": "string",
+                    "enum": [
+                      "NORMAL",
+                      "HIGH"
+                    ]
+                  },
+                  "version": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "fetusCount",
+                  "fetusNames",
+                  "chorionicity",
+                  "note",
+                  "version"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Danh sách hồ sơ sau khi lưu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "PREGNANCY"
+                                ]
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "openedOn": {
+                                "type": "string"
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "closedOn": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "closedByName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "closeNote": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "reopenReason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "encounterCount": {
+                                "type": "integer"
+                              },
+                              "completedCount": {
+                                "type": "integer"
+                              },
+                              "dueDate": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "datingMethod": {
+                                "type": "string",
+                                "enum": [
+                                  "LMP",
+                                  "ULTRASOUND",
+                                  "IUI",
+                                  "EMBRYO_TRANSFER",
+                                  "UNKNOWN"
+                                ]
+                              },
+                              "datingReferenceOn": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "datings": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "datedOn": {
+                                      "type": "string"
+                                    },
+                                    "dueDate": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "method": {
+                                      "type": "string",
+                                      "enum": [
+                                        "LMP",
+                                        "ULTRASOUND",
+                                        "IUI",
+                                        "EMBRYO_TRANSFER",
+                                        "UNKNOWN"
+                                      ]
+                                    },
+                                    "referenceOn": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "referenceDays": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
+                                    },
+                                    "embryoDay": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
+                                    },
+                                    "reason": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "byName": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "datedOn",
+                                    "dueDate",
+                                    "method",
+                                    "referenceOn",
+                                    "referenceDays",
+                                    "embryoDay",
+                                    "reason",
+                                    "byName"
+                                  ]
+                                }
+                              },
+                              "fetusCount": {
+                                "type": "integer"
+                              },
+                              "fetusNames": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "chorionicity": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "DCDA",
+                                  "MCDA",
+                                  "MCMA",
+                                  "OTHER",
+                                  null
+                                ]
+                              },
+                              "riskLevel": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "NORMAL",
+                                  "HIGH",
+                                  null
+                                ]
+                              },
+                              "riskFactors": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "AGE_35",
+                                    "PRIOR_CESAREAN",
+                                    "HYPERTENSION",
+                                    "DIABETES",
+                                    "HEART_DISEASE",
+                                    "THYROID_DISEASE",
+                                    "RH_NEGATIVE",
+                                    "MULTIPLE",
+                                    "RECURRENT_MISCARRIAGE",
+                                    "PRIOR_PRETERM",
+                                    "PRIOR_STILLBIRTH",
+                                    "LOW_PLACENTA"
+                                  ]
+                                }
+                              },
+                              "riskOther": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "foundRisks": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "code": {
+                                      "type": "string",
+                                      "enum": [
+                                        "AGE_35",
+                                        "PRIOR_CESAREAN",
+                                        "HYPERTENSION",
+                                        "DIABETES",
+                                        "HEART_DISEASE",
+                                        "THYROID_DISEASE",
+                                        "RH_NEGATIVE",
+                                        "MULTIPLE",
+                                        "RECURRENT_MISCARRIAGE",
+                                        "PRIOR_PRETERM",
+                                        "PRIOR_STILLBIRTH",
+                                        "LOW_PLACENTA"
+                                      ]
+                                    },
+                                    "detail": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "code",
+                                    "detail"
+                                  ]
+                                }
+                              },
+                              "outcome": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "TERM",
+                                  "PRETERM",
+                                  "MISCARRIAGE",
+                                  "ABORTION",
+                                  "ECTOPIC",
+                                  "TRANSFERRED",
+                                  "LOST",
+                                  null
+                                ]
+                              },
+                              "outcomeHidden": {
+                                "type": "boolean"
+                              },
+                              "deliveryMethod": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "deliveryMethodName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "birthPlace": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "abortionMethod": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "MEDICAL",
+                                  "SURGICAL",
+                                  null
+                                ]
+                              },
+                              "transferTo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "infants": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "label": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "weightGram": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
+                                    },
+                                    "living": {
+                                      "type": "boolean"
+                                    },
+                                    "patient": {
+                                      "type": [
+                                        "object",
+                                        "null"
+                                      ],
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "format": "uuid"
+                                        },
+                                        "patientCode": {
+                                          "type": "string"
+                                        },
+                                        "fullName": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "patientCode",
+                                        "fullName"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "label",
+                                    "weightGram",
+                                    "living",
+                                    "patient"
+                                  ]
+                                }
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "kind",
+                              "title",
+                              "openedOn",
+                              "note",
+                              "closedOn",
+                              "closedByName",
+                              "closeNote",
+                              "reopenReason",
+                              "encounterCount",
+                              "completedCount",
+                              "dueDate",
+                              "datingMethod",
+                              "datingReferenceOn",
+                              "datings",
+                              "fetusCount",
+                              "fetusNames",
+                              "chorionicity",
+                              "riskLevel",
+                              "riskFactors",
+                              "riskOther",
+                              "foundRisks",
+                              "outcome",
+                              "outcomeHidden",
+                              "deliveryMethod",
+                              "deliveryMethodName",
+                              "birthPlace",
+                              "abortionMethod",
+                              "transferTo",
+                              "infants",
+                              "version"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ (CARE_EPISODE_INVALID)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền care_episode.manage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy bệnh nhân, hồ sơ hoặc bé (không tồn tại, thuộc công ty khác)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Hồ sơ đã đóng (CARE_EPISODE_CLOSED) hoặc người khác vừa sửa (CONCURRENT_MODIFICATION)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patients/{patientId}/care-episodes/{id}/risk": {
+      "post": {
+        "tags": [
+          "patient"
+        ],
+        "summary": "Yếu tố nguy cơ và mức nguy cơ của thai kỳ (#361)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "patientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "riskFactors": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "AGE_35",
+                        "PRIOR_CESAREAN",
+                        "HYPERTENSION",
+                        "DIABETES",
+                        "HEART_DISEASE",
+                        "THYROID_DISEASE",
+                        "RH_NEGATIVE",
+                        "MULTIPLE",
+                        "RECURRENT_MISCARRIAGE",
+                        "PRIOR_PRETERM",
+                        "PRIOR_STILLBIRTH",
+                        "LOW_PLACENTA"
+                      ]
+                    },
+                    "maxItems": 12
+                  },
+                  "riskOther": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 500
+                  },
+                  "riskLevel": {
+                    "type": "string",
+                    "enum": [
+                      "NORMAL",
+                      "HIGH"
+                    ]
+                  },
+                  "version": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "riskFactors",
+                  "riskOther",
+                  "riskLevel",
+                  "version"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Danh sách hồ sơ sau khi lưu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "PREGNANCY"
+                                ]
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "openedOn": {
+                                "type": "string"
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "closedOn": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "closedByName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "closeNote": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "reopenReason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "encounterCount": {
+                                "type": "integer"
+                              },
+                              "completedCount": {
+                                "type": "integer"
+                              },
+                              "dueDate": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "datingMethod": {
+                                "type": "string",
+                                "enum": [
+                                  "LMP",
+                                  "ULTRASOUND",
+                                  "IUI",
+                                  "EMBRYO_TRANSFER",
+                                  "UNKNOWN"
+                                ]
+                              },
+                              "datingReferenceOn": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "datings": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "datedOn": {
+                                      "type": "string"
+                                    },
+                                    "dueDate": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "method": {
+                                      "type": "string",
+                                      "enum": [
+                                        "LMP",
+                                        "ULTRASOUND",
+                                        "IUI",
+                                        "EMBRYO_TRANSFER",
+                                        "UNKNOWN"
+                                      ]
+                                    },
+                                    "referenceOn": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "referenceDays": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
+                                    },
+                                    "embryoDay": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
+                                    },
+                                    "reason": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "byName": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "datedOn",
+                                    "dueDate",
+                                    "method",
+                                    "referenceOn",
+                                    "referenceDays",
+                                    "embryoDay",
+                                    "reason",
+                                    "byName"
+                                  ]
+                                }
+                              },
+                              "fetusCount": {
+                                "type": "integer"
+                              },
+                              "fetusNames": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "chorionicity": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "DCDA",
+                                  "MCDA",
+                                  "MCMA",
+                                  "OTHER",
+                                  null
+                                ]
+                              },
+                              "riskLevel": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "NORMAL",
+                                  "HIGH",
+                                  null
+                                ]
+                              },
+                              "riskFactors": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "AGE_35",
+                                    "PRIOR_CESAREAN",
+                                    "HYPERTENSION",
+                                    "DIABETES",
+                                    "HEART_DISEASE",
+                                    "THYROID_DISEASE",
+                                    "RH_NEGATIVE",
+                                    "MULTIPLE",
+                                    "RECURRENT_MISCARRIAGE",
+                                    "PRIOR_PRETERM",
+                                    "PRIOR_STILLBIRTH",
+                                    "LOW_PLACENTA"
+                                  ]
+                                }
+                              },
+                              "riskOther": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "foundRisks": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "code": {
+                                      "type": "string",
+                                      "enum": [
+                                        "AGE_35",
+                                        "PRIOR_CESAREAN",
+                                        "HYPERTENSION",
+                                        "DIABETES",
+                                        "HEART_DISEASE",
+                                        "THYROID_DISEASE",
+                                        "RH_NEGATIVE",
+                                        "MULTIPLE",
+                                        "RECURRENT_MISCARRIAGE",
+                                        "PRIOR_PRETERM",
+                                        "PRIOR_STILLBIRTH",
+                                        "LOW_PLACENTA"
+                                      ]
+                                    },
+                                    "detail": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "code",
+                                    "detail"
+                                  ]
+                                }
+                              },
+                              "outcome": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "TERM",
+                                  "PRETERM",
+                                  "MISCARRIAGE",
+                                  "ABORTION",
+                                  "ECTOPIC",
+                                  "TRANSFERRED",
+                                  "LOST",
+                                  null
+                                ]
+                              },
+                              "outcomeHidden": {
+                                "type": "boolean"
+                              },
+                              "deliveryMethod": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "deliveryMethodName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "birthPlace": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "abortionMethod": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "MEDICAL",
+                                  "SURGICAL",
+                                  null
+                                ]
+                              },
+                              "transferTo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "infants": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "label": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "weightGram": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
+                                    },
+                                    "living": {
+                                      "type": "boolean"
+                                    },
+                                    "patient": {
+                                      "type": [
+                                        "object",
+                                        "null"
+                                      ],
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "format": "uuid"
+                                        },
+                                        "patientCode": {
+                                          "type": "string"
+                                        },
+                                        "fullName": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "patientCode",
+                                        "fullName"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "label",
+                                    "weightGram",
+                                    "living",
+                                    "patient"
+                                  ]
+                                }
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "kind",
+                              "title",
+                              "openedOn",
+                              "note",
+                              "closedOn",
+                              "closedByName",
+                              "closeNote",
+                              "reopenReason",
+                              "encounterCount",
+                              "completedCount",
+                              "dueDate",
+                              "datingMethod",
+                              "datingReferenceOn",
+                              "datings",
+                              "fetusCount",
+                              "fetusNames",
+                              "chorionicity",
+                              "riskLevel",
+                              "riskFactors",
+                              "riskOther",
+                              "foundRisks",
+                              "outcome",
+                              "outcomeHidden",
+                              "deliveryMethod",
+                              "deliveryMethodName",
+                              "birthPlace",
+                              "abortionMethod",
+                              "transferTo",
+                              "infants",
+                              "version"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ (CARE_EPISODE_INVALID)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền care_episode.manage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy bệnh nhân, hồ sơ hoặc bé (không tồn tại, thuộc công ty khác)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Hồ sơ đã đóng (CARE_EPISODE_CLOSED) hoặc người khác vừa sửa (CONCURRENT_MODIFICATION)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patients/{patientId}/care-episodes/{id}/infants/{infantId}/patient": {
+      "post": {
+        "tags": [
+          "patient"
+        ],
+        "summary": "Tạo hồ sơ bệnh nhân cho một bé của lần sinh (#361); chi nhánh có loại Nhi thì ghi luôn tiền sử sinh",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "patientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "infantId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "gender": {
+                    "type": "string",
+                    "enum": [
+                      "male",
+                      "female",
+                      "other"
+                    ]
+                  },
+                  "dob": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "guardianName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "guardianRelationship": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 50
+                  },
+                  "phone": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 15
+                  },
+                  "gestationalAgeWeeks": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 20,
+                    "maximum": 45
+                  },
+                  "deliveryMethod": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "birthWeightGram": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 300,
+                    "maximum": 8000
+                  }
+                },
+                "required": [
+                  "fullName",
+                  "gender",
+                  "dob",
+                  "guardianName",
+                  "guardianRelationship",
+                  "phone",
+                  "gestationalAgeWeeks",
+                  "deliveryMethod",
+                  "birthWeightGram"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Danh sách hồ sơ sau khi lưu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "PREGNANCY"
+                                ]
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "openedOn": {
+                                "type": "string"
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "closedOn": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "closedByName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "closeNote": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "reopenReason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "encounterCount": {
+                                "type": "integer"
+                              },
+                              "completedCount": {
+                                "type": "integer"
+                              },
+                              "dueDate": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "datingMethod": {
+                                "type": "string",
+                                "enum": [
+                                  "LMP",
+                                  "ULTRASOUND",
+                                  "IUI",
+                                  "EMBRYO_TRANSFER",
+                                  "UNKNOWN"
+                                ]
+                              },
+                              "datingReferenceOn": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "datings": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "datedOn": {
+                                      "type": "string"
+                                    },
+                                    "dueDate": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "method": {
+                                      "type": "string",
+                                      "enum": [
+                                        "LMP",
+                                        "ULTRASOUND",
+                                        "IUI",
+                                        "EMBRYO_TRANSFER",
+                                        "UNKNOWN"
+                                      ]
+                                    },
+                                    "referenceOn": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "referenceDays": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
+                                    },
+                                    "embryoDay": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
+                                    },
+                                    "reason": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "byName": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "datedOn",
+                                    "dueDate",
+                                    "method",
+                                    "referenceOn",
+                                    "referenceDays",
+                                    "embryoDay",
+                                    "reason",
+                                    "byName"
+                                  ]
+                                }
+                              },
+                              "fetusCount": {
+                                "type": "integer"
+                              },
+                              "fetusNames": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "chorionicity": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "DCDA",
+                                  "MCDA",
+                                  "MCMA",
+                                  "OTHER",
+                                  null
+                                ]
+                              },
+                              "riskLevel": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "NORMAL",
+                                  "HIGH",
+                                  null
+                                ]
+                              },
+                              "riskFactors": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "AGE_35",
+                                    "PRIOR_CESAREAN",
+                                    "HYPERTENSION",
+                                    "DIABETES",
+                                    "HEART_DISEASE",
+                                    "THYROID_DISEASE",
+                                    "RH_NEGATIVE",
+                                    "MULTIPLE",
+                                    "RECURRENT_MISCARRIAGE",
+                                    "PRIOR_PRETERM",
+                                    "PRIOR_STILLBIRTH",
+                                    "LOW_PLACENTA"
+                                  ]
+                                }
+                              },
+                              "riskOther": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "foundRisks": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "code": {
+                                      "type": "string",
+                                      "enum": [
+                                        "AGE_35",
+                                        "PRIOR_CESAREAN",
+                                        "HYPERTENSION",
+                                        "DIABETES",
+                                        "HEART_DISEASE",
+                                        "THYROID_DISEASE",
+                                        "RH_NEGATIVE",
+                                        "MULTIPLE",
+                                        "RECURRENT_MISCARRIAGE",
+                                        "PRIOR_PRETERM",
+                                        "PRIOR_STILLBIRTH",
+                                        "LOW_PLACENTA"
+                                      ]
+                                    },
+                                    "detail": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "code",
+                                    "detail"
+                                  ]
+                                }
+                              },
+                              "outcome": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "TERM",
+                                  "PRETERM",
+                                  "MISCARRIAGE",
+                                  "ABORTION",
+                                  "ECTOPIC",
+                                  "TRANSFERRED",
+                                  "LOST",
+                                  null
+                                ]
+                              },
+                              "outcomeHidden": {
+                                "type": "boolean"
+                              },
+                              "deliveryMethod": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "deliveryMethodName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "birthPlace": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "abortionMethod": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "MEDICAL",
+                                  "SURGICAL",
+                                  null
+                                ]
+                              },
+                              "transferTo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "infants": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "label": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "weightGram": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
+                                    },
+                                    "living": {
+                                      "type": "boolean"
+                                    },
+                                    "patient": {
+                                      "type": [
+                                        "object",
+                                        "null"
+                                      ],
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "format": "uuid"
+                                        },
+                                        "patientCode": {
+                                          "type": "string"
+                                        },
+                                        "fullName": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "patientCode",
+                                        "fullName"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "label",
+                                    "weightGram",
+                                    "living",
+                                    "patient"
+                                  ]
+                                }
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "kind",
+                              "title",
+                              "openedOn",
+                              "note",
+                              "closedOn",
+                              "closedByName",
+                              "closeNote",
+                              "reopenReason",
+                              "encounterCount",
+                              "completedCount",
+                              "dueDate",
+                              "datingMethod",
+                              "datingReferenceOn",
+                              "datings",
+                              "fetusCount",
+                              "fetusNames",
+                              "chorionicity",
+                              "riskLevel",
+                              "riskFactors",
+                              "riskOther",
+                              "foundRisks",
+                              "outcome",
+                              "outcomeHidden",
+                              "deliveryMethod",
+                              "deliveryMethodName",
+                              "birthPlace",
+                              "abortionMethod",
+                              "transferTo",
+                              "infants",
+                              "version"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ (CARE_EPISODE_INVALID)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền care_episode.manage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy bệnh nhân, hồ sơ hoặc bé (không tồn tại, thuộc công ty khác)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Bé đã có hồ sơ hoặc người khác vừa sửa (CONCURRENT_MODIFICATION)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/patients/{patientId}/care-episodes/{id}/close": {
       "post": {
         "tags": [
@@ -91227,12 +94095,84 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "outcome": {
+                    "type": "string",
+                    "enum": [
+                      "TERM",
+                      "PRETERM",
+                      "MISCARRIAGE",
+                      "ABORTION",
+                      "ECTOPIC",
+                      "TRANSFERRED",
+                      "LOST"
+                    ]
+                  },
                   "closedOn": {
                     "type": "string",
                     "format": "date"
                   },
+                  "deliveryMethod": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "birthPlace": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 200
+                  },
+                  "infants": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "weightGram": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 200,
+                          "maximum": 8000
+                        },
+                        "living": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "weightGram",
+                        "living"
+                      ]
+                    },
+                    "maxItems": 5
+                  },
+                  "abortionMethod": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "MEDICAL",
+                      "SURGICAL",
+                      null
+                    ]
+                  },
+                  "transferTo": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 200
+                  },
                   "closeNote": {
-                    "type": "string",
+                    "type": [
+                      "string",
+                      "null"
+                    ],
                     "maxLength": 500
                   },
                   "version": {
@@ -91240,6 +94180,7 @@
                   }
                 },
                 "required": [
+                  "outcome",
                   "closedOn",
                   "version"
                 ]
@@ -91315,6 +94256,302 @@
                               "completedCount": {
                                 "type": "integer"
                               },
+                              "dueDate": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "datingMethod": {
+                                "type": "string",
+                                "enum": [
+                                  "LMP",
+                                  "ULTRASOUND",
+                                  "IUI",
+                                  "EMBRYO_TRANSFER",
+                                  "UNKNOWN"
+                                ]
+                              },
+                              "datingReferenceOn": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "datings": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "datedOn": {
+                                      "type": "string"
+                                    },
+                                    "dueDate": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "method": {
+                                      "type": "string",
+                                      "enum": [
+                                        "LMP",
+                                        "ULTRASOUND",
+                                        "IUI",
+                                        "EMBRYO_TRANSFER",
+                                        "UNKNOWN"
+                                      ]
+                                    },
+                                    "referenceOn": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "referenceDays": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
+                                    },
+                                    "embryoDay": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
+                                    },
+                                    "reason": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "byName": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "datedOn",
+                                    "dueDate",
+                                    "method",
+                                    "referenceOn",
+                                    "referenceDays",
+                                    "embryoDay",
+                                    "reason",
+                                    "byName"
+                                  ]
+                                }
+                              },
+                              "fetusCount": {
+                                "type": "integer"
+                              },
+                              "fetusNames": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "chorionicity": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "DCDA",
+                                  "MCDA",
+                                  "MCMA",
+                                  "OTHER",
+                                  null
+                                ]
+                              },
+                              "riskLevel": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "NORMAL",
+                                  "HIGH",
+                                  null
+                                ]
+                              },
+                              "riskFactors": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "AGE_35",
+                                    "PRIOR_CESAREAN",
+                                    "HYPERTENSION",
+                                    "DIABETES",
+                                    "HEART_DISEASE",
+                                    "THYROID_DISEASE",
+                                    "RH_NEGATIVE",
+                                    "MULTIPLE",
+                                    "RECURRENT_MISCARRIAGE",
+                                    "PRIOR_PRETERM",
+                                    "PRIOR_STILLBIRTH",
+                                    "LOW_PLACENTA"
+                                  ]
+                                }
+                              },
+                              "riskOther": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "foundRisks": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "code": {
+                                      "type": "string",
+                                      "enum": [
+                                        "AGE_35",
+                                        "PRIOR_CESAREAN",
+                                        "HYPERTENSION",
+                                        "DIABETES",
+                                        "HEART_DISEASE",
+                                        "THYROID_DISEASE",
+                                        "RH_NEGATIVE",
+                                        "MULTIPLE",
+                                        "RECURRENT_MISCARRIAGE",
+                                        "PRIOR_PRETERM",
+                                        "PRIOR_STILLBIRTH",
+                                        "LOW_PLACENTA"
+                                      ]
+                                    },
+                                    "detail": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "code",
+                                    "detail"
+                                  ]
+                                }
+                              },
+                              "outcome": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "TERM",
+                                  "PRETERM",
+                                  "MISCARRIAGE",
+                                  "ABORTION",
+                                  "ECTOPIC",
+                                  "TRANSFERRED",
+                                  "LOST",
+                                  null
+                                ]
+                              },
+                              "outcomeHidden": {
+                                "type": "boolean"
+                              },
+                              "deliveryMethod": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "deliveryMethodName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "birthPlace": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "abortionMethod": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "MEDICAL",
+                                  "SURGICAL",
+                                  null
+                                ]
+                              },
+                              "transferTo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "infants": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "label": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "weightGram": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
+                                    },
+                                    "living": {
+                                      "type": "boolean"
+                                    },
+                                    "patient": {
+                                      "type": [
+                                        "object",
+                                        "null"
+                                      ],
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "format": "uuid"
+                                        },
+                                        "patientCode": {
+                                          "type": "string"
+                                        },
+                                        "fullName": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "patientCode",
+                                        "fullName"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "label",
+                                    "weightGram",
+                                    "living",
+                                    "patient"
+                                  ]
+                                }
+                              },
                               "version": {
                                 "type": "integer"
                               }
@@ -91331,6 +94568,25 @@
                               "reopenReason",
                               "encounterCount",
                               "completedCount",
+                              "dueDate",
+                              "datingMethod",
+                              "datingReferenceOn",
+                              "datings",
+                              "fetusCount",
+                              "fetusNames",
+                              "chorionicity",
+                              "riskLevel",
+                              "riskFactors",
+                              "riskOther",
+                              "foundRisks",
+                              "outcome",
+                              "outcomeHidden",
+                              "deliveryMethod",
+                              "deliveryMethodName",
+                              "birthPlace",
+                              "abortionMethod",
+                              "transferTo",
+                              "infants",
                               "version"
                             ]
                           }
@@ -91633,6 +94889,302 @@
                               "completedCount": {
                                 "type": "integer"
                               },
+                              "dueDate": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "datingMethod": {
+                                "type": "string",
+                                "enum": [
+                                  "LMP",
+                                  "ULTRASOUND",
+                                  "IUI",
+                                  "EMBRYO_TRANSFER",
+                                  "UNKNOWN"
+                                ]
+                              },
+                              "datingReferenceOn": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "datings": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "datedOn": {
+                                      "type": "string"
+                                    },
+                                    "dueDate": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "method": {
+                                      "type": "string",
+                                      "enum": [
+                                        "LMP",
+                                        "ULTRASOUND",
+                                        "IUI",
+                                        "EMBRYO_TRANSFER",
+                                        "UNKNOWN"
+                                      ]
+                                    },
+                                    "referenceOn": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "referenceDays": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
+                                    },
+                                    "embryoDay": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
+                                    },
+                                    "reason": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "byName": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "datedOn",
+                                    "dueDate",
+                                    "method",
+                                    "referenceOn",
+                                    "referenceDays",
+                                    "embryoDay",
+                                    "reason",
+                                    "byName"
+                                  ]
+                                }
+                              },
+                              "fetusCount": {
+                                "type": "integer"
+                              },
+                              "fetusNames": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "chorionicity": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "DCDA",
+                                  "MCDA",
+                                  "MCMA",
+                                  "OTHER",
+                                  null
+                                ]
+                              },
+                              "riskLevel": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "NORMAL",
+                                  "HIGH",
+                                  null
+                                ]
+                              },
+                              "riskFactors": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "AGE_35",
+                                    "PRIOR_CESAREAN",
+                                    "HYPERTENSION",
+                                    "DIABETES",
+                                    "HEART_DISEASE",
+                                    "THYROID_DISEASE",
+                                    "RH_NEGATIVE",
+                                    "MULTIPLE",
+                                    "RECURRENT_MISCARRIAGE",
+                                    "PRIOR_PRETERM",
+                                    "PRIOR_STILLBIRTH",
+                                    "LOW_PLACENTA"
+                                  ]
+                                }
+                              },
+                              "riskOther": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "foundRisks": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "code": {
+                                      "type": "string",
+                                      "enum": [
+                                        "AGE_35",
+                                        "PRIOR_CESAREAN",
+                                        "HYPERTENSION",
+                                        "DIABETES",
+                                        "HEART_DISEASE",
+                                        "THYROID_DISEASE",
+                                        "RH_NEGATIVE",
+                                        "MULTIPLE",
+                                        "RECURRENT_MISCARRIAGE",
+                                        "PRIOR_PRETERM",
+                                        "PRIOR_STILLBIRTH",
+                                        "LOW_PLACENTA"
+                                      ]
+                                    },
+                                    "detail": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "code",
+                                    "detail"
+                                  ]
+                                }
+                              },
+                              "outcome": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "TERM",
+                                  "PRETERM",
+                                  "MISCARRIAGE",
+                                  "ABORTION",
+                                  "ECTOPIC",
+                                  "TRANSFERRED",
+                                  "LOST",
+                                  null
+                                ]
+                              },
+                              "outcomeHidden": {
+                                "type": "boolean"
+                              },
+                              "deliveryMethod": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "deliveryMethodName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "birthPlace": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "abortionMethod": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "MEDICAL",
+                                  "SURGICAL",
+                                  null
+                                ]
+                              },
+                              "transferTo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "infants": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "label": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "weightGram": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
+                                    },
+                                    "living": {
+                                      "type": "boolean"
+                                    },
+                                    "patient": {
+                                      "type": [
+                                        "object",
+                                        "null"
+                                      ],
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "format": "uuid"
+                                        },
+                                        "patientCode": {
+                                          "type": "string"
+                                        },
+                                        "fullName": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "patientCode",
+                                        "fullName"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "label",
+                                    "weightGram",
+                                    "living",
+                                    "patient"
+                                  ]
+                                }
+                              },
                               "version": {
                                 "type": "integer"
                               }
@@ -91649,6 +95201,25 @@
                               "reopenReason",
                               "encounterCount",
                               "completedCount",
+                              "dueDate",
+                              "datingMethod",
+                              "datingReferenceOn",
+                              "datings",
+                              "fetusCount",
+                              "fetusNames",
+                              "chorionicity",
+                              "riskLevel",
+                              "riskFactors",
+                              "riskOther",
+                              "foundRisks",
+                              "outcome",
+                              "outcomeHidden",
+                              "deliveryMethod",
+                              "deliveryMethodName",
+                              "birthPlace",
+                              "abortionMethod",
+                              "transferTo",
+                              "infants",
                               "version"
                             ]
                           }
@@ -91951,6 +95522,302 @@
                               "completedCount": {
                                 "type": "integer"
                               },
+                              "dueDate": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "datingMethod": {
+                                "type": "string",
+                                "enum": [
+                                  "LMP",
+                                  "ULTRASOUND",
+                                  "IUI",
+                                  "EMBRYO_TRANSFER",
+                                  "UNKNOWN"
+                                ]
+                              },
+                              "datingReferenceOn": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "datings": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "datedOn": {
+                                      "type": "string"
+                                    },
+                                    "dueDate": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "method": {
+                                      "type": "string",
+                                      "enum": [
+                                        "LMP",
+                                        "ULTRASOUND",
+                                        "IUI",
+                                        "EMBRYO_TRANSFER",
+                                        "UNKNOWN"
+                                      ]
+                                    },
+                                    "referenceOn": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "referenceDays": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
+                                    },
+                                    "embryoDay": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
+                                    },
+                                    "reason": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "byName": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "datedOn",
+                                    "dueDate",
+                                    "method",
+                                    "referenceOn",
+                                    "referenceDays",
+                                    "embryoDay",
+                                    "reason",
+                                    "byName"
+                                  ]
+                                }
+                              },
+                              "fetusCount": {
+                                "type": "integer"
+                              },
+                              "fetusNames": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "chorionicity": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "DCDA",
+                                  "MCDA",
+                                  "MCMA",
+                                  "OTHER",
+                                  null
+                                ]
+                              },
+                              "riskLevel": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "NORMAL",
+                                  "HIGH",
+                                  null
+                                ]
+                              },
+                              "riskFactors": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "AGE_35",
+                                    "PRIOR_CESAREAN",
+                                    "HYPERTENSION",
+                                    "DIABETES",
+                                    "HEART_DISEASE",
+                                    "THYROID_DISEASE",
+                                    "RH_NEGATIVE",
+                                    "MULTIPLE",
+                                    "RECURRENT_MISCARRIAGE",
+                                    "PRIOR_PRETERM",
+                                    "PRIOR_STILLBIRTH",
+                                    "LOW_PLACENTA"
+                                  ]
+                                }
+                              },
+                              "riskOther": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "foundRisks": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "code": {
+                                      "type": "string",
+                                      "enum": [
+                                        "AGE_35",
+                                        "PRIOR_CESAREAN",
+                                        "HYPERTENSION",
+                                        "DIABETES",
+                                        "HEART_DISEASE",
+                                        "THYROID_DISEASE",
+                                        "RH_NEGATIVE",
+                                        "MULTIPLE",
+                                        "RECURRENT_MISCARRIAGE",
+                                        "PRIOR_PRETERM",
+                                        "PRIOR_STILLBIRTH",
+                                        "LOW_PLACENTA"
+                                      ]
+                                    },
+                                    "detail": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "code",
+                                    "detail"
+                                  ]
+                                }
+                              },
+                              "outcome": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "TERM",
+                                  "PRETERM",
+                                  "MISCARRIAGE",
+                                  "ABORTION",
+                                  "ECTOPIC",
+                                  "TRANSFERRED",
+                                  "LOST",
+                                  null
+                                ]
+                              },
+                              "outcomeHidden": {
+                                "type": "boolean"
+                              },
+                              "deliveryMethod": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "deliveryMethodName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "birthPlace": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "abortionMethod": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "MEDICAL",
+                                  "SURGICAL",
+                                  null
+                                ]
+                              },
+                              "transferTo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "infants": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "label": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "weightGram": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
+                                    },
+                                    "living": {
+                                      "type": "boolean"
+                                    },
+                                    "patient": {
+                                      "type": [
+                                        "object",
+                                        "null"
+                                      ],
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "format": "uuid"
+                                        },
+                                        "patientCode": {
+                                          "type": "string"
+                                        },
+                                        "fullName": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "patientCode",
+                                        "fullName"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "label",
+                                    "weightGram",
+                                    "living",
+                                    "patient"
+                                  ]
+                                }
+                              },
                               "version": {
                                 "type": "integer"
                               }
@@ -91967,6 +95834,25 @@
                               "reopenReason",
                               "encounterCount",
                               "completedCount",
+                              "dueDate",
+                              "datingMethod",
+                              "datingReferenceOn",
+                              "datings",
+                              "fetusCount",
+                              "fetusNames",
+                              "chorionicity",
+                              "riskLevel",
+                              "riskFactors",
+                              "riskOther",
+                              "foundRisks",
+                              "outcome",
+                              "outcomeHidden",
+                              "deliveryMethod",
+                              "deliveryMethodName",
+                              "birthPlace",
+                              "abortionMethod",
+                              "transferTo",
+                              "infants",
                               "version"
                             ]
                           }
@@ -92264,6 +96150,302 @@
                               "completedCount": {
                                 "type": "integer"
                               },
+                              "dueDate": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "datingMethod": {
+                                "type": "string",
+                                "enum": [
+                                  "LMP",
+                                  "ULTRASOUND",
+                                  "IUI",
+                                  "EMBRYO_TRANSFER",
+                                  "UNKNOWN"
+                                ]
+                              },
+                              "datingReferenceOn": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "datings": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "datedOn": {
+                                      "type": "string"
+                                    },
+                                    "dueDate": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "method": {
+                                      "type": "string",
+                                      "enum": [
+                                        "LMP",
+                                        "ULTRASOUND",
+                                        "IUI",
+                                        "EMBRYO_TRANSFER",
+                                        "UNKNOWN"
+                                      ]
+                                    },
+                                    "referenceOn": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "referenceDays": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
+                                    },
+                                    "embryoDay": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
+                                    },
+                                    "reason": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "byName": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "datedOn",
+                                    "dueDate",
+                                    "method",
+                                    "referenceOn",
+                                    "referenceDays",
+                                    "embryoDay",
+                                    "reason",
+                                    "byName"
+                                  ]
+                                }
+                              },
+                              "fetusCount": {
+                                "type": "integer"
+                              },
+                              "fetusNames": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "chorionicity": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "DCDA",
+                                  "MCDA",
+                                  "MCMA",
+                                  "OTHER",
+                                  null
+                                ]
+                              },
+                              "riskLevel": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "NORMAL",
+                                  "HIGH",
+                                  null
+                                ]
+                              },
+                              "riskFactors": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "AGE_35",
+                                    "PRIOR_CESAREAN",
+                                    "HYPERTENSION",
+                                    "DIABETES",
+                                    "HEART_DISEASE",
+                                    "THYROID_DISEASE",
+                                    "RH_NEGATIVE",
+                                    "MULTIPLE",
+                                    "RECURRENT_MISCARRIAGE",
+                                    "PRIOR_PRETERM",
+                                    "PRIOR_STILLBIRTH",
+                                    "LOW_PLACENTA"
+                                  ]
+                                }
+                              },
+                              "riskOther": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "foundRisks": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "code": {
+                                      "type": "string",
+                                      "enum": [
+                                        "AGE_35",
+                                        "PRIOR_CESAREAN",
+                                        "HYPERTENSION",
+                                        "DIABETES",
+                                        "HEART_DISEASE",
+                                        "THYROID_DISEASE",
+                                        "RH_NEGATIVE",
+                                        "MULTIPLE",
+                                        "RECURRENT_MISCARRIAGE",
+                                        "PRIOR_PRETERM",
+                                        "PRIOR_STILLBIRTH",
+                                        "LOW_PLACENTA"
+                                      ]
+                                    },
+                                    "detail": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "code",
+                                    "detail"
+                                  ]
+                                }
+                              },
+                              "outcome": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "TERM",
+                                  "PRETERM",
+                                  "MISCARRIAGE",
+                                  "ABORTION",
+                                  "ECTOPIC",
+                                  "TRANSFERRED",
+                                  "LOST",
+                                  null
+                                ]
+                              },
+                              "outcomeHidden": {
+                                "type": "boolean"
+                              },
+                              "deliveryMethod": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "deliveryMethodName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "birthPlace": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "abortionMethod": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "MEDICAL",
+                                  "SURGICAL",
+                                  null
+                                ]
+                              },
+                              "transferTo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "infants": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "label": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "weightGram": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
+                                    },
+                                    "living": {
+                                      "type": "boolean"
+                                    },
+                                    "patient": {
+                                      "type": [
+                                        "object",
+                                        "null"
+                                      ],
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "format": "uuid"
+                                        },
+                                        "patientCode": {
+                                          "type": "string"
+                                        },
+                                        "fullName": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "patientCode",
+                                        "fullName"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "label",
+                                    "weightGram",
+                                    "living",
+                                    "patient"
+                                  ]
+                                }
+                              },
                               "version": {
                                 "type": "integer"
                               }
@@ -92280,6 +96462,25 @@
                               "reopenReason",
                               "encounterCount",
                               "completedCount",
+                              "dueDate",
+                              "datingMethod",
+                              "datingReferenceOn",
+                              "datings",
+                              "fetusCount",
+                              "fetusNames",
+                              "chorionicity",
+                              "riskLevel",
+                              "riskFactors",
+                              "riskOther",
+                              "foundRisks",
+                              "outcome",
+                              "outcomeHidden",
+                              "deliveryMethod",
+                              "deliveryMethodName",
+                              "birthPlace",
+                              "abortionMethod",
+                              "transferTo",
+                              "infants",
                               "version"
                             ]
                           }
@@ -93384,6 +97585,13 @@
                                       "string",
                                       "null"
                                     ]
+                                  },
+                                  "careEpisodeId": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "format": "uuid"
                                   }
                                 },
                                 "required": [
@@ -93398,7 +97606,8 @@
                                   "livingCount",
                                   "note",
                                   "restricted",
-                                  "deliveryMethodName"
+                                  "deliveryMethodName",
+                                  "careEpisodeId"
                                 ]
                               }
                             },
@@ -94167,6 +98376,13 @@
                                       "string",
                                       "null"
                                     ]
+                                  },
+                                  "careEpisodeId": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "format": "uuid"
                                   }
                                 },
                                 "required": [
@@ -94181,7 +98397,8 @@
                                   "livingCount",
                                   "note",
                                   "restricted",
-                                  "deliveryMethodName"
+                                  "deliveryMethodName",
+                                  "careEpisodeId"
                                 ]
                               }
                             },
@@ -224128,6 +228345,27 @@
                                   "status"
                                 ]
                               }
+                            },
+                            "pregnancy": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "gestationalDays": {
+                                  "type": "integer"
+                                },
+                                "dueDate": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "gestationalDays",
+                                "dueDate"
+                              ]
                             }
                           },
                           "required": [
@@ -224139,7 +228377,8 @@
                             "items",
                             "packages",
                             "inHouseTotal",
-                            "invoices"
+                            "invoices",
+                            "pregnancy"
                           ]
                         }
                       },
@@ -224641,6 +228880,27 @@
                                   "status"
                                 ]
                               }
+                            },
+                            "pregnancy": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "gestationalDays": {
+                                  "type": "integer"
+                                },
+                                "dueDate": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "gestationalDays",
+                                "dueDate"
+                              ]
                             }
                           },
                           "required": [
@@ -224652,7 +228912,8 @@
                             "items",
                             "packages",
                             "inHouseTotal",
-                            "invoices"
+                            "invoices",
+                            "pregnancy"
                           ]
                         }
                       },

@@ -22,13 +22,13 @@ import {
   OBGYN_HISTORY_LIMITS,
   PREGNANCY_OUTCOME_LABELS,
   RESTRICTED_INFO_NOTICE,
-  computePara,
   formatPara,
   hasAnyObgynHistoryInput,
   manualParaOf,
   obgynHistoryToFormValues,
   obgynHistoryToRequest,
   pregnancyDetail,
+  resolvePara,
   sortPregnancies,
   toPregnancyDrafts,
   validateObgynHistory,
@@ -64,7 +64,7 @@ export function ObgynHistoryDialog({ patient, data, onClose }: { patient: { id: 
   const hasHidden = source.item?.hasHidden ?? false;
   // Đã ghi từng lần mang thai thì PARA tự tính; có phần bị che thì không biết đủ để tính hay sửa.
   const manualPara = pregnancies.length === 0 && !hasHidden;
-  const para = hasHidden ? null : pregnancies.length > 0 ? computePara(pregnancies) : manualParaOf(values);
+  const para = hasHidden ? null : resolvePara(pregnancies, manualParaOf(values));
   const found = validateObgynHistory(values, { today, manualPara });
   const errors = showErrors ? found : {};
   const empty = source.item === null && !hasAnyObgynHistoryInput(values, pregnancies);

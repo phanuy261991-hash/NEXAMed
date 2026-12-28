@@ -1,14 +1,26 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { CaretDown, CaretRight, Folder } from '@phosphor-icons/react';
-import type { CareEpisode, PatientEncounterHistoryItem } from '@nexamed/shared';
+import { useNavigate } from 'react-router-dom';
+import type { CareEpisode, CareEpisodeInfant, PatientEncounterHistoryItem } from '@nexamed/shared';
 import { Button } from '../../shared/ui/Button';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { formatDateTimeVn } from '../../shared/format/time';
+import { getVietnamTodayDateString } from '../appointment/schedule-grid.utils';
 import { useHasPermission } from '../auth/usePermission';
-import { AttachEncountersDialog, CloseEpisodeDialog, ReopenEpisodeDialog, type EpisodePatient } from '../care-episode/CareEpisodeDialogs';
+import { AttachEncountersDialog, ReopenEpisodeDialog } from '../care-episode/CareEpisodeDialogs';
+import { EndPregnancyDialog } from '../care-episode/EndPregnancyDialog';
+import type { EpisodePatient } from '../care-episode/EpisodeDialog';
+import { PregnancyRiskDialog } from '../care-episode/PregnancyRiskDialog';
+import { HighRiskBadge } from '../care-episode/PregnancyTagLine';
+import { PregnancyUpdateDialog } from '../care-episode/PregnancyUpdateDialog';
+import { RegisterInfantDialog } from '../care-episode/RegisterInfantDialog';
 import { episodePeriodText, unassignedVisitCount } from '../care-episode/care-episode-model';
+import { useReloadCareEpisodes } from '../care-episode/care-episode.queries';
+import { PREGNANCY_RISK_LEVEL_LABELS, datingSourceText, episodeGestation, episodeOutcomeText, formatDay, formatGestationalAge } from '../care-episode/pregnancy-view';
+import { ABORTION_METHOD_LABELS } from '../obgyn-history/obgyn-history-view';
+import { RestrictedInfoDialog, RestrictedNotice } from '../obgyn-history/RestrictedInfo';
 import { usePatientEncounterHistoryQuery } from '../encounter/encounter.queries';
 
 /** Người bệnh nhiều lượt hơn số này thì nhóm "Không thuộc hồ sơ nào" thu gọn sẵn. */
@@ -17,7 +29,7 @@ const COLLAPSE_UNASSIGNED_ABOVE = 10;
 const FIRST_VISITS = 5;
 const smallButton = 'px-2.5 py-1 text-xs';
 
-type DialogState = { type: 'attach' | 'close' | 'reopen'; episode: CareEpisode } | null;
+type DialogState = { type: 'attach' | 'update' | 'risk' | 'end' | 'reopen'; episode: CareEpisode } | { type: 'infant'; episode: CareEpisode; infant: CareEpisodeInfant } | { type: 'restricted' } | null;
 
 /**
  * Danh sách lượt khám gom theo hồ sơ dài hạn (docs/DECISIONS.md #359, mockup S0 màn 9 và 9b): mỗi hồ sơ một khung, hồ sơ đã đóng thu gọn sẵn, tên hồ sơ giữ ở đầu khi
@@ -47,6 +59,9 @@ export function EpisodeTimeline({
 }) {
   const canManage = useHasPermission('care_episode', 'manage') && canEdit;
   const [dialog, setDialog] = useState<DialogState>(null);
+  const reload = useReloadCareEpisodes(patient.id);
+  const navigate = useNavigate();
+  const close = () => setDialog(null);
   const unassigned = unassignedVisitCount(completedCount, episodes);
   const shared = { patientId: patient.id, selected, onSelect, visitTypeName };
 
@@ -54,6 +69,29 @@ export function EpisodeTimeline({
     <div className="flex flex-col gap-3 px-2.5 pb-3">
       {episodes.map((episode) => {
         const isOpen = episode.closedOn === null;
+        const button = (key: string, label: string, onClick: () => void, variant: 'info' | 'secondary' = 'secondary') => (
+          <Button key={key} type="button" variant={variant} className={smallButton} onClick={onClick}>
+            {label}
+          </Button>
+        );
+        const actions = [
+          ...(isOpen && canManage
+            ? [
+                button('update', 'Cập nhật thai kỳ', () => setDialog({ type: 'update', episode }), 'info'),
+                button('risk', 'Nguy cơ', () => setDialog({ type: 'risk', episode })),
+                button('attach', 'Gắn lượt khám', () => setDialog({ type: 'attach', episode })),
+                button('end', 'Kết thúc thai kỳ', () => setDialog({ type: 'end', episode })),
+              ]
+            : []),
+          ...episode.infants.flatMap((infant) => {
+            const { patient: child } = infant;
+            const who = infant.label ?? 'bé';
+            if (child) return [button(infant.id, `Xem hồ sơ ${who}`, () => navigate(`/patients/${child.id}`))];
+            return canManage && infant.living ? [button(infant.id, `Tạo hồ sơ ${who}`, () => setDialog({ type: 'infant', episode, infant }))] : [];
+          }),
+          // Kết quả đang bị che thì phải mở khẩn trước: hộp Mở lại nói rõ phần sẽ gỡ.
+          ...(!isOpen && canManage && !episode.outcomeHidden ? [button('reopen', 'Mở lại', () => setDialog({ type: 'reopen', episode }))] : []),
+        ];
         return (
           <VisitGroup
             key={episode.id}
@@ -66,35 +104,77 @@ export function EpisodeTimeline({
             active={isOpen}
             defaultExpanded={isOpen || focusEpisodeId === episode.id}
             selectFirst={focusEpisodeId === episode.id}
+            facts={<EpisodeFacts episode={episode} onViewRestricted={() => setDialog({ type: 'restricted' })} />}
             badge={<StatusBadge tone={isOpen ? 'success' : 'dark'}>{isOpen ? 'Đang mở' : 'Đã đóng'}</StatusBadge>}
-            actions={
-              canManage &&
-              (isOpen ? (
-                <>
-                  <Button type="button" variant="secondary" className={smallButton} onClick={() => setDialog({ type: 'attach', episode })}>
-                    Gắn lượt khám
-                  </Button>
-                  <Button type="button" variant="secondary" className={smallButton} onClick={() => setDialog({ type: 'close', episode })}>
-                    Đóng hồ sơ
-                  </Button>
-                </>
-              ) : (
-                <Button type="button" variant="secondary" className={smallButton} onClick={() => setDialog({ type: 'reopen', episode })}>
-                  Mở lại
-                </Button>
-              ))
-            }
+            actions={actions.length > 0 && actions}
           />
         );
       })}
       {unassigned > 0 && <VisitGroup {...shared} filter="none" title="Không thuộc hồ sơ nào" period={`${unassigned} lượt`} note={null} count={unassigned} active={false} defaultExpanded={completedCount <= COLLAPSE_UNASSIGNED_ABOVE} selectFirst={false} />}
 
-      {dialog?.type === 'attach' && <AttachEncountersDialog patient={patient} episode={dialog.episode} onClose={() => setDialog(null)} />}
-      {dialog?.type === 'close' && <CloseEpisodeDialog patient={patient} episode={dialog.episode} onClose={() => setDialog(null)} />}
+      {dialog?.type === 'attach' && <AttachEncountersDialog patient={patient} episode={dialog.episode} onClose={close} />}
+      {dialog?.type === 'update' && <PregnancyUpdateDialog patient={patient} episode={dialog.episode} onClose={close} />}
+      {dialog?.type === 'risk' && <PregnancyRiskDialog patient={patient} episode={dialog.episode} onClose={close} />}
+      {dialog?.type === 'end' && <EndPregnancyDialog patient={patient} episode={dialog.episode} onClose={close} />}
+      {dialog?.type === 'infant' && <RegisterInfantDialog patient={patient} episode={dialog.episode} infant={dialog.infant} onClose={close} />}
+      {dialog?.type === 'restricted' && (
+        <RestrictedInfoDialog
+          patientId={patient.id}
+          patientName={patient.fullName}
+          onClose={close}
+          onGranted={() => {
+            close();
+            void reload();
+          }}
+        />
+      )}
       {dialog?.type === 'reopen' && (
-        <ReopenEpisodeDialog patient={patient} episode={dialog.episode} blocked={episodes.some((e) => e.kind === dialog.episode.kind && e.closedOn === null)} onClose={() => setDialog(null)} />
+        <ReopenEpisodeDialog patient={patient} episode={dialog.episode} blocked={episodes.some((e) => e.kind === dialog.episode.kind && e.closedOn === null)} onClose={close} />
       )}
     </div>
+  );
+}
+
+/** Thai kỳ đang theo dõi, hoặc kết quả của hồ sơ đã đóng. Hồ sơ đóng từ trước khi có phần kết quả thì không có gì để hiện. */
+function EpisodeFacts({ episode, onViewRestricted }: { episode: CareEpisode; onViewRestricted: () => void }) {
+  const rows: [string, ReactNode][] = [];
+  if (episode.closedOn === null) {
+    const at = episodeGestation(episode.dueDate, getVietnamTodayDateString());
+    const source = datingSourceText(episode.datingMethod, null).toLowerCase();
+    rows.push(
+      ['Tuổi thai', at ? (at.overdue ? 'Quá 42 tuần' : formatGestationalAge(at.days)) : 'Chưa rõ'],
+      ['Dự sinh', episode.dueDate ? `${formatDay(episode.dueDate)}, ${source}` : 'Chưa rõ'],
+      ['Số thai', episode.fetusCount],
+      ['Nguy cơ', episode.riskLevel === 'HIGH' ? <HighRiskBadge /> : episode.riskLevel === null ? 'Chưa đánh giá' : PREGNANCY_RISK_LEVEL_LABELS.NORMAL],
+    );
+  } else if (episode.outcomeHidden) {
+    rows.push(['Kết quả', 'Đã kết thúc']);
+  } else {
+    const outcome = episodeOutcomeText(episode);
+    if (outcome) rows.push(['Kết quả', outcome]);
+    if (episode.deliveryMethodName) rows.push(['Cách sinh', episode.deliveryMethodName]);
+    if (episode.abortionMethod) rows.push(['Phương pháp', ABORTION_METHOD_LABELS[episode.abortionMethod]]);
+    if (episode.birthPlace) rows.push(['Nơi sinh', episode.birthPlace]);
+    if (episode.transferTo) rows.push(['Chuyển đến', episode.transferTo]);
+    episode.infants.forEach((b) => rows.push([b.label ?? 'Con', [b.patient ? `${b.patient.fullName}, ${b.patient.patientCode}` : '', b.weightGram !== null ? `${b.weightGram.toLocaleString('vi-VN')} g` : '', b.living ? '' : 'đã mất'].filter(Boolean).join(', ') || 'Còn sống']));
+  }
+  if (rows.length === 0) return null;
+  return (
+    <>
+      <dl className="mt-1.5 grid grid-cols-[80px_minmax(0,1fr)] gap-x-2 gap-y-1 text-[13px]">
+        {rows.map(([label, value]) => (
+          <div key={label} className="contents">
+            <dt className="text-slate-600">{label}</dt>
+            <dd className="break-words font-semibold tabular-nums text-slate-900">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {episode.outcomeHidden && (
+        <div className="mt-2">
+          <RestrictedNotice onView={onViewRestricted} />
+        </div>
+      )}
+    </>
   );
 }
 
@@ -109,6 +189,7 @@ function VisitGroup({
   defaultExpanded,
   selectFirst,
   badge,
+  facts,
   actions,
   selected,
   onSelect,
@@ -126,6 +207,7 @@ function VisitGroup({
   defaultExpanded: boolean;
   selectFirst: boolean;
   badge?: ReactNode;
+  facts?: ReactNode;
   actions?: ReactNode;
   /** `null` khi người bệnh chưa có lượt nào hoàn tất. */
   selected: PatientEncounterHistoryItem | null;
@@ -172,6 +254,7 @@ function VisitGroup({
         </div>
         <p className={`${indent} text-xs tabular-nums text-slate-600`}>{period}</p>
         {note && <p className={`${indent} mt-0.5 break-words text-xs text-slate-700`}>{note}</p>}
+        {facts && <div className={indent}>{facts}</div>}
         {actions && <div className={`${indent} mt-2 flex flex-wrap gap-1.5`}>{actions}</div>}
       </div>
 
