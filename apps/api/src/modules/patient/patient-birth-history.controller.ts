@@ -1,7 +1,8 @@
-import { Body, Controller, Get, HttpCode, Param, Put, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Put, Req, UseGuards, UseInterceptors } from '@nestjs/common';
 import type { Request } from 'express';
 import { saveBirthHistoryRequestSchema } from '@nexamed/shared';
 import { AuditView } from '../../common/audit-view.decorator';
+import { AuditViewInterceptor } from '../../common/audit-view.interceptor';
 import { requireBranchId } from '../../common/branch-context';
 import { JwtAuthGuard } from '../../common/jwt-auth.guard';
 import { PermissionGuard } from '../../common/permission.guard';
@@ -21,6 +22,7 @@ export class PatientBirthHistoryController {
   @Get()
   @RequirePermission('patient_birth_history', 'read', { entityIdParam: 'patientId' })
   @AuditView('patient', { paramName: 'patientId' })
+  @UseInterceptors(AuditViewInterceptor)
   async get(@Param('patientId') patientId: string, @Req() req: Request) {
     const { tenantId, branchId } = req.user!;
     return this.birthHistoryService.getForPatient(tenantId, patientId, branchId);

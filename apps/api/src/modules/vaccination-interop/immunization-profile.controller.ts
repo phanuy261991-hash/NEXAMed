@@ -1,7 +1,8 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Put, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Put, Req, UseGuards, UseInterceptors } from '@nestjs/common';
 import type { Request } from 'express';
 import { saveImmunizationProfileRequestSchema } from '@nexamed/shared';
 import { AuditView } from '../../common/audit-view.decorator';
+import { AuditViewInterceptor } from '../../common/audit-view.interceptor';
 import { JwtAuthGuard } from '../../common/jwt-auth.guard';
 import { PermissionGuard } from '../../common/permission.guard';
 import { extractRequestMeta } from '../../common/request-meta';
@@ -19,6 +20,7 @@ export class ImmunizationProfileController {
   @RequirePermission('patient', 'read', { entityIdParam: 'patientId' })
   @RequireModulePack('vaccination')
   @AuditView('patient', { paramName: 'patientId' })
+  @UseInterceptors(AuditViewInterceptor)
   get(@Param('patientId', ParseUUIDPipe) patientId: string, @Req() req: Request) {
     return this.service.get(req.user!.tenantId, patientId);
   }

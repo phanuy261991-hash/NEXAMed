@@ -1,8 +1,9 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, Req, UseGuards, UseInterceptors } from '@nestjs/common';
 import type { Request } from 'express';
 import { createExternalMedicationRequestSchema, stopExternalMedicationRequestSchema } from '@nexamed/shared';
 import { z } from 'zod';
 import { AuditView } from '../../common/audit-view.decorator';
+import { AuditViewInterceptor } from '../../common/audit-view.interceptor';
 import { JwtAuthGuard } from '../../common/jwt-auth.guard';
 import { PermissionGuard } from '../../common/permission.guard';
 import { RequirePermission } from '../../common/require-permission.decorator';
@@ -23,6 +24,7 @@ export class CurrentMedicationController {
   @Get('current-medications')
   @RequirePermission('patient_external_medication', 'read', { entityIdParam: 'patientId' })
   @AuditView('patient', { paramName: 'patientId' })
+  @UseInterceptors(AuditViewInterceptor)
   async list(@Param('patientId', ParseUUIDPipe) patientId: string, @Req() req: Request) {
     const { tenantId, userId } = req.user!;
     return this.service.list(tenantId, userId, patientId);
