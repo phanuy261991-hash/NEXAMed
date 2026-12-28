@@ -10,6 +10,9 @@ import {
   type WorkShiftAssignmentReaderPort,
   PARACLINICAL_PROGRESS_READER_PORT,
   EncounterAlreadyExistsError,
+  EncounterSpecialtyNotEnabledError,
+  EncounterSpecialtyRequiredError,
+  ageInYears,
   EncounterNotCheckedInError,
   PatientAlreadyMergedError,
   SpecialtyNotEnabledError,
@@ -30,7 +33,9 @@ import {
 } from '@nexamed/core';
 import {
   calculateAgeYears,
+  enabledSpecialtyIds,
   specialtyCapabilities,
+  suggestEncounterSpecialty,
   type CheckInRequest,
   type DataScope,
   type EncounterServiceItemInput,
@@ -39,6 +44,7 @@ import {
   type ReceptionListResponse,
   type RecordVitalSignRequest,
   type RegisterReceptionRequest,
+  type SpecialtyId,
   type StoredInsuranceSnapshot,
   type VitalSignResponse,
   type VitalSignWarning,
@@ -54,6 +60,8 @@ import { InvoiceRepository } from '../billing/invoice.repository';
 import { PaymentRepository } from '../billing/payment.repository';
 import { PatientWalletService } from '../patient-wallet/patient-wallet.service';
 import { PatientRepository } from '../patient/patient.repository';
+import { PatientBirthHistoryRepository } from '../patient/patient-birth-history.repository';
+import { CareEpisodeRepository } from '../care-episode/care-episode.repository';
 import { PatientInsuranceCardService } from '../patient/patient-insurance-card.service';
 import { VitalSignRepository } from './vital-sign.repository';
 import { EncounterServiceItemRepository, type CreateEncounterServiceItemData } from './encounter-service-item.repository';
@@ -135,6 +143,8 @@ export class ReceptionService {
     private readonly walletService: PatientWalletService,
     private readonly businessCodeService: BusinessCodeService,
     private readonly patientRepository: PatientRepository,
+    private readonly branchSpecialties: PatientBirthHistoryRepository,
+    private readonly careEpisodeRepository: CareEpisodeRepository,
     private readonly insuranceCardService: PatientInsuranceCardService,
     @Inject(CLINIC_CONFIG_READER_PORT) private readonly clinicConfig: ClinicConfigReaderPort,
     @Inject(DOCTOR_DIRECTORY_PORT) private readonly doctorDirectory: DoctorDirectoryPort,
@@ -152,6 +162,29 @@ export class ReceptionService {
     if (patient?.mergedIntoId) {
       throw new PatientAlreadyMergedError();
     }
+  }
+
+  /**
+   * Chuyên khoa đóng dấu vào lượt khám mới (#329, #359): lễ tân chọn thì phải là loại chi nhánh đang bật; không gửi thì máy chủ gợi ý theo tuổi (tại ngày khám) và
+   * giới. Loại có hồ sơ thai kỳ thì tự gắn vào hồ sơ đang mở của người bệnh (bác sĩ gỡ được).
+   */
+  private async resolveSpecialty(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    branchId: string,
+    patientId: string,
+    requested: SpecialtyId | undefined,
+    visitAt: Date,
+  ): Promise<{ specialty: SpecialtyId; careEpisodeId: string | null }> {
+    const enabled = await this.branchSpecialties.findEnabledSpecialties(tx, tenantId, branchId);
+    if (requested !== undefined && !enabledSpecialtyIds(enabled).includes(requested)) throw new EncounterSpecialtyNotEnabledError();
+    const patient = await this.patientRepository.findById(tx, tenantId, patientId);
+    if (!patient) throw new NotFoundException();
+    const ageYears = ageInYears(patient.dob.toISOString().slice(0, 10), getVietnamDateString(visitAt));
+    const specialty = requested ?? suggestEncounterSpecialty(enabled, { ageYears, gender: patient.gender });
+    if (specialty === null) throw new EncounterSpecialtyRequiredError();
+    const episode = specialtyCapabilities([specialty]).pregnancyEpisode ? await this.careEpisodeRepository.findOpen(tx, tenantId, patientId, 'PREGNANCY') : null;
+    return { specialty, careEpisodeId: episode?.id ?? null };
   }
 
   /**
@@ -207,6 +240,7 @@ export class ReceptionService {
 
       const created = await this.createEncounterAndConvert(tx, tenantId, branchId, actorId, {
         insuranceSnapshot,
+        ...(await this.resolveSpecialty(tx, tenantId, branchId, dto.patientId, dto.specialty, new Date())),
         appointmentId: appointment.id,
         doctorId: routing.doctorId,
         departmentId: routing.departmentId,
@@ -251,12 +285,14 @@ export class ReceptionService {
       await this.assertPatientNotMerged(tx, tenantId, dto.patientId);
       const insuranceSnapshot = await this.insuranceCardService.buildEncounterSnapshot(tx, tenantId, dto.patientId, dto.insuranceCardId, insuranceEnabled);
 
+      const stamp = await this.resolveSpecialty(tx, tenantId, branchId, dto.patientId, dto.specialty, new Date(dto.checkedInAt));
       const encounterNo = await this.businessCodeService.generate(tx, tenantId, actorId, 'ENCOUNTER', new Date());
 
       let created: Encounter;
       try {
         created = await this.encounterRepository.create(tx, tenantId, branchId, actorId, {
           encounterNo,
+          ...stamp,
           patientId: dto.patientId,
           doctorId: routing.doctorId,
           departmentId: routing.departmentId,
@@ -403,6 +439,8 @@ export class ReceptionService {
     params: {
       /** Bản chụp thẻ BHYT (S2-04, #243) — dựng sẵn trong transaction của caller. */
       insuranceSnapshot: StoredInsuranceSnapshot;
+      specialty: SpecialtyId;
+      careEpisodeId: string | null;
       appointmentId: string;
       doctorId: string | null;
       departmentId: string;
@@ -424,6 +462,8 @@ export class ReceptionService {
     try {
       created = await this.encounterRepository.create(tx, tenantId, branchId, actorId, {
         encounterNo,
+        specialty: params.specialty,
+        careEpisodeId: params.careEpisodeId,
         patientId: params.patientId,
         doctorId: params.doctorId,
         departmentId: params.departmentId,

@@ -150,6 +150,12 @@ const ACTION_LABELS: Record<string, string> = {
   // Tiền sử sinh (gói Nhi N1, #330) — nhật ký chỉ ghi tên trường đổi, không ghi giá trị
   'patient_birth_history.created': 'Ghi tiền sử sinh',
   'patient_birth_history.updated': 'Sửa tiền sử sinh',
+  // Hồ sơ quản lý dài hạn (gói Sản phụ khoa S0, #359) — nhật ký không ghi tên hồ sơ, ghi chú, lý do
+  'care_episode.opened': 'Mở hồ sơ thai kỳ',
+  'care_episode.closed': 'Đóng hồ sơ thai kỳ',
+  'care_episode.reopened': 'Mở lại hồ sơ thai kỳ',
+  'care_episode.encounters_attached': 'Gắn lượt khám vào hồ sơ thai kỳ',
+  'care_episode.encounter_detached': 'Gỡ lượt khám khỏi hồ sơ thai kỳ',
   // Thuốc bệnh nhân đang dùng ngoài phòng khám (#338)
   'patient_external_medication.created': 'Thêm thuốc bệnh nhân đang dùng ngoài phòng khám',
   'patient_external_medication.stopped': 'Ngừng thuốc bệnh nhân đang dùng ngoài phòng khám',

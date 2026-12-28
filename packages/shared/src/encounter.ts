@@ -4,6 +4,7 @@ import { patientAllergenItemSchema, patientConditionItemSchema, patientFamilyHis
 import { prescriptionKindSchema } from './business-code';
 import { encounterInsuranceBadgeSchema, encounterInsuranceSchema, insuranceCardChoiceSchema } from './insurance-card';
 import { prescriptionResponseSchema } from './prescription';
+import { specialtyIdSchema } from './specialty';
 
 /**
  * Lượt khám + Tiếp nhận (Sprint 3, phần 1: REC-01→03) — xem .claude/docs/clinical-workflow.md
@@ -46,6 +47,8 @@ const intakeVitalSignFieldsSchema = z.object({
  * thành `services[]` (docs/DECISIONS.md #080) — xem `encounterServiceItemInputSchema`.
  */
 const intakeExtendedFieldsSchema = z.object({
+  /** Chuyên khoa của lượt khám (#359): vắng = máy chủ tự chọn theo loại chi nhánh đang bật, tuổi và giới. */
+  specialty: specialtyIdSchema.optional(),
   receptionTypeCode: z.string().min(1),
   examFormCode: z.string().min(1),
   isPriority: z.boolean().default(false),
@@ -226,6 +229,8 @@ export const encounterSummarySchema = z.object({
   appointmentId: z.string().uuid().nullable(),
   status: encounterStatusSchema,
   specialty: z.string(),
+  /** Hồ sơ quản lý dài hạn đang gắn (#359); tên và ghi chú chỉ có ở `/patients/:id/care-episodes`. */
+  careEpisodeId: z.string().uuid().nullable(),
   checkedInAt: z.string(),
   startedAt: z.string().nullable(),
   completedAt: z.string().nullable(),
@@ -885,6 +890,8 @@ export const listPatientEncounterHistoryQuerySchema = z.object({
   status: z.enum(PATIENT_ENCOUNTER_HISTORY_FILTERS).default('COMPLETED'),
   cursor: z.string().uuid().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
+  /** Lọc theo hồ sơ dài hạn (#359): id hồ sơ, hoặc `none` = chưa thuộc hồ sơ nào. Cần quyền `care_episode.read`. */
+  careEpisodeId: z.union([z.literal('none'), z.string().uuid()]).optional(),
 });
 export type ListPatientEncounterHistoryQuery = z.infer<typeof listPatientEncounterHistoryQuerySchema>;
 
@@ -927,6 +934,8 @@ export const patientEncounterHistoryItemSchema = z.object({
   clinical: patientEncounterHistoryClinicalSchema.nullable(),
   /** `null` = tài khoản không có quyền `invoice.read`, hoặc lượt khám chưa có hoá đơn nào còn hiệu lực, hoặc `billingHidden`. */
   billing: patientEncounterHistoryBillingSchema.nullable(),
+  /** Hồ sơ dài hạn đang gắn (#359); `null` = không gắn, hoặc tài khoản không có quyền `care_episode.read`. */
+  careEpisodeId: z.string().uuid().nullable(),
   /** Chi nhánh nơi khám (docs/DECISIONS.md #231) — luôn có tên để web hiện cột khi công ty có nhiều chi nhánh. */
   branchName: z.string().nullable(),
   /** Lượt khám ở chi nhánh KHÁC chi nhánh đang làm việc (xem lâm sàng liên chi nhánh). */

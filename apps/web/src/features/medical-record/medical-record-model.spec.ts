@@ -97,6 +97,7 @@ const item: PatientEncounterHistoryItem = {
   encounterId: 'e1',
   encounterNo: 'LK0042',
   archiveNo: 'LT2026-000042',
+  careEpisodeId: null,
   status: 'COMPLETED',
   checkedInAt: '2026-10-20T01:15:00.000Z',
   examTypeName: null,

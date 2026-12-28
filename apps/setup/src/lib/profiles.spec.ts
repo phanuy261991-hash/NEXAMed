@@ -120,6 +120,8 @@ describe('validateAnswers', () => {
     expect(blank.ok && blank.value.specialty).toBe('general');
     const pediatric = validateAnswers({ ...lan, specialty: 'pediatric' });
     expect(pediatric.ok && pediatric.value.specialty).toBe('pediatric');
+    const obstetric = validateAnswers({ ...lan, specialty: 'obstetric' });
+    expect(obstetric.ok && obstetric.value.specialty).toBe('obstetric');
     const bad = validateAnswers({ ...lan, specialty: 'cardiology' as never });
     expect(bad.ok).toBe(false);
     if (!bad.ok) expect(Object.keys(bad.errors)).toEqual(['specialty']);

@@ -1,38 +1,39 @@
 import { describe, expect, it } from 'vitest';
-import { SPECIALTY_CHOICES, SPECIALTY_ORDER, selectedSpecialty, specialtiesToSubmit, specialtyLabel } from './branch-specialty';
+import { SPECIALTY_CHOICES, SPECIALTY_ORDER, enabledSpecialtyIds, specialtiesToSubmit, specialtyChangeNote, specialtyLabel } from './branch-specialty';
 
 describe('loại phòng khám của chi nhánh', () => {
-  it('mọi loại trong thứ tự đều có nhãn, mô tả, biểu tượng và ghi chú xác nhận', () => {
+  it('mọi loại trong thứ tự đều có nhãn và biểu tượng', () => {
     for (const id of SPECIALTY_ORDER) {
       const c = SPECIALTY_CHOICES[id];
       expect(c.label).not.toBe('');
-      expect(c.description).not.toBe('');
-      expect(c.confirmNote).not.toBe('');
       expect(c.icon).toBeDefined();
     }
     expect(Object.keys(SPECIALTY_CHOICES).sort()).toEqual([...SPECIALTY_ORDER].sort());
   });
 
-  it('loại đang chọn: mặc định Đa khoa, có Nhi thì Nhi, mã lạ bị bỏ', () => {
-    expect(selectedSpecialty(['general'])).toBe('general');
-    expect(selectedSpecialty([])).toBe('general');
-    expect(selectedSpecialty(['pediatric'])).toBe('pediatric');
-    expect(selectedSpecialty(['general', 'pediatric'])).toBe('pediatric');
-    expect(selectedSpecialty(['obstetric'])).toBe('general');
+  it('loại đang bật: bỏ mã lạ, theo thứ tự hiện, rỗng → Đa khoa', () => {
+    expect(enabledSpecialtyIds(['obstetric', 'dental', 'general'])).toEqual(['general', 'obstetric']);
+    expect(enabledSpecialtyIds(['dental'])).toEqual(['general']);
+    expect(enabledSpecialtyIds([])).toEqual(['general']);
   });
 
   it('chỉ gửi danh sách khi người dùng đổi loại', () => {
-    expect(specialtiesToSubmit(['general'], 'general')).toBeUndefined();
-    expect(specialtiesToSubmit(['pediatric'], 'pediatric')).toBeUndefined();
-    expect(specialtiesToSubmit(['general'], 'pediatric')).toEqual(['pediatric']);
-    expect(specialtiesToSubmit(['pediatric'], 'general')).toEqual(['general']);
-    // Danh sách nhiều loại (chưa có ở giao diện) không bị ghi đè khi không đổi lựa chọn đang hiện.
-    expect(specialtiesToSubmit(['general', 'pediatric'], 'pediatric')).toBeUndefined();
+    expect(specialtiesToSubmit(['general'], ['general'])).toBeUndefined();
+    // Khác thứ tự tích không tính là đổi.
+    expect(specialtiesToSubmit(['pediatric', 'general'], ['general', 'pediatric'])).toBeUndefined();
+    expect(specialtiesToSubmit(['general'], ['obstetric', 'general'])).toEqual(['general', 'obstetric']);
+    expect(specialtiesToSubmit(['general', 'pediatric'], ['pediatric'])).toEqual(['pediatric']);
+  });
+
+  it('ghi chú xác nhận: bỏ một loại thì nói dữ liệu đã có giữ nguyên', () => {
+    expect(specialtyChangeNote(['general'], ['general', 'obstetric'])).toBe('Chỉ áp cho lượt khám mới.');
+    expect(specialtyChangeNote(['general', 'pediatric'], ['general', 'obstetric'])).toContain('dữ liệu đã có giữ nguyên');
   });
 
   it('nhãn: mã lạ hiện nguyên mã', () => {
     expect(specialtyLabel('general')).toBe('Đa khoa');
     expect(specialtyLabel('pediatric')).toBe('Nhi khoa');
-    expect(specialtyLabel('obstetric')).toBe('obstetric');
+    expect(specialtyLabel('obstetric')).toBe('Sản phụ khoa');
+    expect(specialtyLabel('dental')).toBe('dental');
   });
 });

@@ -5,6 +5,7 @@ import { ReceptionExportService } from './reception-export.service';
 import { VitalSignRepository } from './vital-sign.repository';
 import { EncounterServiceItemRepository } from './encounter-service-item.repository';
 import { AppointmentModule } from '../appointment/appointment.module';
+import { CareEpisodeModule } from '../care-episode/care-episode.module';
 import { EncounterModule } from '../encounter/encounter.module';
 import { BillingModule } from '../billing/billing.module';
 import { PatientModule } from '../patient/patient.module';
@@ -31,7 +32,7 @@ import { WorkShiftAssignmentModule } from '../work-shift-assignment/work-shift-a
  * transaction check-in/tiếp nhận trực tiếp — không đủ số dư thì bỏ qua, phiếu giữ nguyên UNPAID.
  */
 @Module({
-  imports: [AppointmentModule, EncounterModule, BillingModule, PatientModule, ClinicModule, PatientWalletModule, WorkShiftAssignmentModule],
+  imports: [AppointmentModule, CareEpisodeModule, EncounterModule, BillingModule, PatientModule, ClinicModule, PatientWalletModule, WorkShiftAssignmentModule],
   controllers: [ReceptionController],
   providers: [ReceptionService, ReceptionExportService, VitalSignRepository, EncounterServiceItemRepository],
 })

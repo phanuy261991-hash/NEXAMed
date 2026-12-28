@@ -1,10 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { Encounter, VitalSign } from '@prisma/client';
-import { resolveEncounterSpecialty } from '@nexamed/shared';
 
 export interface CreateEncounterData {
   encounterNo: string;
+  /** Chuyên khoa đóng dấu tại thời điểm tiếp nhận (#329, #359): đổi loại chi nhánh sau này không đổi lượt cũ. */
+  specialty: string;
+  /** Hồ sơ dài hạn tự gắn lúc tiếp nhận (#359); `null` = không gắn. */
+  careEpisodeId: string | null;
   patientId: string;
   /** "Hàng đợi ảo" (#064) — `null` khi tạo thẳng vào hàng chờ chung Khoa, chưa gán bác sĩ nào. */
   doctorId: string | null;
@@ -101,14 +104,13 @@ export interface EncounterHistoryRow {
 @Injectable()
 export class EncounterRepository {
   /** Luôn tạo thẳng ở `CHECKED_IN` — v1 không có luồng nào tạo encounter ở `SCHEDULED` (xem comment trong schema.prisma). */
-  async create(tx: Prisma.TransactionClient, tenantId: string, branchId: string, actorId: string, data: CreateEncounterData): Promise<Encounter> {
-    // Đóng dấu chuyên khoa theo loại phòng khám của chi nhánh TẠI THỜI ĐIỂM tiếp nhận (#329): đổi loại sau này chỉ áp cho lượt mới, lượt cũ giữ nguyên.
-    const branch = await tx.branch.findFirst({ where: { tenantId, id: branchId }, select: { enabledSpecialties: true } });
+  create(tx: Prisma.TransactionClient, tenantId: string, branchId: string, actorId: string, data: CreateEncounterData): Promise<Encounter> {
     return tx.encounter.create({
       data: {
         tenantId,
         branchId,
-        specialty: resolveEncounterSpecialty(branch?.enabledSpecialties ?? []),
+        specialty: data.specialty,
+        careEpisodeId: data.careEpisodeId,
         patientId: data.patientId,
         doctorId: data.doctorId,
         departmentId: data.departmentId,
@@ -417,13 +419,43 @@ export class EncounterRepository {
     onlyCompleted: boolean,
     cursor: string | undefined,
     limit: number,
+    /** Lọc theo hồ sơ dài hạn (#359): id hồ sơ, `null` = chưa thuộc hồ sơ nào, `undefined` = không lọc. */
+    careEpisodeId?: string | null,
   ): Promise<Encounter[]> {
     return tx.encounter.findMany({
-      where: { tenantId, patientId, deletedAt: null, ...(onlyCompleted ? { status: 'COMPLETED' as const } : {}) },
+      where: { tenantId, patientId, deletedAt: null, careEpisodeId, ...(onlyCompleted ? { status: 'COMPLETED' as const } : {}) },
       orderBy: [{ checkedInAt: 'desc' }, { id: 'desc' }],
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       take: limit + 1,
     });
+  }
+
+  /** Một lượt khám của ĐÚNG người bệnh, mọi chi nhánh — nơi gọi tự kiểm quy tắc nhìn thấy (#359). */
+  findForPatient(tx: Prisma.TransactionClient, tenantId: string, patientId: string, id: string): Promise<Encounter | null> {
+    return tx.encounter.findFirst({ where: { tenantId, patientId, id, deletedAt: null } });
+  }
+
+  /** Gắn/gỡ hồ sơ dài hạn (#359) — chỉ đổi liên kết, không đụng nội dung bệnh án đã ký. */
+  async setCareEpisode(tx: Prisma.TransactionClient, tenantId: string, id: string, expectedVersion: number, actorId: string, careEpisodeId: string | null): Promise<number> {
+    const result = await tx.encounter.updateMany({ where: { tenantId, id, version: expectedVersion, deletedAt: null }, data: { careEpisodeId, updatedBy: actorId, version: { increment: 1 } } });
+    return result.count;
+  }
+
+  /** Số lượt khám đang gắn theo từng hồ sơ dài hạn của người bệnh, không tính lượt đã huỷ (#359). */
+  async countByCareEpisode(tx: Prisma.TransactionClient, tenantId: string, patientId: string): Promise<Map<string, { total: number; completed: number }>> {
+    const rows = await tx.encounter.groupBy({
+      by: ['careEpisodeId', 'status'],
+      where: { tenantId, patientId, deletedAt: null, careEpisodeId: { not: null }, status: { not: 'CANCELLED' } },
+      _count: { _all: true },
+    });
+    const counts = new Map<string, { total: number; completed: number }>();
+    for (const r of rows) {
+      const entry = counts.get(r.careEpisodeId!) ?? { total: 0, completed: 0 };
+      entry.total += r._count._all;
+      if (r.status === 'COMPLETED') entry.completed += r._count._all;
+      counts.set(r.careEpisodeId!, entry);
+    }
+    return counts;
   }
 
   /** Số lượt khám cho nút lọc "Đã hoàn tất N / Tất cả N" (#223) — không phụ thuộc bộ lọc đang chọn. */
@@ -590,10 +622,10 @@ export class EncounterRepository {
    * "Hoàn tất khám" — `IN_CONSULTATION → COMPLETED`, set `completed_at` (S3-05→07) và "Số lưu trữ" (#269) trong CÙNG một câu UPDATE (một lần tăng `version`).
    * `archiveNo` do service cấp trước (cùng transaction) nên nếu khoá lạc quan thất bại, transaction rollback kéo theo cả bộ đếm — không thủng số.
    */
-  async complete(tx: Prisma.TransactionClient, tenantId: string, id: string, expectedVersion: number, actorId: string, archiveNo: string): Promise<number> {
+  async complete(tx: Prisma.TransactionClient, tenantId: string, id: string, expectedVersion: number, actorId: string, archiveNo: string, recordFormCode: string): Promise<number> {
     const result = await tx.encounter.updateMany({
       where: { tenantId, id, version: expectedVersion, deletedAt: null, status: 'IN_CONSULTATION' },
-      data: { status: 'COMPLETED', completedAt: new Date(), archiveNo, updatedBy: actorId, version: { increment: 1 } },
+      data: { status: 'COMPLETED', completedAt: new Date(), archiveNo, recordFormCode, updatedBy: actorId, version: { increment: 1 } },
     });
     return result.count;
   }

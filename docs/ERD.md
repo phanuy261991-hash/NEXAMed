@@ -794,12 +794,12 @@ Khi thêm, các bảng này vẫn phải đủ 8 cột bắt buộc và tuân th
 
 ## 9. Lịch sử phiên bản
 
-> Chỉ giữ 5 phiên bản mới nhất. Lịch sử cũ ở `docs/archive/ERD-lich-su-phien-ban-v1.0-v1.77.md` (v1.0 → v1.77), `docs/archive/ERD-lich-su-phien-ban-v1.75-v1.92.md` (v1.75 → v1.92) và `docs/archive/ERD-lich-su-phien-ban-v1.93-v2.13.md` (v1.93 → v2.25), chỉ mở khi cần tra. Khi thêm phiên bản mới, thêm dòng vào bảng này; khi quá 5 dòng thì chuyển dòng cũ nhất sang file lịch sử.
+> Chỉ giữ 5 phiên bản mới nhất. Lịch sử cũ ở `docs/archive/ERD-lich-su-phien-ban-v1.0-v1.77.md` (v1.0 → v1.77), `docs/archive/ERD-lich-su-phien-ban-v1.75-v1.92.md` (v1.75 → v1.92) và `docs/archive/ERD-lich-su-phien-ban-v1.93-v2.13.md` (v1.93 → v2.26), chỉ mở khi cần tra. Khi thêm phiên bản mới, thêm dòng vào bảng này; khi quá 5 dòng thì chuyển dòng cũ nhất sang file lịch sử.
 
 | Version | Ngày | Thay đổi |
 |---|---|---|
+| v2.31 | 28/12/2026 | Hồ sơ dài hạn của gói Sản phụ khoa S0 (`docs/DECISIONS.md` #359). Migration `20261230100000_care_episode`: bảng `care_episode`; `encounter` thêm `care_episode_id`, `record_form_code`. Chi tiết ở `docs/ERD-3.md`. |
 | v2.30 | 26/12/2026 | Tờ đơn “N”, “H” mang mã nội bộ (`docs/DECISIONS.md` #356, Đợt 3 lát 2). Migration `20261229100000_prescription_internal_documents`: `prescription_document` thêm `is_national`, nới CHECK của `national_code`. Chi tiết ở `docs/ERD-3.md`. |
 | v2.29 | 26/12/2026 | Đơn thuốc “N”, “H” (`docs/DECISIONS.md` #356, Đợt 3). Migration `20261228100000_prescription_tt26_narcotic`: bảng `narcotic_prescriber`, `narcotic_commitment`, `controlled_drug_return`, `controlled_drug_return_line`; `prescription` thêm ngày bắt đầu đơn “N”; `stock_issue` thêm đợt, người nhận, lý do phát ngoài ngày; cấu hình `narcotic_prescription_enabled`. Chi tiết ở `docs/ERD-3.md`. |
 | v2.28 | 26/12/2026 | Nội dung dòng đơn thuốc theo Thông tư 26/2025 (`docs/DECISIONS.md` #356, Đợt 2). Migration `20261227100000_prescription_tt26_content`: `prescription_item` thêm thứ tự, tên trên đơn, đường dùng, thời điểm dùng; `prescription_template_item` thêm thứ tự, đường dùng, thời điểm dùng. Chi tiết ở `docs/ERD-3.md`. |
 | v2.27 | 26/12/2026 | Đơn thuốc theo Thông tư 26/2025 (`docs/DECISIONS.md` #356). Migration `20261226100000_prescription_tt26_compliance`: `prescription` thêm người đưa trẻ, xác nhận bệnh ổn định, thời hạn điều trị đơn N và H; dòng "Khi cần" có số ngày tối đa. Chi tiết ở `docs/ERD-3.md`. |
-| v2.26 | 25/12/2026 | Liên thông tiêm chủng quốc gia (`docs/DECISIONS.md` #353). Migration `20261225110000_vaccination_interop`: bảng `vaccination_interop_credential`, `patient_immunization_profile`, `vaccination_submission`; `vaccine` thêm `interop_name`, `interop_antigen`; chi tiết ở `docs/ERD-3.md`. |

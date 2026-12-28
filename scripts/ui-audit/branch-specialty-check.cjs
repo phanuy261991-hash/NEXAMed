@@ -1,6 +1,6 @@
 /* global require, process, console, document, fetch, window, getComputedStyle */
 // KIỂM "Loại" của chi nhánh (docs/DECISIONS.md #329/#330, mockup N0) trên Chrome thật qua IP LAN HTTP:
-// cột ở bảng Chi nhánh, 2 thẻ chọn ở form Sửa (không có ở form Thêm), hộp xác nhận hai chiều + Huỷ giữ dữ liệu, lưu không đổi loại thì không hỏi,
+// cột ở bảng Chi nhánh, 3 ô tích ở form Sửa (#359) (không có ở form Thêm), hộp xác nhận hai chiều + Huỷ giữ dữ liệu, lưu không đổi loại thì không hỏi,
 // lỗi 503 / 409 khi lưu (form còn nguyên, không lộ mã thô), độ đậm chữ, không tràn ngang ở nhiều cỡ màn hình. Chạy trên công ty THỬ (KHÔNG chạy trên Hòa Hưng:
 // script đổi loại phòng khám của chi nhánh mặc định rồi trả về Đa khoa khi xong).
 //   PLAYWRIGHT_CORE=<thư mục tạm>/node_modules/playwright-core UI_AUDIT_WEB=http://<IP LAN>:5174 UI_AUDIT_TENANT=<id công ty thử> UI_AUDIT_OUT=<thư mục tạm> node scripts/ui-audit/branch-specialty-check.cjs
@@ -62,10 +62,12 @@ function check(name, ok, detail) {
   const rowOf = () => page.locator('tbody tr', { hasText: target.code });
   const openEdit = async () => {
     await rowOf().locator('button[aria-label="Sửa"], button[title="Sửa"]').first().click();
-    await page.getByRole('radiogroup', { name: 'Loại' }).waitFor({ timeout: 10000 });
+    await page.getByRole('group', { name: 'Loại phòng khám' }).waitFor({ timeout: 10000 });
   };
-  const radio = (name) => page.getByRole('radio', { name });
-  const confirmDialog = () => page.getByRole('dialog', { name: 'Đổi loại' });
+  const box = (name) => page.getByRole('checkbox', { name });
+  // Ô tích thật ẩn (sr-only), người dùng bấm vào thẻ.
+  const tile = (name) => page.locator('label', { has: box(name) });
+  const confirmDialog = () => page.getByRole('dialog', { name: 'Đổi loại phòng khám' });
 
   // 1. Cột + nhãn ở bảng
   await openPane();
@@ -76,13 +78,14 @@ function check(name, ok, detail) {
   // 2. Form Thêm không có khối loại phòng khám
   await page.getByRole('button', { name: /Thêm chi nhánh/ }).click();
   await page.getByText('Thông tin chi nhánh').waitFor();
-  check('form Thêm KHÔNG có khối "Loại"', (await page.getByRole('radiogroup', { name: 'Loại' }).count()) === 0);
+  check('form Thêm KHÔNG có khối "Loại"', (await page.getByRole('group', { name: 'Loại phòng khám' }).count()) === 0);
   await page.getByRole('button', { name: 'Huỷ' }).click();
 
   // 3. Form Sửa: 2 thẻ chọn, Đa khoa đang chọn
   await openEdit();
-  check('có 2 thẻ chọn (Đa khoa, Nhi khoa)', (await page.getByRole('radio').count()) === 2);
-  check('Đa khoa đang được chọn', (await radio(/Đa khoa/).getAttribute('aria-checked')) === 'true' && (await radio(/Nhi khoa/).getAttribute('aria-checked')) === 'false');
+  check('có 3 ô tích (Đa khoa, Nhi khoa, Sản phụ khoa)', (await page.getByRole('group', { name: 'Loại phòng khám' }).getByRole('checkbox').count()) === 3);
+  check('dấu tích hình tròn', await tile(/Đa khoa/).evaluate((l) => { const m = l.querySelector('input + span'); return m.offsetWidth === m.offsetHeight && parseFloat(getComputedStyle(m).borderRadius) >= m.offsetWidth / 2; }));
+  check('Đa khoa đang được chọn', (await box(/Đa khoa/).isChecked()) && !(await box(/Nhi khoa/).isChecked()));
   await shot('02-form-sua');
 
   // 4. Độ đậm chữ trong form (không có giá trị >= 700)
@@ -92,26 +95,32 @@ function check(name, ok, detail) {
   // 5. Lưu không đổi loại → không hỏi xác nhận
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
   await page.waitForTimeout(800);
-  check('lưu không đổi loại: KHÔNG hiện hộp xác nhận, form đóng', (await confirmDialog().count()) === 0 && (await page.getByRole('radiogroup').count()) === 0);
+  check('lưu không đổi loại: KHÔNG hiện hộp xác nhận, form đóng', (await confirmDialog().count()) === 0 && (await page.getByRole('group', { name: 'Loại phòng khám' }).count()) === 0);
 
   // 6. Đổi sang Nhi khoa → hộp xác nhận, Huỷ giữ nguyên form
   await openEdit();
-  await radio(/Nhi khoa/).click();
-  check('Nhi khoa được chọn', (await radio(/Nhi khoa/).getAttribute('aria-checked')) === 'true');
+  await tile(/Nhi khoa/).click();
+  check('Nhi khoa được chọn', (await box(/Nhi khoa/).isChecked()));
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
   await confirmDialog().waitFor({ timeout: 5000 });
   const dlg = await confirmDialog().innerText();
   check('hộp xác nhận nêu chi nhánh, loại hiện tại, loại mới, ghi chú "chỉ áp cho lượt khám mới"', dlg.includes(target.name) && dlg.includes('Đa khoa') && dlg.includes('Nhi khoa') && dlg.includes('Chỉ áp cho lượt khám mới'));
   await shot('03-xac-nhan-nhi');
   await confirmDialog().getByRole('button', { name: 'Huỷ' }).click();
-  check('Huỷ xác nhận: form còn mở, vẫn chọn Nhi khoa, chưa lưu', (await radio(/Nhi khoa/).getAttribute('aria-checked')) === 'true' && (await reload()).enabledSpecialties.join() === 'general');
+  check('Huỷ xác nhận: form còn mở, vẫn chọn Nhi khoa, chưa lưu', (await box(/Nhi khoa/).isChecked()) && (await reload()).enabledSpecialties.join() === 'general');
+
+  await tile(/Nhi khoa/).click();
+  await tile(/Đa khoa/).click();
+  check('bỏ tích hết: khoá nút Lưu', await page.getByRole('button', { name: 'Lưu', exact: true }).isDisabled());
+  await tile(/Đa khoa/).click();
+  await tile(/Nhi khoa/).click();
 
   // 7. Lỗi 503 khi lưu: form còn nguyên, không lộ mã thô
   await page.route('**/api/v1/branches/*', (route) => (route.request().method() === 'PATCH' ? route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: { code: 'SERVICE_UNAVAILABLE', message: 'Service Unavailable' } }) }) : route.continue()));
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
   await confirmDialog().getByRole('button', { name: 'Xác nhận đổi' }).click();
   await page.waitForTimeout(1200);
-  check('lỗi 503: hộp xác nhận đóng, form còn mở và còn chọn Nhi khoa', (await confirmDialog().count()) === 0 && (await radio(/Nhi khoa/).getAttribute('aria-checked')) === 'true');
+  check('lỗi 503: hộp xác nhận đóng, form còn mở và còn chọn Nhi khoa', (await confirmDialog().count()) === 0 && (await box(/Nhi khoa/).isChecked()));
   check('lỗi 503: không lộ mã/lỗi thô', !FORBIDDEN.test(await text()));
   await shot('04-loi-503');
   await page.unroute('**/api/v1/branches/*');
@@ -121,11 +130,11 @@ function check(name, ok, detail) {
 
   // 8. Lỗi 409 (người khác vừa sửa): form báo cụ thể, không lộ mã
   await page.route('**/api/v1/branches/*', (route) => (route.request().method() === 'PATCH' ? route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ error: { code: 'VERSION_CONFLICT', message: 'Version conflict' } }) }) : route.continue()));
-  if ((await page.getByRole('radiogroup').count()) > 0) {
+  if ((await page.getByRole('group', { name: 'Loại phòng khám' }).count()) > 0) {
     await page.getByRole('button', { name: 'Lưu', exact: true }).click();
     await confirmDialog().getByRole('button', { name: 'Xác nhận đổi' }).click();
     await page.waitForTimeout(1200);
-    check('lỗi 409: không lộ mã/lỗi thô, dữ liệu form còn nguyên', !FORBIDDEN.test(await text()) && (await radio(/Nhi khoa/).getAttribute('aria-checked')) === 'true');
+    check('lỗi 409: không lộ mã/lỗi thô, dữ liệu form còn nguyên', !FORBIDDEN.test(await text()) && (await box(/Nhi khoa/).isChecked()));
     await shot('05-loi-409');
   } else {
     check('lỗi 409: form còn mở sau lỗi 503', false);
@@ -135,25 +144,28 @@ function check(name, ok, detail) {
   // 9. Xác nhận thật: đổi sang Nhi khoa
   await openPane();
   await openEdit();
-  await radio(/Nhi khoa/).click();
+  await tile(/Nhi khoa/).click();
+  await tile(/Sản phụ khoa/).click();
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
   await confirmDialog().getByRole('button', { name: 'Xác nhận đổi' }).click();
-  await page.getByRole('radiogroup').waitFor({ state: 'detached', timeout: 10000 });
-  check('xác nhận đổi sang Nhi khoa: máy chủ đã lưu', (await reload()).enabledSpecialties.join() === 'pediatric');
+  await page.getByRole('group', { name: 'Loại phòng khám' }).waitFor({ state: 'detached', timeout: 10000 });
+  check('xác nhận bật thêm Nhi khoa và Sản phụ khoa: máy chủ đã lưu', (await reload()).enabledSpecialties.join() === 'general,pediatric,obstetric');
   await page.waitForTimeout(500);
-  check('bảng hiện nhãn "Nhi khoa"', (await rowOf().innerText()).includes('Nhi khoa'));
+  const row = await rowOf().innerText();
+  check('bảng hiện đủ ba nhãn', ['Đa khoa', 'Nhi khoa', 'Sản phụ khoa'].every((s) => row.includes(s)));
   await shot('06-bang-nhi');
 
   // 10. Đổi ngược về Đa khoa: ghi chú khác
   await openEdit();
-  check('form Sửa mở với Nhi khoa đang chọn', (await radio(/Nhi khoa/).getAttribute('aria-checked')) === 'true');
-  await radio(/Đa khoa/).click();
+  check('form Sửa mở với Nhi khoa đang chọn', (await box(/Nhi khoa/).isChecked()));
+  await tile(/Nhi khoa/).click();
+  await tile(/Sản phụ khoa/).click();
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
   await confirmDialog().waitFor();
-  check('đổi về Đa khoa: ghi chú "Chỉ ẩn ô nhập, dữ liệu nhi giữ nguyên."', (await confirmDialog().innerText()).includes('Chỉ ẩn ô nhập, dữ liệu nhi giữ nguyên'));
+  check('đổi về Đa khoa: nói rõ dữ liệu đã có giữ nguyên', (await confirmDialog().innerText()).includes('dữ liệu đã có giữ nguyên'));
   await shot('07-xac-nhan-da-khoa');
   await confirmDialog().getByRole('button', { name: 'Xác nhận đổi' }).click();
-  await page.getByRole('radiogroup').waitFor({ state: 'detached', timeout: 10000 });
+  await page.getByRole('group', { name: 'Loại phòng khám' }).waitFor({ state: 'detached', timeout: 10000 });
   check('đổi về Đa khoa: máy chủ đã lưu', (await reload()).enabledSpecialties.join() === 'general');
 
   // 11. Nhiều cỡ màn hình: không tràn ngang, tiêu đề cột không bị cắt/xuống dòng
@@ -162,7 +174,7 @@ function check(name, ok, detail) {
     await page.setViewportSize({ width: w, height: h });
     await page.waitForTimeout(250);
     const m = await page.evaluate(() => {
-      const th = [...document.querySelectorAll('th')].find((e) => e.textContent.trim() === 'Loại');
+      const th = [...document.querySelectorAll('th')].find((e) => e.textContent.trim().startsWith('Loại'));
       const lh = parseFloat(getComputedStyle(th).lineHeight) || 16;
       return { overflowX: document.documentElement.scrollWidth > window.innerWidth + 1, thLines: Math.round(th.getBoundingClientRect().height / lh), clipped: th.scrollWidth > th.clientWidth + 1 };
     });

@@ -2,6 +2,15 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 28/12/2026 (phần 3) — Gói Sản phụ khoa S0
+
+- **Loại phòng khám "Sản phụ khoa"**, và một chi nhánh bật được nhiều loại. Trình cài đặt và màn tạo công ty có thêm lựa chọn này.
+- **Ô "Chuyên khoa" ở Tiếp nhận**, chỉ hiện khi chi nhánh bật từ hai loại, điền sẵn theo tuổi và giới. Vòng đầu và bước cân nặng 10 g theo chuyên khoa của lượt.
+- **Hồ sơ thai kỳ**: mở, đóng, mở lại, gắn và gỡ lượt khám ở màn khám và tab "Hồ sơ bệnh án". Tab này có thêm cách xếp "Theo hồ sơ".
+- Mã mẫu bệnh án lưu cùng lượt khám lúc hoàn tất.
+- Nâng cấp cần `pnpm db:deploy` và `pnpm db:seed` (hai quyền mới `care_episode.*`).
+- Sửa lỗi có sẵn: xem "Thuốc đang dùng", "Tiền sử sinh" và "Mã hồ sơ tiêm chủng quốc gia" không được ghi vào nhật ký xem hồ sơ, vì ba controller thiếu bộ ghi nhật ký. Thêm `audit-view-coverage.spec.ts` chặn quên về sau.
+
 ## 28/12/2026 (phần 2) — Tìm phiếu xuất gốc khi nhập hàng trả lại
 
 - **Hộp "Tìm phiếu xuất gốc"** ở phiếu nhập hoàn trả: tìm bằng tên thuốc, số lô, khoa, người bệnh hoặc mã phiếu, thấy ngay số còn trả được; chọn xong điền sẵn thuốc, lô, hạn dùng, giá vốn. Thay ô chọn cũ chỉ có 100 phiếu gần nhất.

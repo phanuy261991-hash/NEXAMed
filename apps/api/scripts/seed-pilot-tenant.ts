@@ -20,7 +20,7 @@ import { parseModulePackList, setTenantModulePacks } from '../src/infrastructure
  * — không dùng để tạo thêm tài khoản cho tenant đã có (dùng UI "Danh mục quản lý tài khoản" sau
  * khi đăng nhập lần đầu).
  *
- * Dùng: TENANT_NAME="..." ADMIN_USERNAME="..." ADMIN_FULL_NAME="..." [ADMIN_PASSWORD="..."] [TENANT_SPECIALTY=general|pediatric] [TENANT_MODULES=vaccination,...] \
+ * Dùng: TENANT_NAME="..." ADMIN_USERNAME="..." ADMIN_FULL_NAME="..." [ADMIN_PASSWORD="..."] [TENANT_SPECIALTY=general|pediatric|obstetric] [TENANT_MODULES=vaccination,...] \
  *   pnpm --filter @nexamed/api run db:seed:pilot-tenant
  * Không truyền ADMIN_PASSWORD thì script tự sinh mật khẩu mạnh và in ra ĐÚNG MỘT LẦN — không
  * lưu lại ở đâu khác, phải đổi ngay sau lần đăng nhập đầu (`mustChangePassword`, đã enforce sẵn
@@ -48,7 +48,7 @@ async function main() {
   const adminFullName = requireEnv('ADMIN_FULL_NAME');
   // Loại phòng khám của chi nhánh đầu tiên (#329/#330); không đặt = Đa khoa. Giá trị lạ thì dừng NGAY, không tạo gì.
   const specialtyParsed = specialtyIdSchema.safeParse(process.env.TENANT_SPECIALTY?.trim() || DEFAULT_SPECIALTY_ID);
-  if (!specialtyParsed.success) throw new Error('TENANT_SPECIALTY không hợp lệ: chỉ nhận general hoặc pediatric.');
+  if (!specialtyParsed.success) throw new Error('TENANT_SPECIALTY không hợp lệ: chỉ nhận general, pediatric hoặc obstetric.');
   const specialty = specialtyParsed.data;
   // Gói chức năng bổ sung theo công ty (#341), cách nhau bằng dấu phẩy; không đặt = không bật gói nào. Mã lạ thì dừng NGAY, không tạo gì.
   const modules = parseModulePackList(process.env.TENANT_MODULES);

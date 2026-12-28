@@ -17,7 +17,7 @@ import { useEditedRecordGuard } from '../../shared/hooks/useStaleRecordWatch';
 import { listBranches } from './branch.api';
 import { useBranchesQuery, useCreateBranchMutation, useUpdateBranchMutation } from './branch.queries';
 import { BranchFormModal, type BranchSubmitDto } from './BranchFormModal';
-import { selectedSpecialty, specialtyLabel } from './branch-specialty';
+import { enabledSpecialtyIds, specialtyLabel } from './branch-specialty';
 
 const inputClassName =
   'w-full rounded-md border border-slate-300 px-3 py-2 text-[15px] font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20';
@@ -86,12 +86,17 @@ export function BranchPane() {
       nowrap: true,
       cell: (b) => (
         <>
-          <span
-            className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
-              selectedSpecialty(b.enabledSpecialties) === 'general' ? 'border-slate-300 bg-slate-100 text-slate-700' : 'border-brand-teal bg-brand-teal-tint text-brand-teal-active'
-            }`}
-          >
-            {specialtyLabel(selectedSpecialty(b.enabledSpecialties))}
+          <span className="flex flex-wrap justify-center gap-1">
+            {enabledSpecialtyIds(b.enabledSpecialties).map((id) => (
+              <span
+                key={id}
+                className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                  id === 'general' ? 'border-slate-300 bg-slate-100 text-slate-700' : 'border-brand-teal bg-brand-teal-tint text-brand-teal-active'
+                }`}
+              >
+                {specialtyLabel(id)}
+              </span>
+            ))}
           </span>
           <span className="block text-[13px] tabular-nums text-slate-600" title={b.facilityCode ? 'Mã cơ sở khám chữa bệnh của chi nhánh' : 'Chưa nhập, dùng mã của công ty (Thông tin phòng khám)'}>
             {b.facilityCode ?? '—'}

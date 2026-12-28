@@ -1,6 +1,6 @@
 # Kế hoạch gói Sản phụ khoa
 
-Lập ngày 26/12/2026. **Trạng thái: đã chốt phạm vi (mục 7). Mockup S0 đã duyệt 28/12/2026: https://claude.ai/artifact/S6A9QaJ4jQFS6MmDT9s1y8. Chưa có mã.** Mỗi giai đoạn đi theo thứ tự: mockup, chủ dự án duyệt rõ ràng, viết mã, kiểm tra.
+Lập ngày 26/12/2026. **Trạng thái: đã chốt phạm vi (mục 7). S0 xong 28/12/2026 (#359; mockup https://claude.ai/artifact/S6A9QaJ4jQFS6MmDT9s1y8). Kế tiếp: mockup S1.** Mỗi giai đoạn đi theo thứ tự: mockup, chủ dự án duyệt rõ ràng, viết mã, kiểm tra.
 
 Căn cứ: tài liệu chức năng chủ dự án gửi (tham khảo, không bắt buộc theo hết), các văn bản ở mục 2, mã nguồn hiện có, và quyết định cũ: "Nhi trước, Sản sau" (#070), hồ sơ quản lý dài hạn làm cùng gói Sản (#349), cảnh báo thuốc thai kỳ làm riêng sau Đợt 2 kê đơn (#356).
 

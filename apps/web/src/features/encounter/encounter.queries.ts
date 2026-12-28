@@ -248,13 +248,19 @@ export function useCompleteConsultationMutation(id: string) {
 const PATIENT_HISTORY_PAGE_SIZE = 50;
 
 /** Tab "Lịch sử khám chữa bệnh" (#223) — phân trang cursor, `keepPreviousData` để đổi bộ lọc Đã hoàn tất/Tất cả không nháy về khung xương. */
-export function usePatientEncounterHistoryQuery(patientId: string, status: 'COMPLETED' | 'ALL') {
+export function usePatientEncounterHistoryQuery(
+  patientId: string,
+  status: 'COMPLETED' | 'ALL',
+  /** `careEpisodeId`: chỉ lượt của một hồ sơ dài hạn, `none` = chưa thuộc hồ sơ nào (#359). */
+  { careEpisodeId, firstPageSize, enabled = true }: { careEpisodeId?: string; firstPageSize?: number; enabled?: boolean } = {},
+) {
   const { tenantId } = useAppConfig();
   return useInfiniteQuery({
-    queryKey: queryKey(tenantId, 'encounter', 'patient-history', patientId, status),
-    queryFn: ({ pageParam }: { pageParam: string | undefined }) => listPatientEncounterHistory(patientId, { status, cursor: pageParam, limit: PATIENT_HISTORY_PAGE_SIZE }),
+    queryKey: queryKey(tenantId, 'encounter', 'patient-history', patientId, status, careEpisodeId ?? '', String(firstPageSize ?? '')),
+    queryFn: ({ pageParam }: { pageParam: string | undefined }) => listPatientEncounterHistory(patientId, { status, careEpisodeId, cursor: pageParam, limit: pageParam === undefined && firstPageSize !== undefined ? firstPageSize : PATIENT_HISTORY_PAGE_SIZE }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     placeholderData: keepPreviousData,
+    enabled,
   });
 }

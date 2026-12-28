@@ -36,7 +36,7 @@ export function validateRequiredText(input: string, label: string, maxLength = 1
 }
 
 /** Loại phòng khám của chi nhánh đầu tiên (#329/#330). Bỏ trống = Đa khoa; giá trị lạ là lỗi (không đoán). Trình cài đặt không import `@nexamed/shared` nên khai báo lại. */
-export const SPECIALTY_LABEL = { general: 'Đa khoa', pediatric: 'Nhi khoa' } as const;
+export const SPECIALTY_LABEL = { general: 'Đa khoa', pediatric: 'Nhi khoa', obstetric: 'Sản phụ khoa' } as const;
 export type ClinicSpecialty = keyof typeof SPECIALTY_LABEL;
 
 /** "Gói chức năng bổ sung" theo công ty (#341) — khai báo lại như `SPECIALTY_LABEL` (trình cài đặt không import `@nexamed/shared`); spec chống lệch ở `validators.spec.ts`. Không chọn gói nào là hợp lệ. */
@@ -57,7 +57,7 @@ export function validateModules(input: unknown): Validation<ModulePackId[]> {
 
 export function validateSpecialty(input: unknown): Validation<ClinicSpecialty> {
   if (input === undefined || input === null || input === '') return { ok: true, value: 'general' };
-  if (input === 'general' || input === 'pediatric') return { ok: true, value: input };
+  if (typeof input === 'string' && Object.keys(SPECIALTY_LABEL).includes(input)) return { ok: true, value: input as ClinicSpecialty };
   return fail('Chọn loại phòng khám.');
 }
 

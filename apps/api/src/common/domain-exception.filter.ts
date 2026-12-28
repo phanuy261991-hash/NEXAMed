@@ -135,6 +135,13 @@ const DOMAIN_ERROR_STATUS: Record<string, number> = {
   INSURANCE_DISABLED: HttpStatus.CONFLICT,
   // Gói Nhi N1 (#330) — chi nhánh không có loại phòng khám cần thiết để ghi vòng đầu/tiền sử sinh: xung đột trạng thái cấu hình (409).
   SPECIALTY_NOT_ENABLED: HttpStatus.CONFLICT,
+  // Gói Sản phụ khoa S0 (#359): hồ sơ dài hạn và chuyên khoa của lượt khám.
+  CARE_EPISODE_ALREADY_OPEN: HttpStatus.CONFLICT,
+  CARE_EPISODE_CLOSED: HttpStatus.CONFLICT,
+  CARE_EPISODE_ENCOUNTER_CONFLICT: HttpStatus.CONFLICT,
+  CARE_EPISODE_INVALID: HttpStatus.BAD_REQUEST,
+  ENCOUNTER_SPECIALTY_REQUIRED: HttpStatus.BAD_REQUEST,
+  ENCOUNTER_SPECIALTY_NOT_ENABLED: HttpStatus.CONFLICT,
   // Hình ảnh & Tài liệu của bệnh nhân (#299): tệp sai định dạng/vượt dung lượng là 400; trùng tên thư mục, thư mục còn tệp, tệp tham chiếu chỉ đọc là xung đột trạng thái (409).
   PATIENT_DOCUMENT_INVALID_FILE: HttpStatus.BAD_REQUEST,
   PATIENT_DOCUMENT_FOLDER_NAME_TAKEN: HttpStatus.CONFLICT,

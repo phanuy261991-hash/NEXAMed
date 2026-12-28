@@ -58,6 +58,7 @@ export const MODULE_LABELS: Record<string, string> = {
   patient_contract: 'Hợp đồng và giấy tờ của bệnh nhân',
   // Gói Nhi khoa N1 (#330) — nhãn thêm NGAY lúc tạo quyền.
   patient_birth_history: 'Tiền sử sinh',
+  care_episode: 'Hồ sơ thai kỳ',
   // Thuốc bệnh nhân đang dùng (#338) — nhãn thêm NGAY lúc tạo quyền.
   patient_external_medication: 'Thuốc bệnh nhân đang dùng',
   // Chi phí vật tư theo dịch vụ (#297 GĐ4) — nhãn thêm NGAY lúc tạo quyền.
@@ -130,7 +131,7 @@ export function moduleLabel(module: string): string {
  * dưới, không có giá trị thông tin thêm.
  */
 const SECTIONS: { label: string; modules: string[] }[] = [
-  { label: 'Quản lý bệnh nhân', modules: ['patient', 'patient_birth_history', 'patient_external_medication', 'patient_document', 'patient_contract'] },
+  { label: 'Quản lý bệnh nhân', modules: ['patient', 'patient_birth_history', 'care_episode', 'patient_external_medication', 'patient_document', 'patient_contract'] },
   { label: 'Đặt lịch hẹn', modules: ['appointment', 'follow_up'] },
   { label: 'Tiếp nhận & Lượt khám', modules: ['encounter', 'vital_sign', 'diagnosis'] },
   { label: 'Khám bệnh & Kê đơn', modules: ['clinical_note', 'prescription', 'prescription_template', 'advice_template'] },

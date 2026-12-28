@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
-import { ConcurrentModificationError, PatientAlreadyMergedError } from '@nexamed/core';
+import { ConcurrentModificationError, PatientAlreadyMergedError, getVietnamDateString } from '@nexamed/core';
 import type { MergePatientsRequest, MergePatientsResponse } from '@nexamed/shared';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
@@ -13,6 +13,7 @@ import { PatientBirthHistoryRepository } from './patient-birth-history.repositor
 import { PatientImmunizationProfileRepository } from './patient-immunization-profile.repository';
 import { PatientInsuranceCardRepository } from './patient-insurance-card.repository';
 import { EncounterRepository } from '../encounter/encounter.repository';
+import { CareEpisodeRepository } from '../care-episode/care-episode.repository';
 import { PatientExternalMedicationRepository } from '../encounter/patient-external-medication.repository';
 import { PatientDocumentRepository } from '../patient-document/patient-document.repository';
 import { InvoiceRepository } from '../billing/invoice.repository';
@@ -40,6 +41,7 @@ export class PatientMergeService {
     private readonly birthHistoryRepository: PatientBirthHistoryRepository,
     private readonly immunizationProfileRepository: PatientImmunizationProfileRepository,
     private readonly encounterRepository: EncounterRepository,
+    private readonly careEpisodeRepository: CareEpisodeRepository,
     private readonly externalMedicationRepository: PatientExternalMedicationRepository,
     private readonly documentRepository: PatientDocumentRepository,
     private readonly invoiceRepository: InvoiceRepository,
@@ -64,7 +66,9 @@ export class PatientMergeService {
 
       // Hoá đơn CÓ lượt khám đi theo lượt khám (FK 4 cột ON UPDATE CASCADE); hoá đơn "Gói tiêm" (không lượt khám) và gói đã bán chuyển riêng (#341) —
       // gói đi theo người bệnh, mọi chi nhánh bán, mọi trạng thái (tiền vẫn thuộc chi nhánh đã thu).
-      const movedEncounterCount = await this.encounterRepository.reassignPatientId(tx, tenantId, dto.sourceId, dto.targetId, actorId);
+      // Hồ sơ dài hạn (#359) chuyển TRƯỚC: lượt khám đang gắn đi theo hồ sơ (khoá ngoại 3 cột), các lượt còn lại chuyển ở bước sau.
+      const movedCareEpisodes = await this.careEpisodeRepository.moveAll(tx, tenantId, dto.sourceId, dto.targetId, actorId, new Date(getVietnamDateString()));
+      const movedEncounterCount = movedCareEpisodes.encounters + (await this.encounterRepository.reassignPatientId(tx, tenantId, dto.sourceId, dto.targetId, actorId));
       const movedPackInvoiceCount = await this.invoiceRepository.moveInvoicesWithoutEncounter(tx, tenantId, dto.sourceId, dto.targetId, actorId);
       const movedVaccinePackCount = await this.vaccinePackRepository.moveAll(tx, tenantId, dto.sourceId, dto.targetId, actorId);
       // Sổ tiêm (#341 lát 4c): mũi tại phòng khám đi theo lượt khám (FK 4 cột); mũi tiêm nơi khác không có lượt khám nên chuyển riêng.
@@ -127,6 +131,8 @@ export class PatientMergeService {
         afterJson: {
           mergedIntoId: dto.targetId,
           movedEncounterCount,
+          movedCareEpisodeCount: movedCareEpisodes.episodes,
+          closedCareEpisodeCount: movedCareEpisodes.closedOnMerge,
           movedPackInvoiceCount,
           movedVaccinePackCount,
           movedExternalVaccinationCount,

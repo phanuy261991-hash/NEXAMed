@@ -9,8 +9,8 @@ import { SaveFlashBanner } from '../../shared/ui/SaveFlashBanner';
 import { RecordFormNotice } from '../../shared/ui/RecordFormNotice';
 import { useSaveFlash } from '../../shared/hooks/useSaveFlash';
 import { useSaveAttempt } from '../../shared/hooks/useSaveAttempt';
-import { SPECIALTY_CHOICES, selectedSpecialty, specialtiesToSubmit } from './branch-specialty';
-import { SpecialtyPicker } from './SpecialtyPicker';
+import { enabledSpecialtyIds, specialtiesToSubmit, specialtyChangeNote, specialtyLabel } from './branch-specialty';
+import { SpecialtyChecklist } from './SpecialtyPicker';
 
 const inputClassName =
   'w-full rounded-md border border-slate-300 px-3 py-2 text-[15px] font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20';
@@ -51,22 +51,21 @@ export function BranchFormModal({
   const [values, setValues] = useState({ name: branch?.name ?? '', address: branch?.address ?? '', phone: branch?.phone ?? '', facilityCode: branch?.facilityCode ?? '' });
   const { flashVisible, triggerFlash } = useSaveFlash();
   const { saveError, run } = useSaveAttempt();
-  const originalSpecialty = selectedSpecialty(branch?.enabledSpecialties ?? []);
-  const [specialty, setSpecialty] = useState<SpecialtyId>(originalSpecialty);
+  const originalSpecialties = enabledSpecialtyIds(branch?.enabledSpecialties ?? []);
+  const [specialties, setSpecialties] = useState<SpecialtyId[]>(originalSpecialties);
   const [confirmingSpecialty, setConfirmingSpecialty] = useState(false);
-  const specialtyChanged = mode === 'edit' && specialty !== originalSpecialty;
+  const changedSpecialties = mode === 'edit' && specialties.length > 0 ? specialtiesToSubmit(originalSpecialties, specialties) : undefined;
 
   const facilityCodeValid = values.facilityCode === '' || /^\d{5}$/.test(values.facilityCode);
-  const isValid = values.name.trim() !== '' && facilityCodeValid && !stale;
+  const isValid = values.name.trim() !== '' && facilityCodeValid && specialties.length > 0 && !stale;
 
   function buildDto(): BranchSubmitDto {
-    const enabledSpecialties = mode === 'edit' ? specialtiesToSubmit(branch?.enabledSpecialties ?? [], specialty) : undefined;
     return {
       name: values.name.trim(),
       address: values.address.trim() || null,
       phone: values.phone.trim() || null,
       facilityCode: values.facilityCode || null,
-      ...(enabledSpecialties ? { enabledSpecialties } : {}),
+      ...(changedSpecialties ? { enabledSpecialties: changedSpecialties } : {}),
     };
   }
 
@@ -80,8 +79,8 @@ export function BranchFormModal({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!isValid) return;
-    // Đổi loại phòng khám ảnh hưởng cách nhập liệu của cả chi nhánh nên luôn hỏi lại một lần (mockup N0-3).
-    if (specialtyChanged) {
+    // Đổi loại phòng khám ảnh hưởng cách nhập liệu của cả chi nhánh nên luôn hỏi lại một lần (mockup N0-3, S0).
+    if (changedSpecialties) {
       setConfirmingSpecialty(true);
       return;
     }
@@ -185,9 +184,9 @@ export function BranchFormModal({
 
         {mode === 'edit' && (
           <div className="mt-7">
-            <BoxedSection badge="Loại">
-              <SpecialtyPicker value={specialty} onChange={setSpecialty} ariaLabel="Loại" />
-              <p className="mt-3 text-xs text-slate-500">Đổi loại chỉ áp cho lượt khám mới.</p>
+            <BoxedSection badge="Loại phòng khám">
+              <SpecialtyChecklist value={specialties} onChange={setSpecialties} ariaLabel="Loại phòng khám" />
+              <p className={`mt-3 text-[13px] ${specialties.length === 0 ? 'font-semibold text-rose-700' : 'text-slate-600'}`}>Chọn ít nhất một loại. Đổi loại chỉ áp cho lượt khám mới.</p>
             </BoxedSection>
           </div>
         )}
@@ -214,13 +213,13 @@ export function BranchFormModal({
       {confirmingSpecialty && branch && (
         <ConfirmDialog
           icon={TreeStructure}
-          title="Đổi loại"
+          title="Đổi loại phòng khám"
           rows={[
             { label: 'Chi nhánh', value: branch.name },
-            { label: 'Loại hiện tại', value: SPECIALTY_CHOICES[originalSpecialty].label },
-            { label: 'Đổi sang', value: SPECIALTY_CHOICES[specialty].label },
+            { label: 'Loại hiện tại', value: originalSpecialties.map(specialtyLabel).join(', ') },
+            { label: 'Đổi sang', value: specialties.map(specialtyLabel).join(', ') },
           ]}
-          note={SPECIALTY_CHOICES[specialty].confirmNote}
+          note={specialtyChangeNote(originalSpecialties, specialties)}
           onClose={() => setConfirmingSpecialty(false)}
           actions={
             <>

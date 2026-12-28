@@ -19,6 +19,7 @@ export function toEncounterSummary(encounter: Encounter): EncounterSummary {
     appointmentId: encounter.appointmentId,
     status: encounter.status,
     specialty: encounter.specialty,
+    careEpisodeId: encounter.careEpisodeId,
     checkedInAt: encounter.checkedInAt.toISOString(),
     startedAt: encounter.startedAt?.toISOString() ?? null,
     completedAt: encounter.completedAt?.toISOString() ?? null,

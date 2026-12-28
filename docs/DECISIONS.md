@@ -500,3 +500,15 @@ Kế hoạch: `docs/product/obgyn-pack-plan.md`.
 - Theo chi nhánh và theo kho đang chọn. Dùng quyền **lập phiếu nhập**, vì người lập phiếu có thể không có quyền xem phiếu xuất.
 - Kiểm lại lúc duyệt, để bản nháp cũ không lọt qua. Còn một kẽ hở đã biết: người lập có thể chọn sai loại phiếu, ví dụ "Nhập khởi tạo"; chỉ có bước duyệt và nhật ký giữ lại.
 - **Phiếu xuất đã có hàng trả lại thì không huỷ được** tới khi huỷ hoặc từ chối phiếu nhập đó. Trước đây huỷ được, tồn bị cộng hai lần.
+
+## 359 — Gói Sản phụ khoa S0: nhiều loại phòng khám, chuyên khoa của lượt, hồ sơ thai kỳ (28/12/2026)
+
+Mockup đã duyệt: https://claude.ai/artifact/S6A9QaJ4jQFS6MmDT9s1y8. Kế hoạch: `docs/product/obgyn-pack-plan.md`.
+
+- **Một chi nhánh bật được nhiều loại phòng khám**, ít nhất một. Ô chọn ở màn Chi nhánh dùng dấu tích hình tròn (chủ dự án chốt).
+- **Mỗi lượt khám mang đúng một chuyên khoa**, đóng dấu lúc tiếp nhận. Chi nhánh một loại thì không có ô chọn. Nhiều loại thì điền sẵn: dưới 16 tuổi là Nhi, nữ từ 16 tuổi là Sản phụ khoa, còn lại Đa khoa; loại gợi ý không được bật và không có Đa khoa thì để trống, lễ tân phải chọn. Lễ tân đổi được.
+- **Hồ sơ dài hạn (`care_episode`) dùng chung cả công ty**, đi theo người bệnh. Mỗi người tối đa một hồ sơ thai kỳ đang mở. Mở hồ sơ cần chi nhánh có loại Sản phụ khoa, không mở cho giới tính nam. Lượt Sản phụ khoa mới tự gắn vào hồ sơ đang mở; lượt loại khác thì bác sĩ tự gắn.
+- **Gắn và gỡ chỉ đổi liên kết, không sửa bệnh án đã ký.** Gắn cần hồ sơ đang mở; gỡ được cả khi đã đóng. Mở lại phải có lý do.
+- **Quyền**: `care_episode.read`, `care_episode.manage` cho bác sĩ và quản trị. Người chỉ xem được hồ sơ bệnh nhân thấy nhãn "Đang có hồ sơ thai kỳ", không thấy tên, ghi chú hay lượt khám.
+- **Mẫu bệnh án in chọn theo chuyên khoa của lượt**, mã mẫu lưu lúc Hoàn tất khám nên in lại vẫn đúng mẫu cũ. Hiện cả ba loại dùng 15/BV-01. Bảng chọn ở `packages/core/src/medical-record/record-form.ts`.
+- Gộp hồ sơ bệnh nhân: hồ sơ dài hạn đi theo; hai bên cùng đang mở thì bên nguồn tự đóng kèm ghi chú.

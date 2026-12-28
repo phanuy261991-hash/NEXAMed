@@ -92,6 +92,9 @@ export const PERMISSIONS: readonly PermissionDefinition[] = [
   // Tiền sử sinh (gói Nhi N1, #330) — quyền RIÊNG để lễ tân nhập trước cho bác sĩ mà không phải mở quyền xem dữ liệu lâm sàng khác. `update` = thêm và sửa.
   { module: 'patient_birth_history', action: 'read', description: 'Xem tiền sử sinh của bệnh nhân (tuổi thai, cách sinh, cân nặng và chiều dài lúc sinh, Apgar)' },
   { module: 'patient_birth_history', action: 'update', description: 'Ghi và sửa tiền sử sinh của bệnh nhân (chỉ ở chi nhánh loại Nhi khoa)' },
+  // Hồ sơ quản lý dài hạn (gói Sản phụ khoa S0, #359): bác sĩ và quản trị. Người chỉ có `patient.read` thấy nhãn "Đang có hồ sơ thai kỳ", không thấy tên, ghi chú, danh sách lượt khám.
+  { module: 'care_episode', action: 'read', description: 'Xem hồ sơ thai kỳ của bệnh nhân (tên, ghi chú, các lượt khám đã gắn)' },
+  { module: 'care_episode', action: 'manage', description: 'Mở, đóng, mở lại hồ sơ thai kỳ; gắn và gỡ lượt khám' },
   // Thuốc bệnh nhân đang dùng (#338) — dùng để kiểm tương tác khi kê đơn. `read` = xem (đơn đã ký còn trong số ngày dùng + thuốc ngoài phòng khám); `manage` = thêm thuốc ngoài phòng khám và Ngừng dùng.
   { module: 'patient_external_medication', action: 'read', description: 'Xem thuốc bệnh nhân đang dùng (từ đơn đã ký của phòng khám và thuốc ngoài phòng khám)' },
   { module: 'patient_external_medication', action: 'manage', description: 'Thêm thuốc bệnh nhân đang dùng ngoài phòng khám và bấm Ngừng dùng' },
@@ -546,6 +549,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, D
     'work_shift.read': 'global',
   },
   doctor: {
+    'care_episode.read': 'global',
+    'care_episode.manage': 'global',
     'patient_external_medication.read': 'global',
     'patient_external_medication.manage': 'global',
     'patient_birth_history.read': 'global',
@@ -646,6 +651,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, D
     'work_shift.read': 'global',
   },
   clinic_admin: {
+    'care_episode.read': 'global',
+    'care_episode.manage': 'global',
     'patient_external_medication.read': 'global',
     'patient_external_medication.manage': 'global',
     'patient_birth_history.read': 'global',

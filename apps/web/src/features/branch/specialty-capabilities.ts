@@ -1,6 +1,7 @@
 import type { BranchLite, SpecialtyId } from '@nexamed/shared';
 import { useAuthStore } from '../auth/auth.store';
 import { useHasPermission } from '../auth/usePermission';
+import { enabledSpecialtyIds } from './branch-specialty';
 import { findCurrentBranch } from './branch-visibility';
 import { useBranchesQuery } from './branch.queries';
 
@@ -20,11 +21,14 @@ export interface SpecialtyCapabilities {
   growthChart: boolean;
   /** Báo cáo có bộ lọc nhóm tuổi (Mùa bệnh, Tỷ lệ quay lại) mở sẵn "Dưới 16 tuổi"; không có thì mở "Mọi tuổi". */
   childReports: boolean;
+  /** Hồ sơ thai kỳ: mở được từ màn khám, lượt mới tự gắn vào hồ sơ đang mở. */
+  pregnancyEpisode: boolean;
 }
 
 export const SPECIALTY_CAPABILITIES: Record<SpecialtyId, SpecialtyCapabilities> = {
-  general: { headCircumference: false, birthHistory: false, weightStepGram: 100, growthChart: false, childReports: false },
-  pediatric: { headCircumference: true, birthHistory: true, weightStepGram: 10, growthChart: true, childReports: true },
+  general: { headCircumference: false, birthHistory: false, weightStepGram: 100, growthChart: false, childReports: false, pregnancyEpisode: false },
+  pediatric: { headCircumference: true, birthHistory: true, weightStepGram: 10, growthChart: true, childReports: true, pregnancyEpisode: false },
+  obstetric: { headCircumference: false, birthHistory: false, weightStepGram: 100, growthChart: false, childReports: false, pregnancyEpisode: true },
 };
 
 /** Từ mốc tuổi này (năm, không gồm) trở lên ô Vòng đầu bị ẩn. */
@@ -40,6 +44,7 @@ export function capabilitiesOf(enabled: readonly string[]): SpecialtyCapabilitie
     result.birthHistory ||= caps.birthHistory;
     result.growthChart ||= caps.growthChart;
     result.childReports ||= caps.childReports;
+    result.pregnancyEpisode ||= caps.pregnancyEpisode;
     result.weightStepGram = Math.min(result.weightStepGram, caps.weightStepGram);
   }
   return result;
@@ -54,6 +59,12 @@ export function showsHeadCircumference(caps: SpecialtyCapabilities, ageYears: nu
 export function useBranchCapabilities(): SpecialtyCapabilities {
   const branch = useAuthStore((s) => findCurrentBranch(s.user));
   return capabilitiesOf(branch?.enabledSpecialties ?? []);
+}
+
+/** Các loại đang bật ở chi nhánh đang làm việc (ít nhất một). */
+export function useBranchSpecialties(): SpecialtyId[] {
+  const branch = useAuthStore((s) => findCurrentBranch(s.user));
+  return enabledSpecialtyIds(branch?.enabledSpecialties ?? []);
 }
 
 /** Có chi nhánh nào trong danh sách đang bật loại `id` không (mã lạ bị bỏ). */

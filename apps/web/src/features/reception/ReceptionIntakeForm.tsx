@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { CalendarCheck, CalendarX, CheckCircle, DotsThreeVertical, Plus, Prohibit, Trash, UserPlus, Warning } from '@phosphor-icons/react';
-import type { EncounterServiceItemInput, PatientDetail, PatientSummary } from '@nexamed/shared';
+import type { EncounterServiceItemInput, PatientDetail, PatientSummary, SpecialtyId } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
 import { formatVnd } from '../../shared/format/currency';
 import { computeBmi } from '../../shared/format/bmi';
@@ -43,7 +43,10 @@ import { PatientMatchDialog } from '../patient/PatientMatchDialog';
 import { saveBirthHistory } from '../birth-history/birth-history.api';
 import { ReceptionBirthHistoryBlock, useReceptionBirthHistory } from '../birth-history/ReceptionBirthHistoryBlock';
 import { EMPTY_BIRTH_HISTORY_FORM, birthHistoryToRequest, hasAnyBirthHistoryInput, validateBirthHistory, type BirthHistoryFormValues } from '../birth-history/birth-history-view';
-import { showsHeadCircumference, useBranchCapabilities } from '../branch/specialty-capabilities';
+import { specialtyLabel } from '../branch/branch-specialty';
+import { suggestEncounterSpecialty } from '../branch/encounter-specialty';
+import { capabilitiesOf, showsHeadCircumference, useBranchSpecialties } from '../branch/specialty-capabilities';
+import { useHasOpenPregnancy } from '../care-episode/care-episode.queries';
 import { ageInMonths, ageInYears } from '../../shared/format/age';
 import { NoticeRow } from '../../shared/ui/NoticeRow';
 import { createInsuranceCard, uploadInsuranceCardPhoto } from '../insurance-card/insurance-card.api';
@@ -179,6 +182,8 @@ export function ReceptionIntakeForm({
   const [reason, setReason] = useState(checkin?.reason ?? '');
   const [patientSourceCode, setPatientSourceCode] = useState('');
   const [receptionTypeCode, setReceptionTypeCode] = useState('');
+  /** Chuyên khoa lễ tân tự chọn; `null` = theo gợi ý từ tuổi và giới. */
+  const [pickedSpecialty, setPickedSpecialty] = useState<SpecialtyId | null>(null);
   const [examFormCode, setExamFormCode] = useState('');
   const [isPriority, setIsPriority] = useState(false);
   const [priorityReasonCode, setPriorityReasonCode] = useState('');
@@ -300,6 +305,7 @@ export function ReceptionIntakeForm({
       setMatchedPatient(patientDetailQuery.data);
       setMatchedOriginalValues(values);
       setFormValues(values);
+      setPickedSpecialty(null);
       setPendingMatchId(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -317,6 +323,7 @@ export function ReceptionIntakeForm({
     setMatchedPatient(null);
     setMatchedOriginalValues(null);
     setPendingMatchId(null);
+    setPickedSpecialty(null);
     setFormValues(EMPTY_PATIENT_FORM);
   }
 
@@ -338,6 +345,7 @@ export function ReceptionIntakeForm({
     setPatientSourceCode('');
     setReceptionTypeCode('');
     setExamFormCode('');
+    setPickedSpecialty(null);
     setIsPriority(false);
     setPriorityReasonCode('');
     setInfantHintDismissed(false);
@@ -524,9 +532,14 @@ export function ReceptionIntakeForm({
   const heightMm = toNumber(vitals.heightCm) !== undefined ? Math.round(Number(vitals.heightCm) * 10) : undefined;
   const bmi = computeBmi(weightGram, heightMm);
 
-  // Gói Nhi N1 (#330): ô Vòng đầu + cân nặng 2 số lẻ theo loại phòng khám của chi nhánh; khối Tiền sử sinh cho bé dưới 6 tuổi.
-  const branchCaps = useBranchCapabilities();
-  const showHeadCircumference = showsHeadCircumference(branchCaps, ageInYears(formValues.dob));
+  // Chuyên khoa của lượt (#359): chi nhánh một loại thì không có ô chọn; nhiều loại thì điền sẵn theo tuổi, giới và lễ tân đổi được.
+  const branchSpecialties = useBranchSpecialties();
+  const ageYears = ageInYears(formValues.dob);
+  const specialty = pickedSpecialty ?? suggestEncounterSpecialty(branchSpecialties, { ageYears, gender: formValues.gender });
+  const hasOpenPregnancy = useHasOpenPregnancy(matchedPatient);
+  // Gói Nhi N1 (#330): ô Vòng đầu + cân nặng 2 số lẻ theo chuyên khoa của lượt; khối Tiền sử sinh cho bé dưới 6 tuổi.
+  const visitCaps = capabilitiesOf(specialty ? [specialty] : []);
+  const showHeadCircumference = showsHeadCircumference(visitCaps, ageYears);
   const headCircumferenceMm = showHeadCircumference && toNumber(vitals.headCm) !== undefined ? Math.round(Number(vitals.headCm) * 10) : undefined;
   const birth = useReceptionBirthHistory(matchedPatient?.id ?? null, formValues.dob);
   const birthErrors = birth.visible && birth.existing === null ? validateBirthHistory(birthDraft) : {};
@@ -542,6 +555,7 @@ export function ReceptionIntakeForm({
     administrativeComplete &&
     receptionTypeCode !== '' &&
     examFormCode !== '' &&
+    specialty !== null &&
     serviceLines.length > 0 &&
     (!isPriority || priorityReasonCode !== '') &&
     Object.keys(birthErrors).length === 0 &&
@@ -650,6 +664,7 @@ export function ReceptionIntakeForm({
         })),
         receptionTypeCode,
         examFormCode,
+        specialty: specialty ?? undefined,
         isPriority,
         priorityReasonCode: isPriority && priorityReasonCode !== '' ? priorityReasonCode : undefined,
         insuranceCardId,
@@ -837,6 +852,12 @@ export function ReceptionIntakeForm({
             </NoticeRow>
           </div>
         )}
+        {hasOpenPregnancy && visitCaps.pregnancyEpisode && (
+          <p role="status" className="mb-3 flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-[13px] font-semibold text-emerald-800">
+            <CheckCircle size={16} weight="fill" className="flex-none text-emerald-600" aria-hidden="true" />
+            Người bệnh đang có hồ sơ thai kỳ. Lượt khám này sẽ được gắn vào hồ sơ đó.
+          </p>
+        )}
         <div className="flex flex-wrap items-start gap-3">
           <div className="w-36 flex-none">
             <label htmlFor="intake-date" className={labelClassName}>
@@ -862,6 +883,20 @@ export function ReceptionIntakeForm({
             </label>
             <Combobox id="intake-exam-form" value={examFormCode} onChange={setExamFormCode} options={examFormOptions} required />
           </div>
+          {branchSpecialties.length > 1 && (
+            <div className="min-w-[160px] flex-1">
+              <label htmlFor="intake-specialty" className={labelClassName}>
+                Chuyên khoa <span className="text-rose-500">*</span>
+              </label>
+              <Combobox
+                id="intake-specialty"
+                value={specialty ?? ''}
+                onChange={(v) => setPickedSpecialty(branchSpecialties.find((id) => id === v) ?? null)}
+                options={branchSpecialties.map((id) => ({ value: id, label: specialtyLabel(id) }))}
+                required
+              />
+            </div>
+          )}
           <div className="w-40 flex-none">
             <label htmlFor="intake-priority" className={labelClassName}>
               Ưu tiên khám
@@ -1193,7 +1228,7 @@ export function ReceptionIntakeForm({
           <VitalField
             id="intake-weight"
             label="Cân nặng (kg)"
-            step={String(branchCaps.weightStepGram / 1000)}
+            step={String(visitCaps.weightStepGram / 1000)}
             value={vitals.weightKg}
             onChange={(v) => setVitals((p) => ({ ...p, weightKg: v }))}
           />

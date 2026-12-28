@@ -40,6 +40,8 @@ export const PERMISSION_COMPANIONS: Readonly<Record<string, readonly string[]>> 
   // Tiền sử sinh (#330): sửa chỉ có ích khi xem được.
   // Hộp Thêm/Sửa chọn "Cách sinh" từ danh mục nên cần đọc danh mục.
   'patient_birth_history.update': ['patient_birth_history.read', 'reference_catalog.read'],
+  // Hồ sơ thai kỳ (#359): mở, đóng, gắn lượt khám chỉ có ích khi xem được.
+  'care_episode.manage': ['care_episode.read'],
   // Thuốc bệnh nhân đang dùng (#338): thêm/ngừng chỉ có ích khi xem được danh sách.
   'patient_external_medication.manage': ['patient_external_medication.read'],
   'patient_document.upload': ['patient_document.read'],

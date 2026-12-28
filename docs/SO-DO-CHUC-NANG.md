@@ -1,6 +1,6 @@
 # Sơ đồ chức năng NEXAMed
 
-Phần mềm hiện làm được gì, nằm ở đâu, cần bật gì mới dùng được. Cập nhật lần cuối: 26/12/2026, theo bản `0.11.0`.
+Phần mềm hiện làm được gì, nằm ở đâu, cần bật gì mới dùng được. Cập nhật lần cuối: 28/12/2026, theo bản `0.11.0`.
 
 File này chỉ ghi chức năng **đã chạy được**. Việc đang làm xem `docs/TASK.md`, lý do của từng quyết định xem `docs/DECISIONS.md`. Cách bổ sung khi có tính năng mới ở [mục 7](#7-cách-cập-nhật-file-này).
 
@@ -32,9 +32,9 @@ Danh mục, phân quyền và cấu hình áp dụng cho mọi nhóm trên.
 |---|---|---|---|
 | TQ | [Tổng quan](#tq-tổng-quan) | 4 | Mọi vai trò |
 | LH | [Lịch hẹn và tái khám](#lh-lịch-hẹn-và-tái-khám) | 8 | Lễ tân |
-| TN | [Tiếp nhận và hàng đợi](#tn-tiếp-nhận-và-hàng-đợi) | 9 | Lễ tân, điều dưỡng |
+| TN | [Tiếp nhận và hàng đợi](#tn-tiếp-nhận-và-hàng-đợi) | 10 | Lễ tân, điều dưỡng |
 | BN | [Hồ sơ bệnh nhân](#bn-hồ-sơ-bệnh-nhân) | 12 | Lễ tân, bác sĩ |
-| KB | [Khám bệnh](#kb-khám-bệnh) | 11 | Bác sĩ |
+| KB | [Khám bệnh](#kb-khám-bệnh) | 12 | Bác sĩ |
 | KD | [Kê đơn thuốc](#kd-kê-đơn-thuốc) | 13 | Bác sĩ |
 | CL | [Cận lâm sàng](#cl-cận-lâm-sàng) | 10 | Bác sĩ, kỹ thuật viên |
 | TC | [Tiêm chủng](#tc-tiêm-chủng) | 11 | Bác sĩ, điều dưỡng |
@@ -142,6 +142,7 @@ Menu: Tiếp nhận và Đặt lịch › Tiếp nhận bệnh nhân (`/receptio
 | TN-07 | Hàng đợi khám | Bác sĩ thấy ai đang chờ, chờ bao lâu, cảnh báo chờ lâu | |
 | TN-08 | Đổi bác sĩ | Chuyển lượt khám đang chờ sang bác sĩ khác | |
 | TN-09 | Trạng thái bác sĩ | Đang nhận bệnh, tạm nghỉ, đóng ca. Nhắc đóng ca của ngày trước | |
+| TN-10 | Chọn chuyên khoa của lượt khám | Điền sẵn theo tuổi và giới, lễ tân đổi được | Chi nhánh bật từ hai loại phòng khám |
 
 ### BN. Hồ sơ bệnh nhân
 
@@ -181,6 +182,7 @@ Mở từ Hàng đợi khám (`/encounters/:id`)
 | KB-09 | Hoàn tất và ký | Sau khi ký thì không sửa đè được | |
 | KB-10 | Đính chính sau khi ký | Tạo bản mới có lý do, giữ nguyên bản gốc | |
 | KB-11 | Mở khẩn hồ sơ không thuộc quyền | Phải ghi lý do, có thời hạn, lưu vào nhật ký | |
+| KB-12 | Hồ sơ thai kỳ | Mở, đóng, mở lại; gom các lượt khám của một thai kỳ, xem lại theo hồ sơ | Mở hồ sơ: chi nhánh Sản phụ khoa |
 
 ### KD. Kê đơn thuốc
 
@@ -426,19 +428,20 @@ Vị trí: Quản trị › Cấu hình hệ thống. Mỗi phòng khám tự ch
 
 ## 5. Gói bổ sung và loại phòng khám
 
-Hai thứ này khác nhau: **gói** áp cho cả công ty và là thứ tính tiền, **loại phòng khám** chọn theo từng chi nhánh và không tính tiền.
+Hai thứ này khác nhau: **gói** áp cho cả công ty và là thứ tính tiền, **loại phòng khám** chọn theo từng chi nhánh, bật được nhiều loại cùng lúc và không tính tiền.
 
 | | Bật ở đâu | Thêm chức năng |
 |---|---|---|
 | Gói Tiêm chủng & vắc-xin | Trình cài đặt, hoặc Khu quản trị nền tảng với SaaS | Cả nhóm TC, BC-06 |
 | Loại Đa khoa | Mặc định của chi nhánh | Không thêm |
 | Loại Nhi khoa | Cấu hình chi nhánh | BN-11, BN-12, vòng đầu ở TN-05, cân nặng nhập tới 10 g, báo cáo mùa bệnh và tỷ lệ quay lại mở sẵn "Dưới 16 tuổi" |
+| Loại Sản phụ khoa | Cấu hình chi nhánh | KB-12: mở hồ sơ thai kỳ, lượt khám mới tự gắn vào hồ sơ đang mở |
 
 ## 6. Giới hạn hiện tại
 
 **Mới có từ bản `0.11.0`, bản `0.10.3` trở về trước không có:** BC-06 (báo cáo Tiêm chủng), TC-10 (kế hoạch vắc-xin), TC-11 (liên thông tiêm chủng) và nhóm menu Liên thông, màn thu tiền mới có thu gộp và phím tắt (TH-01, TH-02), bệnh án in đúng mẫu Bộ Y tế (BN-09), phiếu hướng dẫn dùng thuốc (KD-11), tab "Tỷ lệ quay lại" (BC-04) và "Mùa bệnh" (BC-05), kiểu bảng danh sách mới.
 
-**Chưa có ở bản `0.11.0`:** KD-12, KD-13, đường dùng và thời điểm dùng ở KD-01, danh mục bệnh được kê trên 30 ngày.
+**Chưa có ở bản `0.11.0`:** KD-12, KD-13, TN-10, KB-12 và loại Sản phụ khoa, đường dùng và thời điểm dùng ở KD-01, danh mục bệnh được kê trên 30 ngày.
 
 **Phần mềm chưa làm:**
 

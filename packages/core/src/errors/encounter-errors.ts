@@ -150,3 +150,21 @@ export class EncounterNotReassignableError extends DomainError {
     super('Chỉ đổi được bác sĩ phụ trách khi lượt khám đang ở trạng thái đã tiếp nhận (chưa vào khám).');
   }
 }
+
+/** Chi nhánh bật nhiều loại phòng khám mà không loại nào hợp tuổi, giới của người bệnh (#359): lễ tân phải chọn Chuyên khoa. 400. */
+export class EncounterSpecialtyRequiredError extends DomainError {
+  readonly code = 'ENCOUNTER_SPECIALTY_REQUIRED';
+
+  constructor() {
+    super('Chọn Chuyên khoa cho lượt khám này.');
+  }
+}
+
+/** Chuyên khoa gửi lên không nằm trong các loại chi nhánh đang bật (#359), vd. quản trị vừa đổi loại chi nhánh. 409. */
+export class EncounterSpecialtyNotEnabledError extends DomainError {
+  readonly code = 'ENCOUNTER_SPECIALTY_NOT_ENABLED';
+
+  constructor() {
+    super('Chi nhánh này không còn khám chuyên khoa đã chọn. Tải lại trang rồi chọn lại.');
+  }
+}

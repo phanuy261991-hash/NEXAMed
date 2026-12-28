@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowCounterClockwise,
-  Baby,
   CalendarBlank,
   CaretRight,
   CheckCircle,
@@ -54,11 +53,12 @@ import { Kbd } from '../../shared/ui/Kbd';
 import { InfoPill } from '../../shared/ui/InfoPill';
 import { formatWeightKg } from '../../shared/format/weight';
 import { BirthHistoryConsultCard } from '../birth-history/BirthHistoryCard';
-import { capabilitiesOf } from '../branch/specialty-capabilities';
+import { capabilitiesOf, useBranchSpecialties } from '../branch/specialty-capabilities';
 import { GrowthConsultCard } from '../growth/GrowthConsultCard';
 import { GROWTH_MAX_AGE_YEARS } from '../growth/growth-model';
 import { FrameCollapseContext, useFrameCollapseStore } from '../patient/frame-collapse';
-import { specialtyLabel } from '../branch/branch-specialty';
+import { SPECIALTY_CHOICES, enabledSpecialtyIds, specialtyLabel } from '../branch/branch-specialty';
+import { ConsultationEpisodeBar, OpenPregnancyBadge } from '../care-episode/ConsultationEpisodeBar';
 import { OverflowTabs } from '../../shared/ui/OverflowTabs';
 import { EncounterImagesTab } from '../patient-document/EncounterImagesTab';
 import { useEncounterDocumentsQuery } from '../patient-document/patient-document.queries';
@@ -317,6 +317,8 @@ export function EncounterConsultationPage() {
 
   /** Loại tiếp nhận (Khám mới/Tái khám/...) — chỉ có mã ở `encounter.receptionTypeCode`, tự resolve tên hiển thị qua danh mục dùng chung, hiện ở banner cạnh SĐT. */
   const receptionTypeCatalogQuery = useReferenceCatalogQuery('RECEPTION_TYPE');
+  const branchSpecialties = useBranchSpecialties();
+  const canReadEpisodes = useHasPermission('care_episode', 'read');
   const saveDiagnosesMutation = useSaveDiagnosesMutation(encounterId);
   const saveClinicalNoteMutation = useSaveClinicalNoteMutation(encounterId);
   const amendDiagnosesMutation = useAmendDiagnosesMutation(encounterId);
@@ -971,6 +973,7 @@ export function EncounterConsultationPage() {
             <span className="whitespace-nowrap rounded-full bg-brand-teal-tint px-2.5 py-0.5 text-[11px] font-semibold text-brand-teal-active">
               {encounter.encounterNo}
             </span>
+            {!canReadEpisodes && <OpenPregnancyBadge patient={patient} />}
             <InsuranceBadge badge={insurance} cardNo={insurance?.cardNo} cardNoUnreadable={insurance?.cardNoUnreadable} />
             {isCompleted && (
               <span className="flex items-center gap-1 whitespace-nowrap rounded-full bg-emerald-500 px-2.5 py-0.5 text-[11px] font-semibold text-white">
@@ -993,8 +996,8 @@ export function EncounterConsultationPage() {
             <InfoPill icon={Phone} label="SĐT">
               {patient.phone}
             </InfoPill>
-            {encounter.specialty !== 'general' && (
-              <InfoPill icon={Baby} label="Lượt khám">
+            {(encounter.specialty !== 'general' || branchSpecialties.length > 1) && (
+              <InfoPill icon={SPECIALTY_CHOICES[enabledSpecialtyIds([encounter.specialty])[0]!].icon} label="Lượt khám">
                 {specialtyLabel(encounter.specialty)}
               </InfoPill>
             )}
@@ -1069,6 +1072,8 @@ export function EncounterConsultationPage() {
           )}
         </div>
       </div>
+
+      <ConsultationEpisodeBar patient={patient} encounter={{ id: encounterId, specialty: encounter.specialty, careEpisodeId: encounter.careEpisodeId }} readOnly={isCancelled} />
 
       {progressTab !== null && (
         <PatientProgressDialog

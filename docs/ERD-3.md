@@ -304,3 +304,11 @@ Migration `20261228100000_prescription_tt26_narcotic`, chỉ thêm. Bốn bảng
 - **`controlled_drug_return_line`**: `stock_issue_line_id` (dòng đã phát, từ đó ra thuốc và lô), `control_type`, `quantity`, `condition_note`.
 - **`prescription_document.is_national`** (v2.30, migration `20261229100000_prescription_internal_documents`, mặc định `true`): `false` = phòng khám chưa bật mã đơn chuẩn. Khi đó `national_code` là mã đơn nội bộ, tờ “N”, “H” thêm đuôi `-N`, `-H`; tờ này không vào hàng chờ liên thông.
 - **Nâng cấp**: công ty từng ký đơn có thuốc gây nghiện được đặt `tenant_setting.narcotic_prescription_enabled = true` và đưa người đã ký vào `narcotic_prescriber`.
+
+## Hồ sơ dài hạn — `care_episode`, `encounter.care_episode_id`, `encounter.record_form_code` (v2.31, #359)
+
+Migration `20261230100000_care_episode`, chỉ thêm.
+
+- **`care_episode`** (theo người bệnh, chung cả công ty, có RLS): `kind` (CHECK, hiện chỉ `PREGNANCY`), `title`, `opened_on` DATE, `note`, `closed_on` DATE cùng `closed_by` (có cả hai hoặc không có cả hai), `close_note`, `reopen_reason`. Unique một phần: mỗi người bệnh một hồ sơ đang mở cho mỗi loại.
+- **`encounter.care_episode_id`**: khoá ngoại ba cột `(tenant_id, patient_id, care_episode_id)`, nên chỉ gắn được vào hồ sơ của chính người bệnh. `ON UPDATE CASCADE` để gộp hồ sơ bệnh nhân kéo theo lượt khám.
+- **`encounter.record_form_code`**: mã mẫu bệnh án chốt lúc hoàn tất. NULL = lượt hoàn tất trước khi có cột, in theo 15/BV-01.

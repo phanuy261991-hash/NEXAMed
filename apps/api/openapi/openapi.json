@@ -152,11 +152,12 @@
                                       "type": "string",
                                       "enum": [
                                         "general",
-                                        "pediatric"
+                                        "pediatric",
+                                        "obstetric"
                                       ]
                                     },
                                     "minItems": 1,
-                                    "maxItems": 2
+                                    "maxItems": 3
                                   }
                                 },
                                 "required": [
@@ -525,11 +526,12 @@
                                   "type": "string",
                                   "enum": [
                                     "general",
-                                    "pediatric"
+                                    "pediatric",
+                                    "obstetric"
                                   ]
                                 },
                                 "minItems": 1,
-                                "maxItems": 2
+                                "maxItems": 3
                               }
                             },
                             "required": [
@@ -927,11 +929,12 @@
                                   "type": "string",
                                   "enum": [
                                     "general",
-                                    "pediatric"
+                                    "pediatric",
+                                    "obstetric"
                                   ]
                                 },
                                 "minItems": 1,
-                                "maxItems": 2
+                                "maxItems": 3
                               },
                               "phone": {
                                 "type": [
@@ -1132,11 +1135,12 @@
                             "type": "string",
                             "enum": [
                               "general",
-                              "pediatric"
+                              "pediatric",
+                              "obstetric"
                             ]
                           },
                           "minItems": 1,
-                          "maxItems": 2
+                          "maxItems": 3
                         },
                         "phone": {
                           "type": [
@@ -2872,7 +2876,8 @@
                     "type": "string",
                     "enum": [
                       "general",
-                      "pediatric"
+                      "pediatric",
+                      "obstetric"
                     ],
                     "default": "general"
                   },
@@ -4812,11 +4817,12 @@
                                   "type": "string",
                                   "enum": [
                                     "general",
-                                    "pediatric"
+                                    "pediatric",
+                                    "obstetric"
                                   ]
                                 },
                                 "minItems": 1,
-                                "maxItems": 2
+                                "maxItems": 3
                               },
                               "phone": {
                                 "type": [
@@ -4998,11 +5004,12 @@
                       "type": "string",
                       "enum": [
                         "general",
-                        "pediatric"
+                        "pediatric",
+                        "obstetric"
                       ]
                     },
                     "minItems": 1,
-                    "maxItems": 2
+                    "maxItems": 3
                   },
                   "isActive": {
                     "type": "boolean"
@@ -5055,11 +5062,12 @@
                             "type": "string",
                             "enum": [
                               "general",
-                              "pediatric"
+                              "pediatric",
+                              "obstetric"
                             ]
                           },
                           "minItems": 1,
-                          "maxItems": 2
+                          "maxItems": 3
                         },
                         "phone": {
                           "type": [
@@ -12316,6 +12324,14 @@
                     "minimum": 1,
                     "maximum": 800
                   },
+                  "specialty": {
+                    "type": "string",
+                    "enum": [
+                      "general",
+                      "pediatric",
+                      "obstetric"
+                    ]
+                  },
                   "receptionTypeCode": {
                     "type": "string",
                     "minLength": 1
@@ -12459,6 +12475,13 @@
                         "specialty": {
                           "type": "string"
                         },
+                        "careEpisodeId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
+                        },
                         "checkedInAt": {
                           "type": "string"
                         },
@@ -12506,6 +12529,7 @@
                         "appointmentId",
                         "status",
                         "specialty",
+                        "careEpisodeId",
                         "checkedInAt",
                         "startedAt",
                         "completedAt",
@@ -12730,6 +12754,14 @@
                     "minimum": 1,
                     "maximum": 800
                   },
+                  "specialty": {
+                    "type": "string",
+                    "enum": [
+                      "general",
+                      "pediatric",
+                      "obstetric"
+                    ]
+                  },
                   "receptionTypeCode": {
                     "type": "string",
                     "minLength": 1
@@ -12872,6 +12904,13 @@
                         "specialty": {
                           "type": "string"
                         },
+                        "careEpisodeId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
+                        },
                         "checkedInAt": {
                           "type": "string"
                         },
@@ -12919,6 +12958,7 @@
                         "appointmentId",
                         "status",
                         "specialty",
+                        "careEpisodeId",
                         "checkedInAt",
                         "startedAt",
                         "completedAt",
@@ -14089,6 +14129,25 @@
             "required": false,
             "name": "limit",
             "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "none"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              ]
+            },
+            "required": false,
+            "name": "careEpisodeId",
+            "in": "query"
           }
         ],
         "responses": {
@@ -14284,6 +14343,13 @@
                                   "paymentState"
                                 ]
                               },
+                              "careEpisodeId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
+                              },
                               "branchName": {
                                 "type": [
                                   "string",
@@ -14398,6 +14464,7 @@
                               "reason",
                               "clinical",
                               "billing",
+                              "careEpisodeId",
                               "branchName",
                               "isOtherBranch",
                               "billingHidden",
@@ -15255,6 +15322,13 @@
                         "specialty": {
                           "type": "string"
                         },
+                        "careEpisodeId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
+                        },
                         "checkedInAt": {
                           "type": "string"
                         },
@@ -15302,6 +15376,7 @@
                         "appointmentId",
                         "status",
                         "specialty",
+                        "careEpisodeId",
                         "checkedInAt",
                         "startedAt",
                         "completedAt",
@@ -15555,6 +15630,13 @@
                         "specialty": {
                           "type": "string"
                         },
+                        "careEpisodeId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
+                        },
                         "checkedInAt": {
                           "type": "string"
                         },
@@ -15602,6 +15684,7 @@
                         "appointmentId",
                         "status",
                         "specialty",
+                        "careEpisodeId",
                         "checkedInAt",
                         "startedAt",
                         "completedAt",
@@ -15850,6 +15933,13 @@
                         "specialty": {
                           "type": "string"
                         },
+                        "careEpisodeId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
+                        },
                         "checkedInAt": {
                           "type": "string"
                         },
@@ -15897,6 +15987,7 @@
                         "appointmentId",
                         "status",
                         "specialty",
+                        "careEpisodeId",
                         "checkedInAt",
                         "startedAt",
                         "completedAt",
@@ -16153,6 +16244,13 @@
                         "specialty": {
                           "type": "string"
                         },
+                        "careEpisodeId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
+                        },
                         "checkedInAt": {
                           "type": "string"
                         },
@@ -16200,6 +16298,7 @@
                         "appointmentId",
                         "status",
                         "specialty",
+                        "careEpisodeId",
                         "checkedInAt",
                         "startedAt",
                         "completedAt",
@@ -16465,6 +16564,13 @@
                             "specialty": {
                               "type": "string"
                             },
+                            "careEpisodeId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "uuid"
+                            },
                             "checkedInAt": {
                               "type": "string"
                             },
@@ -16512,6 +16618,7 @@
                             "appointmentId",
                             "status",
                             "specialty",
+                            "careEpisodeId",
                             "checkedInAt",
                             "startedAt",
                             "completedAt",
@@ -21947,6 +22054,13 @@
                         "specialty": {
                           "type": "string"
                         },
+                        "careEpisodeId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
+                        },
                         "checkedInAt": {
                           "type": "string"
                         },
@@ -21994,6 +22108,7 @@
                         "appointmentId",
                         "status",
                         "specialty",
+                        "careEpisodeId",
                         "checkedInAt",
                         "startedAt",
                         "completedAt",
@@ -90340,6 +90455,1979 @@
           },
           "404": {
             "description": "Không tìm thấy lượt khám trong chi nhánh đang làm việc",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patients/{patientId}/care-episode-flags": {
+      "get": {
+        "tags": [
+          "patient"
+        ],
+        "summary": "Loại hồ sơ dài hạn đang mở của bệnh nhân (#359) — chỉ để hiện nhãn, không có tên, ghi chú, lượt khám",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "patientId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "openKinds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "PREGNANCY"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "openKinds"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền patient.read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy bệnh nhân, hồ sơ hoặc lượt khám (không tồn tại, thuộc công ty khác, hoặc lượt đang dở ở chi nhánh khác)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patients/{patientId}/care-episodes": {
+      "get": {
+        "tags": [
+          "patient"
+        ],
+        "summary": "Hồ sơ quản lý dài hạn của bệnh nhân (thai kỳ, #359) — chung cả công ty, đang mở đứng đầu",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "patientId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "PREGNANCY"
+                                ]
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "openedOn": {
+                                "type": "string"
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "closedOn": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "closedByName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "closeNote": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "reopenReason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "encounterCount": {
+                                "type": "integer"
+                              },
+                              "completedCount": {
+                                "type": "integer"
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "kind",
+                              "title",
+                              "openedOn",
+                              "note",
+                              "closedOn",
+                              "closedByName",
+                              "closeNote",
+                              "reopenReason",
+                              "encounterCount",
+                              "completedCount",
+                              "version"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền care_episode.read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy bệnh nhân, hồ sơ hoặc lượt khám (không tồn tại, thuộc công ty khác, hoặc lượt đang dở ở chi nhánh khác)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "patient"
+        ],
+        "summary": "Mở hồ sơ dài hạn (#359) — chi nhánh phải bật Sản phụ khoa; mỗi người bệnh một hồ sơ đang mở mỗi loại",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "patientId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "PREGNANCY"
+                    ]
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "openedOn": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "encounterId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "title",
+                  "openedOn"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Danh sách hồ sơ sau khi lưu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "PREGNANCY"
+                                ]
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "openedOn": {
+                                "type": "string"
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "closedOn": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "closedByName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "closeNote": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "reopenReason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "encounterCount": {
+                                "type": "integer"
+                              },
+                              "completedCount": {
+                                "type": "integer"
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "kind",
+                              "title",
+                              "openedOn",
+                              "note",
+                              "closedOn",
+                              "closedByName",
+                              "closeNote",
+                              "reopenReason",
+                              "encounterCount",
+                              "completedCount",
+                              "version"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ (CARE_EPISODE_INVALID)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền care_episode.manage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy bệnh nhân, hồ sơ hoặc lượt khám (không tồn tại, thuộc công ty khác, hoặc lượt đang dở ở chi nhánh khác)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Đã có hồ sơ đang mở (CARE_EPISODE_ALREADY_OPEN), chi nhánh không bật Sản phụ khoa (SPECIALTY_NOT_ENABLED), lượt khám thuộc hồ sơ khác, hoặc hồ sơ bệnh nhân đã gộp",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patients/{patientId}/care-episodes/{id}/close": {
+      "post": {
+        "tags": [
+          "patient"
+        ],
+        "summary": "Đóng hồ sơ dài hạn (#359)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "patientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "closedOn": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "closeNote": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "version": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "closedOn",
+                  "version"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Danh sách hồ sơ sau khi lưu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "PREGNANCY"
+                                ]
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "openedOn": {
+                                "type": "string"
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "closedOn": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "closedByName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "closeNote": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "reopenReason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "encounterCount": {
+                                "type": "integer"
+                              },
+                              "completedCount": {
+                                "type": "integer"
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "kind",
+                              "title",
+                              "openedOn",
+                              "note",
+                              "closedOn",
+                              "closedByName",
+                              "closeNote",
+                              "reopenReason",
+                              "encounterCount",
+                              "completedCount",
+                              "version"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ (CARE_EPISODE_INVALID)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền care_episode.manage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy bệnh nhân, hồ sơ hoặc lượt khám (không tồn tại, thuộc công ty khác, hoặc lượt đang dở ở chi nhánh khác)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Hồ sơ đã đóng (CARE_EPISODE_CLOSED) hoặc đã được người khác cập nhật",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patients/{patientId}/care-episodes/{id}/reopen": {
+      "post": {
+        "tags": [
+          "patient"
+        ],
+        "summary": "Mở lại hồ sơ dài hạn đóng nhầm, bắt buộc lý do (#359)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "patientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "version": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "reason",
+                  "version"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Danh sách hồ sơ sau khi lưu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "PREGNANCY"
+                                ]
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "openedOn": {
+                                "type": "string"
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "closedOn": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "closedByName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "closeNote": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "reopenReason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "encounterCount": {
+                                "type": "integer"
+                              },
+                              "completedCount": {
+                                "type": "integer"
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "kind",
+                              "title",
+                              "openedOn",
+                              "note",
+                              "closedOn",
+                              "closedByName",
+                              "closeNote",
+                              "reopenReason",
+                              "encounterCount",
+                              "completedCount",
+                              "version"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ (CARE_EPISODE_INVALID)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền care_episode.manage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy bệnh nhân, hồ sơ hoặc lượt khám (không tồn tại, thuộc công ty khác, hoặc lượt đang dở ở chi nhánh khác)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Đang có hồ sơ cùng loại khác mở (CARE_EPISODE_ALREADY_OPEN) hoặc đã được người khác cập nhật",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patients/{patientId}/care-episodes/{id}/attach": {
+      "post": {
+        "tags": [
+          "patient"
+        ],
+        "summary": "Gắn lượt khám vào hồ sơ đang mở (#359) — chỉ đổi liên kết, không sửa bệnh án đã ký",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "patientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "encounterIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "minItems": 1,
+                    "maxItems": 100
+                  }
+                },
+                "required": [
+                  "encounterIds"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Danh sách hồ sơ sau khi lưu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "PREGNANCY"
+                                ]
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "openedOn": {
+                                "type": "string"
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "closedOn": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "closedByName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "closeNote": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "reopenReason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "encounterCount": {
+                                "type": "integer"
+                              },
+                              "completedCount": {
+                                "type": "integer"
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "kind",
+                              "title",
+                              "openedOn",
+                              "note",
+                              "closedOn",
+                              "closedByName",
+                              "closeNote",
+                              "reopenReason",
+                              "encounterCount",
+                              "completedCount",
+                              "version"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ (CARE_EPISODE_INVALID)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền care_episode.manage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy bệnh nhân, hồ sơ hoặc lượt khám (không tồn tại, thuộc công ty khác, hoặc lượt đang dở ở chi nhánh khác)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Hồ sơ đã đóng, hoặc lượt khám đã huỷ/đang thuộc hồ sơ khác (CARE_EPISODE_ENCOUNTER_CONFLICT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patients/{patientId}/care-episodes/{id}/detach": {
+      "post": {
+        "tags": [
+          "patient"
+        ],
+        "summary": "Gỡ lượt khám khỏi hồ sơ (#359)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "patientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "encounterId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "encounterId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Danh sách hồ sơ sau khi lưu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "PREGNANCY"
+                                ]
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "openedOn": {
+                                "type": "string"
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "closedOn": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "closedByName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "closeNote": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "reopenReason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "encounterCount": {
+                                "type": "integer"
+                              },
+                              "completedCount": {
+                                "type": "integer"
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "kind",
+                              "title",
+                              "openedOn",
+                              "note",
+                              "closedOn",
+                              "closedByName",
+                              "closeNote",
+                              "reopenReason",
+                              "encounterCount",
+                              "completedCount",
+                              "version"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ (CARE_EPISODE_INVALID)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền care_episode.manage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy bệnh nhân, hồ sơ hoặc lượt khám (không tồn tại, thuộc công ty khác, hoặc lượt đang dở ở chi nhánh khác)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lượt khám không còn gắn vào hồ sơ này (CARE_EPISODE_ENCOUNTER_CONFLICT)",
             "content": {
               "application/json": {
                 "schema": {

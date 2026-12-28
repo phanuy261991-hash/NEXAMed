@@ -46,6 +46,7 @@ import {
   PrescriptionRequiresDiagnosisError,
   PrescriptionStockInsufficientError,
   PrescriptionWarningNotAcknowledgeableError,
+  recordFormCodeForSpecialty,
   renderMedicalRecordHtml,
   REFERENCE_CATALOG_READER_PORT,
   type ReferenceCatalogReaderPort,
@@ -896,11 +897,15 @@ export class EncounterService {
     const permissions = await this.unitOfWork.runInTenantScope(tenantId, (tx) => findAllPermissionsForUser(tx, tenantId, actorId));
     const canViewClinical = 'encounter.read_clinical' in permissions;
     const canViewBilling = 'invoice.read' in permissions;
+    // Hồ sơ dài hạn (#359): thiếu quyền thì không gửi liên kết và không cho lọc theo hồ sơ.
+    const canViewCareEpisode = 'care_episode.read' in permissions;
+    if (query.careEpisodeId !== undefined && !canViewCareEpisode) throw new ForbiddenException({ code: 'PERMISSION_DENIED', message: 'Bạn không có quyền xem hồ sơ thai kỳ.' });
+    const episodeFilter = query.careEpisodeId === 'none' ? null : query.careEpisodeId;
     // "Áp dụng BHYT" (#243) — đọc ngoài transaction; tắt thì mỗi lượt khám trả `insurance = null`.
     const insuranceEnabled = await this.clinicConfigReader.getInsuranceEnabled(tenantId);
 
     const page = await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
-      const rows = await this.encounterRepository.listHistoryPageForPatient(tx, tenantId, patientId, query.status === 'COMPLETED', query.cursor, query.limit);
+      const rows = await this.encounterRepository.listHistoryPageForPatient(tx, tenantId, patientId, query.status === 'COMPLETED', query.cursor, query.limit, episodeFilter);
       const counts = await this.encounterRepository.countHistoryForPatient(tx, tenantId, patientId);
       const hasMore = rows.length > query.limit;
       const encounters = hasMore ? rows.slice(0, query.limit) : rows;
@@ -975,6 +980,7 @@ export class EncounterService {
         reason: reason?.trim() ? reason : null,
         clinical,
         billing: summary ? { netAmount: summary.netAmount, paymentState: summary.paymentState } : null,
+        careEpisodeId: canViewCareEpisode ? e.careEpisodeId : null,
         branchName: branchNames.get(e.branchId) ?? null,
         isOtherBranch: e.branchId !== branchId,
         billingHidden,
@@ -1221,6 +1227,7 @@ export class EncounterService {
         patient: { ...patientInfo, vaccineCounts: vaccineCounts.get(head.id) ?? [] },
         record: {
           archiveNo: head.archiveNo,
+          formCode: head.recordFormCode,
           encounterNo: head.encounterNo,
           checkedInAt: head.checkedInAt.toISOString(),
           doctorName: head.doctorId ? (doctorNames.get(head.doctorId) ?? null) : null,
@@ -1635,7 +1642,7 @@ export class EncounterService {
       const signature = await this.signaturePort.sign(tenantId, actorId, { entityType: 'clinical_record', entityId: id });
       const archiveNo = await this.businessCodeService.generate(tx, tenantId, actorId, 'ARCHIVE_NO', signature.signedAt);
 
-      const count = await this.encounterRepository.complete(tx, tenantId, id, dto.version, actorId, archiveNo);
+      const count = await this.encounterRepository.complete(tx, tenantId, id, dto.version, actorId, archiveNo, recordFormCodeForSpecialty(existing.specialty));
       if (count === 0) {
         throw new ConcurrentModificationError();
       }

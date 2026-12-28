@@ -4,7 +4,8 @@
  */
 
 import { escapeHtml, formatDateTime } from './medical-record-html-utils';
-import { MS15_CSS, MS15_FIT_SCRIPT, renderMs15FormPages, type MedicalRecordBirthHistory, type MedicalRecordFormOptions, type MedicalRecordVaccineCount } from './render-ms15-form-html';
+import { MS15_CSS, MS15_FIT_SCRIPT, type MedicalRecordBirthHistory, type MedicalRecordFormOptions, type MedicalRecordVaccineCount } from './render-ms15-form-html';
+import { renderRecordFormPages } from './record-form';
 
 export type MedicalRecordDiagnosisType = 'PRIMARY' | 'SECONDARY';
 
@@ -235,6 +236,8 @@ export interface EncounterMedicalRecordDocument {
   record: {
     /** "Số lưu trữ" (#269, mẫu MS 15/BV-01); `null` với lượt khám hoàn tất trước khi có tính năng. */
     archiveNo: string | null;
+    /** Mã mẫu bệnh án chốt lúc hoàn tất khám (#359); `null`/vắng = 15/BV-01. */
+    formCode?: string | null;
     /** Mã phiếu khám — in ở ô "Số ngoại trú" của mẫu. */
     encounterNo: string;
     checkedInAt: string;
@@ -304,7 +307,7 @@ function renderVisit(doc: EncounterMedicalRecordDocument, options: MedicalRecord
   const attachedFooter = `${options.footerNote?.trim() ? `<p class="footer-note">${escapeHtml(options.footerNote.trim())}</p>` : ''}<div class="footer">Xuất lúc ${formatDateTime(doc.generatedAt)} · Lý do xuất: ${escapeHtml(doc.reason)}</div>`;
 
   return `<div class="visit">
-  ${renderMs15FormPages(doc, options)}
+  ${renderRecordFormPages(doc.record.formCode, doc, options)}
   ${attached ? `${attached}${attachedFooter}` : ''}
 </div>`;
 }

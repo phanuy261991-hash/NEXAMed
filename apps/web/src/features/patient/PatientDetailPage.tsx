@@ -233,7 +233,7 @@ export function PatientDetailPage() {
         </div>
       )}
       {activeTab === 'wallet' && <PatientWalletTab patientId={patient.id} />}
-      {activeTab === 'record' && canSeeMedicalRecordTab && <PatientMedicalRecordTab patient={patient} />}
+      {activeTab === 'record' && canSeeMedicalRecordTab && <PatientMedicalRecordTab patient={patient} focusEpisodeId={searchParams.get('episode')} />}
       {activeTab === 'growth' && canSeeGrowthTab && <PatientGrowthTab patientId={patient.id} patientName={patient.fullName} patientCode={patient.patientCode} canEditProfile={canEdit && !merged} onEditProfile={() => setEditing(true)} onShowHistory={() => setActiveTab('history')} />}
       {activeTab === 'vaccination' && canSeeVaccinationTab && <PatientVaccinationTab patient={patient} />}
       {activeTab === 'history' && <PatientEncounterHistoryTab patientId={patient.id} mergedIntoId={patient.mergedIntoId} />}

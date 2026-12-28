@@ -62,7 +62,7 @@ export interface paths {
                                         name: string;
                                         address: string | null;
                                         isDefault: boolean;
-                                        enabledSpecialties: ("general" | "pediatric")[];
+                                        enabledSpecialties: ("general" | "pediatric" | "obstetric")[];
                                     }[];
                                     /** Format: uuid */
                                     currentBranchId: string | null;
@@ -268,7 +268,7 @@ export interface paths {
                                     name: string;
                                     address: string | null;
                                     isDefault: boolean;
-                                    enabledSpecialties: ("general" | "pediatric")[];
+                                    enabledSpecialties: ("general" | "pediatric" | "obstetric")[];
                                 }[];
                                 /** Format: uuid */
                                 currentBranchId: string | null;
@@ -485,7 +485,7 @@ export interface paths {
                                     name: string;
                                     address: string | null;
                                     isDefault: boolean;
-                                    enabledSpecialties: ("general" | "pediatric")[];
+                                    enabledSpecialties: ("general" | "pediatric" | "obstetric")[];
                                     phone: string | null;
                                     facilityCode: string | null;
                                     isActive: boolean;
@@ -563,7 +563,7 @@ export interface paths {
                                 name: string;
                                 address: string | null;
                                 isDefault: boolean;
-                                enabledSpecialties: ("general" | "pediatric")[];
+                                enabledSpecialties: ("general" | "pediatric" | "obstetric")[];
                                 phone: string | null;
                                 facilityCode: string | null;
                                 isActive: boolean;
@@ -1357,7 +1357,7 @@ export interface paths {
                          * @default general
                          * @enum {string}
                          */
-                        specialty?: "general" | "pediatric";
+                        specialty?: "general" | "pediatric" | "obstetric";
                         /** @default [] */
                         modules?: "vaccination"[];
                         operatorNote?: string;
@@ -2107,7 +2107,7 @@ export interface paths {
                                     name: string;
                                     address: string | null;
                                     isDefault: boolean;
-                                    enabledSpecialties: ("general" | "pediatric")[];
+                                    enabledSpecialties: ("general" | "pediatric" | "obstetric")[];
                                     phone: string | null;
                                     facilityCode: string | null;
                                     isActive: boolean;
@@ -2189,7 +2189,7 @@ export interface paths {
                         address?: string | null;
                         phone?: string | null;
                         facilityCode?: string | null;
-                        enabledSpecialties?: ("general" | "pediatric")[];
+                        enabledSpecialties?: ("general" | "pediatric" | "obstetric")[];
                         isActive?: boolean;
                         version: number;
                     };
@@ -2210,7 +2210,7 @@ export interface paths {
                                 name: string;
                                 address: string | null;
                                 isDefault: boolean;
-                                enabledSpecialties: ("general" | "pediatric")[];
+                                enabledSpecialties: ("general" | "pediatric" | "obstetric")[];
                                 phone: string | null;
                                 facilityCode: string | null;
                                 isActive: boolean;
@@ -5032,6 +5032,8 @@ export interface paths {
                         weightGram?: number;
                         heightMm?: number;
                         headCircumferenceMm?: number;
+                        /** @enum {string} */
+                        specialty?: "general" | "pediatric" | "obstetric";
                         receptionTypeCode: string;
                         examFormCode: string;
                         /** @default false */
@@ -5081,6 +5083,8 @@ export interface paths {
                                 /** @enum {string} */
                                 status: "SCHEDULED" | "CHECKED_IN" | "IN_CONSULTATION" | "COMPLETED" | "CANCELLED" | "NO_SHOW";
                                 specialty: string;
+                                /** Format: uuid */
+                                careEpisodeId: string | null;
                                 checkedInAt: string;
                                 startedAt: string | null;
                                 completedAt: string | null;
@@ -5195,6 +5199,8 @@ export interface paths {
                         weightGram?: number;
                         heightMm?: number;
                         headCircumferenceMm?: number;
+                        /** @enum {string} */
+                        specialty?: "general" | "pediatric" | "obstetric";
                         receptionTypeCode: string;
                         examFormCode: string;
                         /** @default false */
@@ -5244,6 +5250,8 @@ export interface paths {
                                 /** @enum {string} */
                                 status: "SCHEDULED" | "CHECKED_IN" | "IN_CONSULTATION" | "COMPLETED" | "CANCELLED" | "NO_SHOW";
                                 specialty: string;
+                                /** Format: uuid */
+                                careEpisodeId: string | null;
                                 checkedInAt: string;
                                 startedAt: string | null;
                                 completedAt: string | null;
@@ -5678,6 +5686,7 @@ export interface paths {
                     status?: "COMPLETED" | "ALL";
                     cursor?: string;
                     limit?: number;
+                    careEpisodeId?: "none" | string;
                 };
                 header?: never;
                 path: {
@@ -5731,6 +5740,8 @@ export interface paths {
                                         /** @enum {string} */
                                         paymentState: "PAID" | "UNPAID" | "REFUNDED";
                                     } | null;
+                                    /** Format: uuid */
+                                    careEpisodeId: string | null;
                                     branchName: string | null;
                                     isOtherBranch: boolean;
                                     billingHidden: boolean;
@@ -6119,6 +6130,8 @@ export interface paths {
                                 /** @enum {string} */
                                 status: "SCHEDULED" | "CHECKED_IN" | "IN_CONSULTATION" | "COMPLETED" | "CANCELLED" | "NO_SHOW";
                                 specialty: string;
+                                /** Format: uuid */
+                                careEpisodeId: string | null;
                                 checkedInAt: string;
                                 startedAt: string | null;
                                 completedAt: string | null;
@@ -6250,6 +6263,8 @@ export interface paths {
                                 /** @enum {string} */
                                 status: "SCHEDULED" | "CHECKED_IN" | "IN_CONSULTATION" | "COMPLETED" | "CANCELLED" | "NO_SHOW";
                                 specialty: string;
+                                /** Format: uuid */
+                                careEpisodeId: string | null;
                                 checkedInAt: string;
                                 startedAt: string | null;
                                 completedAt: string | null;
@@ -6380,6 +6395,8 @@ export interface paths {
                                 /** @enum {string} */
                                 status: "SCHEDULED" | "CHECKED_IN" | "IN_CONSULTATION" | "COMPLETED" | "CANCELLED" | "NO_SHOW";
                                 specialty: string;
+                                /** Format: uuid */
+                                careEpisodeId: string | null;
                                 checkedInAt: string;
                                 startedAt: string | null;
                                 completedAt: string | null;
@@ -6518,6 +6535,8 @@ export interface paths {
                                 /** @enum {string} */
                                 status: "SCHEDULED" | "CHECKED_IN" | "IN_CONSULTATION" | "COMPLETED" | "CANCELLED" | "NO_SHOW";
                                 specialty: string;
+                                /** Format: uuid */
+                                careEpisodeId: string | null;
                                 checkedInAt: string;
                                 startedAt: string | null;
                                 completedAt: string | null;
@@ -6652,6 +6671,8 @@ export interface paths {
                                     /** @enum {string} */
                                     status: "SCHEDULED" | "CHECKED_IN" | "IN_CONSULTATION" | "COMPLETED" | "CANCELLED" | "NO_SHOW";
                                     specialty: string;
+                                    /** Format: uuid */
+                                    careEpisodeId: string | null;
                                     checkedInAt: string;
                                     startedAt: string | null;
                                     completedAt: string | null;
@@ -8314,6 +8335,8 @@ export interface paths {
                                 /** @enum {string} */
                                 status: "SCHEDULED" | "CHECKED_IN" | "IN_CONSULTATION" | "COMPLETED" | "CANCELLED" | "NO_SHOW";
                                 specialty: string;
+                                /** Format: uuid */
+                                careEpisodeId: string | null;
                                 checkedInAt: string;
                                 startedAt: string | null;
                                 completedAt: string | null;
@@ -32800,6 +32823,892 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/care-episode-flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Loại hồ sơ dài hạn đang mở của bệnh nhân (#359) — chỉ để hiện nhãn, không có tên, ghi chú, lượt khám */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    patientId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                openKinds: "PREGNANCY"[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền patient.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy bệnh nhân, hồ sơ hoặc lượt khám (không tồn tại, thuộc công ty khác, hoặc lượt đang dở ở chi nhánh khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/care-episodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hồ sơ quản lý dài hạn của bệnh nhân (thai kỳ, #359) — chung cả công ty, đang mở đứng đầu */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    patientId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "PREGNANCY";
+                                    title: string;
+                                    openedOn: string;
+                                    note: string | null;
+                                    closedOn: string | null;
+                                    closedByName: string | null;
+                                    closeNote: string | null;
+                                    reopenReason: string | null;
+                                    encounterCount: number;
+                                    completedCount: number;
+                                    version: number;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền care_episode.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy bệnh nhân, hồ sơ hoặc lượt khám (không tồn tại, thuộc công ty khác, hoặc lượt đang dở ở chi nhánh khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Mở hồ sơ dài hạn (#359) — chi nhánh phải bật Sản phụ khoa; mỗi người bệnh một hồ sơ đang mở mỗi loại */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    patientId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        kind: "PREGNANCY";
+                        title: string;
+                        /** Format: date */
+                        openedOn: string;
+                        note?: string;
+                        /** Format: uuid */
+                        encounterId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Danh sách hồ sơ sau khi lưu */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "PREGNANCY";
+                                    title: string;
+                                    openedOn: string;
+                                    note: string | null;
+                                    closedOn: string | null;
+                                    closedByName: string | null;
+                                    closeNote: string | null;
+                                    reopenReason: string | null;
+                                    encounterCount: number;
+                                    completedCount: number;
+                                    version: number;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ (CARE_EPISODE_INVALID) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền care_episode.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy bệnh nhân, hồ sơ hoặc lượt khám (không tồn tại, thuộc công ty khác, hoặc lượt đang dở ở chi nhánh khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Đã có hồ sơ đang mở (CARE_EPISODE_ALREADY_OPEN), chi nhánh không bật Sản phụ khoa (SPECIALTY_NOT_ENABLED), lượt khám thuộc hồ sơ khác, hoặc hồ sơ bệnh nhân đã gộp */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/care-episodes/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đóng hồ sơ dài hạn (#359) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    patientId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        closedOn: string;
+                        closeNote?: string;
+                        version: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Danh sách hồ sơ sau khi lưu */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "PREGNANCY";
+                                    title: string;
+                                    openedOn: string;
+                                    note: string | null;
+                                    closedOn: string | null;
+                                    closedByName: string | null;
+                                    closeNote: string | null;
+                                    reopenReason: string | null;
+                                    encounterCount: number;
+                                    completedCount: number;
+                                    version: number;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ (CARE_EPISODE_INVALID) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền care_episode.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy bệnh nhân, hồ sơ hoặc lượt khám (không tồn tại, thuộc công ty khác, hoặc lượt đang dở ở chi nhánh khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Hồ sơ đã đóng (CARE_EPISODE_CLOSED) hoặc đã được người khác cập nhật */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/care-episodes/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mở lại hồ sơ dài hạn đóng nhầm, bắt buộc lý do (#359) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    patientId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                        version: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Danh sách hồ sơ sau khi lưu */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "PREGNANCY";
+                                    title: string;
+                                    openedOn: string;
+                                    note: string | null;
+                                    closedOn: string | null;
+                                    closedByName: string | null;
+                                    closeNote: string | null;
+                                    reopenReason: string | null;
+                                    encounterCount: number;
+                                    completedCount: number;
+                                    version: number;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ (CARE_EPISODE_INVALID) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền care_episode.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy bệnh nhân, hồ sơ hoặc lượt khám (không tồn tại, thuộc công ty khác, hoặc lượt đang dở ở chi nhánh khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Đang có hồ sơ cùng loại khác mở (CARE_EPISODE_ALREADY_OPEN) hoặc đã được người khác cập nhật */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/care-episodes/{id}/attach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gắn lượt khám vào hồ sơ đang mở (#359) — chỉ đổi liên kết, không sửa bệnh án đã ký */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    patientId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        encounterIds: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Danh sách hồ sơ sau khi lưu */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "PREGNANCY";
+                                    title: string;
+                                    openedOn: string;
+                                    note: string | null;
+                                    closedOn: string | null;
+                                    closedByName: string | null;
+                                    closeNote: string | null;
+                                    reopenReason: string | null;
+                                    encounterCount: number;
+                                    completedCount: number;
+                                    version: number;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ (CARE_EPISODE_INVALID) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền care_episode.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy bệnh nhân, hồ sơ hoặc lượt khám (không tồn tại, thuộc công ty khác, hoặc lượt đang dở ở chi nhánh khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Hồ sơ đã đóng, hoặc lượt khám đã huỷ/đang thuộc hồ sơ khác (CARE_EPISODE_ENCOUNTER_CONFLICT) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/care-episodes/{id}/detach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gỡ lượt khám khỏi hồ sơ (#359) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    patientId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        encounterId: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Danh sách hồ sơ sau khi lưu */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "PREGNANCY";
+                                    title: string;
+                                    openedOn: string;
+                                    note: string | null;
+                                    closedOn: string | null;
+                                    closedByName: string | null;
+                                    closeNote: string | null;
+                                    reopenReason: string | null;
+                                    encounterCount: number;
+                                    completedCount: number;
+                                    version: number;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ (CARE_EPISODE_INVALID) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền care_episode.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy bệnh nhân, hồ sơ hoặc lượt khám (không tồn tại, thuộc công ty khác, hoặc lượt đang dở ở chi nhánh khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Lượt khám không còn gắn vào hồ sơ này (CARE_EPISODE_ENCOUNTER_CONFLICT) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;

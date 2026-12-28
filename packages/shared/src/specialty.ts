@@ -2,12 +2,12 @@ import { z } from 'zod';
 
 /**
  * "Loại phòng khám" của MỘT chi nhánh (docs/DECISIONS.md #329, mockup N0) — quyết định chi nhánh có thêm nhóm trường chuyên khoa nào (Nhi: vòng đầu, tiền sử
- * sinh...). Lưu ở `branch.enabled_specialties` dạng danh sách để sau này mở "nhiều loại" không phải đổi dữ liệu; bản đầu giao diện chỉ cho chọn MỘT loại.
+ * sinh...; Sản phụ khoa: hồ sơ thai kỳ). Lưu ở `branch.enabled_specialties`; một chi nhánh bật được nhiều loại (#359).
  * "Đa khoa" tự nó là một loại = hành vi hiện nay, không thêm trường nào.
  *
  * Mã chuyên khoa khớp giá trị lưu ở `encounter.specialty` (đóng dấu lúc tiếp nhận) và `SpecialtyPack.id` của registry ở `packages/core`.
  */
-export const SPECIALTY_IDS = ['general', 'pediatric'] as const;
+export const SPECIALTY_IDS = ['general', 'pediatric', 'obstetric'] as const;
 export const specialtyIdSchema = z.enum(SPECIALTY_IDS);
 export type SpecialtyId = z.infer<typeof specialtyIdSchema>;
 
@@ -23,6 +23,7 @@ export interface SpecialtyOption {
 export const SPECIALTY_OPTIONS: readonly SpecialtyOption[] = [
   { id: 'general', label: 'Đa khoa', description: 'Khám tổng quát cho mọi lứa tuổi, giữ nguyên như hiện nay.' },
   { id: 'pediatric', label: 'Nhi khoa', description: 'Thêm vòng đầu, tiền sử sinh và tuổi theo tháng cho trẻ nhỏ.' },
+  { id: 'obstetric', label: 'Sản phụ khoa', description: 'Thêm hồ sơ thai kỳ.' },
 ];
 
 /** Danh sách loại phòng khám của chi nhánh: 1 phần tử trở lên, không trùng. */
@@ -36,16 +37,26 @@ export function specialtyLabel(id: string): string {
   return SPECIALTY_OPTIONS.find((o) => o.id === id)?.label ?? id;
 }
 
+/** Các loại đang bật, theo thứ tự khai báo. Mã lạ (dữ liệu cũ/hỏng) bị bỏ thay vì ném lỗi; danh sách rỗng → Đa khoa. */
+export function enabledSpecialtyIds(enabled: readonly string[]): SpecialtyId[] {
+  const ids = SPECIALTY_IDS.filter((id) => enabled.includes(id));
+  return ids.length > 0 ? ids : [DEFAULT_SPECIALTY_ID];
+}
+
+/** Dưới tuổi này gợi ý Nhi khoa; nữ từ tuổi này trở lên gợi ý Sản phụ khoa. */
+export const SPECIALTY_ADULT_AGE_YEARS = 16;
+
 /**
- * Chuyên khoa đóng dấu vào lượt khám MỚI của một chi nhánh: loại đầu tiên khác "Đa khoa" trong danh sách bật, không có thì "Đa khoa". Giá trị lạ (dữ liệu
- * cũ/hỏng) bị bỏ qua thay vì ném lỗi — lượt khám vẫn tạo được.
+ * Chuyên khoa gợi ý cho lượt khám MỚI (#359), chỉ trong các loại chi nhánh đang bật. Một loại → luôn là loại đó. Nhiều loại → theo tuổi và giới; không bật
+ * loại hợp thì Đa khoa; không bật cả Đa khoa thì `null` (lễ tân phải chọn).
  */
-export function resolveEncounterSpecialty(enabled: readonly string[]): SpecialtyId {
-  for (const id of enabled) {
-    const parsed = specialtyIdSchema.safeParse(id);
-    if (parsed.success && parsed.data !== DEFAULT_SPECIALTY_ID) return parsed.data;
-  }
-  return DEFAULT_SPECIALTY_ID;
+export function suggestEncounterSpecialty(enabled: readonly string[], patient: { ageYears: number | null; gender: string }): SpecialtyId | null {
+  const ids = enabledSpecialtyIds(enabled);
+  if (ids.length === 1) return ids[0]!;
+  const { ageYears, gender } = patient;
+  if (ageYears !== null && ageYears < SPECIALTY_ADULT_AGE_YEARS && ids.includes('pediatric')) return 'pediatric';
+  if (ageYears !== null && ageYears >= SPECIALTY_ADULT_AGE_YEARS && gender === 'female' && ids.includes('obstetric')) return 'obstetric';
+  return ids.includes(DEFAULT_SPECIALTY_ID) ? DEFAULT_SPECIALTY_ID : null;
 }
 
 /** Nhóm trường/chức năng chuyên khoa một chi nhánh có. Khai báo MỘT chỗ — nơi dùng tra bảng này, không rẽ nhánh theo tên loại. */
@@ -60,11 +71,14 @@ export interface SpecialtyCapabilities {
   growthChart: boolean;
   /** Báo cáo có bộ lọc nhóm tuổi (Mùa bệnh, Tỷ lệ quay lại) mở sẵn "Dưới 16 tuổi"; không có thì mở "Mọi tuổi". */
   childReports: boolean;
+  /** Mở hồ sơ thai kỳ; lượt khám loại này tự gắn vào hồ sơ đang mở. */
+  pregnancyEpisode: boolean;
 }
 
 const SPECIALTY_CAPABILITIES: Record<SpecialtyId, SpecialtyCapabilities> = {
-  general: { headCircumference: false, birthHistory: false, weightStepGram: 100, growthChart: false, childReports: false },
-  pediatric: { headCircumference: true, birthHistory: true, weightStepGram: 10, growthChart: true, childReports: true },
+  general: { headCircumference: false, birthHistory: false, weightStepGram: 100, growthChart: false, childReports: false, pregnancyEpisode: false },
+  pediatric: { headCircumference: true, birthHistory: true, weightStepGram: 10, growthChart: true, childReports: true, pregnancyEpisode: false },
+  obstetric: { headCircumference: false, birthHistory: false, weightStepGram: 100, growthChart: false, childReports: false, pregnancyEpisode: true },
 };
 
 /** Tuổi tối đa (năm, không gồm) còn nhập vòng đầu ở loại Nhi — từ mốc này trở lên ô bị ẩn. */
@@ -81,6 +95,7 @@ export function specialtyCapabilities(enabled: readonly string[]): SpecialtyCapa
     result.birthHistory ||= caps.birthHistory;
     result.growthChart ||= caps.growthChart;
     result.childReports ||= caps.childReports;
+    result.pregnancyEpisode ||= caps.pregnancyEpisode;
     result.weightStepGram = Math.min(result.weightStepGram, caps.weightStepGram);
   }
   return result;

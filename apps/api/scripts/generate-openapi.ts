@@ -301,7 +301,14 @@ import {
   diagnosisSuggestionResponseSchema,
   icd10SuggestionStatusSchema,
   createInsuranceCardRequestSchema,
+  attachCareEpisodeEncountersRequestSchema,
   birthHistoryResponseSchema,
+  careEpisodeFlagsResponseSchema,
+  careEpisodeListResponseSchema,
+  closeCareEpisodeRequestSchema,
+  detachCareEpisodeEncounterRequestSchema,
+  openCareEpisodeRequestSchema,
+  reopenCareEpisodeRequestSchema,
   saveBirthHistoryRequestSchema,
   getPatientGrowthQuerySchema,
   growthIndicatorSchema,
@@ -4683,6 +4690,121 @@ registry.registerPath({
     401: errorResponse('Thiếu hoặc sai access token'),
     403: errorResponse('Không có quyền invoice.read'),
     404: errorResponse('Không tìm thấy lượt khám trong chi nhánh đang làm việc'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/patients/{patientId}/care-episode-flags',
+  tags: ['patient'],
+  summary: 'Loại hồ sơ dài hạn đang mở của bệnh nhân (#359) — chỉ để hiện nhãn, không có tên, ghi chú, lượt khám',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ patientId: z.string().uuid() }) },
+  responses: {
+    200: jsonResponse('Thành công', envelope(careEpisodeFlagsResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền patient.read'),
+    404: errorResponse('Không tìm thấy bệnh nhân, hồ sơ hoặc lượt khám (không tồn tại, thuộc công ty khác, hoặc lượt đang dở ở chi nhánh khác)'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/patients/{patientId}/care-episodes',
+  tags: ['patient'],
+  summary: 'Hồ sơ quản lý dài hạn của bệnh nhân (thai kỳ, #359) — chung cả công ty, đang mở đứng đầu',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ patientId: z.string().uuid() }) },
+  responses: {
+    200: jsonResponse('Thành công', envelope(careEpisodeListResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền care_episode.read'),
+    404: errorResponse('Không tìm thấy bệnh nhân, hồ sơ hoặc lượt khám (không tồn tại, thuộc công ty khác, hoặc lượt đang dở ở chi nhánh khác)'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/patients/{patientId}/care-episodes',
+  tags: ['patient'],
+  summary: 'Mở hồ sơ dài hạn (#359) — chi nhánh phải bật Sản phụ khoa; mỗi người bệnh một hồ sơ đang mở mỗi loại',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ patientId: z.string().uuid() }), body: { content: { 'application/json': { schema: openCareEpisodeRequestSchema } } } },
+  responses: {
+    201: jsonResponse('Danh sách hồ sơ sau khi lưu', envelope(careEpisodeListResponseSchema)),
+    400: errorResponse('Dữ liệu không hợp lệ (CARE_EPISODE_INVALID)'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền care_episode.manage'),
+    404: errorResponse('Không tìm thấy bệnh nhân, hồ sơ hoặc lượt khám (không tồn tại, thuộc công ty khác, hoặc lượt đang dở ở chi nhánh khác)'),
+    409: errorResponse('Đã có hồ sơ đang mở (CARE_EPISODE_ALREADY_OPEN), chi nhánh không bật Sản phụ khoa (SPECIALTY_NOT_ENABLED), lượt khám thuộc hồ sơ khác, hoặc hồ sơ bệnh nhân đã gộp'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/patients/{patientId}/care-episodes/{id}/close',
+  tags: ['patient'],
+  summary: 'Đóng hồ sơ dài hạn (#359)',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ patientId: z.string().uuid(), id: z.string().uuid() }), body: { content: { 'application/json': { schema: closeCareEpisodeRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Danh sách hồ sơ sau khi lưu', envelope(careEpisodeListResponseSchema)),
+    400: errorResponse('Dữ liệu không hợp lệ (CARE_EPISODE_INVALID)'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền care_episode.manage'),
+    404: errorResponse('Không tìm thấy bệnh nhân, hồ sơ hoặc lượt khám (không tồn tại, thuộc công ty khác, hoặc lượt đang dở ở chi nhánh khác)'),
+    409: errorResponse('Hồ sơ đã đóng (CARE_EPISODE_CLOSED) hoặc đã được người khác cập nhật'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/patients/{patientId}/care-episodes/{id}/reopen',
+  tags: ['patient'],
+  summary: 'Mở lại hồ sơ dài hạn đóng nhầm, bắt buộc lý do (#359)',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ patientId: z.string().uuid(), id: z.string().uuid() }), body: { content: { 'application/json': { schema: reopenCareEpisodeRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Danh sách hồ sơ sau khi lưu', envelope(careEpisodeListResponseSchema)),
+    400: errorResponse('Dữ liệu không hợp lệ (CARE_EPISODE_INVALID)'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền care_episode.manage'),
+    404: errorResponse('Không tìm thấy bệnh nhân, hồ sơ hoặc lượt khám (không tồn tại, thuộc công ty khác, hoặc lượt đang dở ở chi nhánh khác)'),
+    409: errorResponse('Đang có hồ sơ cùng loại khác mở (CARE_EPISODE_ALREADY_OPEN) hoặc đã được người khác cập nhật'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/patients/{patientId}/care-episodes/{id}/attach',
+  tags: ['patient'],
+  summary: 'Gắn lượt khám vào hồ sơ đang mở (#359) — chỉ đổi liên kết, không sửa bệnh án đã ký',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ patientId: z.string().uuid(), id: z.string().uuid() }), body: { content: { 'application/json': { schema: attachCareEpisodeEncountersRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Danh sách hồ sơ sau khi lưu', envelope(careEpisodeListResponseSchema)),
+    400: errorResponse('Dữ liệu không hợp lệ (CARE_EPISODE_INVALID)'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền care_episode.manage'),
+    404: errorResponse('Không tìm thấy bệnh nhân, hồ sơ hoặc lượt khám (không tồn tại, thuộc công ty khác, hoặc lượt đang dở ở chi nhánh khác)'),
+    409: errorResponse('Hồ sơ đã đóng, hoặc lượt khám đã huỷ/đang thuộc hồ sơ khác (CARE_EPISODE_ENCOUNTER_CONFLICT)'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/patients/{patientId}/care-episodes/{id}/detach',
+  tags: ['patient'],
+  summary: 'Gỡ lượt khám khỏi hồ sơ (#359)',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ patientId: z.string().uuid(), id: z.string().uuid() }), body: { content: { 'application/json': { schema: detachCareEpisodeEncounterRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Danh sách hồ sơ sau khi lưu', envelope(careEpisodeListResponseSchema)),
+    400: errorResponse('Dữ liệu không hợp lệ (CARE_EPISODE_INVALID)'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền care_episode.manage'),
+    404: errorResponse('Không tìm thấy bệnh nhân, hồ sơ hoặc lượt khám (không tồn tại, thuộc công ty khác, hoặc lượt đang dở ở chi nhánh khác)'),
+    409: errorResponse('Lượt khám không còn gắn vào hồ sơ này (CARE_EPISODE_ENCOUNTER_CONFLICT)'),
   },
 });
 

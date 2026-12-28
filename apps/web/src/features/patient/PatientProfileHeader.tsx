@@ -6,6 +6,7 @@ import { InfoPill } from '../../shared/ui/InfoPill';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { useAllWardsQuery, useProvincesQuery } from '../geo/geo.queries';
 import { useWalletQuery } from '../patient-wallet/patient-wallet.queries';
+import { OpenPregnancyBadge } from '../care-episode/ConsultationEpisodeBar';
 import { AllergyBanner } from './AllergyBanner';
 import { GENDER_LABEL, computeAgeLabel, formatAddressLine } from './patient-form.utils';
 import { formatDobDisplay } from '../../shared/format/date';
@@ -61,7 +62,10 @@ export function PatientProfileHeader({
           </div>
           <div className="min-w-0">
             <div className="mb-0.5 text-[11px] font-semibold uppercase tracking-wide text-blue-600">Hồ sơ bệnh nhân</div>
-            <h1 className="text-lg font-semibold leading-tight text-slate-900">{patient.fullName}</h1>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-lg font-semibold leading-tight text-slate-900">{patient.fullName}</h1>
+              <OpenPregnancyBadge patient={patient} />
+            </div>
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
               <InfoPill icon={IdentificationBadge} label="Mã BN" accent>
                 {patient.patientCode}

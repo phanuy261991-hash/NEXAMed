@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { CheckCircle, IdentificationCard, Printer } from '@phosphor-icons/react';
-import type { PatientDetail, PatientEncounterHistoryItem } from '@nexamed/shared';
+import type { CareEpisode, PatientDetail, PatientEncounterHistoryItem } from '@nexamed/shared';
 import { Button } from '../../shared/ui/Button';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
@@ -12,6 +12,7 @@ import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { formatDateTimeVn } from '../../shared/format/time';
 import { useResolvedPrintTemplate } from '../../shared/print/print-template.queries';
 import { useHasPermission } from '../auth/usePermission';
+import { useCareEpisodesQuery } from '../care-episode/care-episode.queries';
 import { formatDateStringVi } from '../encounter/follow-up-date';
 import { useConsultationDetailQuery, usePatientEncounterHistoryQuery } from '../encounter/encounter.queries';
 import { useAllWardsQuery, useProvincesQuery } from '../geo/geo.queries';
@@ -19,10 +20,18 @@ import { MedicalRecordExportDialog } from '../patient/MedicalRecordExportDialog'
 import { GENDER_LABEL, computeAgeLabel } from '../patient/patient-form.utils';
 import { useReferenceCatalogQuery } from '../reference-catalog/reference-catalog.queries';
 import { useChildHistory } from './child-history';
+import { EpisodeTimeline } from './EpisodeTimeline';
 import { MedicalRecordFieldsView } from './MedicalRecordFieldsView';
 import { MedicalRecordSheet } from './MedicalRecordSheet';
 import { buildFieldGroups, buildMedicalRecordView, bundleSummary, type RecordPatientInfo } from './medical-record-model';
 import { useMedicalRecordParaclinicalQuery } from './medical-record.queries';
+
+/** Cách xếp cột lượt khám; chỉ có khi người bệnh có hồ sơ dài hạn (#359). */
+type TimelineMode = 'time' | 'episode';
+const TIMELINE_MODES = [
+  { id: 'time', label: 'Theo thời gian' },
+  { id: 'episode', label: 'Theo hồ sơ' },
+] as const;
 
 type ViewMode = 'form' | 'fields';
 const VIEW_MODES = [
@@ -67,10 +76,46 @@ function useRecordPatientInfo(patient: PatientDetail): RecordPatientInfo {
   }, [patient, provinces.data, wards.data, ethnicity.data, nationality.data, occupation.data]);
 }
 
-/** Cột trái: các lần khám đã hoàn tất, mới nhất trước. Màn rộng xếp dọc; dưới `lg` thu thành dải ngang cuộn được phía trên phiếu (đúng mockup đã chốt). */
+/** Khung cột trái: tiêu đề, số lượt, nút chuyển cách xếp. Có hồ sơ dài hạn thì rộng hơn và cuộn riêng để danh sách dài không đẩy phiếu ra khỏi màn hình. */
+function VisitsPanel({ total, mode, onModeChange, hasEpisodes, episodesError, onRetryEpisodes, children }: {
+  total: number;
+  mode: TimelineMode;
+  onModeChange: (mode: TimelineMode) => void;
+  hasEpisodes: boolean;
+  episodesError: boolean;
+  onRetryEpisodes: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <aside
+      className={`w-full shrink-0 overflow-hidden rounded-[10px] border border-slate-200 bg-white ${hasEpisodes ? 'flex flex-col lg:sticky lg:top-0 lg:max-h-[calc(100vh-120px)] lg:w-[340px]' : 'lg:w-[290px]'}`}
+      aria-label="Các lần khám"
+    >
+      <div className={`flex-none px-3.5 py-2.5 ${hasEpisodes && mode === 'episode' ? '' : 'border-b border-slate-100'}`}>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-700">Các lần khám</h2>
+          <span className="text-xs tabular-nums text-slate-500">{total} lượt</span>
+        </div>
+        {hasEpisodes && total > 0 && (
+          <div className="mt-2">
+            <SegmentedToggle items={TIMELINE_MODES} value={mode} onChange={onModeChange} ariaLabel="Cách xếp lượt khám" />
+          </div>
+        )}
+        {episodesError && (
+          <div className="mt-2">
+            <ErrorBanner message="Không tải được hồ sơ thai kỳ." onRetry={onRetryEpisodes} />
+          </div>
+        )}
+      </div>
+      <div className={hasEpisodes ? 'min-h-0 flex-1 overflow-y-auto' : ''}>{children}</div>
+    </aside>
+  );
+}
+
+/** Các lần khám đã hoàn tất, mới nhất trước. Màn rộng xếp dọc; dưới `lg` thu thành dải ngang cuộn được phía trên phiếu (đúng mockup đã chốt). */
 function EncounterTimeline({
   items,
-  total,
+  episodes,
   selectedId,
   onSelect,
   hasMore,
@@ -81,27 +126,24 @@ function EncounterTimeline({
   /** Tên Loại tiếp nhận theo mã ("Khám mới"/"Tái khám"…); `null` khi chưa có danh mục hoặc lượt chưa chọn loại. */
   visitTypeName: (code: string | null) => string | null;
   items: PatientEncounterHistoryItem[];
-  total: number;
+  episodes: readonly CareEpisode[];
   selectedId: string;
-  onSelect: (id: string) => void;
+  onSelect: (item: PatientEncounterHistoryItem) => void;
   hasMore: boolean;
   loadingMore: boolean;
   onLoadMore: () => void;
 }) {
   return (
-    <aside className="w-full shrink-0 overflow-hidden rounded-[10px] border border-slate-200 bg-white lg:w-[290px]" aria-label="Các lần khám">
-      <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-3.5 py-2.5">
-        <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-700">Các lần khám</h2>
-        <span className="text-xs tabular-nums text-slate-500">{total} lượt</span>
-      </div>
+    <>
       <ul className="flex overflow-x-auto lg:block lg:overflow-visible">
         {items.map((it) => {
           const selected = it.encounterId === selectedId;
+          const episode = it.careEpisodeId === null ? undefined : episodes.find((e) => e.id === it.careEpisodeId);
           return (
             <li key={it.encounterId} className="min-w-[236px] border-r border-slate-100 lg:min-w-0 lg:border-b lg:border-r-0">
               <button
                 type="button"
-                onClick={() => onSelect(it.encounterId)}
+                onClick={() => onSelect(it)}
                 aria-current={selected ? 'true' : undefined}
                 className={`flex w-full flex-col gap-0.5 border-l-[3px] px-3 py-2.5 text-left ${selected ? 'border-brand-teal bg-brand-teal-tint' : 'border-transparent bg-white hover:bg-slate-50'}`}
               >
@@ -115,6 +157,7 @@ function EncounterTimeline({
                   <span className="truncate text-[12.5px] text-slate-900" title={it.clinical?.primaryDiagnosisName ?? undefined}>{it.clinical?.primaryDiagnosisName ?? 'Chưa có chẩn đoán'}</span>
                 </span>
                 <span className="truncate text-[11.5px] text-slate-500" title={[it.doctorName, it.branchName].filter(Boolean).join(' · ') || undefined}>{[it.doctorName, it.branchName].filter(Boolean).join(' · ') || '—'}</span>
+                {episode && <span className="mt-1 max-w-full self-start truncate rounded-full border border-brand-teal bg-brand-teal-tint px-2.5 py-0.5 text-xs font-semibold text-brand-teal-active">{episode.title}</span>}
               </button>
             </li>
           );
@@ -127,7 +170,7 @@ function EncounterTimeline({
           </Button>
         </div>
       )}
-    </aside>
+    </>
   );
 }
 
@@ -238,10 +281,12 @@ function MedicalRecordPane({ item, patient, showBranch, visitTypeLabel }: { item
  * Tab "Hồ sơ bệnh án" của Hồ sơ bệnh nhân (docs/DECISIONS.md #269, mockup đã chốt https://claude.ai/artifact/YafdgtM5rQBVMe9LXyLYfK): bệnh án điện tử theo mẫu bệnh án ngoại trú của Bộ Y tế,
  * MỖI LẦN KHÁM MỘT PHIẾU RIÊNG. Cột trái chọn lượt khám (chỉ lượt đã hoàn tất = bệnh án chính thức đã ký), cột phải là phiếu 10 mục I–X. CHỈ ĐỌC. Không có tiền/chi phí — phần đó ở tab "Lịch sử khám".
  */
-export function PatientMedicalRecordTab({ patient }: { patient: PatientDetail }) {
+export function PatientMedicalRecordTab({ patient, focusEpisodeId }: { patient: PatientDetail; /** `?episode=` từ nút "Xem hồ sơ" ở màn khám. */ focusEpisodeId: string | null }) {
   const historyQuery = usePatientEncounterHistoryQuery(patient.id, 'COMPLETED');
   const receptionTypes = useReferenceCatalogQuery('RECEPTION_TYPE');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const episodesQuery = useCareEpisodesQuery(patient);
+  const [timelineMode, setTimelineMode] = useState<TimelineMode>(focusEpisodeId ? 'episode' : 'time');
+  const [picked, setPicked] = useState<PatientEncounterHistoryItem | null>(null);
   // Nhãn Khám mới/Tái khám = tên Loại tiếp nhận (danh mục phòng khám tự cấu hình); danh mục lỗi/chưa tải thì không hiện nhãn, phiếu vẫn xem được.
   const visitTypeName = (code: string | null): string | null => (code ? (receptionTypes.data?.items.find((t) => t.code === code)?.name ?? null) : null);
 
@@ -262,32 +307,49 @@ export function PatientMedicalRecordTab({ patient }: { patient: PatientDetail })
   if (firstPage && !firstPage.canViewClinical) {
     return <ErrorBanner message="Tài khoản của bạn không có quyền xem nội dung lâm sàng của hồ sơ bệnh án." />;
   }
-  if (items.length === 0) {
-    return (
-      <EmptyState
-        icon={IdentificationCard}
-        title="Chưa có hồ sơ bệnh án"
-        description="Hồ sơ xuất hiện sau khi bác sĩ hoàn tất một lượt khám."
-      />
-    );
-  }
+  const episodes = episodesQuery.data?.items ?? [];
+  const empty = <EmptyState icon={IdentificationCard} title="Chưa có hồ sơ bệnh án" description="Hồ sơ xuất hiện sau khi bác sĩ hoàn tất một lượt khám." />;
+  // Chưa có lượt hoàn tất nhưng đã mở hồ sơ dài hạn: vẫn hiện hồ sơ để đóng hoặc mở lại được.
+  if (items.length === 0 && episodes.length === 0) return empty;
 
-  const selected = items.find((i) => i.encounterId === selectedId) ?? items[0]!;
+  const total = firstPage?.completedCount ?? items.length;
+  // Bản trong danh sách mới hơn bản đã bấm chọn (liên kết hồ sơ vừa đổi).
+  const selected = items.find((i) => i.encounterId === picked?.encounterId) ?? picked ?? items[0] ?? null;
+  const mode = episodes.length === 0 ? 'time' : items.length === 0 ? 'episode' : timelineMode;
 
   return (
     <div className="flex flex-col items-start gap-3.5 lg:flex-row">
-      <EncounterTimeline
-        items={items}
-        total={firstPage?.completedCount ?? items.length}
-        selectedId={selected.encounterId}
-        onSelect={setSelectedId}
-        hasMore={historyQuery.hasNextPage}
-        loadingMore={historyQuery.isFetchingNextPage}
-        onLoadMore={() => void historyQuery.fetchNextPage()}
-        visitTypeName={visitTypeName}
-      />
+      <VisitsPanel total={total} mode={mode} onModeChange={setTimelineMode} hasEpisodes={episodes.length > 0} episodesError={episodesQuery.isError} onRetryEpisodes={() => void episodesQuery.refetch()}>
+        {mode === 'episode' ? (
+          <EpisodeTimeline
+            patient={patient}
+            episodes={episodes}
+            completedCount={total}
+            selected={selected}
+            focusEpisodeId={focusEpisodeId}
+            canEdit={patient.mergedIntoId === null}
+            onSelect={setPicked}
+            visitTypeName={visitTypeName}
+          />
+        ) : (
+          <EncounterTimeline
+            items={items}
+            episodes={episodes}
+            selectedId={selected?.encounterId ?? ''}
+            onSelect={setPicked}
+            hasMore={historyQuery.hasNextPage}
+            loadingMore={historyQuery.isFetchingNextPage}
+            onLoadMore={() => void historyQuery.fetchNextPage()}
+            visitTypeName={visitTypeName}
+          />
+        )}
+      </VisitsPanel>
       {/* `key` theo lượt khám: đổi lượt thì chế độ xem quay về "Theo mẫu" và trạng thái tải tách bạch từng lượt. */}
-      <MedicalRecordPane key={selected.encounterId} item={selected} patient={patient} showBranch={firstPage?.multiBranch ?? false} visitTypeLabel={visitTypeName(selected.receptionTypeCode)} />
+      {selected ? (
+        <MedicalRecordPane key={selected.encounterId} item={selected} patient={patient} showBranch={firstPage?.multiBranch ?? false} visitTypeLabel={visitTypeName(selected.receptionTypeCode)} />
+      ) : (
+        <div className="min-w-0 flex-1">{empty}</div>
+      )}
     </div>
   );
 }

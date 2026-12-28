@@ -157,6 +157,7 @@ model Tenant {
   patientConditions           PatientCondition[]
   insuranceCards              InsuranceCard[]
   patientBirthHistories       PatientBirthHistory[]
+  careEpisodes                CareEpisode[]
   tenantModules               TenantModule[]
   drugInteractions            DrugInteraction[]
   vaccines                    Vaccine[]
@@ -797,6 +798,7 @@ model UserAccount {
   sessions                 UserSession[]
   appointmentsAsDoctor     Appointment[]             @relation("AppointmentDoctor")
   encountersAsDoctor       Encounter[]               @relation("EncounterDoctor")
+  careEpisodesClosed       CareEpisode[]             @relation("CareEpisodeClosedBy")
   roomSessionsAsDoctor     DoctorRoomSession[]
   availabilityAsDoctor     DoctorAvailability[]
   workShiftAssignments     WorkShiftAssignment[]
@@ -1466,6 +1468,8 @@ model Patient {
   insuranceCards      InsuranceCard[]
   // Tiền sử sinh (gói Nhi N1, #330) — tối đa một dòng còn hiệu lực mỗi bệnh nhân, dùng chung cả công ty.
   birthHistories      PatientBirthHistory[]
+  // Hồ sơ quản lý dài hạn (gói Sản phụ khoa S0, #359) — dùng chung cả công ty.
+  careEpisodes        CareEpisode[]
   // Thuốc đang dùng ngoài phòng khám (#338) — nhập tay, dùng chung cả công ty.
   externalMedications PatientExternalMedication[]
   documents           PatientDocument[]
@@ -1661,6 +1665,10 @@ model Encounter {
   archiveNo             String?           @map("archive_no")
   status                EncounterStatus
   specialty             String            @default("general")
+  // Hồ sơ quản lý dài hạn đang gắn (gói Sản phụ khoa S0, #359); FK 3 cột kèm patient_id nên không gắn nhầm hồ sơ của người khác.
+  careEpisodeId         String?           @map("care_episode_id") @db.Uuid
+  // Mã mẫu bệnh án chốt lúc "Hoàn tất khám" (#359); NULL với lượt hoàn tất trước khi có cột.
+  recordFormCode        String?           @map("record_form_code")
   checkedInAt           DateTime          @map("checked_in_at") @db.Timestamptz(6)
   startedAt             DateTime?         @map("started_at") @db.Timestamptz(6)
   completedAt           DateTime?         @map("completed_at") @db.Timestamptz(6)
@@ -1723,6 +1731,7 @@ model Encounter {
   doctor                  UserAccount?               @relation("EncounterDoctor", fields: [tenantId, doctorId], references: [tenantId, id])
   department              Department                 @relation(fields: [tenantId, departmentId], references: [tenantId, id])
   appointment             Appointment?               @relation(fields: [tenantId, appointmentId], references: [tenantId, id])
+  careEpisode             CareEpisode?               @relation(fields: [tenantId, patientId, careEpisodeId], references: [tenantId, patientId, id])
   vitalSigns              VitalSign[]
   serviceItems            EncounterServiceItem[]
   diagnoses               Diagnosis[]
@@ -1749,6 +1758,7 @@ model Encounter {
   // S5-05/S5-06 — tra "các lượt khám thuộc bệnh nhân X" (nhật ký hoạt động theo bệnh nhân, gộp hồ sơ).
   @@index([tenantId, patientId])
   @@index([tenantId, branchId])
+  @@index([tenantId, careEpisodeId])
   @@map("encounter")
 }
 
@@ -4973,6 +4983,41 @@ model PatientBirthHistory {
 
   @@unique([tenantId, id])
   @@map("patient_birth_history")
+}
+
+// Hồ sơ quản lý dài hạn gom nhiều lượt khám (gói Sản phụ khoa S0, #359). Loại đầu tiên: thai kỳ. Đang mở = `closedOn` NULL.
+// Mỗi người bệnh tối đa một hồ sơ đang mở mỗi loại (partial unique index raw SQL, Prisma không biểu diễn được).
+model CareEpisode {
+  id           String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  patientId    String    @map("patient_id") @db.Uuid
+  kind         String
+  title        String
+  openedOn     DateTime  @map("opened_on") @db.Date
+  note         String?
+  closedOn     DateTime? @map("closed_on") @db.Date
+  closedBy     String?   @map("closed_by") @db.Uuid
+  closeNote    String?   @map("close_note")
+  // Lý do của lần mở lại gần nhất; các lần trước xem ở nhật ký.
+  reopenReason String?   @map("reopen_reason")
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant       Tenant       @relation(fields: [tenantId], references: [id])
+  patient      Patient      @relation(fields: [tenantId, patientId], references: [tenantId, id])
+  closedByUser UserAccount? @relation("CareEpisodeClosedBy", fields: [tenantId, closedBy], references: [tenantId, id])
+  encounters   Encounter[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, patientId, id])
+  @@map("care_episode")
 }
 
 // "Gói chức năng bổ sung" theo CÔNG TY (#341, N4 Tiêm chủng) — một dòng cho mỗi mô-đun đang bật/tắt. Công ty chưa có dòng = mọi gói bổ sung tắt.
