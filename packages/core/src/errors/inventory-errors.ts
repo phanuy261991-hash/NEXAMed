@@ -93,6 +93,24 @@ export class StockIssueVoidNotAllowedError extends DomainError {
   }
 }
 
+/** Nộp lại nhiều hơn số phòng khám đã cấp mà người bệnh còn giữ, hoặc nhập lại kho phần thuốc đã nộp lại chờ huỷ. */
+export class ControlledDrugReturnExceedsDispensedError extends DomainError {
+  readonly code = 'CONTROLLED_DRUG_RETURN_EXCEEDS_DISPENSED';
+
+  constructor(message: string) {
+    super(message);
+  }
+}
+
+/** Ghi đã huỷ cho biên bản đã huỷ rồi. */
+export class ControlledDrugReturnAlreadyDestroyedError extends DomainError {
+  readonly code = 'CONTROLLED_DRUG_RETURN_ALREADY_DESTROYED';
+
+  constructor() {
+    super('Thuốc của biên bản này đã được ghi huỷ.');
+  }
+}
+
 // ============ Kho Thuốc GĐ4 (Kiểm kê/Điều chuyển/Mở rộng Nhập-Xuất kho/Báo cáo N-X-T, docs/DECISIONS.md #170) ============
 
 /** Sửa/Duyệt/Từ chối một phiếu kiểm kê không (còn) ở trạng thái Nháp. */

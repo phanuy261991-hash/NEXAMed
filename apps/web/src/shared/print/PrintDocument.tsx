@@ -13,7 +13,7 @@ export interface PrintSignature {
   name?: string | null;
   /** In cả "(Ký, ghi rõ họ tên)" phía trên tên người ký (mẫu đơn thuốc của Thông tư 26/2025). */
   hintWithName?: boolean;
-  /** Câu hướng dẫn riêng ngay dưới nhãn, thay "(Ký, ghi rõ họ tên)"; dùng khi ô ký để trống. */
+  /** Câu hướng dẫn riêng ngay dưới nhãn, thay "(Ký, ghi rõ họ tên)"; có `name` thì tên in dưới chỗ ký. */
   hint?: string;
 }
 
@@ -238,7 +238,10 @@ export function PrintDocument({
                     <div key={s.label} style={compact ? undefined : { gridColumn: index + 1, gridRow: 2 }}>
                       <p className="font-semibold">{s.label}</p>
                       {s.hint ? (
-                        <p className="mb-14 text-xs">{s.hint}</p>
+                        <>
+                          <p className="mb-14 text-xs">{s.hint}</p>
+                          {s.name && <p className="font-semibold">{s.name}</p>}
+                        </>
                       ) : s.name ? (
                         <>
                           {s.hintWithName && footer.showSignatureHint && <p className="text-xs">(Ký, ghi rõ họ tên)</p>}

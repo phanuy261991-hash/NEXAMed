@@ -476,6 +476,12 @@ Bảng đối chiếu, kế hoạch 4 đợt: `docs/product/prescription-tt26-pl
 - **Kho mặc định là kho chính** của chi nhánh; tài khoản theo khoa thì là kho của khoa.
 - **Đính chính giảm liều hoặc bỏ thuốc đã phát thì không tự thu hồi**: quầy thuốc huỷ phiếu cũ rồi phát lại. Phần phát dư không bù sang thuốc khác.
 
+**Đợt 3 lát 6, thuốc nhận lại (28/12/2026)**:
+
+- Xem sổ và nhận lại: quản trị, bác sĩ, điều dưỡng. **Ghi đã huỷ: chỉ quản trị** (chủ dự án chốt). Ghi rồi không sửa lại được.
+- Theo chi nhánh; sổ riêng ngoài tồn kho, không sinh dòng thẻ kho.
+- Đã nộp lại thì chặn huỷ phiếu xuất và chặn hoàn tiền nhập lại kho phần đó. **Hoàn tiền thuốc “N”, “H” ở Thu ngân vẫn cho nhập lại kho để bán như thuốc thường, chưa đổi**, chờ chủ dự án quyết.
+
 ## 357 — Phạm vi gói Sản phụ khoa (26/12/2026, chủ dự án chốt 8 câu)
 
 Kế hoạch: `docs/product/obgyn-pack-plan.md`.

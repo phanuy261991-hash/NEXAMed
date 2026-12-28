@@ -29,7 +29,7 @@ Căn cứ: nguyên văn Thông tư 26/2025/TT-BYT (30/06/2025, hiệu lực 01/0
 | Ung thư: 3 đợt, mỗi đợt tối đa 10 ngày | Đ8.1 | không nêu | Bản in có một dòng "Đợt" để viết tay | Một phần |
 | Đơn H: cấp tính tối đa 10 ngày, dài ngày tối đa 30 ngày | Đ9.2, 9.3 | không nêu | Không kiểm | Thiếu |
 | Đơn N, H lập 3 bản | Đ7.1, 9.1 | không nêu | Số liên in đặt chung cho mọi loại đơn | Một phần |
-| Biên bản nhận lại thuốc N, H (Phụ lục VI) | Đ12.6b | không nêu | Chưa có | Thiếu |
+| Biên bản nhận lại thuốc N, H (Phụ lục VI) | Đ12.6b | không nêu | Sổ Thuốc nhận lại, in 2 bản (28/12/2026) | Đạt |
 | Khuyến cáo thời hạn mua thuốc, lĩnh trong 5 ngày | Đ12.8c, 12.9b | `recommended_purchase_within_days` | Chưa có | Thiếu |
 | Mã đơn 14 ký tự `xxxxxyyyyyyy-z` | Phụ lục I | mục 2 | Đúng dạng. 7 ký tự giữa là số đếm tăng dần, Thông tư ghi "giá trị ngẫu nhiên" | Một phần |
 | Mẫu đơn Phụ lục I–III | Đ3 | không nêu | Thiếu dòng "Khám bệnh lại xin mang theo đơn này"; nhãn khác mẫu ("Bác sĩ kê đơn", "Địa chỉ", "Người giám hộ") | Một phần |
@@ -126,5 +126,5 @@ Chi nhánh: công tắc, danh sách người được kê chung cả công ty; �
 - [x] **Lát 3, màn kê đơn và bản in** (27/12/2026, mockup 1 đến 6): bảng đợt, đặt lại ngày bắt đầu, lập cam kết và in 2 bản, đính kèm bản đã ký, đơn “N”, “H” 3 liên, đính chính thêm thuốc gây nghiện. Khác mockup một chỗ: nhãn N, H dùng ô vuông có sẵn. Kiểm: `scripts/ui-audit/narcotic-prescription-check.cjs`.
 - [x] **Lát 4, cấu hình** (27/12/2026, mockup 7, 8): công tắc, danh sách người được kê, in chữ ký mẫu, bảng số liên. API `GET`/`PUT /clinic-settings/narcotic-prescription`, quyền `clinic_config`, gửi phần thay đổi của danh sách để hai người cùng sửa không ghi đè nhau. Khác mockup: bảng phân loại thuốc giữ nguyên cột Căn cứ, Mặc định và ô chọn đang có; danh sách chữ ký mẫu theo khổ giấy của mẫu Đơn thuốc.
 - [x] **Lát 5, quầy thuốc** (27/12/2026, mockup 9): `POST /inventory/issues` nhận thêm `narcotic` (đợt, người nhận, lý do), không thêm quyền hay đường dẫn mới. Đợt đã phát tra theo **lượt khám** chứ không theo dòng đơn, vì đính chính tạo dòng đơn mới. Đơn “N” ký trước khi có chia đợt (không có ngày bắt đầu) phát như đơn thường. Thêm so với mockup: nút chọn "Đơn “N”" / "Thuốc khác" khi đơn có cả hai, chọn lô khi còn nhiều lô, dòng đợt sắp phát ở hàng đợi. Số giấy tờ luôn nhập tay từ giấy tờ người nhận đưa, không điền sẵn. Kiểm: `scripts/ui-audit/narcotic-dispense-check.cjs`.
-- [ ] **Lát 6, thuốc nhận lại** (mockup 10 đến 12): sổ, biên bản, Excel và in, quyền riêng.
-- [ ] Kiểm: ca công ty khác, chi nhánh khác, phân quyền từng vai trò; Chrome qua IP LAN; ca phòng khám đang kê N trước nâng cấp không bị chặn.
+- [x] **Lát 6, thuốc nhận lại** (28/12/2026, mockup 10 đến 12): sổ, biên bản Phụ lục VI, Excel và in, quyền `controlled_drug_return.read`/`create`/`destroy`. API `/inventory/controlled-returns`. Các lần cấp cùng thuốc cùng lô gộp một dòng, tính theo **lượt khám** nên đính chính đơn vẫn nhận lại được. Khác mockup: ô ngày và trạng thái nằm trong nút lọc như các danh sách khác, không lọc ngày sẵn để thuốc chờ huỷ cũ không bị khuất; hàm lượng đứng liền tên thuốc như trên đơn; lý do Tử vong thì chỉ người đại diện nộp được. Kiểm: `scripts/ui-audit/controlled-return-check.cjs`.
+- [x] Kiểm: ca công ty khác, chi nhánh khác, phân quyền từng vai trò; Chrome qua IP LAN; ca phòng khám đang kê N trước nâng cấp không bị chặn.

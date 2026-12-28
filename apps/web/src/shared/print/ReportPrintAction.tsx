@@ -20,7 +20,11 @@ export function ReportPrintAction({ spec, loadSpec, disabled, label = 'In' }: { 
     onSuccess: (result) => {
       setLoaded(result);
       // Chờ React vẽ xong bản in ẩn rồi mới mở hộp in.
-      setTimeout(() => window.print(), 150);
+      setTimeout(() => {
+        window.print();
+        // Bỏ bản vừa in: còn để lại thì chồng lên chứng từ in sau trên cùng trang.
+        setLoaded(null);
+      }, 150);
     },
   });
 

@@ -80,6 +80,8 @@ const ENTITY_TYPE_LABELS: Record<string, string> = {
   warehouse: 'Kho',
   stock_receipt: 'Phiếu nhập kho',
   stock_issue: 'Phiếu xuất kho',
+  controlled_drug_return: 'Biên bản nhận lại thuốc',
+  controlled_drug_return_export: 'Sổ thuốc nhận lại',
   service_consumption_norm: 'Định mức vật tư tiêu hao',
   service_consumption_report_export: 'Báo cáo Chi phí vật tư theo dịch vụ',
   stock_count: 'Phiếu kiểm kê',

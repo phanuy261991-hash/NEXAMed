@@ -131,6 +131,7 @@ const StockRequestListPage = lazyRoute(() => import('../features/inventory/Stock
 const StockRequestFormPage = lazyRoute(() => import('../features/inventory/StockRequestFormPage').then((m) => ({ default: m.StockRequestFormPage })));
 const StockRequestDetailPage = lazyRoute(() => import('../features/inventory/StockRequestDetailPage').then((m) => ({ default: m.StockRequestDetailPage })));
 import { StockRequestFeatureGate } from '../features/inventory/StockRequestFeatureGate';
+const ControlledDrugReturnListPage = lazyRoute(() => import('../features/inventory/ControlledDrugReturnListPage').then((m) => ({ default: m.ControlledDrugReturnListPage })));
 const PurchaseOrderListPage = lazyRoute(() => import('../features/inventory/PurchaseOrderListPage').then((m) => ({ default: m.PurchaseOrderListPage })));
 const PurchaseOrderFormPage = lazyRoute(() => import('../features/inventory/PurchaseOrderFormPage').then((m) => ({ default: m.PurchaseOrderFormPage })));
 const PurchaseOrderDetailPage = lazyRoute(() => import('../features/inventory/PurchaseOrderDetailPage').then((m) => ({ default: m.PurchaseOrderDetailPage })));
@@ -292,6 +293,7 @@ export const router = createBrowserRouter([
       { path: 'inventory/requests/:id/edit', element: <RequirePermissionRoute module="stock_request" action="create"><StockRequestFeatureGate><StockRequestFormPage /></StockRequestFeatureGate></RequirePermissionRoute> },
       { path: 'inventory/requests/:id', element: <RequirePermissionRoute module="stock_request" action="read"><StockRequestFeatureGate><StockRequestDetailPage /></StockRequestFeatureGate></RequirePermissionRoute> },
       // Đơn đặt hàng NCC (#298 giai đoạn 2): `new` đứng TRƯỚC `:id`.
+      { path: 'inventory/controlled-returns', element: <RequirePermissionRoute module="controlled_drug_return" action="read"><ControlledDrugReturnListPage /></RequirePermissionRoute> },
       { path: 'inventory/purchase-orders', element: <RequirePermissionRoute module="purchase_order" action="read"><PurchaseOrderListPage /></RequirePermissionRoute> },
       { path: 'inventory/purchase-orders/new', element: <RequirePermissionRoute module="purchase_order" action="create"><PurchaseOrderFormPage /></RequirePermissionRoute> },
       { path: 'inventory/purchase-orders/:id/edit', element: <RequirePermissionRoute module="purchase_order" action="create"><PurchaseOrderFormPage /></RequirePermissionRoute> },

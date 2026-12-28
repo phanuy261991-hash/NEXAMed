@@ -94004,7 +94004,8 @@
                                   "VACCINE_PACK",
                                   "VACCINATION_ORDER",
                                   "VACCINATION_CONFIRM",
-                                  "VACCINE_ESTIMATE"
+                                  "VACCINE_ESTIMATE",
+                                  "CONTROLLED_DRUG_RETURN"
                                 ]
                               },
                               "label": {
@@ -95336,7 +95337,8 @@
                 "VACCINE_PACK",
                 "VACCINATION_ORDER",
                 "VACCINATION_CONFIRM",
-                "VACCINE_ESTIMATE"
+                "VACCINE_ESTIMATE",
+                "CONTROLLED_DRUG_RETURN"
               ]
             },
             "required": true,
@@ -95429,7 +95431,8 @@
                             "VACCINE_PACK",
                             "VACCINATION_ORDER",
                             "VACCINATION_CONFIRM",
-                            "VACCINE_ESTIMATE"
+                            "VACCINE_ESTIMATE",
+                            "CONTROLLED_DRUG_RETURN"
                           ]
                         },
                         "label": {
@@ -157330,6 +157333,2133 @@
           },
           "409": {
             "description": "version không khớp, phiếu không còn hiệu lực, hoặc hoá đơn liên quan đã thu tiền (STOCK_ISSUE_VOID_NOT_ALLOWED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/controlled-returns": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Sổ thuốc nhận lại, mới nhất trước",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "required": false,
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "required": false,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "required": false,
+            "name": "to",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING_DESTRUCTION",
+                "DESTROYED"
+              ]
+            },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "prescriptionId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "prescriptionCode": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "patientId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "patientName": {
+                                "type": "string"
+                              },
+                              "patientCode": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "returnNo": {
+                                "type": "string"
+                              },
+                              "receivedAt": {
+                                "type": "string"
+                              },
+                              "returnerName": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "PENDING_DESTRUCTION",
+                                  "DESTROYED"
+                                ]
+                              },
+                              "destroyedAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "destroyedByName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "destructionNote": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "version": {
+                                "type": "integer"
+                              },
+                              "lines": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "drugId": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "batchId": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "format": "uuid"
+                                    },
+                                    "drugName": {
+                                      "type": "string"
+                                    },
+                                    "dosageForm": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "packagingSpec": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "unitName": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "controlType": {
+                                      "type": "string",
+                                      "enum": [
+                                        "NARCOTIC",
+                                        "PSYCHOTROPIC",
+                                        "PRECURSOR"
+                                      ]
+                                    },
+                                    "batchNo": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "expiryDate": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "quantity": {
+                                      "type": "integer"
+                                    },
+                                    "conditionNote": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "drugId",
+                                    "batchId",
+                                    "drugName",
+                                    "dosageForm",
+                                    "packagingSpec",
+                                    "unitName",
+                                    "controlType",
+                                    "batchNo",
+                                    "expiryDate",
+                                    "quantity",
+                                    "conditionNote"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "prescriptionId",
+                              "prescriptionCode",
+                              "patientId",
+                              "patientName",
+                              "patientCode",
+                              "id",
+                              "returnNo",
+                              "receivedAt",
+                              "returnerName",
+                              "status",
+                              "destroyedAt",
+                              "destroyedByName",
+                              "destructionNote",
+                              "version",
+                              "lines"
+                            ]
+                          }
+                        },
+                        "nextCursor": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "items",
+                        "nextCursor"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền controlled_drug_return.read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Nhận lại thuốc: để riêng chờ huỷ, không đổi tồn kho",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "prescriptionId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "UNUSED",
+                      "DECEASED"
+                    ]
+                  },
+                  "returnerType": {
+                    "type": "string",
+                    "enum": [
+                      "PATIENT",
+                      "REPRESENTATIVE"
+                    ]
+                  },
+                  "returnerName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "returnerIdNo": {
+                    "type": "string",
+                    "pattern": "^[0-9A-Za-z]{6,20}$"
+                  },
+                  "returnerAddress": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "receivedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "receivedPlace": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "lines": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "drugId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "batchId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
+                        },
+                        "quantity": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        },
+                        "conditionNote": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 500
+                        }
+                      },
+                      "required": [
+                        "drugId",
+                        "batchId",
+                        "quantity",
+                        "conditionNote"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 100
+                  }
+                },
+                "required": [
+                  "prescriptionId",
+                  "reason",
+                  "returnerType",
+                  "returnerName",
+                  "returnerIdNo",
+                  "receivedAt",
+                  "lines"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "prescriptionId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "prescriptionCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "patientId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "patientName": {
+                          "type": "string"
+                        },
+                        "patientCode": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "returnNo": {
+                          "type": "string"
+                        },
+                        "receivedAt": {
+                          "type": "string"
+                        },
+                        "returnerName": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "PENDING_DESTRUCTION",
+                            "DESTROYED"
+                          ]
+                        },
+                        "destroyedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "destroyedByName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "destructionNote": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "lines": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "drugId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "batchId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
+                              },
+                              "drugName": {
+                                "type": "string"
+                              },
+                              "dosageForm": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "packagingSpec": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "unitName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "controlType": {
+                                "type": "string",
+                                "enum": [
+                                  "NARCOTIC",
+                                  "PSYCHOTROPIC",
+                                  "PRECURSOR"
+                                ]
+                              },
+                              "batchNo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "expiryDate": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "quantity": {
+                                "type": "integer"
+                              },
+                              "conditionNote": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "drugId",
+                              "batchId",
+                              "drugName",
+                              "dosageForm",
+                              "packagingSpec",
+                              "unitName",
+                              "controlType",
+                              "batchNo",
+                              "expiryDate",
+                              "quantity",
+                              "conditionNote"
+                            ]
+                          }
+                        },
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "UNUSED",
+                            "DECEASED"
+                          ]
+                        },
+                        "returnerType": {
+                          "type": "string",
+                          "enum": [
+                            "PATIENT",
+                            "REPRESENTATIVE"
+                          ]
+                        },
+                        "returnerIdNo": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "returnerAddress": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "receivedByName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "receivedPlace": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "prescriptionId",
+                        "prescriptionCode",
+                        "patientId",
+                        "patientName",
+                        "patientCode",
+                        "id",
+                        "returnNo",
+                        "receivedAt",
+                        "returnerName",
+                        "status",
+                        "destroyedAt",
+                        "destroyedByName",
+                        "destructionNote",
+                        "version",
+                        "lines",
+                        "reason",
+                        "returnerType",
+                        "returnerIdNo",
+                        "returnerAddress",
+                        "receivedByName",
+                        "receivedPlace"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ, hoặc giờ giao nhận ở tương lai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền controlled_drug_return.create",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy, hoặc của chi nhánh, công ty khác",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Nộp lại nhiều hơn số đã cấp (CONTROLLED_DRUG_RETURN_EXCEEDS_DISPENSED), thuốc không do phòng khám cấp theo đơn này, hoặc giờ giao nhận trước lần cấp đầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/controlled-returns/export": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Xuất sổ thuốc nhận lại ra Excel theo bộ lọc",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "required": false,
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "required": false,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "required": false,
+            "name": "to",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING_DESTRUCTION",
+                "DESTROYED"
+              ]
+            },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tệp .xlsx",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền controlled_drug_return.read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/controlled-returns/prescriptions": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Đơn đã cấp còn thuốc nộp lại được, lần cấp gần nhất trước (tối đa 50)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "required": false,
+            "name": "q",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "prescriptionId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "prescriptionCode": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "patientId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "patientName": {
+                                "type": "string"
+                              },
+                              "patientCode": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "prescriptionId",
+                              "prescriptionCode",
+                              "patientId",
+                              "patientName",
+                              "patientCode"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền controlled_drug_return.create",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/controlled-returns/prescriptions/{prescriptionId}": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Thuốc đã cấp theo đơn (gồm các bản trước đính chính), gộp theo lô, kèm số còn nộp lại được",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "prescriptionId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "prescriptionId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "prescriptionCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "patientId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "patientName": {
+                          "type": "string"
+                        },
+                        "patientCode": {
+                          "type": "string"
+                        },
+                        "firstIssuedAt": {
+                          "type": "string"
+                        },
+                        "lines": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "drugId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "batchId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
+                              },
+                              "drugName": {
+                                "type": "string"
+                              },
+                              "dosageForm": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "packagingSpec": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "unitName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "controlType": {
+                                "type": "string",
+                                "enum": [
+                                  "NARCOTIC",
+                                  "PSYCHOTROPIC",
+                                  "PRECURSOR"
+                                ]
+                              },
+                              "batchNo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "expiryDate": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "dispensedQuantity": {
+                                "type": "integer"
+                              },
+                              "returnableQuantity": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "drugId",
+                              "batchId",
+                              "drugName",
+                              "dosageForm",
+                              "packagingSpec",
+                              "unitName",
+                              "controlType",
+                              "batchNo",
+                              "expiryDate",
+                              "dispensedQuantity",
+                              "returnableQuantity"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "prescriptionId",
+                        "prescriptionCode",
+                        "patientId",
+                        "patientName",
+                        "patientCode",
+                        "firstIssuedAt",
+                        "lines"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền controlled_drug_return.create",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy, hoặc của chi nhánh, công ty khác",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/controlled-returns/{id}": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Biên bản nhận lại thuốc, có giấy tờ người nộp lại",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "prescriptionId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "prescriptionCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "patientId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "patientName": {
+                          "type": "string"
+                        },
+                        "patientCode": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "returnNo": {
+                          "type": "string"
+                        },
+                        "receivedAt": {
+                          "type": "string"
+                        },
+                        "returnerName": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "PENDING_DESTRUCTION",
+                            "DESTROYED"
+                          ]
+                        },
+                        "destroyedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "destroyedByName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "destructionNote": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "lines": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "drugId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "batchId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
+                              },
+                              "drugName": {
+                                "type": "string"
+                              },
+                              "dosageForm": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "packagingSpec": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "unitName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "controlType": {
+                                "type": "string",
+                                "enum": [
+                                  "NARCOTIC",
+                                  "PSYCHOTROPIC",
+                                  "PRECURSOR"
+                                ]
+                              },
+                              "batchNo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "expiryDate": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "quantity": {
+                                "type": "integer"
+                              },
+                              "conditionNote": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "drugId",
+                              "batchId",
+                              "drugName",
+                              "dosageForm",
+                              "packagingSpec",
+                              "unitName",
+                              "controlType",
+                              "batchNo",
+                              "expiryDate",
+                              "quantity",
+                              "conditionNote"
+                            ]
+                          }
+                        },
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "UNUSED",
+                            "DECEASED"
+                          ]
+                        },
+                        "returnerType": {
+                          "type": "string",
+                          "enum": [
+                            "PATIENT",
+                            "REPRESENTATIVE"
+                          ]
+                        },
+                        "returnerIdNo": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "returnerAddress": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "receivedByName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "receivedPlace": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "prescriptionId",
+                        "prescriptionCode",
+                        "patientId",
+                        "patientName",
+                        "patientCode",
+                        "id",
+                        "returnNo",
+                        "receivedAt",
+                        "returnerName",
+                        "status",
+                        "destroyedAt",
+                        "destroyedByName",
+                        "destructionNote",
+                        "version",
+                        "lines",
+                        "reason",
+                        "returnerType",
+                        "returnerIdNo",
+                        "returnerAddress",
+                        "receivedByName",
+                        "receivedPlace"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền controlled_drug_return.read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy, hoặc của chi nhánh, công ty khác",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/controlled-returns/{id}/destroy": {
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Ghi đã huỷ thuốc của một biên bản",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "version"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "prescriptionId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "prescriptionCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "patientId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "patientName": {
+                          "type": "string"
+                        },
+                        "patientCode": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "returnNo": {
+                          "type": "string"
+                        },
+                        "receivedAt": {
+                          "type": "string"
+                        },
+                        "returnerName": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "PENDING_DESTRUCTION",
+                            "DESTROYED"
+                          ]
+                        },
+                        "destroyedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "destroyedByName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "destructionNote": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "lines": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "drugId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "batchId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
+                              },
+                              "drugName": {
+                                "type": "string"
+                              },
+                              "dosageForm": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "packagingSpec": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "unitName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "controlType": {
+                                "type": "string",
+                                "enum": [
+                                  "NARCOTIC",
+                                  "PSYCHOTROPIC",
+                                  "PRECURSOR"
+                                ]
+                              },
+                              "batchNo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "expiryDate": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "quantity": {
+                                "type": "integer"
+                              },
+                              "conditionNote": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "drugId",
+                              "batchId",
+                              "drugName",
+                              "dosageForm",
+                              "packagingSpec",
+                              "unitName",
+                              "controlType",
+                              "batchNo",
+                              "expiryDate",
+                              "quantity",
+                              "conditionNote"
+                            ]
+                          }
+                        },
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "UNUSED",
+                            "DECEASED"
+                          ]
+                        },
+                        "returnerType": {
+                          "type": "string",
+                          "enum": [
+                            "PATIENT",
+                            "REPRESENTATIVE"
+                          ]
+                        },
+                        "returnerIdNo": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "returnerAddress": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "receivedByName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "receivedPlace": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "prescriptionId",
+                        "prescriptionCode",
+                        "patientId",
+                        "patientName",
+                        "patientCode",
+                        "id",
+                        "returnNo",
+                        "receivedAt",
+                        "returnerName",
+                        "status",
+                        "destroyedAt",
+                        "destroyedByName",
+                        "destructionNote",
+                        "version",
+                        "lines",
+                        "reason",
+                        "returnerType",
+                        "returnerIdNo",
+                        "returnerAddress",
+                        "receivedByName",
+                        "receivedPlace"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền controlled_drug_return.destroy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy, hoặc của chi nhánh, công ty khác",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Đã ghi huỷ (CONTROLLED_DRUG_RETURN_ALREADY_DESTROYED), hoặc version không khớp",
             "content": {
               "application/json": {
                 "schema": {

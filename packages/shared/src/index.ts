@@ -61,6 +61,7 @@ export * from './business-code';
 export * from './password-policy';
 export * from './prescription-kind-mapping';
 export * from './narcotic-settings';
+export * from './controlled-drug-return';
 export * from './prescription-interop';
 export * from './audit-log';
 export * from './audit/action-labels';

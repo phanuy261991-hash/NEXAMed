@@ -254,6 +254,7 @@ const DOMAIN_ERROR_STATUS: Record<string, number> = {
   // phải lỗi input. 3 lỗi còn lại (vượt kê đơn/OTC sai loại/thiếu tồn) dùng mặc định 422 — đúng
   // #146 điểm 4 (chặn cứng, không chỉ cảnh báo mềm như PRE-02/03).
   STOCK_ISSUE_VOID_NOT_ALLOWED: HttpStatus.CONFLICT,
+  CONTROLLED_DRUG_RETURN_ALREADY_DESTROYED: HttpStatus.CONFLICT,
   // Kho Thuốc GĐ4, "Phiếu xuất kho mở rộng" — trạng thái hiện tại của phiếu xuất (loại Nháp→Duyệt)
   // không cho phép thao tác này, không phải lỗi input.
   STOCK_ISSUE_NOT_DRAFT: HttpStatus.CONFLICT,

@@ -97,6 +97,7 @@ export * from './work-shift-assignment/self-registration';
 export * from './cashier-shift/shift-label';
 export * from './cashier-shift/compute-shift-totals';
 export * from './inventory/carry-over-dispensed';
+export * from './inventory/allocate-return';
 export * from './inventory/check-manufacture-date';
 export * from './inventory/classify-stock-count-difference';
 export * from './inventory/compute-expiry-status';

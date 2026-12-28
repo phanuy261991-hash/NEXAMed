@@ -34188,7 +34188,7 @@ export interface paths {
                             data: {
                                 items: {
                                     /** @enum {string} */
-                                    codeType: "PATIENT" | "DEPARTMENT" | "EMPLOYEE" | "APPOINTMENT_BOOKING" | "ENCOUNTER" | "INVOICE" | "CASHIER_SHIFT" | "CASH_RECEIPT" | "CASH_PAYMENT" | "CASH_TRANSFER" | "WALLET_TOPUP" | "WALLET_SETTLEMENT" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "PRESCRIPTION" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "DRUG" | "SUPPLIER_DEBT_ADJUSTMENT" | "SUPPLIER_DEBT_RECONCILIATION" | "INVOICE_REFUND" | "TECH_SERVICE_LAB" | "TECH_SERVICE_IMAGING" | "TECH_SERVICE_FUNCTIONAL" | "LAB_INDICATOR" | "SERVICE_PACKAGE" | "PRICE_LIST" | "CLINICAL_ORDER" | "SPECIMEN_TUBE" | "ARCHIVE_NO" | "LAB_PARTNER_DISPATCH" | "VACCINE_PACK" | "VACCINATION_ORDER" | "VACCINATION_CONFIRM" | "VACCINE_ESTIMATE";
+                                    codeType: "PATIENT" | "DEPARTMENT" | "EMPLOYEE" | "APPOINTMENT_BOOKING" | "ENCOUNTER" | "INVOICE" | "CASHIER_SHIFT" | "CASH_RECEIPT" | "CASH_PAYMENT" | "CASH_TRANSFER" | "WALLET_TOPUP" | "WALLET_SETTLEMENT" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "PRESCRIPTION" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "DRUG" | "SUPPLIER_DEBT_ADJUSTMENT" | "SUPPLIER_DEBT_RECONCILIATION" | "INVOICE_REFUND" | "TECH_SERVICE_LAB" | "TECH_SERVICE_IMAGING" | "TECH_SERVICE_FUNCTIONAL" | "LAB_INDICATOR" | "SERVICE_PACKAGE" | "PRICE_LIST" | "CLINICAL_ORDER" | "SPECIMEN_TUBE" | "ARCHIVE_NO" | "LAB_PARTNER_DISPATCH" | "VACCINE_PACK" | "VACCINATION_ORDER" | "VACCINATION_CONFIRM" | "VACCINE_ESTIMATE" | "CONTROLLED_DRUG_RETURN";
                                     label: string;
                                     prefix: string;
                                     template: string;
@@ -34736,7 +34736,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    codeType: "PATIENT" | "DEPARTMENT" | "EMPLOYEE" | "APPOINTMENT_BOOKING" | "ENCOUNTER" | "INVOICE" | "CASHIER_SHIFT" | "CASH_RECEIPT" | "CASH_PAYMENT" | "CASH_TRANSFER" | "WALLET_TOPUP" | "WALLET_SETTLEMENT" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "PRESCRIPTION" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "DRUG" | "SUPPLIER_DEBT_ADJUSTMENT" | "SUPPLIER_DEBT_RECONCILIATION" | "INVOICE_REFUND" | "TECH_SERVICE_LAB" | "TECH_SERVICE_IMAGING" | "TECH_SERVICE_FUNCTIONAL" | "LAB_INDICATOR" | "SERVICE_PACKAGE" | "PRICE_LIST" | "CLINICAL_ORDER" | "SPECIMEN_TUBE" | "ARCHIVE_NO" | "LAB_PARTNER_DISPATCH" | "VACCINE_PACK" | "VACCINATION_ORDER" | "VACCINATION_CONFIRM" | "VACCINE_ESTIMATE";
+                    codeType: "PATIENT" | "DEPARTMENT" | "EMPLOYEE" | "APPOINTMENT_BOOKING" | "ENCOUNTER" | "INVOICE" | "CASHIER_SHIFT" | "CASH_RECEIPT" | "CASH_PAYMENT" | "CASH_TRANSFER" | "WALLET_TOPUP" | "WALLET_SETTLEMENT" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "PRESCRIPTION" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "DRUG" | "SUPPLIER_DEBT_ADJUSTMENT" | "SUPPLIER_DEBT_RECONCILIATION" | "INVOICE_REFUND" | "TECH_SERVICE_LAB" | "TECH_SERVICE_IMAGING" | "TECH_SERVICE_FUNCTIONAL" | "LAB_INDICATOR" | "SERVICE_PACKAGE" | "PRICE_LIST" | "CLINICAL_ORDER" | "SPECIMEN_TUBE" | "ARCHIVE_NO" | "LAB_PARTNER_DISPATCH" | "VACCINE_PACK" | "VACCINATION_ORDER" | "VACCINATION_CONFIRM" | "VACCINE_ESTIMATE" | "CONTROLLED_DRUG_RETURN";
                 };
                 cookie?: never;
             };
@@ -34761,7 +34761,7 @@ export interface paths {
                         "application/json": {
                             data: {
                                 /** @enum {string} */
-                                codeType: "PATIENT" | "DEPARTMENT" | "EMPLOYEE" | "APPOINTMENT_BOOKING" | "ENCOUNTER" | "INVOICE" | "CASHIER_SHIFT" | "CASH_RECEIPT" | "CASH_PAYMENT" | "CASH_TRANSFER" | "WALLET_TOPUP" | "WALLET_SETTLEMENT" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "PRESCRIPTION" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "DRUG" | "SUPPLIER_DEBT_ADJUSTMENT" | "SUPPLIER_DEBT_RECONCILIATION" | "INVOICE_REFUND" | "TECH_SERVICE_LAB" | "TECH_SERVICE_IMAGING" | "TECH_SERVICE_FUNCTIONAL" | "LAB_INDICATOR" | "SERVICE_PACKAGE" | "PRICE_LIST" | "CLINICAL_ORDER" | "SPECIMEN_TUBE" | "ARCHIVE_NO" | "LAB_PARTNER_DISPATCH" | "VACCINE_PACK" | "VACCINATION_ORDER" | "VACCINATION_CONFIRM" | "VACCINE_ESTIMATE";
+                                codeType: "PATIENT" | "DEPARTMENT" | "EMPLOYEE" | "APPOINTMENT_BOOKING" | "ENCOUNTER" | "INVOICE" | "CASHIER_SHIFT" | "CASH_RECEIPT" | "CASH_PAYMENT" | "CASH_TRANSFER" | "WALLET_TOPUP" | "WALLET_SETTLEMENT" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "PRESCRIPTION" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "DRUG" | "SUPPLIER_DEBT_ADJUSTMENT" | "SUPPLIER_DEBT_RECONCILIATION" | "INVOICE_REFUND" | "TECH_SERVICE_LAB" | "TECH_SERVICE_IMAGING" | "TECH_SERVICE_FUNCTIONAL" | "LAB_INDICATOR" | "SERVICE_PACKAGE" | "PRICE_LIST" | "CLINICAL_ORDER" | "SPECIMEN_TUBE" | "ARCHIVE_NO" | "LAB_PARTNER_DISPATCH" | "VACCINE_PACK" | "VACCINATION_ORDER" | "VACCINATION_CONFIRM" | "VACCINE_ESTIMATE" | "CONTROLLED_DRUG_RETURN";
                                 label: string;
                                 prefix: string;
                                 template: string;
@@ -58961,6 +58961,831 @@ export interface paths {
                     };
                 };
                 /** @description version không khớp, phiếu không còn hiệu lực, hoặc hoá đơn liên quan đã thu tiền (STOCK_ISSUE_VOID_NOT_ALLOWED) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/controlled-returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sổ thuốc nhận lại, mới nhất trước */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string;
+                    limit?: number;
+                    q?: string;
+                    from?: string;
+                    to?: string;
+                    status?: "PENDING_DESTRUCTION" | "DESTROYED";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    prescriptionId: string;
+                                    prescriptionCode: string | null;
+                                    /** Format: uuid */
+                                    patientId: string;
+                                    patientName: string;
+                                    patientCode: string;
+                                    /** Format: uuid */
+                                    id: string;
+                                    returnNo: string;
+                                    receivedAt: string;
+                                    returnerName: string;
+                                    /** @enum {string} */
+                                    status: "PENDING_DESTRUCTION" | "DESTROYED";
+                                    destroyedAt: string | null;
+                                    destroyedByName: string | null;
+                                    destructionNote: string | null;
+                                    version: number;
+                                    lines: {
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        /** Format: uuid */
+                                        batchId: string | null;
+                                        drugName: string;
+                                        dosageForm: string | null;
+                                        packagingSpec: string | null;
+                                        unitName: string | null;
+                                        /** @enum {string} */
+                                        controlType: "NARCOTIC" | "PSYCHOTROPIC" | "PRECURSOR";
+                                        batchNo: string | null;
+                                        expiryDate: string | null;
+                                        quantity: number;
+                                        conditionNote: string;
+                                    }[];
+                                }[];
+                                nextCursor: string | null;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền controlled_drug_return.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Nhận lại thuốc: để riêng chờ huỷ, không đổi tồn kho */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        prescriptionId: string;
+                        /** @enum {string} */
+                        reason: "UNUSED" | "DECEASED";
+                        /** @enum {string} */
+                        returnerType: "PATIENT" | "REPRESENTATIVE";
+                        returnerName: string;
+                        returnerIdNo: string;
+                        returnerAddress?: string;
+                        /** Format: date-time */
+                        receivedAt: string;
+                        receivedPlace?: string;
+                        lines: {
+                            /** Format: uuid */
+                            drugId: string;
+                            /** Format: uuid */
+                            batchId: string | null;
+                            quantity: number;
+                            conditionNote: string;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                prescriptionId: string;
+                                prescriptionCode: string | null;
+                                /** Format: uuid */
+                                patientId: string;
+                                patientName: string;
+                                patientCode: string;
+                                /** Format: uuid */
+                                id: string;
+                                returnNo: string;
+                                receivedAt: string;
+                                returnerName: string;
+                                /** @enum {string} */
+                                status: "PENDING_DESTRUCTION" | "DESTROYED";
+                                destroyedAt: string | null;
+                                destroyedByName: string | null;
+                                destructionNote: string | null;
+                                version: number;
+                                lines: {
+                                    /** Format: uuid */
+                                    drugId: string;
+                                    /** Format: uuid */
+                                    batchId: string | null;
+                                    drugName: string;
+                                    dosageForm: string | null;
+                                    packagingSpec: string | null;
+                                    unitName: string | null;
+                                    /** @enum {string} */
+                                    controlType: "NARCOTIC" | "PSYCHOTROPIC" | "PRECURSOR";
+                                    batchNo: string | null;
+                                    expiryDate: string | null;
+                                    quantity: number;
+                                    conditionNote: string;
+                                }[];
+                                /** @enum {string} */
+                                reason: "UNUSED" | "DECEASED";
+                                /** @enum {string} */
+                                returnerType: "PATIENT" | "REPRESENTATIVE";
+                                returnerIdNo: string | null;
+                                returnerAddress: string | null;
+                                receivedByName: string | null;
+                                receivedPlace: string | null;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ, hoặc giờ giao nhận ở tương lai */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền controlled_drug_return.create */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy, hoặc của chi nhánh, công ty khác */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Nộp lại nhiều hơn số đã cấp (CONTROLLED_DRUG_RETURN_EXCEEDS_DISPENSED), thuốc không do phòng khám cấp theo đơn này, hoặc giờ giao nhận trước lần cấp đầu */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/controlled-returns/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Xuất sổ thuốc nhận lại ra Excel theo bộ lọc */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string;
+                    limit?: number;
+                    q?: string;
+                    from?: string;
+                    to?: string;
+                    status?: "PENDING_DESTRUCTION" | "DESTROYED";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tệp .xlsx */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền controlled_drug_return.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/controlled-returns/prescriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đơn đã cấp còn thuốc nộp lại được, lần cấp gần nhất trước (tối đa 50) */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    prescriptionId: string;
+                                    prescriptionCode: string | null;
+                                    /** Format: uuid */
+                                    patientId: string;
+                                    patientName: string;
+                                    patientCode: string;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền controlled_drug_return.create */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/controlled-returns/prescriptions/{prescriptionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Thuốc đã cấp theo đơn (gồm các bản trước đính chính), gộp theo lô, kèm số còn nộp lại được */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    prescriptionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                prescriptionId: string;
+                                prescriptionCode: string | null;
+                                /** Format: uuid */
+                                patientId: string;
+                                patientName: string;
+                                patientCode: string;
+                                firstIssuedAt: string;
+                                lines: {
+                                    /** Format: uuid */
+                                    drugId: string;
+                                    /** Format: uuid */
+                                    batchId: string | null;
+                                    drugName: string;
+                                    dosageForm: string | null;
+                                    packagingSpec: string | null;
+                                    unitName: string | null;
+                                    /** @enum {string} */
+                                    controlType: "NARCOTIC" | "PSYCHOTROPIC" | "PRECURSOR";
+                                    batchNo: string | null;
+                                    expiryDate: string | null;
+                                    dispensedQuantity: number;
+                                    returnableQuantity: number;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền controlled_drug_return.create */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy, hoặc của chi nhánh, công ty khác */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/controlled-returns/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Biên bản nhận lại thuốc, có giấy tờ người nộp lại */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                prescriptionId: string;
+                                prescriptionCode: string | null;
+                                /** Format: uuid */
+                                patientId: string;
+                                patientName: string;
+                                patientCode: string;
+                                /** Format: uuid */
+                                id: string;
+                                returnNo: string;
+                                receivedAt: string;
+                                returnerName: string;
+                                /** @enum {string} */
+                                status: "PENDING_DESTRUCTION" | "DESTROYED";
+                                destroyedAt: string | null;
+                                destroyedByName: string | null;
+                                destructionNote: string | null;
+                                version: number;
+                                lines: {
+                                    /** Format: uuid */
+                                    drugId: string;
+                                    /** Format: uuid */
+                                    batchId: string | null;
+                                    drugName: string;
+                                    dosageForm: string | null;
+                                    packagingSpec: string | null;
+                                    unitName: string | null;
+                                    /** @enum {string} */
+                                    controlType: "NARCOTIC" | "PSYCHOTROPIC" | "PRECURSOR";
+                                    batchNo: string | null;
+                                    expiryDate: string | null;
+                                    quantity: number;
+                                    conditionNote: string;
+                                }[];
+                                /** @enum {string} */
+                                reason: "UNUSED" | "DECEASED";
+                                /** @enum {string} */
+                                returnerType: "PATIENT" | "REPRESENTATIVE";
+                                returnerIdNo: string | null;
+                                returnerAddress: string | null;
+                                receivedByName: string | null;
+                                receivedPlace: string | null;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền controlled_drug_return.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy, hoặc của chi nhánh, công ty khác */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/controlled-returns/{id}/destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ghi đã huỷ thuốc của một biên bản */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        version: number;
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                prescriptionId: string;
+                                prescriptionCode: string | null;
+                                /** Format: uuid */
+                                patientId: string;
+                                patientName: string;
+                                patientCode: string;
+                                /** Format: uuid */
+                                id: string;
+                                returnNo: string;
+                                receivedAt: string;
+                                returnerName: string;
+                                /** @enum {string} */
+                                status: "PENDING_DESTRUCTION" | "DESTROYED";
+                                destroyedAt: string | null;
+                                destroyedByName: string | null;
+                                destructionNote: string | null;
+                                version: number;
+                                lines: {
+                                    /** Format: uuid */
+                                    drugId: string;
+                                    /** Format: uuid */
+                                    batchId: string | null;
+                                    drugName: string;
+                                    dosageForm: string | null;
+                                    packagingSpec: string | null;
+                                    unitName: string | null;
+                                    /** @enum {string} */
+                                    controlType: "NARCOTIC" | "PSYCHOTROPIC" | "PRECURSOR";
+                                    batchNo: string | null;
+                                    expiryDate: string | null;
+                                    quantity: number;
+                                    conditionNote: string;
+                                }[];
+                                /** @enum {string} */
+                                reason: "UNUSED" | "DECEASED";
+                                /** @enum {string} */
+                                returnerType: "PATIENT" | "REPRESENTATIVE";
+                                returnerIdNo: string | null;
+                                returnerAddress: string | null;
+                                receivedByName: string | null;
+                                receivedPlace: string | null;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền controlled_drug_return.destroy */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy, hoặc của chi nhánh, công ty khác */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Đã ghi huỷ (CONTROLLED_DRUG_RETURN_ALREADY_DESTROYED), hoặc version không khớp */
                 409: {
                     headers: {
                         [name: string]: unknown;

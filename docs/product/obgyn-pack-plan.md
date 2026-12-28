@@ -1,6 +1,6 @@
 # Kế hoạch gói Sản phụ khoa
 
-Lập ngày 26/12/2026. **Trạng thái: đã chốt phạm vi (mục 7). Chưa có mockup, chưa có mã.** Mỗi giai đoạn đi theo thứ tự: mockup, chủ dự án duyệt rõ ràng, viết mã, kiểm tra.
+Lập ngày 26/12/2026. **Trạng thái: đã chốt phạm vi (mục 7). Mockup S0 đã duyệt 28/12/2026: https://claude.ai/artifact/S6A9QaJ4jQFS6MmDT9s1y8. Chưa có mã.** Mỗi giai đoạn đi theo thứ tự: mockup, chủ dự án duyệt rõ ràng, viết mã, kiểm tra.
 
 Căn cứ: tài liệu chức năng chủ dự án gửi (tham khảo, không bắt buộc theo hết), các văn bản ở mục 2, mã nguồn hiện có, và quyết định cũ: "Nhi trước, Sản sau" (#070), hồ sơ quản lý dài hạn làm cùng gói Sản (#349), cảnh báo thuốc thai kỳ làm riêng sau Đợt 2 kê đơn (#356).
 
@@ -52,11 +52,12 @@ Cỡ việc: S nhỏ, M vừa, L lớn.
 - **Hồ sơ quản lý dài hạn**: một hồ sơ có mở, có đóng, gom nhiều lượt khám. Thai kỳ là loại đầu tiên; thiết kế để sau này thêm bệnh mạn tính (#349).
 - Tab "Hồ sơ bệnh án" gom lượt khám theo hồ sơ.
 
-### S1. Tiền sử sản phụ khoa (M)
+### S1. Tiền sử sản phụ khoa và phiếu khám phụ khoa (L)
 - PARA 4 số (sinh đủ tháng, sinh non, sẩy hoặc phá thai hoặc thai ngoài tử cung, con hiện sống) và chi tiết từng lần mang thai trước.
 - Kinh nguyệt: tuổi có kinh, chu kỳ, số ngày, lượng, đau bụng kinh, ngày kinh cuối, mãn kinh. Có ô "không nhớ ngày kinh cuối".
 - Biện pháp tránh thai đã dùng, phẫu thuật và bệnh phụ khoa cũ.
 - Tự điền vào mục III.2 của bệnh án in.
+- **Phiếu khám phụ khoa** (chuyển từ S7 lên ngày 28/12/2026): âm hộ, âm đạo, cổ tử cung, tử cung, hai phần phụ, khí hư; hình vẽ đánh dấu vị trí. Thuộc lượt khám, theo chi nhánh của lượt.
 - **Che thông tin nhạy cảm**: phá thai, bệnh lây qua đường tình dục, HIV chỉ hiện với bác sĩ điều trị và người có quyền; người khác thấy "Có thông tin hạn chế" và mở khẩn phải ghi lý do.
 
 ### S2. Hồ sơ thai kỳ (L)
@@ -111,8 +112,7 @@ Cỡ việc: S nhỏ, M vừa, L lớn.
 - Công tắc riêng, **mặc định tắt**: chỉ cơ sở được cấp phép kỹ thuật này mới bật.
 - Luôn thuộc nhóm thông tin nhạy cảm; hồ sơ thai kỳ liên quan tự đóng.
 
-### S7. Phụ khoa và kế hoạch hoá gia đình (L)
-- Phiếu khám phụ khoa: âm hộ, âm đạo, cổ tử cung, tử cung, hai phần phụ, khí hư; hình vẽ đánh dấu vị trí.
+### S7. Tầm soát, thủ thuật và kế hoạch hoá gia đình (L)
 - **Tầm soát cổ tử cung**: kết quả Pap, HPV, soi, sinh thiết trên một dòng thời gian; hẹn lần sau theo kết quả; danh sách quá hạn tầm soát.
 - **Vòng, que cấy, thuốc tiêm tránh thai**: ngày đặt, loại, lô, hạn thay; danh sách sắp đến hạn.
 - Thủ thuật nhỏ: phiếu thủ thuật, phiếu cam kết in ra ký tay, vật tư theo định mức.
@@ -161,6 +161,24 @@ Cỡ việc: S nhỏ, M vừa, L lớn.
 7. Ngày dự sinh theo kinh cuối: **cộng đúng 280 ngày**.
 8. Che thông tin nhạy cảm: **làm ngay từ S1**.
 
+Chốt cho S0 (27/12/2026):
+
+9. Chi nhánh bật nhiều loại thì mỗi lượt khám vẫn mang **một loại**: phần mềm gợi ý (dưới 16 tuổi: Nhi; nữ từ 16 tuổi: Sản phụ khoa; còn lại: Đa khoa), **lễ tân đổi được**. Ô này chỉ hiện khi chi nhánh bật từ 2 loại.
+10. Ba ô Đa khoa, Nhi khoa, Sản phụ khoa đều **bỏ tích được, còn ít nhất một loại** (đổi 28/12/2026; lúc đầu chốt Đa khoa luôn có sẵn). Chi nhánh bật một loại thì ẩn ô Chuyên khoa, mọi lượt mang loại đó, giống hiện nay. Gợi ý ở câu 9 chỉ chọn trong các loại đang bật; không có loại nào hợp (ví dụ nam 40 tuổi ở chi nhánh chỉ bật Nhi và Sản) thì để trống cho lễ tân chọn.
+11. Hồ sơ dài hạn ở S0: **mở, đóng, gom lượt khám** với loại Thai kỳ (tên, ngày mở, ghi chú). Ngày dự sinh, tuổi thai ở S2. Bệnh mạn tính chưa làm.
+12. **Bác sĩ và Quản trị** được mở, đóng hồ sơ (quyền riêng). Điều dưỡng, lễ tân chỉ thấy là có hồ sơ đang mở.
+13. Lượt khám loại Sản phụ khoa **tự gắn** vào hồ sơ đang mở, bác sĩ gỡ được; lượt loại khác không tự gắn, gắn tay được.
+14. Tab "Hồ sơ bệnh án" mặc định **theo thời gian**, lượt thuộc hồ sơ có nhãn; nút chuyển sang gom theo hồ sơ chỉ hiện khi người bệnh có hồ sơ dài hạn. Mỗi hồ sơ một khung, hồ sơ đã đóng thu gọn sẵn; hiện 5 lượt mới nhất và "Xem thêm", danh sách cuộn riêng trong khung, tên hồ sơ giữ ở đầu khi cuộn (mockup màn 9, 9b).
+15. Hồ sơ đóng nhầm thì người có quyền đóng **mở lại được, bắt ghi lý do**; không mở lại khi đã có hồ sơ cùng loại khác đang mở.
+16. Phụ khoa nằm chung trong loại "Sản phụ khoa", không tách loại riêng. **Phiếu khám phụ khoa làm luôn ở S1** (28/12/2026).
+17. **Bệnh án in phải là đúng mẫu chuẩn đang dùng, dữ liệu điền vào từng ô** (28/12/2026), không dựng bố cục riêng.
+
+**Cách chọn mẫu in theo chuyên khoa (chủ dự án chốt 28/12/2026):**
+- Một bảng "chuyên khoa → mã mẫu bệnh án" ở một chỗ, tra theo loại đã đóng dấu trên lượt khám (không theo loại hiện tại của chi nhánh). Người dùng không phải chọn mẫu lúc in.
+- Cả Đa khoa, Nhi khoa, Sản phụ khoa đều ra **MS 15/BV-01**, vì Phụ lục XXVIII chỉ có bốn mẫu ngoại trú (15 chung, 16 Răng Hàm Mặt, 19 Y học cổ truyền, 29 Phục hồi chức năng). MS 04 Phụ khoa, MS 05 Sản khoa là mẫu nội trú, không dùng.
+- Mã mẫu lưu cùng bệnh án lúc ký, in lại sau này vẫn ra đúng mẫu cũ.
+- Khác nhau ở phần dữ liệu điền: III.2 "Bản thân" nhận PARA, kinh nguyệt, tiền sử phụ khoa; IV.2 "Các bộ phận" nhận kết quả khám phụ khoa, khám thai; IV.3 nhận siêu âm, xét nghiệm. Hình vẽ khám phụ khoa in ở trang kèm. Phần hạn chế xem không in cho người không có quyền.
+
 **Còn mở:** ai là bác sĩ sản phụ khoa thẩm định mốc sàng lọc, ngưỡng cảnh báo và mẫu siêu âm trước khi giao khách.
 
 ## 8. Bốn câu hỏi chi nhánh
@@ -168,7 +186,7 @@ Cỡ việc: S nhỏ, M vừa, L lớn.
 | Dữ liệu | Phạm vi |
 |---|---|
 | Tiền sử, hồ sơ thai kỳ, tầm soát, dụng cụ tránh thai, liên kết mẹ con | Chung công ty, đi theo người bệnh |
-| Lần khám thai, kết quả siêu âm, thủ thuật | Theo chi nhánh của lượt khám; mở đúng hồ sơ thì xem được liên chi nhánh |
+| Lần khám thai, phiếu khám phụ khoa, kết quả siêu âm, thủ thuật | Theo chi nhánh của lượt khám; mở đúng hồ sơ thì xem được liên chi nhánh |
 | Gói thai sản đã bán, tiền | Theo chi nhánh bán; dùng được ở chi nhánh khác như gói tiêm |
 | Danh mục mốc khám, mẫu siêu âm, quy tắc thuốc | Chung công ty |
 | Sổ khám thai, báo cáo | Theo chi nhánh; xem gộp cần quyền báo cáo công ty |
@@ -178,5 +196,5 @@ Mỗi giai đoạn có test công ty khác, chi nhánh khác, từng vai trò; k
 ## 9. Thứ tự đề xuất
 
 1. Xong Đợt 2 kê đơn (thêm đường dùng, thời điểm dùng; S5 dựa vào phần này).
-2. Bản đầu: S0 → S1 (kèm che thông tin nhạy cảm) → S2 → S3 → S4.
+2. Bản đầu: S0 → S1 (kèm phiếu khám phụ khoa, che thông tin nhạy cảm) → S2 → S3 → S4.
 3. S5 → S6 → S7 → S8 → S9. Khách bán gói thai sản nhiều thì đưa S8 lên sớm.

@@ -42,6 +42,9 @@ import { PurchaseOrderService } from './purchase-order.service';
 import { PurchaseOrderRepository } from './purchase-order.repository';
 import { PurchaseOrderLinkService } from './purchase-order-link.service';
 import { PurchaseOrderExportService } from './purchase-order-export.service';
+import { ControlledDrugReturnController } from './controlled-drug-return.controller';
+import { ControlledDrugReturnRepository } from './controlled-drug-return.repository';
+import { ControlledDrugReturnService } from './controlled-drug-return.service';
 
 /**
  * Kho Thuốc & Vật tư y tế — Giai đoạn 2 (Nhập kho & tồn theo lô, docs/DECISIONS.md #146). Module
@@ -111,6 +114,7 @@ import { PurchaseOrderExportService } from './purchase-order-export.service';
     PurchaseOrderController,
     StockLedgerReportController,
     ServiceConsumptionController,
+    ControlledDrugReturnController,
   ],
   providers: [
     StockReceiptService,
@@ -141,6 +145,8 @@ import { PurchaseOrderExportService } from './purchase-order-export.service';
     StockLedgerReportExportService,
     ServiceConsumptionService,
     ServiceConsumptionRepository,
+    ControlledDrugReturnService,
+    ControlledDrugReturnRepository,
   ],
   // "Công nợ nhà cung cấp" Phần D (docs/DECISIONS.md #180/#182) — `SupplierDebtService.approveAdjustment()`
   // gọi `StockReceiptService.voidPostedForAdjustment()`/`StockIssueService.voidPostedForAdjustment()`

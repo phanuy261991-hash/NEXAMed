@@ -21,6 +21,9 @@ export function SearchableCombobox({
   disabled = false,
   placeholder = 'Chọn...',
   searchPlaceholder = 'Nhập từ khoá tìm kiếm...',
+  onSearch,
+  selectedLabel,
+  searchStatus,
 }: {
   id: string;
   value: string;
@@ -29,19 +32,25 @@ export function SearchableCombobox({
   disabled?: boolean;
   placeholder?: string;
   searchPlaceholder?: string;
+  /** Tìm ở máy chủ: nhận chữ đang gõ, nơi gọi tự nạp lại `options` (không lọc tại chỗ nữa). */
+  onSearch?: (query: string) => void;
+  /** Nhãn của mục đã chọn khi mục đó có thể không còn trong `options` (tìm ở máy chủ). */
+  selectedLabel?: string;
+  /** Dòng thay danh sách khi đang tìm hoặc tìm lỗi. */
+  searchStatus?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const containerRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const selected = options.find((o) => o.value === value) ?? null;
+  const selected = options.find((o) => o.value === value) ?? (value !== '' && selectedLabel ? { value, label: selectedLabel } : null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (q === '') return options;
+    if (q === '' || onSearch) return options;
     return options.filter((o) => o.label.toLowerCase().includes(q) || o.value.toLowerCase().includes(q));
-  }, [options, query]);
+  }, [options, query, onSearch]);
 
   useEffect(() => {
     if (!open) return;
@@ -54,9 +63,14 @@ export function SearchableCombobox({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [open]);
 
+  function changeQuery(next: string) {
+    setQuery(next);
+    onSearch?.(next);
+  }
+
   function openDropdown() {
     if (disabled) return;
-    setQuery('');
+    changeQuery('');
     setOpen(true);
     // Panel vừa mount xong mới focus được — cùng khung 1 tick như `PatientHistoryDialog` đã làm
     // cho các panel mở-là-focus khác trong dự án.
@@ -94,14 +108,14 @@ export function SearchableCombobox({
               ref={searchRef}
               type="text"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => changeQuery(e.target.value)}
               placeholder={searchPlaceholder}
               className="w-full py-2 pl-8 pr-3 text-sm text-slate-900 outline-none placeholder:text-slate-400"
             />
           </div>
           <ul role="listbox" style={{ maxHeight: ROW_HEIGHT_PX * VISIBLE_ROWS }} className="scroll-hover overflow-y-auto py-1">
-            {filtered.length === 0 ? (
-              <li className="px-3 py-2 text-sm text-slate-400">Không tìm thấy</li>
+            {searchStatus || filtered.length === 0 ? (
+              <li className="px-3 py-2 text-sm text-slate-400">{searchStatus ?? 'Không tìm thấy'}</li>
             ) : (
               filtered.map((opt) => (
                 <li

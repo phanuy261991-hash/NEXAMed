@@ -531,6 +531,14 @@ import {
   listStockExpiryWarningsQuerySchema,
   listStockExpiryWarningsResponseSchema,
   createStockIssueRequestSchema,
+  controlledDrugReturnDetailSchema,
+  createControlledDrugReturnRequestSchema,
+  destroyControlledDrugReturnRequestSchema,
+  listControlledDrugReturnsQuerySchema,
+  listControlledDrugReturnsResponseSchema,
+  listReturnablePrescriptionsQuerySchema,
+  listReturnablePrescriptionsResponseSchema,
+  returnablePrescriptionDetailSchema,
   voidStockIssueRequestSchema,
   listStockIssuesQuerySchema,
   listStockIssuesResponseSchema,
@@ -7440,6 +7448,81 @@ registry.registerPath({
     404: errorResponse('Không tìm thấy'),
     409: errorResponse('version không khớp, phiếu không còn hiệu lực, hoặc hoá đơn liên quan đã thu tiền (STOCK_ISSUE_VOID_NOT_ALLOWED)'),
   },
+});
+
+// ============ Thuốc gây nghiện, hướng thần, tiền chất người bệnh nộp lại (docs/DECISIONS.md #356), theo chi nhánh đang làm việc. ============
+
+const controlledReturnErrors = (permission: string) => ({ 401: errorResponse('Thiếu hoặc sai access token'), 403: errorResponse(`Không có quyền ${permission}`) });
+const controlledReturnIdParams = z.object({ id: z.string().uuid() });
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/inventory/controlled-returns',
+  tags: ['inventory'],
+  summary: 'Sổ thuốc nhận lại, mới nhất trước',
+  security: [{ bearerAuth: [] }],
+  request: { query: listControlledDrugReturnsQuerySchema },
+  responses: { 200: jsonResponse('Thành công', envelope(listControlledDrugReturnsResponseSchema)), ...controlledReturnErrors('controlled_drug_return.read') },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/inventory/controlled-returns/export',
+  tags: ['inventory'],
+  summary: 'Xuất sổ thuốc nhận lại ra Excel theo bộ lọc',
+  security: [{ bearerAuth: [] }],
+  request: { query: listControlledDrugReturnsQuerySchema },
+  responses: { 200: vaccinePlanXlsx, ...controlledReturnErrors('controlled_drug_return.read') },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/inventory/controlled-returns/prescriptions',
+  tags: ['inventory'],
+  summary: 'Đơn đã cấp còn thuốc nộp lại được, lần cấp gần nhất trước (tối đa 50)',
+  security: [{ bearerAuth: [] }],
+  request: { query: listReturnablePrescriptionsQuerySchema },
+  responses: { 200: jsonResponse('Thành công', envelope(listReturnablePrescriptionsResponseSchema)), ...controlledReturnErrors('controlled_drug_return.create') },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/inventory/controlled-returns/prescriptions/{prescriptionId}',
+  tags: ['inventory'],
+  summary: 'Thuốc đã cấp theo đơn (gồm các bản trước đính chính), gộp theo lô, kèm số còn nộp lại được',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ prescriptionId: z.string().uuid() }) },
+  responses: { 200: jsonResponse('Thành công', envelope(returnablePrescriptionDetailSchema)), 404: errorResponse('Không tìm thấy, hoặc của chi nhánh, công ty khác'), ...controlledReturnErrors('controlled_drug_return.create') },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/inventory/controlled-returns/{id}',
+  tags: ['inventory'],
+  summary: 'Biên bản nhận lại thuốc, có giấy tờ người nộp lại',
+  security: [{ bearerAuth: [] }],
+  request: { params: controlledReturnIdParams },
+  responses: { 200: jsonResponse('Thành công', envelope(controlledDrugReturnDetailSchema)), 404: errorResponse('Không tìm thấy, hoặc của chi nhánh, công ty khác'), ...controlledReturnErrors('controlled_drug_return.read') },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/inventory/controlled-returns',
+  tags: ['inventory'],
+  summary: 'Nhận lại thuốc: để riêng chờ huỷ, không đổi tồn kho',
+  security: [{ bearerAuth: [] }],
+  request: { body: { content: { 'application/json': { schema: createControlledDrugReturnRequestSchema } } } },
+  responses: { 200: jsonResponse('Thành công', envelope(controlledDrugReturnDetailSchema)), 400: errorResponse('Dữ liệu không hợp lệ, hoặc giờ giao nhận ở tương lai'), 404: errorResponse('Không tìm thấy, hoặc của chi nhánh, công ty khác'), 422: errorResponse('Nộp lại nhiều hơn số đã cấp (CONTROLLED_DRUG_RETURN_EXCEEDS_DISPENSED), thuốc không do phòng khám cấp theo đơn này, hoặc giờ giao nhận trước lần cấp đầu'), ...controlledReturnErrors('controlled_drug_return.create') },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/inventory/controlled-returns/{id}/destroy',
+  tags: ['inventory'],
+  summary: 'Ghi đã huỷ thuốc của một biên bản',
+  security: [{ bearerAuth: [] }],
+  request: { params: controlledReturnIdParams, body: { content: { 'application/json': { schema: destroyControlledDrugReturnRequestSchema } } } },
+  responses: { 200: jsonResponse('Thành công', envelope(controlledDrugReturnDetailSchema)), 404: errorResponse('Không tìm thấy, hoặc của chi nhánh, công ty khác'), 409: errorResponse('Đã ghi huỷ (CONTROLLED_DRUG_RETURN_ALREADY_DESTROYED), hoặc version không khớp'), ...controlledReturnErrors('controlled_drug_return.destroy') },
 });
 
 // ============ Kho Thuốc GĐ4, "Phiếu xuất kho mở rộng" (docs/DECISIONS.md #170) — 3 loại Nháp→Duyệt

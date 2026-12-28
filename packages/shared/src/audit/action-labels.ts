@@ -278,6 +278,10 @@ const ACTION_LABELS: Record<string, string> = {
   'stock_issue.approved': 'Duyệt phiếu xuất kho',
   'stock_issue.rejected': 'Từ chối phiếu xuất kho',
   'stock_issue.voided': 'Huỷ phiếu xuất kho',
+  'controlled_drug_return.viewed': 'Xem biên bản nhận lại thuốc',
+  'controlled_drug_return.created': 'Nhận lại thuốc gây nghiện, hướng thần, tiền chất',
+  'controlled_drug_return.destroyed': 'Ghi đã huỷ thuốc nhận lại',
+  'controlled_drug_return.exported': 'Xuất sổ thuốc nhận lại ra Excel',
   // Chi phí vật tư theo dịch vụ (#297 GĐ4)
   'service_consumption.recorded': 'Ghi vật tư tiêu hao theo dịch vụ',
   'service_consumption.reversed': 'Đảo phiếu tiêu hao vật tư và hoàn kho',

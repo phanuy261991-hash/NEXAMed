@@ -67,6 +67,7 @@ import { EncounterRepository } from '../encounter/encounter.repository';
 import { InvoiceRepository } from '../billing/invoice.repository';
 import { SupplierRepository } from '../drug/supplier.repository';
 import { SupplierDebtService } from '../supplier-debt/supplier-debt.service';
+import { ControlledDrugReturnRepository } from './controlled-drug-return.repository';
 import { StockIssueRepository, type CreateStockIssueData, type StockIssueLineData, type StockIssueWithContext } from './stock-issue.repository';
 import { StockReceiptRepository } from './stock-receipt.repository';
 import { InventoryBatchRepository } from './inventory-batch.repository';
@@ -130,6 +131,7 @@ export class StockIssueService {
     // Cận lâm sàng GĐ2 (#212) — giá bán thuốc sau "Bảng giá có thời hạn", tính theo ngày LẬP PHIẾU.
     @Inject(PRICING_PORT) private readonly pricing: PricingPort,
     private readonly configService: ConfigService,
+    private readonly controlledDrugReturnRepository: ControlledDrugReturnRepository,
   ) {}
 
   async create(tenantId: string, branchId: string, actorId: string, dataScope: DataScope, dto: CreateStockIssueRequest, meta: RequestMeta): Promise<StockIssueDetail> {
@@ -461,6 +463,12 @@ export class StockIssueService {
     const invoice = await this.invoiceRepository.findByStockIssueLineIds(tx, tenantId, lineIds);
     if (invoice && invoice.status !== 'UNPAID') {
       throw new StockIssueVoidNotAllowedError();
+    }
+    // Huỷ phiếu là cộng lại tồn: thuốc người bệnh đã nộp lại chờ huỷ thì không quay về kho được.
+    if (existing.issueType === 'RETAIL_SALE') {
+      await this.controlledDrugReturnRepository.lockIssueLines(tx, tenantId, lineIds);
+      const returned = await this.controlledDrugReturnRepository.findReturnNoByIssueLines(tx, tenantId, lineIds);
+      if (returned) throw new StockIssueVoidNotAllowedError(`Không huỷ được phiếu xuất này: người bệnh đã nộp lại thuốc ở biên bản ${returned.returnNo}.`);
     }
 
     const count = await this.stockIssueRepository.voidPosted(tx, tenantId, existing.id, expectedVersion, actorId, reason);

@@ -327,6 +327,10 @@ export const PERMISSIONS: readonly PermissionDefinition[] = [
   // Nháp→Duyệt lập tay (Xuất dùng nội bộ/Xuất trả NCC/Xuất huỷ), mặc định CHỈ clinic_admin, đúng
   // tinh thần `stock_receipt.approve`/`stock_count.approve` — quyền "Trưởng kho".
   { module: 'stock_issue', action: 'approve', description: 'Duyệt/Từ chối phiếu xuất kho mở rộng (Xuất dùng nội bộ/Trả NCC/Xuất huỷ)' },
+  // Thuốc “N”, “H” người bệnh nộp lại (Thông tư 26/2025, docs/DECISIONS.md #356): sổ riêng ngoài tồn kho. Ghi đã huỷ mặc định CHỈ clinic_admin.
+  { module: 'controlled_drug_return', action: 'read', description: 'Xem sổ thuốc gây nghiện, hướng thần, tiền chất nhận lại' },
+  { module: 'controlled_drug_return', action: 'create', description: 'Nhận lại thuốc người bệnh nộp lại, in biên bản' },
+  { module: 'controlled_drug_return', action: 'destroy', description: 'Ghi đã huỷ thuốc nhận lại' },
   // Kho Thuốc & Vật tư y tế — Giai đoạn 4 (Kiểm kê/Điều chuyển/Mở rộng Nhập-Xuất kho/Báo cáo N-X-T,
   // docs/DECISIONS.md #170). "Kiểm kê" — cùng khuôn Nháp→Duyệt/Từ chối của `stock_receipt`
   // (`approve` gác Duyệt/Từ chối, quyền "Trưởng kho" — mặc định CHỈ clinic_admin).
@@ -524,6 +528,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, D
     // Kho Thuốc GĐ3 — điều dưỡng tự phát thuốc tại chỗ được (mô hình "không quầy riêng").
     'stock_issue.create': 'global',
     'stock_issue.read': 'global',
+    'controlled_drug_return.read': 'global',
+    'controlled_drug_return.create': 'global',
     // Kho Thuốc GĐ4 — điều dưỡng chỉ xem phiếu kiểm kê/điều chuyển, không tạo/duyệt.
     'stock_count.read': 'global',
     'stock_transfer.read': 'global',
@@ -619,6 +625,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, D
     // Kho Thuốc GĐ3 — bác sĩ tự phát thuốc tại chỗ được (mô hình "không quầy riêng").
     'stock_issue.create': 'global',
     'stock_issue.read': 'global',
+    'controlled_drug_return.read': 'global',
+    'controlled_drug_return.create': 'global',
     // Kho Thuốc GĐ4 — bác sĩ chỉ xem phiếu kiểm kê/điều chuyển, không tạo/duyệt.
     'stock_count.read': 'global',
     'stock_transfer.read': 'global',
@@ -754,6 +762,9 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, D
     'stock_issue.read': 'global',
     // Kho Thuốc GĐ4, "Phiếu xuất kho mở rộng" — clinic_admin Duyệt/Từ chối được (quyền "Trưởng kho").
     'stock_issue.approve': 'global',
+    'controlled_drug_return.read': 'global',
+    'controlled_drug_return.create': 'global',
+    'controlled_drug_return.destroy': 'global',
     // Kho Thuốc GĐ4 — clinic_admin có đủ cả 3: tạo Nháp, xem, Duyệt/Từ chối phiếu kiểm kê.
     'stock_count.create': 'global',
     'stock_count.read': 'global',

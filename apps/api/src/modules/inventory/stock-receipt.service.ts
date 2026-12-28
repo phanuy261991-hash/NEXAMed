@@ -7,6 +7,7 @@ import {
   computeUnitConversion,
   computeWeightedAverageCost,
   ConcurrentModificationError,
+  ControlledDrugReturnExceedsDispensedError,
   DOCTOR_DIRECTORY_PORT,
   StockReceiptLineUnitInvalidError,
   StockReceiptNotDraftError,
@@ -46,6 +47,7 @@ import { InventoryBatchRepository } from './inventory-batch.repository';
 import { StockLedgerRepository } from './stock-ledger.repository';
 import { StockBalanceRepository } from './stock-balance.repository';
 import { StockIssueRepository } from './stock-issue.repository';
+import { ControlledDrugReturnRepository } from './controlled-drug-return.repository';
 import { PurchaseOrderLinkService } from './purchase-order-link.service';
 
 /** "Phiếu nhập kho mở rộng" (Kho Thuốc GĐ4, docs/DECISIONS.md #170) mở khoá thêm `RETURN_FROM_USE`
@@ -93,6 +95,7 @@ export class StockReceiptService {
     // Đơn đặt hàng NCC (#298 giai đoạn 2): kiểm chi nhánh được nhập mua riêng + nhận theo đơn; cấu hình đọc TRƯỚC khi mở transaction (#264).
     private readonly purchaseOrderLink: PurchaseOrderLinkService,
     @Inject(CLINIC_CONFIG_READER_PORT) private readonly clinicConfigReader: ClinicConfigReaderPort,
+    private readonly controlledDrugReturnRepository: ControlledDrugReturnRepository,
   ) {}
 
   async create(tenantId: string, branchId: string, actorId: string, dataScope: DataScope, dto: CreateStockReceiptRequest, meta: RequestMeta): Promise<StockReceiptDetail> {
@@ -435,6 +438,16 @@ export class StockReceiptService {
   ): Promise<Map<string, string>> {
     const issueLines = await this.stockIssueRepository.findLinesForReturn(tx, tenantId, params.lines.map((l) => l.stockIssueLineId));
     const byId = new Map(issueLines.map((l) => [l.id, l]));
+
+    // Thuốc “N”, “H” đã nộp lại chờ huỷ thì không nhập lại kho để bán (Thông tư 26/2025).
+    await this.controlledDrugReturnRepository.lockIssueLines(tx, tenantId, issueLines.map((l) => l.id));
+    const returned = await this.controlledDrugReturnRepository.sumReturned(tx, tenantId, issueLines.map((l) => l.id));
+    const restocked = returned.size > 0 ? await this.controlledDrugReturnRepository.sumRestocked(tx, tenantId, [...returned.keys()]) : new Map<string, number>();
+    for (const { stockIssueLineId: lineId, quantity } of params.lines) {
+      if (returned.has(lineId) && returned.get(lineId)! + (restocked.get(lineId) ?? 0) + quantity > (byId.get(lineId)?.quantity ?? 0)) {
+        throw new ControlledDrugReturnExceedsDispensedError('Người bệnh đã nộp lại thuốc này để huỷ nên không nhập lại kho được. Bỏ chọn nhập lại kho để hoàn tiền.');
+      }
+    }
 
     const groups = new Map<string, { warehouseId: string; lineIds: string[]; lines: { drugId: string; quantity: number; unitCost: bigint; batchNo: string | null; expiryDate: Date | null; manufactureDate: Date | null }[] }>();
     for (const requested of params.lines) {

@@ -95,6 +95,7 @@ export const businessCodeTypeSchema = z.enum([
   'VACCINATION_ORDER',
   'VACCINATION_CONFIRM',
   'VACCINE_ESTIMATE',
+  'CONTROLLED_DRUG_RETURN',
 ]);
 export type BusinessCodeType = z.infer<typeof businessCodeTypeSchema>;
 
@@ -212,6 +213,12 @@ export const BUSINESS_CODE_TYPE_REGISTRY: Record<BusinessCodeType, BusinessCodeT
     label: 'Mã bảng dự toán vắc-xin',
     internalPrefix: 'DTVX',
     defaults: { template: 'DT[Số đếm]', counterDigits: 6, resetsByDefault: false },
+  },
+  // Biên bản nhận lại thuốc “N”, “H” (docs/DECISIONS.md #356) — số NL270100002, đánh số lại mỗi tháng.
+  CONTROLLED_DRUG_RETURN: {
+    label: 'Mã biên bản nhận lại thuốc',
+    internalPrefix: 'NL',
+    defaults: { template: 'NL[Năm 2 số][Tháng][Số đếm]', counterDigits: 5, resetsByDefault: true },
   },
 };
 

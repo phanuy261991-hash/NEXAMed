@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   Archive,
+  ArrowUUpLeft,
   ArrowsLeftRight,
   CalendarBlank,
   CalendarCheck,
@@ -131,6 +132,7 @@ const WAREHOUSE_GROUP_PATHS = [
   '/inventory/balances',
   '/inventory/dispense',
   '/inventory/issues',
+  '/inventory/controlled-returns',
   '/inventory/counts',
   '/inventory/transfers',
   '/inventory/requests',
@@ -322,6 +324,7 @@ export function Sidebar() {
   // Kho Thuốc GĐ3 — "Phát thuốc" (docs/DECISIONS.md #163), gate riêng theo `stock_issue.read`
   // (lễ tân có quyền này để biết đã phát gì, dù không tự phát thuốc được — `.create` riêng).
   const canSeeDispenseQueue = useHasPermission('stock_issue', 'read');
+  const canSeeControlledReturn = useHasPermission('controlled_drug_return', 'read');
   // Kho Thuốc GĐ4, phần "Kiểm kê" (docs/DECISIONS.md #170), gate riêng theo `stock_count.read`.
   const canSeeStockCount = useHasPermission('stock_count', 'read');
   // Kho Thuốc GĐ4, phần "Điều chuyển kho" (docs/DECISIONS.md #170), gate riêng theo `stock_transfer.read`.
@@ -748,7 +751,7 @@ export function Sidebar() {
               GĐ4 3 phần cuối #170): điều kiện hiện nhóm thiếu `canSeeStockTransfer` (Điều chuyển kho,
               #173 — vai trò CHỈ có quyền xem phần này trước đây sẽ không thấy nổi cả nhóm "Quản lý
               kho" dù mục con `canSeeStockTransfer` bên trong đã đúng), giờ thêm đủ cả 2 quyền mới. */}
-          {(canSeeCatalogPharmacy || canSeeInventory || canSeeDispenseQueue || canSeeStockCount || canSeeStockTransfer || canSeeStockRequest || canSeePurchaseOrder || canSeeStockLedgerReport) && (
+          {(canSeeCatalogPharmacy || canSeeInventory || canSeeDispenseQueue || canSeeControlledReturn || canSeeStockCount || canSeeStockTransfer || canSeeStockRequest || canSeePurchaseOrder || canSeeStockLedgerReport) && (
             <li>
               <button
                 type="button"
@@ -791,6 +794,7 @@ export function Sidebar() {
                       phiếu xuất (phát thuốc + xuất cân bằng kiểm kê), cùng quyền `stock_issue.read`
                       với "Phát thuốc". */}
                   {canSeeDispenseQueue && <NavItem to="/inventory/issues" label="Phiếu xuất kho" icon={Export} collapsed={false} indent />}
+                  {canSeeControlledReturn && <NavItem to="/inventory/controlled-returns" label="Thuốc nhận lại" icon={ArrowUUpLeft} collapsed={false} indent />}
                   {/* Kho Thuốc GĐ4, phần "Kiểm kê" (docs/DECISIONS.md #170). */}
                   {canSeeStockCount && <NavItem to="/inventory/counts" label="Kiểm kê" icon={ClipboardText} collapsed={false} indent />}
                   {/* Kho Thuốc GĐ4, phần "Điều chuyển kho" (docs/DECISIONS.md #170). */}

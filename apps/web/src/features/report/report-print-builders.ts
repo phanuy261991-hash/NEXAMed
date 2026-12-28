@@ -2,6 +2,7 @@ import type {
   AuditLogEntry,
   CashBookLedgerResponse,
   CashFlowReportResponse,
+  ControlledDrugReturnSummary,
   GetStockLedgerReportResponse,
   GetStockTransferShrinkageResponse,
   StockBalanceItem,
@@ -23,6 +24,7 @@ import type { StockLedgerDisplayRow } from '../inventory/stock-ledger-rows';
 import { ENTRY_TYPE_LABEL } from '../supplier-debt/ledger-labels';
 import { formatDayVn, REQUEST_PRIORITY_LABEL, REQUEST_STATUS_META } from '../inventory/stock-request-meta';
 import { ORDER_STATUS_META } from '../inventory/purchase-order-meta';
+import { RETURN_STATUS_META, returnQuantityText } from '../inventory/controlled-drug-return-meta';
 
 /**
  * Hàm THUẦN đổi dữ liệu đang xem của từng báo cáo ĐÃ CÓ thành bản in (docs/DECISIONS.md #287: mọi báo cáo phải in được). Không gọi API, không biết gì về giao diện —
@@ -463,6 +465,41 @@ export function buildPurchaseOrderListPrintSpec(items: PurchaseOrderSummary[], c
           ORDER_STATUS_META[r.status].label,
         ]),
         emptyText: 'Không có đơn đặt hàng nào.',
+      },
+    ],
+  };
+}
+
+/** Sổ thuốc nhận lại: mỗi thuốc một dòng. */
+export function buildControlledDrugReturnListPrintSpec(items: ControlledDrugReturnSummary[], filterLabels: string[]): ReportPrintSpec {
+  return {
+    title: 'Sổ thuốc nhận lại',
+    subtitleLines: filterLabels,
+    sections: [
+      {
+        columns: [
+          { header: 'Số biên bản', width: '88px' },
+          { header: 'Ngày nhận', width: '72px' },
+          { header: 'Người bệnh' },
+          { header: 'Thuốc' },
+          { header: 'Lô', width: '72px' },
+          { header: 'Số lượng', align: 'right', width: '64px' },
+          { header: 'Tình trạng thuốc' },
+          { header: 'Trạng thái', width: '64px' },
+        ],
+        rows: items.flatMap((r) =>
+          r.lines.map((l) => [
+            r.returnNo,
+            formatDateTimeVn(r.receivedAt).slice(0, 10),
+            r.patientName,
+            l.drugName,
+            l.batchNo ?? '',
+            returnQuantityText(l.quantity, l.unitName),
+            l.conditionNote,
+            RETURN_STATUS_META[r.status].label,
+          ]),
+        ),
+        emptyText: 'Không có thuốc nhận lại nào.',
       },
     ],
   };

@@ -2,6 +2,13 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 28/12/2026 — Thuốc “N”, “H” người bệnh nộp lại, Đợt 3 lát 6
+
+- **Sổ "Thuốc nhận lại"** (Quản lý kho): tìm đơn đã cấp, ghi người nộp, số lượng, tình trạng thuốc rồi in biên bản 2 bản theo Phụ lục VI. Không nhận quá số đã cấp. Thuốc nhận lại để riêng chờ huỷ, không cộng vào tồn kho. Sổ có tìm, lọc, Excel và in.
+- Quyền mới: bác sĩ, điều dưỡng, quản trị xem sổ và nhận lại; chỉ quản trị ghi đã huỷ. Nâng cấp cần `pnpm db:seed` như mọi lần thêm quyền.
+- Thuốc đã nộp lại thì không huỷ được phiếu xuất tương ứng, cũng không hoàn tiền nhập lại kho được phần đó.
+- Sửa hai lỗi có sẵn: in danh sách xong in tiếp chứng từ khác thì hai bản chồng lên nhau; ô tìm kiếm đặt sát mép trái bị khuất dưới menu.
+
 ## 27/12/2026 (phần 4) — Sửa lỗi phát thuốc và phiếu hướng dẫn
 
 - **Đính chính đơn sau khi đã phát không còn phát lại thuốc.** Số đã phát trước đây cộng theo dòng của đơn hiện hành, mà đính chính tạo dòng mới nên về 0. Nay phần đã phát theo các bản đơn cũ của cùng lượt khám được dồn sang dòng cùng thuốc (`carryOverDispensed` ở `packages/core`), dùng chung cho hộp phát thuốc, hàng đợi và bước chặn phát vượt. Huỷ phiếu cũ thì phát lại được.

@@ -40,7 +40,7 @@ Danh mục, phân quyền và cấu hình áp dụng cho mọi nhóm trên.
 | TC | [Tiêm chủng](#tc-tiêm-chủng) | 11 | Bác sĩ, điều dưỡng |
 | TH | [Thu ngân](#th-thu-ngân) | 10 | Thu ngân |
 | SQ | [Sổ quỹ, thu chi, ví](#sq-sổ-quỹ-thu-chi-ví) | 6 | Thu ngân, quản lý |
-| KH | [Kho thuốc và vật tư](#kh-kho-thuốc-và-vật-tư) | 13 | Thủ kho |
+| KH | [Kho thuốc và vật tư](#kh-kho-thuốc-và-vật-tư) | 14 | Thủ kho |
 | NC | [Nhà cung cấp và công nợ](#nc-nhà-cung-cấp-và-công-nợ) | 5 | Kế toán, thủ kho |
 | LV | [Lịch làm việc](#lv-lịch-làm-việc) | 6 | Nhân viên, quản lý |
 | GI | [Bảng giá và gói dịch vụ](#gi-bảng-giá-và-gói-dịch-vụ) | 4 | Quản lý |
@@ -270,7 +270,7 @@ Menu: Sổ quỹ & Thu chi › Phiếu thu / Phiếu chi (`/cash-book/vouchers`)
 
 ### KH. Kho thuốc và vật tư
 
-Menu: Quản lý kho › Thuốc & Vật tư (`/admin/catalog-pharmacy`), Tồn kho (`/inventory/balances`), Phiếu nhập kho (`/inventory/receipts`), Phát thuốc (`/inventory/dispense`), Phiếu xuất kho (`/inventory/issues`), Kiểm kê (`/inventory/counts`), Điều chuyển kho (`/inventory/transfers`), Yêu cầu cấp hàng (`/inventory/requests`), Đơn đặt hàng NCC (`/inventory/purchase-orders`), Báo cáo Nhập-Xuất-Tồn (`/inventory/reports/stock-ledger`)
+Menu: Quản lý kho › Thuốc & Vật tư (`/admin/catalog-pharmacy`), Tồn kho (`/inventory/balances`), Phiếu nhập kho (`/inventory/receipts`), Phát thuốc (`/inventory/dispense`), Phiếu xuất kho (`/inventory/issues`), Thuốc nhận lại (`/inventory/controlled-returns`), Kiểm kê (`/inventory/counts`), Điều chuyển kho (`/inventory/transfers`), Yêu cầu cấp hàng (`/inventory/requests`), Đơn đặt hàng NCC (`/inventory/purchase-orders`), Báo cáo Nhập-Xuất-Tồn (`/inventory/reports/stock-ledger`)
 
 | Mã | Chức năng | Làm được gì | Điều kiện |
 |---|---|---|---|
@@ -287,6 +287,7 @@ Menu: Quản lý kho › Thuốc & Vật tư (`/admin/catalog-pharmacy`), Tồn 
 | KH-11 | Thẻ kho | Lịch sử từng lần nhập xuất của một mặt hàng | |
 | KH-12 | Báo cáo nhập xuất tồn | Đầu kỳ, nhập, xuất, cuối kỳ, hao hụt điều chuyển (`/inventory/reports/transfer-shrinkage`) | |
 | KH-13 | Định mức vật tư theo dịch vụ | Khai một lần, tự gợi ý khi khám | |
+| KH-14 | Thuốc nhận lại | Nhận lại thuốc gây nghiện, hướng thần, tiền chất người bệnh không dùng hết; in biên bản 2 bản, để riêng chờ huỷ, không vào tồn kho; ghi đã huỷ | |
 
 ### NC. Nhà cung cấp và công nợ
 
@@ -470,7 +471,7 @@ Các văn bản của Bộ Y tế mà phần mềm đang theo, và phần còn t
 
 | Văn bản | Phần mềm đã làm | Chưa đủ |
 |---|---|---|
-| Thông tư 26/2025/TT-BYT, kê đơn thuốc ngoại trú | Chặn ký khi đơn thiếu nơi cư trú, cân nặng hoặc người đưa trẻ dưới 72 tháng, đường dùng, thời điểm dùng, số ngày dùng. Giới hạn số ngày kê, gồm 252 dòng bệnh được kê trên 30 ngày (Phụ lục VII); đơn N dài ngày chỉ cho người bệnh ung thư. Ghi tên hoạt chất, xếp thuốc độc lên đầu, in theo Phụ lục I, II, III | Chưa có chữ ký số nên **đơn điện tử chưa đáp ứng Điều 10**; đơn in vẫn ký tay. Đơn N, H đã in 3 liên; đơn N có chia đợt, bản cam kết và phát thuốc theo đợt có ghi người nhận. Chưa có biên bản nhận lại thuốc. Chưa khai số giấy phép hành nghề thì chỉ nhắc |
+| Thông tư 26/2025/TT-BYT, kê đơn thuốc ngoại trú | Chặn ký khi đơn thiếu nơi cư trú, cân nặng hoặc người đưa trẻ dưới 72 tháng, đường dùng, thời điểm dùng, số ngày dùng. Giới hạn số ngày kê, gồm 252 dòng bệnh được kê trên 30 ngày (Phụ lục VII); đơn N dài ngày chỉ cho người bệnh ung thư. Ghi tên hoạt chất, xếp thuốc độc lên đầu, in theo Phụ lục I, II, III | Chưa có chữ ký số nên **đơn điện tử chưa đáp ứng Điều 10**; đơn in vẫn ký tay. Đơn N, H đã in 3 liên; đơn N có chia đợt, bản cam kết và phát thuốc theo đợt có ghi người nhận; có sổ và biên bản nhận lại thuốc (Phụ lục VI). Chưa khai số giấy phép hành nghề thì chỉ nhắc |
 | Quyết định 808/QĐ-BYT, liên thông đơn thuốc | Mã đơn, gói dữ liệu, gửi và gửi lại lên cổng | Mới thử với cổng giả lập |
 | Thông tư 32/2023/TT-BYT, mẫu hồ sơ bệnh án | Bệnh án ngoại trú đúng mẫu MS 15/BV-01 (Phụ lục XXVIII) | Các mẫu ngoại trú Răng Hàm Mặt, Y học cổ truyền, Phục hồi chức năng |
 | Thông tư 13/2025/TT-BYT, bệnh án điện tử | Bệnh án đã ký không sửa đè được, sửa phải tạo bản mới có lý do, mọi thay đổi có lưu vết | Chưa có chữ ký điện tử có chứng thư (mốc 31/12/2026) |
