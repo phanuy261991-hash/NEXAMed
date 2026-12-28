@@ -1356,11 +1356,11 @@ export function EncounterConsultationPage() {
                 {diagnoses.length === 0 ? (
                   canEditDraft && <p className="mt-1.5 text-[13px] text-slate-600">Cần một bệnh chính để hoàn tất khám.</p>
                 ) : (
-                  <ul aria-label="Chẩn đoán đã chọn" className="mt-2 divide-y divide-slate-200 rounded-md border border-slate-300 bg-white">
+                  <ul aria-label="Chẩn đoán đã chọn" className="mt-2 divide-y divide-slate-300 overflow-hidden rounded-md border border-slate-400 bg-white">
                     {diagnoses.map((d) => (
-                      <li key={d.icd10Code} className="flex items-center gap-3 px-3 py-2 text-sm text-slate-900">
-                        <span className="w-14 flex-none font-semibold tabular-nums">{d.icd10Code}</span>
-                        <span className="min-w-0 flex-1">
+                      <li key={d.icd10Code} className={`flex items-center gap-3 px-3 py-2.5 text-[15px] text-slate-900 ${d.type === 'PRIMARY' ? 'bg-blue-100' : ''}`}>
+                        <span className="w-14 flex-none font-semibold tabular-nums text-blue-700">{d.icd10Code}</span>
+                        <span className={`min-w-0 flex-1 ${d.type === 'PRIMARY' ? 'font-semibold' : 'font-medium'}`}>
                           {d.icd10Name}
                           {d.amendmentReason && <span className="ml-1.5 text-xs text-slate-600">(đã đính chính)</span>}
                         </span>
