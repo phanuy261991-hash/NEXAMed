@@ -2,7 +2,7 @@
 
 Bức tranh HIỆN TẠI của dự án (viết lại bản gọn 09/12/2026). **Không phải nhật ký**: nhật ký ở `docs/CHANGELOG.md`, quyết định ở `docs/DECISIONS.md`, việc chưa xong ở `docs/TASK.md`. Bản dài cũ: `docs/archive/CURRENT-den-2026-12-14.md` (mục đã xong cắt ra 14/12/2026), `docs/archive/CURRENT-den-2026-12-09.md` (mọi đợt đến 09/12/2026) (và các bản trước cùng thư mục) — chỉ mở khi cần tra một mục cụ thể.
 
-**Bàn giao mới nhất (đọc cùng file này): `docs/handoffs/HANDOFF-2026-12-29-xong-s4-dang-viet-ma-s5.md`.** Bản cũ ở `docs/archive/handoffs/`, bỏ qua.
+**Bàn giao mới nhất (đọc cùng file này): `docs/handoffs/HANDOFF-2026-12-29-xong-s5-thuoc-cho-thai-phu.md`.** Bản cũ ở `docs/archive/handoffs/`, bỏ qua.
 
 ## Bức tranh hiện tại
 
