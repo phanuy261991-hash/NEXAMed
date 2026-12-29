@@ -268,7 +268,8 @@ describe('HTTP e2e — nhận lại thuốc N, H', () => {
   it('danh sách: tìm, lọc ngày, trạng thái, sang trang; ghi đã huỷ một lần; Excel', async () => {
     const { rx, patientCode } = await dispensed();
     const lot = await pick(rx.id);
-    const first = await ok(await giveBack(rx.id, [{ lot, quantity: 1 }], { receivedAt: new Date(Date.now() - 1000).toISOString() }));
+    // Không lùi giờ nhận: máy chủ so theo phút, lùi 1 giây ở đầu phút sẽ rơi về trước lần cấp thuốc.
+    const first = await ok(await giveBack(rx.id, [{ lot, quantity: 1 }]));
     const last = await ok(await giveBack(rx.id, [{ lot, quantity: 2 }]));
     const list = async (query: string) => ok(await get(`${BASE}?${query}`));
     const numbers = async (query: string) => (await list(query)).items.map((i: { returnNo: string }) => i.returnNo);

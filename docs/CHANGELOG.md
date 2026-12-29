@@ -12,6 +12,7 @@
 - **Che kết quả HIV, giang mai** ở tab Kết quả CLS, phiếu in, tệp kết quả và sổ. Phòng khám cần khai chỉ số ở ô "Dùng cho sổ khám thai" thì mới che.
 - Nâng cấp cần `pnpm db:deploy` và `pnpm db:seed` (năm quyền mới).
 - Kiểm trên Chrome qua IP LAN: `scripts/ui-audit/antenatal-check.cjs`, `antenatal-register-check.cjs`.
+- Sửa test chập chờn `controlled-drug-return-http.spec.ts`: test lùi giờ nhận 1 giây nên đỏ khi chạy đúng đầu phút. Phần mềm không đổi.
 
 ## 28/12/2026 (phần 5) — Gói Sản phụ khoa S2
 
